@@ -1,0 +1,33 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { Button } from '../../shared/ui/Button';
+import { SelectField } from '../../shared/ui/SelectField';
+import { TextField } from '../../shared/ui/TextField';
+import { NumberField } from '../../shared/ui/NumberField';
+import { DEFAULT_AREA_ROWS } from './plantingPlan';
+import { patternComponents } from './rowPattern';
+import type { PlantingArea, RowDirection } from './plantingPlan';
+
+export function RowLayoutFields({ area, onChange }: { area: PlantingArea; onChange: (values: Partial<PlantingArea>) => void }) {
+  const { t } = useI18n();
+  const mixed = !!area.pattern && area.pattern.kind !== 'single';
+  return <>
+    <SelectField id="planting-area-direction" label={t('editor.rowsRun')} value={area.rowDirection} onChange={event=>onChange({rowDirection:event.target.value as RowDirection})}>
+      <option value="length">{t('editor.alongLength')}</option><option value="width">{t('editor.alongWidth')}</option>
+    </SelectField>
+    <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><TextField id="planting-row-count" label={t('editor.rowCount')} type="number" inputMode="numeric" min={1} max={20000} step={1}
+      placeholder={t('editor.automatic')} value={area.rowCount??''} onChange={event=>{
+        const rowCount=event.target.value===''?null:Number(event.target.value);
+        const single=!area.pattern||area.pattern.kind==='single';
+        onChange({rowCount,...(single&&rowCount!==null&&!(area.rowSpacingCm>0)?{rowSpacingCm:area.plant.rowSpacingCm??5}:{})});
+      }} /></div><div className="shrink-0"><Button type="button" variant="secondary" aria-label={t('editor.resetRowCount')} title={t('editor.resetToRows', { count: DEFAULT_AREA_ROWS })}
+        onClick={()=>onChange({rowCount:DEFAULT_AREA_ROWS})}>{t('editor.reset')}</Button></div></div>
+    {(mixed || area.rowCount == null) && <div className="flex items-end gap-2">
+      <NumberField id="planting-row-spacing" label={mixed ? t('editor.rowTarget') : t('editor.betweenRows')} min={mixed ? 0.000001 : 0} step="any" required
+        value={area.rowSpacingCm > 0 ? area.rowSpacingCm : ''} onChange={event=>onChange({rowSpacingCm:Number(event.target.value)})} />
+      {mixed && <Button variant="secondary" aria-label={t('editor.resetRows')} onClick={()=>{
+        const entries=patternComponents(area.pattern!);
+        onChange({rowSpacingCm:entries.every(entry=>entry.plant.rowSpacingCm!==null)?Math.max(...entries.map(entry=>entry.plant.rowSpacingCm!)):0});
+      }}>{t('editor.reset')}</Button>}
+    </div>}
+  </>;
+}

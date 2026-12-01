@@ -1,6 +1,18 @@
+import { gardenWorkspaceMessages } from './gardenWorkspaceMessages';
+import { languageMessages } from './languageMessages';
+import { timelineMessages } from './timelineMessages';
+import { translationMessages } from './catalogueMessages';
+import { plantingValidationMessages } from './plantingValidationMessages';
+import { editorMessages } from './editorMessages';
 import { suggestionMessages } from '../../features/suggestions/suggestionMessages';
 import { referenceMessages } from '../../features/catalogue-reference/referenceText';
 export const en = {
+  ...gardenWorkspaceMessages,
+  ...languageMessages,
+  ...timelineMessages,
+  ...translationMessages,
+  ...editorMessages,
+  ...plantingValidationMessages,
   'catalogue.accessAdmin': 'Shared across all gardens. You can add, edit and remove entries.',
   'catalogue.accessReader': 'Shared across all gardens. Catalogue administrators manage these entries.',
   'catalogue.viewPlant': 'View plant',

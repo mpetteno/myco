@@ -1,3 +1,5 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { areaPlants } from '../suggestions/groundHistory';
 import { useGuardedBack } from '../../shared/navigation/WorkspaceNavigation';
 import { PageBackLabel, usePageBackAction } from '../../shared/navigation/PageBackNavigation';
 import { ReferenceCataloguePanel } from './ReferenceCataloguePanel';
@@ -20,6 +22,7 @@ import { areaPlanFromBed } from '../area-editor/areaPlan';
 
 export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: string; location?: GardenLocation; garden?: GardenDocument; onPlan?: (title: string) => void }) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const [configuration, setConfiguration] = useState<'calendar_profiles' | 'calendar_coverage'>();
   const [data, setData] = useState<ReferenceData>();
   const [error, setError] = useState('');
@@ -40,14 +43,14 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: 
     void loadReferenceData(userId).then((next) => { if (alive) setData(next); }).catch(() => { if (alive) setError(t('location.calendarFailed')); });
     return () => { alive = false; };
   }, [userId, attempt, t]);
-  if (!data) return <div className="space-y-3"><p role={error ? 'alert' : 'status'}>{error || t('catalogue.loadingReference')}</p>{error && <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>}</div>;
+  if (!data) return <div className="space-y-3"><p role={error ? 'alert' : 'status'}>{error || t('catalogue.loadingReference')}</p>{error && <Button onClick={() => setAttempt(attempt + 1)}>{t('translation.retry')}</Button>}</div>;
   const coverage = data.calendar_coverage.find((row) => row.country_code === contextLocation?.countryCode && row.region_code === contextLocation?.regionCode);
   const profile = data.calendar_profiles.find((row) => row.id === (profileId || coverage?.calendar_profile_id)) ?? data.calendar_profiles[0];
   if (configuration) return <CalendarConfiguration userId={userId} section={configuration} onBack={() => setConfiguration(undefined)} />;
   if (detail) return <CropGuidancePanel {...detail} userId={userId} onBack={() => { setDetail(undefined); requestAnimationFrame(() => { list.current?.scrollIntoView({ block: 'start' }); const parent = list.current?.closest('[data-page-scroll]'); if (parent) parent.scrollTop = scroll.current; }); setAttempt(attempt + 1); }} />;
   const planted = new Set<string>();
   for (const bed of garden?.beds ?? []) for (const area of areaPlanFromBed(bed).areas) {
-    if (area.kind === 'rows') planted.add(area.plant.id);
+    if (area.kind === 'rows') for (const plant of areaPlants(area)) planted.add(plant.id);
     if (area.kind === 'broadcast') {
       if (area.sowing.kind === 'crop') planted.add(area.sowing.plant.id);
       else for (const component of area.sowing.mixture.components) planted.add(component.plant.id);
@@ -56,8 +59,8 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: 
   const windows = (entry: ReferenceRow) => data.calendar_windows.filter((window) => window.calendar_entry_id === entry.id);
   const active = (entry: ReferenceRow, selected: number) => windows(entry).some((window) => monthInWindow(selected, window.start_month, window.end_month));
   const owners = data.plant_types.flatMap((crop) => [
-    { cropId: crop.id, cultivarId: undefined as string | undefined, name: String(crop.name) },
-    ...data.plant_cultivars.filter((cultivar) => cultivar.plant_type_id === crop.id && data.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id)).map((cultivar) => ({ cropId: crop.id, cultivarId: cultivar.id as string | undefined, name: `${crop.name} · ${cultivar.name}` })),
+    { cropId: crop.id, cultivarId: undefined as string | undefined, name: display.field('plant_types', crop.id, 'name', String(crop.name)) },
+    ...data.plant_cultivars.filter((cultivar) => cultivar.plant_type_id === crop.id && data.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id)).map((cultivar) => ({ cropId: crop.id, cultivarId: cultivar.id as string | undefined, name: `${display.field('plant_types', crop.id, 'name', String(crop.name))} · ${display.field('plant_cultivars', cultivar.id, 'name', String(cultivar.name))}` })),
   ]).filter((owner) => owner.name.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)) && (!gardenOnly || planted.has(owner.cropId)))
     .map((owner) => ({ ...owner, entries: effectiveCalendar(data, owner.cropId, profile?.id ?? '', owner.cultivarId).filter((entry) => !activity || entry.activity === activity) }))
     .map((owner) => ({ ...owner, entries: owner.entries.filter((entry) => annual || active(entry, month)) }))
@@ -69,7 +72,7 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: 
   return <div ref={list} className="space-y-5">
     {error && <p role="alert">{error} Use Refresh calendar to try again.</p>}
     <div className="rounded-xl bg-green-50 p-4 text-sm text-green-950 dark:bg-green-950 dark:text-green-100">
-      <p className="font-semibold">{profile ? String(profile.name) : 'No calendars available'}</p>
+      <p className="font-semibold">{profile ? display.field('calendar_profiles', profile.id, 'name', String(profile.name)) : 'No calendars available'}</p>
       <p>{coverage && !profileId ? contextLocation?.displayName : 'Reference calendar · not specific to your garden location.'}</p>
       {!coverage && contextLocation && <p>No calendar covers this garden’s region. Choose a reference calendar below.</p>}
       <details className="mt-2"><summary className="min-h-8 cursor-pointer underline underline-offset-4">About this calendar</summary><p>Seasonal guidance repeats each year. Local weather and crop maturity affect timing.</p></details>
@@ -102,23 +105,24 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: 
         <p className="text-sm font-medium">{referenceText(t, String(entry.activity))} · {referenceText(t, String(entry.planting_method))}{owner.cultivarId && <span className="ml-2 text-xs text-stone-500">{entry.cultivar_id ? 'Variety override' : 'Inherited from crop'}</span>}</p>
         <p className="text-sm">{formatWindows(windows(entry), locale) || t('catalogue.noWindows')}</p>
         {annual && <div role="img" aria-label={formatWindows(windows(entry), locale) || t('catalogue.noWindows')} className="grid grid-cols-12 gap-0.5">{Array.from({ length: 12 }, (_, i) => <span key={i} title={monthName(i + 1, locale, 'long')} className={`rounded py-2 text-center text-[10px] sm:text-xs ${active(entry, i + 1) ? 'bg-green-200 font-semibold text-green-950 dark:bg-green-800 dark:text-green-50' : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'}`}>{monthName(i + 1, locale).slice(0,1)}</span>)}</div>}
-        {calendarNote(String(entry.notes ?? ''), windows(entry)) && <p className="whitespace-pre-wrap text-sm text-stone-600 dark:text-stone-400">{calendarNote(String(entry.notes ?? ''), windows(entry))}</p>}
+        {calendarNote(display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? '')), windows(entry)) && <p className="whitespace-pre-wrap text-sm text-stone-600 dark:text-stone-400">{calendarNote(display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? '')), windows(entry))}</p>}
       </li>)}</ul>
       <Button variant="secondary" onClick={() => open(owner)}>View details</Button>
       {onPlan && <Button variant="secondary" onClick={() => onPlan(`Plan work for ${owner.name}`)}>Plan an activity</Button>}
     </li>)}</ul>
     <Button variant="secondary" onClick={() => setAttempt(attempt + 1)}>Refresh calendar</Button>
     {data.isAdmin && <details className="rounded-xl border border-stone-200 p-3 dark:border-stone-700"><summary className="min-h-11 cursor-pointer text-sm font-medium">Calendar settings</summary>
-      <div className="space-y-2 pt-2"><Button variant="secondary" onClick={() => setConfiguration('calendar_profiles')}>Calendar profiles</Button>
+      <div className="space-y-2 pt-2"><Button variant="secondary" onClick={() => setConfiguration('calendar_profiles')}>{t('translation.calendars')}</Button>
         <Button variant="secondary" onClick={() => setConfiguration('calendar_coverage')}>Regional coverage</Button></div>
     </details>}
   </div>;
 }
 
 function CalendarConfiguration({ userId, section, onBack }: { userId: string; section: 'calendar_profiles' | 'calendar_coverage'; onBack: () => void }) {
+  const { t } = useI18n();
   const back = useGuardedBack(onBack);
   const inHeader = usePageBackAction({ label: 'Back to seasonal guidance', onClick: back }, -1);
-  const title = section === 'calendar_profiles' ? 'Calendar profiles' : 'Regional coverage';
+  const title = section === 'calendar_profiles' ? t('translation.calendars') : 'Regional coverage';
   return <div className="space-y-4">
     {!inHeader && <BackButton showLabel label="Back to seasonal guidance" onClick={back} />}
     <h2 className="text-lg font-semibold">{title}</h2>

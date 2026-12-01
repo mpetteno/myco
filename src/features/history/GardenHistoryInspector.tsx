@@ -24,9 +24,7 @@ export function GardenHistoryInspector({ history, onReload, inspectionOnly = fal
         <p className="break-words">{history.selected ? `Read-only · ${history.selected.date} · ${history.selected.title}` : `No recorded state on or before ${history.date}.`}</p>
         <Button variant="secondary" disabled={history.saving} onClick={history.returnToPlan}>Return to current plan</Button>
       </section> : null}
-      {history.loading && <p role="status" className="text-sm">Loading history…</p>}
       {history.error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{history.error}</p>}
-      {history.message && <p role="status" className="text-sm text-green-800 dark:text-green-400">{history.message}</p>}
       {history.activityForm ? <ActivityForm beds={garden.beds} bedId={history.bedId}
         onSave={history.commitActivity} onReload={onReload} onCancel={() => history.setActivityForm(false)} /> : history.recording && history.current ? <GardenEventForm latestDate={history.events.at(-1)?.date} onSave={history.save} onReload={onReload} onCancel={() => history.setRecording(false)} /> : <>
         <WorkCalendar garden={garden} visible={visible} editor={history} onFullCalendar={onFullCalendar} onOpenHistory={async entry => { if (entry.event) await history.select(entry.event); }} />

@@ -1,7 +1,9 @@
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
 import type { PlantingArea } from './plantingPlan';
 import { planAreaMargins } from './spacingMargins';
 
-export function spacingAreaLayout(area: PlantingArea, version: 3 | 4 = 3) {
+export function spacingAreaLayout(area: PlantingArea, version: 3 | 4 = 3, t: Translator = english) {
   const alongWidth = area.rowDirection === 'width';
   const { alongCm, acrossCm } = planAreaMargins({ version }, area);
   const plantStep = Math.ceil(area.plantSpacingCm / 5) * 5, recommendedStep = Math.ceil(area.rowSpacingCm / 5) * 5;
@@ -24,7 +26,7 @@ export function spacingAreaLayout(area: PlantingArea, version: 3 | 4 = 3) {
       : acrossMin + Math.round(index * ((acrossMax - acrossMin) / 5) / (rows - 1)) * 5
     : automaticStart + index * rowStep;
   const error = requested !== null && (requested > maxRows || columns < 1)
-    ? `Area ${area.plant.name}: ${requested} rows do not fit with ${acrossCm} cm side margins and ${alongCm} cm end margins.` : null;
+    ? t('planting.validation.legacyFit', { name: area.plant.name, count: requested!, across: acrossCm, along: alongCm }) : null;
   return { alongWidth, alongStart, alongEnd, columns, rows, rowPosition, plantStep, rowStep, maxRowStep, error,
     gapX: alongWidth ? plantStep : rowStep, gapY: alongWidth ? rowStep : plantStep };
 }

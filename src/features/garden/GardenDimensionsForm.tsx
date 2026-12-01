@@ -1,3 +1,5 @@
+import { useScopedId } from '../../shared/ui/FieldScope';
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../shared/ui/Button';
@@ -11,6 +13,8 @@ type GardenDimensionsFormProps = {
 };
 
 export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFormProps) {
+  const { t } = useI18n();
+  const helpId=useScopedId('dimension-help'),errorId=useScopedId('dimension-error');
   const [width, setWidth] = useState(dimensions ? String(dimensions.widthCm) : '');
   const [length, setLength] = useState(dimensions ? String(dimensions.lengthCm) : '');
   const [error, setError] = useState('');
@@ -21,7 +25,7 @@ export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFo
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (widthCm === null || lengthCm === null) {
-      setError('Enter a valid width and length of at least 5 cm each.');
+      setError(t('editor.dimensionsInvalid'));
       setMessage('');
       return;
     }
@@ -35,20 +39,20 @@ export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFo
     setWidth(String(widthCm));
     setLength(String(lengthCm));
     setError('');
-    setMessage(wasSnapped ? 'Dimensions rounded to the nearest 5 cm.' : 'Garden dimensions applied.');
+    setMessage(wasSnapped ? t('editor.dimensionsRounded') : t('editor.gardenApplied'));
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-5">
-      <p id="dimension-help" className="text-sm text-stone-600 dark:text-stone-400">Dimensions snap to 5 cm.</p>
-      <NumberField id="garden-width" label="Width" min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
+      <p id={helpId} className="text-sm text-stone-600 dark:text-stone-400">{t('editor.dimensionsSnap')}</p>
+      <NumberField id="garden-width" label={t('editor.width')} min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
         value={width} onChange={(event) => setWidth(event.target.value)}
-        aria-describedby="dimension-help dimension-error" aria-invalid={error ? true : undefined} />
-      <NumberField id="garden-length" label="Length" min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
+        aria-describedby={`${helpId} ${errorId}`} aria-invalid={error ? true : undefined} />
+      <NumberField id="garden-length" label={t('editor.length')} min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
         value={length} onChange={(event) => setLength(event.target.value)}
-        aria-describedby="dimension-help dimension-error" aria-invalid={error ? true : undefined} />
-      <p id="dimension-error" role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-      <Button type="submit">{dimensions ? 'Update garden' : 'Create garden'}</Button>
+        aria-describedby={`${helpId} ${errorId}`} aria-invalid={error ? true : undefined} />
+      <p id={errorId} role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
+      <Button type="submit">{dimensions ? t('editor.updateGarden') : t('editor.createGarden')}</Button>
       <p role="status" className="text-sm text-stone-600 empty:hidden dark:text-stone-400">{message}</p>
     </form>
   );

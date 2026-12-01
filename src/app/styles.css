@@ -74,3 +74,31 @@
   html { background-color: var(--color-stone-50); }
   html[data-theme="dark"] { background-color: var(--color-stone-950); }
 }
+
+/* Keep the drawing visible when the stacked calendar would consume a short viewport. */
+@layer utilities {
+  @media (min-width: 700px) and (max-width: 1023px) and (max-height: 480px) {
+    .editor-calendar-layout { flex-direction: row; }
+    .editor-calendar-panel { width: min(20rem, 42%); max-height: none; border-top-width: 0; border-left-width: 1px; }
+  }
+}
+
+@layer components {
+  .form-select {
+    appearance: none;
+    padding-inline-end: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23675a4b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+    background-repeat: no-repeat;
+  }
+
+  [data-theme="dark"] .form-select {
+    color-scheme: dark;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23cfbda4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  @media (forced-colors: active) {
+    .form-select { appearance: auto; background-image: none; }
+  }
+}

@@ -2,6 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanupModules, loadModule, makeAuthClient, tick, user } from './helpers.mjs';
 
+const { saveUserLanguage } = await loadModule('src/shared/i18n/userLanguage.ts', 'user-language');
 const service = await loadModule('src/features/auth/authService.ts', 'service');
 const { observeAuthSession } = await loadModule('src/features/auth/authSession.ts', 'observer');
 const { authErrorMessage } = await loadModule('src/features/auth/authErrors.ts', 'errors');
@@ -64,4 +65,26 @@ test('local sign-out clears device credentials even if server revocation fails',
   await service.signIn(user.email, 'Fixture-password!'); fixture.server.failSignOut = true;
   await assert.rejects(service.signOut());
   assert.equal((await fixture.client.auth.getSession()).data.session, null);
+});
+
+
+test('interface language uses authenticated Auth metadata, emits USER_UPDATED and preserves unrelated profile data', async () => {
+  const fixture=makeAuthClient();fixture.server.user.user_metadata={display_name:'Existing gardener',other_setting:42};
+  globalThis.__mycoAuthClient=fixture.client;await service.signIn(user.email,'Fixture-password!');
+  const events=[],{data:{subscription}}=fixture.client.auth.onAuthStateChange((event,session)=>events.push({event,session}));
+  try{
+    const saved=await saveUserLanguage(user.id,'it');assert.equal(saved.user_metadata.ui_language,'it');
+    assert.equal(saved.user_metadata.display_name,'Existing gardener');assert.equal(saved.user_metadata.other_setting,42);
+    const update=fixture.requests.find(request=>request.url.pathname.endsWith('/user')&&request.body?.data);
+    assert.deepEqual(update.body.data,{ui_language:'it'});assert.ok(events.some(value=>value.event==='USER_UPDATED'&&value.session.user.user_metadata.ui_language==='it'));
+    assert.equal((await fixture.client.auth.getSession()).data.session.user.user_metadata.ui_language,'it');
+    assert.ok([...fixture.storage.values()].some(value=>value.includes('ui_language')));
+  }finally{subscription.unsubscribe();}
+});
+
+test('failed language updates keep the existing authenticated preference',async()=>{
+  const fixture=makeAuthClient();globalThis.__mycoAuthClient=fixture.client;await service.signIn(user.email,'Fixture-password!');
+  await saveUserLanguage(user.id,'en');fixture.server.failProfile=true;
+  await assert.rejects(saveUserLanguage(user.id,'it'));
+  assert.equal((await fixture.client.auth.getSession()).data.session.user.user_metadata.ui_language,'en');
 });

@@ -9,6 +9,8 @@ const directory = mkdtempSync(resolve('node_modules/.tmp/myco-editor-'));
 const catalogue = join(directory, 'catalogue.mjs');
 const mulch = join(directory, 'mulch.mjs');
 const mixtures = join(directory, 'mixtures.mjs');
+const patterns = join(directory, 'patterns.mjs');
+writeFileSync(patterns, 'export const loadRowPatternSupport = async () => globalThis.__editorFixture.patternAvailable ?? true; export const loadInRowPatternSupport = async () => globalThis.__editorFixture.inRowAvailable ?? true;');
 const references = join(directory, 'references.mjs');
 writeFileSync(references, `export const saveReference = async () => { throw Error('Unexpected reference write'); };
 export const removeCultivar = async () => { throw Error('Unexpected cultivar removal'); };
@@ -16,7 +18,8 @@ export const loadReferenceData = async () => {
   if (globalThis.__editorFixture.referenceLoad) return globalThis.__editorFixture.referenceLoad();
   return globalThis.__editorFixture.references ?? { plant_cultivars: [], plant_guidance: [], plant_depths: [], calendar_profiles: [], calendar_coverage: [], plant_calendar_entries: [], rotation_rules: [], mulch_categories: [], plant_types: [], plant_families: [], calendar_windows: [], isAdmin: false };
 };`);
-writeFileSync(mixtures, 'export const loadSeedMixtures = async () => globalThis.__editorFixture.seedMixtures ?? [];');
+writeFileSync(mixtures, `export const loadSeedMixtures = async () => globalThis.__editorFixture.seedMixtures ?? [];
+export const saveSeedMixture = async () => { throw Error('Seed mixture editing is outside this fixture'); };`);
 const repository = join(directory, 'repository.mjs');
 const canvas = join(directory, 'canvas.mjs');
 const gardenCanvas = join(directory, 'garden-canvas.mjs');
@@ -37,6 +40,9 @@ writeFileSync(mulch, `export const loadMulchCatalogue = async () => globalThis._
   export const removeMulchType = async () => { throw Error('Unexpected mulch catalogue removal'); };
   export const saveMulchType = async () => { throw Error('Unexpected mulch catalogue write'); };`);
 writeFileSync(repository, `export const listGardens = async () => structuredClone(globalThis.__page?.store?.gardens ?? []);
+export const createGarden = async () => { throw Error('Garden creation is outside this fixture'); };
+export const deleteGarden = async () => { throw Error('Garden deletion is outside this fixture'); };
+export const saveGardenName = async (current, name) => ({ ...current, name, version: current.version + 1 });
 export const saveGardenLocation = async (current, location) => ({ ...current, location, version: current.version + 1 });
 export const saveGarden = async (current, document) => {
   globalThis.__editorFixture.saves.push(document);
@@ -53,7 +59,7 @@ writeFileSync(canvas, `import { createElement } from 'react';
   export const BedPlanCanvas = (props) => { globalThis.__editorCanvas = props; return createElement('div', { 'data-testid': 'bed-canvas' }); };`);
 writeFileSync(gardenCanvas, `import { createElement } from 'react';
   export const GardenCanvas = (props) => { globalThis.__gardenCanvas = props;
-    return createElement('button', { disabled: !props.beds.length, onClick: () => props.onSelectBed(props.beds[0].id) }, 'Select fixture bed'); };`);
+    return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelectBed(props.beds[0].id) }, 'Select fixture bed'); };`);
 writeFileSync(history, `export const loadSuggestionHistory = async () => {
     const fixture = globalThis.__editorFixture;
     fixture.suggestionReads = (fixture.suggestionReads ?? 0) + 1;
@@ -115,24 +121,28 @@ writeFileSync(konva, `import { createElement } from 'react';
   export const Shape = (props) => { globalThis.__gridShape = props; return null; };
   export const Circle = (props) => { globalThis.__resizeHandles?.push(props); return null; };`);
 
-export async function loadEditor() {
-  const result = await build({ configFile: false, envFile: false, logLevel: 'silent',
-    plugins: [{ name: 'editor-fixtures', enforce: 'pre', resolveId(source) {
+export const editorFixturePlugin = (realCanvas = false) => ({ name: 'editor-fixtures', enforce: 'pre', resolveId(source) {
+      if (source.endsWith('/timelineRepository')) return resolve('tests/history/timeline-fixture.mjs');
+      if (source.endsWith('/rowPatternRepository')) return patterns;
       if (source.endsWith('/referenceRepository')) return references;
       if (source.endsWith('/catalogueRepository')) return catalogue;
       if (source.endsWith('/mulchCatalogueRepository')) return mulch;
       if (source.endsWith('/seedMixtureRepository')) return mixtures;
       if (source.endsWith('/taskRepository')) return tasks;
       if (source.endsWith('/gardenRepository')) return repository;
-      if (source.endsWith('/BedPlanCanvas') || source.endsWith('/BedPlantingMarks') || source.endsWith('/AreaPlanCanvas')) return canvas;
-      if (source.endsWith('/GardenCanvas')) return gardenCanvas;
+      if (!realCanvas && (source.endsWith('/BedPlanCanvas') || source.endsWith('/BedPlantingMarks') || source.endsWith('/AreaPlanCanvas'))) return canvas;
+      if (!realCanvas && source.endsWith('/GardenCanvas')) return gardenCanvas;
       if (source.endsWith('/historyRepository')) return history;
       if (source.endsWith('/historyEditingRepository')) return editing;
       if (source.endsWith('/activityRepository')) return activities;
-      if (source === 'react-konva') return konva;
-    } }],
+      if (!realCanvas && source === 'react-konva') return konva;
+    } });
+
+export async function loadEditor() {
+  const result = await build({ configFile: false, envFile: false, logLevel: 'silent',
+    plugins: [editorFixturePlugin()],
     build: { write: false, minify: false, lib: { entry: 'tests/bed-editor/modules.ts', formats: ['es'] },
-      rolldownOptions: { external: ['react', 'react/jsx-runtime'] } },
+      rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] } },
   });
   const output = (Array.isArray(result) ? result[0] : result).output;
   const file = join(directory, 'editor.mjs');

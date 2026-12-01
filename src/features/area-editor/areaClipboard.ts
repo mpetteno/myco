@@ -1,3 +1,4 @@
+import { patternDraft } from './areaPlanV6';
 import { findFreePosition } from '../beds/bed';
 import type { Bed } from '../beds/bed';
 import { copyAreaPlan, MAX_AREAS, validateAreaPlan } from './areaPlan';
@@ -8,5 +9,7 @@ export function getPastedArea(copied: PlanArea, bed: Bed, plan: BedAreaPlan): Pl
   const position = findFreePosition(copied, bed, plan.areas);
   if (!position) return null;
   const area = { ...copyAreaPlan({ ...plan, areas: [copied] }).areas[0], ...position };
-  return validateAreaPlan({ ...plan, areas: [...plan.areas, area] }, bed) ? null : area;
+  const next = { ...plan, areas: [...plan.areas, area] };
+  const versioned = plan.version === 6 || (area.kind === 'rows' && 'pattern' in area) ? patternDraft(next) : next;
+  return validateAreaPlan(versioned, bed) ? null : area;
 }

@@ -4,10 +4,10 @@ import { GardenStorageError, gardenStorageError } from '../gardens/gardenErrors'
 export type GardenMember = { userId: string; email: string };
 
 function sharingError(problem: { code?: string }) {
-  if (problem.code === 'P0002') return new GardenStorageError('No confirmed account uses this email. Ask them to sign up and confirm their email first.');
-  if (problem.code === '22023') return new GardenStorageError('Enter another user’s email address. The owner already has access.');
-  if (problem.code === '42501') return new GardenStorageError('Only the garden owner can manage sharing.');
-  if (problem.code === 'PGRST202') return new GardenStorageError('Garden sharing is not available yet. Please contact the app owner.');
+  if (problem.code === 'P0002') return new GardenStorageError('No confirmed account uses this email. Ask them to sign up and confirm their email first.', false, 'editor.unknownEmail');
+  if (problem.code === '22023') return new GardenStorageError('Enter another user’s email address. The owner already has access.', false, 'editor.ownerEmail');
+  if (problem.code === '42501') return new GardenStorageError('Only the garden owner can manage sharing.', false, 'editor.sharingPermission');
+  if (problem.code === 'PGRST202') return new GardenStorageError('Garden sharing is not available yet. Please contact the app owner.', false, 'editor.sharingMissing');
   return gardenStorageError(problem);
 }
 

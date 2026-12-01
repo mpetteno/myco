@@ -1,3 +1,6 @@
+import type { PatternPreview } from '../planting/patternGeometry';
+import { replacePatternCrop } from './patternReplacement';
+import { previewAreaPlanV6 } from '../planting/patternGeometry';
 import { monthInWindow } from '../catalogue-reference/calendarMonths';
 export { monthInWindow } from '../catalogue-reference/calendarMonths';
 import { companionAdvice } from '../catalogue/catalogue';
@@ -18,12 +21,12 @@ import type { GroundObservation } from './groundHistory';
 import { areaPlants, groundArea, intersection, precedingCrops } from './groundHistory';
 import type { suggestionMessages } from './suggestionMessages';
 
-export type SuggestionReason = { code: keyof typeof suggestionMessages; values?: Record<string, string | number>; sourceIds?: string[]; caution?: boolean };
+export type SuggestionReason = { code: keyof typeof suggestionMessages; values?: Record<string, string | number>; sourceIds?: string[]; caution?: boolean; plant?: PlantSnapshot; family?: PlantSnapshot };
 export type PlantingSuggestion = { id: string; category: 'planting' | 'green_manure'; label: string; plants: PlantSnapshot[];
   areaId: string; reasons: SuggestionReason[]; season: 'now' | 'preparation' | 'unknown' | 'outside' | 'unavailable';
-  action?: { selectionKey: string; purpose: 'crop' | 'green_manure' } };
+  action?: { selectionKey: string; purpose: 'crop' | 'green_manure'; componentId?: string; planKey?: string } };
 export type CareReference = { plant: PlantSnapshot; guidance: Record<string, unknown>; reasons: SuggestionReason[] };
-export type SuggestionInput = { bed: Bed; plan: BedAreaPlan; selectedId: string | null; date: string; location?: GardenLocation;
+export type SuggestionInput = { bed: Bed; plan: BedAreaPlan; selectedId: string | null; componentId?: string | null; date: string; location?: GardenLocation;
   catalogue: Catalogue; references: ReferenceData | null; mixtures: SeedMixture[]; history: GroundObservation[] | null };
 export type SuggestionResult = { candidates: PlantingSuggestion[]; current: PlantingSuggestion | null;
   care: CareReference[]; notices: SuggestionReason[]; cover: boolean };
@@ -33,19 +36,36 @@ export type SuggestionResult = { candidates: PlantingSuggestion[]; current: Plan
 export function suggest(input: SuggestionInput): SuggestionResult {
   const { bed, plan, catalogue, references, location, date, history } = input;
   const selected = plan.areas.find((a) => a.id === input.selectedId);
+  const mixedPattern = selected?.kind==='rows'&&'pattern' in selected&&selected.pattern.kind!=='single' ? selected.pattern : undefined;
+  const mixed = !!mixedPattern;
+  const component = mixedPattern ? (input.componentId ? mixedPattern.entries.find(entry=>entry.id===input.componentId) : mixedPattern.entries[0]) : undefined;
+  const patternPreview = mixed ? previewAreaPlanV6(plan,bed) : undefined;
+  const planKey = mixed ? JSON.stringify(plan) : undefined;
   const month = Number(date.slice(5, 7));
   const coverage = references?.calendar_coverage.find((r) => r.country_code === location?.countryCode && r.region_code === location?.regionCode);
   const profile = references?.calendar_profiles.find((p) => p.id === coverage?.calendar_profile_id);
   const notices: SuggestionReason[] = [];
   if (!location) notices.push({ code: 'suggestions.regionMissing' });
   else if (references && !profile) notices.push({ code: 'suggestions.calendarMissing' });
-  const target: BedBounds = selected ? { ...selected, xCm: bed.xCm + selected.xCm, yCm: bed.yCm + selected.yCm } : bed;
-  const preceding = history ? precedingCrops(history, target) : null;
+  const target: BedBounds[] = mixed
+    ? (patternPreview?.regions??[]).filter(region=>region.areaId===selected!.id&&region.componentId===component?.id).map(region=>({...region,xCm:bed.xCm+region.xCm,yCm:bed.yCm+region.yCm}))
+    : [selected ? { ...selected, xCm: bed.xCm + selected.xCm, yCm: bed.yCm + selected.yCm } : bed];
+  const targetSurface = target.reduce((sum,region)=>sum+groundArea(region),0);
+  const preceding = history && target.length ? (()=>{
+    const crops = new Map<GroundObservation,number>();let unknownArea=0;
+    for(const region of target) {
+      const evidence=precedingCrops(history,region);unknownArea+=evidence.unknownArea;
+      for(const {observation,overlap} of evidence.crops)crops.set(observation,(crops.get(observation)??0)+overlap);
+    }
+    return {unknownArea,crops:[...crops].map(([observation,overlap])=>({observation,overlap}))};
+  })() : null;
+  if(mixed&&patternPreview?.error)notices.push({code:'suggestions.patternIncomplete'});
+  if(mixed&&!component)notices.push({code:'suggestions.componentMissing'});
   if (preceding?.unknownArea) notices.push({ code: 'suggestions.partialHistory' });
   for (const { observation, overlap } of preceding?.crops ?? []) {
-    notices.push({ code: 'suggestions.historyEvidence', values: { plant: plantLabel(observation.plant), date: observation.lastDate,
-      percent: Math.round(overlap / groundArea(target) * 100) }, sourceIds: [observation.eventId] });
-    if (!observation.endedAt) notices.push({ code: 'suggestions.ongoing', values: { plant: plantLabel(observation.plant) }, sourceIds: [observation.eventId] });
+    notices.push({ code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence', plant: observation.plant, values: { plant: plantLabel(observation.plant), date: observation.lastDate,
+      percent: Math.round(overlap / targetSurface * 100) }, sourceIds: [observation.eventId] });
+    if (!observation.endedAt) notices.push({ code: 'suggestions.ongoing', plant: observation.plant, values: { plant: plantLabel(observation.plant) }, sourceIds: [observation.eventId] });
   }
   function evaluate(plants: PlantSnapshot[], mixture = false) {
     const reasons: SuggestionReason[] = [];
@@ -59,14 +79,14 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       const season = direct.length ? 'now' : active.length ? 'preparation' : !planting.length ? 'unknown' : windows ? 'outside' : 'unavailable';
       seasons.push(season);
       for (const e of active) reasons.push({ code: e.activity === 'seedbed_sowing' ? 'suggestions.preparation' : 'suggestions.inSeason',
-        values: { plant: plantLabel(plant), activity: String(e.activity), method: String(e.planting_method), notes: String(e.notes ?? '') }, sourceIds: [e.id] });
+        plant: plant, values: { plant: plantLabel(plant), activity: String(e.activity), method: String(e.planting_method), notes: String(e.notes ?? '') }, sourceIds: [e.id] });
       if (!active.length) reasons.push({ code: season === 'outside' ? 'suggestions.outSeason' : season === 'unavailable' ? 'suggestions.unavailable' : 'suggestions.seasonUnknown',
-        values: { plant: plantLabel(plant) }, sourceIds: planting.map((e) => e.id), caution: season === 'outside' || season === 'unavailable' });
+        plant: plant, values: { plant: plantLabel(plant) }, sourceIds: planting.map((e) => e.id), caution: season === 'outside' || season === 'unavailable' });
       if (history) {
         const intervalObservations = new Set<GroundObservation>();
         const years = references ? Number(effectiveGuidance(references, plant.id, plant.cultivarId).rotation_years) : 0;
         if (years > 0) for (const observation of history) {
-          if (observation.plant.familyId !== plant.familyId || !intersection(observation, target)) continue;
+          if (observation.plant.familyId !== plant.familyId || !target.some(region=>intersection(observation,region))) continue;
           // A still-recorded crop has no known removal date. For a closed
           // observation use the next checkpoint as a conservative upper bound.
           const bound = observation.endedAt ?? date;
@@ -79,15 +99,17 @@ export function suggest(input: SuggestionInput): SuggestionResult {
         for (const { observation } of preceding?.crops ?? []) {
           const result = rotationAdvice(plant, observation.plant, references?.rotation_rules ?? []);
           if (result.automatic) {
-            if (!intervalObservations.has(observation)) reasons.push({ code: 'suggestions.rotationFamily',
-              values: { plant: plantLabel(observation.plant), family: plant.familyName || observation.plant.familyName }, caution: true, sourceIds: [observation.eventId] });
+            if (!intervalObservations.has(observation)) reasons.push({ code: 'suggestions.rotationFamily', family: plant,
+              plant: observation.plant, values: { plant: plantLabel(observation.plant), family: plant.familyName || observation.plant.familyName }, caution: true, sourceIds: [observation.eventId] });
           } else if (result.relationship !== 'unknown') reasons.push({ code: result.relationship === 'avoid_after' ? 'suggestions.rotationAvoid' : 'suggestions.rotationGood',
-            values: { plant: plantLabel(observation.plant), notes: result.rules.map((rule) => rule.notes).filter(Boolean).join(' ') },
+            plant: observation.plant, values: { plant: plantLabel(observation.plant), notes: result.rules.map((rule) => rule.notes).filter(Boolean).join(' ') },
             caution: result.relationship === 'avoid_after', sourceIds: [...result.rules.map((rule) => rule.id), observation.eventId] });
         }
       }
       for (const area of plan.areas) {
-        const neighbors = area.id === selected?.id ? [] : [...areaPlants(area)];
+        const neighbors = area.id === selected?.id
+          ? mixed && component ? mixedPattern!.entries.filter(entry=>entry.id!==component.id).map(entry=>entry.plant).filter(plant=>plant.id) : []
+          : [...areaPlants(area)];
         for (const layer of area.mulch) {
           const crop = catalogue.plants.find((p) => p.id === layer.material.plantTypeId);
           const cultivar = catalogue.cultivars?.find((c) => c.id === layer.material.cultivarId);
@@ -96,17 +118,17 @@ export function suggest(input: SuggestionInput): SuggestionResult {
         for (const other of neighbors) {
           const result = companionAdvice(plant, other, catalogue.rules);
           if (result.relationship !== 'unknown') reasons.push({ code: result.relationship === 'caution' ? 'suggestions.companionCaution' : 'suggestions.companionGood',
-            values: { plant: plantLabel(other), notes: result.rules.map((r) => r.notes).filter(Boolean).join(' ') },
+            plant: other, values: { plant: plantLabel(other), notes: result.rules.map((r) => r.notes).filter(Boolean).join(' ') },
             caution: result.relationship === 'caution', sourceIds: result.rules.map((r) => r.id) });
         }
       }
       for (const other of plants.filter((p) => p !== plant)) {
         const result = companionAdvice(plant, other, catalogue.rules);
         if (result.relationship !== 'unknown') reasons.push({ code: result.relationship === 'caution' ? 'suggestions.companionCaution' : 'suggestions.companionGood',
-          values: { plant: plantLabel(other), notes: result.rules.map((r) => r.notes).filter(Boolean).join(' ') },
+          plant: other, values: { plant: plantLabel(other), notes: result.rules.map((r) => r.notes).filter(Boolean).join(' ') },
           caution: result.relationship === 'caution', sourceIds: result.rules.map((r) => r.id) });
       }
-      if (selected && !mixture && selected.kind !== 'broadcast') {
+      if (selected && !mixed && !mixture && selected.kind !== 'broadcast') {
         if (!plant.plantSpacingCm || !plant.rowSpacingCm) reasons.push({ code: 'suggestions.spacingUnknown' });
         else {
           const layout = areaRowLayout({ version: 5, respectAreaSpacing: false, areas: [], advice: [] }, {
@@ -123,15 +145,27 @@ export function suggest(input: SuggestionInput): SuggestionResult {
     // Collapse repeated reasons while retaining their evidence.
     return { season, reasons: [...new Map(reasons.map((r) => [JSON.stringify(r), r])).values()] };
   }
+  function addPatternWarnings(reasons: SuggestionReason[], preview?: PatternPreview) {
+    for(const warning of preview?.warnings??[]) if(warning.areaId===selected?.id&&warning.componentIds.includes(component?.id??'')) {
+      const code=warning.kind==='plant-spacing'?'suggestions.patternPlantSpacing':warning.kind==='row-spacing'?'suggestions.patternRowSpacing':'suggestions.patternTransitionSpacing';
+      if(!reasons.some(reason=>reason.code===code&&reason.values?.actual===warning.actualCm&&reason.values?.recommended===warning.recommendedCm))
+        reasons.push({code,values:{actual:warning.actualCm,recommended:warning.recommendedCm},caution:true});
+    }
+  }
   const candidates: PlantingSuggestion[] = [];
-  if (selected) {
+  if (selected && (!mixed || component)) {
     for (const crop of catalogue.plants) for (const cultivar of [undefined, ...(catalogue.cultivars ?? []).filter((c) => c.plantTypeId === crop.id)]) {
       const plant = snapshotPlant(crop, catalogue, cultivar), id = cultivar ? `cultivar:${cultivar.id}` : crop.id;
       const evaluated = evaluate([plant]);
+      const replacement = mixed && component ? replacePatternCrop(plan,bed,selected.id,component.id,plant,patternPreview) : undefined;
+      if(replacement?.issue && replacement.issue!=='suggestions.patternIncomplete')evaluated.reasons.push({code:replacement.issue,caution:replacement.issue!=='suggestions.alreadySelected'});
+      if(mixed&&(!plant.plantSpacingCm||!plant.rowSpacingCm))evaluated.reasons.push({code:'suggestions.spacingUnknown'});
+      addPatternWarnings(evaluated.reasons,replacement?.preview);
       candidates.push({ id, category: 'planting', areaId: selected.id, label: plantLabel(plant), plants: [plant], ...evaluated,
-        ...(!['preparation', 'unavailable'].includes(evaluated.season) ? { action: { selectionKey: id, purpose: 'crop' as const } } : {}) });
+        ...(!['preparation', 'unavailable'].includes(evaluated.season) && (!mixed||replacement?.plan) ? { action: { selectionKey: id, purpose: 'crop' as const,
+          ...(mixed ? {componentId:component!.id,planKey} : {}) } } : {}) });
     }
-    for (const mixture of input.mixtures) {
+    for (const mixture of mixed ? [] : input.mixtures) {
       let plants: PlantSnapshot[];
       try { plants = snapshotSeedMixture(mixture, catalogue).components.map((c) => c.plant); } catch { continue; }
       const evaluated = evaluate(plants, true), id = `mixture:${mixture.id}`;
@@ -149,7 +183,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       { now: 0, unknown: 1, preparation: 2, outside: 3, unavailable: 4 }[s.season], goodRotation ? 0 : 1, goodCompanion ? 0 : 1];
   };
   candidates.sort((a, b) => { const first = rank(a), second = rank(b); return first.map((n, i) => n - second[i]).find((n) => n !== 0) || a.label.localeCompare(b.label, 'en') || a.id.localeCompare(b.id); });
-  const selectedPlants = selected ? areaPlants(selected) : plan.areas.flatMap(areaPlants);
+  const selectedPlants = mixed ? component?.plant.id ? [component.plant] : [] : selected ? areaPlants(selected) : plan.areas.flatMap(areaPlants);
   const care = references ? [...new Map(selectedPlants.map((p) => [`${p.id}:${p.cultivarId ?? ''}`, p])).values()].map((plant) => {
     const entries = profile ? effectiveCalendar(references, plant.id, profile.id, plant.cultivarId) : [];
     const reasons: SuggestionReason[] = [];
@@ -160,6 +194,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
   }) : [];
   const current = selected && selectedPlants.length ? { id: 'current', category: selected.purpose === 'green_manure' ? 'green_manure' as const : 'planting' as const,
     label: selectedPlants.map(plantLabel).join(', '), plants: selectedPlants, areaId: selected.id, ...evaluate(selectedPlants, selected.purpose === 'green_manure') } : null;
+  if(current&&mixed)addPatternWarnings(current.reasons,patternPreview);
   const assigned = plan.areas.reduce((sum, a) => sum + groundArea(a), 0);
   return { candidates, current, care, notices, cover: selected ? selected.mulch.length === 0 && selected.purpose !== 'green_manure'
     : assigned < groundArea(bed) || plan.areas.some((a) => !a.mulch.length && a.purpose !== 'green_manure') };

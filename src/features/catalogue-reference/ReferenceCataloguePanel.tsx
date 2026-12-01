@@ -1,3 +1,4 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueDescription } from '../catalogue/CatalogueDescription';
 import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
 import { CatalogueEntryRow } from '../catalogue/CatalogueEntryRow';
@@ -11,7 +12,7 @@ import { TextField } from '../../shared/ui/TextField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { referenceText } from './referenceText';
-import { catalogueError } from '../catalogue/catalogueErrors';
+import { catalogueErrorMessage } from '../catalogue/catalogueErrors';
 import { CatalogueRemovalDialog } from '../catalogue/CatalogueRemovalDialog';
 import { loadReferenceData, removeCultivar } from './referenceRepository';
 import { referenceSections, referenceTables } from './referenceModel';
@@ -19,6 +20,7 @@ import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './refer
 
 export function ReferenceCataloguePanel({ userId, section: controlledSection, initialSection = 'plant_cultivars', onEditingChange }: { userId: string; section?: ReferenceTable; initialSection?: ReferenceTable; onEditingChange?: (editing: boolean) => void }) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const text = (value: string) => referenceText(t, value);
   const [data, setData] = useState<ReferenceData>();
   const [selectedSection, setSection] = useState<ReferenceTable>(initialSection);
@@ -39,7 +41,7 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
   useEffect(() => {
     let alive = true;
     setError(''); setData(undefined); setRemoving(undefined);
-    void loadReferenceData(userId).then((next) => { if (alive) setData(next); }).catch((e) => { if (alive) setError(catalogueError(e).message); });
+    void loadReferenceData(userId).then((next) => { if (alive) setData(next); }).catch((e) => { if (alive) setError(catalogueErrorMessage(e, t)); });
     return () => { alive = false; };
   }, [userId, attempt]);
   if (!data) return <div className="space-y-3"><p role={error ? 'alert' : 'status'}>{error || t('catalogue.loadingReference')}</p>{error && <Button onClick={() => setAttempt(attempt + 1)}>{t('catalogue.refresh')}</Button>}</div>;
@@ -48,7 +50,7 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
   if (editing && data.isAdmin) return <ReferenceForm table={section} data={data} current={editing.current} onCancel={() => setEditing(undefined)} onSaved={(row) => { setEditing({ current: row }); setData((current) => current && ({ ...current, [section]: [...current[section].filter((item) => item.id !== row.id), row] })); }} />;
   function fieldValue(field: Field, row: ReferenceRow): string {
     const value = row[field.key];
-    if (field.reference) return String(data![field.reference].find((item) => item.id === value)?.name ?? text('Unknown'));
+    if (field.reference) { const item = data![field.reference].find(item => item.id === value); return item ? display.field(field.reference, item.id, 'name', String(item.name)) : text('Unknown'); }
     if (field.key.endsWith('_target')) {
       const prefix = field.key.startsWith('current') ? 'current' : 'previous';
       const family = row[`${prefix}_family_id`];
@@ -56,7 +58,7 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
     }
     if (value === null || value === undefined) return text('Inherit or unknown');
     if (typeof value === 'boolean') return text(value ? 'Yes' : 'No');
-    return field.choices ? text(String(value)) : String(value);
+    return field.choices ? text(String(value)) : ['name','notes','watering_notes'].includes(field.key) && section !== 'calendar_coverage' ? display.field(section, row.id, field.key, String(value)) : String(value);
   }
   const rows = data[section].filter((row) => referenceSections[section].fields.map((field) => fieldValue(field, row)).join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   return <div className="space-y-4">
@@ -74,11 +76,11 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
     <TextField id="reference-search" label={t('catalogue.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
     {data.isAdmin && <Button onClick={() => setEditing({})}>{t('catalogue.addEntry')}</Button>}
     <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">{message}</p>
-    <ul className="space-y-3">{rows.map((row) => <CatalogueEntryRow key={row.id} title={String(row.name ?? referenceSections[section].fields.filter((field) => field.key !== 'notes').slice(0, 2).map((field) => fieldValue(field, row)).join(' · '))} actions={<>
+    <ul className="space-y-3">{rows.map((row) => <CatalogueEntryRow key={row.id} title={String(row.name ? display.field(section === 'calendar_coverage' ? 'calendar_profiles' : section, row.id, 'name', String(row.name)) : referenceSections[section].fields.filter((field) => field.key !== 'notes').slice(0, 2).map((field) => fieldValue(field, row)).join(' · '))} actions={<>
       {section === 'plant_cultivars' ? <Button variant="secondary" data-detail-entry={row.id} onClick={() => {
         const target = (item: ReferenceRow): PlantDetailTarget => ({ kind: 'cultivar', id: item.id, cropId: String(item.plant_type_id), name: String(item.name) });
         detailScroll.remember(); setGuidance({ target: target(row), siblings: rows.map(target) });
-      }}>{data.isAdmin ? 'Edit' : 'View'}</Button>
+      }}>{t(data.isAdmin ? 'catalogue.edit' : 'translation.view')}</Button>
         : data.isAdmin && <Button variant="secondary" onClick={() => setEditing({ current: row })}>{t('catalogue.edit')}</Button>}
       {data.isAdmin && ['plant_cultivars', 'mulch_categories'].includes(section) && <Button type="button" variant="danger"
         aria-label={t('catalogue.removeNamed', { name: String(row.name) })}

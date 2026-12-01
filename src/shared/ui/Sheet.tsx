@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/I18nProvider';
 import { useId, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useVisualViewport } from '../hooks/useVisualViewport';
@@ -7,16 +8,18 @@ import { PageBackScope, usePageBackRegistry } from '../navigation/PageBackNaviga
 type SheetProps = { title: string; onClose: () => void; children: ReactNode; dismissible?: boolean };
 
 export function Sheet({ title, onClose, children, dismissible = true }: SheetProps) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const viewport = useVisualViewport();
   const { back, register } = usePageBackRegistry();
   useLayoutEffect(() => {
+    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
     const dialog = ref.current!;
     dialog.showModal();
     heading.current?.focus();
-    return () => dialog.close();
+    return () => {dialog.close();if(previous?.isConnected&&!previous.closest('[hidden],[inert]'))previous.focus({preventScroll:true});};
   }, []);
 
   const viewportStyle = {
@@ -34,7 +37,7 @@ export function Sheet({ title, onClose, children, dismissible = true }: SheetPro
           <header data-dialog-header className="grid min-h-18 shrink-0 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 border-b border-stone-200 px-4 py-2 dark:border-stone-800">
             <div className="col-start-1 row-start-1">{back && <BackButton {...back} />}</div>
             <h2 ref={heading} id={titleId} tabIndex={-1} className="col-start-2 row-start-1 min-w-0 text-center text-base leading-6 font-semibold break-words text-stone-900 focus:outline-none dark:text-stone-100">{title}</h2>
-            <button type="button" aria-label="Close" title="Close" disabled={!dismissible} onClick={onClose}
+            <button type="button" aria-label={t('editor.close')} title={t('editor.close')} disabled={!dismissible} onClick={onClose}
               className="col-start-3 row-start-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50 dark:hover:bg-stone-800">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M6 18 18 6" /></svg>
             </button>

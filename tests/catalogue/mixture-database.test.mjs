@@ -13,7 +13,7 @@ let crop, otherCrop, cultivar, garden, historyBeforeSpacing;
 async function asUser(id) { await db.exec('reset role;set role authenticated;'); await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]); }
 const sqlError = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 before(async () => {
-  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
     insert into auth.users(id) values('${admin}'),('${reader}');`);

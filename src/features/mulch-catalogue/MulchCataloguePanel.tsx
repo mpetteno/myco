@@ -1,3 +1,4 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueDescription } from '../catalogue/CatalogueDescription';
 import { PlantDetailNavigator } from '../catalogue/PlantDetailNavigator';
 import type { PlantDetailTarget } from '../catalogue/PlantDetailNavigator';
@@ -18,6 +19,7 @@ import { MulchTypeForm } from './MulchTypeForm';
 
 export function MulchCataloguePanel({ userId, onEditingChange }: { userId: string; onEditingChange?: (editing: boolean) => void }) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
   const detailContainer = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<MulchCatalogue | null>(null);
@@ -51,10 +53,10 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [userId, attempt]);
-  if (loading) return <p role="status" className="text-sm">Loading mulch catalogue…</p>;
+  if (loading) return <p role="status" className="text-sm">{t('translation.loadingMulch')}</p>;
   if (error || !data) return <div className="space-y-3">
     <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>
-    <Button onClick={() => setAttempt((value) => value + 1)}>Try again</Button>
+    <Button onClick={() => setAttempt((value) => value + 1)}>{t('translation.retry')}</Button>
   </div>;
   function saved(entry: MulchType) {
     setData((current) => {
@@ -63,7 +65,7 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
         ? current.types.map((item) => item.id === entry.id ? entry : item) : [...current.types, entry];
       return { ...current, types: types.sort((a, b) => a.name.localeCompare(b.name)) };
     });
-    setEditing((current) => ({ ...current, formKey: current?.formKey ?? entry.id, current: entry })); setMessage('Mulch type saved.');
+    setEditing((current) => ({ ...current, formKey: current?.formKey ?? entry.id, current: entry })); setMessage(t('translation.materialSaved'));
   }
   if (plantDetail) return <PlantDetailNavigator userId={userId} initial={plantDetail.target} siblings={plantDetail.siblings} catalogue={data.plants}
     onEditingChange={setPlantEditing} onBack={() => {
@@ -88,9 +90,9 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
       : { kind: 'crop', id: item.plantTypeId, name: item.name };
   }
   const query = search.trim().toLocaleLowerCase();
-  const matches = data.types.filter((item) => item.available !== false && `${item.name} ${item.notes}`.toLocaleLowerCase().includes(query));
+  const matches = data.types.filter((item) => item.available !== false && `${item.name} ${display.material(item, false)} ${display.field('mulch_types', item.id, 'notes', item.notes)}`.toLocaleLowerCase().includes(query));
   const categories = data.categories ?? [];
-  const groups = [...categories.map((category) => ({ id: category.id, name: category.name, living: category.code === 'living', items: matches.filter((item) => item.categoryId === category.id) })),
+  const groups = [...categories.map((category) => ({ id: category.id, name: display.name('mulch_categories', category), living: category.code === 'living', items: matches.filter((item) => item.categoryId === category.id) })),
     { id: 'unclassified', name: t('catalogue.unclassified'), living: false, items: matches.filter((item) => !categories.some((category) => category.id === item.categoryId)) }];
   return <div className="space-y-4">
     {data.isAdmin && removing && <CatalogueRemovalDialog key={removing.id} name={removing.name}
@@ -100,16 +102,16 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
       }} />}
     <CatalogueDescription isAdmin={data.isAdmin} />
     <TextField id="mulch-catalogue-search" label="Search mulch types" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-    {data.isAdmin && <Button onClick={() => { setEditing({ formKey: 'new' }); setMessage(''); }}>Add mulch type</Button>}
+    {data.isAdmin && <Button onClick={() => { setEditing({ formKey: 'new' }); setMessage(''); }}>{t('translation.addMaterial')}</Button>}
     <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">{message}</p>
     {groups.filter((group) => group.items.length > 0 || group.living).map((group) => <section key={group.id} aria-label={group.name} className="space-y-3">
       <h3 className="font-semibold">{group.name}</h3>
       {group.living && <p className="text-sm text-stone-600 dark:text-stone-400">{t('catalogue.livingManaged')}</p>}
-      <ul className="space-y-3">{group.items.map((item) => <CatalogueEntryRow key={item.id} title={item.name} titleLevel={4}
+      <ul className="space-y-3">{group.items.map((item) => <CatalogueEntryRow key={item.id} title={display.material(item, false)} titleLevel={4}
         actions={!isLivingMulch(item, categories) ? <>
-          <Button variant="secondary" data-detail-entry={item.id} aria-label={`${data.isAdmin ? 'Edit' : 'View'} ${item.name}`} onClick={() => {
+          <Button variant="secondary" data-detail-entry={item.id} aria-label={t(data.isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: display.material(item, false) })} onClick={() => {
             detailScroll.remember(); setEditing({ current: item, sequence: group.items.map((entry) => entry.id), formKey: item.id }); setMessage('');
-          }}>{data.isAdmin ? 'Edit' : 'View'}</Button>
+          }}>{t(data.isAdmin ? 'catalogue.edit' : 'translation.view')}</Button>
           {data.isAdmin && <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name: item.name })}
             onClick={() => { setRemoving(item); setMessage(''); }}>{t('catalogue.remove')}</Button>}
         </> : plantTarget(item) ? <Button variant="secondary" data-detail-entry={item.id}
@@ -121,7 +123,7 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
           }}>{t('catalogue.viewPlant')}</Button> : undefined} />)}</ul>
       {group.living && !group.items.length && <p className="text-sm">{t(query ? 'catalogue.noMatchingLiving' : 'catalogue.noLivingPlants')}</p>}
     </section>)}
-    {!matches.length && <p className="text-sm text-stone-600 dark:text-stone-400">{query ? 'No matching mulch types.' : 'No mulch types yet.'}</p>}
-    <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>Refresh catalogue</Button>
+    {!matches.length && <p className="text-sm text-stone-600 dark:text-stone-400">{query ? t('translation.noMulch') : t('translation.noMulchYet')}</p>}
+    <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>{t('catalogue.refresh')}</Button>
   </div>;
 }

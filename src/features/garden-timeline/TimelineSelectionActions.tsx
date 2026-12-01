@@ -1,0 +1,38 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { Button } from '../../shared/ui/Button';
+import { inspectionDocument } from './gardenTimeline';
+import type { GardenInspection } from './gardenTimeline';
+import type { TimelineAction } from './TimelineDialog';
+
+export type SelectionAction = TimelineAction | 'attach' | 'startCorrection';
+
+export function TimelineSelectionActions({ inspection, busy, onAction, onReturn, showRecordedDate = true, manageLayout = true }: {
+  inspection: GardenInspection;
+  busy: boolean;
+  onAction: (action: SelectionAction, inspection: GardenInspection) => void;
+  onReturn?: () => void;
+  showRecordedDate?: boolean;
+  manageLayout?: boolean;
+}) {
+  const { t } = useI18n();
+  const task = inspection.kind === 'planned' ? inspection.task : undefined;
+  return <div className="space-y-2">
+    {onReturn && <Button variant="secondary" onClick={onReturn}>{t('workspace.returnDraft')}</Button>}
+    {showRecordedDate && inspection.kind === 'recorded' && <p className="break-words text-sm">
+      {t('workspace.effective', { date: inspection.event.date })} · {inspection.event.title}
+    </p>}
+    {task && <p className="break-words text-sm">{task.title} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}</p>}
+    {task?.status === 'planned' && (task.hasSnapshot
+      ? <><Button disabled={busy} onClick={() => onAction('done', inspection)}>{t('timeline.done')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', inspection)}>{t('timeline.reschedule')}</Button></>
+      : manageLayout && <Button disabled={busy} onClick={() => onAction('attach', inspection)}>{t('workspace.attachAction')}</Button>)}
+    {manageLayout && inspectionDocument(inspection) && <Button variant="secondary" disabled={busy} onClick={() => onAction('copy', inspection)}>
+      {t(task ? 'workspace.copyPlan' : 'workspace.fromVersion')}
+    </Button>}
+    {inspection.kind === 'recorded' && <>
+      {manageLayout && <Button variant="secondary" disabled={busy} onClick={() => onAction('startCorrection', inspection)}>{t('workspace.correct')}</Button>}
+      <Button variant="danger" disabled={busy} onClick={() => onAction('deleteRecord', inspection)}>{t('timeline.deleteRecord')}</Button>
+    </>}
+    {task?.status === 'planned' && <Button variant="danger" disabled={busy} onClick={() => onAction('cancel', inspection)}>{t('timeline.cancelPlan')}</Button>}
+  </div>;
+}

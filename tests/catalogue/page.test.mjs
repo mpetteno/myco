@@ -90,6 +90,7 @@ const fixtures = {
         createElement('button', { onClick: onChooseGardens }, 'Your gardens'),
         createElement('button', {onClick:onOpenCalendar}, 'Calendar'), createElement(WorkspaceNav));
     }`,
+  GardenTimelinePage: `export { GardenPage as GardenTimelinePage } from './GardenPage.mjs';`,
   AccountPanel: 'export const AccountPanel = () => null;',
 };
 const aliases = {};
@@ -110,11 +111,11 @@ const built = await build({ configFile: false, envFile: false, logLevel: 'silent
   plugins: [{ name: 'page-fixtures', enforce: 'pre', resolveId(source) {
     return Object.entries(aliases).find(([name]) => source.endsWith('/' + name))?.[1];
   } }], build: { write: false, minify: false, lib: { entry: 'tests/catalogue/page-ui-modules.ts', formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react/jsx-runtime'] } } });
+    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] } } });
 const output = (Array.isArray(built) ? built[0] : built).output;
 const file = join(directory, 'ui.mjs');
 await writeFile(file, output.find((item) => item.type === 'chunk').code);
-const { CataloguePage, GardensWorkspace, GrowingCalendar } = await import(pathToFileURL(file).href);
+const { CataloguePage, GardensWorkspace, LegacyCalendarWorkspace, GrowingCalendar } = await import(pathToFileURL(file).href);
 let root;
 afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; });
 after(async () => { dom.window.close(); await rm(directory, { recursive: true, force: true }); });
@@ -386,8 +387,8 @@ test('calendar load failures allow retry and missing regional coverage remains e
   assert.equal(document.getElementById('calendar-entry-window-0-start_month').tagName,'SELECT');
 });
 
-test('growing calendar is a garden action, preserves filters and is absent from the top-right Menu',async()=>{
-  await open(GardensWorkspace,{user:{id:'admin'}},withStore({id:'garden',name:'Kitchen',ownerId:'admin',dimensions:{widthCm:500,lengthCm:500},beds:[]}));
+test('legacy calendar: growing calendar is a garden action, preserves filters and is absent from the top-right Menu',async()=>{
+  await open(LegacyCalendarWorkspace,{user:{id:'admin'}},withStore({id:'garden',name:'Kitchen',ownerId:'admin',dimensions:{widthCm:500,lengthCm:500},beds:[]}));
   await click('App menu');
   assert.equal([...document.querySelectorAll('dialog button')].some(b=>b.textContent==='Calendar'),false);
   await click('Close'); await click('Calendar'); await click('Seasonal guidance'); await change('growing-month','5'); await change('growing-search','melon');
@@ -398,9 +399,9 @@ test('growing calendar is a garden action, preserves filters and is absent from 
   assert.equal(new Set(fields.map(field=>field.id)).size,fields.length);
 });
 
-test('calendar header Back protects dirty crop details and returns to the preserved editor',async()=>{
+test('legacy calendar: calendar header Back protects dirty crop details and returns to the preserved editor',async()=>{
   const data=withStore({id:'garden',name:'Kitchen',ownerId:'admin',dimensions:{widthCm:500,lengthCm:500},beds:[]});
-  await open(GardensWorkspace,{user:{id:'admin'}},data);
+  await open(LegacyCalendarWorkspace,{user:{id:'admin'}},data);
   await click('Edit fixture plan'); await click('Calendar'); await click('Seasonal guidance');
   await click('Annual view'); await click('Watermelon'); await change('details-name','Keep calendar edit');
   await click('Back to seasonal guidance'); assert.ok(button('Stay')); await click('Stay');
@@ -752,10 +753,10 @@ for (const admin of [true, false]) test(`catalogue sections share consistent ${a
 });
 
 
-test('workspace Back follows Catalogue and Calendar visits in reverse order without remounting the garden', async () => {
+test('legacy calendar: workspace Back follows Catalogue and Calendar visits in reverse order without remounting the garden', async () => {
   const active = { id: 'garden', name: 'Kitchen garden', ownerId: 'admin', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] };
   const data = withStore(active);
-  await open(GardensWorkspace, { user: { id: 'admin' } }, data);
+  await open(LegacyCalendarWorkspace, { user: { id: 'admin' } }, data);
   await click('Edit fixture plan'); const garden = document.querySelector('[data-testid="garden"]');
   await click('Calendar'); await click('Catalogue');
   assert.ok(button('Back to calendar').closest('[data-page-header]'));
@@ -779,9 +780,9 @@ test('catalogue detail uses one header Back action and restores the workspace de
   await click('Back to gardens'); assert.equal(returns, 1);
 });
 
-test('Calendar configuration restores each parent Back action after closing a nested form', async () => {
+test('legacy calendar: Calendar configuration restores each parent Back action after closing a nested form', async () => {
   const data = withStore({ id: 'garden', name: 'Kitchen', ownerId: 'admin', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] });
-  await open(GardensWorkspace, { user: { id: 'admin' } }, data);
+  await open(LegacyCalendarWorkspace, { user: { id: 'admin' } }, data);
   await click('Calendar'); await click('Seasonal guidance'); await click('Calendar profiles');
   assert.ok(button('Back to seasonal guidance').closest('[data-page-header]'));
   await click('Add entry');
@@ -883,10 +884,10 @@ const plannedTask=(values={})=>({id:'task',gardenId:'garden',bedId:'bed-a',bedNa
 const dialogButton=label=>[...document.querySelectorAll('dialog')].at(-1)?.querySelectorAll('button')&&[...[...document.querySelectorAll('dialog')].at(-1).querySelectorAll('button')].find(b=>(b.textContent.trim()===label||b.getAttribute('aria-label')===label));
 async function clickDialog(label){assert.ok(dialogButton(label),'Missing dialog '+label);await act(async()=>dialogButton(label).click());}
 const agenda=()=>document.querySelector('[aria-label="Work agenda"]');
-async function openWork(data=workFixture()){await open(GardensWorkspace,{user:{id:'admin'}},data);await click('Calendar');return data;}
+async function openWork(data=workFixture()){await open(LegacyCalendarWorkspace,{user:{id:'admin'}},data);await click('Calendar');return data;}
 
-test('Calendar starts in Work and planning saves metadata only while preserving the mounted garden draft',async()=>{
-  const data=workFixture();await open(GardensWorkspace,{user:{id:'admin'}},data);await click('Edit fixture plan');await click('Calendar');
+test('legacy calendar: Calendar starts in Work and planning saves metadata only while preserving the mounted garden draft',async()=>{
+  const data=workFixture();await open(LegacyCalendarWorkspace,{user:{id:'admin'}},data);await click('Edit fixture plan');await click('Calendar');
   assert.equal(button('Work').getAttribute('aria-pressed'),'true');assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'),'false');
   await click('Plan activity');await change('task-title','Water herbs');await change('task-bed','bed-a');await change('task-type','care');
   await click('Back to calendar');await click('Stay');assert.equal(document.getElementById('task-title').value,'Water herbs');

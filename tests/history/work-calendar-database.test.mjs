@@ -9,7 +9,7 @@ async function user(id) { await db.exec('reset role;set role authenticated;');aw
 const save=(id,version=null,values={})=>db.query('select * from public.save_garden_task($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[garden,id,version,values.request??crypto.randomUUID(),values.bed??null,values.type??'care',values.date??'2026-11-24',values.title??'Water herbs',values.notes??'',values.cancel??false]);
 const complete=(task,values={})=>db.query('select * from public.complete_garden_task($1,$2,$3,$4,$5,$6,$7,$8)',[garden,task.id,values.taskVersion??task.version,values.gardenVersion??1,values.request??crypto.randomUUID(),values.date??'2026-11-25',values.notes??'Done',values.confirmed??true]);
 before(async()=>{
-  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
     insert into auth.users values('${owner}','owner@example.test',now()),('${editor}','editor@example.test',now()),('${outsider}','other@example.test',now());`);

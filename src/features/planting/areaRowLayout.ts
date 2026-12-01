@@ -1,3 +1,5 @@
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
 import type { GardenDimensions } from '../garden/garden';
 import { LEGACY_PLANT_EDGE_CM } from './plantingPlan';
 import type { BedPlantingPlan, PlantingArea } from './plantingPlan';
@@ -6,9 +8,9 @@ import { balancedAreaLayout } from './balancedAreaLayout';
 
 export const gridSpacingCm = (value: number) => Math.ceil(value / 5) * 5;
 
-export function areaRowLayout(plan: BedPlantingPlan, area: PlantingArea, bed: GardenDimensions) {
-  if (plan.version === 5) return balancedAreaLayout(area);
-  if (plan.version === 3 || plan.version === 4) return spacingAreaLayout(area, plan.version);
+export function areaRowLayout(plan: BedPlantingPlan, area: PlantingArea, bed: GardenDimensions, t: Translator = english) {
+  if (plan.version >= 5) return balancedAreaLayout(area, t);
+  if (plan.version === 3 || plan.version === 4) return spacingAreaLayout(area, plan.version, t);
   const edge = plan.version === 1 ? 5 : LEGACY_PLANT_EDGE_CM;
   const alongWidth = (plan.version === 1 ? plan.rowDirection : area.rowDirection) === 'width';
   const startX = Math.max(edge, area.xCm), startY = Math.max(edge, area.yCm);
@@ -28,7 +30,7 @@ export function areaRowLayout(plan: BedPlantingPlan, area: PlantingArea, bed: Ga
       : acrossStart + Math.round(index * ((acrossEnd - acrossStart) / 5) / (rows - 1)) * 5
     : acrossStart + index * rowStep;
   const error = requested !== null && (requested > maxRows || !columns)
-    ? `Area ${area.plant.name}: ${requested} rows requested, but only ${columns ? maxRows : 0} fit inside the 15 cm bed clearance and 5 cm grid.` : null;
+    ? t('planting.validation.oldFit', { name: area.plant.name, count: requested!, maximum: columns ? maxRows : 0 }) : null;
   return { alongWidth, alongStart, alongEnd, columns, rows, rowPosition, plantStep, rowStep, maxRowStep, error,
     gapX: alongWidth ? plantStep : rowStep, gapY: alongWidth ? rowStep : plantStep };
 }

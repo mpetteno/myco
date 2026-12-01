@@ -1,3 +1,4 @@
+import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 import { after,test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync,mkdtempSync,writeFileSync,rmSync } from 'node:fs';
@@ -16,13 +17,13 @@ const stub=join(directory,'surfaces.mjs');
 writeFileSync(stub,`import {createElement,forwardRef,useImperativeHandle,useRef} from 'react';
   export const Stage=forwardRef(({children},ref)=>{useImperativeHandle(ref,()=>({find:()=>globalThis.__cameraDragNodes??[]}));return createElement('div',null,children)});
   export const Layer=(props)=>{globalThis.__focusLayer=props;globalThis.__cameraAreas=[];return createElement('div',null,props.children)};
-  export const Rect=()=>null;
+  export const Rect=()=>null;export const Shape=()=>null;
   export const Circle=(props)=>{globalThis.__focusHandles.push(props);return null};
   export const BedShape=(props)=>{const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
-  export const PlantingMarks=()=>null;export const AreaRowDistanceGuides=()=>null;
+  export const PlantingMarks=()=>null;export const plantColor=()=>"#15803d";export const AreaRowDistanceGuides=()=>null;
   export const BedAlignmentGuides=()=>null;export const BedDistanceGuides=()=>null;
   export const BedLabel=()=>null;
 `);
@@ -30,7 +31,7 @@ const entry=join(directory,'entry.ts');
 writeFileSync(entry, `export * from ${JSON.stringify(resolve('src/features/plan-camera/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/garden/GardenCanvas.tsx'))}; export { BedPlanCanvas } from ${JSON.stringify(resolve('src/features/planting/BedPlanCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/area-editor/AreaPlanCanvas.tsx'))};`);
 const result=await build({configFile:false,envFile:false,logLevel:'silent',plugins:[{name:'focus-surfaces',enforce:'pre',resolveId(source){
   if(source==='react-konva'||['/BedShape','/BedLabel','/useElementSize','/useDarkMode','/GardenGrid','/MulchMarks','/PlantingMarks','/AreaRowDistanceGuides','/BedAlignmentGuides','/BedDistanceGuides'].some(suffix=>source.endsWith(suffix)))return stub;
-}}],build:{write:false,minify:false,lib:{entry,formats:['es']},rolldownOptions:{external:['react','react/jsx-runtime']}}});
+}}],build:{write:false,minify:false,lib:{entry,formats:['es']},rolldownOptions:{external:['react','react-dom','react/jsx-runtime']}}});
 writeFileSync(join(directory,'canvas.mjs'),(Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code);
 const {GardenCanvas,BedPlanCanvas,AreaPlanCanvas,zoomCamera,fitBoundsCamera}=await import(pathToFileURL(join(directory,'canvas.mjs')).href);
 after(()=>{dom.window.close();rmSync(directory,{recursive:true,force:true});});
@@ -210,6 +211,10 @@ test('garden keyboard selection replaces the removed bed list and respects read-
   await key('Enter'); assert.equal(opened.at(-1), other.id);
   await render({ selectedBedId: other.id, readOnly: true }); await key('Enter'); assert.equal(opened.length, 1);
   await render({ selectedBedId: other.id, editableBedId: bed.id }); await key('Enter'); assert.equal(opened.length, 1);
+  await render({ selectedBedId: other.id, readOnly: true, allowReadOnlyOpen: true });
+  assert.equal(globalThis.__cameraShape.allowReadOnlyOpen,true);assert.equal(globalThis.__cameraShape.readOnly,true);
+  await act(async()=>globalThis.__focusOpen());assert.equal(opened.at(-1),other.id);assert.equal(opened.length,2);
+  await key('Enter');assert.equal(opened.length,3);
   await key('Escape'); assert.equal(selected.at(-1), null);
   const count = selected.length; await key('ArrowRight', { altKey: true }); assert.equal(selected.length, count);
   await act(async () => root.unmount());
@@ -272,4 +277,24 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
   await act(async () => root.render(createElement(GardenCanvas, { ...props, readOnly: true, cameraCommand: { action: 'fit', revision: 1 } })));
   assert.deepEqual(cameraSnapshot(), fitted); assert.equal(globalThis.__focusHandles.length, 0); assert.deepEqual(writes, []);
   await act(async () => root.unmount());
+});
+
+
+test('mixed canvas resizing preserves camera and pattern weights, shrinks neighbours and stops before rows fail',async()=>{
+  for(const size of [{width:1000,height:600},{width:360,height:740}]){
+    globalThis.__focusSize=size;globalThis.__focusHandles=[];
+    const root=createRoot(document.getElementById('root')),commits=[];
+    const area=patternArea('sections'),other=patternArea('alternating',{id:'other',xCm:100});
+    const plan=patternPlan(area,other),props={bed:{...bed,widthCm:200},plan,selectedId:area.id,focus:{kind:'planting',id:area.id},resizing:true,onSelect(){},onBounds(id,bounds){commits.push(bounds)}};
+    await act(async()=>root.render(createElement(AreaPlanCanvas,props)));
+    const camera=cameraSnapshot(),handle=globalThis.__focusHandles.find(item=>item.x===100&&item.y===100);assert.ok(handle);
+    const node={value:{x:110,y:100},x(){return this.value.x},y(){return this.value.y},position(value){this.value=value}};
+    await act(async()=>{handle.onDragStart();handle.onDragMove({target:node});});
+    assert.equal(globalThis.__focusShown.widthCm,110);assert.deepEqual(cameraSnapshot(),camera);
+    node.position({x:170,y:100});await act(async()=>handle.onDragMove({target:node}));
+    assert.equal(globalThis.__focusShown.widthCm,110);assert.equal(node.x(),110);
+    await act(async()=>handle.onDragEnd({target:node}));assert.equal(commits.at(-1).widthCm,110);
+    assert.deepEqual(plan.areas[0].pattern.entries.map(entry=>entry.lengthWeight),[1,1]);
+    await act(async()=>root.unmount());
+  }
 });

@@ -36,7 +36,7 @@ window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open'
 window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const {act,createElement}=await import('react'),{createRoot}=await import('react-dom/client');
-const result=await build({configFile:false,envFile:false,logLevel:'silent',plugins:[{name:'reference-fixtures',enforce:'pre',resolveId(source){if(source.endsWith('/referenceRepository'))return repository;if(source.endsWith('/catalogueRepository'))return catalogueRepository;if(source.endsWith('/cropEditorRepository'))return cropEditorRepository;}}],build:{write:false,minify:false,lib:{entry:'tests/catalogue/reference-ui-modules.ts',formats:['es']},rolldownOptions:{external:['react','react/jsx-runtime']}}});
+const result=await build({configFile:false,envFile:false,logLevel:'silent',plugins:[{name:'reference-fixtures',enforce:'pre',resolveId(source){if(source.endsWith('/referenceRepository'))return repository;if(source.endsWith('/catalogueRepository'))return catalogueRepository;if(source.endsWith('/cropEditorRepository'))return cropEditorRepository;}}],build:{write:false,minify:false,lib:{entry:'tests/catalogue/reference-ui-modules.ts',formats:['es']},rolldownOptions:{external:['react','react-dom','react/jsx-runtime']}}});
 const output=(Array.isArray(result)?result[0]:result).output;
 const file=join(directory,'ui.mjs');await writeFile(file,output.find((item)=>item.type==='chunk').code);
 const {ReferenceCataloguePanel,GardenCreateForm,GardenLocationForm}=await import(pathToFileURL(file).href);

@@ -399,3 +399,31 @@ gardens, without changing the active editor. Seasonal guidance remains regional.
 Its explicit **Plan an activity** action only prefills a task form; saving a task
 and confirming its completion are separate actions. Calendar-profile grouped
 editing remains a later improvement. See [dated planning](activities.md).
+
+## Content languages
+
+Catalogue names and guidance can be displayed in English and Italian. Use the
+**globe/language button beside a text field** to open its entry's language dialog;
+the clicked field is shown first. There is no separate Translations section.
+Administrators can edit both languages and save them atomically; readers can
+inspect them without write controls. The original entry form stays mounted and
+keeps its unsaved fields. Save new or changed original text before translating it.
+Scientific names, codes, numeric fields and search inputs remain canonical.
+
+The interface language is chosen in **Menu → Account** and stored in the current
+user's Supabase Auth metadata. English, Italian and browser-language mode are
+supported. Changing it preserves open catalogue/garden drafts and Undo history.
+
+Translations live in separate Supabase tables keyed by stable entry ID and locale.
+A missing/null translation uses the original text; an empty translated note stays
+empty. Translation edits do not change original records, catalogue revisions,
+planting identities, scientific names, geometry, growing facts or saved plans.
+Stored snapshots retain their captured text and IDs. See
+[localization](localization.md#editing-catalogue-translations) for fallback and
+history behavior.
+
+Migrations `202611240038_catalogue_translations.sql` and
+`202611240039_italian_catalogue_content.sql` are applied and verified live as of
+24 November 2026. They add administrator-only atomic RPCs, authenticated read
+views and initial translations of the existing catalogue without changing its
+original data. New entries use original-text fallback until translated.

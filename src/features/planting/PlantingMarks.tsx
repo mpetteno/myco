@@ -2,11 +2,17 @@ import { canvasPalette } from '../appearance/canvasPalette';
 import { Shape } from 'react-konva';
 import type { PlantPoint } from './plantingPlan';
 import type { PlantRowGuide } from './plantingGeometry';
+import { mixedCropColor } from './patternColors';
 
 export const areaColor = (index: number, dark = false) => {
   const colors = canvasPalette(dark).plants;
   return colors[index % colors.length];
 };
+
+export function plantColor(key: string, dark = false) {
+  let hash = 0; for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return areaColor(hash, dark);
+}
 
 export function PlantingMarks({ points, pixelsPerCm, showRows = false, rowGuides, dark }: { dark: boolean; points: PlantPoint[]; pixelsPerCm: number; showRows?: boolean; rowGuides?: PlantRowGuide[] }) {
   return <Shape listening={false} sceneFunc={(context) => {
@@ -14,7 +20,7 @@ export function PlantingMarks({ points, pixelsPerCm, showRows = false, rowGuides
     if (showRows) {
       const rows = new Map<string, { first: PlantPoint; last: PlantPoint }>();
       for (const point of points) {
-        const key = `${point.areaIndex}:${point.rowIndex}`;
+        const key = `${point.areaIndex}:${point.rowIndex}:${point.componentId??''}`;
         const row = rows.get(key);
         if (row) row.last = point; else rows.set(key, { first: point, last: point });
       }
@@ -22,18 +28,22 @@ export function PlantingMarks({ points, pixelsPerCm, showRows = false, rowGuides
       const guides: PlantRowGuide[] = rowGuides ?? [...rows.values()].map(({ first, last }) => ({ areaIndex: first.areaIndex, x1Cm: first.xCm, y1Cm: first.yCm, x2Cm: last.xCm, y2Cm: last.yCm }));
       for (const guide of guides) {
         context.beginPath(); context.moveTo(guide.x1Cm, guide.y1Cm); context.lineTo(guide.x2Cm, guide.y2Cm);
-        context.strokeStyle = guide.warning ? canvasPalette(dark).warning : areaColor(guide.areaIndex, dark); context.stroke();
+        context.strokeStyle = guide.warning ? canvasPalette(dark).warning : guide.cropColorIndex !== undefined ? mixedCropColor(guide.cropColorIndex, dark) : guide.colorKey ? plantColor(guide.colorKey, dark) : areaColor(guide.areaIndex, dark); context.stroke();
       }
       context.setLineDash([]);
     }
-    for (let index = 0; index < 12; index++) {
+    const groups = new Map<string, PlantPoint[]>();
+    for (const point of points) {
+      const color = point.cropColorIndex !== undefined ? mixedCropColor(point.cropColorIndex, dark) : point.colorKey ? plantColor(point.colorKey, dark) : areaColor(point.areaIndex, dark);
+      const group = groups.get(color) ?? []; group.push(point); groups.set(color, group);
+    }
+    for (const [key, group] of groups) {
       context.beginPath();
-      for (const point of points) if (point.areaIndex === index) {
+      for (const point of group) {
         context.moveTo(point.xCm + radiusCm, point.yCm);
         context.arc(point.xCm, point.yCm, radiusCm, 0, Math.PI * 2);
       }
-      context.fillStyle = areaColor(index, dark); context.fill();
-      context.strokeStyle = canvasPalette(dark).label; context.lineWidth = 1 / pixelsPerCm; context.stroke();
+      context.fillStyle = key; context.fill();
     }
   }} />;
 }

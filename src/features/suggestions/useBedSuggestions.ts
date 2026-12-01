@@ -51,8 +51,8 @@ export function useBedSuggestions(userId: string, context: SuggestionContext | u
   }, [validState?.events, date]);
   const result = useMemo(() => enabled && input.catalogue ? suggest({ ...input, catalogue: input.catalogue,
     date, location: context?.location, references: validState?.references ?? null, history: normalized.observations }) : null,
-  [enabled, input.bed, input.plan, input.selectedId, input.catalogue, input.mixtures, date, context?.location, validState?.references, normalized.observations]);
-  const summary = useMemo(() => enabled && input.catalogue ? suggest({ ...input, selectedId: null, catalogue: input.catalogue,
+  [enabled, input.bed, input.plan, input.selectedId, input.componentId, input.catalogue, input.mixtures, date, context?.location, validState?.references, normalized.observations]);
+  const summary = useMemo(() => enabled && input.catalogue ? suggest({ ...input, selectedId: null, componentId: null, catalogue: input.catalogue,
     date, location: context?.location, references: validState?.references ?? null, history: normalized.observations }) : null,
   [enabled, input.bed, input.plan, input.catalogue, input.mixtures, date, context?.location, validState?.references, normalized.observations]);
   return { enabled, date, setDate: (value: string) => { if (parseDay(value)) setOverride(value); }, today: () => { setToday(dayKey()); setOverride(null); },

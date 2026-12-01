@@ -27,6 +27,7 @@ type BedDrawingProps = {
   showDistanceGuides?: boolean;
   resizeEnabled?: boolean;
   canResize?: (bed: Bed) => boolean;
+  allowReadOnlyOpen?: boolean;
   readOnly?: boolean; editableBedId?: string;
   obstacles?: Bed[];
   resizeObstacles?: Bed[];
@@ -34,7 +35,7 @@ type BedDrawingProps = {
   onResizeBlocked?: (message: string | null) => void;
 };
 
-export function BedDrawing({ beds, garden, pixelsPerCm, dark, viewRotationDeg, selectedBedId, onSelectBed, onOpenBed, onMoveBed, onResizeBed, onPreviewBed, surfaceOverlay, contentOverlay, showLabels = true, showDistanceGuides = true, canResize, resizeEnabled = true, readOnly = false, editableBedId, obstacles = beds, resizeObstacles = obstacles, resizePreview, onResizeBlocked }: BedDrawingProps) {
+export function BedDrawing({ beds, garden, pixelsPerCm, dark, viewRotationDeg, selectedBedId, onSelectBed, onOpenBed, onMoveBed, onResizeBed, onPreviewBed, surfaceOverlay, contentOverlay, showLabels = true, showDistanceGuides = true, canResize, resizeEnabled = true, readOnly = false, allowReadOnlyOpen = false, editableBedId, obstacles = beds, resizeObstacles = obstacles, resizePreview, onResizeBlocked }: BedDrawingProps) {
   const [preview, setPreview] = useState<Bed | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
   const [movePreview, setMovePreview] = useState<Bed | null>(null);
@@ -61,7 +62,8 @@ export function BedDrawing({ beds, garden, pixelsPerCm, dark, viewRotationDeg, s
           pixelsPerCm={pixelsPerCm}
           dark={dark} selected={bed.id === selectedBedId}
           readOnly={readOnly || (!!editableBedId && editableBedId !== bed.id)}
-          onOpen={readOnly ? undefined : () => onOpenBed?.(bed.id)}
+          allowReadOnlyOpen={allowReadOnlyOpen}
+          onOpen={readOnly && !allowReadOnlyOpen ? undefined : () => onOpenBed?.(bed.id)}
           onSelect={() => onSelectBed(bed.id)} onMovingChange={(moving) => {
             setMovingId(moving ? bed.id : null);
             if (!moving) { setMovePreview(null); onPreviewBed?.(null); }

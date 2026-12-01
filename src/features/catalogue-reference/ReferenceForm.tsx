@@ -1,3 +1,5 @@
+import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueBack } from '../catalogue/CatalogueBack';
 import { MonthField } from './MonthField';
 import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
@@ -9,13 +11,14 @@ import { SelectField } from '../../shared/ui/SelectField';
 import { NumberField } from '../../shared/ui/NumberField';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { referenceText } from './referenceText';
-import { catalogueError } from '../catalogue/catalogueErrors';
+import { catalogueErrorMessage } from '../catalogue/catalogueErrors';
 import { saveReference } from './referenceRepository';
 import { referenceSections } from './referenceModel';
 import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './referenceModel';
 
 export function ReferenceForm({ table, data, current, initial, fixedValues = {}, cancelLabel, onCancel, onSaved }: { table: ReferenceTable; data: ReferenceData; current?: ReferenceRow; initial?: ReferenceRow; fixedValues?: Record<string, string>; cancelLabel?: string; onCancel: () => void; onSaved: (row: ReferenceRow) => void }) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const text = (value: string) => referenceText(t, value);
   const spec = referenceSections[table];
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(spec.fields.map((field) => {
@@ -52,9 +55,9 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
           : field.type === 'number' ? Number(value) : field.type === 'boolean' ? value === 'true' : value;
       }
       const saved = await saveReference(table, payload, savedEntry, windows);
-      setSavedEntry(saved); setOriginalFields(JSON.stringify([values,windows])); setMessage('Catalogue saved.');
+      setSavedEntry(saved); setOriginalFields(JSON.stringify([values,windows])); setMessage(t('translation.catalogueSaved'));
       onSaved(saved); return true;
-    } catch (e) { setError(catalogueError(e).message); }
+    } catch (e) { setError(catalogueErrorMessage(e, t)); }
     finally { setPending(false); }
   }
   function change(field: Field, value: string) {
@@ -67,12 +70,12 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
     {spec.fields.filter((field) => !(field.key in fixedValues)).map((field) => {
       const props = { id: `reference-${field.key}`, label: text(field.label), value: values[field.key], required: field.required, disabled: pending };
       let choices = field.choices?.map((value) => ({ value, label: text(value) }));
-      if (field.reference) choices = data[field.reference].filter((row) => field.reference !== 'plant_cultivars' || row.plant_type_id === values.plant_type_id).map((row) => ({ value: row.id, label: String(row.name) }));
+      if (field.reference) choices = data[field.reference].filter((row) => field.reference !== 'plant_cultivars' || row.plant_type_id === values.plant_type_id).map((row) => ({ value: row.id, label: display.field(field.reference!, row.id, 'name', String(row.name)) }));
       if (field.type === 'boolean') choices = [{ value: 'true', label: text('Yes') }, { value: 'false', label: text('No') }];
-      if (field.key.endsWith('_target')) choices = [...data.plant_families.map((row) => ({ value: `family:${row.id}`, label: `${row.name} · ${text('Family')}` })), ...data.plant_cultivars.map((row) => ({ value: `cultivar:${row.id}`, label: `${row.name} · ${text('Cultivar')}` })), ...data.plant_types.map((row) => ({ value: `plant:${row.id}`, label: `${row.name} · ${text('Crop')}` }))];
+      if (field.key.endsWith('_target')) choices = [...data.plant_families.map((row) => ({ value: `family:${row.id}`, label: `${row.name} · ${text(t('catalogue.label.family'))}` })), ...data.plant_cultivars.map((row) => ({ value: `cultivar:${row.id}`, label: `${row.name} · ${text('Cultivar')}` })), ...data.plant_types.map((row) => ({ value: `plant:${row.id}`, label: `${row.name} · ${text('Crop')}` }))];
       if (choices) return <SelectField key={field.key} {...props} onChange={(e) => change(field, e.target.value)}><option value="">{text(field.required ? 'Choose' : 'Inherit or unknown')}</option>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</SelectField>;
       if (field.type === 'number') return <NumberField unit="" key={field.key} {...props} min={field.min} step={field.step ?? 'any'} onChange={(e) => change(field, e.target.value)} />;
-      return <TextField key={field.key} {...props} maxLength={field.key === 'name' ? 100 : 2000} onChange={(e) => change(field, e.target.value)} />;
+      return <CatalogueLanguageField key={field.key} entity={table} current={savedEntry} field={field.key} label={props.label} sourceValue={values[field.key]} disabled={pending}><TextField {...props} maxLength={field.key === 'name' ? 100 : 2000} onChange={(e) => change(field, e.target.value)} /></CatalogueLanguageField>;
     })}
     {table === 'plant_calendar_entries' && <fieldset className="space-y-2"><legend>{t('catalogue.monthWindows')}</legend>
       {windows.map((window, index) => <div key={index} className="grid grid-cols-2 items-end gap-2">

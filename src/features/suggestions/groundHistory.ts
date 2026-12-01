@@ -1,3 +1,5 @@
+import { patternComponents } from '../planting/rowPattern';
+import { previewAreaPlanV6 } from '../planting/patternGeometry';
 import type { BedBounds } from '../beds/bed';
 import type { GardenEventSnapshot } from '../history/gardenHistory';
 import { compareEvents } from '../history/gardenHistory';
@@ -9,7 +11,7 @@ export type GroundObservation = BedBounds & { plant: PlantSnapshot; since: strin
   endedAt?: string; eventId: string; order: number };
 
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
-  return area.kind === 'rows' ? [area.plant] : area.kind === 'broadcast'
+  return area.kind === 'rows' ? 'pattern' in area ? patternComponents(area.pattern).map(entry => entry.plant).filter(plant => plant.id) : [area.plant] : area.kind === 'broadcast'
     ? area.sowing.kind === 'crop' ? [area.sowing.plant] : area.sowing.mixture.components.map((c) => c.plant) : [];
 }
 export function intersection(a: BedBounds, b: BedBounds): BedBounds | null {
@@ -38,15 +40,20 @@ export function groundHistory(events: GardenEventSnapshot[], date: string): Grou
   let active = new Map<string, GroundObservation>();
   for (const event of [...events].filter((e) => e.status !== 'planned' && e.date <= date).sort(compareEvents)) {
     const next = new Map<string, GroundObservation>();
-    for (const bed of event.document.beds) for (const area of areaPlanFromBed(bed).areas) {
+    for (const bed of event.document.beds) {
+      const plan = areaPlanFromBed(bed);
+      const regions = plan.version === 6 ? previewAreaPlanV6(plan, bed).regions : null;
+      for (const area of plan.areas) {
       const bounds = { xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm, widthCm: area.widthCm, lengthCm: area.lengthCm };
-      for (const plant of areaPlants(area)) {
+      const occupied = regions && area.kind === 'rows' ? regions.filter(region => region.areaId === area.id).map(region => ({ plant: region.plant, bounds: { xCm: bed.xCm + region.xCm, yCm: bed.yCm + region.yCm, widthCm: region.widthCm, lengthCm: region.lengthCm } })) : areaPlants(area).map(plant => ({ plant, bounds }));
+      for (const { plant, bounds } of occupied) {
         const key = JSON.stringify([plant.id, plant.cultivarId, plant.familyId, bounds]);
         const observation = active.get(key) ?? { ...bounds, plant, since: event.date, lastDate: event.date, eventId: event.id, order: event.order };
         if (!active.has(key)) result.push(observation);
         Object.assign(observation, { lastDate: event.date, eventId: event.id, order: event.order });
         next.set(key, observation);
       }
+    }
     }
     for (const [key, observation] of active) if (!next.has(key)) observation.endedAt = event.date;
     active = next;

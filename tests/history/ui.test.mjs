@@ -100,7 +100,7 @@ test('grouped edits create one dated event only when explicitly saved and captur
   assert.equal(recorded.sourceVersion, fixture.saves.length + 1);
   assert.equal(recorded.document.beds[0].xCm, 70);
   assert.equal(recorded.title, 'Prepared spring beds');
-  assert.match(document.body.textContent, /Garden changes recorded/);
+  assert.doesNotMatch(document.body.textContent, /Garden changes recorded/);
   await click('View completed event: Prepared spring beds'); assert.equal(globalThis.__gardenCanvas.beds[0].xCm, 70);
 });
 
@@ -120,7 +120,7 @@ test('a late snapshot response cannot replace the current layout after Plan is s
   await openGarden(); await click('Calendar');
   let complete;
   globalThis.__editorFixture.historyLoad = () => new Promise((resolve) => { complete = resolve; });
-  await click('View completed event: Change 3'); assert.match(document.body.textContent, /Loading history/);
+  await click('View completed event: Change 3'); assert.doesNotMatch(document.body.textContent, /Loading history/);
   await click('Return to current plan');
   await act(async () => complete(events()[2]));
   assert.equal(globalThis.__gardenCanvas.readOnly, false);

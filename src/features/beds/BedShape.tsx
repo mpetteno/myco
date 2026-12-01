@@ -20,10 +20,11 @@ type BedShapeProps = {
   onMovingChange: (moving: boolean) => void;
   onMovePreview: (bed: Bed) => void;
   pixelsPerCm: number;
+  allowReadOnlyOpen?: boolean;
   readOnly?: boolean;
 };
 
-export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, onOpen, onMovingChange, onMovePreview, pixelsPerCm, readOnly = false }: BedShapeProps) {
+export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, onOpen, onMovingChange, onMovePreview, pixelsPerCm, readOnly = false, allowReadOnlyOpen = false }: BedShapeProps) {
   const colors = canvasPalette(dark);
   const groupRef = useRef<Konva.Group>(null);
   const lastValidPosition = useRef<BedPosition>({ xCm: bed.xCm, yCm: bed.yCm });
@@ -49,7 +50,7 @@ export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, 
     <Group ref={groupRef} x={bed.xCm} y={bed.yCm} clipWidth={bed.widthCm} clipHeight={bed.lengthCm}
       draggable={!readOnly}
       onClick={onSelect} onTap={onSelect}
-      onDblClick={() => { if (!readOnly) onOpen?.(); }}
+      onDblClick={() => { if (!readOnly || allowReadOnlyOpen) onOpen?.(); }}
       onDragStart={() => {
         lastValidPosition.current = { xCm: bed.xCm, yCm: bed.yCm };
         setIsDragging(true);

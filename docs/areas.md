@@ -1,5 +1,54 @@
 # Unified bed areas
 
+[Mixed crop planting](mixed-crop-planting.md) uses format 6 for alternating
+whole rows and alternating plants within every row. In Harvest crop → Plant rows,
+choose Pattern, select two to eight crops/cultivars, and choose Repeat (default),
+Shifted or Mirrored for within-row planting. The number of rows is independent
+of the number of crops. Reorder entries and adjust their chosen plant distances;
+within-row positions use the largest chosen gap on the 5 cm grid. Row sections
+are removed from new choices; saved section plans remain readable and editable.
+Incomplete or impossible edits stay in the draft while the last valid plan stays
+saved. Changing to Single crop or Broadcast sowing reviews which crop to keep;
+Green manure still requires a seed mixture and density.
+
+Every crop/cultivar has a distinct colour across the whole garden, with matching
+entry swatches and sequence examples. The same selection uses the same colour
+in every bed, area and pattern. The palette extends beyond eight colours, and
+light/dark themes share the same assignments. Colours are derived for display
+without saving additional planting fields.
+Single-crop areas use the same palette and solid 5 px points as mixed patterns.
+Muted forest, teal, plum, slate, olive and earth shades keep the markers visible
+against soil and mulch, with matching light/dark variants. Plant markers have no
+white outline, glow or shadow; direction arrows and
+crop-coloured background shading are removed. The canvas uses actual row
+measurements for every pattern. Internal area separation lines also appear in
+the garden overview, above mulch and below plants. Shared edges are drawn once;
+the bed keeps its exterior outline. Area/bed resizing, neighbour adjustment,
+splitting, Copy/Paste and Undo/Redo retain component snapshots and proportions.
+Area actions offers Copy area and Paste area on all devices. Splitting restarts
+the complete pattern independently in each half and requires both halves to fit.
+Existing single-crop plans stay in format 5 until mixed editing upgrades them;
+Undo never downgrades a saved format-6 plan.
+
+Migration `202611240036_mixed_crop_row_patterns.sql` is applied and verified on
+live Supabase as of 24 November 2026. Live checks covered 103 client-derived
+validation cases and 22 fixture scenarios, including permissions, persistence,
+history, task completion and downgrade protection. Verification fixtures were
+rolled back; an isolated check confirmed existing gardens were preserved while
+concurrent editor saves continued. Other table counts and fingerprints matched
+the initial baseline. PostgREST has reloaded the validator.
+
+The editor probes the pure validator without writing data. Refresh area
+references or reload to enable mixed choices. Missing support in other
+environments disables those choices while single-crop editing continues.
+
+`previewAreaPlanV6` returns plant identity, component counts, guides, warnings and
+occupancy regions. `validateAreaPlanV6` validates a complete document, and
+`upgradeAreaPlanToV6` wraps format-5 rows without changing their positions.
+Section allocation uses exact integer arithmetic. `rowPlan` provides a transient
+projection for canvas and summary consumers, retaining each row pattern; it is
+never persisted as an extra legacy plan.
+
 A bed has one `areaPlan` document:
 
 ```ts
@@ -22,9 +71,43 @@ crop purpose. A
 mixture is a separate catalogue composition of crops/cultivars, rather than a
 botanical hierarchy level. Seed mixtures are used only for Green manure.
 
+Migration `202611240037_in_row_crop_patterns.sql` is applied and verified live
+as of 24 November 2026. All 163 client-derived cases and 37 rolled-back fixture
+checks passed, including all three within-row modes, owner/editor writes, denied
+access, history and preservation. The migration preserved all 28 table
+fingerprints; later garden revision changes were isolated from the checks, and
+the other 27 fingerprints matched. Existing grants, RLS, constraints and unrelated
+functions are unchanged. No fixtures remain. PostgREST has reloaded the support
+probe; refresh area references or reload to enable within-row choices. New
+choices remain disabled in environments without the migration.
+
+## Row sections and separate areas
+
+Use **separate areas** for new spatial crop blocks. Row sections are retained
+only for existing saved plans, with the following compatibility semantics.
+
+
+Row sections share one rectangular area. The same section sequence repeats along
+every row, with common row direction, row count, row distance, outside minimums
+and mulch layers. Each section has its own crop/cultivar and chosen plant spacing.
+Section lengths scale together when the area or bed changes size.
+
+Separate areas have independent rectangles, row settings, crop clearances and
+mulch. They can produce the same drawing when their geometry and settings match,
+but those row settings are not linked. Each area's border clearances apply at
+its own edges; sections use one shared crop-transition gap at internal boundaries.
+Consequently the two approaches can produce different endpoint positions/counts.
+
+Use separate areas for carrots followed by an onion block, or crop blocks whose
+row count, direction, dimensions or mulch need to differ. Use within-row planting
+for carrots and onions alternating plant by plant in the same rows. A pattern occupies one of the twelve area slots; separate
+rectangles each occupy a slot.
+
 ## Editor
 
-Use **Add area**, then **Areas**. The controls share one
+Use **Add area**, then **Areas**. Row direction (**Rows run**), **Number of
+rows** and target row distance appear before **Pattern** where applicable, for
+both single and mixed planting. The controls share one
 **Purpose** selector first. For Harvest crop, the **Planting method** selector
 below it offers **Plant rows** or **Broadcast sowing**. Green manure uses broadcast
 sowing automatically and hides the method selector. Area names automatically
@@ -63,6 +146,13 @@ row direction. Each uses 5 cm increments and defaults to the saved crop minimum
 (15 cm for older snapshots). Overrides cannot go below that minimum.
 The controls show actual gaps, which may be larger after balanced placement.
 Reset clearances removes all overrides. Broadcast sowing still uses the full area.
+
+Canvas guides between neighbouring row areas show the full gap between facing
+plants, combining both actual border clearances and any empty space between
+area edges. Thus 15 cm + 25 cm is shown as 40 cm, whichever area is selected.
+The clearance fields still show the individual area's values. Both bed axes,
+partial shared edges and multiple neighbouring areas are supported. Guides do
+not pass through an intervening area or treat corner contact as a shared edge.
 
 Optional format-5 row fields use `clearancesCm: { top?, right?, bottom?, left? }`
 in cm. Moving, resizing, splitting, copying and Undo preserve these values;

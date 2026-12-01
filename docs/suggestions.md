@@ -28,6 +28,39 @@ switches to broadcast sowing and requires an explicit sowing density before it
 can save. Suggestions never record work as completed. An area must be selected
 or added before applying planting choices.
 
+## Replacing one crop in a mixed pattern
+
+In a mixed area's **Advice**, choose **Replace crop in** to target a numbered row
+entry or section. **Replace this crop** changes only that entry's saved crop or
+cultivar reference. Repeated occurrences of the same sequence entry change
+together; separate entries containing the same crop retain their own references.
+Selecting the target is write-free and its stable ID follows reordering.
+
+The replacement retains every entry ID, chosen plant distance, row direction,
+row count, target row distance, section proportion, area bound, clearance override
+and mulch layer. It also requires the complete plant positions and counts to
+remain identical. A crop that needs different geometry, violates existing
+clearance overrides or leaves fewer than two distinct selections has no Apply
+action. Adjust the pattern in Areas when a layout change is wanted. Incomplete
+patterns must be completed before applying replacement suggestions.
+
+Catalogue distances remain advisory: the shortlist and current selection explain
+when retained plant, row or transition gaps are below captured recommendations.
+Missing reference spacing remains unknown while valid chosen distances can be
+retained. Green-manure mixtures remain a whole-area method change through Areas.
+
+Rotation evidence covers only the chosen section or the union of that entry's
+row strips, including repeated rows. Companion checks include the crops retained
+in the same pattern and living mulch. Seasonal availability and explicit empty
+calendar windows keep their existing rules. Care details follow the selected
+entry; bed-wide summaries retain all crops.
+
+Applying a replacement is one normal autosave and Undo/Redo step. Suggestions
+captured for another target or an older pattern are rejected and recomputed.
+Opening advice, changing targets and browsing dates never change saved planting,
+record completed history or regenerate existing task text. English and Italian
+messages are provided. No database migration is needed.
+
 ## What history establishes
 
 Ground coordinates combine each recorded bed's position with its area's

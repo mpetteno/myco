@@ -1,3 +1,6 @@
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
+import type { RowPattern } from './rowPattern';
 import type { BedBounds } from '../beds/bed';
 import type { Catalogue, PlantType, PlantCultivar } from '../catalogue/catalogue';
 import { DEFAULT_BORDER_DISTANCE_CM, effectiveSpacing, effectiveCultivar, validateBorderDistanceCm } from '../catalogue/catalogue';
@@ -13,13 +16,15 @@ export const MAX_PREVIEW_PLANTS = 20000;
 export type RowDirection = 'width' | 'length';
 export type PlantSnapshot = { id: string; name: string; familyId: string; familyName: string;
   typeVersion: number; familyVersion: number; plantSpacingCm: number | null; rowSpacingCm: number | null; borderDistanceCm?: number; cultivarId?: string; cultivarName?: string; cultivarVersion?: number };
+// pattern is used only by the transient format-6 row projection; saved unified rows
+// keep crop selections inside their pattern, without duplicate plant fields.
 export type PlantingArea = BedBounds & { id: string; plant: PlantSnapshot; plantSpacingCm: number;
-  rowSpacingCm: number; rowDirection?: RowDirection; rowCount?: number | null; clearancesCm?: PlantClearances };
+  pattern?: RowPattern; rowSpacingCm: number; rowDirection?: RowDirection; rowCount?: number | null; clearancesCm?: PlantClearances };
 export type PlantingAdvice = { firstAreaId: string; secondAreaId: string;
-  relationship: 'companion' | 'caution' | 'unknown'; notes: string };
-export type BedPlantingPlan = { version: 1 | 2 | 3 | 4 | 5; rowDirection?: RowDirection; respectAreaSpacing: boolean;
+  relationship: 'companion' | 'caution' | 'unknown'; notes: string; firstPlant?: PlantSnapshot; secondPlant?: PlantSnapshot };
+export type BedPlantingPlan = { version: 1 | 2 | 3 | 4 | 5 | 6; rowDirection?: RowDirection; respectAreaSpacing: boolean;
   areas: PlantingArea[]; advice: PlantingAdvice[] };
-export type PlantPoint = { xCm: number; yCm: number; areaIndex: number; rowIndex: number };
+export type PlantPoint = { xCm: number; yCm: number; areaIndex: number; rowIndex: number; componentId?: string; plant?: PlantSnapshot; colorKey?: string; cropColorIndex?: number };
 
 export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }): RowDirection => bed.widthCm >= bed.lengthCm ? 'width' : 'length';
 
@@ -43,35 +48,35 @@ export function plantingAreasFit(plan: BedPlantingPlan | undefined, size: { widt
     && area.xCm <= size.widthCm - area.widthCm && area.yCm <= size.lengthCm - area.lengthCm);
 }
 
-export function validatePlantingPlan(value: unknown, size: { widthCm: number; lengthCm: number }): string | null {
-  if (!value || typeof value !== 'object') return 'Invalid planting plan.';
+export function validatePlantingPlan(value: unknown, size: { widthCm: number; lengthCm: number }, t: Translator = english): string | null {
+  if (!value || typeof value !== 'object') return t('planting.validation.invalidPlanting');
   const plan = value as BedPlantingPlan;
   if (![1, 2, 3, 4, 5].includes(plan.version) || (plan.version === 1 && !['width', 'length'].includes(plan.rowDirection ?? '')) || typeof plan.respectAreaSpacing !== 'boolean'
     || !Array.isArray(plan.areas) || plan.areas.length < 1 || plan.areas.length > MAX_PLANTING_AREAS
-    || !Array.isArray(plan.advice) || plan.advice.length > 66) return 'Invalid planting plan.';
+    || !Array.isArray(plan.advice) || plan.advice.length > 66) return t('planting.validation.invalidPlanting');
   const ids = new Set<string>();
   for (const area of plan.areas) {
     if (!area || typeof area !== 'object' || typeof area.id !== 'string' || !area.id.trim() || area.id.trim().length > 128 || ids.has(area.id)
       || ![area.xCm, area.yCm, area.widthCm, area.lengthCm].every((n) => Number.isSafeInteger(n) && n % 5 === 0)
       || area.xCm < 0 || area.yCm < 0 || area.widthCm < 5 || area.lengthCm < 5
-      || ![area.plantSpacingCm, area.rowSpacingCm].every((n) => Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER - 5)) return 'Check planting area dimensions and spacing.';
+      || ![area.plantSpacingCm, area.rowSpacingCm].every((n) => Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER - 5)) return t('planting.validation.plantingFields');
     if (plan.version >= 2 && (!['width', 'length'].includes(area.rowDirection ?? '')
-      || (area.rowCount !== null && (!Number.isSafeInteger(area.rowCount) || area.rowCount! < 1 || area.rowCount! > MAX_PREVIEW_PLANTS)))) return 'Choose an area direction and a positive whole number of rows, or leave rows automatic.';
+      || (area.rowCount !== null && (!Number.isSafeInteger(area.rowCount) || area.rowCount! < 1 || area.rowCount! > MAX_PREVIEW_PLANTS)))) return t('planting.validation.rowCount');
     const plant = area.plant;
     if (!plant || typeof plant !== 'object' || ![plant.id, plant.name, plant.familyId, plant.familyName].every((text) => typeof text === 'string' && text.trim().length > 0 && text.trim().length <= 128)
       || ![plant.typeVersion, plant.familyVersion].every((n) => Number.isSafeInteger(n) && n > 0)
-      || ![plant.plantSpacingCm, plant.rowSpacingCm].every((n) => n === null || (Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER))) return 'Invalid saved plant reference.';
-    if (['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in plant) && (typeof plant.cultivarId !== 'string' || !plant.cultivarId.trim() || plant.cultivarId.length > 128 || typeof plant.cultivarName !== 'string' || !plant.cultivarName.trim() || plant.cultivarName.length > 100 || !Number.isSafeInteger(plant.cultivarVersion) || plant.cultivarVersion! < 1)) return 'Invalid saved cultivar reference.';
-    if ('borderDistanceCm' in plant && validateBorderDistanceCm(plant.borderDistanceCm!)) return 'Invalid saved plant border distance.';
-    const clearanceError = validateClearances(area, plan.version);
+      || ![plant.plantSpacingCm, plant.rowSpacingCm].every((n) => n === null || (Number.isFinite(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER))) return t('planting.validation.plantReference');
+    if (['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in plant) && (typeof plant.cultivarId !== 'string' || !plant.cultivarId.trim() || plant.cultivarId.length > 128 || typeof plant.cultivarName !== 'string' || !plant.cultivarName.trim() || plant.cultivarName.length > 100 || !Number.isSafeInteger(plant.cultivarVersion) || plant.cultivarVersion! < 1)) return t('planting.validation.cultivarReference');
+    if ('borderDistanceCm' in plant && validateBorderDistanceCm(plant.borderDistanceCm!)) return t('planting.validation.borderReference');
+    const clearanceError = validateClearances(area, plan.version, t);
     if (clearanceError) return clearanceError;
     if (plan.areas.some((other) => other && ids.has(other.id) && area.xCm < other.xCm + other.widthCm && area.xCm + area.widthCm > other.xCm
-      && area.yCm < other.yCm + other.lengthCm && area.yCm + area.lengthCm > other.yCm)) return 'Planting areas cannot overlap.';
+      && area.yCm < other.yCm + other.lengthCm && area.yCm + area.lengthCm > other.yCm)) return t('planting.validation.plantingOverlap');
     ids.add(area.id);
   }
-  if (!plantingAreasFit(plan, size)) return 'Planting areas must stay inside the bed.';
+  if (!plantingAreasFit(plan, size)) return t('planting.validation.plantingInside');
   if (plan.advice.some((item) => !item || !ids.has(item.firstAreaId) || !ids.has(item.secondAreaId)
-    || !['companion', 'caution', 'unknown'].includes(item.relationship) || typeof item.notes !== 'string' || item.notes.length > 4000)) return 'Invalid companion guidance.';
+    || !['companion', 'caution', 'unknown'].includes(item.relationship) || typeof item.notes !== 'string' || item.notes.length > 4000)) return t('planting.validation.companionGuidance');
   return null;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/Button';
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { SelectField } from '../../shared/ui/SelectField';
 import { listGardens, loadGarden } from '../gardens/gardenRepository';
 import type { GardenSummary, SavedGarden } from '../gardens/gardenDocument';
@@ -14,11 +15,28 @@ import { CancelTaskDialog, CompleteTaskDialog, TaskForm } from './TaskDialogs';
 
 type Data = { tasks: GardenTask[]; events: WorkEvent[]; planningAvailable?: boolean; checklistAvailable?: boolean };
 type Dialog = { kind: 'edit' | 'complete'; task?: GardenTask; garden: SavedGarden; initialTitle?: string } | { kind: 'cancel'; task: GardenTask };
-export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, editor, onFullCalendar }: { garden: SavedGarden; visible: boolean; planRequest?: { title: string; revision: number }; editor?: ReturnType<typeof useGardenHistory>; onFullCalendar?: () => void; onOpenHistory: (entry: WorkEntry) => Promise<void> }) {
+export type TimelineWorkCalendar = {
+  revision: number;
+  load: (gardenIds: string[]) => Promise<Data>;
+  initialDay?: string;
+  onEntry: (entry: WorkEntry) => Promise<void>;
+  onPlan: (day: string, title?: string) => void;
+};
+
+export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, editor, onFullCalendar, timeline }: {
+  garden: SavedGarden;
+  visible: boolean;
+  planRequest?: { title: string; revision: number };
+  editor?: ReturnType<typeof useGardenHistory>;
+  onFullCalendar?: () => void;
+  onOpenHistory: (entry: WorkEntry) => Promise<void>;
+  timeline?: TimelineWorkCalendar;
+}) {
+  const { t, locale } = useI18n();
   const [scope, setScope] = useState('current'), [selected, setSelected] = useState<string[]>([garden.id]);
   const [gardens, setGardens] = useState<GardenSummary[]>([garden]), [newGardenId, setNewGardenId] = useState(garden.id);
   const [bed, setBed] = useState(''), [status, setStatus] = useState(''), [activity, setActivity] = useState('');
-  const [month, setMonth] = useState(() => dayKey().slice(0, 7)), [day, setDay] = useState(''), [allDates, setAllDates] = useState(false);
+  const [month, setMonth] = useState(() => (timeline?.initialDay ?? dayKey()).slice(0, 7)), [day, setDay] = useState(timeline?.initialDay ?? ''), [allDates, setAllDates] = useState(false);
   const [today, setToday] = useState(dayKey), [refresh, setRefresh] = useState(0), [data, setData] = useState<Data>({ tasks: [], events: [] });
   const [loading, setLoading] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [filtersOpen,setFiltersOpen] = useState(false);
@@ -41,6 +59,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
     if (!visible || !planRequest || planRequest.revision === lastPlanRequest.current || data.planningAvailable === undefined || loading) return;
     lastPlanRequest.current = planRequest.revision;
     if (!data.planningAvailable) { setError('Dated planning is not available yet. Completed history remains available.'); return; }
+    if (timeline) { timeline.onPlan(day || today, planRequest.title); return; }
     setNewGardenId(garden.id);
     void open('edit', undefined, planRequest.title, garden.id);
   }, [visible, planRequest, loading, data.planningAvailable]);
@@ -53,13 +72,13 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
         const available = editor ? [garden] : await listGardens();
         const chosen = scope === 'all' ? available.map(item => item.id) : scope === 'selected' ? selectedKey.split(',').filter(Boolean) : [garden.id];
         if (chosen.some(id => !available.some(item => item.id === id))) throw Error('A selected garden is no longer available. Refresh your garden selection.');
-        const result = await loadWork(chosen);
+        const result = await (timeline?.load ?? loadWork)(chosen);
         if (active && token === generation.current) { setGardens(available); setData({ ...result, planningAvailable: result.planningAvailable ?? true, checklistAvailable: result.checklistAvailable ?? true }); }
       } catch (problem) { if (active && token === generation.current) setError(problem instanceof Error ? problem.message : taskError(problem).message); }
       finally { if (active && token === generation.current) setLoading(false); }
     })();
     return () => { active = false; };
-  }, [garden.id, scope, selectedKey, refresh, visible, historyRevision]);
+  }, [garden.id, scope, selectedKey, refresh, visible, historyRevision, timeline?.revision]);
   const events = editor && !editor.loading && !editor.error ? [...data.events.filter(event => event.deleted), ...editor.events.map(event => ({ ...event, deleted: false,
     bedName: data.events.find(item => item.id === event.id)?.bedName ?? garden.beds.find(bed => bed.id === event.bedId)?.name }))] : data.events;
   const entries = combineWork(data.tasks, events, today).filter(entry => !editor?.bedId || !entry.bedId || entry.bedId === editor.bedId);
@@ -86,12 +105,13 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
   }
   async function history(entry: WorkEntry) {
     if (openingBusy.current) return; openingBusy.current = true; setOpening(true); setError('');
-    try { await onOpenHistory(entry); } catch (problem) { if (alive.current) setError(taskError(problem).message); }
+    try { await (timeline?.onEntry ?? onOpenHistory)(entry); } catch (problem) { if (alive.current) setError(taskError(problem).message); }
     finally { openingBusy.current = false; if (alive.current) setOpening(false); }
   }
   const disabled = opening || !!editor?.loading || !!editor?.saving;
   const unavailable = data.planningAvailable === false ? <p role="status" className="text-xs text-stone-600 dark:text-stone-400">Dated planning is not available yet. Completed history is available.</p> : null;
-  const planning = <div className={`grid items-end gap-3 ${editor ? '' : 'sm:grid-cols-[1fr_auto]'}`}>
+  const planning = timeline ? <Button disabled={loading || opening || data.planningAvailable === false}
+    onClick={() => timeline.onPlan(day || today)}>Plan activity</Button> : <div className={`grid items-end gap-3 ${editor ? '' : 'sm:grid-cols-[1fr_auto]'}`}>
       {!editor && <SelectField id="new-task-garden" label="Plan activity in" value={newGardenId} onChange={e => setNewGardenId(e.target.value)}>
         {gardens.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </SelectField>}
@@ -111,7 +131,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
       <SelectField id="work-type" label="Activity" value={activity} onChange={e => setActivity(e.target.value)}><option value="">All activities</option>{activityTypes.map(type => <option key={type} value={type}>{activityLabels[type]}</option>)}</SelectField>
     </div>;
   const refreshWork = () => { setRefresh(value=>value+1); if (editor) void editor.refresh(); };
-  const rangeLabel = day ? parseDay(day)!.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : allDates ? 'All dates' : parseDay(`${month}-01`)!.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+  const rangeLabel = day ? parseDay(day)!.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : allDates ? 'All dates' : parseDay(`${month}-01`)!.toLocaleDateString(locale,{month:'long',year:'numeric',timeZone:'UTC'});
   return <div className="space-y-4">
     {editor&&<section aria-label="Calendar commands" className="space-y-3 border-b border-stone-200 pb-3 dark:border-stone-700">
       <div className={`grid ${onFullCalendar?'grid-cols-[minmax(0,1fr)_auto_auto_auto]':'grid-cols-[minmax(0,1fr)_auto_auto]'} items-center gap-2`}>
@@ -123,17 +143,25 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
       {filtersOpen&&filters}
       {unavailable}
     </section>}
-    {!editor && planning}
-    {!editor && unavailable}
-    {!editor && filters}
-    {!editor && scope === 'selected' && <fieldset className="flex flex-wrap gap-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700"><legend className="text-sm font-medium">Choose gardens</legend>{gardens.map(item => <label key={item.id} className="flex min-h-11 items-center min-w-0 gap-2 text-sm">
+    {!editor && <section className="space-y-3 border-b border-stone-200 pb-4 dark:border-stone-800">
+      {timeline ? <div className="flex flex-wrap items-center gap-2 sm:[&>button]:w-auto">
+        <div className="min-w-0 flex-1 sm:flex-none">{planning}</div>
+        <Button type="button" variant="secondary" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+          {t('workspace.filters')}
+        </Button>
+        <Button type="button" variant="secondary" onClick={refreshWork} disabled={loading || disabled}>{t('timeline.refresh')}</Button>
+      </div> : planning}
+      {unavailable}
+      {(!timeline || filtersOpen) && filters}
+    </section>}
+    {!editor && (!timeline || filtersOpen) && scope === 'selected' && <fieldset className="flex flex-wrap gap-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700"><legend className="text-sm font-medium">Choose gardens</legend>{gardens.map(item => <label key={item.id} className="flex min-h-11 items-center min-w-0 gap-2 text-sm">
       <input className="shrink-0" type="checkbox" checked={selected.includes(item.id)} onChange={e => { setSelected(current => e.target.checked ? [...current, item.id] : current.filter(id => id !== item.id)); setBed(''); }} /><span className="min-w-0 break-words">{item.name}</span>
     </label>)}</fieldset>}
     {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
     {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
     {loading && <p role="status" className="text-sm">Loading calendar…</p>}
     {!ids.length && <p className="text-sm">Choose at least one garden.</p>}
-    <div className={`grid items-start gap-4 ${editor ? '' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'}`}>
+    <div className={`grid items-start gap-4 ${editor ? '' : 'lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]'}`}>
       <WorkMonthGrid compact={!!editor} disabled={!!editor?.saving} month={month} day={day} entries={calendarEntries} onMonth={value => { setMonth(value); setDay(''); setAllDates(false); }} onDay={value => { setDay(value); setMonth(value.slice(0, 7)); setAllDates(false); if (editor) void editor.selectDate(value); }} onToday={() => { setMonth(today.slice(0, 7)); setDay(today); setAllDates(false); if (editor) void editor.selectDate(today); }} />
       <section aria-label="Work agenda" className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2"><div className="mr-auto min-w-0"><h2 className="font-semibold">Activities</h2><p className="text-xs text-stone-500">{rangeLabel} · {filtered.length} {filtered.length===1?'activity':'activities'}</p></div>
@@ -149,8 +177,8 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
           {entry.notes && <p className="whitespace-pre-wrap break-words">{entry.notes}</p>}
           {entry.task&&<TaskWorkPreview work={entry.task} />}
           {entry.historyRemoved && !loading && !editor?.loading && !editor?.error && <p className="text-xs text-stone-500">Linked history record was removed.</p>}
-          {entry.event && <Button variant="secondary" aria-label={editor ? `View completed event: ${entry.title}` : undefined} aria-pressed={editor ? !editor.current && editor.selected?.id === entry.event.id : undefined} disabled={disabled} onClick={() => void history(entry)}>{editor ? 'View record' : 'Open history'}</Button>}
-          {entry.task?.status === 'planned' && <div className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700"><div className="grid grid-cols-2 gap-2">
+          {(entry.event || (timeline && entry.task && !entry.historyRemoved)) && <Button variant="secondary" aria-label={editor ? `View completed event: ${entry.title}` : undefined} aria-pressed={editor ? !editor.current && editor.selected?.id === entry.event?.id : undefined} disabled={disabled} onClick={() => void history(entry)}>{entry.event ? editor ? 'View record' : 'Open history' : 'Open activity'}</Button>}
+          {!timeline && entry.task?.status === 'planned' && <div className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700"><div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" disabled={disabled} onClick={() => void open('edit', entry.task)}>Edit task</Button>
             <Button disabled={disabled} onClick={() => void open('complete', entry.task)}>Record completion</Button>
             </div><details><summary className="min-h-11 cursor-pointer py-3 text-xs font-medium text-stone-500">Task options</summary>
@@ -160,7 +188,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
         </li>)}</ul>
       </section>
     </div>
-    {!editor&&<nav aria-label="Calendar navigation" className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700">
+    {!editor && !timeline && <nav aria-label="Calendar navigation" className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700">
       {!editor&&<Button variant="secondary" disabled={loading||disabled} onClick={refreshWork}>Refresh work calendar</Button>}
       {!editor&&onFullCalendar&&<Button variant="secondary" disabled={disabled} onClick={onFullCalendar}>Open full calendar</Button>}
     </nav>}

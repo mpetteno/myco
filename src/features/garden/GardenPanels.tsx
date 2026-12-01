@@ -15,6 +15,7 @@ import { DeleteGardenDialog } from '../gardens/DeleteGardenDialog';
 export type GardenPanel = 'garden' | 'edit-garden' | 'recap' | 'bed-recap' | 'add' | 'actions' | 'rename' | 'sharing' | 'delete';
 
 type GardenPanelsProps = {
+  draftActionsLabel?: string;onDraftActions?: () => void;
   panel: GardenPanel | null;
   onPanelChange: (panel: GardenPanel | null) => void;
   layout: ReturnType<typeof useGardenLayout>;
@@ -29,17 +30,17 @@ type GardenPanelsProps = {
   onLocation?: () => void;
   onDeleteGarden?: () => Promise<void>;
   onReload?: () => Promise<void>;
-  readOnly?: boolean; historyDraft?: boolean; bedScope?: string;
+  isolated?: boolean; readOnly?: boolean; historyDraft?: boolean; bedScope?: string;
 };
 
-export function GardenPanels({ panel, onPanelChange, layout, selectedBedId, onCreatedBed, clipboard, onDelete, user, gardenId, ownerId, onEditBed, onLocation, onDeleteGarden, onReload, historyDraft = false, bedScope, readOnly = false }: GardenPanelsProps) {
+export function GardenPanels({ draftActionsLabel, onDraftActions, panel, onPanelChange, layout, selectedBedId, onCreatedBed, clipboard, onDelete, user, gardenId, ownerId, onEditBed, onLocation, onDeleteGarden, onReload, historyDraft = false, isolated = false, bedScope, readOnly = false }: GardenPanelsProps) {
   const { t } = useI18n();
   if (!panel) return null;
   const selected = layout.beds.find((bed) => bed.id === selectedBedId);
   const close = () => onPanelChange(null);
   if (panel === 'delete') return !historyDraft && !readOnly && ownerId === user.id && onDeleteGarden
     ? <DeleteGardenDialog name={layout.name} onDelete={onDeleteGarden} onReload={onReload} onCancel={close} /> : null;
-  const titles = { garden: 'Garden size', 'edit-garden': 'Garden settings', recap: 'Garden summary', 'bed-recap': `${selected?.name ?? 'Bed'} · Summary`, add: 'Add bed', actions: selected ? `${selected.name} · ${selected.widthCm} × ${selected.lengthCm} cm` : 'More garden actions', rename: 'Garden name', sharing: 'Share garden' };
+  const titles = { garden: t('editor.gardenSize'), 'edit-garden': t('editor.gardenSettings'), recap: t('editor.gardenSummary'), 'bed-recap': t('editor.namedSummary', { name: selected?.name ?? t('editor.bed') }), add: t('editor.addBed'), actions: selected ? `${selected.name} · ${selected.widthCm} × ${selected.lengthCm} cm` : t('editor.moreGardenActions'), rename: t('editor.gardenName'), sharing: t('editor.shareGarden') };
 
   return (
     <Sheet key={panel} title={titles[panel]} onClose={close}>
@@ -54,21 +55,21 @@ export function GardenPanels({ panel, onPanelChange, layout, selectedBedId, onCr
           return error;
         }} />}
       {panel === 'actions' && (
-        <div className="space-y-5">
-          {selected ? !readOnly && !bedScope ? <section aria-label="Bed actions" className="space-y-2">
+        <div className="space-y-5">{onDraftActions&&<Button variant="secondary" onClick={()=>{close();onDraftActions();}}>{draftActionsLabel??t('workspace.draftActions')}</Button>}
+          {selected ? !readOnly && !bedScope ? <section aria-label={t('editor.bedActions')} className="space-y-2">
             <BedTouchActions hideEdit bed={selected} clipboard={clipboard}
               hidePaste onEdit={() => onEditBed(selected.id)} onDelete={onDelete} onClose={close} />
-          </section> : <p className="text-sm">{readOnly ? 'This bed is read-only.' : 'Copying or deleting beds is unavailable in this historical draft.'}</p> : <section aria-label="Garden actions" className="space-y-2">
-            {!bedScope && <Button variant="secondary" onClick={() => onPanelChange('edit-garden')}>Garden settings</Button>}
-            {!readOnly && !bedScope && <Button variant="secondary" disabled={!clipboard.canPaste} onClick={() => { if (clipboard.paste()) close(); }}>Paste bed</Button>}
-            {!readOnly && !historyDraft && !bedScope && ownerId === user.id && onDeleteGarden && <Button variant="danger" onClick={() => onPanelChange('delete')}>Delete garden</Button>}
+          </section> : <p className="text-sm">{readOnly ? t('editor.readOnlyBed') : t('editor.bedCopyHistory')}</p> : <section aria-label={t('editor.gardenActions')} className="space-y-2">
+            {!bedScope && <Button variant="secondary" onClick={() => onPanelChange(isolated?'garden':'edit-garden')}>{t(isolated?'editor.gardenSize':'editor.gardenSettings')}</Button>}
+            {!readOnly && !bedScope && <Button variant="secondary" disabled={!clipboard.canPaste} onClick={() => { if (clipboard.paste()) close(); }}>{t('editor.pasteBed')}</Button>}
+            {!readOnly && !historyDraft && !bedScope && ownerId === user.id && onDeleteGarden && <Button variant="danger" onClick={() => onPanelChange('delete')}>{t('editor.deleteGarden')}</Button>}
           </section>}
         </div>
       )}
       {panel === 'edit-garden' && <div className="space-y-3">
-        {!historyDraft && <Button variant="secondary" onClick={() => onPanelChange('sharing')}>Share garden</Button>}
-        <Button variant="secondary" disabled={readOnly} onClick={() => onPanelChange('rename')}>Rename garden</Button>
-        <Button variant="secondary" disabled={readOnly} onClick={() => onPanelChange('garden')}>Garden size</Button>
+        {!historyDraft && !isolated && <Button variant="secondary" onClick={() => onPanelChange('sharing')}>{t('editor.shareGarden')}</Button>}
+        {!isolated&&<Button variant="secondary" disabled={readOnly} onClick={() => onPanelChange('rename')}>{t('editor.renameGarden')}</Button>}
+        <Button variant="secondary" disabled={readOnly} onClick={() => onPanelChange('garden')}>{t('editor.gardenSize')}</Button>
         {onLocation && <Button variant="secondary" disabled={readOnly} onClick={onLocation}>{t('location.title')}</Button>}
       </div>}
       {panel === 'recap' && <GardenRecap garden={layout} />}

@@ -1,7 +1,8 @@
+import { patternArea,patternPlan } from '../planting/pattern-fixtures.mjs';
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-const { suggest, monthInWindow, rotationAdvice, groundHistory, precedingCrops, subtract } = await loadModule('tests/bed-editor/suggestion-modules.ts', 'suggestions');
+const { replacePatternCrop,previewAreaPlanV6,suggest, monthInWindow, rotationAdvice, groundHistory, precedingCrops, subtract } = await loadModule('tests/bed-editor/suggestion-modules.ts', 'suggestions');
 after(cleanupModules);
 
 const crop = (id = 'crop', familyId = 'family') => ({ id, familyId, name: id, notes: '', version: 1, plantSpacingCm: 20, rowSpacingCm: 30, borderDistanceCm: 15 });
@@ -235,4 +236,110 @@ test('family fallback is reflected in candidate ranking and each green-manure co
   catalogue.plants[0].familyId = 'new-family';
   assert.ok(!codes(suggest(input({ history, catalogue })).candidates.find(c => c.id === 'crop')).includes('suggestions.rotationFamily'));
   assert.equal(history[0].plant.familyId, savedFamily);
+});
+
+
+const mixedInput=(kind='sections',values={})=>{
+  const selected=patternArea(kind,{id:'area'}), next=plan(selected);next.version=6;
+  const options=input({bed:bed({lengthCm:200}),plan:next,selectedId:'area',catalogue:{isAdmin:false,families:[{...crop('family-a'),id:'family-a'}],plants:[crop('new','family-a')],rules:[]},...values});
+  return options;
+};
+
+test('mixed suggestions target one stable entry and retain all configuration and point coordinates',()=>{
+  for(const kind of ['alternating','sections']) {
+    const options=mixedInput(kind),selected=options.plan.areas[0],component=selected.pattern.entries[1];options.componentId=component.id;
+    const original=structuredClone(options.plan),suggestion=suggest(options).candidates.find(candidate=>candidate.id==='new');
+    assert.equal(suggestion.action.componentId,component.id);assert.equal(suggestion.action.planKey,JSON.stringify(original));
+    const result=replacePatternCrop(options.plan,options.bed,'area',component.id,suggestion.plants[0]);assert.equal(result.issue,undefined);
+    const expected=structuredClone(original);expected.areas[0].pattern.entries[1].plant=suggestion.plants[0];
+    assert.deepEqual(result.plan,expected);assert.deepEqual(options.plan,original);
+    const coordinates=preview=>preview.points.map(({xCm,yCm,rowIndex,componentId})=>({xCm,yCm,rowIndex,componentId}));
+    assert.deepEqual(coordinates(result.preview),coordinates(previewAreaPlanV6(original,options.bed)));
+    assert.equal(result.plan.areas[0].pattern.entries[1].plantSpacingCm,component.plantSpacingCm);
+  }
+});
+
+test('targeted advice checks companions retained inside the pattern and excludes green manure replacements',()=>{
+  const options=mixedInput(),remaining=options.plan.areas[0].pattern.entries[0];options.componentId='b';
+  options.catalogue.rules=[{id:'inside-pattern',version:1,first:{kind:'plant',id:'new'},second:{kind:'plant',id:remaining.plant.id},relationship:'caution',notes:'Retained neighbor'}];
+  options.mixtures=[{id:'mix',name:'Mix',notes:'',version:1,components:[{plantTypeId:'new',cultivarId:null,percentage:100}]}];
+  const result=suggest(options),candidate=result.candidates[0];
+  assert.ok(candidate.action);assert.ok(codes(candidate).includes('suggestions.companionCaution'));assert.equal(result.candidates.some(candidate=>candidate.category==='green_manure'),false);
+  assert.deepEqual(candidate.reasons.find(reason=>reason.code==='suggestions.companionCaution').sourceIds,['inside-pattern']);
+});
+
+test('rotation advice and evidence percentages use only the selected section, in either orientation',()=>{
+  for(const rowDirection of ['length','width']) {
+    const options=mixedInput();options.componentId='b';
+    options.plan.areas[0].rowDirection=rowDirection;
+    if(rowDirection==='width'){options.plan.areas[0].widthCm=200;options.plan.areas[0].lengthCm=100;options.bed={...options.bed,widthCm:200,lengthCm:100};}
+    const regions=previewAreaPlanV6(options.plan,options.bed).regions;
+    options.history=regions.map(region=>({...region,plant:plant(region.componentId==='a'?'outside':'inside','family-a'),since:'2025-01-01',lastDate:'2025-01-01',endedAt:'2025-02-01',eventId:region.componentId,order:1}));
+    const result=suggest(options),rotation=result.candidates[0].reasons.filter(reason=>reason.code==='suggestions.rotationFamily');
+    assert.deepEqual(rotation.map(reason=>reason.sourceIds),[['b']]);
+    const evidence=result.notices.filter(reason=>reason.code==='suggestions.componentHistoryEvidence');
+    assert.equal(evidence.length,1);assert.equal(evidence[0].values.percent,100);assert.equal(evidence[0].values.plant,'inside');
+  }
+});
+
+test('repeated alternating entries use disjoint strips and affect only the selected occurrence',()=>{
+  const options=mixedInput('alternating'),area=options.plan.areas[0];
+  area.rowCount=3;area.pattern.entries=[area.pattern.entries[0],{...structuredClone(area.pattern.entries[0]),id:'second-a'},area.pattern.entries[1]];
+  options.componentId='second-a';
+  const regions=previewAreaPlanV6(options.plan,options.bed).regions;
+  options.history=regions.map(region=>({...region,plant:plant(region.componentId,'family-a'),since:'2025-01-01',lastDate:'2025-01-01',endedAt:'2025-02-01',eventId:region.componentId,order:1}));
+  const suggestion=suggest(options).candidates[0];assert.equal(suggestion.action.componentId,'second-a');
+  assert.deepEqual(suggestion.reasons.filter(reason=>reason.code==='suggestions.rotationFamily').map(reason=>reason.sourceIds),[['second-a']]);
+  const result=replacePatternCrop(options.plan,options.bed,'area','second-a',suggestion.plants[0]);
+  assert.equal(result.plan.areas[0].pattern.entries[0].plant.id,'crop-a');assert.equal(result.plan.areas[0].pattern.entries[1].plant.id,'new');
+  area.pattern.entries=[area.pattern.entries[0],area.pattern.entries[2]];area.rowCount=5;options.componentId='a';
+  options.history=[{...bounds,widthCm:100,lengthCm:200,plant:plant('old','family-a'),since:'2025-01-01',lastDate:'2025-01-01',endedAt:'2025-02-01',eventId:'all-ground',order:1}];
+  const evidence=suggest(options).notices.filter(reason=>reason.code==='suggestions.componentHistoryEvidence');assert.equal(evidence.length,1);assert.equal(evidence[0].values.percent,100);
+});
+
+test('incomplete patterns, missing targets, invalid references and geometry-changing crops have no Apply action',()=>{
+  const options=mixedInput(),original=structuredClone(options.plan);
+  assert.equal(replacePatternCrop(options.plan,options.bed,'area','missing',plant('new')).issue,'suggestions.componentMissing');
+  options.componentId='missing';assert.equal(suggest(options).candidates.length,0);
+  options.componentId='a';options.plan.areas[0].rowSpacingCm=0;
+  assert.equal(suggest(options).candidates[0].action,undefined);assert.ok(suggest(options).notices.some(reason=>reason.code==='suggestions.patternIncomplete'));
+  options.plan=original;options.plan.areas[0].clearancesCm={left:20};
+  options.catalogue.plants[0].borderDistanceCm=25;
+  let candidate=suggest(options).candidates[0];assert.equal(candidate.action,undefined);assert.ok(codes(candidate).includes('suggestions.patternInvalid'));
+  delete options.plan.areas[0].clearancesCm;options.catalogue.plants[0].borderDistanceCm=30;
+  candidate=suggest(options).candidates[0];assert.equal(candidate.action,undefined);assert.ok(codes(candidate).includes('suggestions.patternChangesLayout'));
+  options.catalogue.plants[0].borderDistanceCm=15;options.catalogue.plants[0].id='crop-b';
+  candidate=suggest(options).candidates[0];assert.equal(candidate.action,undefined,'a replacement cannot silently collapse a mixed pattern to one crop');
+});
+
+test('replacement fit uses retained chosen spacing and exposes advisory gaps and unknown references',()=>{
+  const options=mixedInput();options.componentId='b';options.catalogue.plants[0].plantSpacingCm=60;options.catalogue.plants[0].rowSpacingCm=60;
+  const candidate=suggest(options).candidates[0];assert.ok(candidate.action);
+  assert.ok(codes(candidate).includes('suggestions.patternPlantSpacing'));assert.ok(codes(candidate).includes('suggestions.patternRowSpacing'));
+  options.catalogue.plants[0].plantSpacingCm=null;options.catalogue.plants[0].rowSpacingCm=null;
+  options.catalogue.families[0].plantSpacingCm=null;options.catalogue.families[0].rowSpacingCm=null;
+  const unknown=suggest(options).candidates[0];assert.ok(unknown.action);assert.ok(codes(unknown).includes('suggestions.spacingUnknown'));
+});
+
+
+test('equivalent saved crop references are a no-op regardless of JSON property order',()=>{
+  const options=mixedInput(),entry=options.plan.areas[0].pattern.entries[0];
+  const reordered=Object.fromEntries(Object.entries(entry.plant).reverse());
+  const result=replacePatternCrop(options.plan,options.bed,'area',entry.id,reordered);
+  assert.equal(result.issue,'suggestions.alreadySelected');
+  const refreshed={...reordered,typeVersion:reordered.typeVersion+1};
+  assert.equal(replacePatternCrop(options.plan,options.bed,'area',entry.id,refreshed).issue,undefined);
+});
+
+test('all within-row arrangements allow targeted replacement without moving or recolouring retained crops',()=>{
+  for(const sequence of ['repeat','shifted','mirrored']) {
+    const options=mixedInput('in-row');options.plan.areas[0].pattern.sequence=sequence;options.componentId='b';
+    const before=previewAreaPlanV6(options.plan,options.bed),original=structuredClone(options.plan);
+    const candidate=suggest(options).candidates.find(candidate=>candidate.id==='new');assert.ok(candidate.action);
+    const replaced=replacePatternCrop(options.plan,options.bed,'area','b',candidate.plants[0]);
+    assert.equal(replaced.issue,undefined);assert.equal(replaced.plan.areas[0].pattern.sequence,sequence);
+    assert.deepEqual(replaced.plan.areas[0].pattern.entries[0],original.areas[0].pattern.entries[0]);
+    assert.deepEqual(replaced.preview.points.map(({plant,...point})=>point),before.points.map(({plant,...point})=>point));
+    assert.deepEqual(options.plan,original);
+  }
 });

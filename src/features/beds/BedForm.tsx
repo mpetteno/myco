@@ -1,3 +1,6 @@
+import { useScopedId } from '../../shared/ui/FieldScope';
+import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../shared/ui/Button';
@@ -13,6 +16,8 @@ type BedFormProps = {
 };
 
 export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
+  const { t } = useI18n();
+  const helpId=useScopedId('bed-help'),errorId=useScopedId('bed-error');
   const [name, setName] = useState(bed?.name ?? '');
   const [width, setWidth] = useState(bed ? String(bed.widthCm) : '');
   const [length, setLength] = useState(bed ? String(bed.lengthCm) : '');
@@ -30,34 +35,39 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (!name.trim() || widthCm === null || lengthCm === null) {
-      setError('Enter a name and dimensions of at least 5 cm each.');
-      return;
+      setError(t('editor.bedInvalid'));
+      return false;
     }
     const problem = onSave({ name: name.trim(), widthCm, lengthCm },
       widthCm !== Number(width) || lengthCm !== Number(length));
     setError(problem ?? '');
-    if (problem) return;
+    if (problem) return false;
     setName(bed ? name.trim() : '');
     setWidth(bed ? String(widthCm) : '');
     setLength(bed ? String(lengthCm) : '');
+    return true;
   }
+  const dirty = name !== (bed?.name ?? '') || width !== (bed ? String(bed.widthCm) : '') || length !== (bed ? String(bed.lengthCm) : '');
+  const form = useFormLeave(dirty, false, async event => handleSubmit(event), () => {
+    setName(bed?.name ?? ''); setWidth(bed ? String(bed.widthCm) : ''); setLength(bed ? String(bed.lengthCm) : ''); setError('');
+  });
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4">
+    <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
-        {showHeading && <h3 className="font-semibold">{bed ? 'Edit bed' : 'Add a bed'}</h3>}
-        <p id="bed-help" className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-          {bed ? 'Position stays fixed. ' : ''}Dimensions snap to 5 cm.
+        {showHeading && <h3 className="font-semibold">{bed ? t('editor.editBed') : t('editor.addABed')}</h3>}
+        <p id={helpId} className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+          {bed ? t('editor.positionFixed') : ''}{t('editor.dimensionsSnap')}
         </p>
       </div>
-      <TextField id="bed-name" label="Name" required value={name}
-        onChange={(event) => setName(event.target.value)} aria-describedby="bed-error" />
-      <NumberField id="bed-width" label="Width" min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
-        value={width} onChange={(event) => setWidth(event.target.value)} aria-describedby="bed-help bed-error" />
-      <NumberField id="bed-length" label="Length" min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
-        value={length} onChange={(event) => setLength(event.target.value)} aria-describedby="bed-help bed-error" />
-      <p id="bed-error" role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-      <Button type="submit">{bed ? 'Save bed' : 'Add bed'}</Button>
+      <TextField id="bed-name" label={t('editor.name')} required value={name}
+        onChange={(event) => setName(event.target.value)} aria-describedby={errorId} />
+      <NumberField id="bed-width" label={t('editor.width')} min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
+        value={width} onChange={(event) => setWidth(event.target.value)} aria-describedby={`${helpId} ${errorId}`} />
+      <NumberField id="bed-length" label={t('editor.length')} min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
+        value={length} onChange={(event) => setLength(event.target.value)} aria-describedby={`${helpId} ${errorId}`} />
+      <p id={errorId} role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
+      <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
     </form>
   );
 }

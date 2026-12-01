@@ -1,3 +1,5 @@
+import { UserLanguageProvider } from '../shared/i18n/UserLanguageProvider';
+import { CatalogueTranslationsProvider } from '../features/catalogue-localization/CatalogueTranslationsProvider';
 import { GardensWorkspace } from '../features/gardens/GardensWorkspace';
 import { AuthScreen } from '../features/auth/AuthScreen';
 import { AuthShell } from '../features/auth/AuthShell';
@@ -14,5 +16,5 @@ export function App() {
     </AuthShell>
   );
   if (!auth.session) return <AuthScreen />;
-  return <GardensWorkspace key={auth.session.user.id} user={auth.session.user} />;
+  return <UserLanguageProvider key={auth.session.user.id} user={auth.session.user}><CatalogueTranslationsProvider userId={auth.session.user.id}><GardensWorkspace user={auth.session.user} /></CatalogueTranslationsProvider></UserLanguageProvider>;
 }

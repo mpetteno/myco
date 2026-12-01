@@ -1,3 +1,7 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useUserLanguage } from '../../shared/i18n/UserLanguageProvider';
+import { SelectField } from '../../shared/ui/SelectField';
+import type { InterfaceLanguage } from '../../shared/i18n/userLanguage';
 import { useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Button } from '../../shared/ui/Button';
@@ -7,12 +11,14 @@ import { authErrorMessage } from './authErrors';
 type AccountPanelProps = { user: User; beforeSignOut?: () => Promise<string | null> };
 
 export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
+  const { t } = useI18n();
+  const language = useUserLanguage();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
 
   async function handleSignOut() {
-    if (submitting.current) return;
+    if (submitting.current || language?.pending) return;
     submitting.current = true;
     setPending(true);
     setError('');
@@ -30,10 +36,18 @@ export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600 dark:text-stone-400">Signed in as <span className="block break-all font-medium text-stone-900 dark:text-stone-100">{user.email}</span></p>
-      <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">Your gardens stay saved when you sign out. Pending changes are saved before signing out.</p>
+      <p className="text-sm text-stone-600 dark:text-stone-400">{t('language.signedIn')} <span className="block break-all font-medium text-stone-900 dark:text-stone-100">{user.email}</span></p>
+      <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('language.signOutHelp')}</p>
+      {language && <section className="space-y-2">
+        <SelectField id="account-interface-language" label={t('language.setting')} value={language.preference} disabled={pending || language.pending}
+          onChange={event => void language.change(event.target.value as InterfaceLanguage)}>
+          <option value="system">{t('language.system')}</option><option value="en">English</option><option value="it">Italiano</option>
+        </SelectField>
+        <p className="text-sm text-stone-600 dark:text-stone-400">{t('language.help')}</p>
+        {language.failed && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t('language.failed')}</p>}
+      </section>}
       <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-      <Button type="button" variant="secondary" disabled={pending} onClick={handleSignOut}>{pending ? 'Signing out…' : 'Sign out'}</Button>
+      <Button type="button" variant="secondary" disabled={pending || language?.pending} onClick={handleSignOut}>{t('language.signOut')}</Button>
     </div>
   );
 }

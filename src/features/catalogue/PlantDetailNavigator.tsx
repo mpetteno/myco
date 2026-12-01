@@ -1,3 +1,4 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WorkspaceNavigation, useWorkspaceNavigation } from '../../shared/navigation/WorkspaceNavigation';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -7,7 +8,7 @@ import { CatalogueBack } from './CatalogueBack';
 import { CropGuidancePanel } from './CropGuidancePanel';
 import { PlantEntryForm } from './PlantEntryForm';
 import { loadCatalogue, saveFamily } from './catalogueRepository';
-import { catalogueError } from './catalogueErrors';
+import { catalogueErrorMessage } from './catalogueErrors';
 import type { Catalogue, PlantFamily } from './catalogue';
 
 export type PlantDetailTarget = { kind: 'family' | 'crop'; id: string; name: string }
@@ -26,6 +27,7 @@ export function PlantDetailNavigator(props: Props) {
 }
 function PlantDetailContent({ userId, initial, siblings: initialSiblings, catalogue: initialCatalogue, onBack, onEditingChange }: Props) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
   const [target, setTarget] = useState(initial);
   const [siblings, setSiblings] = useState(initialSiblings);
@@ -37,7 +39,7 @@ function PlantDetailContent({ userId, initial, siblings: initialSiblings, catalo
     if (target.kind !== 'family' || catalogue) return;
     let alive = true;
     void loadCatalogue(userId).then((data) => { if (alive) setCatalogue(data); })
-      .catch((problem) => { if (alive) setError(catalogueError(problem).message); });
+      .catch((problem) => { if (alive) setError(catalogueErrorMessage(problem, t)); });
     return () => { alive = false; };
   }, [target.kind, catalogue, userId, attempt]);
   const reveal = useCallback(() => {
@@ -72,15 +74,15 @@ function PlantDetailContent({ userId, initial, siblings: initialSiblings, catalo
       <CatalogueSiblingNavigation onPrevious={previous ? () => open(previous, siblings, data) : undefined}
         onNext={next ? () => open(next, siblings, data) : undefined} />
       <nav aria-label={t('catalogue.relatedEntries')} className="space-y-2">
-        {target.kind !== 'family' && family && <Button type="button" variant="secondary" aria-label={t('catalogue.openFamily', { name: family.name })}
-          onClick={() => open({ kind: 'family', id: family.id, name: family.name }, familyTargets(data), data)}>{t('catalogue.parentFamily', { name: family.name })}</Button>}
-        {target.kind === 'cultivar' && crop && <Button type="button" variant="secondary" aria-label={t('catalogue.openCrop', { name: crop.name })}
-          onClick={() => open({ kind: 'crop', id: crop.id, name: crop.name }, cropTargets(data, crop.familyId), data)}>{t('catalogue.parentCrop', { name: crop.name })}</Button>}
+        {target.kind !== 'family' && family && <Button type="button" variant="secondary" aria-label={t('catalogue.openFamily', { name: display.name('plant_families', family) })}
+          onClick={() => open({ kind: 'family', id: family.id, name: family.name }, familyTargets(data), data)}>{t('catalogue.parentFamily', { name: display.name('plant_families', family) })}</Button>}
+        {target.kind === 'cultivar' && crop && <Button type="button" variant="secondary" aria-label={t('catalogue.openCrop', { name: display.name('plant_types', crop) })}
+          onClick={() => open({ kind: 'crop', id: crop.id, name: crop.name }, cropTargets(data, crop.familyId), data)}>{t('catalogue.parentCrop', { name: display.name('plant_types', crop) })}</Button>}
         {target.kind !== 'cultivar' && <details>
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t(target.kind === 'family' ? 'catalogue.relatedCrops' : 'catalogue.relatedCultivars', { count: children.length })}</summary>
           {children.length ? <ul className="space-y-2">{children.map((child) => <li key={child.id}><Button type="button" variant="secondary"
             aria-label={t(child.kind === 'crop' ? 'catalogue.openCrop' : 'catalogue.openCultivar', { name: child.name })}
-            onClick={() => open(child, children, data)}>{child.name}</Button></li>)}</ul>
+            onClick={() => open(child, children, data)}>{display.field(child.kind === 'family' ? 'plant_families' : child.kind === 'crop' ? 'plant_types' : 'plant_cultivars', child.id, 'name', child.name)}</Button></li>)}</ul>
             : <p className="text-sm text-stone-600 dark:text-stone-400">{t(target.kind === 'family' ? 'catalogue.noRelatedCrops' : 'catalogue.noRelatedCultivars')}</p>}
         </details>}
       </nav>

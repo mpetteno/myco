@@ -1,3 +1,11 @@
+import { useGardenCropColors } from '../planting/CropColorContext';
+import { replacePatternCrop } from '../suggestions/patternReplacement';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { loadInRowPatternSupport, loadRowPatternSupport } from '../area-editor/rowPatternRepository';
+import { patternDraft } from '../area-editor/areaPlanV6';
+import { changeRowPattern, rowPattern, splitPlanArea } from '../area-editor/rowPatternEdits';
+import { patternComponents } from '../planting/rowPattern';
+import type { RowPattern } from '../planting/rowPattern';
 import { useBedSuggestions } from '../suggestions/useBedSuggestions';
 import type { SuggestionContext } from '../suggestions/useBedSuggestions';
 import type { PlantingSuggestion } from '../suggestions/suggestionEngine';
@@ -21,14 +29,19 @@ import { freeArea } from '../planting/plantingAreas';
 import { MAX_AREAS, emptyMixtureSelection, areaPlanFromBed, emptyAreaPlan, rowPlan, resizePlanAreas, validateAreaPlan } from '../area-editor/areaPlan';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '../area-editor/areaPlan';
 
-export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, suggestionContext }: { bed: Bed; userId: string;
-  onSavePlan: (plans: BedPlans) => string | null; beforeLeaving: () => Promise<string | null>; onBack: () => void; preserveFormat?: boolean; suggestionContext?: SuggestionContext }) {
+export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, suggestionContext, gardenBeds }: { bed: Bed; userId: string;
+  onSavePlan: (plans: BedPlans) => string | null; beforeLeaving: () => Promise<string | null>; onBack: () => void; preserveFormat?: boolean; suggestionContext?: SuggestionContext; gardenBeds?: Bed[] }) {
+  const { t } = useI18n();
   const readPlan = (source: Bed) => {
     try { return { plan: areaPlanFromBed(source), warning: '' }; }
     catch (problem) { return { plan: emptyAreaPlan(), warning: (problem as Error).message }; }
   };
   const [initial] = useState(() => readPlan(bed));
-  const edits = useUndoState<BedAreaPlan>(initial.plan);
+  const format6 = useRef(initial.plan.version === 6);
+  const edits = useUndoState<BedAreaPlan>(initial.plan, next => {
+    if (next.version === 6 || next.areas.some(area => area.kind === 'rows' && 'pattern' in area)) format6.current = true;
+    return format6.current ? patternDraft(next) : next;
+  });
   const plan = edits.value, setPlan = edits.setValue;
   const [savedKey, setSavedKey] = useState(() => JSON.stringify(plan));
   const [selectedId, setSelectedId] = useState<string | null>(plan.areas[0]?.id ?? null);
@@ -36,6 +49,8 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   function selectArea(id: string | null) { if (id !== selectedId) setResizingId(null); setSelectedId(id); }
   const resizing = !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId);
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
+  const [patternAvailable,setPatternAvailable] = useState(initial.plan.version===6);
+  const [inRowAvailable,setInRowAvailable] = useState(false);
   const [mixtures, setMixtures] = useState<SeedMixture[]>([]);
   const [mulchCatalogue, setMulchCatalogue] = useState<MulchCatalogue | null>(null);
   const [loading, setLoading] = useState(true), [attempt, setAttempt] = useState(0), [error, setError] = useState(initial.warning);
@@ -44,23 +59,29 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   const busy = useRef(false), lastAutoAttempt = useRef<string | null>(null);
   useEffect(() => {
     let alive = true; setLoading(true); setReferenceError('');
-    void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures(), loadMulchCatalogue(userId)]).then(([plants, seeds, mulch]) => {
+    void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures(), loadMulchCatalogue(userId),loadRowPatternSupport(),loadInRowPatternSupport()]).then(([plants, seeds, mulch, patterns, inRow]) => {
       if (!alive) return;
       if (plants.status === 'fulfilled') setCatalogue(plants.value);
       if (seeds.status === 'fulfilled') setMixtures(seeds.value);
       if (mulch.status === 'fulfilled') setMulchCatalogue(mulch.value);
+      setPatternAvailable(initial.plan.version===6 || (patterns.status==='fulfilled'&&patterns.value));
+      setInRowAvailable(inRow.status === 'fulfilled' && inRow.value);
       const failure = [plants, seeds, mulch].find((result) => result.status === 'rejected');
       if (failure?.status === 'rejected') setReferenceError(catalogueError(failure.reason).message);
       setLoading(false);
     });
     return () => { alive = false; };
   }, [userId, attempt]);
-  const suggestions = useBedSuggestions(userId, suggestionContext, { bed, plan, selectedId, catalogue, mixtures }, attempt);
   const selected = plan.areas.find((area) => area.id === selectedId);
+  const [suggestionTarget,setSuggestionTarget] = useState<{areaId:string;componentId:string}|null>(null);
+  const mixedPattern = selected?.kind==='rows'&&'pattern' in selected&&selected.pattern.kind!=='single'?selected.pattern:undefined;
+  const suggestionComponentId = mixedPattern ? (suggestionTarget?.areaId===selectedId&&mixedPattern.entries.some(entry=>entry.id===suggestionTarget.componentId)?suggestionTarget.componentId:mixedPattern.entries[0].id) : null;
+  const suggestions = useBedSuggestions(userId, suggestionContext, { bed, plan, selectedId, componentId:suggestionComponentId, catalogue, mixtures }, attempt);
+  const cropColors = useGardenCropColors([...(gardenBeds??[bed]).filter(item=>item.id!==bed.id),{...bed,areaPlan:plan}]);
   const rows = useMemo(() => rowPlan(plan), [plan]);
-  const preview = useMemo(() => rows.areas.length ? previewPlanting(rows, bed) : { points: [], rowGuides: [], counts: [], error: null }, [rows, bed]);
+  const preview = useMemo(() => rows.areas.length ? previewPlanting(rows, bed, cropColors, t) : { points: [], rowGuides: [], counts: [], error: null }, [rows, bed, cropColors, t]);
   const advice = useMemo(() => catalogue ? planAdvice(rows, catalogue) : [], [rows, catalogue]);
-  const validation = useMemo(() => validateAreaPlan(plan, bed), [plan, bed]);
+  const validation = useMemo(() => validateAreaPlan(plan, bed, t), [plan, bed, t]);
   const draftKey = JSON.stringify(plan), dirty = draftKey !== savedKey;
   useEffect(() => {
     if (!dirty) return;
@@ -80,7 +101,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   }
   function bounds(id: string, next: BedBounds) {
     const areas = resizePlanAreas(plan, id, next, bed);
-    if (!areas) return 'This position or size would overlap an area, extend outside the bed, or leave too little room for planting.';
+    if (!areas) return t('editor.areaPositionBlocked');
     setPlan({ ...plan, areas });
     return null;
   }
@@ -104,10 +125,25 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     const plant = plantFor(key);
     if (!plant) return;
     if (selected.kind === 'broadcast') updateArea(selected.id, { sowing: { kind: 'crop', plant }, ...(selected.sowing.kind === 'mixture' ? { density: 0, densityUnit: 'g_m2' as const } : {}) });
-    if (selected.kind === 'rows') updateArea(selected.id, { plant, plantSpacingCm: plant.plantSpacingCm ?? 0, rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0) });
+    if (selected.kind === 'rows') {
+      if ('pattern' in selected) {
+        if (selected.pattern.kind !== 'single') return;
+        updateArea(selected.id, { pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 }, rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0) });
+      } else updateArea(selected.id, { plant, plantSpacingCm: plant.plantSpacingCm ?? 0, rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0) });
+    }
   }
   function applySuggestion(suggestion: PlantingSuggestion) {
     const action = suggestion.action;
+    if (selected?.kind === 'rows' && rowPattern(selected).kind !== 'single') {
+      if (!action || suggestion.areaId!==selected.id || action.purpose!=='crop' || !action.componentId
+        || action.componentId!==suggestionComponentId || action.planKey!==JSON.stringify(plan)) { setError(t('suggestions.staleComponent')); return; }
+      const plant=plantFor(action.selectionKey);
+      if(!plant){setError(t('suggestions.staleComponent'));return;}
+      const replacement=replacePatternCrop(plan,bed,selected.id,action.componentId,plant);
+      if(replacement.issue){setError(t(replacement.issue));return;}
+      setError('');setPlan(replacement.plan);return;
+    }
+    if(action?.componentId){setError(t('suggestions.staleComponent'));return;}
     if (!selected || selected.id !== suggestion.areaId || !action) return;
     const base = { id: selected.id, name: selected.name, xCm: selected.xCm, yCm: selected.yCm,
       widthCm: selected.widthCm, lengthCm: selected.lengthCm, mulch: selected.mulch };
@@ -132,17 +168,17 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     setError('');
     setPlan((current) => ({ ...current, areas: current.areas.map((a) => a.id === selected.id ? next : a) }));
   }
-  function changeKind(kind: AreaKind, purpose: AreaPurpose = selected?.purpose ?? 'crop') {
+  function changeKind(kind: AreaKind, purpose: AreaPurpose = selected?.purpose ?? 'crop', retainedId?: string) {
     if (!selected || (selected.kind === kind && selected.purpose === purpose)) return;
     if (kind === 'rows' && purpose !== 'crop') return;
     const base = { id: selected.id, name: selected.name, xCm: selected.xCm, yCm: selected.yCm, widthCm: selected.widthCm, lengthCm: selected.lengthCm, purpose, mulch: selected.mulch };
     let next: PlanArea;
-    const plant = selected.kind === 'rows' ? selected.plant : selected.kind === 'broadcast' && selected.sowing.kind === 'crop' ? selected.sowing.plant : plantFor(catalogue?.plants[0]?.id ?? '');
+    const plant = selected.kind === 'rows' ? (patternComponents(rowPattern(selected)).find(entry => entry.id === retainedId) ?? patternComponents(rowPattern(selected))[0]).plant : selected.kind === 'broadcast' && selected.sowing.kind === 'crop' ? selected.sowing.plant : plantFor(catalogue?.plants[0]?.id ?? '');
     if (kind === 'rows') {
-      if (!plant) { setError('Add a crop to the catalogue before choosing plant rows.'); return; }
+      if (!plant) { setError(t('editor.addCropForRows')); return; }
       next = { ...base, kind, plant, plantSpacingCm: plant.plantSpacingCm ?? 0, rowSpacingCm: plant.rowSpacingCm ?? 5, rowDirection: defaultRowDirection(bed), rowCount: DEFAULT_AREA_ROWS };
     } else {
-      if (!plant) { setError('Add a crop to the catalogue before choosing broadcast sowing for Harvest crop.'); return; }
+      if (!plant) { setError(t('editor.addCropForBroadcast')); return; }
       const sowing: SeedSelection = { kind: 'crop', plant };
       next = { ...base, kind, sowing, density: 0, densityUnit: 'g_m2' };
     }
@@ -156,7 +192,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     if (purpose !== 'green_manure') {
       if (selected.kind === 'broadcast' && selected.sowing.kind === 'mixture') {
         const plant = plantFor(catalogue?.plants[0]?.id ?? '');
-        if (!plant) { setError('Add a crop to the catalogue before choosing Harvest crop.'); return; }
+        if (!plant) { setError(t('editor.addCropForHarvest')); return; }
         updateArea(selected.id, { purpose, sowing: { kind: 'crop', plant }, density: 0, densityUnit: 'g_m2' });
       } else updateArea(selected.id, { purpose });
       setError(''); return;
@@ -173,7 +209,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     setError('');
     if (plan.areas.length >= MAX_AREAS) return;
     const position = freeArea(bed, plan.areas);
-    if (!position) { setError('No free space. Split or resize an existing area first.'); return; }
+    if (!position) { setError(t('editor.noAreaSpace')); return; }
     const base = { ...position, id: crypto.randomUUID(), name: '', purpose: 'crop' as const, mulch: [] };
     const plant = plantFor(catalogue?.plants[0]?.id ?? '');
     let area: PlanArea;
@@ -181,19 +217,15 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     else if (mixtures[0] && catalogue) {
       try { area = { ...base, purpose: 'green_manure', kind: 'broadcast', sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixtures[0], catalogue) }, density: 0, densityUnit: 'g_m2' }; }
       catch (problem) { setError((problem as Error).message); return; }
-    } else { setError(loading ? 'Loading planting references…' : 'Add a crop or seed mixture to the catalogue before creating an area.'); return; }
+    } else { setError(loading ? t('editor.loadingReferences') : t('editor.addReferenceForArea')); return; }
     setPlan({ ...plan, areas: [...plan.areas, area] }); setSelectedId(area.id); setResizingId(area.id);
   }
   function splitSelected() {
     setResizingId(null);
     if (!selected || plan.areas.length >= MAX_AREAS) return;
-    const width = selected.widthCm >= selected.lengthCm, size = width ? selected.widthCm : selected.lengthCm;
-    if (size < 10) { setError('This area is too small to split.'); return; }
-    const half = Math.floor(size / 10) * 5;
-    const first = { ...selected, ...(width ? { widthCm: half } : { lengthCm: half }) };
-    const second = { ...structuredClone(selected), id: crypto.randomUUID(), mulch: selected.mulch.map((layer) => ({ ...structuredClone(layer), id: crypto.randomUUID() })),
-      ...(width ? { xCm: selected.xCm + half, widthCm: size - half } : { yCm: selected.yCm + half, lengthCm: size - half }) };
-    setPlan({ ...plan, areas: plan.areas.flatMap((area) => area.id === selected.id ? [first, second] : [area]) }); setSelectedId(second.id);
+    const result = splitPlanArea(plan, selected.id, bed, t);
+    if (result.error) { setError(result.error); return; }
+    if (result.plan) { setError(''); setPlan(result.plan); setSelectedId(result.selectedId!); }
   }
   function removeSelected() {
     setResizingId(null);
@@ -219,6 +251,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   function resetFromBed(next: Bed) {
     setResizingId(null);
     const loaded = readPlan(next), value = loaded.plan;
+    format6.current = value.version === 6;
     edits.reset(value); setSelectedId(value.areas[0]?.id ?? null); setSavedKey(JSON.stringify(value)); lastAutoAttempt.current = null; setError(loaded.warning);
   }
   async function returnToGarden() {
@@ -237,9 +270,14 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   }
   function discardDraft() { resetFromBed(bed); }
   return { draft: { plan, setPlan, selected, selectedId, setSelectedId: selectArea, catalogue, mixtures, loading, error: error || referenceError,
-      setError, retry: () => setAttempt((value) => value + 1), updateArea, bounds, choosePlant, changeKind, changePurpose, addArea, splitSelected, removeSelected },
+      setError, patternAvailable: patternAvailable || plan.version===6, inRowAvailable, retry: () => setAttempt((value) => value + 1), updateArea, bounds, choosePlant, plantFor, changePattern: (kind: RowPattern['kind'], retainedId?: string) => { if (selected) {
+        if (kind === 'sections' && (selected.kind !== 'rows' || rowPattern(selected).kind !== 'sections')) return;
+        if (kind === 'in-row' && !inRowAvailable) { setError(t('editor.inRowUnavailable')); return; }
+        if(kind!=='single'&&!patternAvailable&&plan.version!==6){setError(t('editor.mixedUnavailable'));return;} setPlan(changeRowPattern(plan, selected.id, kind, retainedId));
+      } }, changeKind, changePurpose, addArea, splitSelected, removeSelected },
     resizing, setResizing: (active: boolean) => setResizingId(active ? selectedId : null),
-    suggestions, suggestionLocation: suggestionContext?.location, applySuggestion, rows, preview, advice, validation, dirty, leaving, confirmLeave, setConfirmLeave, mulchCatalogue,
+    suggestionComponentId, selectSuggestionComponent: (componentId:string) => { if(selected&&mixedPattern?.entries.some(entry=>entry.id===componentId))setSuggestionTarget({areaId:selected.id,componentId}); },
+    suggestions, suggestionLocation: suggestionContext?.location, applySuggestion, rows, preview, cropColors, advice, validation, dirty, leaving, confirmLeave, setConfirmLeave, mulchCatalogue,
     addLayer, chooseMaterial, removeLayer, reorderLayer, canUndo: edits.canUndo, canRedo: edits.canRedo,
     undo: () => restoreEdit(edits.undo()), redo: () => restoreEdit(edits.redo()),
     back: () => { if (dirty) setConfirmLeave(true); else void returnToGarden(); },

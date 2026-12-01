@@ -1,7 +1,9 @@
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
 import type { PlantingArea } from './plantingPlan';
 import { effectiveClearances } from './plantClearances';
 
-export function balancedAreaLayout(area: PlantingArea) {
+export function balancedAreaLayout(area: PlantingArea, t: Translator = english) {
   const margins = effectiveClearances(area);
   const alongWidth = area.rowDirection === 'width';
   const plantStep = Math.ceil(area.plantSpacingCm / 5) * 5, targetRowStep = Math.ceil(area.rowSpacingCm / 5) * 5;
@@ -23,7 +25,7 @@ export function balancedAreaLayout(area: PlantingArea) {
   const alongStart = alongOrigin + alongNear + Math.round((alongSpan - (columns - 1) * plantStep) / 10) * 5;
   const alongEnd = alongStart + (columns - 1) * plantStep;
   const error = (requested !== null && (requested > maxRows || columns < 1)) || (area.clearancesCm !== undefined && (!rows || !columns))
-    ? `Area ${area.plant.name}: planting does not fit its minimum clearances and the 5 cm grid${requested !== null ? ` with ${requested} rows` : ''}.` : null;
+    ? t('planting.validation.fit', { name: area.plant.name, rows: requested !== null ? t('planting.validation.withRows', { count: requested }) : '' }) : null;
   return { alongWidth, alongStart, alongEnd, columns, rows, rowPosition, plantStep, rowStep, maxRowStep, error,
     gapX: alongWidth ? plantStep : rowStep, gapY: alongWidth ? rowStep : plantStep };
 }

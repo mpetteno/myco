@@ -514,3 +514,28 @@ Build and 92 editor/keyboard tests passed. Browser checks at 320, 390, 640 and
 - Verified outsider/anonymous/revoked-editor denial, cross-garden retarget denial, private-validator denial and garden deletion cascading task instructions.
 - Both legacy task RPC source fingerprints remain unchanged. Existing garden, task metadata, sharing, history, revisions, activity and account fingerprints match the pre-migration baseline.
 - All temporary users, gardens, sharing, tasks and history were rolled back. No verification fixtures remain. Work checklist storage is enabled; refresh Calendar to reload its availability.
+
+## Named-draft editor restoration
+
+The comparison used commit `735d0bb` and the restored workspace with the same
+local garden and bed fixture. Gardens open on the recorded state. Drafts starts
+with an explicit picker and restores the chosen draft when returning in the same
+session.
+
+- The desktop garden selector and canvas controls are centered. At 1440 × 900,
+  the bed editor and Calendar use the committed 384 px sidebar and 1056 px
+  canvas width. The bed header retains Back, measurements and plant count.
+- Calendar replaces the visible bed inspector and preserves the mounted editor.
+  Selecting a date or activity previews the read-only arrangement in place.
+  Plan draft and activity edits use inline forms. Full Calendar returns to the
+  same editor panel, with pending inputs intact.
+- Narrow headers wrap actions to give names and measurements room. Calendar
+  stacks under the canvas on portrait phones and sits beside it on short
+  landscape screens. Toolbars stay on one row across the checked viewports.
+
+Chrome fixture checks covered 320 × 568, 390 × 844, 844 × 390, 768 × 1024,
+1024 × 768 and 1440 × 900, with English and Italian labels and light and dark
+palettes. The signed-in workspace smoke test covered Catalogue, draft selection,
+full Calendar and Seasonal guidance, and restored an unapplied bed name after
+returning. The 610 automated tests and production build passed. The build still
+reports Vite’s bundle-size warning.

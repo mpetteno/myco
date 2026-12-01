@@ -1,58 +1,170 @@
 # Localization
 
-English is the initial language. The recording actions, garden/bed recording
-forms, field labels, guidance, validation, recording status and history-service
-errors use the shared localization layer in `src/shared/i18n/`. Both each form's
-heading and its confirmation button use the same translation key:
+## Shipped interface languages
 
-- `record.garden`: Record garden changes
-- `record.bed`: Record bed changes
+English is the fallback language. Italian covers garden, bed and planting editor
+controls, all planting arrangements, catalogue navigation and common entry
+controls, field language dialogs and Account language preferences. Suggestions/advice also support
+Italian. Planting, pattern, clearance, split and bed-resize validators accept the
+active translator; geometry and validity rules are identical in both languages.
 
-Other screens still use English text and can move to this catalogue as they are
-updated. No additional language or language picker is shipped in this step.
+The root `I18nProvider` uses the browser language before sign-in. Authenticated
+users choose **Menu → Account → Interface language**: **English**, **Italiano** or
+**Use browser language**. The Account position keeps this user preference available
+from every workspace header without crowding the editor toolbars. The preference
+is stored as `auth.users.raw_user_meta_data.ui_language` through the authenticated
+Supabase Auth `updateUser` API. It uses the user's own session, preserves other
+profile keys, and needs no new table or migration. Supabase persists the updated
+session and emits `USER_UPDATED`; the setting is restored with the user's profile
+on subsequent sessions/devices. Invalid or missing values use browser language.
 
-## Add a language
+Regional locales resolve to a registered parent (`it-IT` → `it`); unsupported or
+invalid locales fall back to English. The provider updates the document's `lang`
+without remounting the workspace. Open fields, selections and Undo history remain
+intact. A failed preference save keeps the previous selection and displays an
+error; pending requests disable the selector and sign-out. Browser-language mode
+also follows the browser's `languagechange` event.
 
-Create a language file beside `en.ts`, using stable keys rather than English
-sentences as identifiers. `Messages` checks the keys; partial translations are
-allowed and missing entries fall back to English.
+Some authentication, workspace/help, garden-list and legacy calendar messages
+still use English fallback. Unknown service errors retain their supplied message.
+Interface language and catalogue content-language editing are independent: an
+administrator can edit English text while using the Italian interface.
 
-```ts
-import type { Messages } from './i18n';
+## Editing catalogue translations
 
-export const it = {
-  'record.garden': 'Registra modifiche al giardino',
-  'record.bed': 'Registra modifiche all’aiuola',
-} satisfies Messages;
-```
+There is no separate Translations catalogue section. A **globe/language button**
+beside each translatable text field opens **Catalogue languages** for that saved
+entry, with the clicked field first. Change English or Italian, review the saved
+original and edit the language-specific text. Names use single-line inputs and
+notes use multiline inputs. Supported fields cover families, crops, cultivars,
+seed mixtures, mulch materials/categories, calendar profiles, watering guidance,
+planting-depth/activity notes and relationship notes. Relationship lists expose
+the same contextual button for saved reason/notes text. Scientific names, codes,
+measurements and search inputs do not have translation controls.
 
-Import the new catalogue in `i18n.ts` and register it in `catalogues`, for example
-`{ en, it }`. The root `I18nProvider` uses the browser language when no locale is
-specified. Regional locales resolve to registered parent languages (`it-IT` to
-`it`); unsupported or invalid locales resolve to English. The provider sets the
-document's `lang` attribute to the resolved locale. A future language preference
-can supply `<I18nProvider locale={selectedLocale}>` without changing components.
+The ordinary form edits original names, notes and growing facts. Save a new entry
+or changed original text before translating that text; the dialog explains this
+and never silently submits the original form. Before editing, it refreshes the
+source and independent translation revisions. Inherited guidance can be inspected
+without changing the parent plant's translations; save an own override first to
+translate it separately.
 
-Components call `const { t, locale } = useI18n()` and render a typed key:
+Administrators can edit both supported languages. Switching content language
+retains both drafts; **Save translations** saves all changed languages for the
+entry atomically, closes the dialog and updates displayed labels. Other original
+fields and saved plans stay unchanged. A conflict in either language rolls back
+the whole request and retains the drafts. An explicit reload discards stale
+translation changes. Pending saves block duplicate requests and closing. Closing
+a dirty dialog offers Save, Discard and Stay; the original form's unsaved-change
+guard remains active afterwards. Dialog forms use a portal and separate scoped
+IDs, so they cannot submit the containing entry form or duplicate its field IDs.
+Routine loading/saving/success messages are hidden; errors remain visible.
 
-```tsx
-<h3>{t('record.garden')}</h3>
-```
+Readers can open the dialog without write controls. Supabase enforces catalogue
+administrator access independently of the UI. **Use original text as fallback**
+stores null; an intentionally empty translated note remains empty. Names require
+1–100 characters and notes allow up to 2000. Additional languages require frontend
+registration and an explicit database locale/schema extension. Existing originals,
+translations and captured garden/history documents are retained unchanged.
 
-Keep full sentences in the catalogue. Use named placeholders for values:
-`t('record.gardenDescription', { bedAction: t('record.bed') })`. Translations are
-rendered as React text, never HTML. `createI18n(locale).t` is available outside
-React; validators accept a translator and otherwise use English. History errors
-retain a translation key alongside their English message and conflict flag so
-recording forms can display them in the active language.
+## Supabase storage and rollout
 
-The locale affects interface text only. User names, garden/bed names, entered
-record titles and notes, saved history, dates and centimetre coordinates are not
-translated or rewritten. Changing locale preserves in-progress form values.
-The garden record's initial suggested title is localized when the form opens;
-a language change does not replace an existing draft title.
+Migrations **038** and **039** were applied and verified on live Supabase on
+24 November 2026. There are 12 per-entity translation tables, with real foreign
+keys to the original entries and a unique `(entry_id, locale)` key. Deleting a
+catalogue entry cascades its translations; saved garden references remain
+independent snapshots.
 
-Tests cover regional resolution, missing keys, interpolation, matching action
-labels, translated validation/errors, pending submissions, changing locales
-without losing draft fields and unchanged recorded payloads. Test translations
-are fixtures, not additional shipped languages.
+| Original entity | Translatable fields |
+| --- | --- |
+| Families, crops, cultivars | `name`, `notes` |
+| Seed mixtures, mulch materials/categories | `name`, `notes` |
+| Calendar profiles | `name`, `notes` |
+| Care guidance | `watering_notes` |
+| Planting depths, calendar activities, companion/rotation rules | `notes` |
+
+Each translation has its own revision, the source revision and captured source
+fields. Translation writes never change canonical entry revisions. Spacing,
+depths, months, percentages, relationships, scientific names, source URLs and
+geographic coverage stay shared. A language is separate from a calendar's
+region/climate profile.
+
+The read views `catalogue_translation_entries` and `catalogue_translations` use
+`security_invoker` and authenticated access. All underlying translation tables
+have RLS; anonymous access and direct authenticated writes are denied.
+`myco_save_catalogue_translation` checks catalogue-administrator membership and
+locks/checks the original revision and the independent translation revision.
+`myco_save_catalogue_translations` saves the edited languages atomically.
+Unsupported entities/locales/fields and invalid text lengths are rejected.
+
+Migration 039 contains 133 reviewed, exact source-text mappings from the existing
+catalogue. It inserts English and Italian display records without overwriting
+existing translations or changing horticultural facts. The live result is **583
+translation records per language**, covering all nonempty localizable fields
+among **833 source entries**. Entries whose only localizable fields are empty need
+no translation record. Existing scientific names and all original catalogue data
+remain unchanged. Unknown/new source text keeps its original fallback.
+
+The rollout compared all **26 pre-existing public tables**, including complete
+garden plans and history, inside the applying transaction; it also checked old
+permissions, constraints, RLS policies and function definitions. The transaction
+would abort on any difference. Twenty live role/validation/atomicity checks then
+ran with rolled-back fixtures, leaving all public table contents unchanged and no
+fixtures. Local evidence is retained in `local/MIGRATIONS_038_039_VERIFICATION.json`,
+`local/APPLY_MIGRATIONS_038_039.sql` and
+`local/VERIFY_MIGRATIONS_038_039.sql` (workspace-only, Git-ignored).
+
+## Frontend display and saved plans
+
+`CatalogueTranslationsProvider` loads both languages after sign-in, independently
+of the browser locale, and shares the cache across the catalogue and editors.
+Reads paginate with stable entity/entry/language order. Opening the translation
+section refreshes source revisions after ordinary catalogue edits. Missing storage
+or a failed request leaves original catalogue text readable, with retry feedback
+in the translation section.
+
+`useCatalogueText()` resolves labels at render time. Lists/search, planting
+selectors, mixed-pattern labels/legends, mulch choices, summaries, seasonal
+catalogue names and suggestion display use translations without modifying the
+objects used by `snapshotPlant`, mixtures or persisted plans. Scientific names,
+user-entered garden/bed names, saved work text and historical records stay intact.
+
+Saved references use their captured IDs and source revisions. Matching captured
+source text also permits translated display across spacing-only revisions. An
+older name with a different source revision falls back to the captured label;
+a removed entry also retains its saved label. After a canonical rename,
+administrators can review the flagged translation and save it against the newer
+source revision. This does not rewrite old plan/history documents.
+
+Changing interface language, refreshing translations or saving a display name
+must not autosave a garden, replace snapshots, alter crop colours/identity or add
+an Undo step. Tests exercise an actual mixed-pattern editor across translation
+updates and language changes, then verify that subsequent planting edits retain
+canonical snapshots.
+
+## Fixed frontend messages
+
+Buttons, labels and other fixed application text belong in `src/shared/i18n/`:
+
+- `en.ts`: typed fallback catalogue and shared message groups.
+- `editorMessages.ts`: English/Italian editor controls.
+- `timelineMessages.ts` and `gardenWorkspaceMessages.ts`: Garden inspection, named Drafts, shared calendar, completion/correction forms and checklist controls.
+- `plantingValidationMessages.ts`: planting validation feedback.
+- `catalogueMessages.ts`: translation-editor/common catalogue controls and Italian catalogue labels.
+- `i18n.ts`: registration, fallback and named interpolation.
+- `I18nProvider.tsx`: React context and locale resolution.
+- `languageMessages.ts`: Account preference and field-dialog messages.
+- `UserLanguageProvider.tsx` / `userLanguage.ts`: authenticated account preference, persistence and browser fallback.
+
+Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
+catalogue and interpolate named values. Render text as React text, never HTML.
+Display-formatted numbers use the resolved locale; numeric input values and
+stored centimetres/densities stay unchanged. Pure validators retain English
+defaults for non-UI callers. Service errors can carry a typed display key alongside
+their English message and conflict flag.
+
+Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
+The seed mapping belongs to a database migration; runtime display reads stored
+translations by identity. Catalogue source/import provenance remains untouched.
+
+Generated work instructions still use English; stored custom instructions and user names are retained verbatim. Timeline translation does not alter document contents or canonical status/pattern values.

@@ -32,7 +32,8 @@ npm run preview    # Serve the production build locally
 - `src/features/mulch-catalogue`: app-wide mulch materials, administrator forms and storage.
 - `src/features/mulch`: bed mulch rectangles, ordered layers, catalogue snapshots and plant clearances.
 - `src/features/history`: dated garden snapshots, inspection and corrections.
-- `src/features/work-calendar`: dated task planning, combined Work calendar and history inspection.
+- `src/features/work-calendar`: shared calendar grid, task metadata and work instructions.
+- `src/features/garden-timeline`: separate Garden inspection and Drafts editing pages, one calendar, frozen plans and explicit completion.
 - `src/features/activities`: planned work and completed bed checkpoints.
 - `src/features/area-editor`: planting, mulch and area canvas.
 - `src/features/plan-camera`: shared garden/bed zoom, focus and pan controls.
@@ -140,11 +141,11 @@ and resizing; Resize bed returns to editing. View changes do not save or enter
 Undo history, and selection keeps the canvas size and camera stable.
 Garden settings are available through **Garden settings → Garden size**.
 Forms and help open only when requested. Selecting a bed keeps the canvas visible and does not open
-its form automatically. Panels appear as bottom sheets on phones and centred
-dialogs on larger screens. They support Close, backdrop dismissal and Escape.
+its form automatically. Workspace panels appear as bottom sheets on phones and centered dialogs
+on larger screens. Other app dialogs retain their existing presentation. They support Close, backdrop dismissal and Escape.
 Bed editing uses a full screen with a drawing, top bar and bottom toolbar.
-Its controls sit beside the drawing on desktop and expand below it on phones,
-without a popup. The drawing fills the remaining area and retains its proportions.
+Its tools stay open beside the canvas on the right on desktop; phone controls
+remain collapsible. Other actions use centered desktop dialogs and phone sheets.
 
 The viewport includes safe-area padding for notches and home indicators. Panels
 follow the visual viewport and scroll internally so inputs remain accessible
@@ -157,8 +158,7 @@ All garden geometry uses centimetres; only the canvas rendering boundary uses
 screen pixels to fit the garden to its container.
 
 Supabase stores each user's gardens, including names, dimensions and beds.
-Edits save automatically after form submissions and finished drags. The status below
-the garden name indicates saved or pending changes; failures offer recovery.
+Edits save automatically after form submissions and finished drags. Routine save status stays hidden; failures offer recovery.
 Switching gardens and signing out wait for pending saves. Reloading opens the
 most recently updated garden. Row Level Security restricts access to the owner
 and added editors. Native Capacitor packaging remains an upcoming step.
@@ -186,24 +186,29 @@ rectangles with ordered layers. Choose materials, reorder layers or preview a
 lower layer. Every layer leaves a 5 cm radius of bare soil around plant points.
 Planting and mulch save automatically to the garden plan.
 
-Open **Calendar → Record garden changes** after implementing the whole plan to capture a completed snapshot with a
-date, title and notes. Record bed changes confirms only the selected bed. The working layout continues to autosave; recorded events
-stay unchanged unless explicitly corrected. Use Calendar to choose a date and select individual records from its agenda,
-including multiple records on one day. **Return to current plan** restores
-the editable current layout. See [layout history](docs/history.md) for setup and
-date semantics. Choose a calendar date and **Add past garden edit** (or
-**Add past bed edit** from bed history) to edit a historical draft. Select a
-completed event and **Edit history record** to correct its contents, date, title
-and notes. **Save history record → Save record** records these changes explicitly,
-retaining prior revisions. Later records and the current plan stay unchanged.
-Select an event and **Delete history entry → Delete entry** to remove it from
-history after confirmation. This preserves later snapshots and the current plan.
-There is one autosaved plan. **Saving…** appears while saving and disappears on success; resolve any save error before closing the app.
-Both editor toolbars open the same Calendar panel on the right, or below the drawing on phones, taking space in the editor layout. Garden shows all beds; Bed shows its own records plus garden
-checkpoints. Selecting a date previews the latest completed state on or before
-that day; the agenda selects exact records. There are no record navigation
-arrows. Planned tasks leave the drawing unchanged. Return to current plan or
-Close calendar restores the mounted editor and unfinished fields.
+The workspace uses one header and a contextual bottom toolbar. Calendar opens
+beside the canvas on desktop and below it on phones. The bed editor retains its
+desktop tools panel. Each garden has two pages. **Garden** is for read-only
+inspection and **Drafts** lets you choose a named draft to edit. Garden opens on **Today**, showing the latest
+completed state on or before today, or an explicit empty state if none exists.
+Its calendar browses recorded states by date; select an activity to inspect a
+frozen planned arrangement. Future plans never become actual state automatically.
+Bed/area inspection, pan/zoom, mulch display and summaries do not save changes.
+
+The draft picker provides New, Duplicate, Rename and Delete. **Calendar → Plan draft** freezes
+the saved draft and keeps the editor open. Later edits cannot change that plan;
+choose a related pending activity to explicitly replace its snapshot, or create
+a new activity. After implementing it, select the planned activity on Garden and
+**Record done**, reviewing the actual date and explicitly confirming completion.
+The source draft remains available. **Correct record** opens Drafts in explicit
+correction mode; Save/Cancel returns to inspection and changes only that record.
+
+Garden/Drafts switching and inline calendar previews preserve draft fields, selection and Undo/Redo. Changing
+draft/garden or planning resolves pending fields first. Garden settings separately
+manage the real garden's name, location, sharing and deletion. Routine loading,
+saving and success messages are hidden; errors retain recovery controls.
+See [Garden and Drafts](docs/history.md).
+
 **Focus area** zooms within the bed
 page; wheel/pinch zoom and **Pan** change only the view. **Fit bed** resets it.
 **Advice** keeps Suggestions separate from editable settings. Selection, resize
@@ -213,9 +218,9 @@ Use the garden’s **Summary** for total plants by type across all displayed bed
 and the area occupied by their full rectangles in m². It follows historical
 views as well as the current plan.
 
-With no bed selected, the toolbar offers **Add bed**, **Summary**, **Calendar** and
+With no bed selected, the toolbar offers **Add bed**, **Summary** and
 **More**. Garden More contains **Garden settings** and **Paste bed**. Selecting a
-bed changes the toolbar to **Edit bed**, **Resize bed**, **Bed summary**, **Calendar** and
+bed changes the toolbar to **Edit bed**, **Resize bed**, **Bed summary** and
 **More**; bed More contains **Copy bed** and **Delete bed**. Click empty space or
 press Escape in the drawing to return to garden actions.
 The top-right **Menu** contains workspace destinations, **Help** and **Account**.
@@ -262,9 +267,15 @@ See [appearance and palette values](docs/appearance.md) for review.
 
 ## Localization
 
-Recording actions and forms use a typed English message catalogue, with fallback
-and a React provider ready for future languages. See [localization](docs/localization.md)
-for adding a catalogue and migrating more screens. English is the only shipped language.
+Garden, bed and planting editor controls ship in English and Italian, selected
+in **Menu → Account → Interface language**, with browser-language mode and English
+fallback. The preference is saved per user in Supabase Auth and preserves open
+drafts and Undo history. Suggestions also support Italian.
+Catalogue names and guidance have English/Italian translations in Supabase.
+Administrators edit them through the globe button beside translatable text fields;
+there is no separate Translations section. Other screens still have
+English fallback. See [localization](docs/localization.md) for coverage, editing
+translations and saved-plan preservation.
 
 Undo restores up to 20 recent local edits, including deleted beds, removed areas and cleared planting/mulch. Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. A new edit clears redo. Garden and bed editors keep separate edit histories, cleared when their editor unmounts or the app reloads. Clear area plan requires confirmation. Edit selected area opens the phone inspector over the canvas without moving the bed. See [UI/UX review and validation](docs/ui-ux-review.md).
 
@@ -279,25 +290,15 @@ read-only history and save conflicts block editor shortcuts.
 
 
 The top-right **Menu** exposes **Gardens**, **Catalogue**, Help and Account.
-Editor **Calendar → Open full calendar** opens **Work**, a month and agenda
-view of dated tasks and completed garden/bed records. Filter the current garden,
-selected gardens or all accessible gardens, then bed, status and activity. **Plan
-activity** stores a date, title, notes and optional bed; it creates no layout copy.
-**Work to do** adds a generated, editable recap and checklist from the selected
-saved plan. Review planting quantities and mulch layers, add/remove steps and
-check progress, then Save task. Regeneration asks before replacing edits.
-Checklist progress and completion remain separate. Apply
-`202611240035_task_work_checklists.sql` to enable checklist storage; it is applied
-and verified on live Supabase as of 24 November 2026. Refresh Calendar to reload
-its checklist availability.
-Edit/reschedule or cancel planned work. **Record completion** requires an actual
-date and confirmation that the latest saved garden/bed matches the work done;
-it atomically records history and completes the task. Linked records appear once.
-**Open history** inspects and corrects a record while preserving the editor draft.
-Migration `202611240034_dated_garden_tasks.sql` enables dated tasks and is applied
-and verified on live Supabase (24 November 2026). Existing completed history remains available without it.
-**Seasonal guidance** remains a separate view for the active garden’s location;
-its **Plan an activity** button prefills a task for explicit review and saving.
+Garden’s calendar combines planned activities and completed records.
+Plans retain editable work recaps/checklists. Metadata and rescheduling preserve
+the frozen snapshot; checking instructions and recording completion are separate
+actions. Editing a planned arrangement requires creating another draft before
+scheduling or recording the changed version. Legacy metadata-only tasks stay
+visible and require an explicit saved-draft attachment before completion.
+Migrations 040/041 are applied and verified on live Supabase (24 November 2026).
+The former working layout is preserved as an ordinary named draft; existing
+garden, task and history values remain unchanged. Seasonal reference information remains in Catalogue → Calendar.
 See [planning and completion](docs/activities.md).
 Catalogue browsing uses Plants and Mulch groups. Selecting a garden
 bed replaces Summary with Edit bed in the same toolbar row, preserving canvas size.
@@ -316,16 +317,16 @@ Popup content omits repeated headings and summary names. Creation uses the
 title **Create garden**, and the app menu uses **Menu**.
 A consistent 44 px chevron Back control
 shows its destination through an accessible label and tooltip. Details use this
-header action to return to their list; Catalogue and Calendar visits return in
+header action to return to their list; Catalogue visits return in
 reverse order. Back retains the editor draft and existing unsaved-change checks.
 On narrow screens, save status takes precedence over secondary measurements.
-The garden overview keeps the Myco wordmark and centered garden-selection dropdown;
-the wordmark hides visually on phones to leave room for the garden name.
+The garden workspace header contains contextual Back, a clickable draft name,
+an inline Garden/Drafts switch on the garden page, active-editor Undo/Redo and the right-hand Menu.
 Catalogue is available only from the top-right Menu, including before creating
 a garden. Garden selection contains only garden picking and creation.
-The light/dark theme control appears only in main page headers.
-Its separate canvas indicator shows **Saving…** only during autosave. Failures
-show an error with retry/recovery controls; successful saves leave no label.
+The garden workspace keeps theme selection in the header and Garden settings in the bottom garden actions.
+Routine loading/saving/success messages stay hidden. Failures show retry/recovery
+controls over the canvas.
 These messages overlay the drawing without moving it or the garden selector.
 
 Garden owners can use **More → Delete garden** after confirmation. It waits for
@@ -355,3 +356,40 @@ for cultivars. Explicit favourable rules are labelled as exceptions and retain
 their precedence. Suggestions uses the same family fallback while keeping
 rotation-interval warnings; an interval replaces duplicate automatic advice.
 This calculated default adds no catalogue rows and needs no database migration.
+
+
+Plant rows offers **Alternating rows** and **Alternating plants within rows**.
+Choose crops/cultivars, their order and spacing, and the number of rows. Within-row
+arrangements are Repeat (default), Shifted and Mirrored. Canvas counts,
+measurements, resizing, splitting, Copy/Paste and Undo/Redo follow the complete
+pattern. Use separate areas for spatial crop blocks; Row sections is removed
+from new choices while saved section plans retain compatibility. **Area actions
+→ Copy area / Paste area** also works on phones.
+
+Migration `202611240036_mixed_crop_row_patterns.sql` is applied live. Migration
+`202611240037_in_row_crop_patterns.sql` is also applied and verified live
+(24 November 2026): 163 validation cases and 37 rolled-back fixture checks passed
+for all three patterns, permissions and preservation. Existing data is preserved
+and no fixtures remain. Refresh area references or reload to enable the new mode.
+Environments without migration 037 keep within-row choices disabled. See the [mixed planting specification](docs/mixed-crop-planting.md).
+
+In a mixed area's **Advice**, choose **Replace crop in** and then **Replace this
+crop** on a suggestion. It changes only that entry's crop/cultivar snapshot,
+keeping the chosen spacing, section lengths, other entries, positions and counts.
+Candidates requiring a different layout are explained without an Apply action;
+spacing recommendations remain advisory. Replacement uses normal autosave and
+Undo/Redo. See [component suggestions](docs/suggestions.md).
+
+Separate areas have independent rectangles, rows, clearances and mulch.
+Within-row planting shares these settings and alternates individual crops along
+each row. See [areas and saved sections](docs/areas.md#row-sections-and-separate-areas).
+
+Crop/cultivar colours are shared across the whole garden, including single and
+mixed planting in different beds. The palette expands beyond eight crops.
+Distance guides between neighbouring row areas show both actual border gaps
+plus any space between the areas: 15 cm + 25 cm displays 40 cm.
+
+Row controls put **Rows run**, **Number of rows** and target row distance before
+**Pattern** where applicable. All
+patterns use smaller 5 px markers with natural crop colours. Internal area
+separation lines appear in the garden overview and remain visible above mulch.

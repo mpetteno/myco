@@ -32,8 +32,8 @@ export function CalendarHistoryView({ user, garden, event, onBack }: { user: Use
         <div className="min-h-0 flex-1">{shown && !history.loading && !history.error ? <GardenCanvas key={history.selected?.id ?? 'current'} dimensions={shown.dimensions} beds={shown.beds} readOnly
           selectedBedId={selected} onSelectBed={setSelected} onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
           : <p role={history.error ? 'alert' : 'status'} className="p-4 text-sm">{history.loading ? 'Loading recorded layout…' : history.error || 'No recorded layout for this date.'}</p>}</div>
-        <div className="shrink-0 border-t border-stone-200 bg-white px-2 dark:border-stone-700 dark:bg-stone-900"><CanvasNavigation scope="Garden" selected={!!shown?.beds.some(bed => bed.id === selected)} panning={panning} disabled={!shown || history.loading || history.saving}
-          onPan={() => setPanning(value => !value)} onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} /></div>
+        <CanvasNavigation scope="Garden" selected={!!shown?.beds.some(bed => bed.id === selected)} panning={panning} disabled={!shown || history.loading || history.saving}
+          onPan={() => setPanning(value => !value)} onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
       </div>
       <GardenHistoryInspector inspectionOnly onClose={back} history={history} onReload={history.refresh} />
     </div>

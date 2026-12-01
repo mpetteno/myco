@@ -102,3 +102,16 @@ test('server conflicts and failed reloads use translated messages while preservi
   assert.equal(document.querySelector('[role="alert"]').textContent,messages.it['history.connection']);
   assert.equal(document.getElementById('event-title').value,'My title');
 });
+
+
+test('all shipped editor and planting validation messages have Italian text and matching interpolation fields', () => {
+  const keys = Object.keys(module.catalogues.en).filter(key => key.startsWith('editor.') || key.startsWith('planting.validation.'));
+  assert.ok(keys.length > 300);
+  const placeholders = text => [...text.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
+  for (const key of keys) {
+    assert.ok(Object.hasOwn(module.catalogues.it, key), `Missing Italian message: ${key}`);
+    assert.ok(module.catalogues.it[key].trim(), `Empty Italian message: ${key}`);
+    assert.deepEqual(placeholders(module.catalogues.it[key]), placeholders(module.catalogues.en[key]), key);
+  }
+  assert.equal(module.createI18n('it-IT').t('editor.chooseGarden', { name: '<$&> {other}' }), 'Scegli orto. Orto attuale: <$&> {other}.');
+});

@@ -2,15 +2,14 @@ import { FieldScope } from '../../shared/ui/FieldScope';
 import type { SavedGarden } from './gardenDocument';
 import { WorkspaceNavigation, WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
 import type { Destination } from '../../shared/navigation/WorkspaceNavigation';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 import { AuthShell } from '../auth/AuthShell';
-import { GardenPage } from '../garden/GardenPage';
+import { GardenTimelinePage } from '../garden-timeline/GardenTimelinePage';
 import { GardensPicker } from './GardensPicker';
 import { useGardens } from './useGardens';
-import { CalendarPage } from '../work-calendar/CalendarPage';
 import { CataloguePage } from '../catalogue/CataloguePage';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 
@@ -21,12 +20,13 @@ export function GardensWorkspace({ user }: { user: User }) {
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<'garden' | 'bed' | 'area'>('garden');
   const [latestGarden, setLatestGarden] = useState<SavedGarden>();
-  const calendarGarden = latestGarden?.id === store.active?.id ? latestGarden : store.active;
+  const rememberCurrentState = useCallback((garden:SavedGarden) => setLatestGarden(garden), []);
+  const calendarGarden = latestGarden?.id === store.active?.id ? latestGarden : store.active ? {...store.active,beds:[]} : undefined;
   const [changing, setChanging] = useState(false);
   const [destination, setDestination] = useState<Destination>('gardens');
-  const catalogueOpen = destination !== 'gardens';
+  const catalogueOpen = destination === 'catalogue';
+  const calendarOpen = destination === 'calendar';
   const [catalogueVisited, setCatalogueVisited] = useState(false);
-  const [calendarVisited, setCalendarVisited] = useState(false);
   const [trail, setTrail] = useState<{ destination: Destination; picking: boolean }[]>([]);
   const previous = trail.at(-1);
   const backLabel = previous?.destination === 'calendar' ? 'Back to calendar'
@@ -38,7 +38,6 @@ export function GardensWorkspace({ user }: { user: User }) {
     setTrail([...trail, { destination, picking }]);
     setPicking(false);
     if (next === 'catalogue') setCatalogueVisited(true);
-    if (next === 'calendar') setCalendarVisited(true);
     setDestination(next);
   }
   function back() {
@@ -47,7 +46,7 @@ export function GardensWorkspace({ user }: { user: User }) {
   }
   async function deleteActiveGarden(garden: SavedGarden) {
     await store.remove(garden);
-    setLatestGarden(undefined); setCalendarVisited(false); setTrail([]); setDestination('gardens');
+    setLatestGarden(undefined); setTrail([]); setDestination('gardens');
     setCreatingGarden(false); setPicking(store.gardens.some((item) => item.id !== garden.id));
   }
   return (
@@ -55,9 +54,10 @@ export function GardensWorkspace({ user }: { user: User }) {
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <FieldScope prefix={catalogueOpen ? 'hidden-gardens-' : ''}><div data-workspace-screen="gardens" hidden={catalogueOpen} inert={catalogueOpen}>
       {store.active && !store.loading && !store.error ? (
-        <GardenPage key={`${store.active.id}:${store.editorVersion}`} user={user} garden={store.active}
-          onEditorContextChange={setEditorContext} onSaved={(garden) => { store.remember(garden); setLatestGarden(garden); }} pickerOpen={picking || catalogueOpen} onChooseGardens={() => setPicking(true)}
-          onOpenCalendar={() => navigate('calendar')} onDeleteGarden={deleteActiveGarden}
+        <GardenTimelinePage key={`${store.active.id}:${store.editorVersion}`} user={user} garden={store.active}
+          onCurrentState={rememberCurrentState} onEditorContextChange={setEditorContext} onSaved={store.remember} active={!picking && !catalogueOpen} pickerOpen={picking || catalogueOpen}
+          fullCalendar={{ active: calendarOpen, onBack: back, backLabel: `Back to ${editorContext}` }} onOpenCalendar={() => navigate('calendar')} onChooseGardens={() => setPicking(true)}
+          onDeleteGarden={deleteActiveGarden}
           onReload={() => store.choose(store.active!.id)} onDiscardChanges={store.retry} />
       ) : (
         <AuthShell title={store.loading ? 'Loading your gardens' : 'Your gardens'} actions={<WorkspaceNav />}>
@@ -82,10 +82,6 @@ export function GardensWorkspace({ user }: { user: User }) {
       </FieldScope>
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}><div data-workspace-screen="catalogue" hidden={destination !== 'catalogue'} inert={destination !== 'catalogue'}>
       {catalogueVisited && <CataloguePage userId={user.id} backLabel={backLabel} onBack={back} garden={calendarGarden ?? undefined} />}
-      </div>
-      </FieldScope>
-      <FieldScope prefix={destination !== 'calendar' ? 'hidden-calendar-' : ''}><div data-workspace-screen="calendar" hidden={destination !== 'calendar'} inert={destination !== 'calendar'}>
-        {calendarVisited && calendarGarden && <CalendarPage key={calendarGarden.id} user={user} garden={calendarGarden} active={destination === 'calendar'} backLabel={backLabel} onBack={back} />}
       </div>
       </FieldScope>
     </WorkspaceNavigation>

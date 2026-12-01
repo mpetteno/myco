@@ -6,6 +6,11 @@ areas. Legacy plan formats are retained for recorded history.
 
 ## Using the planner
 
+For alternating crops by whole row or plant by plant within each row, use the
+Pattern selector in Plant rows. Use separate areas for spatial crop blocks. See [mixed crop planting](mixed-crop-planting.md)
+for the format-6 controls, placement and migration requirements. The single-crop
+geometry below remains unchanged.
+
 Select a bed, then choose **Edit bed**, open it from **Beds**, or double-click
 it on desktop. Each opens a dedicated full-screen bed
 editor with a top bar, bed drawing and bottom command toolbar. Any garden editor can plan plants;

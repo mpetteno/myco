@@ -1,8 +1,9 @@
+import type { TranslationKey } from '../../shared/i18n/i18n';
 import type { GardenDocument, SavedGarden } from './gardenDocument';
 import { gardenStorageError } from './gardenErrors';
 
 type Save = (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
-export type GardenSaveStatus = { state: 'saved' | 'saving' | 'error'; message: string; conflict: boolean };
+export type GardenSaveStatus = { state: 'saved' | 'saving' | 'error'; message: string; conflict: boolean; translationKey?: TranslationKey };
 
 export class GardenSaveQueue {
   private pending: GardenDocument | null = null;
@@ -51,7 +52,7 @@ export class GardenSaveQueue {
       } catch (problem) {
         this.pending ??= document;
         const error = gardenStorageError(problem);
-        this.notify({ state: 'error', message: error.message, conflict: error.conflict });
+        this.notify({ state: 'error', message: error.message, conflict: error.conflict, translationKey: error.translationKey });
         throw error;
       }
     }

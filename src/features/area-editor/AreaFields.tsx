@@ -1,3 +1,11 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { useScopedId } from '../../shared/ui/FieldScope';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useState } from 'react';
+import { Sheet } from '../../shared/ui/Sheet';
+import { rowPattern } from './rowPatternEdits';
+import { patternComponents } from '../planting/rowPattern';
+import { RowPatternFields } from '../planting/RowPatternFields';
 import { CropCultivarFields } from '../planting/CropCultivarFields';
 import { Button } from '../../shared/ui/Button';
 import { SelectField } from '../../shared/ui/SelectField';
@@ -5,62 +13,75 @@ import { NumberField } from '../../shared/ui/NumberField';
 import { GeometryForm } from '../../shared/ui/GeometryForm';
 import type { Bed } from '../beds/bed';
 import type { useBedEditor } from '../bed-editor/useBedEditor';
-import { PlantingAreaFields } from '../planting/PlantingAreaFields';
-import { plantLabel } from '../planting/plantingPlan';
 import { sowingQuantity } from './areaPlan';
 import type { AreaKind, AreaPurpose } from './areaPlan';
 
 export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
   const { draft } = editor, area = draft.selected;
+  const [conversion,setConversion] = useState<'broadcast'|'green_manure'|null>(null), [retained,setRetained]=useState('');
   if (!area) return null;
+  const mixed = area.kind==='rows'&&rowPattern(area).kind!=='single';
+  const entries = area.kind==='rows'?patternComponents(rowPattern(area)):[];
+  const requestConversion=(next:'broadcast'|'green_manure')=>{setRetained(entries[0]?.id??'');setConversion(next);};
   const savedMixture = area.kind === 'broadcast' && area.purpose === 'green_manure' && area.sowing.kind === 'mixture' ? area.sowing.mixture : undefined;
   const quantity = area.kind === 'broadcast' && ((area.purpose === 'crop' && area.sowing.kind === 'crop') || (area.purpose === 'green_manure' && area.sowing.kind === 'mixture')) ? sowingQuantity(area) : null;
   const number = (value: number) => Number(value.toFixed(4));
   return <div className="space-y-4">
-    <SelectField id="area-purpose" label="Purpose" value={area.purpose} onChange={(event) => draft.changePurpose(event.target.value as AreaPurpose)}>
-      <option value="crop">Harvest crop</option><option value="green_manure">Green manure</option>
+    <SelectField id="area-purpose" label={t('editor.purpose')} value={area.purpose} onChange={event => { const purpose=event.target.value as AreaPurpose; if(mixed&&purpose==='green_manure')requestConversion('green_manure');else draft.changePurpose(purpose); }}>
+      <option value="crop">{t('editor.harvestCrop')}</option><option value="green_manure">{t('editor.greenManure')}</option>
     </SelectField>
-    {area.purpose === 'crop' && <SelectField id="area-kind" label="Planting method" value={area.kind === 'unplanted' ? '' : area.kind} onChange={(event) => draft.changeKind(event.target.value as AreaKind)}>
-      {area.kind === 'unplanted' && <option value="" disabled>Choose a planting method</option>}
-      <option value="rows">Plant rows</option><option value="broadcast">Broadcast sowing</option>
+    {area.purpose === 'crop' && <SelectField id="area-kind" label={t('editor.plantingMethod')} value={area.kind === 'unplanted' ? '' : area.kind} onChange={event => { const kind=event.target.value as AreaKind; if(mixed&&kind==='broadcast')requestConversion('broadcast');else draft.changeKind(kind); }}>
+      {area.kind === 'unplanted' && <option value="" disabled>{t('editor.choosePlantingMethod')}</option>}
+      <option value="rows">{t('editor.plantRows')}</option><option value="broadcast">{t('editor.broadcast')}</option>
     </SelectField>}
-    {area.kind === 'rows' && draft.catalogue && <PlantingAreaFields area={area} plan={editor.rows} bed={bed} catalogue={draft.catalogue} onPlant={draft.choosePlant} onChange={(values) => draft.updateArea(area.id, values)} />}
+    {area.kind === 'rows' && draft.catalogue && <RowPatternFields key={`pattern:${area.id}`} area={area} bed={bed} editor={editor} />}
     {area.kind === 'broadcast' && <>
       {area.purpose === 'crop' && draft.catalogue && <CropCultivarFields idPrefix="broadcast" catalogue={draft.catalogue} plant={area.sowing.kind === 'crop' ? area.sowing.plant : undefined} onPlant={draft.choosePlant} />}
-      {savedMixture && <SelectField id="seed-mixture" label="Seed mixture" value={savedMixture.id} onChange={(event) => draft.choosePlant(`mixture:${event.target.value}`)}>
-        {!savedMixture.id && <option value="" disabled>Choose a seed mixture</option>}
-        {savedMixture.id && !draft.mixtures.some((mixture) => mixture.id === savedMixture.id) && <option value={savedMixture.id}>{savedMixture.name} (saved reference)</option>}
-        {draft.mixtures.map((mixture) => <option key={mixture.id} value={mixture.id}>{mixture.name}</option>)}
+      {savedMixture && <SelectField id="seed-mixture" label={t('editor.seedMixture')} value={savedMixture.id} onChange={(event) => draft.choosePlant(`mixture:${event.target.value}`)}>
+        {!savedMixture.id && <option value="" disabled>{t('editor.chooseMixture')}</option>}
+        {savedMixture.id && !draft.mixtures.some((mixture) => mixture.id === savedMixture.id) && <option value={savedMixture.id}>{t('editor.savedReference', { name: display.field('seed_mixtures', savedMixture.id, 'name', savedMixture.name, savedMixture.version) })}</option>}
+        {draft.mixtures.map((mixture) => <option key={mixture.id} value={mixture.id}>{display.name('seed_mixtures', mixture)}</option>)}
       </SelectField>}
-      {savedMixture && !savedMixture.id && !draft.loading && !draft.mixtures.length && <p role="alert" className="text-sm text-red-700 dark:text-red-400">No seed mixtures are available.</p>}
-      <NumberField id="broadcast-density" label="Sowing density" unit="g/m²" min={0.000001} max={1000000} step="any" required value={area.density || ''} onChange={(event) => draft.updateArea(area.id, { density: Number(event.target.value) })} />
+      {savedMixture && !savedMixture.id && !draft.loading && !draft.mixtures.length && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t('editor.noMixtures')}</p>}
+      <NumberField id="broadcast-density" label={t('editor.sowingDensity')} unit="g/m²" min={0.000001} max={1000000} step="any" required value={area.density || ''} onChange={(event) => draft.updateArea(area.id, { density: Number(event.target.value) })} />
       {quantity && <div className="space-y-3">
-        <NumberField id="broadcast-total" label="Total seed required" unit="g" readOnly value={number(quantity.total)} />
-        {area.sowing.kind === 'mixture' && <fieldset className="space-y-3"><legend className="text-sm font-medium">Mixture components</legend>
-          {area.sowing.mixture.components.map((component, index) => <NumberField key={index} id={`broadcast-component-${index}`} label={`${plantLabel(component.plant)} · ${component.percentage}%`} unit="g" readOnly value={number(quantity.components[index].grams)} />)}
+        <NumberField id="broadcast-total" label={t('editor.totalSeed')} unit="g" readOnly value={number(quantity.total)} />
+        {area.sowing.kind === 'mixture' && <fieldset className="space-y-3"><legend className="text-sm font-medium">{t('editor.mixtureComponents')}</legend>
+          {area.sowing.mixture.components.map((component, index) => <NumberField key={index} id={`broadcast-component-${index}`} label={`${display.plant(component.plant)} · ${component.percentage}%`} unit="g" readOnly value={number(quantity.components[index].grams)} />)}
         </fieldset>}
       </div>}
     </>}
+    {conversion&&<Sheet title={conversion==='broadcast'?t('editor.useBroadcast'):t('editor.useGreenManure')} onClose={()=>setConversion(null)}><div className="space-y-4">
+      <p>{t(conversion === 'broadcast' ? 'editor.broadcastConversionHelp' : 'editor.greenConversionHelp')}</p>
+      {conversion==='broadcast'&&<SelectField id="conversion-retained-crop" label={t('editor.retainCrop')} value={retained} onChange={event=>setRetained(event.target.value)}>{entries.map((entry,index)=><option key={entry.id} value={entry.id}>{index+1}. {entry.plant.id?display.plant(entry.plant):t('editor.chooseCrop')}</option>)}</SelectField>}
+      <Button onClick={()=>{if(conversion==='broadcast')draft.changeKind('broadcast','crop',retained);else draft.changePurpose('green_manure');setConversion(null);}}>{t('editor.changeMethod')}</Button>
+      <Button variant="secondary" onClick={()=>setConversion(null)}>{t('editor.keepMixed')}</Button>
+    </div></Sheet>}
     <AreaMulchLayers editor={editor} />
     <GeometryForm key={area.id} id="area-bounds" container="bed" size value={area} onSave={(next) => draft.bounds(area.id, next)} />
   </div>;
 }
 function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  const controlsId=useScopedId('area-mulch-controls');
   const area = editor.draft.selected, catalogue = editor.mulchCatalogue;
   if (!area) return null;
-  return <details id="area-mulch-controls" aria-label="Area mulch" className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Mulch · {area.mulch.length} {area.mulch.length === 1 ? 'layer' : 'layers'}</summary>
+  return <details id={controlsId} aria-label={t('editor.mulchArea')} className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">
+    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t(area.mulch.length === 1 ? 'editor.mulchLayerOne' : 'editor.mulchLayers', { count: area.mulch.length })}</summary>
     <ol className="space-y-3">{area.mulch.map((layer, index) => <li key={layer.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
-      <SelectField id={`mulch-layer-${layer.id}`} label={`Layer ${index + 1}${index === area.mulch.length - 1 ? ' (top)' : ''}`} value={layer.material.id} onChange={(event) => editor.chooseMaterial(layer.id, event.target.value)}>
-        {!catalogue?.types.some((type) => type.id === layer.material.id && type.available !== false) && <option value={layer.material.id}>{layer.material.name} (saved reference)</option>}
-        {catalogue?.types.filter((type) => type.available !== false).map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+      <SelectField id={`mulch-layer-${layer.id}`} label={t(index === area.mulch.length - 1 ? 'editor.topLayer' : 'editor.layer', { number: index + 1 })} value={layer.material.id} onChange={(event) => editor.chooseMaterial(layer.id, event.target.value)}>
+        {!catalogue?.types.some((type) => type.id === layer.material.id && type.available !== false) && <option value={layer.material.id}>{t('editor.savedReference', { name: display.material(layer.material) })}</option>}
+        {catalogue?.types.filter((type) => type.available !== false).map((type) => <option key={type.id} value={type.id}>{display.material(type, false)}</option>)}
       </SelectField>
       <div className="grid grid-cols-3 gap-2">
-        <Button variant="secondary" disabled={index === 0} aria-label={`Move layer ${index + 1} down`} onClick={() => editor.reorderLayer(layer.id, -1)}>↓ Lower</Button>
-        <Button variant="secondary" disabled={index === area.mulch.length - 1} aria-label={`Move layer ${index + 1} up`} onClick={() => editor.reorderLayer(layer.id, 1)}>↑ Higher</Button>
-        <Button variant="danger" aria-label={`Remove layer ${index + 1}`} onClick={() => editor.removeLayer(layer.id)}>Remove</Button>
+        <Button variant="secondary" disabled={index === 0} aria-label={t('editor.moveLayerDown', { number: index + 1 })} onClick={() => editor.reorderLayer(layer.id, -1)}>{t('editor.lower')}</Button>
+        <Button variant="secondary" disabled={index === area.mulch.length - 1} aria-label={t('editor.moveLayerUp', { number: index + 1 })} onClick={() => editor.reorderLayer(layer.id, 1)}>{t('editor.higher')}</Button>
+        <Button variant="danger" aria-label={t('editor.removeLayer', { number: index + 1 })} onClick={() => editor.removeLayer(layer.id)}>{t('editor.remove')}</Button>
       </div>
     </li>)}</ol>
-    <Button variant="secondary" disabled={editor.draft.loading || !catalogue?.types.some((type) => type.available !== false) || area.mulch.length >= 8} onClick={editor.addLayer}>Add mulch layer</Button>
+    <Button variant="secondary" disabled={editor.draft.loading || !catalogue?.types.some((type) => type.available !== false) || area.mulch.length >= 8} onClick={editor.addLayer}>{t('editor.addMulch')}</Button>
   </details>;
 }

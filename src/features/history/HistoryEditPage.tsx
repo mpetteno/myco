@@ -74,7 +74,7 @@ export function HistoryEditPage({ draft, current, user, onBack, onSaved, onReloa
         <TextField id="history-edit-notes" label="Notes (optional)" maxLength={2000} value={details.notes} disabled={pending} onChange={(event) => setDetails({ ...details, notes: event.target.value })} />
         {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error} Your historical draft is still here.</p>}
         {conflict && draft.event && <Button type="button" variant="secondary" disabled={pending} onClick={() => void reload()}>Reload record and discard draft</Button>}
-        <Button type="submit" disabled={pending}>{pending ? 'Saving history…' : 'Save record'}</Button>
+        <Button type="submit" disabled={pending}>Save record</Button>
       </form>
     </Sheet>}
     {discard && <Sheet title="Discard historical draft?" onClose={() => setDiscard(false)}><div className="space-y-3">

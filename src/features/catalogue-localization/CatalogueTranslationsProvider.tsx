@@ -1,0 +1,36 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { catalogueText, emptyTranslations } from './catalogueTranslation';
+import type { CatalogueTranslation, TranslationData } from './catalogueTranslation';
+import { loadTranslations, translationError } from './translationRepository';
+import type { GardenStorageError } from '../gardens/gardenErrors';
+
+type State = { data: TranslationData; loading: boolean; error?: GardenStorageError; available: boolean;
+  refresh: () => Promise<void>; saved: (translation: CatalogueTranslation) => void };
+const Context = createContext<State>({ data: emptyTranslations, loading: false, available: false, refresh: async () => {}, saved: () => {} });
+export function CatalogueTranslationsProvider({ userId, children, initial, loader = loadTranslations }: {
+  userId: string; children: ReactNode; initial?: TranslationData; loader?: typeof loadTranslations;
+}) {
+  const [data, setData] = useState(initial ?? emptyTranslations), [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<GardenStorageError>();
+  const [available, setAvailable] = useState(!!initial);
+  const request = useRef(0);
+  async function refresh() {
+    const generation = ++request.current;
+    setLoading(true); setError(undefined);
+    try { const next = await loader(userId); if (generation === request.current) { setData(next); setAvailable(true); } }
+    catch (problem) { if (generation === request.current) setError(translationError(problem)); }
+    finally { if (generation === request.current) setLoading(false); }
+  }
+  useEffect(() => { if (!initial) void refresh(); return () => { request.current++; }; }, [userId, loader]);
+  function saved(translation: CatalogueTranslation) {
+    setData(current => ({ ...current, translations: [...current.translations.filter(row => !(row.entity === translation.entity && row.entry_id === translation.entry_id && row.locale === translation.locale)), translation] }));
+  }
+  return <Context value={{ data, loading, error, available, refresh, saved }}>{children}</Context>;
+}
+export const useCatalogueTranslations = () => useContext(Context);
+export function useCatalogueText() {
+  const { data } = useCatalogueTranslations(), { locale } = useI18n();
+  return useMemo(() => catalogueText(data, locale), [data, locale]);
+}

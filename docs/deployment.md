@@ -78,3 +78,55 @@ session handling need to be configured and tested for Android/iOS separately.
 - [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
 - [Supabase public API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+## Catalogue content translations
+
+Apply migrations 038 and 039 before relying on the translated catalogue. They are
+already applied to the connected live project (24 November 2026). The frontend
+uses the public authenticated Supabase client; translation writes go through
+administrator-checked RPCs. No service-role key is used in the browser. Deploying
+the frontend is separate from applying these database migrations.
+
+Older databases retain original-text fallback and explain unavailable translation
+storage in contextual field-language dialogs. See [localization](localization.md) for the
+schema, current language scope and preservation checks.
+
+## Garden drafts and the unified calendar
+
+Migration `202611240040_garden_draft_calendar.sql` is applied and verified on the
+connected live project (24 November 2026). Apply it in order on other projects
+before using named drafts or snapshot-based planning. It adds `garden_drafts`,
+planned snapshots/source provenance and owner/editor-checked RPCs. Existing
+legacy garden documents, metadata tasks and completed records are preserved. Legacy task endpoints reject new frozen plans to protect their scope.
+
+The atomic rollout checked every old column value in all 38 pre-existing public
+tables, existing constraints and table/column permissions, and unrelated
+functions. All 23 live fixture checks rolled back. No service-role credentials
+are used in the frontend. Deploy the frontend separately; this task made no
+hosting release.
+
+Migration `202611240041_named_garden_drafts.sql` is also applied and verified live.
+It imports each existing working layout once into a normal named draft, leaving
+the original garden document and all earlier drafts/plans/records intact. The new
+frontend writes layouts only through `garden_drafts`; it uses `gardens` for garden
+identity/settings. Apply both migrations before deploying the two-page frontend.
+Private import receipts persist after draft deletion to prevent recreation on an
+administrative retry. The application never runs the importer.
+
+The atomic 041 rollout checked all 39 pre-existing public tables, preserving old
+values, constraints, table/column access, RLS policies, triggers and all existing
+functions. Exactly one garden was imported. All 30 live fixture checks rolled
+back; all 40 public tables matched their verification baseline afterward. The
+private importer source matches the migration and has no anonymous/authenticated
+execution grant. See Git-ignored `local/MIGRATION_041_VERIFICATION.json` and the
+corresponding rollout/verification SQL for local evidence. The frontend still
+requires a separate hosting release.
+
+## User interface-language preference
+
+The Account selector uses the existing authenticated Supabase Auth `updateUser`
+API to merge `ui_language` into the current user's metadata. There is no new
+schema migration or service-role credential. Missing/unsupported preferences use
+browser-language fallback; content translations still use migrations 038/039 and
+the existing administrator-checked RPCs. The frontend change is local until a
+hosting release is made.

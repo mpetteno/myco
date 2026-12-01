@@ -1,3 +1,5 @@
+import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueBack } from './CatalogueBack';
 import { useScopedId, useFieldPrefix } from '../../shared/ui/FieldScope';
 import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
@@ -14,7 +16,7 @@ import { referenceSections } from '../catalogue-reference/referenceModel';
 import type { ReferenceData, Field } from '../catalogue-reference/referenceModel';
 import { referenceText } from '../catalogue-reference/referenceText';
 import { loadCatalogue } from './catalogueRepository';
-import { catalogueError } from './catalogueErrors';
+import { catalogueErrorMessage } from './catalogueErrors';
 import { RelationshipLists } from './RelationshipLists';
 import { createCropDraft } from './cropEditor';
 import type { CropDraft, EditorRow } from './cropEditor';
@@ -32,6 +34,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
 
 export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, onEditingChange, navigation, onReady }: Props) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const fieldPrefix = useFieldPrefix();
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const text = (value: string) => referenceText(t, value);
@@ -60,7 +63,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       if (!alive) return;
       const initial = createCropDraft(data, catalogue, cropId, cultivarId);
       setLoaded({ data, catalogue, initial }); setDraft(structuredClone(initial));
-    }).catch((e) => { if (alive) setError(catalogueError(e).message); });
+    }).catch((e) => { if (alive) setError(catalogueErrorMessage(e, t)); });
     return () => { alive = false; };
   }, [userId, cropId, cultivarId, attempt]);
   if (!loaded || !draft) return <div className="space-y-3"><p role={error ? 'alert' : 'status'}>{error || t('catalogue.loadingReference')}</p>
@@ -71,12 +74,12 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
   const owner = cultivarId ? data.plant_cultivars.find((row) => row.id === cultivarId)! : crop;
   const family = data.plant_families.find((row) => row.id === (cultivarId ? crop.family_id : draft.details.family_id));
   const targetChoices = [
-    ...catalogue.plants.map((row) => ({ value: `plant:${row.id}`, label: row.name, familyId: row.id === cropId ? family?.id : row.familyId })),
+    ...catalogue.plants.map((row) => ({ value: `plant:${row.id}`, label: display.name('plant_types', row), familyId: row.id === cropId ? family?.id : row.familyId })),
     ...data.plant_cultivars.map((row) => {
       const parent = data.plant_types.find((item) => item.id === row.plant_type_id);
-      return { value: `cultivar:${row.id}`, label: `${parent?.name} · ${row.name}`, familyId: row.plant_type_id === cropId ? family?.id : parent?.family_id as string | undefined };
+      return { value: `cultivar:${row.id}`, label: `${parent ? display.field('plant_types', parent.id, 'name', String(parent.name)) : ''} · ${display.field('plant_cultivars', row.id, 'name', String(row.name))}`, familyId: row.plant_type_id === cropId ? family?.id : parent?.family_id as string | undefined };
     }),
-    ...catalogue.families.map((row) => ({ value: `family:${row.id}`, label: `${row.name} · ${text('Family')}`, familyId: row.id })),
+    ...catalogue.families.map((row) => ({ value: `family:${row.id}`, label: `${display.name('plant_families', row)} · ${text(t('catalogue.label.family'))}`, familyId: row.id })),
   ];
   function changeDetails(key: string, value: string) { setMessage(''); setDraft((current) => current && ({ ...current, details: { ...current.details, [key]: value } })); }
   function changeRow(key: string, values: Partial<EditorRow>) { setMessage(''); setDraft((current) => current && ({ ...current, rows: current.rows.map((row) => row.key === key ? { ...row, ...values } : row) })); }
@@ -90,27 +93,32 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
     else setDraft((current) => current && ({ ...current, rows: current.rows.filter((item) => item.key !== row.key) }));
   }
   function field(spec: Field, values: Record<string, string>, change: (key: string, value: string) => void, prefix: string, inherited?: unknown) {
-    const props = { id: `${fieldPrefix}${prefix}-${spec.key}`, label: text(spec.label), value: values[spec.key] ?? '', required: spec.required, disabled: !admin || pending || needsRefresh };
+    const draftRow = draft?.rows.find(row => row.key === prefix);
+    const sourceRow = prefix === 'details' ? owner : (draft?.rows.find(row => row.key === prefix)?.original ?? draft?.rows.find(row => row.key === prefix)?.source ?? (prefix === 'care' ? baseCare : undefined));
+    const entity = prefix === 'details' ? cultivarId ? 'plant_cultivars' : 'plant_types' : draft?.rows.find(row => row.key === prefix)?.table;
+    const value = !admin && sourceRow && entity && ['name','notes','watering_notes'].includes(spec.key) ? display.field(entity, sourceRow.id, spec.key, values[spec.key] ?? '') : values[spec.key] ?? '';
+    const props = { id: `${fieldPrefix}${prefix}-${spec.key}`, label: text(spec.label), value, required: spec.required, disabled: !admin || pending || needsRefresh };
     const inheritedLabel = inherited == null ? text('Unknown') : typeof inherited === 'boolean' ? text(inherited ? 'Yes' : 'No') : text(String(inherited));
     const emptyLabel = cultivarId ? `${t('catalogue.useCrop')}: ${inheritedLabel}` : text('Unknown');
     let choices = spec.choices?.map((value) => ({ value, label: text(value) }));
-    if (spec.reference) choices = data[spec.reference].map((row) => ({ value: row.id, label: String(row.name) }));
+    if (spec.reference) choices = data[spec.reference].map((row) => ({ value: row.id, label: display.field(spec.reference!, row.id, 'name', String(row.name)) }));
     if (spec.type === 'boolean') choices = [{ value: 'true', label: text('Yes') }, { value: 'false', label: text('No') }];
     if (choices) return <SelectField key={spec.key} {...props} onChange={(e) => change(spec.key, e.target.value)}>
       {(!spec.required || spec.reference) && <option value="">{spec.required ? text('Choose') : emptyLabel}</option>}{choices.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
     </SelectField>;
     const placeholder = inherited == null || inherited === '' ? '' : `${t('catalogue.inherited')}: ${inheritedLabel}`;
     if (spec.type === 'number') return <NumberField key={spec.key} {...props} unit="" min={spec.min} step={spec.step ?? 'any'} placeholder={placeholder} onChange={(e) => change(spec.key, e.target.value)} />;
-    if (spec.key.includes('notes')) return <label key={spec.key} htmlFor={props.id} className="block space-y-2 text-sm font-medium sm:col-span-2"><span>{props.label}</span>
+    const languageTarget = { entity: entity ?? '', current: sourceRow, field: spec.key, label: props.label, sourceValue: !admin || (prefix !== 'details' && !draftRow?.original) ? String(sourceRow?.[spec.key] ?? values[spec.key] ?? '') : values[spec.key] ?? '', disabled: pending || needsRefresh, readOnly: !admin || (prefix !== 'details' && !draftRow?.original) };
+    if (spec.key.includes('notes')) return <CatalogueLanguageField key={spec.key} {...languageTarget} className="sm:col-span-2"><label htmlFor={props.id} className="block space-y-2 text-sm font-medium sm:col-span-2"><span>{props.label}</span>
       <textarea {...props} aria-label={props.label} maxLength={2000} rows={3} placeholder={placeholder} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-green-600 dark:border-stone-700 dark:bg-stone-950" onChange={(e) => change(spec.key, e.target.value)} />
-    </label>;
-    return <TextField key={spec.key} {...props} maxLength={spec.key === 'name' ? 100 : 200} placeholder={placeholder} onChange={(e) => change(spec.key, e.target.value)} />;
+    </label></CatalogueLanguageField>;
+    return <CatalogueLanguageField key={spec.key} {...languageTarget}><TextField {...props} maxLength={spec.key === 'name' ? 100 : 200} placeholder={placeholder} onChange={(e) => change(spec.key, e.target.value)} /></CatalogueLanguageField>;
   }
   const baseCare = data.plant_guidance.find((row) => row.plant_type_id === cropId && !row.cultivar_id);
   const care = draft.rows.find((row) => row.table === 'plant_guidance')!;
   const detailFields: Field[] = [
     { key: 'name', label: 'Name', required: true },
-    ...(!cultivarId ? [{ key: 'family_id', label: 'Family', required: true, choices: [] }, { key: 'scientific_name', label: 'Scientific name' }] : []),
+    ...(!cultivarId ? [{ key: 'family_id', label: t('catalogue.label.family'), required: true, choices: [] }, { key: 'scientific_name', label: 'Scientific name' }] : []),
     ...referenceSections.plant_cultivars.fields.filter((item) => !['name', 'plant_type_id'].includes(item.key)),
   ];
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -121,7 +129,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       await saveCropEditor(cropId, cultivarId, owner.version, crop.version, draft!, initial);
       setNeedsRefresh(true);
       return await refreshSaved();
-    } catch (problem) { setError(catalogueError(problem).message); }
+    } catch (problem) { setError(catalogueErrorMessage(problem, t)); }
     finally { busy.current = false; setPending(false); }
   }
   async function refreshSaved() {
@@ -130,7 +138,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       const initial = createCropDraft(data, catalogue, cropId, cultivarId);
       setLoaded({ data, catalogue, initial }); setDraft(structuredClone(initial));
       setNeedsRefresh(false); setError(''); setMessage(t('catalogue.savedAll')); return true;
-    } catch { setError('Saved successfully, but refresh failed. Refresh before saving again.'); return false; }
+    } catch { setError(t('translation.savedRefreshFailed')); return false; }
   }
   function rowHeader(row: EditorRow, label: string) {
     const before = initial.rows.find((item) => item.key === row.key);
@@ -149,23 +157,24 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       <CatalogueBack onBack={onBack} disabled={pending} />
       <span className="text-xs text-stone-500">{cultivarId ? `${text('Cultivar')} · ${crop.name}` : `${text('Crop')} · ${family?.name ?? ''}`}</span>
     </div>
-    <div><h3 ref={detailHeading} tabIndex={-1} className="text-2xl font-semibold tracking-tight">{String(owner.name ?? name)}</h3><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{admin ? t('catalogue.editPageHint') : t('catalogue.readPageHint')}</p></div>
+    <div><h3 ref={detailHeading} tabIndex={-1} className="text-2xl font-semibold tracking-tight">{display.field(cultivarId ? 'plant_cultivars' : 'plant_types', owner.id, 'name', String(owner.name ?? name))}</h3><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{admin ? t('catalogue.editPageHint') : t('catalogue.readPageHint')}</p></div>
     {navigation && <fieldset disabled={pending || needsRefresh}>{navigation(catalogue)}</fieldset>}
     {cultivarId && <p className="rounded-lg bg-green-50 p-3 text-sm text-green-900 dark:bg-green-950 dark:text-green-200">{t('catalogue.inheritPageHint')}</p>}
+    {admin && <p className="text-sm text-stone-600 dark:text-stone-400">{t('translation.editHint')}</p>}
     <Section id="crop-details-heading" title={t('catalogue.details')}>
       <div className="grid gap-4 sm:grid-cols-2">{detailFields.map((spec) => {
-        if (spec.key === 'family_id') return <SelectField key={spec.key} id="details-family_id" label={text('Family')} value={draft.details.family_id} required disabled={!admin || pending || needsRefresh} onChange={(e) => changeDetails(spec.key, e.target.value)}><option value="">{text('Choose')}</option>{catalogue.families.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</SelectField>;
+        if (spec.key === 'family_id') return <SelectField key={spec.key} id="details-family_id" label={text(t('catalogue.label.family'))} value={draft.details.family_id} required disabled={!admin || pending || needsRefresh} onChange={(e) => changeDetails(spec.key, e.target.value)}><option value="">{text('Choose')}</option>{catalogue.families.map((row) => <option key={row.id} value={row.id}>{display.name('plant_families', row)}</option>)}</SelectField>;
         const inheritable = ['plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled'].includes(spec.key);
         const inherited = cultivarId && inheritable ? crop[spec.key] : !cultivarId && spec.key.endsWith('_spacing_cm') ? family?.[spec.key] : undefined;
         return field({ ...spec, ...(spec.key === 'border_distance_cm' ? { required: !cultivarId } : {}), ...(spec.key === 'living_mulch_enabled' ? { required: !cultivarId } : {}) }, draft.details, changeDetails, 'details', inherited);
       })}</div>
     </Section>
-    <Section id="crop-care-heading" title={text('Care guidance')}><div className="grid gap-4 sm:grid-cols-2">{referenceSections.plant_guidance.fields.filter((spec) => !spec.reference).map((spec) => field(spec, care.values, (key, value) => valueChanged(care, key, value), 'care', cultivarId ? baseCare?.[spec.key] : undefined))}</div></Section>
+    <Section id="crop-care-heading" title={text(t('translation.care'))}><div className="grid gap-4 sm:grid-cols-2">{referenceSections.plant_guidance.fields.filter((spec) => !spec.reference).map((spec) => field(spec, care.values, (key, value) => valueChanged(care, key, value), 'care', cultivarId ? baseCare?.[spec.key] : undefined))}</div></Section>
     <Section id="crop-depths-heading" title={text('Planting depths')} description={t('catalogue.depthPageHint')}>
       <div className="space-y-3">{draft.rows.filter((row) => row.table === 'plant_depths').map((row) => <div key={row.key} className="grid items-start gap-3 rounded-lg bg-stone-50 p-3 sm:grid-cols-[8rem_1fr_2fr] dark:bg-stone-950">
         <span className="pt-3 text-sm font-medium">{text(row.values.planting_method)}</span>
         <NumberField id={`${row.key}-depth_cm`} label={text('Depth (cm)')} aria-label={`${text(row.values.planting_method)} ${text('Depth (cm)')}`} unit="" min={0.01} step="any" value={row.values.depth_cm} placeholder={row.source ? `${t('catalogue.inherited')}: ${row.source.depth_cm}` : '—'} disabled={!admin || pending || needsRefresh} required={!!row.values.notes && !row.source} onChange={(e) => changeRow(row.key, { values: { ...row.values, depth_cm: e.target.value, ...(e.target.value === '' ? { notes: '' } : {}) } })} />
-        <TextField id={`${row.key}-notes`} label={text('Notes')} aria-label={`${text(row.values.planting_method)} ${text('Notes')}`} maxLength={2000} value={row.values.notes} placeholder={String(row.source?.notes ?? '')} disabled={!admin || pending || needsRefresh} onChange={(e) => valueChanged(row, 'notes', e.target.value)} />
+        <CatalogueLanguageField entity="plant_depths" current={row.original ?? row.source} field="notes" label={`${text(row.values.planting_method)} ${text(t('translation.notes'))}`} sourceValue={row.original ? row.values.notes : String(row.source?.notes ?? row.values.notes)} disabled={pending || needsRefresh} readOnly={!admin || !row.original}><TextField id={`${row.key}-notes`} label={text(t('translation.notes'))} aria-label={`${text(row.values.planting_method)} ${text(t('translation.notes'))}`} maxLength={2000} value={!admin && row.original ? display.field('plant_depths', row.original.id, 'notes', row.values.notes) : row.values.notes} placeholder={row.source ? display.field('plant_depths', row.source.id, 'notes', String(row.source.notes ?? '')) : ''} disabled={!admin || pending || needsRefresh} onChange={(e) => valueChanged(row, 'notes', e.target.value)} /></CatalogueLanguageField>
       </div>)}</div>
     </Section>
     <Section id="crop-companions-heading" title={t('catalogue.companions')}>{relationships('companion_rules')}</Section>
@@ -184,7 +193,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       </div>
     </Section>
     {admin && <div className="sticky bottom-0 z-10 -mx-1 space-y-2 rounded-xl border border-stone-200 bg-white p-3 shadow-lg dark:border-stone-700 dark:bg-stone-900">
-      {needsRefresh && !pending && <Button type="button" variant="secondary" onClick={async () => { setPending(true); await refreshSaved(); setPending(false); }}>Refresh saved entry</Button>}
+      {needsRefresh && !pending && <Button type="button" variant="secondary" onClick={async () => { setPending(true); await refreshSaved(); setPending(false); }}>{t('translation.refreshSaved')}</Button>}
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-sm text-stone-600 dark:text-stone-300">{pending ? t('catalogue.savingAll') : message || (dirty ? t('catalogue.unsaved') : t('catalogue.noChanges'))}</p>
         <div className="flex gap-2">{dirty && <button type="button" disabled={pending || needsRefresh} className="min-h-11 cursor-pointer px-2 text-sm text-stone-600 underline dark:text-stone-300" onClick={() => { setDraft(structuredClone(initial)); setError(''); setMessage(''); }}>{t('catalogue.discardChanges')}</button>}

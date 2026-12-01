@@ -1,3 +1,4 @@
+import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -139,7 +140,7 @@ test('modal confirmations and read-only bed history block shortcuts in editors b
   await click('Areas'); await click('Clear area plan');
   assert.ok(document.querySelector('dialog[open]'));
   for (const shortcut of ['c', 'v', 'z', 'y']) assert.equal((await key(shortcut)).defaultPrevented, false);
-  await click('Keep areas'); await click('Calendar');await click([...document.querySelectorAll('[aria-label^="Work month"] button')].find(b=>b.getAttribute('aria-label')?.includes('activities')).getAttribute('aria-label'));
+  await click('Keep areas'); await click('Calendar');await click([...document.querySelectorAll('[aria-label="Month calendar"] button')].find(b=>b.getAttribute('aria-label')?.includes('activities')).getAttribute('aria-label'));
   for (const shortcut of ['c', 'v', 'z', 'y']) assert.equal((await key(shortcut)).defaultPrevented, false);
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
@@ -175,4 +176,44 @@ test('the area limit blocks paste even when there is geometrically free space', 
   assert.equal(globalThis.__editorCanvas.plan.areas.length, 12);
   assert.equal(globalThis.__editorFixture.saves.length, 0);
   assert.match(document.body.textContent, /cannot be pasted here/);
+});
+
+
+test('mixed areas copy component and mulch snapshots independently and Undo/Redo preserve pasted IDs', async()=>{
+  const area=patternArea('sections',{lengthCm:80,mulch:source().mulch});
+  await open([{...bed,areaPlan:patternPlan(area)}]);await click('Edit bed');
+  await key('c');await key('v');
+  const pasted=structuredClone(selectedArea());
+  assert.equal(globalThis.__editorCanvas.plan.version,6);assert.equal(pasted.yCm,80);
+  assert.notEqual(pasted.id,area.id);assert.notEqual(pasted.mulch[0].id,area.mulch[0].id);
+  assert.ok(pasted.pattern.entries.every((entry,index)=>entry.id!==area.pattern.entries[index].id));
+  assert.deepEqual(pasted.pattern.entries.map(entry=>entry.plant),area.pattern.entries.map(entry=>entry.plant));
+  await key('z');assert.equal(globalThis.__editorCanvas.plan.areas.length,1);
+  await key('y');assert.deepEqual(globalThis.__editorCanvas.plan.areas.find(area=>area.id===pasted.id),pasted);
+  assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan,globalThis.__editorCanvas.plan);
+});
+
+test('pasting mixed rows into a format-5 bed upgrades its existing rows and Undo keeps format 6',async()=>{
+  const area=patternArea('alternating',{lengthCm:80}),other={...bed,id:'bed-b',name:'Other bed',xCm:200,areaPlan:areaPlan(rows({id:'existing',lengthCm:80}))};
+  await open([{...bed,areaPlan:patternPlan(area)},other]);await click('Edit bed');await key('c');await click('Back to garden');
+  await act(async()=>globalThis.__gardenCanvas.onEditBed(other.id));await key('v');
+  const copied=structuredClone(selectedArea()),plan=globalThis.__editorCanvas.plan;
+  assert.equal(plan.version,6);assert.equal(plan.areas[0].pattern.kind,'single');assert.equal(plan.areas[1].pattern.kind,'alternating');
+  assert.equal(copied.yCm,80);assert.notEqual(copied.pattern.entries[0].id,area.pattern.entries[0].id);
+  await key('z');assert.equal(globalThis.__editorCanvas.plan.version,6);assert.equal(globalThis.__editorCanvas.plan.areas.length,1);
+  await key('y');assert.deepEqual(globalThis.__editorCanvas.plan.areas.find(area=>area.id===copied.id),copied);
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[1].areaPlan.version,6);
+});
+
+test('mixed split restarts the pattern with fresh IDs and rejects a further split that cannot fit',async()=>{
+  const area=patternArea('sections',{lengthCm:100});
+  await open([{...bed,widthCm:200,areaPlan:patternPlan(area)}]);await click('Edit bed');
+  await click('Split selected area');
+  const plan=structuredClone(globalThis.__editorCanvas.plan),second=plan.areas[1];
+  assert.equal(plan.areas.length,2);assert.equal(second.widthCm,50);
+  assert.ok(second.pattern.entries.every((entry,index)=>entry.id!==area.pattern.entries[index].id));
+  const before=globalThis.__editorFixture.saves.length;
+  await click('Split selected area');assert.equal(globalThis.__editorFixture.saves.length,before);assert.deepEqual(globalThis.__editorCanvas.plan,plan);
+  await key('z');assert.deepEqual(globalThis.__editorCanvas.plan,patternPlan(area));
+  await key('y');assert.deepEqual(globalThis.__editorCanvas.plan,plan);
 });

@@ -1,7 +1,8 @@
+import { patternComponents } from '../planting/rowPattern';
 import type { SavedGarden } from '../gardens/gardenDocument';
 import { savedRowPlan, savedMulchPlan, seedLabel, sowingQuantity } from '../area-editor/areaPlan';
 import { plantLabel } from '../planting/plantingPlan';
-import { previewPlanting } from '../planting/plantingGeometry';
+import { previewPlanting, areaPlantCounts } from '../planting/plantingGeometry';
 import { formatArea } from '../../shared/units/area';
 import type { ActivityType } from './workModel';
 
@@ -32,7 +33,7 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
     if (instructions.length > MAX_WORK_ITEMS) break;
     const rowPlan = savedRowPlan(bed), preview = rowPlan?.areas.length ? previewPlanting(rowPlan,bed) : null;
     lines.push(`${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm${preview && !preview.error ? ` · ${preview.points.length} row plants` : ''}`);
-    if (rowPlan?.areas.length) lines.push(rowPlan.areas.map((area,index)=>`${plantLabel(area.plant)}${preview&&!preview.error?` (${preview.counts[index]?.plants??0} plants)`:''}`).join(', '));
+    if (rowPlan?.areas.length) lines.push(rowPlan.areas.map((area,index)=>preview&&!preview.error?areaPlantCounts(rowPlan,preview,index).map(component=>`${plantLabel(component.plant)} (${component.plants} plants)`).join(', '):area.pattern?patternComponents(area.pattern).map(entry=>plantLabel(entry.plant)).join(', '):plantLabel(area.plant)).join(', '));
     for (const area of bed.areaPlan?.areas??[]) if (area.kind==='broadcast') lines.push(`${seedLabel(area.sowing)} · ${Number(sowingQuantity(area).total.toFixed(4))} ${area.densityUnit==='g_m2'?'g':'seeds'}`);
     const materials=[...new Set((savedMulchPlan(bed)?.areas??[]).flatMap(area=>area.layers.map(layer=>layer.material.name)))];
     if (materials.length) lines.push(`Mulch: ${materials.join(', ')}`);
@@ -40,11 +41,14 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
       for (const [index,area] of (rowPlan?.areas ?? []).entries()) {
         const areaIndex = bed.areaPlan ? bed.areaPlan.areas.findIndex(item=>item.id===area.id) : index;
         const location = `${bed.name} · Area ${areaIndex+1}`;
-        const crop = plantLabel(area.plant), count = preview && !preview.error ? preview.counts[index]?.plants : undefined;
-        const quantity = count === undefined ? crop : `${count} ${crop} plants`;
-        if (activity === 'planting') add(`Plant ${quantity} in ${location}; follow the saved row layout.`);
-        if (activity === 'care') add(`Check ${crop} in ${location} and carry out the care needed.`);
-        if (activity === 'harvest') add(`Check ${crop} in ${location} for harvest readiness; harvest only what is ready.`);
+        const components=preview&&!preview.error&&rowPlan?areaPlantCounts(rowPlan,preview,index):area.pattern?patternComponents(area.pattern).map(entry=>({...entry,plants:undefined})):[{componentId:'single',plant:area.plant,plants:undefined}];
+        for (const [componentIndex,component] of components.entries()) {
+          const crop=plantLabel(component.plant),quantity=component.plants===undefined?crop:`${component.plants} ${crop} plants`;
+          const arrangement=area.pattern?.kind==='alternating'?`row sequence entry ${componentIndex+1}`:area.pattern?.kind==='sections'?`section ${componentIndex+1} along each row`:area.pattern?.kind==='in-row'?`within-row sequence entry ${componentIndex+1} (${area.pattern.sequence})`:'the saved row layout';
+          if(activity==='planting')add(`Plant ${quantity} in ${location}; follow ${arrangement}.`);
+          if(activity==='care')add(`Check ${crop} in ${location} and carry out the care needed.`);
+          if(activity==='harvest')add(`Check ${crop} in ${location} for harvest readiness; harvest only what is ready.`);
+        }
       }
       for (const [index,area] of (bed.areaPlan?.areas ?? []).entries()) if (area.kind === 'broadcast') {
         const location = `${bed.name} · Area ${index+1}`, name = seedLabel(area.sowing), amount = sowingQuantity(area);

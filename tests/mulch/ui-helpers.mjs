@@ -34,7 +34,7 @@ export async function loadPanel() {
     } }],
     build: { write: false, minify: false,
       lib: { entry: 'src/features/mulch-catalogue/MulchCataloguePanel.tsx', formats: ['es'] },
-      rolldownOptions: { external: ['react', 'react/jsx-runtime'] } },
+      rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] } },
   });
   const output = (Array.isArray(result) ? result[0] : result).output;
   const file = join(directory, 'panel.mjs');

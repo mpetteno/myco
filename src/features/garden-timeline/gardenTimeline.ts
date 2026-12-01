@@ -1,0 +1,42 @@
+import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
+import type { GardenEventSnapshot, GardenEvent } from '../history/gardenHistory';
+import { compareEvents, dayKey, parseDay } from '../history/gardenHistory';
+import type { GardenTask } from '../work-calendar/workModel';
+
+export type GardenDraftSummary = { id: string; gardenId: string; title: string; version: number; createdAt: string; updatedAt: string; createdBy?: string; creatorLabel?: string };
+export type GardenDraft = GardenDraftSummary & { document: GardenDocument };
+export function formatDraftDate(createdAt: string, locale: string) {
+  return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
+export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft' };
+export const documentOf = ({ name, dimensions, beds }: GardenDocument): GardenDocument => ({ name, dimensions: structuredClone(dimensions), beds: structuredClone(beds) });
+export const sameDocument = (a: GardenDocument, b: GardenDocument) => JSON.stringify(documentOf(a)) === JSON.stringify(documentOf(b));
+export const latestRecorded = (events: (GardenEvent & { deleted?: boolean })[], date = dayKey()) => [...events].filter(event => !event.deleted && event.status !== 'planned' && event.date <= date).sort(compareEvents).at(-1) ?? null;
+export function shiftDay(day: string, delta: number): string | null {
+  const date = parseDay(day); if (!date) return null; date.setUTCDate(date.getUTCDate() + delta);
+  const value = date.toISOString().slice(0, 10); return parseDay(value) ? value : null;
+}
+export function dayInMonth(day: string, month: string): string | null {
+  const first = parseDay(`${month}-01`), previous = parseDay(day); if (!first || !previous) return null;
+  const last = new Date(first); last.setUTCMonth(last.getUTCMonth() + 1); last.setUTCDate(0);
+  const date = Math.min(previous.getUTCDate(), last.getUTCDate()); first.setUTCDate(date);
+  return first.toISOString().slice(0, 10);
+}
+
+export type GardenWorkspacePage = 'inspect' | 'drafts';
+export type GardenInspection = {kind:'empty';date:string}
+  | {kind:'recorded';date:string;event:GardenEventSnapshot}
+  | {kind:'planned';date:string;task:PlannedTask};
+export type GardenCorrection = {key:string;event:GardenEventSnapshot};
+
+export function inspectionDocument(inspection: GardenInspection): GardenDocument | undefined {
+  if (inspection.kind === 'recorded') return inspection.event.document;
+  if (inspection.kind === 'planned') return inspection.task.plannedSnapshot;
+}
+
+export function inspectionKey(inspection: GardenInspection) {
+  if (inspection.kind === 'recorded') return `${inspection.event.id}:${inspection.event.eventVersion}`;
+  if (inspection.kind === 'planned') return `${inspection.task.id}:${inspection.task.version}`;
+  return 'empty';
+}
