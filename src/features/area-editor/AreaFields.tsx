@@ -27,7 +27,6 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
   const requestConversion=(next:'broadcast'|'green_manure')=>{setRetained(entries[0]?.id??'');setConversion(next);};
   const savedMixture = area.kind === 'broadcast' && area.purpose === 'green_manure' && area.sowing.kind === 'mixture' ? area.sowing.mixture : undefined;
   const quantity = area.kind === 'broadcast' && ((area.purpose === 'crop' && area.sowing.kind === 'crop') || (area.purpose === 'green_manure' && area.sowing.kind === 'mixture')) ? sowingQuantity(area) : null;
-  const number = (value: number) => Number(value.toFixed(4));
   return <div className="space-y-4">
     <SelectField id="area-purpose" label={t('editor.purpose')} value={area.purpose} onChange={event => { const purpose=event.target.value as AreaPurpose; if(mixed&&purpose==='green_manure')requestConversion('green_manure');else draft.changePurpose(purpose); }}>
       <option value="crop">{t('editor.harvestCrop')}</option><option value="green_manure">{t('editor.greenManure')}</option>
@@ -47,9 +46,9 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
       {savedMixture && !savedMixture.id && !draft.loading && !draft.mixtures.length && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t('editor.noMixtures')}</p>}
       <NumberField id="broadcast-density" label={t('editor.sowingDensity')} unit="g/m²" min={0.000001} max={1000000} step="any" required value={area.density || ''} onChange={(event) => draft.updateArea(area.id, { density: Number(event.target.value) })} />
       {quantity && <div className="space-y-3">
-        <NumberField id="broadcast-total" label={t('editor.totalSeed')} unit="g" readOnly value={number(quantity.total)} />
+        <NumberField id="broadcast-total" label={t('editor.totalSeed')} unit="g" readOnly value={Math.round(quantity.total)} />
         {area.sowing.kind === 'mixture' && <fieldset className="space-y-3"><legend className="text-sm font-medium">{t('editor.mixtureComponents')}</legend>
-          {area.sowing.mixture.components.map((component, index) => <NumberField key={index} id={`broadcast-component-${index}`} label={`${display.plant(component.plant)} · ${component.percentage}%`} unit="g" readOnly value={number(quantity.components[index].grams)} />)}
+          {area.sowing.mixture.components.map((component, index) => <NumberField key={index} id={`broadcast-component-${index}`} label={`${display.plant(component.plant)} · ${component.percentage}%`} unit="g" readOnly value={Math.round(quantity.components[index].grams)} />)}
         </fieldset>}
       </div>}
     </>}

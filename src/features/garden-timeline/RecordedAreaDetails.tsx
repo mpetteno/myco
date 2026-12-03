@@ -6,6 +6,7 @@ import type { PlantingPreview } from '../planting/plantingGeometry';
 import { patternComponents } from '../planting/rowPattern';
 import type { RowPattern } from '../planting/rowPattern';
 import { formatArea } from '../../shared/units/area';
+import { formatGrams } from '../../shared/units/mass';
 
 const patternName = {
   single: 'editor.singleCrop',
@@ -46,7 +47,7 @@ export function RecordedAreaDetails({ area, counts }: { area: PlanArea; counts?:
       {area.kind === 'broadcast' && quantity && <>
         <div><dt>{t('workspace.seed')}</dt><dd>{display.seed(area.sowing)}</dd></div>
         <div><dt>{t('workspace.seedRate')}</dt><dd>{format(area.density)} {area.densityUnit === 'seeds_m2' ? t('workspace.seedsPerArea') : 'g/m²'}</dd></div>
-        <div><dt>{t('editor.totalSeed')}</dt><dd>{format(quantity.total)} {area.densityUnit === 'seeds_m2' ? t('workspace.seeds') : 'g'}</dd></div>
+        <div><dt>{t('editor.totalSeed')}</dt><dd>{area.densityUnit === 'seeds_m2' ? `${format(quantity.total)} ${t('workspace.seeds')}` : formatGrams(quantity.total, locale)}</dd></div>
       </>}
     </dl>
     {pattern && <section>

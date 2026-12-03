@@ -347,13 +347,17 @@ test('broadcast crops use grams per square metre without a unit selector and qua
   assert.equal(document.getElementById('broadcast-density-unit'), null);
   assert.ok(document.body.textContent.includes('g/m²'));
   assert.ok(!document.body.textContent.includes('Seeds per m²'));
-  await type('broadcast-density', '50');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].densityUnit, 'g_m2');
-  assert.equal(document.getElementById('broadcast-total').value, '100');
+  await type('broadcast-density', '50.5');
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  assert.equal(saved.densityUnit, 'g_m2');
+  assert.equal(saved.density, 50.5);
+  assert.equal(document.getElementById('broadcast-total').value, '101');
   const area = globalThis.__editorCanvas.plan.areas[0];
   await act(async () => globalThis.__editorCanvas.onBounds(area.id, { ...area, widthCm: 50 }));
-  assert.equal(document.getElementById('broadcast-total').value, '50');
-  await click('Summary'); assert.match(document.body.textContent, /Broadcast sowing/); assert.match(document.body.textContent, /50 g/);
+  assert.equal(document.getElementById('broadcast-total').value, '51');
+  await click('Summary'); assert.match(document.body.textContent, /Broadcast sowing/); assert.match(document.body.textContent, /51 g/);
+  await click('Back to garden'); await click('Summary');
+  assert.match(document.querySelector('dialog').textContent, /51 g/);
 });
 
 test('editor calendar preserves invalid drafts, filters other beds activities and retains old record geometry',async()=>{
@@ -756,12 +760,12 @@ test('area settings contain fields and validation without explanatory paragraphs
   assert.equal(globalThis.__editorFixture.saves.length, writes);
   assert.ok([...document.querySelectorAll('[role="alert"]')].some((element) => /spacing/.test(element.textContent)));
   await type('planting-plant-spacing', '30');
-  await choose('area-purpose', 'green_manure'); await type('broadcast-density', '10');
+  await choose('area-purpose', 'green_manure'); await type('broadcast-density', '10.25');
   assert.ok(document.getElementById('seed-mixture'));
   assert.equal(document.getElementById('broadcast-total').readOnly, true);
-  assert.equal(document.getElementById('broadcast-total').value, '20');
+  assert.equal(document.getElementById('broadcast-total').value, '21');
   assert.equal(document.getElementById('broadcast-component-0').readOnly, true);
-  assert.equal(document.getElementById('broadcast-component-0').value, '20');
+  assert.equal(document.getElementById('broadcast-component-0').value, '21');
   assert.equal([...controls().querySelectorAll('p')].filter(p => !p.closest('details')).length, 0);
   for (const text of ['Mixture proportions are by weight', 'Green manure is grown for the soil', 'No mulch on this area']) assert.ok(!controls().textContent.includes(text));
 });

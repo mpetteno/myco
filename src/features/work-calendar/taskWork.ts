@@ -1,9 +1,11 @@
 import { patternComponents } from '../planting/rowPattern';
 import type { SavedGarden } from '../gardens/gardenDocument';
 import { savedRowPlan, savedMulchPlan, seedLabel, sowingQuantity } from '../area-editor/areaPlan';
+import type { BroadcastArea } from '../area-editor/areaPlan';
 import { plantLabel } from '../planting/plantingPlan';
 import { previewPlanting, areaPlantCounts } from '../planting/plantingGeometry';
 import { formatArea } from '../../shared/units/area';
+import { formatGrams } from '../../shared/units/mass';
 import type { ActivityType } from './workModel';
 
 export type WorkItem = { id: string; text: string; done: boolean };
@@ -23,6 +25,11 @@ export function validateWork(recap: unknown, items: unknown): string | null {
 }
 const bounded = (value: string, length: number) => value.length > length ? value.slice(0, length - 1) + '…' : value;
 
+function formatSeedQuantity(area: BroadcastArea) {
+  const { total } = sowingQuantity(area);
+  return area.densityUnit === 'g_m2' ? formatGrams(total) : `${total} seeds`;
+}
+
 // Describe saved quantities; this is a reviewable work list, never another layout.
 export function generateTaskWork(garden: SavedGarden, bedId: string, activity: ActivityType): TaskWork {
   const beds = bedId ? garden.beds.filter(bed => bed.id === bedId) : garden.beds;
@@ -34,7 +41,7 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
     const rowPlan = savedRowPlan(bed), preview = rowPlan?.areas.length ? previewPlanting(rowPlan,bed) : null;
     lines.push(`${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm${preview && !preview.error ? ` · ${preview.points.length} row plants` : ''}`);
     if (rowPlan?.areas.length) lines.push(rowPlan.areas.map((area,index)=>preview&&!preview.error?areaPlantCounts(rowPlan,preview,index).map(component=>`${plantLabel(component.plant)} (${component.plants} plants)`).join(', '):area.pattern?patternComponents(area.pattern).map(entry=>plantLabel(entry.plant)).join(', '):plantLabel(area.plant)).join(', '));
-    for (const area of bed.areaPlan?.areas??[]) if (area.kind==='broadcast') lines.push(`${seedLabel(area.sowing)} · ${Number(sowingQuantity(area).total.toFixed(4))} ${area.densityUnit==='g_m2'?'g':'seeds'}`);
+    for (const area of bed.areaPlan?.areas??[]) if (area.kind==='broadcast') lines.push(`${seedLabel(area.sowing)} · ${formatSeedQuantity(area)}`);
     const materials=[...new Set((savedMulchPlan(bed)?.areas??[]).flatMap(area=>area.layers.map(layer=>layer.material.name)))];
     if (materials.length) lines.push(`Mulch: ${materials.join(', ')}`);
     if (activity === 'planting' || activity === 'care' || activity === 'harvest') {
@@ -51,8 +58,8 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
         }
       }
       for (const [index,area] of (bed.areaPlan?.areas ?? []).entries()) if (area.kind === 'broadcast') {
-        const location = `${bed.name} · Area ${index+1}`, name = seedLabel(area.sowing), amount = sowingQuantity(area);
-        if (activity === 'planting') add(`Sow ${Number(amount.total.toFixed(4))} ${area.densityUnit === 'g_m2' ? 'g' : 'seeds'} of ${name} in ${location} (${formatArea(area.widthCm*area.lengthCm)}).`);
+        const location = `${bed.name} · Area ${index+1}`, name = seedLabel(area.sowing);
+        if (activity === 'planting') add(`Sow ${formatSeedQuantity(area)} of ${name} in ${location} (${formatArea(area.widthCm*area.lengthCm)}).`);
         if (activity === 'care') add(`Check the ${name} sowing in ${location} and carry out the care needed.`);
         if (activity === 'harvest' && area.purpose !== 'green_manure') add(`Check ${name} in ${location} for harvest readiness.`);
       }

@@ -75,7 +75,7 @@ export function BedDrawing({ beds, garden, pixelsPerCm, dark, viewRotationDeg, s
         pixelsPerCm={pixelsPerCm} dark={dark} viewRotationDeg={viewRotationDeg} />}
       {showLabels && shownBeds.map((bed) => (
         <BedLabel key={bed.id} bed={movePreview?.id === bed.id ? movePreview : bed}
-          pixelsPerCm={pixelsPerCm} dark={dark} />
+          pixelsPerCm={pixelsPerCm} dark={dark} showSize={bed.id === selectedBedId} />
       ))}
       {contentOverlay}
       {selectedBed && resizeEnabled && !movingId && !readOnly && (!editableBedId || editableBedId === selectedBed.id) && (

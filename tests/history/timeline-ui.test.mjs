@@ -331,7 +331,7 @@ test('recorded bed exposes saved planting method, crop, spacing and sowing data 
  const rows={id:'rows',name:'Rows',xCm:0,yCm:0,widthCm:100,lengthCm:50,kind:'rows',purpose:'crop',rowDirection:'width',
    rowSpacingCm:25,plantSpacingCm:15,rowCount:1,plant,mulch:[]};
  const broadcast={id:'seeds',name:'Seed',xCm:0,yCm:50,widthCm:100,lengthCm:50,kind:'broadcast',purpose:'crop',
-   density:12,densityUnit:'g_m2',sowing:{kind:'crop',plant},mulch:[]};
+   density:13.2,densityUnit:'g_m2',sowing:{kind:'crop',plant},mulch:[]};
  const bed={...garden.beds[0],areaPlan:{version:5,respectAreaSpacing:false,areas:[rows,broadcast]}};
  await open({historyEvents:[record('layout','2026-01-01',{...garden,beds:[bed]})]});
  await click('Select fixture bed');await click('Inspect bed');
@@ -340,7 +340,7 @@ test('recorded bed exposes saved planting method, crop, spacing and sowing data 
  assert.match(details.textContent,/Along bed width/);assert.match(details.textContent,/15 cm/);
  await change(details.querySelector('select'),'seeds');
  assert.equal(globalThis.__areaCanvas.selectedId,'seeds');
- assert.match(details.textContent,/Broadcast sowing/);assert.match(details.textContent,/12 g\/m²/);assert.match(details.textContent,/6 g/);
+ assert.match(details.textContent,/Broadcast sowing/);assert.match(details.textContent,/13\.2 g\/m²/);assert.match(details.textContent,/7 g/);
  await click('More');assert.equal(button('Open drafts'),undefined);assert.equal(f().draftWrites,undefined);
 });
 

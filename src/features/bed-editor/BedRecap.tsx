@@ -6,6 +6,7 @@ import type { Bed } from '../beds/bed';
 import { PlantingSummary } from '../planting/PlantingSummary';
 import type { useBedEditor } from './useBedEditor';
 import { formatArea } from '../../shared/units/area';
+import { formatGrams } from '../../shared/units/mass';
 import { sowingQuantity } from '../area-editor/areaPlan';
 
 export function BedRecap({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
@@ -40,7 +41,7 @@ export function BedRecap({ bed, editor }: { bed: Bed; editor: ReturnType<typeof 
     {draft.plan.areas.filter((area) => area.kind !== 'rows' || area.purpose === 'green_manure').map((area) => <div key={area.id} className="space-y-1 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
       <p className="font-medium">{display.area(area, t)} · {formatArea(area.widthCm * area.lengthCm, locale)}</p>
       <p>{area.purpose === 'green_manure' ? t('editor.greenManure') : t('editor.harvestCrop')} · {area.kind === 'broadcast' ? t('editor.broadcast') : area.kind === 'unplanted' ? t('editor.unplanted') : t('editor.plantRows')}</p>
-      {area.kind === 'broadcast' && !editor.validation && <p>{display.seed(area.sowing)} · {area.density} g/m² · {t('editor.totalSeed')}: {Number(sowingQuantity(area).total.toFixed(4))} g</p>}
+      {area.kind === 'broadcast' && !editor.validation && <p>{display.seed(area.sowing)} · {area.density} g/m² · {t('editor.totalSeed')}: {formatGrams(sowingQuantity(area).total, locale)}</p>}
     </div>)}
     <p className="text-stone-600 dark:text-stone-400">{t('editor.mulchRecap', { areas: draft.plan.areas.filter((area) => area.mulch.length).length, layers: draft.plan.areas.reduce((total, area) => total + area.mulch.length, 0) })}</p>
   </div>;

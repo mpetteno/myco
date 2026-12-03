@@ -43,7 +43,8 @@ test('task validation accepts date-only leap days and bounded titles; rejects im
 test('generated planting work describes saved row and broadcast quantities without mutating the garden',()=>{
   const current={id:'garden',name:'Garden',version:1,dimensions:{widthCm:500,lengthCm:500},beds:[{...bed,name:'Herbs',areaPlan:areaPlan(rows())}]},before=structuredClone(current);
   const result=model.generateTaskWork(current,bed.id,'planting');assert.match(result.workRecap,/Herbs.*100 × 200 cm/);assert.match(result.workItems[0].text,/Plant 12 Type A plants/);assert.equal(result.workItems[0].done,false);assert.deepEqual(current,before);
-  current.beds[0].areaPlan=areaPlan(broadcast());const sow=model.generateTaskWork(current,'','planting');assert.match(sow.workItems[0].text,/Sow 25 g of Green manure mix/);
+  current.beds[0].areaPlan=areaPlan(broadcast({widthCm:50}));const sow=model.generateTaskWork(current,'','planting');
+  assert.match(sow.workRecap,/Green manure mix · 13 g/);assert.match(sow.workItems[0].text,/Sow 13 g of Green manure mix/);
 });
 test('generated mulch preserves layer order and care/harvest ask for review rather than inventing treatment or readiness',()=>{
   const garden={id:'g',name:'Garden',version:1,dimensions:{widthCm:500,lengthCm:500},beds:[{...bed,areaPlan:areaPlan(rows({mulch:[{id:'layer',material:straw},{id:'layer2',material:{...straw,name:'Compost'}}]}))}]};
