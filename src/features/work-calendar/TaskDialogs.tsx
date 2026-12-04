@@ -13,7 +13,7 @@ import type { SavedGarden } from '../gardens/gardenDocument';
 import { dayKey, parseDay } from '../history/gardenHistory';
 import { completeTask, loadTask, saveTask, taskError } from './taskRepository';
 import { loadGarden } from '../gardens/gardenRepository';
-import { activityLabels, activityTypes, validateTask } from './workModel';
+import { activityLabels, layoutActivityTypes, validateTask } from './workModel';
 import type { GardenTask, TaskDetails } from './workModel';
 
 export function TaskForm({ garden, task, initialDate, initialTitle = '', initialBedId = '', checklistAvailable = true, onSaved, onClose }: { garden: SavedGarden; task?: GardenTask; initialDate: string; initialTitle?: string; initialBedId?: string; checklistAvailable?: boolean; onSaved: (task: GardenTask) => void; onClose: () => void }) {
@@ -85,7 +85,7 @@ export function TaskForm({ garden, task, initialDate, initialTitle = '', initial
         {review.garden.beds.map(bed => <option key={bed.id} value={bed.id}>{bed.name}</option>)}
       </SelectField>
       <SelectField id="task-type" label="Activity" value={details.activityType} disabled={pending} onChange={e => change({ activityType: e.target.value as TaskDetails['activityType'] })}>
-        {activityTypes.map(type => <option key={type} value={type}>{activityLabels[type]}</option>)}
+        {layoutActivityTypes.map(type => <option key={type} value={type}>{activityLabels[type]}</option>)}
       </SelectField>
       <TextField id="task-date" label="Planned date" type="date" min="0001-01-01" max="9999-12-31" required value={details.plannedDate} disabled={pending} onChange={e => change({ plannedDate: e.target.value })} />
       <TextField id="task-title" label="Title" required maxLength={120} value={details.title} disabled={pending} onChange={e => change({ title: e.target.value })} />

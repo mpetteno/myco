@@ -6,6 +6,7 @@ import { useAreaClipboard } from '../area-editor/useAreaClipboard';
 import { GardenLocationForm } from '../gardens/GardenLocationForm';
 import { saveGardenLocation } from '../gardens/gardenRepository';
 import { Sheet } from '../../shared/ui/Sheet';
+import { Button } from '../../shared/ui/Button';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { HistoryEditorOptions } from '../history/historyDraft';
 import { HistoryEditPage } from '../history/HistoryEditPage';
@@ -34,6 +35,10 @@ import type { ReactNode } from 'react';
 import type { EditorCalendar } from '../garden-timeline/editorCalendar';
 import { TimelinePreview } from '../garden-timeline/TimelinePreview';
 import type { EditorHeaderRenderer } from '../garden-timeline/WorkspaceHeader';
+import type { GardenWorkspaceView } from '../garden-timeline/gardenTimeline';
+import { SeedbedLinksContext } from '../seedbed/SeedbedAreaControls';
+import { SeedbedPage } from '../seedbed/SeedbedPage';
+import { setManualSowing, setSeedbedLink } from '../seedbed/seedbed';
 
 export type GardenSession = HistoryEditorOptions & {
   save?: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
@@ -48,6 +53,7 @@ export type GardenSession = HistoryEditorOptions & {
   calendar?: EditorCalendar;
   busy?: boolean;
   historyRevision?: string;
+  view?: GardenWorkspaceView;
 };
 type GardenPageProps = {
   session?: GardenSession; active?: boolean;
@@ -69,7 +75,7 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
   const persistence = useGardenPersistence(garden, onSaved, session?.save ?? (historyDraft ? async (current, document) => ({ ...current, ...document, version: current.version + 1 }) : undefined));
 
   useEffect(() => { session?.onSaveError?.(persistence.status.state === 'error' ? persistence.status.translationKey ? t(persistence.status.translationKey) : persistence.status.message : null); }, [persistence.status,session?.onSaveError,t]);
-  const layout = useGardenLayout({ name: garden.name, dimensions: garden.dimensions, beds: garden.beds }, persistence.enqueue);
+  const layout = useGardenLayout({ name: garden.name, dimensions: garden.dimensions, beds: garden.beds, seedbed: garden.seedbed }, persistence.enqueue);
   const cropColors = useGardenCropColors(layout.beds);
   const history = useGardenHistory(garden.id, persistence.beforeLeaving, persistence.getCurrent);
   const [selectedBedId, setSelectedBedId] = useState<string | null>(scopeBed ?? null);
@@ -87,6 +93,7 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
   const [panel, setPanel] = useState<GardenPanel | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [editingBedId, setEditingBedId] = useState<string | null>(scopeBed ?? null);
+  const seedbedOpen = session?.view === 'seedbed';
   const calendar = session?.calendar;
   const preview = calendar?.preview;
   const readOnly = !history.current || history.saving || !!preview;
@@ -105,6 +112,9 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
 
   useEffect(() => { if (!active || readOnly || calendar?.open || (navigation && navigation.destination !== 'gardens')) setResizingBedId(null); }, [active, readOnly, calendar?.open, navigation?.destination]);
   useEffect(() => { if (active && !editingBed) onEditorContextChange?.('garden'); }, [active, editingBed, onEditorContextChange]);
+  useEffect(() => {
+    if (seedbedOpen) { setPanel(null); setResizingBedId(null); }
+  }, [seedbedOpen]);
 
   function removeBed(id: string) {
     if (readOnly || scopeBed) return;
@@ -114,7 +124,7 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
     setPanel(null);
     setEditingBedId(null);
   }
-  const shortcutsEnabled = active && !readOnly && !editingBed && !history.editingHistory && !leaving && !locationOpen
+  const shortcutsEnabled = active && !readOnly && !editingBed && !seedbedOpen && !history.editingHistory && !leaving && !locationOpen
     && !persistence.status.conflict && panel === null && !pickerOpen;
   useBedDeletion(selectedBedId, removeBed, shortcutsEnabled && !scopeBed);
   const clipboard = useBedClipboard({
@@ -161,15 +171,20 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
   }
   const feedback = <GardenSaveFeedback status={persistence.status} onRetry={persistence.beforeLeaving} onReload={onReload} onDiscardChanges={onDiscardChanges} />;
   if (history.editingHistory) return <CropColorContext value={cropColors}><HistoryEditPage key={`${history.editingHistory.event?.id ?? 'new'}:${history.editingHistory.event?.eventVersion ?? 0}`} onReload={history.reloadHistoryEdit} draft={history.editingHistory} current={persistence.getCurrent()} user={user} onBack={history.closeHistoryEdit} onSaved={history.historyEdited} /></CropColorContext>;
-  if (editingBed) return <CropColorContext value={cropColors}><BedPage key={editingBed.id} bed={editingBed} user={user} userId={user.id} status={persistence.status} feedback={feedback}
+  if (editingBed) return <CropColorContext value={cropColors}><SeedbedLinksContext value={session?.view ? {
+    links: layout.seedbed?.links ?? [],
+    disabled: !!persistence.status.conflict || !!session.busy,
+    onChange: (link, enabled) => layout.updateSeedbed(current => setSeedbedLink(current, link, enabled)),
+  } : null}><BedPage key={editingBed.id} bed={editingBed} user={user} userId={user.id} status={persistence.status} feedback={feedback}
     renderHeader={session?.renderHeader} workflowActions={session?.secondaryAction ? <>{session.primaryAction}{session.secondaryAction}</> : undefined} active={active} timelineCalendar={calendar} isolated={!!session} workflowBusy={session?.busy} historyRevision={session?.historyRevision} onEditorContextChange={onEditorContextChange} historyDraft={!!historyDraft || !!session?.hasLocalChanges} onValidityChange={onBedValidityChange}
     onOpenCalendar={onOpenCalendar ? () => void openCalendar() : undefined} calendarVisible={!pickerOpen} gardenId={garden.id} getCurrent={session ? () => ({...persistence.getCurrent(),location:garden.location}) : persistence.getCurrent} onReload={onReload}
     onSaveDetails={(details) => layout.saveBed(details, editingBed.id)} onSavePlan={(plans) => layout.saveBedPlan(editingBed.id, plans)}
     onPosition={(position) => layout.positionBed(editingBed.id, position)}
     beforeLeaving={persistence.beforeLeaving} onBack={() => { calendar?.close(); setEditingBedId(null); }} onDelete={() => removeBed(editingBed.id)}
-    onCopy={clipboard.copy} copyMessage={clipboard.feedback.text} areaClipboard={areaClipboard} /></CropColorContext>;
+    onCopy={clipboard.copy} copyMessage={clipboard.feedback.text} areaClipboard={areaClipboard} /></SeedbedLinksContext></CropColorContext>;
 
   return <CropColorContext value={cropColors}><EditorScreen
+    feedback={seedbedOpen ? feedback : undefined}
     header={<>{session?.renderHeader ? session.renderHeader({actions:<EditHistoryActions canUndo={layout.canUndo} canRedo={layout.canRedo} onUndo={undo} onRedo={redo} disabled={readOnly || leaving || !!persistence.status.conflict}/>}) : <header data-page-header inert={history.saving} className="flex h-18 shrink-0 items-center gap-2 border-b border-stone-200 bg-white px-2 sm:grid sm:grid-cols-[16rem_minmax(0,1fr)_16rem] sm:px-4 dark:border-stone-800 dark:bg-stone-900">
           <div className="contents sm:flex sm:min-w-0 sm:items-center">
           <h1 className="sr-only text-base leading-6 font-semibold text-green-800 sm:not-sr-only sm:shrink-0 dark:text-green-400">Myco</h1>
@@ -204,13 +219,18 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
             })();
           }} /></div>
         </Sheet>}</>}
-    toolbar={<GardenToolbar onGardenSettings={session?.onGardenSettings} workflowAction={session?.primaryAction} secondaryAction={session?.secondaryAction} resizing={!!resizingBedId && resizingBedId === selectedBedId} onResizeBed={() => { calendar?.close(); setPanning(false); setResizingBedId(resizingBedId === selectedBedId ? null : selectedBedId); }} dimensions={preview ? null : shown?.dimensions ?? null}
+    toolbar={seedbedOpen ? calendar && <footer className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900">
+      <Button variant="secondary" disabled={session?.busy} aria-pressed={calendar.open} onClick={() => calendar.toggle()}>{t('editor.calendar')}</Button>
+    </footer> : <GardenToolbar onGardenSettings={session?.onGardenSettings} workflowAction={session?.primaryAction} secondaryAction={session?.secondaryAction} resizing={!!resizingBedId && resizingBedId === selectedBedId} onResizeBed={() => { calendar?.close(); setPanning(false); setResizingBedId(resizingBedId === selectedBedId ? null : selectedBedId); }} dimensions={preview ? null : shown?.dimensions ?? null}
       onCalendar={calendar ? () => { setPanel(null); calendar.toggle(); } : session || historyDraft ? undefined : () => { setPanel(null); setResizingBedId(null); if (history.open) history.close(); else void history.show(); }} calendarOpen={calendar?.open ?? history.open}
       selectedBedName={shown?.beds.find((bed) => bed.id === selectedBedId)?.name}
       readOnly={readOnly} bedScope={!!scopeBed} disabled={history.saving || session?.busy} reviewing={calendar?.reviewing}
       hasSelection={!preview && !!shown?.beds.some((bed) => bed.id === selectedBedId) && (!scopeBed || scopeBed === selectedBedId)} onOpen={openPanel} onEditBed={() => { if (selectedBedId) editBed(selectedBedId); }} />}>
         <div className={`relative flex min-h-0 w-full flex-1 flex-col lg:flex-row ${calendar?.open ? 'editor-calendar-layout' : ''}`}>
-          <div hidden={!!preview} inert={leaving || history.saving || !!preview || calendar?.reviewing || session?.busy} className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {seedbedOpen ? !preview && <div inert={calendar?.reviewing || session?.busy} className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <SeedbedPage draft={layout} location={garden.location} userId={user.id} disabled={!!persistence.status.conflict || !!session?.busy || !!calendar?.reviewing}
+              onSave={(plant, seeds) => layout.updateSeedbed(current => setManualSowing(current, plant, seeds))} />
+          </div> : <div hidden={!!preview} inert={leaving || history.saving || !!preview || calendar?.reviewing || session?.busy} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="relative min-h-0 flex-1">
             <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
               {feedback}
@@ -231,17 +251,17 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
           <CanvasNavigation scope="Garden" selected={!!shown?.beds.some((bed) => bed.id === selectedBedId)} panning={panning}
               disabled={!shown || history.saving || leaving || (history.open && !history.current && (history.loading || !!history.error))}
               onCamera={moveCamera} onPan={() => { setPanning(!panning); setResizingBedId(null); }} />
-          </div>
-          {preview && <TimelinePreview inspection={preview} />}
+          </div>}
+          {preview && <TimelinePreview inspection={preview} seedbedEvents={calendar?.seedbedEvents} />}
           {calendar?.panel}
           {!session && <GardenHistoryInspector history={history} onReload={onReload} visible={!pickerOpen} onFullCalendar={onOpenCalendar ? () => void openCalendar() : undefined} />}
         </div>
-        <GardenPanels draftActionsLabel={session?.draftActionsLabel} onDraftActions={session?.onDraftActions} isolated={session?.isolated} historyDraft={!!historyDraft} bedScope={scopeBed} panel={panel} onPanelChange={setPanel} layout={{ ...layout, ...(shown ?? { beds: [] }) }} user={user} readOnly={readOnly}
+        {!seedbedOpen && <GardenPanels draftActionsLabel={session?.draftActionsLabel} onDraftActions={session?.onDraftActions} isolated={session?.isolated} historyDraft={!!historyDraft} bedScope={scopeBed} panel={panel} onPanelChange={setPanel} layout={{ ...layout, ...(shown ?? { beds: [] }) }} user={user} readOnly={readOnly}
           gardenId={garden.id} ownerId={garden.ownerId} onLocation={historyDraft || session?.isolated ? undefined : () => { setPanel(null); setLocationOpen(true); }}
           onDeleteGarden={onDeleteGarden && !session?.isolated ? deleteCurrentGarden : undefined} onReload={onReload}
           selectedBedId={selectedBedId} clipboard={clipboard}
           onCreatedBed={(id) => { setSelectedBedId(id); setResizingBedId(id); }}
           onEditBed={editBed}
-          onDelete={() => { if (selectedBedId) removeBed(selectedBedId); }} />
+          onDelete={() => { if (selectedBedId) removeBed(selectedBedId); }} />}
   </EditorScreen></CropColorContext>;
 }

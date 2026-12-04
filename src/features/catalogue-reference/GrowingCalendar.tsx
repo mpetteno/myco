@@ -11,7 +11,7 @@ import { SelectField } from '../../shared/ui/SelectField';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { loadReferenceData } from './referenceRepository';
 import { effectiveCalendar } from './referenceModel';
-import type { ReferenceData, ReferenceRow } from './referenceModel';
+import type { CalendarActivity, ReferenceData, ReferenceRow } from './referenceModel';
 import { calendarNote, formatWindows, monthInWindow, monthName } from './calendarMonths';
 import { referenceText } from './referenceText';
 import { MonthField } from './MonthField';
@@ -58,11 +58,14 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: 
   }
   const windows = (entry: ReferenceRow) => data.calendar_windows.filter((window) => window.calendar_entry_id === entry.id);
   const active = (entry: ReferenceRow, selected: number) => windows(entry).some((window) => monthInWindow(selected, window.start_month, window.end_month));
+  const activities: CalendarActivity[] = ['direct_sowing', 'transplant', 'harvest'];
+  if (!garden) activities.unshift('seedbed_sowing');
   const owners = data.plant_types.flatMap((crop) => [
     { cropId: crop.id, cultivarId: undefined as string | undefined, name: display.field('plant_types', crop.id, 'name', String(crop.name)) },
     ...data.plant_cultivars.filter((cultivar) => cultivar.plant_type_id === crop.id && data.plant_calendar_entries.some((entry) => entry.cultivar_id === cultivar.id)).map((cultivar) => ({ cropId: crop.id, cultivarId: cultivar.id as string | undefined, name: `${display.field('plant_types', crop.id, 'name', String(crop.name))} · ${display.field('plant_cultivars', cultivar.id, 'name', String(cultivar.name))}` })),
   ]).filter((owner) => owner.name.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)) && (!gardenOnly || planted.has(owner.cropId)))
-    .map((owner) => ({ ...owner, entries: effectiveCalendar(data, owner.cropId, profile?.id ?? '', owner.cultivarId).filter((entry) => !activity || entry.activity === activity) }))
+    .map((owner) => ({ ...owner, entries: effectiveCalendar(data, owner.cropId, profile?.id ?? '', owner.cultivarId)
+      .filter(entry => activities.includes(entry.activity) && (!activity || entry.activity === activity)) }))
     .map((owner) => ({ ...owner, entries: owner.entries.filter((entry) => annual || active(entry, month)) }))
     .filter((owner) => owner.entries.length).sort((a,b) => a.name.localeCompare(b.name, locale));
   function open(owner: typeof owners[number]) {
@@ -93,7 +96,7 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: 
     <div className="grid gap-3 sm:grid-cols-2">
       <TextField id="growing-search" label="Search crops and varieties" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
       <SelectField id="growing-activity" label="Activity" value={activity} onChange={(event) => setActivity(event.target.value)}>
-        <option value="">All activities</option>{['seedbed_sowing','direct_sowing','transplant','harvest'].map((value) => <option key={value} value={value}>{referenceText(t, value)}</option>)}
+        <option value="">All activities</option>{activities.map(value => <option key={value} value={value}>{referenceText(t, value)}</option>)}
       </SelectField>
     </div>
     {garden && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={gardenOnly} onChange={(event) => setGardenOnly(event.target.checked)} />In this garden</label>}

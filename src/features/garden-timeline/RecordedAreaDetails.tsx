@@ -7,6 +7,7 @@ import { patternComponents } from '../planting/rowPattern';
 import type { RowPattern } from '../planting/rowPattern';
 import { formatArea } from '../../shared/units/area';
 import { formatGrams } from '../../shared/units/mass';
+import type { SeedbedChange } from '../seedbed/recordedSeedbed';
 
 const patternName = {
   single: 'editor.singleCrop',
@@ -15,7 +16,9 @@ const patternName = {
   sections: 'editor.savedSections',
 } as const;
 
-export function RecordedAreaDetails({ area, counts }: { area: PlanArea; counts?: PlantingPreview['counts'][number] }) {
+export function RecordedAreaDetails({ area, counts, transplants }: {
+  area: PlanArea; counts?: PlantingPreview['counts'][number]; transplants?: SeedbedChange[];
+}) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const pattern: RowPattern | undefined = area.kind !== 'rows' ? undefined : 'pattern' in area
@@ -42,7 +45,12 @@ export function RecordedAreaDetails({ area, counts }: { area: PlanArea; counts?:
         {pattern.kind === 'in-row' && <div><dt>{t('editor.arrangement')}</dt><dd>{t(`editor.${pattern.sequence}`)}</dd></div>}
         <div><dt>{t('workspace.rowDirection')}</dt><dd>{t(area.rowDirection === 'width' ? 'editor.alongWidth' : 'editor.alongLength')}</dd></div>
         <div><dt>{t('workspace.savedRowSpacing')}</dt><dd>{format(area.rowSpacingCm)} cm</dd></div>
-        {counts && <div><dt>{t('editor.summary')}</dt><dd>{t('editor.areaPlantCount', { plants: counts.plants, rows: counts.rows })}</dd></div>}
+        {counts && <div><dt>{t(transplants ? 'seedbed.plannedQuantities' : 'editor.summary')}</dt>
+          <dd>{t('editor.areaPlantCount', { plants: counts.plants, rows: counts.rows })}</dd></div>}
+        {!!transplants?.length && <div><dt>{t('seedbed.actualTransplanted')}</dt>
+          <dd><ul>{transplants.map((change, index) => <li key={index}>
+            {display.plant(change.plant)} · {t('seedbed.transplantedCount', { count: change.transplanted })}
+          </li>)}</ul></dd></div>}
       </>}
       {area.kind === 'broadcast' && quantity && <>
         <div><dt>{t('workspace.seed')}</dt><dd>{display.seed(area.sowing)}</dd></div>

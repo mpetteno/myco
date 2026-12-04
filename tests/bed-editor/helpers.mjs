@@ -123,6 +123,7 @@ writeFileSync(konva, `import { createElement } from 'react';
 
 export const editorFixturePlugin = (realCanvas = false) => ({ name: 'editor-fixtures', enforce: 'pre', resolveId(source) {
       if (source.endsWith('/timelineRepository')) return resolve('tests/history/timeline-fixture.mjs');
+      if (source.endsWith('/recordedSeedbedRepository')) return resolve('tests/history/timeline-fixture.mjs');
       if (source.endsWith('/rowPatternRepository')) return patterns;
       if (source.endsWith('/referenceRepository')) return references;
       if (source.endsWith('/catalogueRepository')) return catalogue;

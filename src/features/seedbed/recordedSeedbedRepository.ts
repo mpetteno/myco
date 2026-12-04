@@ -1,0 +1,37 @@
+import { getSupabaseClient } from '../../shared/supabase/client';
+import { timelineError } from '../garden-timeline/timelineRepository';
+import { taskFromRow } from '../work-calendar/taskRepository';
+import type { SeedbedAdjustment, SeedbedEvent } from './recordedSeedbed';
+
+type SeedbedEventRow = {
+  id: string; task_id: string; layout_event_id: string | null; event_order: number; event_date: string;
+  kind: SeedbedEvent['kind']; notes: string; changes: SeedbedEvent['changes'];
+};
+
+export async function loadRecordedSeedbed(gardenId: string): Promise<SeedbedEvent[]> {
+  const events: SeedbedEvent[] = [];
+  let cursor = 0;
+  while (true) {
+    const { data, error } = await getSupabaseClient().from('garden_seedbed_events')
+      .select('id,task_id,layout_event_id,event_order,event_date,kind,notes,changes')
+      .eq('garden_id', gardenId).is('deleted_at', null).gt('event_order', cursor).order('event_order').limit(200);
+    if (error) throw timelineError(error);
+    const rows = data as SeedbedEventRow[];
+    for (const row of rows) {
+      events.push({ id: row.id, taskId: row.task_id, layoutEventId: row.layout_event_id ?? undefined, order: Number(row.event_order),
+        date: row.event_date, kind: row.kind, notes: row.notes, changes: row.changes });
+    }
+    if (rows.length < 200) return events;
+    cursor = Number(rows.at(-1)!.event_order);
+  }
+}
+
+export async function recordSeedbedAdjustment(gardenId: string, requestId: string,
+  details: { kind: SeedbedAdjustment; date: string; cropKey: string; count: number; title: string; notes: string }) {
+  const { data, error } = await getSupabaseClient().rpc('record_garden_seedbed_adjustment', {
+    p_garden_id: gardenId, p_request_id: requestId, p_kind: details.kind, p_date: details.date,
+    p_crop_key: details.cropKey, p_count: details.count, p_title: details.title, p_notes: details.notes,
+  }).single();
+  if (error) throw timelineError(error);
+  return taskFromRow(data as Record<string, unknown>);
+}

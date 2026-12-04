@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { savedRowPlan } from '../area-editor/areaPlan';
@@ -16,6 +16,10 @@ import type { GardenDocument } from '../gardens/gardenDocument';
 import type { Bed } from '../beds/bed';
 import { inspectionDocument, inspectionKey } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
+import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
+import { SeedbedEventDetails } from '../seedbed/RecordedSeedbedView';
+import { loadRecordedSeedbed } from '../seedbed/recordedSeedbedRepository';
+import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
 
 function recordedAreas(bed: Bed, mulch: boolean): PlanArea[] {
   if (bed.areaPlan) return bed.areaPlan.areas;
@@ -26,7 +30,7 @@ function recordedAreas(bed: Bed, mulch: boolean): PlanArea[] {
   }));
 }
 
-export function ReadOnlyBed({ bed, compact = false }: { bed: Bed; compact?: boolean }) {
+export function ReadOnlyBed({ bed, compact = false, transplant }: { bed: Bed; compact?: boolean; transplant?: SeedbedEvent }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const [mulch, setMulch] = useState(() => !bed.areaPlan && !bed.plantingPlan?.areas.length && !!bed.mulchPlan?.areas.length);
@@ -73,7 +77,8 @@ export function ReadOnlyBed({ bed, compact = false }: { bed: Bed; compact?: bool
             {t('editor.areaNumber', { number: index + 1 })} · {item.kind === 'unplanted' && item.name ? item.name : display.area(item, t)}
           </option>)}
         </SelectField> : <p className="text-sm">{t('editor.noAreas')}</p>}
-        {area && <RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined} />}
+        {area && <RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
+          transplants={transplant?.changes.filter(change => change.area?.bedId === bed.id && change.area.areaId === area.id)} />}
       </div>}
     </aside>
   </div>;
@@ -93,22 +98,49 @@ function PreviewGarden({ document }: { document: GardenDocument }) {
   </>;
 }
 
-export function TimelinePreview({ inspection, bedId }: { inspection: GardenInspection; bedId?: string }) {
+export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
+  inspection: GardenInspection; bedId?: string; seedbedEvents?: SeedbedEvent[];
+}) {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
   const colors = useGardenCropColors(document?.beds ?? []);
   const bed = document?.beds.find(item => item.id === bedId);
-  const title = inspection.kind === 'recorded' ? inspection.event.title : inspection.kind === 'planned' ? inspection.task.title : undefined;
+  const title = inspection.kind === 'recorded' ? inspection.event.title : inspection.kind !== 'empty' ? inspection.task.title : undefined;
+  const sowing = inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
+  const transplant = inspection.kind === 'recorded' ? seedbedEvents?.find(event => event.layoutEventId === inspection.event.id) : undefined;
   return <section aria-label={t('workspace.preview')} className="flex min-h-0 min-w-0 flex-1 flex-col">
     <p className="shrink-0 truncate border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs dark:border-amber-900 dark:bg-amber-950" title={title}>
       {t('workspace.preview')} · {inspection.date}{title && ` · ${title}`}
     </p>
     <CropColorContext value={colors}>
-      {bed && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} compact />}
+      {bed && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} compact transplant={transplant} />}
       {document && !bedId && <PreviewGarden key={inspectionKey(inspection)} document={document} />}
-      {(!document || (bedId && !bed)) && <p className="p-4 text-center text-sm">
+      {sowing && <div className="min-h-0 overflow-y-auto p-4"><SeedbedPlanPreview lines={sowing.seedbedPlan ?? []} type="seedbed_sowing" /></div>}
+      {inspection.kind === 'seedbed' && <SeedbedRecordPreview key={inspectionKey(inspection)} gardenId={inspection.task.gardenId}
+        taskId={inspection.task.id} events={seedbedEvents} />}
+      {!sowing && inspection.kind !== 'seedbed' && (!document || (bedId && !bed)) && <p className="p-4 text-center text-sm">
         {t(!document ? inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState' : 'editor.missingBedHistory')}
       </p>}
     </CropColorContext>
   </section>;
+}
+
+function SeedbedRecordPreview({ gardenId, taskId, events }: { gardenId: string; taskId: string; events?: SeedbedEvent[] }) {
+  const { t } = useI18n();
+  const [loaded, setLoaded] = useState<SeedbedEvent[] | null>();
+  const event = (events ?? loaded)?.find(item => item.taskId === taskId);
+  useEffect(() => {
+    if (events) return;
+    let active = true;
+    void loadRecordedSeedbed(gardenId).then(value => {
+      if (active) setLoaded(value);
+    }, () => {
+      if (active) setLoaded(null);
+    });
+    return () => { active = false; };
+  }, [gardenId, events]);
+  return <div className="min-h-0 overflow-y-auto p-4">
+    {event ? <SeedbedEventDetails event={event} /> : <p role="status">{t(events || loaded !== undefined
+      ? 'seedbed.recordedLoadFailed' : 'workspace.readingVersion')}</p>}
+  </div>;
 }

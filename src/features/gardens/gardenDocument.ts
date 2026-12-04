@@ -6,15 +6,18 @@ import type { GardenDimensions } from '../garden/garden';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { validatePlantingPlan } from '../planting/plantingPlan';
 import { validateMulchPlan } from '../mulch/mulchPlan';
+import { validDraftSeedbed } from '../seedbed/seedbed';
+import type { DraftSeedbed } from '../seedbed/seedbed';
 
-export type GardenDocument = { name: string; dimensions: GardenDimensions; beds: Bed[]; location?: GardenLocation };
+export type GardenDocument = { name: string; dimensions: GardenDimensions; beds: Bed[]; location?: GardenLocation; seedbed?: DraftSeedbed };
 export type GardenSummary = {
   id: string; ownerId: string; name: string; dimensions: GardenDimensions;
   version: number; updatedAt: string; location?: GardenLocation;
 };
-export type SavedGarden = GardenSummary & { beds: Bed[]; location?: GardenLocation };
+export type SavedGarden = GardenSummary & GardenDocument;
 
 export function validateGarden(document: GardenDocument): string | null {
+  if (document.seedbed !== undefined && !validDraftSeedbed(document.seedbed)) return 'Check the seedbed sowing quantities and crops.';
   if (!document.name.trim() || document.name.trim().length > 100) return 'Enter a garden name of 1 to 100 characters.';
   const { widthCm, lengthCm } = document.dimensions;
   if (![widthCm, lengthCm].every((n) => Number.isSafeInteger(n) && n >= 5 && n % 5 === 0)) {

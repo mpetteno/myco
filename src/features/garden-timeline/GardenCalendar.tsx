@@ -9,6 +9,7 @@ import { activityTypes } from '../work-calendar/workModel';
 import type { WorkEntry } from '../work-calendar/workModel';
 import { parseDay } from '../history/gardenHistory';
 import { dayInMonth, shiftDay } from './gardenTimeline';
+import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 
 const calendarPanelClass = 'editor-calendar-panel flex max-h-[min(55%,max(7rem,calc(100%-12rem)))] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900';
 
@@ -121,7 +122,7 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
           {reading && <p role="status" className="text-sm">{t('workspace.readingVersion')}</p>}
           {daily.length ? <ol className="space-y-2">{daily.map(entry => <li key={entry.id} className="space-y-2 rounded-lg border border-stone-300 p-3 dark:border-stone-700">
             <button type="button" className="min-h-11 w-full cursor-pointer rounded text-left text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50"
-              disabled={busy || (entry.status === 'completed' && !entry.event)} onClick={() => onEntry(entry)}>
+              disabled={busy || (entry.status === 'completed' && !entry.event && !isSeedbedOnlyActivity(entry.activityType))} onClick={() => onEntry(entry)}>
               <strong className="block break-words">{entry.title}</strong>
               <span className="text-xs">{t(entry.status === 'planned' ? 'timeline.planned' : `timeline.${entry.status}`, { date: entry.date })}{entry.bedName && ` · ${entry.bedName}`}</span>
             </button>

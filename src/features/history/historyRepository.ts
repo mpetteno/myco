@@ -21,6 +21,7 @@ export function historyError(problem: unknown): GardenStorageError {
   if (code === '42P01' || code === 'PGRST205' || code === 'PGRST202' || code === 'PGRST204') return new GardenStorageError(english('history.unavailable'), false, 'history.unavailable');
   if (code === '42501' || code === 'P0002') return new GardenStorageError(english('history.accessRemoved'), false, 'history.accessRemoved');
   if (code === '40001') return new GardenStorageError(english('history.conflict'), true, 'history.conflict');
+  if (code === 'P4501') return new GardenStorageError(english('seedbed.balanceExceeded'), false, 'seedbed.balanceExceeded');
   if (code === 'P0001') return new GardenStorageError(english('history.bedConflict'), false, 'history.bedConflict');
   if (code === '22023' || code === '23514') return new GardenStorageError(english('history.invalid'), false, 'history.invalid');
   return new GardenStorageError(english('history.connection'), false, 'history.connection');

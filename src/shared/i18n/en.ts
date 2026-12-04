@@ -5,6 +5,7 @@ import { translationMessages } from './catalogueMessages';
 import { plantingValidationMessages } from './plantingValidationMessages';
 import { editorMessages } from './editorMessages';
 import { suggestionMessages } from '../../features/suggestions/suggestionMessages';
+import { seedbedMessages } from '../../features/seedbed/seedbedMessages';
 import { referenceMessages } from '../../features/catalogue-reference/referenceText';
 export const en = {
   ...gardenWorkspaceMessages,
@@ -50,6 +51,7 @@ export const en = {
   'keyboard.areaPasted': 'Pasted “{name}”.',
   'keyboard.areaNoSpace': 'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
   ...suggestionMessages,
+  ...seedbedMessages,
   ...referenceMessages,
   'location.title': 'Garden location',
   'location.region': 'Region',

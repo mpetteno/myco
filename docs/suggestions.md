@@ -18,7 +18,8 @@ used. Catalogue administrators maintain the underlying guidance as before.
 Select an area to see a shortlist of crops, cultivars, and seed mixtures. **Show
 more** reveals the remaining choices. Each candidate explains seasonal timing,
 known rotation and companion benefits/cautions, and row fit where spacing is
-known. Seedbed sowing is preparation advice, not a direct-bed planting action.
+known. Garden planting advice uses direct-sowing and transplant windows.
+The Seedbed page shows seedbed-sowing windows for linked crops.
 Explicitly empty calendar entries are unavailable activities; missing entries
 remain unknown. Month ranges include their endpoints and may cross December.
 

@@ -6,7 +6,8 @@ import type { Catalogue } from '../catalogue/catalogue';
 import type { PlantSnapshot } from './plantingPlan';
 
 export function CropCultivarFields({ catalogue, plant, onPlant, idPrefix = 'planting' }: {
-  catalogue: Catalogue; plant?: PlantSnapshot; onPlant: (key: string) => void; idPrefix?: string;
+  catalogue: Catalogue; plant?: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
+  onPlant: (key: string) => void; idPrefix?: string;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();

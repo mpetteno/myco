@@ -2,7 +2,8 @@ import { patternArea,patternPlan } from '../planting/pattern-fixtures.mjs';
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-const { replacePatternCrop,previewAreaPlanV6,suggest, monthInWindow, rotationAdvice, groundHistory, precedingCrops, subtract } = await loadModule('tests/bed-editor/suggestion-modules.ts', 'suggestions');
+const { replacePatternCrop,previewAreaPlanV6,suggest, monthInWindow, rotationAdvice, groundHistory, precedingCrops, subtract,
+  seedbedWindow, summarizeSeedbed, setSeedbedLink, setManualSowing } = await loadModule('tests/bed-editor/suggestion-modules.ts', 'suggestions');
 after(cleanupModules);
 
 const crop = (id = 'crop', familyId = 'family') => ({ id, familyId, name: id, notes: '', version: 1, plantSpacingCm: 20, rowSpacingCm: 30, borderDistanceCm: 15 });
@@ -40,11 +41,59 @@ test('cultivar calendar replacements distinguish explicit empty entries from mis
   assert.equal(suggest(input({ references: references({ plant_calendar_entries: [] }) })).candidates[0].season, 'unknown');
 });
 
-test('seedbed-only advice prepares seedlings without offering direct bed planting', () => {
+test('garden advice ignores seedbed windows even when direct sowing and transplant are also in season', () => {
   const candidate = suggest(input({ references: references({ plant_calendar_entries: [entry({ activity: 'seedbed_sowing' })] }) })).candidates[0];
-  assert.equal(candidate.season, 'preparation'); assert.equal(candidate.action, undefined);
-  assert.ok(codes(candidate).includes('suggestions.preparation'));
+  assert.equal(candidate.season, 'unknown');
+  assert.ok(codes(candidate).includes('suggestions.seasonUnknown'));
+  const activities = ['seedbed_sowing', 'direct_sowing', 'transplant'];
+  const result = suggest(input({ references: references({
+    plant_calendar_entries: activities.map(activity => entry({ id: activity, activity })),
+    calendar_windows: activities.map(activity => window({ calendar_entry_id: activity })),
+  }) }));
+  assert.equal(result.candidates[0].season, 'now');
+  assert.deepEqual(result.candidates[0].reasons.filter(reason => reason.code === 'suggestions.inSeason')
+    .map(reason => reason.values.activity), ['direct_sowing', 'transplant']);
   assert.equal(suggest(input({ date: '2026-07-01' })).candidates[0].season, 'outside');
+});
+
+test('seedbed advice uses only regional seedbed sowing windows and respects cultivar overrides', () => {
+  const { location } = input();
+  const activities = ['seedbed_sowing', 'direct_sowing', 'transplant'];
+  const data = references({
+    plant_calendar_entries: [...activities.map(activity => entry({ id: activity, activity })),
+      entry({ id: 'cultivar-override', activity: 'seedbed_sowing', cultivar_id: 'cultivar' })],
+    calendar_windows: activities.map(activity => window({ calendar_entry_id: activity })),
+  });
+  const sowing = seedbedWindow(data, location, plant(), 11);
+  assert.equal(sowing.season, 'now');
+  assert.deepEqual(sowing.active.map(row => row.activity), ['seedbed_sowing']);
+  assert.equal(seedbedWindow(data, location, plant(), 7).season, 'outside');
+  assert.equal(seedbedWindow(data, location, { ...plant(), cultivarId: 'cultivar' }, 11).season, 'unavailable');
+  assert.equal(seedbedWindow(data, undefined, plant(), 11).season, 'unknown');
+});
+
+test('draft seedbeds sum marked row counts by cultivar and keep manual seeds when a source disappears', () => {
+  const mixed = patternArea('in-row');
+  const [first, second] = mixed.pattern.entries;
+  second.plant = { ...first.plant, cultivarId: 'cultivar', cultivarName: 'Cultivar', cultivarVersion: 1 };
+  mixed.pattern.entries.push({ ...first, id: 'repeated-crop' });
+  const broadcast = { ...area(), id: 'broadcast', kind: 'broadcast', purpose: 'crop', xCm: 100,
+    sowing: { kind: 'crop', plant: plant() }, density: 5, densityUnit: 'g_m2' };
+  const chosen = bed({ widthCm: 200, lengthCm: 200, areaPlan: patternPlan(broadcast, mixed) });
+  const link = { bedId: chosen.id, areaId: mixed.id, cropKey: first.plant.id };
+  const cultivarLink = { ...link, cropKey: first.plant.id + ':cultivar' };
+  const state = setManualSowing(setSeedbedLink({ links: [cultivarLink], manual: [] }, link, true), first.plant, 4);
+  assert.equal(setSeedbedLink(state, link, true), state);
+  const results = summarizeSeedbed([chosen, { ...chosen, id: 'other' }], state);
+  const points = previewAreaPlanV6(chosen.areaPlan, chosen).points;
+  assert.ok(points.length > 0);
+  assert.equal(results.length, 2);
+  assert.ok(results.every(item => item.sources.length === 1 && item.sources[0].areaNumber === 2));
+  assert.equal(results.find(item => !item.plant.cultivarId).linked, points.filter(point => !point.plant.cultivarId).length);
+  assert.equal(results.find(item => item.plant.cultivarId).linked, points.filter(point => point.plant.cultivarId).length);
+  assert.deepEqual(summarizeSeedbed([], state).map(item => [item.linked, item.manual]), [[0, 4]]);
+  assert.equal(summarizeSeedbed([chosen], setManualSowing(state, first.plant, 0))[0].manual, 0);
+
 });
 
 test('history follows physical ground through IDs, moves and replacement beds, with edge contact excluded', () => {

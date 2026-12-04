@@ -188,8 +188,9 @@ Planting and mulch save automatically to the garden plan.
 
 The workspace uses one header and a contextual bottom toolbar. Calendar opens
 beside the canvas on desktop and below it on phones. The bed editor retains its
-desktop tools panel. Each garden has two pages. **Garden** is for read-only
-inspection and **Drafts** lets you choose a named draft to edit. Garden opens on **Today**, showing the latest
+desktop tools panel. **Actual state** is for read-only inspection. **Drafts** lets you choose
+a named draft. The **Garden / Seedbed** selector keeps its selection across both pages.
+**Actual state** opens on **Today**, showing the latest
 completed state on or before today, or an explicit empty state if none exists.
 Its calendar browses recorded states by date; select an activity to inspect a
 frozen planned arrangement. Future plans never become actual state automatically.
@@ -198,12 +199,12 @@ Bed/area inspection, pan/zoom, mulch display and summaries do not save changes.
 The draft picker provides New, Duplicate, Rename and Delete. **Calendar → Plan draft** freezes
 the saved draft and keeps the editor open. Later edits cannot change that plan;
 choose a related pending activity to explicitly replace its snapshot, or create
-a new activity. After implementing it, select the planned activity on Garden and
+a new activity. After implementing it, select the planned activity on **Actual state** and
 **Record done**, reviewing the actual date and explicitly confirming completion.
 The source draft remains available. **Correct record** opens Drafts in explicit
 correction mode; Save/Cancel returns to inspection and changes only that record.
 
-Garden/Drafts switching and inline calendar previews preserve draft fields, selection and Undo/Redo. Changing
+Switching between **Actual state** and **Drafts** and opening inline calendar previews preserve draft fields, selection and Undo/Redo. Changing
 draft/garden or planning resolves pending fields first. Garden settings separately
 manage the real garden's name, location, sharing and deletion. Routine loading,
 saving and success messages are hidden; errors retain recovery controls.

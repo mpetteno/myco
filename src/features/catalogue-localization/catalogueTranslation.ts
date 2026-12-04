@@ -31,7 +31,7 @@ export function catalogueText(data: TranslationData, locale: string) {
     return row.fields[key] ?? fallback;
   };
   const name = (entity: CatalogueEntity, entry: { id: string; name: string; version?: number }) => field(entity, entry.id, 'name', entry.name, entry.version);
-  const plant = (saved: PlantSnapshot) => {
+  const plant = (saved: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>) => {
     const cropName = field('plant_types', saved.id, 'name', saved.name, saved.typeVersion);
     return saved.cultivarId && saved.cultivarName ? `${cropName} · ${field('plant_cultivars', saved.cultivarId, 'name', saved.cultivarName, saved.cultivarVersion)}` : cropName;
   };

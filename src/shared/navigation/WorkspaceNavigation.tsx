@@ -74,7 +74,9 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user }:
   </Context>;
 }
 
-export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGardens }: { user?: User; beforeSignOut?: () => Promise<string | null>; onChooseGardens?: () => void } = {}) {
+export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGardens, compactActions }: {
+  user?: User; beforeSignOut?: () => Promise<string | null>; onChooseGardens?: () => void; compactActions?: ReactNode;
+} = {}) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
   const [open, setOpen] = useState(false);
@@ -83,9 +85,15 @@ export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGarden
   if (!navigation && !user) return null;
   return <>
     <button type="button" aria-label={t('language.menu')} aria-haspopup="dialog" aria-expanded={open}
-      className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 dark:hover:bg-stone-800"
-      onClick={() => setOpen(true)}>Menu</button>
+      className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 dark:hover:bg-stone-800"
+      onClick={() => setOpen(true)}>{compactActions ? <>
+        <svg aria-hidden="true" className="mx-auto md:hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
+        </svg>
+        <span className="hidden md:inline">Menu</span>
+      </> : 'Menu'}</button>
     {open && <Sheet title="Menu" onClose={() => setOpen(false)}>
+      {compactActions && <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-stone-200 pb-3 md:hidden dark:border-stone-700">{compactActions}</div>}
       <nav aria-label="App navigation" className="space-y-2">
         {navigation && (['gardens', 'catalogue'] as const).map((destination) => <Button key={destination} variant="secondary"
           aria-current={navigation.destination === destination ? 'page' : undefined}

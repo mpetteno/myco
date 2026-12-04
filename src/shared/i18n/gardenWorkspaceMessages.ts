@@ -1,6 +1,6 @@
 export const gardenWorkspaceMessages = {
   'workspace.inspectBed': 'Inspect bed',
-  'workspace.garden': 'Garden', 'workspace.drafts': 'Drafts', 'workspace.pages': 'Garden pages',
+  'workspace.actualState': 'Actual state', 'workspace.drafts': 'Drafts', 'workspace.pages': 'Garden state',
   'workspace.current': 'Current state · {date}', 'workspace.past': 'Recorded state · {date}',
   'workspace.effective': 'Recorded on {date}', 'workspace.noState': 'No completed garden state has been recorded on or before this date.',
   'workspace.openDrafts': 'Open drafts', 'workspace.newDraft': 'New draft', 'workspace.fromVersion': 'New draft from this version',
@@ -59,7 +59,7 @@ export const gardenWorkspaceMessages = {
 } as const;
 export const italianGardenWorkspaceMessages: Record<keyof typeof gardenWorkspaceMessages,string> = {
   'workspace.inspectBed': 'Esamina aiuola',
-  'workspace.garden': 'Orto', 'workspace.drafts': 'Bozze', 'workspace.pages': 'Pagine dell’orto',
+  'workspace.actualState': 'Stato attuale', 'workspace.drafts': 'Bozze', 'workspace.pages': 'Stato dell’orto',
   'workspace.current': 'Stato attuale · {date}', 'workspace.past': 'Stato registrato · {date}',
   'workspace.effective': 'Registrato il {date}', 'workspace.noState': 'Non è stato registrato alcuno stato eseguito dell’orto entro questa data.',
   'workspace.openDrafts': 'Apri bozze', 'workspace.newDraft': 'Nuova bozza', 'workspace.fromVersion': 'Nuova bozza da questa versione',

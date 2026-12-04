@@ -1,15 +1,18 @@
 # Garden inspection and named drafts
 
-Each garden has two pages: **Garden** for inspecting the actual state and dated
-activities, and **Drafts** for designing arrangements. The side-by-side Garden/Drafts buttons sit inline with the other garden header controls. From a bed, use Back to garden to reach the switch. The canvas fills
+Each garden has two pages. **Actual state** shows the actual state and dated activities.
+**Drafts** lets you design arrangements and plan each draft's seedbed. The
+**Garden / Seedbed** buttons sit in the center of the header, followed by the
+**Actual state / Drafts** selector. The selected view carries across both pages.
+From a bed, use **Back to garden** to reach the selectors. The canvas fills
 the remaining screen, with camera controls and contextual actions at the bottom. There is no special Working draft and no combined version
 selector. Garden name, location, sharing and owner-only deletion are available in
-**Garden settings** in the bottom garden actions, separately from draft layout settings. Theme selection
-remains in the header; account/catalogue dialogs retain their existing layouts.
+**Garden settings** in the bottom garden actions, separately from draft layout settings.
+On smaller screens, the app menu contains theme selection and draft Undo and Redo.
 
-## Garden: inspect time
+## Recorded state by date
 
-Garden opens on **Today**, showing the latest completed record on or before today.
+**Actual state** opens on **Today**, showing the latest completed record on or before today.
 Day arrows, a date input and month navigation browse time. Each date shows the
 latest completed state at that date; future plans never become actual state by
 reaching their scheduled date. With no earlier completed record, the page shows
@@ -49,7 +52,7 @@ New draft starts from today's latest completed state, or an empty layout with
 the garden's initial dimensions when no history exists. **New draft from this
 version** explicitly copies the inspected historical or planned arrangement.
 **Duplicate draft** copies the active saved draft. Copies retain canonical
-bed/crop IDs, measurements, planting patterns, catalogue snapshots and mulch.
+bed/crop IDs, measurements, planting patterns, catalogue snapshots, mulch and seedbed sowings.
 Valid draft changes autosave quietly to `garden_drafts`; they never update the
 legacy working layout on `gardens`.
 
@@ -59,7 +62,7 @@ activity for this draft to explicitly replace that plan's snapshot. Reviewed
 instructions are retained unless edited or regenerated. The server freezes the
 authoritative saved draft at the reviewed revision. Planning keeps Drafts open;
 continuing to edit or deleting the draft cannot change the scheduled snapshot.
-Related activities in the chooser link to their read-only planned versions on Garden.
+Related activities in the chooser link to their read-only planned versions on **Actual state**.
 
 Garden/Drafts browsing preserves invalid and unapplied fields. Changing draft or
 garden, creating a copy, planning, entering correction and leaving the workspace
@@ -69,7 +72,7 @@ are displayed during normal persistence.
 
 ## Implement and record
 
-After physically implementing an arrangement, select its activity on Garden and
+After physically implementing an arrangement, select its activity on **Actual state** and
 choose **Record done**. Review the completion date and notes and explicitly
 confirm the work was done. This atomically records the frozen arrangement and
 completes the activity, preserving its title and checked instructions. The source
@@ -84,10 +87,39 @@ retaining the old activity's instructions. A saved draft can also be recorded
 without scheduling from the draft picker, with scope/date/title/notes review and
 explicit confirmation.
 
+## Seedbed
+
+While editing a garden area, select **Start in seedbed** for a crop or cultivar.
+Its calculated plant count contributes to one rectangle for that crop or
+cultivar in the draft's **Seedbed** view. Each square represents one seed.
+Resize or edit the garden area to change its contribution.
+
+Use **Add manual sowing** to plan seeds for a crop without a destination. Extra
+seeds for a crop already linked to garden areas appear as a buffer in the same
+rectangle. Open **Garden areas** for the contributing counts or **Suggestions**
+for regional seedbed-sowing advice.
+
+Draft seedbed edits save with the named draft and use the garden's sharing
+permissions. In **Calendar → Plan draft**, choose **Seedbed sowing** to schedule
+the draft's reviewed quantities. **Record done** confirms how many seeds you
+actually sowed and adds those quantities to **Actual state → Seedbed**.
+
+Choose **Transplant** in **Plan draft** to schedule the garden destinations
+marked for seedbed sowing. At completion, enter how many plants you moved to each
+area and any extra losses or discards. Myco saves the garden record and deducts
+those quantities together. Area details include the recorded transplant count
+alongside the planned arrangement.
+
+In **Actual state → Seedbed**, **Record loss or discard** adjusts the balance for a
+crop or cultivar on the selected date. Use the calendar to see what remained on
+earlier dates. Pending and cancelled activities never affect the balance.
+Apply migration `202611240045_recorded_seedbeds.sql` after 044 before deploying
+the recording workflow.
+
 ## Correct and delete history
 
-Choose **Correct record** on Garden to enter **Correcting record** mode on Drafts.
-The calendar stays on Garden and the ordinary draft remains mounted underneath.
+Choose **Correct record** on **Actual state** to enter **Correcting record** mode on **Drafts**.
+The calendar stays on **Actual state** and the ordinary draft remains mounted underneath.
 The shared header labels correction mode; Save and Cancel sit in the bottom
 actions, with Reload available through More.
 Corrections are local until **Save correction** reviews and updates the selected

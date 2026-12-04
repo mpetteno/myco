@@ -12,6 +12,8 @@ import type { GardenDimensions } from './garden';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { validateMulchPlan } from '../mulch/mulchPlan';
+import { emptySeedbed } from '../seedbed/seedbed';
+import type { DraftSeedbed } from '../seedbed/seedbed';
 
 export function useGardenLayout(initial: GardenDocument, onChange: (document: GardenDocument) => void) {
   const { t } = useI18n();
@@ -22,6 +24,11 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     if (edits.setValue(next)) onChange(next);
   }
   function setBeds(beds: Bed[]) { commit({ ...snapshot.current, beds }); }
+  function updateSeedbed(update: (seedbed: DraftSeedbed) => DraftSeedbed) {
+    const previous = snapshot.current.seedbed ?? emptySeedbed;
+    const seedbed = update(previous);
+    if (seedbed !== previous) commit({ ...snapshot.current, seedbed });
+  }
   function nextId() {
     return crypto.randomUUID();
   }
@@ -138,5 +145,5 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     const next = edits.redo();
     if (next) onChange(next);
   }
-  return { ...document, adopt: edits.reset, undo, redo, canUndo: edits.canUndo, canRedo: edits.canRedo, applyDimensions, saveBed, moveBed, positionBed, resizeBed, pasteBed, deleteBed, renameGarden, saveBedPlan };
+  return { ...document, adopt: edits.reset, undo, redo, canUndo: edits.canUndo, canRedo: edits.canRedo, applyDimensions, saveBed, moveBed, positionBed, resizeBed, pasteBed, deleteBed, renameGarden, saveBedPlan, updateSeedbed };
 }

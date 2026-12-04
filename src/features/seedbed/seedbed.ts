@@ -1,0 +1,94 @@
+import { savedRowPlan } from '../area-editor/areaPlan';
+import type { Bed } from '../beds/bed';
+import { areaPlantCounts, previewPlanting } from '../planting/plantingGeometry';
+import type { PlantingPreview } from '../planting/plantingGeometry';
+import { plantSelectionKey } from '../planting/plantingPlan';
+import type { BedPlantingPlan, PlantSnapshot } from '../planting/plantingPlan';
+
+export type SeedbedPlant = Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
+export type SeedbedLink = { bedId: string; areaId: string; cropKey: string };
+export type ManualSowing = { plant: SeedbedPlant; seeds: number };
+export type DraftSeedbed = { links: SeedbedLink[]; manual: ManualSowing[] };
+type Contribution = { bedId: string; bedName: string; areaId: string; areaNumber: number; count: number };
+export type SeedbedGroup = { key: string; plant: SeedbedPlant; linked: number; manual: number; sources: Contribution[] };
+
+export const emptySeedbed: DraftSeedbed = { links: [], manual: [] };
+export const MAX_MANUAL_SEEDS = 2_147_483_647;
+export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLink) => JSON.stringify([bedId, areaId, cropKey]);
+
+export function seedbedPlant(plant: SeedbedPlant): SeedbedPlant {
+  const { id, name, typeVersion, cultivarId, cultivarName, cultivarVersion } = plant;
+  return { id, name, typeVersion, ...(cultivarId ? { cultivarId, cultivarName, cultivarVersion } : {}) };
+}
+
+export function setSeedbedLink(seedbed: DraftSeedbed, link: SeedbedLink, enabled: boolean): DraftSeedbed {
+  const key = seedbedLinkKey(link);
+  const links = seedbed.links.filter(other => seedbedLinkKey(other) !== key);
+  if (enabled === (links.length < seedbed.links.length)) return seedbed;
+  return { ...seedbed, links: enabled ? [...links, link] : links };
+}
+
+export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seeds: number): DraftSeedbed {
+  const key = plantSelectionKey(plant);
+  const manual = seedbed.manual.filter(entry => plantSelectionKey(entry.plant) !== key);
+  if (seeds === 0 && manual.length === seedbed.manual.length) return seedbed;
+  return { ...seedbed, manual: seeds > 0 ? [...manual, { plant: seedbedPlant(plant), seeds }] : manual };
+}
+
+export function seedbedAreaCrops(rows: BedPlantingPlan, preview: PlantingPreview, index: number) {
+  const counts = new Map<string, { plant: SeedbedPlant; count: number }>();
+  if (index < 0 || preview.error) return counts;
+  for (const { plant, plants } of areaPlantCounts(rows, preview, index)) {
+    if (!plant.id) continue;
+    const key = plantSelectionKey(plant);
+    const previous = counts.get(key);
+    if (previous) previous.count += plants;
+    else counts.set(key, { plant, count: plants });
+  }
+  return counts;
+}
+
+export function summarizeSeedbed(beds: Bed[], seedbed: DraftSeedbed = emptySeedbed): SeedbedGroup[] {
+  const groups = new Map<string, SeedbedGroup>();
+  for (const { plant, seeds } of seedbed.manual) {
+    const key = plantSelectionKey(plant);
+    groups.set(key, { key, plant, manual: seeds, linked: 0, sources: [] });
+  }
+  const linkedBeds = new Set(seedbed.links.map(link => link.bedId));
+  const links = new Set(seedbed.links.map(seedbedLinkKey));
+  for (const bed of beds) {
+    if (!linkedBeds.has(bed.id)) continue;
+    const rows = savedRowPlan(bed);
+    if (!rows?.areas.length) continue;
+    const preview = previewPlanting(rows, bed);
+    if (preview.error) continue;
+    const areas = bed.areaPlan?.areas ?? rows.areas;
+    for (const [index, area] of rows.areas.entries()) {
+      for (const [key, { plant, count }] of seedbedAreaCrops(rows, preview, index)) {
+        if (!count || !links.has(seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key }))) continue;
+        const group = groups.get(key) ?? { key, plant, manual: 0, linked: 0, sources: [] };
+        group.linked += count;
+        group.sources.push({ bedId: bed.id, bedName: bed.name, areaId: area.id,
+          areaNumber: areas.findIndex(candidate => candidate.id === area.id) + 1, count });
+        groups.set(key, group);
+      }
+    }
+  }
+  return [...groups.values()];
+}
+
+export function validDraftSeedbed(value: DraftSeedbed) {
+  const validText = (text: unknown) => typeof text === 'string' && text.trim().length > 0 && text.length <= 257;
+  const validVersion = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
+  if (!value || !Array.isArray(value.links) || !Array.isArray(value.manual)) return false;
+  if (!value.links.every(link => link && [link.bedId, link.areaId, link.cropKey].every(validText))) return false;
+  if (!value.manual.every(entry => {
+    const plant = entry?.plant;
+    return plant && validText(plant.id) && validText(plant.name) && validVersion(plant.typeVersion)
+      && (plant.cultivarId !== undefined || plant.cultivarName !== undefined || plant.cultivarVersion !== undefined
+        ? validText(plant.cultivarId) && validText(plant.cultivarName) && validVersion(plant.cultivarVersion) : true)
+      && validVersion(entry.seeds) && entry.seeds <= MAX_MANUAL_SEEDS;
+  })) return false;
+  return new Set(value.links.map(seedbedLinkKey)).size === value.links.length
+    && new Set(value.manual.map(entry => plantSelectionKey(entry.plant))).size === value.manual.length;
+}

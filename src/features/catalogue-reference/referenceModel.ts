@@ -61,7 +61,7 @@ export function effectiveGuidance(data: ReferenceData, cropId: string, cultivarI
   const overrides = data.plant_guidance.find((row) => row.cultivar_id === cultivarId && cultivarId) ?? {};
   return { ...base, ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== null)) };
 }
-export function effectiveCalendar(data: ReferenceData, cropId: string, profileId: string, cultivarId?: string): ReferenceRow[] {
+export function effectiveCalendar(data: ReferenceData, cropId: string, profileId: string, cultivarId?: string): PlantCalendarEntry[] {
   const rows = data.plant_calendar_entries.filter((row) => row.calendar_profile_id === profileId && row.plant_type_id === cropId);
   const overrides = rows.filter((row) => cultivarId && row.cultivar_id === cultivarId);
   return [...rows.filter((row) => !row.cultivar_id && !overrides.some((other) => other.activity === row.activity && other.planting_method === row.planting_method)), ...overrides];

@@ -1,0 +1,142 @@
+import { useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
+import { Button } from '../../shared/ui/Button';
+import { NumberField } from '../../shared/ui/NumberField';
+import { SelectField } from '../../shared/ui/SelectField';
+import { TextAreaField } from '../../shared/ui/TextAreaField';
+import { TextField } from '../../shared/ui/TextField';
+import { Sheet } from '../../shared/ui/Sheet';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { dayKey, parseDay } from '../history/gardenHistory';
+import { timelineError } from '../garden-timeline/timelineRepository';
+import { SeedbedGrid } from './SeedbedGrid';
+import { MAX_MANUAL_SEEDS } from './seedbed';
+import { remainingInSeedbed, validActual } from './recordedSeedbed';
+import type { SeedbedAdjustment, SeedbedEvent } from './recordedSeedbed';
+
+export type SeedbedAdjustmentDetails = { kind: SeedbedAdjustment; date: string; cropKey: string; count: number; title: string; notes: string };
+export type SaveSeedbedAdjustment = (requestId: string, details: SeedbedAdjustmentDetails) => Promise<void>;
+
+export function SeedbedEventDetails({ event }: { event: SeedbedEvent }) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  return <section className="space-y-2 text-sm" aria-label={t('seedbed.recordedQuantities')}>
+    <h3 className="font-semibold">{t('seedbed.recordedQuantities')} · {event.date}</h3>
+    <ul className="space-y-1">
+      {event.changes.map((change, index) => <li key={index}>
+        <strong>{display.plant(change.plant)}</strong>
+        {change.area && <> · {t('seedbed.areaName', { bed: change.area.bedName, area: change.area.areaNumber })}</>}
+        {event.kind === 'seedbed_sowing' && <> · {t('seedbed.sownCount', { count: change.sown })}</>}
+        {event.kind === 'transplant' && <> · {t('seedbed.transplantedCount', { count: change.transplanted })}</>}
+        {change.lost > 0 && <> · {t('seedbed.lostCount', { count: change.lost })}</>}
+        {change.discarded > 0 && <> · {t('seedbed.discardedCount', { count: change.discarded })}</>}
+      </li>)}
+    </ul>
+    {event.notes && <p className="whitespace-pre-wrap break-words">{event.notes}</p>}
+  </section>;
+}
+
+export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, onRefresh, onAdjust }: {
+  day: string; events?: SeedbedEvent[]; selectedTaskId?: string; error?: string; disabled: boolean;
+  onRefresh: () => void; onAdjust: SaveSeedbedAdjustment;
+}) {
+  const { t, locale } = useI18n();
+  const display = useCatalogueText();
+  const [adjusting, setAdjusting] = useState(false);
+  const groups = remainingInSeedbed(events ?? [], day)
+    .sort((a, b) => display.plant(a.plant).localeCompare(display.plant(b.plant), locale));
+  const selected = events?.find(event => event.taskId === selectedTaskId);
+  return <section data-recorded-seedbed aria-label={t('seedbed.recorded')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">{t('seedbed.recorded')} · {day}</h2>
+        {!!groups.length && <div><Button disabled={disabled || !!error} onClick={() => setAdjusting(true)}>{t('seedbed.recordAdjustment')}</Button></div>}
+      </div>
+      {error ? <div className="space-y-2">
+        <p role="alert" className="text-sm">{error}</p>
+        <Button variant="secondary" onClick={onRefresh}>{t('translation.retry')}</Button>
+      </div> : !events ? <p role="status">{t('workspace.readingVersion')}</p> : <>
+        {selected && <SeedbedEventDetails event={selected} />}
+        {!groups.length && <p className="text-sm">{t('seedbed.noRemaining')}</p>}
+        <ul className="grid items-start grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4">
+          {groups.map(group => <li key={group.key} className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+            <h3 className="font-semibold break-words">{display.plant(group.plant)}</h3>
+            <SeedbedGrid linked={group.count} manual={0} />
+            <p className="text-sm font-medium">{t('seedbed.remaining', { count: group.count })}</p>
+          </li>)}
+        </ul>
+      </>}
+    </div>
+    {adjusting && events && <AdjustmentForm events={events} initialDay={day}
+      onClose={() => setAdjusting(false)} onSave={onAdjust} />}
+  </section>;
+}
+
+function AdjustmentForm({ events, initialDay, onClose, onSave }: {
+  events: SeedbedEvent[]; initialDay: string; onClose: () => void; onSave: SaveSeedbedAdjustment;
+}) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  const [date, setDate] = useState(initialDay <= dayKey() ? initialDay : dayKey());
+  const [kind, setKind] = useState<SeedbedAdjustment>('loss');
+  const [cropKey, setCropKey] = useState('');
+  const [count, setCount] = useState('');
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const request = useRef<{ payload: string; id: string }>(null);
+  const inFlight = useRef(false);
+  const plants = remainingInSeedbed(events, date);
+  const selected = plants.find(plant => plant.key === cropKey);
+  const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'loss' || date !== initialDay;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current) return false;
+    const quantity = Number(count);
+    if (!selected || !parseDay(date) || !validActual(quantity) || quantity <= 0) {
+      setError(t('seedbed.checkQuantities'));
+      return false;
+    }
+    const title = t(kind === 'loss' ? 'timeline.seedbed_loss' : 'timeline.seedbed_discard');
+    const details = { kind, date, cropKey, count: quantity, title, notes };
+    const payload = JSON.stringify(details);
+    if (request.current?.payload !== payload) request.current = { payload, id: crypto.randomUUID() };
+    inFlight.current = true;
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(request.current.id, details);
+      onClose();
+      return true;
+    } catch (problem) {
+      const failure = timelineError(problem);
+      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      return false;
+    } finally { inFlight.current = false; setSaving(false); }
+  }
+  const form = useFormLeave(dirty || saving, saving, submit, onClose);
+  return <Sheet title={t('seedbed.recordAdjustment')} onClose={onClose} dismissible={!saving}>
+    <form ref={form} onSubmit={submit} className="space-y-3">
+      <fieldset disabled={saving} className="space-y-3">
+        <TextField id="seedbed-change-date" label={t('timeline.date')} type="date" required value={date} onChange={event => setDate(event.target.value)} />
+        <SelectField id="seedbed-change-kind" label={t('timeline.type')} value={kind} onChange={event => setKind(event.target.value === 'discard' ? 'discard' : 'loss')}>
+          <option value="loss">{t('timeline.seedbed_loss')}</option>
+          <option value="discard">{t('timeline.seedbed_discard')}</option>
+        </SelectField>
+        <SelectField id="seedbed-change-crop" label={t('catalogue.label.crop')} required value={selected?.key ?? ''} onChange={event => setCropKey(event.target.value)}>
+          <option value="" disabled>{t('catalogue.choosePlant')}</option>
+          {plants.map(plant => <option key={plant.key} value={plant.key}>{display.plant(plant.plant)}</option>)}
+        </SelectField>
+        {selected && <p className="text-sm">{t('seedbed.remaining', { count: selected.count })}</p>}
+        <NumberField id="seedbed-change-count" label={t(kind === 'loss' ? 'seedbed.lost' : 'seedbed.discarded')} unit=""
+          inputMode="numeric" min={1} step={1} max={MAX_MANUAL_SEEDS} required value={count} onChange={event => setCount(event.target.value)} />
+        <TextAreaField id="seedbed-change-notes" label={t('timeline.notes')} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} />
+      </fieldset>
+      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
+      <Button type="submit" disabled={saving || !plants.length}>{t('catalogue.save')}</Button>
+    </form>
+  </Sheet>;
+}

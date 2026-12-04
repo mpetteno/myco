@@ -15,6 +15,7 @@ import type { Bed } from '../beds/bed';
 import type { useBedEditor } from '../bed-editor/useBedEditor';
 import { sowingQuantity } from './areaPlan';
 import type { AreaKind, AreaPurpose } from './areaPlan';
+import { SeedbedAreaControls } from '../seedbed/SeedbedAreaControls';
 
 export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
   const { t } = useI18n();
@@ -36,6 +37,7 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
       <option value="rows">{t('editor.plantRows')}</option><option value="broadcast">{t('editor.broadcast')}</option>
     </SelectField>}
     {area.kind === 'rows' && draft.catalogue && <RowPatternFields key={`pattern:${area.id}`} area={area} bed={bed} editor={editor} />}
+    <SeedbedAreaControls bedId={bed.id} editor={editor} />
     {area.kind === 'broadcast' && <>
       {area.purpose === 'crop' && draft.catalogue && <CropCultivarFields idPrefix="broadcast" catalogue={draft.catalogue} plant={area.sowing.kind === 'crop' ? area.sowing.plant : undefined} onPlant={draft.choosePlant} />}
       {savedMixture && <SelectField id="seed-mixture" label={t('editor.seedMixture')} value={savedMixture.id} onChange={(event) => draft.choosePlant(`mixture:${event.target.value}`)}>

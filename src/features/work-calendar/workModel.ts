@@ -2,10 +2,14 @@ import { validateWork } from './taskWork';
 import type { WorkItem } from './taskWork';
 import { dayKey, parseDay } from '../history/gardenHistory';
 import type { GardenEvent } from '../history/gardenHistory';
+import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 
-export const activityTypes = ['planting', 'mulch', 'care', 'harvest', 'other'] as const;
+export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'other'] as const;
+export const plannedActivityTypes = [...layoutActivityTypes, 'seedbed_sowing', 'transplant'] as const;
+export const activityTypes = [...plannedActivityTypes, 'seedbed_loss', 'seedbed_discard'] as const;
 export type ActivityType = typeof activityTypes[number];
-export const activityLabels: Record<ActivityType, string> = { planting: 'Planting', mulch: 'Mulch', care: 'Care', harvest: 'Harvest', other: 'Other' };
+export const activityLabels: Record<ActivityType, string> = { planting: 'Planting', mulch: 'Mulch', care: 'Care', harvest: 'Harvest', other: 'Other',
+  seedbed_sowing: 'Seedbed sowing', transplant: 'Transplant', seedbed_loss: 'Seedbed loss', seedbed_discard: 'Seedbed discard' };
 export type TaskDetails = { gardenId: string; bedId: string; activityType: ActivityType; plannedDate: string; title: string; notes: string; workRecap?: string; workItems?: WorkItem[] };
 export type GardenTask = TaskDetails & { id: string; order: number; version: number; bedName?: string; status: 'planned' | 'completed' | 'cancelled'; completedDate?: string; completedNotes?: string; completionEventId?: string };
 export type WorkEvent = GardenEvent & { bedName?: string; deleted: boolean };
@@ -32,7 +36,8 @@ export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = da
       date: completed ? event?.date ?? task.completedDate! : task.plannedDate,
       status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,
       activityType: task.activityType, task, event: event?.deleted ? undefined : event,
-      historyRemoved: completed && (!event || event.deleted), plannedDate: task.plannedDate };
+      historyRemoved: completed && !isSeedbedOnlyActivity(task.activityType) && (!event || event.deleted),
+      plannedDate: task.activityType === 'seedbed_loss' || task.activityType === 'seedbed_discard' ? undefined : task.plannedDate };
   });
   for (const event of events) if (!event.deleted && !linked.has(event.id)) result.push({ id: `event:${event.id}`, gardenId: event.gardenId,
     bedId: event.bedId, bedName: event.bedName, title: event.title, notes: event.notes, date: event.date, status: 'completed',

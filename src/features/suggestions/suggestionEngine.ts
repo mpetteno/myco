@@ -7,6 +7,7 @@ import { companionAdvice } from '../catalogue/catalogue';
 import type { Catalogue } from '../catalogue/catalogue';
 import { effectiveCalendar, effectiveGuidance } from '../catalogue-reference/referenceModel';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
+import { plantingWindow, regionalCalendar } from '../catalogue-reference/plantingCalendar';
 import { rotationAdvice } from '../catalogue/rotationRules';
 export { rotationAdvice } from '../catalogue/rotationRules';
 import type { Bed, BedBounds } from '../beds/bed';
@@ -23,7 +24,7 @@ import type { suggestionMessages } from './suggestionMessages';
 
 export type SuggestionReason = { code: keyof typeof suggestionMessages; values?: Record<string, string | number>; sourceIds?: string[]; caution?: boolean; plant?: PlantSnapshot; family?: PlantSnapshot };
 export type PlantingSuggestion = { id: string; category: 'planting' | 'green_manure'; label: string; plants: PlantSnapshot[];
-  areaId: string; reasons: SuggestionReason[]; season: 'now' | 'preparation' | 'unknown' | 'outside' | 'unavailable';
+  areaId: string; reasons: SuggestionReason[]; season: 'now' | 'unknown' | 'outside' | 'unavailable';
   action?: { selectionKey: string; purpose: 'crop' | 'green_manure'; componentId?: string; planKey?: string } };
 export type CareReference = { plant: PlantSnapshot; guidance: Record<string, unknown>; reasons: SuggestionReason[] };
 export type SuggestionInput = { bed: Bed; plan: BedAreaPlan; selectedId: string | null; componentId?: string | null; date: string; location?: GardenLocation;
@@ -42,8 +43,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
   const patternPreview = mixed ? previewAreaPlanV6(plan,bed) : undefined;
   const planKey = mixed ? JSON.stringify(plan) : undefined;
   const month = Number(date.slice(5, 7));
-  const coverage = references?.calendar_coverage.find((r) => r.country_code === location?.countryCode && r.region_code === location?.regionCode);
-  const profile = references?.calendar_profiles.find((p) => p.id === coverage?.calendar_profile_id);
+  const profile = regionalCalendar(references, location);
   const notices: SuggestionReason[] = [];
   if (!location) notices.push({ code: 'suggestions.regionMissing' });
   else if (references && !profile) notices.push({ code: 'suggestions.calendarMissing' });
@@ -71,17 +71,13 @@ export function suggest(input: SuggestionInput): SuggestionResult {
     const reasons: SuggestionReason[] = [];
     const seasons: PlantingSuggestion['season'][] = [];
     for (const plant of plants) {
-      const entries = profile && references ? effectiveCalendar(references, plant.id, profile.id, plant.cultivarId) : [];
-      const planting = entries.filter((e) => ['direct_sowing', ...(!mixture ? ['seedbed_sowing', ...(selected?.kind !== 'broadcast' ? ['transplant'] : [])] : [])].includes(String(e.activity)));
-      const active = planting.filter((e) => references!.calendar_windows.some((w) => w.calendar_entry_id === e.id && monthInWindow(month, w.start_month, w.end_month)));
-      const direct = active.filter((e) => e.activity !== 'seedbed_sowing');
-      const windows = planting.some((e) => references!.calendar_windows.some((w) => w.calendar_entry_id === e.id));
-      const season = direct.length ? 'now' : active.length ? 'preparation' : !planting.length ? 'unknown' : windows ? 'outside' : 'unavailable';
+      const { entries, active, season } = plantingWindow(references, profile?.id, plant, month,
+        mixture || selected?.kind === 'broadcast' ? ['direct_sowing'] : ['direct_sowing', 'transplant']);
       seasons.push(season);
-      for (const e of active) reasons.push({ code: e.activity === 'seedbed_sowing' ? 'suggestions.preparation' : 'suggestions.inSeason',
-        plant: plant, values: { plant: plantLabel(plant), activity: String(e.activity), method: String(e.planting_method), notes: String(e.notes ?? '') }, sourceIds: [e.id] });
+      for (const e of active) reasons.push({ code: 'suggestions.inSeason', plant,
+        values: { plant: plantLabel(plant), activity: e.activity, method: e.planting_method, notes: e.notes }, sourceIds: [e.id] });
       if (!active.length) reasons.push({ code: season === 'outside' ? 'suggestions.outSeason' : season === 'unavailable' ? 'suggestions.unavailable' : 'suggestions.seasonUnknown',
-        plant: plant, values: { plant: plantLabel(plant) }, sourceIds: planting.map((e) => e.id), caution: season === 'outside' || season === 'unavailable' });
+        plant, values: { plant: plantLabel(plant) }, sourceIds: entries.map((e) => e.id), caution: season === 'outside' || season === 'unavailable' });
       if (history) {
         const intervalObservations = new Set<GroundObservation>();
         const years = references ? Number(effectiveGuidance(references, plant.id, plant.cultivarId).rotation_years) : 0;
@@ -140,7 +136,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
         }
       }
     }
-    const weight = { now: 0, unknown: 1, preparation: 2, outside: 3, unavailable: 4 };
+    const weight = { now: 0, unknown: 1, outside: 2, unavailable: 3 };
     const season = [...seasons].sort((a, b) => weight[b] - weight[a])[0] ?? 'unknown';
     // Collapse repeated reasons while retaining their evidence.
     return { season, reasons: [...new Map(reasons.map((r) => [JSON.stringify(r), r])).values()] };
@@ -162,7 +158,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       if(mixed&&(!plant.plantSpacingCm||!plant.rowSpacingCm))evaluated.reasons.push({code:'suggestions.spacingUnknown'});
       addPatternWarnings(evaluated.reasons,replacement?.preview);
       candidates.push({ id, category: 'planting', areaId: selected.id, label: plantLabel(plant), plants: [plant], ...evaluated,
-        ...(!['preparation', 'unavailable'].includes(evaluated.season) && (!mixed||replacement?.plan) ? { action: { selectionKey: id, purpose: 'crop' as const,
+        ...(evaluated.season !== 'unavailable' && (!mixed||replacement?.plan) ? { action: { selectionKey: id, purpose: 'crop' as const,
           ...(mixed ? {componentId:component!.id,planKey} : {}) } } : {}) });
     }
     for (const mixture of mixed ? [] : input.mixtures) {
@@ -180,7 +176,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
     const goodRotation = s.reasons.some((r) => r.code === 'suggestions.rotationGood');
     const goodCompanion = s.reasons.some((r) => r.code === 'suggestions.companionGood');
     return [s.season === 'now' ? 0 : 1, caution ? 1 : 0, uncertain ? 1 : 0,
-      { now: 0, unknown: 1, preparation: 2, outside: 3, unavailable: 4 }[s.season], goodRotation ? 0 : 1, goodCompanion ? 0 : 1];
+      { now: 0, unknown: 1, outside: 2, unavailable: 3 }[s.season], goodRotation ? 0 : 1, goodCompanion ? 0 : 1];
   };
   candidates.sort((a, b) => { const first = rank(a), second = rank(b); return first.map((n, i) => n - second[i]).find((n) => n !== 0) || a.label.localeCompare(b.label, 'en') || a.id.localeCompare(b.id); });
   const selectedPlants = mixed ? component?.plant.id ? [component.plant] : [] : selected ? areaPlants(selected) : plan.areas.flatMap(areaPlants);

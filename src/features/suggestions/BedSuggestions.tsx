@@ -26,7 +26,7 @@ export function BedSuggestions({ editor, summary = false, onEditMulch }: { edito
     const values = { ...r.values };
     if (r.plant) values.plant = display.plant(r.plant);
     if (r.family) values.family = display.field('plant_families', r.family.familyId, 'name', r.family.familyName, r.family.familyVersion);
-    const noteEntity = r.code === 'suggestions.depth' ? 'plant_depths' : ['suggestions.inSeason','suggestions.preparation'].includes(r.code) ? 'plant_calendar_entries' : ['suggestions.companionGood','suggestions.companionCaution'].includes(r.code) ? 'companion_rules' : ['suggestions.rotationGood','suggestions.rotationAvoid'].includes(r.code) ? 'rotation_rules' : null;
+    const noteEntity = r.code === 'suggestions.depth' ? 'plant_depths' : r.code === 'suggestions.inSeason' ? 'plant_calendar_entries' : ['suggestions.companionGood','suggestions.companionCaution'].includes(r.code) ? 'companion_rules' : ['suggestions.rotationGood','suggestions.rotationAvoid'].includes(r.code) ? 'rotation_rules' : null;
     const noteEntries = translations.data.entries.filter(entry => entry.entity === noteEntity && r.sourceIds?.includes(entry.entry_id) && entry.source.notes);
     if (noteEntity && values.notes && noteEntries.length) values.notes = noteEntries.map(entry => display.field(noteEntity, entry.entry_id, 'notes', entry.source.notes ?? '')).join(' ');
     if (values.activity) values.activity = text(values.activity);

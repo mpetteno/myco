@@ -135,7 +135,7 @@ export function BedPage({ areaClipboard, bed, userId, status, feedback, onSaveDe
           onResize={() => { timelineCalendar?.close(); setPanning(false); editor.setResizing(!editor.resizing); }} onEdit={() => { timelineCalendar?.close(); history.close(); setPanning(false); setTool('area'); setControlsOpen(true); }} />
       </div>
       {!history.current && <BedHistoryCanvas bed={bed} history={history} />}
-      {previewInspection && <TimelinePreview inspection={previewInspection} bedId={bed.id} />}
+      {previewInspection && <TimelinePreview inspection={previewInspection} bedId={bed.id} seedbedEvents={timelineCalendar?.seedbedEvents} />}
       {timelineCalendar?.panel}
       {history.open && <GardenHistoryInspector showClose={false} history={history} onReload={onReload} visible={calendarVisible} onFullCalendar={onOpenCalendar} />}
       <div hidden={calendarOpen} inert={calendarOpen} className="contents"><BedEditorInspector bed={bed} tool={tool} open={controlsOpen} editor={editor}

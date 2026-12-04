@@ -362,12 +362,16 @@ test('relationships use four plant lists without entry forms or notes; moving an
 test('monthly calendar searches and filters crops, handles winter windows and shows cultivar overrides',async()=>{
   const data=fixture();
   data.references.plant_calendar_entries.push({ ...data.references.plant_calendar_entries[0],id:'winter',activity:'harvest',planting_method:'plant',notes:'Nov-Feb' },
+    {...data.references.plant_calendar_entries[0],id:'seedbed',activity:'seedbed_sowing',notes:'Sow under cover.'},
     {...data.references.plant_calendar_entries[0],id:'override',cultivar_id:'cultivar'});
   data.references.calendar_windows.push({id:'winter-window',calendar_entry_id:'winter',start_month:11,end_month:2},
+    {id:'seedbed-window',calendar_entry_id:'seedbed',start_month:4,end_month:4},
     {id:'override-window',calendar_entry_id:'override',start_month:2,end_month:3});
   await open(GrowingCalendar,{userId:'admin',garden:{name:'Kitchen',beds:[],dimensions:{widthCm:100,lengthCm:100},location:{countryCode:'IT',regionCode:'IT-25',displayName:'Lombardia'}}},data);
   await change('growing-month','4');
   assert.ok(button('Watermelon')); assert.equal(button('Watermelon · Crimson Sweet'),undefined);
+  assert.equal(document.querySelector('#growing-activity option[value="seedbed_sowing"]'),null);
+  assert.doesNotMatch(document.body.textContent,/Sow under cover/);
   await change('growing-month','2'); assert.ok(button('Watermelon · Crimson Sweet'));
   assert.match(document.body.textContent,/Variety override/);
   await change('growing-activity','harvest'); assert.match(document.body.textContent,/Nov–Feb/);
@@ -381,6 +385,7 @@ test('calendar load failures allow retry and missing regional coverage remains e
   const data=fixture();data.referenceError=true;
   await open(GrowingCalendar,{userId:'admin',location:{countryCode:'IT',regionCode:'missing',displayName:'Unknown region'}},data);
   assert.ok(document.querySelector('[role="alert"]')); data.referenceError=false; await click('Try again');
+  assert.ok(document.querySelector('#growing-activity option[value="seedbed_sowing"]'));
   assert.match(document.body.textContent,/No calendar covers this garden/);
   assert.match(document.body.textContent,/not specific to your garden/);
   await click('Annual view'); await click('Watermelon'); assert.ok(document.getElementById('crop-calendar-heading'));
