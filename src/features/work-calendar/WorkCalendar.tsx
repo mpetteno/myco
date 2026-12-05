@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/Button';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { SelectField } from '../../shared/ui/SelectField';
@@ -11,6 +11,8 @@ import { combineWork, filterWork, activityLabels, activityTypes } from './workMo
 import type { GardenTask, WorkEntry, WorkEvent } from './workModel';
 import { loadTask, loadWork, taskError } from './taskRepository';
 import { WorkMonthGrid } from './WorkMonthGrid';
+import { HarvestAgenda } from './HarvestAgenda';
+import { useCalendarToday, useHarvestCalendar } from './useHarvestCalendar';
 import { CancelTaskDialog, CompleteTaskDialog, TaskForm } from './TaskDialogs';
 
 type Data = { tasks: GardenTask[]; events: WorkEvent[]; planningAvailable?: boolean; checklistAvailable?: boolean };
@@ -23,8 +25,9 @@ export type TimelineWorkCalendar = {
   onPlan: (day: string, title?: string) => void;
 };
 
-export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, editor, onFullCalendar, timeline }: {
+export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHistory, editor, onFullCalendar, timeline }: {
   garden: SavedGarden;
+  userId?: string;
   visible: boolean;
   planRequest?: { title: string; revision: number };
   editor?: ReturnType<typeof useGardenHistory>;
@@ -37,7 +40,8 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
   const [gardens, setGardens] = useState<GardenSummary[]>([garden]), [newGardenId, setNewGardenId] = useState(garden.id);
   const [bed, setBed] = useState(''), [status, setStatus] = useState(''), [activity, setActivity] = useState('');
   const [month, setMonth] = useState(() => (timeline?.initialDay ?? dayKey()).slice(0, 7)), [day, setDay] = useState(timeline?.initialDay ?? ''), [allDates, setAllDates] = useState(false);
-  const [today, setToday] = useState(dayKey), [refresh, setRefresh] = useState(0), [data, setData] = useState<Data>({ tasks: [], events: [] });
+  const today = useCalendarToday(visible);
+  const [refresh, setRefresh] = useState(0), [data, setData] = useState<Data>({ tasks: [], events: [] });
   const [loading, setLoading] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [filtersOpen,setFiltersOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(), [opening, setOpening] = useState(false);
@@ -46,15 +50,11 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
   const lastPlanRequest = useRef<number>(0);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const ids = scope === 'all' ? gardens.map(item => item.id) : scope === 'selected' ? selected : [garden.id];
+  const scopedGardens = useMemo(() => gardens.filter(item => scope === 'all' || (scope === 'selected' ? selected.includes(item.id) : item.id === garden.id)),
+    [gardens, scope, selected, garden.id]);
   const selectedKey = selected.join(',');
   const historyRevision = editor ? JSON.stringify(editor.events.map(event => [event.id, event.eventVersion, event.date, event.title, event.notes])) : '';
   useEffect(() => { if (editor && !editor.current) { setDay(editor.date); setMonth(editor.date.slice(0, 7)); setAllDates(false); } }, [editor?.date, editor?.current, editor?.selected?.id]);
-  useEffect(() => {
-    if (!visible) return;
-    const tick = () => setToday(dayKey());
-    const timer = window.setInterval(tick, 30000); window.addEventListener('focus', tick); tick();
-    return () => { clearInterval(timer); window.removeEventListener('focus', tick); };
-  }, [visible]);
   useEffect(() => {
     if (!visible || !planRequest || planRequest.revision === lastPlanRequest.current || data.planningAvailable === undefined || loading) return;
     lastPlanRequest.current = planRequest.revision;
@@ -85,7 +85,12 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
   const baseFilters = { gardenIds: ids, bed, status, activity, month, day: '', allDates: true };
   const filtered = filterWork(entries, { ...baseFilters, day, allDates });
   const calendarEntries = filterWork(entries, baseFilters);
-  const bedChoices = [...new Map(entries.filter(entry => entry.bedId && ids.includes(entry.gardenId)).map(entry => [`${entry.gardenId}:${entry.bedId}`, entry])).entries()];
+  const harvest = useHarvestCalendar({ userId, visible: visible && !loading && data.planningAvailable !== undefined,
+    gardens: scopedGardens, events: data.events, month, day, today, bedKey: bed });
+  const bedChoices = new Map(entries.filter(entry => entry.bedId && ids.includes(entry.gardenId)).map(entry => [`${entry.gardenId}:${entry.bedId}`, {
+    gardenId: entry.gardenId, name: entry.bedName ?? garden.beds.find(item => item.id === entry.bedId)?.name ?? 'Recorded bed',
+  }]));
+  for (const [key, location] of harvest.beds) bedChoices.set(key, location);
   const gardenName = (id: string) => id === garden.id ? garden.name : gardens.find(item => item.id === id)?.name ?? 'Unavailable garden';
   async function open(kind: 'edit' | 'complete', task?: GardenTask, initialTitle?: string, forcedGardenId?: string) {
     if (openingBusy.current) return;
@@ -123,9 +128,14 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
         <option value="current">Current garden</option><option value="selected">Selected gardens</option><option value="all">All accessible gardens</option>
       </SelectField>}
       {!editor?.bedId && <SelectField id="work-bed" label="Bed" value={bed} onChange={e => setBed(e.target.value)}><option value="">All beds and garden work</option>
-        {bedChoices.map(([key, entry]) => <option key={key} value={key}>{gardenName(entry.gardenId)} · {entry.bedName ?? garden.beds.find(item => item.id === entry.bedId)?.name ?? 'Recorded bed'}</option>)}
+        {bed && !bedChoices.has(bed) && <option value={bed}>{t('editor.bed')}</option>}
+        {[...bedChoices].map(([key, location]) => <option key={key} value={key}>{gardenName(location.gardenId)} · {location.name}</option>)}
       </SelectField>}
-      <SelectField id="work-status" label="Status" value={status} onChange={e => { setStatus(e.target.value); setDay(''); if (e.target.value === 'overdue') setAllDates(true); }}>
+      <SelectField id="work-status" label="Status" value={status} onChange={e => {
+        setStatus(e.target.value);
+        if (!userId) setDay('');
+        if ((!userId || !day) && e.target.value === 'overdue') setAllDates(true);
+      }}>
         <option value="">Planned and completed</option>{['planned','overdue','completed','cancelled'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
       </SelectField>
       <SelectField id="work-type" label="Activity" value={activity} onChange={e => setActivity(e.target.value)}><option value="">All activities</option>{activityTypes.map(type => <option key={type} value={type}>{activityLabels[type]}</option>)}</SelectField>
@@ -162,12 +172,13 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
     {loading && <p role="status" className="text-sm">Loading calendar…</p>}
     {!ids.length && <p className="text-sm">Choose at least one garden.</p>}
     <div className={`grid items-start gap-4 ${editor ? '' : 'lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]'}`}>
-      <WorkMonthGrid compact={!!editor} disabled={!!editor?.saving} month={month} day={day} entries={calendarEntries} onMonth={value => { setMonth(value); setDay(''); setAllDates(false); }} onDay={value => { setDay(value); setMonth(value.slice(0, 7)); setAllDates(false); if (editor) void editor.selectDate(value); }} onToday={() => { setMonth(today.slice(0, 7)); setDay(today); setAllDates(false); if (editor) void editor.selectDate(today); }} />
+      <WorkMonthGrid compact={!!editor} disabled={!!editor?.saving} month={month} day={day} entries={calendarEntries} harvestCounts={userId ? harvest.counts : undefined} onMonth={value => { setMonth(value); setDay(''); setAllDates(false); }} onDay={value => { setDay(value); setMonth(value.slice(0, 7)); setAllDates(false); if (editor) void editor.selectDate(value); }} onToday={() => { setMonth(today.slice(0, 7)); setDay(today); setAllDates(false); if (editor) void editor.selectDate(today); }} />
       <section aria-label="Work agenda" className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2"><div className="mr-auto min-w-0"><h2 className="font-semibold">Activities</h2><p className="text-xs text-stone-500">{rangeLabel} · {filtered.length} {filtered.length===1?'activity':'activities'}</p></div>
           <button type="button" className="min-h-11 cursor-pointer rounded-lg px-2 text-xs font-medium underline" aria-pressed={!day&&!allDates} onClick={() => { setDay(''); setAllDates(false); }}>Whole month</button>
           <button type="button" className="min-h-11 cursor-pointer rounded-lg px-2 text-xs font-medium underline" aria-pressed={allDates} onClick={() => { setDay(''); setAllDates(true); }}>All dates</button>
         </div>
+        {userId && <HarvestAgenda harvest={harvest} showGarden={scopedGardens.length > 1} />}
         {!loading && !error && !filtered.length && <p className="text-sm">No matching activities. Plan work or change the filters.</p>}
         <ul className="space-y-3">{filtered.map(entry => <li key={entry.id} className="min-w-0 space-y-2 rounded-xl border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-900">
           <h3 className="break-words font-semibold">{entry.title}</h3>

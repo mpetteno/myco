@@ -40,12 +40,12 @@ export function CalendarPage({ user, garden, backLabel, onBack, active, timeline
   }
   const covered = !!preview || !!timeline?.overlay;
   return <>
-    <div hidden={covered} inert={covered}>
+    <div hidden={covered} inert={covered} className="h-full">
       <EditorScreen toolbar={null} header={<PageHeader title="Calendar" subtitle={view === 'work' ? `${garden.name} · Work` : `${garden.name} · ${garden.location?.displayName ?? 'Set garden location'}`}
         back={view === 'seasonal' ? detailBack ?? { label: backLabel, onClick: back } : { label: backLabel, onClick: back }} actions={<><ThemeToggle /><WorkspaceNav /></>} />}>
         <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
           <nav aria-label="Calendar views" className="grid grid-cols-2 gap-2"><Button variant={view === 'work' ? 'primary' : 'secondary'} aria-pressed={view === 'work'} onClick={() => changeView('work')}>Work</Button><Button variant={view === 'seasonal' ? 'primary' : 'secondary'} aria-pressed={view === 'seasonal'} onClick={() => changeView('seasonal')}>Seasonal guidance</Button></nav>
-          <FieldScope prefix={view === 'work' ? '' : 'hidden-work-'}><div hidden={view !== 'work'} inert={view !== 'work'}><WorkCalendar garden={garden} planRequest={planRequest} visible={active && !covered && view === 'work'} onOpenHistory={openHistory} timeline={timeline} /></div></FieldScope>
+          <FieldScope prefix={view === 'work' ? '' : 'hidden-work-'}><div hidden={view !== 'work'} inert={view !== 'work'}><WorkCalendar garden={garden} userId={user.id} planRequest={planRequest} visible={active && !covered && view === 'work'} onOpenHistory={openHistory} timeline={timeline} /></div></FieldScope>
           <FieldScope prefix={view === 'seasonal' ? '' : 'hidden-seasonal-'}><div hidden={view !== 'seasonal'} inert={view !== 'seasonal'}>
             <PageBackScope register={register} enabled={active && !covered && view === 'seasonal'} defaultLabel="Back to seasonal guidance">{seasonalVisited && <GrowingCalendar userId={user.id} garden={garden} onPlan={title => { setView('work'); setPlanRequest(previous => ({ title, revision: (previous?.revision ?? 0) + 1 })); }} />}</PageBackScope>
           </div></FieldScope>

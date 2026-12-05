@@ -1,0 +1,38 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useScopedId } from '../../shared/ui/FieldScope';
+import { CanvasControl } from '../plan-camera/CanvasNavigation';
+
+type Props = {
+  selectedBedName?: string;
+  resizing: boolean;
+  addOpen: boolean;
+  canAdd: boolean;
+  canPaste: boolean;
+  readOnly: boolean;
+  onAdd: () => void;
+  onPaste: () => void;
+  onEdit: () => void;
+  onResize: () => void;
+  onMore?: () => void;
+};
+
+export function GardenBedTools({ selectedBedName, resizing, addOpen, canAdd, canPaste, readOnly,
+  onAdd, onPaste, onEdit, onResize, onMore }: Props) {
+  const { t } = useI18n();
+  const addButtonId = useScopedId('garden-add-bed-button');
+  const addPanelId = useScopedId('garden-add-bed');
+
+  if (selectedBedName !== undefined) return <>
+    <CanvasControl icon="edit" label={t('editor.editBed')} title={t('editor.editNamed', { name: selectedBedName })}
+      disabled={readOnly} onClick={onEdit} />
+    <CanvasControl icon={resizing ? 'done' : 'resize'} label={t(resizing ? 'editor.doneResizing' : 'editor.resizeBed')}
+      pressed={resizing} disabled={readOnly} onClick={onResize} />
+    {onMore && <CanvasControl icon="more" label={t('editor.moreBedActions')} aria-haspopup="dialog" onClick={onMore} />}
+  </>;
+
+  return <>
+    <CanvasControl id={addButtonId} icon="add" label={t('editor.addBed')} pressed={addOpen}
+      aria-expanded={addOpen} aria-controls={addOpen ? addPanelId : undefined} disabled={!canAdd} onClick={onAdd} />
+    {canAdd && <CanvasControl icon="paste" label={t('editor.pasteBed')} disabled={!canPaste} onClick={onPaste} />}
+  </>;
+}

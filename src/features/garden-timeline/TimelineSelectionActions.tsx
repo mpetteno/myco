@@ -3,6 +3,7 @@ import { Button } from '../../shared/ui/Button';
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import type { TimelineAction } from './TimelineDialog';
+import { GreenManureCutAdvice } from './GreenManureAdvice';
 
 export type SelectionAction = TimelineAction | 'attach' | 'startCorrection';
 
@@ -20,6 +21,8 @@ export function TimelineSelectionActions({ inspection, busy, onAction, showRecor
       {t('workspace.effective', { date: inspection.event.date })} · {inspection.event.title}
     </p>}
     {task && <p className="break-words text-sm">{task.title} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}{task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}</p>}
+    {task?.status === 'planned' && task.greenManureCut && <GreenManureCutAdvice profile={task.greenManureCut.profile}
+      sowingDate={task.greenManureSownOn ?? ''} cutDate={task.plannedDate} nextCropDate={task.greenManureCut.nextCropDate} />}
     {task?.status === 'planned' && (task.hasSnapshot
       ? <><Button disabled={busy} onClick={() => onAction('done', inspection)}>{t('timeline.done')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', inspection)}>{t('timeline.reschedule')}</Button></>

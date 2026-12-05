@@ -98,22 +98,30 @@ export const reviewDraftActivities = async (source, today) => {
       type: 'layout', bedId: bed.id, changes: [{ facet: 'bed', bed: bed.id, area: null, after: bed }],
     }];
   });
-  const related = f().tasks.filter(task => task.sourceDraftId === source.draftId && task.status === 'planned')
+  const related = f().tasks.filter(task => task.sourceDraftId === source.draftId && (task.status === 'planned' ||
+    (task.status === 'completed' && (task.greenManureSowing || task.greenManureCut))))
     .map(task => ({ id: task.id, title: task.title, date: task.plannedDate, type: task.activityType,
-      bedId: task.bedId, areaId: task.areaId, status: task.status, changes: task.activityChanges, seedbedPlan: task.seedbedPlan }));
+      bedId: task.bedId, areaId: task.areaId, status: task.status, changes: task.activityChanges, seedbedPlan: task.seedbedPlan,
+      greenManureCut: task.greenManureCut, sourceVersion: task.plannedSourceVersion, completedDate: task.completedDate }));
   return clone({ base, baseId: latest?.id ?? null, baseVersion: latest?.eventVersion ?? 1, proposals, related,
-    recorded: await isDraftVersionRecorded(source) });
+    recorded: await isDraftVersionRecorded(source), greenManurePlanning: f().greenManurePlanning });
 };
 export const scheduleDraftActivities = async (source, today, review, rows, request) => {
   await f().planSave?.();
   const garden = f().drafts.find(value => value.id === source.draftId).document;
   const { name, dimensions, beds } = garden;
+  const manureSowings = new Map();
   const scheduled = rows.map(row => {
     const id = crypto.randomUUID();
     const bed = beds.find(bed => bed.id === row.bedId);
     f().planWrites ??= [];
     f().planWrites.push(clone({ source, details: row, id, request }));
-    return { ...clone(row), id, gardenId: source.garden.id, version: 1, order: 1, status: 'planned', hasSnapshot: true,
+    const scope = JSON.stringify([row.bedId, row.areaId]);
+    if (row.greenManureSowing) manureSowings.set(scope, id);
+    const greenManureCut = row.greenManureCut && {
+      ...row.greenManureCut, sowingId: row.greenManureCut.sowingId ?? manureSowings.get(scope),
+    };
+    return { ...clone(row), ...(greenManureCut ? { greenManureCut } : {}), id, gardenId: source.garden.id, version: 1, order: 1, status: 'planned', hasSnapshot: true,
       draftActivity: true, recordsLayout: ['layout', 'planting', 'mulch', 'transplant'].includes(row.activityType),
       bedName: bed?.name, areaNumber: row.areaId ? bed.areaPlan.areas.findIndex(area => area.id === row.areaId) + 1 : undefined,
       plannedSnapshot: clone({ name, dimensions, beds }), sourceDraftId: source.draftId, plannedSourceVersion: source.version,

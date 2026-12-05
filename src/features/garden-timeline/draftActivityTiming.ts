@@ -24,9 +24,10 @@ export function activityPlants(garden: GardenDocument, row: Suggestion): TimingP
   });
 }
 
-export function draftActivityTiming(garden: GardenDocument, row: Suggestion, references: ReferenceData | null, from: string, readiness?: ReadinessConstraint) {
+export function draftActivityTiming(garden: GardenDocument, row: Suggestion, references: ReferenceData | null, from: string,
+  readiness?: ReadinessConstraint, allowedMonths?: readonly number[]) {
   const activity = plantingActivity(row);
-  return activity ? recommendActivityTiming(references, garden.location, activityPlants(garden, row), activity, from, readiness) : undefined;
+  return activity ? recommendActivityTiming(references, garden.location, activityPlants(garden, row), activity, from, readiness, allowedMonths) : undefined;
 }
 
 export function needsGroundPreparation(review: ActivityReview, row: Suggestion) {

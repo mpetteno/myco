@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
@@ -66,18 +66,25 @@ export function ActivityTimingNotes({ timing, activity, showMoonNote = true }: {
   </>;
 }
 
-export function ActivityDateAdvice({ timing, date, today, onDate, missingDate = false, constraint }: {
-  timing?: ActivityTiming; date: string; today: string; onDate: (day: string) => void; missingDate?: boolean; constraint?: SeedbedPlanType;
+export function ActivityDateAdvice({ timing, possibleTiming, date, today, onDate, missingDate = false, constraint, label, minDay }: {
+  timing?: ActivityTiming; possibleTiming?: ActivityTiming; date: string; today: string; onDate: (day: string) => void;
+  missingDate?: boolean; constraint?: SeedbedPlanType; label?: string; minDay?: string;
 }) {
   const { t, locale } = useI18n();
   const [month, setMonth] = useState<string>();
   const [open, setOpen] = useState(true);
+  const calendarSummary = useRef<HTMLElement>(null);
   useEffect(() => { if (date) setMonth(date.slice(0, 7)); }, [date]);
   const suggestedDay = timing?.suggestedDay;
-  const shown = month ?? (date || suggestedDay || timing?.regional?.start || today).slice(0, 7);
+  const regionalTiming = possibleTiming ?? timing;
+  const recommendedTiming = possibleTiming && !constraint ? undefined : timing;
+  const recommendedLabel = t(possibleTiming ? 'planning.suggestedDays' : 'planning.recommended');
+  const preferredMonth = month ?? (date || suggestedDay || timing?.regional?.start || today).slice(0, 7);
+  const minMonth = minDay?.slice(0, 7);
+  const shown = minMonth && preferredMonth < minMonth ? minMonth : preferredMonth;
   const selectedPhase = moonPhaseForDay(date);
   return <div className="space-y-2">
-    {timing && <ActivityWindow timing={timing} details />}
+    {regionalTiming && <ActivityWindow timing={regionalTiming} details />}
     {timing && <ActivityTimingNotes timing={timing} activity={constraint} />}
     {suggestedDay && <div className="inline-block">
       <Button type="button" variant="secondary" onClick={() => {
@@ -85,7 +92,13 @@ export function ActivityDateAdvice({ timing, date, today, onDate, missingDate = 
         setMonth(suggestedDay.slice(0, 7));
       }}>{t('planning.useSuggestedDate', { date: formatPlanningDay(locale, suggestedDay) })}</Button>
     </div>}
-    {date && <p className="text-sm font-medium">{t('planning.selectedDate', { date: formatPlanningDay(locale, date) })}</p>}
+    {date && <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <p className="text-sm font-medium">{t('planning.selectedDate', { date: formatPlanningDay(locale, date) })}</p>
+      <button type="button" className="min-h-11 cursor-pointer text-sm underline" onClick={() => {
+        onDate('');
+        calendarSummary.current?.focus();
+      }}>{t('timeline.clearDate')}</button>
+    </div>}
     {constraint && date && timing?.recommended.length && !isRecommendedDay(timing, date)
       ? <p role="status" className="text-sm text-amber-800 dark:text-amber-300">{t('planning.transplantDateOutside')}</p> : null}
     {missingDate && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t('planning.calendarDateRequired')}</p>}
@@ -94,21 +107,26 @@ export function ActivityDateAdvice({ timing, date, today, onDate, missingDate = 
         : t('planning.selectedMoonUnavailable'))}
     </p>
     <details className="space-y-2" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">{t('timeline.calendar')}</summary>
-      {open && <WorkMonthGrid month={shown} day={date} entries={[]} onMonth={setMonth} onToday={() => setMonth(today.slice(0, 7))}
+      <summary ref={calendarSummary} className="min-h-11 cursor-pointer content-center text-sm font-medium">{label ?? t('timeline.calendar')}</summary>
+      {open && <WorkMonthGrid month={shown} day={date} minDay={minDay} entries={[]} onMonth={setMonth}
+        showToday={!minDay || today >= minDay} onToday={() => setMonth(today.slice(0, 7))}
         onDay={day => { setMonth(day.slice(0, 7)); onDate(day); }} decorateDay={(day) => {
           const phase = moonPhaseOn(day);
-          const recommended = timing && isRecommendedDay(timing, day);
-          const regional = timing && isRegionalDay(timing, day);
+          const possible = possibleTiming && isRecommendedDay(possibleTiming, day);
+          const recommended = recommendedTiming && isRecommendedDay(recommendedTiming, day);
+          const regional = (regionalTiming && isRegionalDay(regionalTiming, day)) || (timing && isRegionalDay(timing, day));
           return {
-            label: [formatPlanningDay(locale, day), recommended ? t('planning.recommended') : regional ? t('planning.regionalDays') : '',
+            label: [formatPlanningDay(locale, day), possible ? t('planning.possibleDays') : '', recommended ? recommendedLabel : '',
+              regional && !possible && !recommended ? t('planning.regionalDays') : '',
               phase ? t(`planning.${phase}`) : ''].filter(Boolean).join(' · '),
-            tone: recommended ? 'recommended' : regional ? 'regional' : undefined,
+            tone: recommended ? 'recommended' : regional && !possible ? 'regional' : undefined,
+            possible,
             badge: phase ? phaseSymbols[phase] : undefined,
           };
         }} legend={<ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-600 dark:text-stone-400">
-          {!!timing?.recommended.length && <li><span aria-hidden="true" className="mr-1 inline-block size-2.5 rounded-xs bg-green-300 dark:bg-green-700" />{t('planning.recommended')}</li>}
-          {timing?.regional && <li><span aria-hidden="true" className="mr-1 inline-block size-2.5 rounded-xs border border-stone-400" />{t('planning.regionalDays')}</li>}
+          {!!possibleTiming?.recommended.length && <li><span aria-hidden="true" className="mr-1 inline-block size-2.5 rounded-xs border border-blue-500 bg-blue-100 dark:border-blue-400 dark:bg-blue-950" />{t('planning.possibleDays')}</li>}
+          {!!recommendedTiming?.recommended.length && <li><span aria-hidden="true" className="mr-1 inline-block size-2.5 rounded-xs bg-green-300 dark:bg-green-700" />{recommendedLabel}</li>}
+          {regionalTiming?.regional && <li><span aria-hidden="true" className="mr-1 inline-block size-2.5 rounded-xs border border-stone-400" />{t('planning.regionalDays')}</li>}
           {Object.entries(phaseSymbols).map(([phase, symbol]) => <li key={phase}>
             <span aria-hidden="true">{symbol} </span>{t(`planning.${phase as PrimaryMoonPhase}`)}
           </li>)}

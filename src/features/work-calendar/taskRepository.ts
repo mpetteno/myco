@@ -14,8 +14,9 @@ const eventColumns = 'id,garden_id,event_order,event_date,title,notes,source_ver
 const optional = (value: unknown) => value == null ? undefined : String(value);
 export function taskFromRow(row: Row): GardenTask {
   return { id: String(row.id), gardenId: String(row.garden_id), order: Number(row.task_order), bedId: String(row.bed_id ?? ''), bedName: optional(row.bed_name),
-    ...(row.activity_changes != null ? { draftActivity: true, recordsLayout: (row.activity_changes as unknown[]).length > 0,
+    ...(row.activity_changes != null ? { draftActivity: true, recordsLayout: (row.activity_changes as unknown[]).length > 0 || !!row.green_manure_cut,
       areaId: optional(row.area_id), areaNumber: row.area_number == null ? undefined : Number(row.area_number) } : {}),
+    ...(row.green_manure_cut ? { greenManureCut: row.green_manure_cut as GardenTask['greenManureCut'] } : {}),
     activityType: row.activity_type as GardenTask['activityType'], plannedDate: String(row.planned_date), title: String(row.title), notes: String(row.notes),
     ...(row.work_items !== undefined ? { workRecap: String(row.work_recap ?? ''), workItems: row.work_items as GardenTask['workItems'] } : {}),
     status: row.status as GardenTask['status'], version: Number(row.version), completedDate: optional(row.completed_date), completedNotes: optional(row.completed_notes), completionEventId: optional(row.completion_event_id) };

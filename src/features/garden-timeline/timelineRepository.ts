@@ -21,6 +21,11 @@ export function timelineError(problem: unknown): GardenStorageError {
   if (code === 'P4512') return new GardenStorageError('A newer garden layout is already recorded.', false, 'timeline.activityBackdated');
   if (code === 'P4513') return new GardenStorageError('This work already has a pending activity.', false, 'timeline.activityPlanned');
   if (code === 'P4514') return new GardenStorageError('This draft version has been recorded.', false, 'timeline.draftVersionRecorded');
+  if (code === 'P4515') return new GardenStorageError('Record the linked sowing before the cut.', false, 'greenManure.waitForSowing');
+  if (code === 'P4516') return new GardenStorageError('Cancel or unplan the linked cutting activity first.', false, 'greenManure.removeCutFirst');
+  if (code === 'P4517') return new GardenStorageError('Make room for another mulch layer.', false, 'greenManure.layerLimit');
+  if (code === 'P4518') return new GardenStorageError('The linked green manure or sowing record has changed.', false, 'greenManure.cutUnavailable');
+  if (code === 'P4519') return new GardenStorageError('Choose a cutting date on or after the sowing date.', false, 'greenManure.cutDateOrder');
   if (code === 'P4501') return new GardenStorageError('This change exceeds the recorded seedbed balance on that date or a later date.', false, 'seedbed.balanceExceeded');
   if (code === 'P4502') return new GardenStorageError('Review the seedbed quantities before saving.', false, 'seedbed.checkQuantities');
   if (code === '40001') return new GardenStorageError('This version changed. Reload it and review your changes before trying again.', true, 'timeline.conflict');
@@ -76,7 +81,18 @@ export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   const { data, error } = result.error && ['42703', 'PGRST204'].includes(result.error.code)
     ? await client.from('garden_tasks').select(columns).eq('id',id).maybeSingle() : result;
   if (error || !data) throw timelineError(error ?? {code:'42501'});
-  const selected = task(data as unknown as Row);
+  const row = data as unknown as Row;
+  const selected = task(row);
+  if (Array.isArray(row.activity_changes) && row.activity_changes.some(change => change.facet === 'green-manure-cut')) {
+    const cut = await client.from('garden_tasks').select('green_manure_cut').eq('id',id).eq('version',selected.version).maybeSingle();
+    if (cut.error || !cut.data?.green_manure_cut) throw timelineError(cut.error ?? { code: '40001' });
+    selected.greenManureCut = cut.data.green_manure_cut as PlannedTask['greenManureCut'];
+  }
+  if (selected.greenManureCut && selected.status === 'planned') {
+    const sowing = await client.from('garden_tasks').select('planned_date,completed_date').eq('id', selected.greenManureCut.sowingId).maybeSingle();
+    if (sowing.error) throw timelineError(sowing.error);
+    selected.greenManureSownOn = sowing.data?.completed_date ?? sowing.data?.planned_date;
+  }
   if (isSeedbedPlanType(selected.activityType)) {
     const plan = await getSupabaseClient().from('garden_tasks').select('seedbed_plan').eq('id',id).eq('version',selected.version).maybeSingle();
     if (plan.error || !plan.data) throw timelineError(plan.error ?? { code: '40001' });

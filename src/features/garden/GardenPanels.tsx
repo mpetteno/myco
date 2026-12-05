@@ -53,7 +53,6 @@ export function GardenPanels({ draftActionsLabel, onDraftActions, panel, onPanel
               hidePaste onEdit={() => onEditBed(selected.id)} onDelete={onDelete} onClose={close} />
           </section> : <p className="text-sm">{readOnly ? t('editor.readOnlyBed') : t('editor.bedCopyHistory')}</p> : <section aria-label={t('editor.gardenActions')} className="space-y-2">
             {!bedScope && !isolated && <Button variant="secondary" onClick={() => onPanelChange('edit-garden')}>{t('editor.gardenSettings')}</Button>}
-            {!readOnly && !bedScope && <Button variant="secondary" disabled={!clipboard.canPaste} onClick={() => { if (clipboard.paste()) close(); }}>{t('editor.pasteBed')}</Button>}
             {!readOnly && !historyDraft && !bedScope && ownerId === user.id && onDeleteGarden && <Button variant="danger" onClick={() => onPanelChange('delete')}>{t('editor.deleteGarden')}</Button>}
           </section>}
         </div>

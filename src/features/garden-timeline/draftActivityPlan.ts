@@ -7,11 +7,13 @@ import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '../seedbed/seedbed';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { ActivityType, TaskDetails } from '../work-calendar/workModel';
+import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
 
 export type Scope = { bedId?: string; areaId?: string };
 export type ActivityChange = { facet: string; bed: string | null; area: string | null; before: unknown; after: unknown };
 export type Suggestion = Scope & { type: ActivityType; changes?: ActivityChange[]; seedbedPlan?: SeedbedPlanLine[] };
-type RelatedActivity = Suggestion & { id: string; title: string; date: string; status: string; sourceVersion: number };
+export type RelatedActivity = Suggestion & { id: string; title: string; date: string; status: string; sourceVersion: number;
+  completedDate?: string; greenManureCut?: GreenManureCut };
 export type ActivityReview = {
   base: GardenDocument;
   baseId: string | null;
@@ -19,8 +21,10 @@ export type ActivityReview = {
   proposals: Suggestion[];
   related: RelatedActivity[];
   recorded?: boolean;
+  greenManurePlanning?: boolean;
 };
-export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & { areaId?: string; seedbedPlan?: SeedbedPlanLine[] };
+export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & { areaId?: string; seedbedPlan?: SeedbedPlanLine[];
+  greenManureCut?: GreenManureCutInput; greenManureSowing?: boolean };
 
 export function orderSeedbedBeforeTransplants<T>(items: readonly T[], activityFor: (item: T) => Pick<Suggestion, 'type' | 'seedbedPlan'>): T[] {
   const sowingByCrop = new Map<string, T[]>();
@@ -45,6 +49,25 @@ export function orderSeedbedBeforeTransplants<T>(items: readonly T[], activityFo
     ordered.add(item);
   }
   return [...ordered];
+}
+
+const activityPhase: Record<ActivityType, number> = {
+  layout: 0,
+  seedbed_sowing: 1, planting: 1, transplant: 1, seedbed_loss: 1, seedbed_discard: 1,
+  mulch: 2, care: 3, harvest: 4, other: 5,
+};
+
+export function orderDraftActivities<T>(items: readonly T[], activityFor: (item: T) => Suggestion) {
+  return orderSeedbedBeforeTransplants(
+    [...items].sort((a, b) => activityPhase[activityFor(a).type] - activityPhase[activityFor(b).type]),
+    activityFor,
+  );
+}
+
+export function draftActivityBed(activity: Suggestion) {
+  if (activity.bedId || activity.type !== 'seedbed_sowing') return activity.bedId || '';
+  const beds = new Set((activity.seedbedPlan ?? []).flatMap(line => line.sources.map(source => source.bedId)));
+  return beds.size === 1 ? [...beds][0] : null;
 }
 
 export function scopeAreas(bed: Bed) {
@@ -115,7 +138,10 @@ export function activitySuggestions(garden: SavedGarden, review: ActivityReview)
     if (planned) proposals.push({ type: 'seedbed_sowing', seedbedPlan: [{ ...line, planned, sources }] });
   }
   const links = new Set(garden.seedbed?.links.map(seedbedLinkKey));
+  const completedGreenManure = new Set(review.related.filter(row => row.greenManureCut && row.status === 'completed' && row.sourceVersion === garden.version)
+    .map(row => JSON.stringify([row.bedId, row.areaId])));
   return proposals.filter(row => !row.changes?.some(change => pendingWork.has(workKey(change)))
+    && (!['planting', 'mulch'].includes(row.type) || !completedGreenManure.has(JSON.stringify([row.bedId, row.areaId])))
     && (!row.seedbedPlan || !review.related.some(task => task.type === row.type && task.seedbedPlan
       && (((task.status === 'planned' || task.sourceVersion === garden.version) &&
         seedbedKey(task.seedbedPlan) === seedbedKey(row.seedbedPlan!)) ||

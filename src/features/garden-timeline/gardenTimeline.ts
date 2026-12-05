@@ -11,7 +11,7 @@ export function formatDraftDate(createdAt: string, locale: string) {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
-export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; seedbedPlan?: SeedbedPlanLine[] };
+export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; seedbedPlan?: SeedbedPlanLine[]; greenManureSownOn?: string };
 export const documentOf = ({ name, dimensions, beds, seedbed }: GardenDocument): GardenDocument => ({
   name, dimensions: structuredClone(dimensions), beds: structuredClone(beds), ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
 });

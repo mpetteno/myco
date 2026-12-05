@@ -18,6 +18,8 @@ import { SeedbedCompletionFields, SeedbedPlanPreview } from '../seedbed/SeedbedA
 import type { ActualFields } from '../seedbed/SeedbedActivityFields';
 import { isSeedbedPlanType, seedbedPlanLines, validActual } from '../seedbed/recordedSeedbed';
 import type { SeedbedActual } from '../seedbed/recordedSeedbed';
+import { GreenManureCutAdvice } from './GreenManureAdvice';
+import { greenManureCutWork } from './greenManurePlan';
 
 export type TimelineAction = 'copy' | 'rename' | 'plan' | 'done' | 'correct' | 'revise' | 'cancel' | 'remove' | 'deleteRecord';
 export function TimelineDialog({ action, garden, date, title, notes = '', task, inline = false, bedId = '', onClose, onSubmit }: {
@@ -31,6 +33,7 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
   const [confirmed,setConfirmed] = useState(false), [pending,setPending] = useState(false), [error,setError] = useState('');
   const submitting = useRef(false);
   const plan = action==='plan'||action==='revise';
+  const cut = task?.greenManureCut;
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = useMemo(() => seedbedType && action === 'plan' ? seedbedPlanLines(garden, seedbedType, details.bedId)
     : task?.seedbedPlan ?? [], [seedbedType, action, garden, details.bedId, task]);
@@ -44,7 +47,7 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
     const record={date:details.plannedDate,title:details.title,notes:details.notes};
     const missingBed = action === 'plan' && seedbedType !== 'seedbed_sowing' && details.bedId && !garden.beds.some(bed => bed.id === details.bedId);
     const problem=missingBed?t('workspace.choosePlanScope'):plan?validateTask(details):(action==='copy'||action==='rename')?(!details.title.trim()||details.title.length>120?t('timeline.invalid'):null):['done','correct'].includes(action)?validateEventDetails(record):null;
-    if(problem || (action==='done'&&!confirmed)){setError(problem??t('timeline.doneHelp'));return false;}
+    if(problem || (action==='done'&&!confirmed)){setError(problem??t(cut ? 'greenManure.confirmCut' : 'timeline.doneHelp'));return false;}
     if (action === 'plan' && seedbedType && !seedbedLines.length) {
       setError(t(seedbedType === 'transplant' ? 'seedbed.noTransplantPlan' : 'seedbed.empty')); return false;
     }
@@ -79,6 +82,9 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
           <option value={details.bedId} disabled>{t('workspace.choosePlanScope')}</option>}
         <option value="">{t('timeline.whole')}</option>{garden.beds.map(bed=><option value={bed.id} key={bed.id}>{bed.name}</option>)}
       </Select></label>}
+      {cut && (action === 'revise' || action === 'done') && <GreenManureCutAdvice profile={cut.profile}
+        sowingDate={task?.greenManureSownOn ?? ''} cutDate={details.plannedDate} nextCropDate={cut.nextCropDate}
+        onUseDate={action === 'revise' ? plannedDate => setDetails({ ...details, plannedDate }) : undefined} />}
       {plan && <>
         <label className="block text-sm">{t('timeline.type')}
           <Select className="mt-1 block w-full" value={details.activityType} disabled={types.length === 1} onChange={event => {
@@ -91,11 +97,12 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
         </label>
         {seedbedType ? <SeedbedPlanPreview lines={seedbedLines} type={seedbedType} />
           : <TaskWorkFields pending={pending} work={{ workRecap: details.workRecap ?? '', workItems: details.workItems ?? [] }}
-            onChange={work => setDetails({ ...details, ...work })} onGenerate={() => setDetails({ ...details, ...generateTaskWork(garden, details.bedId, details.activityType, task?.areaId) })} />}
+            onChange={work => setDetails({ ...details, ...work })} onGenerate={() => setDetails({ ...details,
+              ...(cut ? greenManureCutWork(cut.profile, t) : generateTaskWork(garden, details.bedId, details.activityType, task?.areaId)) })} />}
       </>}
       {action === 'done' && seedbedType && <SeedbedCompletionFields lines={seedbedLines} type={seedbedType} fields={actualFields}
         onChange={(index, field, value) => setActualFields(previous => previous.map((entry, row) => row === index ? { ...entry, [field]: value } : entry))} />}
-      {action==='done'&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="h-5 w-5"/>{t('timeline.confirm')}</label>}
+      {action==='done'&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="h-5 w-5"/>{t(cut ? 'greenManure.confirmCut' : 'timeline.confirm')}</label>}
     </fieldset>
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"><Button type="submit" variant={action==='cancel'||action==='remove'||action==='deleteRecord'?'danger':'primary'} disabled={pending}>{label}</Button>
     <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>{t('timeline.cancel')}</Button></div>

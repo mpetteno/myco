@@ -99,7 +99,8 @@ function suggestedDay(range: DateRange) {
 }
 
 export function recommendActivityTiming(references: ReferenceData | null, location: GardenLocation | undefined,
-  plants: readonly TimingPlant[], activity: PlantingActivity, from: string, readiness?: ReadinessConstraint): ActivityTiming {
+  plants: readonly TimingPlant[], activity: PlantingActivity, from: string, readiness?: ReadinessConstraint,
+  allowedMonths?: readonly number[]): ActivityTiming {
   const unique = [...new Map(plants.filter(plant => plant.id).map(plant => [plantSelectionKey(plant), plant])).values()];
   const segments = monthlySegments(from);
   const profile = regionalCalendar(references, location);
@@ -112,7 +113,9 @@ export function recommendActivityTiming(references: ReferenceData | null, locati
   const result: ActivityTiming = { crops, recommended: [] };
   if (!crops.length || crops.some(crop => crop.status !== 'known')) return { ...result, issue: 'incompleteWindow' };
   const shared: DateRange[] = [];
-  for (const { month, range } of segments) if (months.every(item => item.contains(month))) appendRange(shared, range);
+  for (const { month, range } of segments) {
+    if ((!allowedMonths || allowedMonths.includes(month)) && months.every(item => item.contains(month))) appendRange(shared, range);
+  }
   if (!shared.length) return { ...result, issue: 'noSharedWindow' };
   if (readiness?.pending) return { ...result, regional: shared[0] };
   const firstReady = readiness?.windows.reduce((latest, range) => range.start > latest ? range.start : latest, from) ?? from;

@@ -18,6 +18,7 @@ import { GardenCanvas } from './GardenCanvas';
 import { GardenPanels } from './GardenPanels';
 import type { GardenPanel } from './GardenPanels';
 import { GardenToolbar } from './GardenToolbar';
+import { GardenBedTools } from './GardenBedTools';
 import { useGardenLayout } from './useGardenLayout';
 import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
 import { useGardenPersistence } from '../gardens/useGardenPersistence';
@@ -127,6 +128,8 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
   const loadHistoryLayouts = draftHistory?.loadLayouts;
   useEffect(() => { if (historyOpen && !seedbedOpen) loadHistoryLayouts?.(); }, [historyOpen, seedbedOpen, loadHistoryLayouts]);
   const shown = history.current ? layout : history.selected?.document;
+  const shownSelection = !scopeBed || scopeBed === selectedBedId ? shown?.beds.find(bed => bed.id === selectedBedId) : undefined;
+  const bedActionsInSidebar = !!shownSelection && !readOnly && !scopeBed;
   const bedRecap = panel === 'bed-recap' ? shown?.beds.find(bed => bed.id === selectedBedId) : undefined;
   const summaryOpen = !!shown && (panel === 'recap' || !!bedRecap);
   const settingsOpen = panel === 'settings';
@@ -199,6 +202,13 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
     if (next === 'advice') setAdviceSelection(undefined);
     if (next === 'add') { setSelectedBedId(null); setPanning(false); }
     setPanel(current => current === next ? null : next);
+  }
+
+  function toggleBedResize() {
+    setHistoryOpen(false);
+    setPanel(null);
+    setPanning(false);
+    setResizingBedId(resizingBedId === selectedBedId ? null : selectedBedId);
   }
 
   const onGardenSettings = session?.settings || (session?.hasLocalChanges && !scopeBed) ? () => openPanel('settings') : undefined;
@@ -283,12 +293,11 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
         {draftHistory && <DraftHistoryButton disabled={session?.busy} open={historyOpen} onToggle={toggleHistory} />}
         {onGardenSettings && <GardenSettingsAction disabled={session?.busy} open={settingsOpen} onClick={onGardenSettings} />}
       </nav>
-    </footer> : <GardenToolbar onGardenSettings={onGardenSettings} workflowAction={session?.primaryAction} secondaryAction={session?.secondaryAction} resizing={!!resizingBedId && resizingBedId === selectedBedId} onResizeBed={() => { setHistoryOpen(false); setPanel(null); setPanning(false); setResizingBedId(resizingBedId === selectedBedId ? null : selectedBedId); }} dimensions={shown?.dimensions ?? null}
+    </footer> : <GardenToolbar onGardenSettings={onGardenSettings} workflowAction={session?.primaryAction} secondaryAction={session?.secondaryAction} dimensions={shown?.dimensions ?? null}
       onCalendar={session || historyDraft ? undefined : () => { setPanel(null); setResizingBedId(null); if (history.open) history.close(); else void history.show(); }} calendarOpen={history.open}
-      onHistory={draftHistory ? toggleHistory : undefined} historyOpen={historyOpen} summaryOpen={summaryOpen} advice={!!advice} adviceOpen={adviceOpen} addOpen={addOpen} settingsOpen={settingsOpen}
-      selectedBedName={shown?.beds.find((bed) => bed.id === selectedBedId)?.name}
-      readOnly={readOnly} bedScope={!!scopeBed} disabled={history.saving || session?.busy || settingsPending}
-      hasSelection={!!shown?.beds.some((bed) => bed.id === selectedBedId) && (!scopeBed || scopeBed === selectedBedId)} onOpen={openPanel} onEditBed={() => { if (selectedBedId) editBed(selectedBedId); }} />}>
+      onHistory={draftHistory ? toggleHistory : undefined} historyOpen={historyOpen} summaryOpen={summaryOpen} advice={!!advice} adviceOpen={adviceOpen} settingsOpen={settingsOpen}
+      readOnly={readOnly} disabled={history.saving || session?.busy || settingsPending}
+      hasSelection={!!shownSelection} showMore={!bedActionsInSidebar} onOpen={openPanel} />}>
         <div className="relative flex min-h-0 w-full flex-1 flex-col lg:flex-row">
           {seedbedOpen ? <div inert={session?.busy || settingsPending} className="flex min-h-0 min-w-0 flex-1 flex-col">
             <SeedbedPage draft={layout} location={garden.location} userId={user.id} disabled={!!persistence.status.conflict || !!session?.busy}
@@ -296,10 +305,20 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
           </div> : <div inert={leaving || history.saving || session?.busy || settingsPending} className="flex min-h-0 min-w-0 flex-1">
           <CanvasNavigation scope="Garden" selected={!!shown?.beds.some((bed) => bed.id === selectedBedId)} panning={panning}
               disabled={!shown || history.saving || leaving || (history.open && !history.current && (history.loading || !!history.error))}
-              onCamera={moveCamera} onPan={() => { setPanning(!panning); setResizingBedId(null); }} />
-          <div className="relative min-w-0 flex-1">
-            <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
+              onCamera={moveCamera} onPan={() => { setPanning(!panning); setResizingBedId(null); }}
+              actions={<GardenBedTools selectedBedName={shownSelection?.name} resizing={!!resizingBedId && resizingBedId === selectedBedId}
+                addOpen={addOpen} canAdd={!!shown?.dimensions && !readOnly && !scopeBed} canPaste={clipboard.canPaste}
+                readOnly={readOnly} onAdd={() => openPanel('add')}
+                onPaste={() => { setHistoryOpen(false); setPanel(null); clipboard.paste(); }}
+                onEdit={() => { if (shownSelection) editBed(shownSelection.id); }}
+                onResize={toggleBedResize} onMore={bedActionsInSidebar ? () => openPanel('actions') : undefined} />} />
+          <div className="relative min-h-0 min-w-0 flex-1">
+            <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] space-y-2 overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
               {feedback}
+              {clipboard.feedback.text && <div className="flex items-center justify-between gap-2 bg-white px-3 py-1 text-sm dark:bg-stone-900">
+                <p role={clipboard.feedback.error ? 'alert' : 'status'}>{clipboard.feedback.text}</p>
+                <button type="button" className="min-h-11 cursor-pointer px-2 underline" onClick={clipboard.dismissFeedback}>{t('editor.dismiss')}</button>
+              </div>}
             </div>
             {resizeError && <p role="status" className="pointer-events-none absolute inset-x-2 bottom-2 z-20 rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-2 text-sm text-amber-950 shadow-lg dark:border-amber-800 dark:bg-amber-950/95 dark:text-amber-100">{resizeError}</p>}
             {shown && (!history.open || history.current || (!history.loading && !history.error)) ? <GardenCanvas key={history.current ? 'current' : history.selected?.id} dimensions={shown.dimensions} beds={shown.beds}

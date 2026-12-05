@@ -11,7 +11,7 @@ export type ActivityType = typeof activityTypes[number];
 export const activityLabels: Record<ActivityType, string> = { layout: 'Layout work', planting: 'Planting', mulch: 'Mulch', care: 'Care', harvest: 'Harvest', other: 'Other',
   seedbed_sowing: 'Seedbed sowing', transplant: 'Transplant', seedbed_loss: 'Seedbed loss', seedbed_discard: 'Seedbed discard' };
 export type TaskDetails = { gardenId: string; bedId: string; activityType: ActivityType; plannedDate: string; title: string; notes: string; workRecap?: string; workItems?: WorkItem[] };
-export type GardenTask = TaskDetails & { id: string; order: number; version: number; bedName?: string; areaId?: string; areaNumber?: number; draftActivity?: boolean; recordsLayout?: boolean; status: 'planned' | 'completed' | 'cancelled'; completedDate?: string; completedNotes?: string; completionEventId?: string };
+export type GardenTask = TaskDetails & { id: string; order: number; version: number; bedName?: string; areaId?: string; areaNumber?: number; draftActivity?: boolean; recordsLayout?: boolean; status: 'planned' | 'completed' | 'cancelled'; completedDate?: string; completedNotes?: string; completionEventId?: string; greenManureCut?: GreenManureCut };
 export type WorkEvent = GardenEvent & { bedName?: string; deleted: boolean };
 export type WorkEntry = { id: string; gardenId: string; bedId?: string; bedName?: string; title: string; notes: string; date: string;
   status: 'planned' | 'overdue' | 'completed' | 'cancelled'; activityType: ActivityType; task?: GardenTask; event?: WorkEvent; historyRemoved?: boolean; plannedDate?: string };
@@ -55,3 +55,4 @@ export function filterWork(entries: WorkEntry[], filters: WorkFilters) {
     && (!filters.day || entry.date === filters.day)
     && (filters.allDates || entry.date.startsWith(filters.month)));
 }
+import type { GreenManureCut } from '../garden-timeline/greenManurePlan';

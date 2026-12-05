@@ -310,3 +310,91 @@ test('resizing an area clears incompatible planting as an explicit preparation s
   assert.equal(planted.widthCm, 60);
   assert.equal(planted.prepared, undefined);
 });
+
+const greenArea = {
+  id: cropArea.id, name: '', kind: 'broadcast', purpose: 'green_manure', xCm: cropArea.xCm, yCm: cropArea.yCm,
+  widthCm: cropArea.widthCm, lengthCm: cropArea.lengthCm, density: 12, densityUnit: 'g_m2', mulch: layers,
+  sowing: { kind: 'mixture', mixture: { id: 'cover-mix', name: 'Spring cover', notes: '', version: 1,
+    components: [{ plant: cropArea.pattern.plant, percentage: 100 }] } },
+};
+const cutRow = (profile = 'spring', sowingId) => ({
+  ...work('mulch', '2026-03-08', areaScope), title: 'Cut green manure for mulch',
+  greenManureCut: { profile, sowingId, nextCropDate: '2026-03-09' },
+});
+const greenSowingRow = { ...work('planting', plantingDate, areaScope), greenManureSowing: true };
+const unplan = (draft, task) => db.query('select public.unplan_garden_draft_activity($1,$2,$3,$4,$5)',
+  [draft.garden_id, draft.id, draft.version, task.id, task.version]);
+const reviseGreenTask = (task, date, cancel = false) => one('select * from public.revise_garden_draft_task($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+  [task.garden_id, task.id, task.version, id(), date, task.title, '', task.activity_type, '', [], cancel]);
+
+test('a linked green manure cut records the current area as mulch once and preserves its other layers', async () => {
+  const garden = await createGarden(layout([cropArea, neighbour]));
+  const draft = await save(garden, layout([greenArea, neighbour]));
+  const info = await review(draft);
+  assert.equal(info.greenManurePlanning, true);
+  const request = id();
+  const [sowing, cut] = await schedule(draft, info, [greenSowingRow, cutRow()], request);
+  assert.equal(cut.green_manure_cut.sowingId, sowing.id);
+  assert.deepEqual((await schedule(draft, info, [greenSowingRow, cutRow()], request)).map(task => task.id), [sowing.id, cut.id]);
+  await assert.rejects(schedule(draft, info, [cutRow('spring', sowing.id)]), { code: 'P4513' });
+  await assert.rejects(done(cut, '2026-03-08'), { code: 'P4515' });
+  await assert.rejects(unplan(draft, sowing), { code: 'P4516' });
+  await assert.rejects(reviseGreenTask(sowing, plantingDate, true), { code: 'P4516' });
+  await assert.rejects(reviseGreenTask(cut, '2026-03-02'), { code: 'P4519' });
+  await done(sowing, '2026-03-04');
+  assert.equal((await review(draft)).related.find(task => task.id === sowing.id).completedDate, '2026-03-04');
+  await assert.rejects(done(cut, plantingDate), { code: 'P4512' });
+
+  const additionalLayer = { id: 'leaves-layer', material: { id: 'leaves', name: 'Leaves', version: 1, notes: '' } };
+  const mulchingDraft = await save(garden, layout([{ ...greenArea, mulch: [...layers, additionalLayer] }, neighbour]));
+  const [mulch] = await schedule(mulchingDraft, await review(mulchingDraft), [work('mulch', mulchDate, areaScope)]);
+  await done(mulch, mulchDate);
+
+  const completionRequest = id();
+  const completed = await done(cut, '2026-03-08', completionRequest);
+  assert.equal((await done(cut, '2026-03-08', completionRequest)).completion_event_id, completed.completion_event_id);
+  const [area, beside] = (await scene(completed)).beds[0].areaPlan.areas;
+  assert.equal(area.kind, 'unplanted');
+  assert.equal(area.id, greenArea.id);
+  assert.equal(area.widthCm, greenArea.widthCm);
+  assert.equal(area.lengthCm, greenArea.lengthCm);
+  assert.deepEqual(area.mulch.slice(0, -1), [...layers, additionalLayer]);
+  assert.equal(area.mulch.at(-1).material.name, 'Green manure cuttings');
+  assert.equal(area.mulch.at(-1).material.categoryCode, 'organic');
+  assert.equal(beside.id, neighbour.id);
+  assert.deepEqual(beside.mulch, []);
+  assert.equal((await review(draft)).related.find(task => task.id === cut.id).status, 'completed');
+});
+
+test('green manure cutting can be unplanned and scheduled again for its recorded sowing', async () => {
+  const garden = await createGarden(layout([cropArea]));
+  const draft = await save(garden, layout([greenArea]));
+  const info = await review(draft);
+  await assert.rejects(schedule(draft, info, [greenSowingRow, { ...cutRow(), plannedDate: '2026-03-02' }]), { code: 'P4519' });
+  assert.equal((await review(draft)).related.length, 0);
+  const [sowing, firstCut] = await schedule(draft, info, [greenSowingRow, cutRow('autumn')]);
+  await done(sowing, plantingDate);
+  await unplan(draft, firstCut);
+  const fresh = await review(draft);
+  assert.equal(fresh.related.find(task => task.id === sowing.id).status, 'completed');
+  const [secondCut] = await schedule(draft, fresh, [cutRow('autumn', sowing.id)]);
+  assert.equal(secondCut.green_manure_cut.sowingId, sowing.id);
+  assert.equal((await reviseGreenTask(secondCut, secondCut.planned_date, true)).status, 'cancelled');
+  const [replacement] = await schedule(draft, await review(draft), [cutRow('autumn', sowing.id)]);
+  assert.equal(replacement.green_manure_cut.profile, 'autumn');
+});
+
+test('green manure cutting leaves history intact if the area has no layer capacity or has a replacement crop', async () => {
+  const fullLayers = Array.from({ length: 8 }, (_, index) => ({ ...layers[0], id: `layer-${index}` }));
+  const garden = await createGarden(layout([{ ...cropArea, mulch: fullLayers }]));
+  const draft = await save(garden, layout([{ ...greenArea, mulch: fullLayers }]));
+  const [sowing, cut] = await schedule(draft, await review(draft), [greenSowingRow, cutRow()]);
+  await done(sowing, plantingDate);
+  await assert.rejects(done(cut, '2026-03-08'), { code: 'P4517' });
+  const replacement = await save(garden, layout([{ ...cropArea, mulch: fullLayers }]));
+  const [plant] = await schedule(replacement, await review(replacement), [work('planting', mulchDate, areaScope)]);
+  await done(plant, mulchDate);
+  await assert.rejects(done(cut, '2026-03-08'), { code: 'P4518' });
+  assert.equal((await one('select status,completion_event_id from public.garden_tasks where id=$1', [cut.id])).completion_event_id, null);
+  assert.equal((await review(draft)).related.find(task => task.id === cut.id).status, 'planned');
+});

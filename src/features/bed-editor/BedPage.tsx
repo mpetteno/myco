@@ -58,6 +58,7 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
   const [controlsOpen, setControlsOpen] = useState<boolean | undefined>(initialAdvice ? true : undefined);
   const wide = useWideLayout();
   const inspectorOpen = controlsOpen ?? wide;
+  const toolDisabled = editor.leaving || history.saving || workflowBusy;
   const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
   const [panning, setPanning] = useState(false);
   useEffect(() => { if (active) onEditorContextChange?.('bed'); }, [active, onEditorContextChange]);
@@ -91,6 +92,15 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
     history.close();
     setControlsOpen(calendarOpen || recapOpen || tool !== next || !inspectorOpen); setTool(next);
   }
+  function addArea() {
+    draftHistory?.onClose();
+    history.close();
+    setPanning(false);
+    if (draft.addArea()) {
+      setTool('area');
+      setControlsOpen(true);
+    }
+  }
   function selectArea(id: string | null, activate = true) {
     draft.setSelectedId(id);
     if (!id && tool === 'area') {
@@ -121,19 +131,10 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
   return <CropColorContext value={editor.cropColors}><EditorScreen
     header={<BedEditorHeader renderHeader={renderHeader} gardenName={getCurrent().name} bed={bed} count={preview.points.length} dirty={editor.dirty} status={status} leaving={editor.leaving || history.saving} readOnly={!history.current} historyDraft={historyDraft} onBack={editor.back} user={user} onOpenCalendar={onOpenCalendar}
       canUndo={editor.canUndo && !status.conflict && !readOnly} onUndo={editor.undo} canRedo={editor.canRedo && !status.conflict && !readOnly} onRedo={editor.redo} />}
-    toolbar={<BedEditorToolbar tool={tool} controlsOpen={inspectorOpen} disabled={editor.leaving || history.saving || workflowBusy} readOnly={readOnly}
-      canAdd={draft.plan.areas.length < MAX_AREAS}
+    toolbar={<BedEditorToolbar tool={tool} controlsOpen={inspectorOpen} disabled={toolDisabled} readOnly={readOnly}
       onCalendar={isolated || historyDraft ? undefined : () => { if (history.open) history.close(); else void history.show(); }} calendarOpen={calendarOpen}
       onHistory={draftHistory?.onToggle} historyOpen={recapOpen}
-      onTool={openTool} onAdd={() => {
-        draftHistory?.onClose();
-        history.close();
-        setPanning(false);
-        if (draft.addArea()) {
-          setTool('area');
-          setControlsOpen(true);
-        }
-      }} workflowActions={workflowActions} />}>
+      onTool={openTool} workflowActions={workflowActions} />}>
     <div className="relative flex min-h-0 flex-1 flex-col">
     <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] space-y-2 overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
     {feedback}
@@ -147,6 +148,8 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
     <div inert={editor.leaving || workflowBusy} className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
       <div hidden={!history.current} inert={!history.current} className="flex min-h-0 min-w-0 flex-1">
         <BedCanvasToolbar selected={!!draft.selected} resizing={editor.resizing} panning={panning} disabled={!!status.conflict || editor.leaving}
+          editDisabled={toolDisabled || readOnly} canAdd={draft.plan.areas.length < MAX_AREAS} onAdd={addArea}
+          settingsOpen={inspectorOpen && !calendarOpen && !recapOpen && tool === 'bed'} onSettings={() => openTool('bed')}
           onCamera={moveCamera} onPan={() => { setPanning(!panning); editor.setResizing(false); }}
           onResize={() => { draftHistory?.onClose(); setPanning(false); editor.setResizing(!editor.resizing); }} />
         <div className="relative min-w-0 flex-1">

@@ -67,11 +67,15 @@ test('Edit bed opens a dedicated non-modal screen and its controls keep the draw
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.querySelector('h1').textContent, bed.name);
   assert.equal(document.activeElement, document.querySelector('h1'));
+  const rail = button('Resize area').parentElement.parentElement;
+  assert.ok(rail.contains(button('Add area')));
+  assert.ok(rail.contains(button('Settings')));
   await click('Settings');
   assert.ok(document.getElementById('bed-name'));
+  assert.ok(document.getElementById('bed-inspector').classList.contains('lg:border-l'));
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
   await click('Summary');
-  assert.ok(document.querySelector('aside[aria-label="Bed summary"]'));
+  assert.ok(document.querySelector('aside[aria-label="Bed summary"]').classList.contains('lg:border-l'));
   assert.equal(document.querySelector('input[type="checkbox"]'),null);
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
   await click('Back to garden');
@@ -494,7 +498,7 @@ test('switching palette preserves selected areas and incomplete edits without sa
 
 
 test('Edit garden groups sharing, rename and size while More no longer contains those actions or the duplicate bed editor',async()=>{
-  await openBed();await click('Back to garden');await click('More');
+  await openBed();await click('Back to garden');await click('More bed actions');
   const more=document.querySelector('dialog');assert.ok(more);
   assert.ok(!more.textContent.includes('Edit and plan selected bed'));
   for(const label of ['Share garden','Rename garden','Garden size'])assert.ok(![...more.querySelectorAll('button')].some(item=>item.textContent===label));
@@ -964,8 +968,12 @@ test('a bed opens without a selected area and clicking an area replaces the acti
   await click('Summary');
   assert.equal(document.getElementById('planting-row-count'), null);
   await selectArea(areaId);
-  assert.ok(document.getElementById('planting-row-count'));
-  assert.ok(document.getElementById('bed-inspector').classList.contains('flex'));
+  const inspector = document.getElementById('bed-inspector');
+  const canvas = document.querySelector('[data-testid="bed-canvas"]');
+  assert.ok(inspector.contains(document.getElementById('planting-row-count')));
+  assert.ok(inspector.classList.contains('flex'));
+  assert.ok(inspector.classList.contains('lg:border-l'));
+  assert.ok(canvas.compareDocumentPosition(inspector) & window.Node.DOCUMENT_POSITION_FOLLOWING);
   await click('Hide controls');
   assert.ok(document.getElementById('bed-inspector').classList.contains('hidden'));
   assert.equal(document.activeElement.id, 'bed-area-canvas');
@@ -1014,18 +1022,21 @@ test('garden deletion undo preserves a complete bed and queues restoration behin
 });
 
 
-test('selecting a garden bed replaces one toolbar action without adding a row or opening an editor', async () => {
+test('selecting a garden bed swaps the sidebar tools and keeps inspection in the footer', async () => {
   await openBed(); await click('Back to garden');
   await act(async()=>globalThis.__gardenCanvas.onSelectBed(null));
   const footer=document.querySelector('footer'); const canvasButton=button('Select fixture bed');
-  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Add bed','Summary','Calendar','More']);
+  const rail = button('Add bed').parentElement.parentElement;
+  assert.deepEqual([...rail.querySelectorAll('button')].map(item=>item.getAttribute('aria-label')),['Add bed','Paste bed']);
+  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Summary','Calendar','More']);
   const row=footer.firstElementChild;
   assert.equal(button('Resize bed'), undefined);
   await click('Select fixture bed');
   assert.equal(document.querySelector('footer'),footer); assert.equal(footer.firstElementChild,row);
   assert.equal(row.children.length,1); assert.equal(document.querySelector('dialog'),null);
   assert.equal(button('Resize bed').disabled, false);
-  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Edit bed','Resize bed','Bed summary','Calendar','More']);
+  assert.deepEqual([...rail.querySelectorAll('button')].map(item=>item.getAttribute('aria-label')),['Edit bed','Resize bed','More bed actions']);
+  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Bed summary','Calendar']);
   assert.equal(button('Select fixture bed'),canvasButton); assert.equal(document.querySelector('[data-testid="bed-canvas"]'),null);
   await act(async()=>globalThis.__gardenCanvas.onSelectBed(null));
   assert.equal(footer.firstElementChild,row); assert.ok(button('Summary'));
@@ -1073,6 +1084,7 @@ test('bed selection needs explicit Resize and a newly created bed starts resizin
   await click('Done resizing'); assert.equal(globalThis.__gardenCanvas.resizing, false);
   await click('Add bed'); await type('bed-name', 'New bed'); await type('bed-width', '50'); await type('bed-length', '50');
   const submit = document.querySelector('#garden-add-bed button[type="submit"]'); assert.ok(submit);
+  assert.ok(submit.closest('aside').classList.contains('lg:border-l'));
   assert.equal(document.querySelector('dialog'), null);
   await act(async () => submit.click());
   assert.equal(globalThis.__gardenCanvas.resizing, true);
@@ -1206,17 +1218,23 @@ test('garden and bed actions stay separate and general Help/Account live in the 
   await openBed(); await click('Back to garden');
   await act(async () => globalThis.__gardenCanvas.onSelectBed(null));
   const toolbar = () => [...document.querySelectorAll('footer button')].map(b => b.textContent);
-  assert.deepEqual(toolbar(), ['Add bed','Summary','Calendar','More']);
+  assert.deepEqual(toolbar(), ['Summary','Calendar','More']);
   await click('More'); let dialog = document.querySelector('dialog');
-  assert.ok(button('Garden settings')); assert.ok(button('Paste bed')); assert.equal(button('Copy bed'), undefined);
+  assert.ok(button('Garden settings')); assert.ok(button('Paste bed')); assert.equal(dialog.contains(button('Paste bed')), false);
+  assert.equal(button('Copy bed'), undefined);
   assert.ok(!dialog.textContent.includes('Help')); assert.ok(!dialog.textContent.includes('Account')); await click('Close');
-  await click('Select fixture bed'); assert.deepEqual(toolbar(), ['Edit bed','Resize bed','Bed summary','Calendar','More']);
-  await click('More'); dialog = document.querySelector('dialog');
+  await click('Select fixture bed'); assert.deepEqual(toolbar(), ['Bed summary','Calendar']);
+  await click('More bed actions'); dialog = document.querySelector('dialog');
   assert.ok(button('Copy bed')); assert.ok(button('Delete bed')); assert.equal(button('Garden settings'), undefined); assert.equal(button('Paste bed'), undefined);
   await click('Close'); await click('App menu'); assert.ok(button('Help')); assert.ok(button('Account')); assert.equal(button('Copy bed'), undefined);
   assert.equal(document.querySelectorAll('dialog button[aria-label^="Switch to"]').length, 0);
   assert.ok(document.querySelector('header[data-page-header] button[aria-label^="Switch to"]'));
   await click('Help'); assert.match(document.querySelector('dialog').textContent, /How to use Myco/); await click('Close');
+  await click('More bed actions'); await click('Copy bed');
+  await act(async () => globalThis.__gardenCanvas.onSelectBed(null));
+  await click('Paste bed');
+  assert.equal(globalThis.__gardenCanvas.beds.length, 2);
+  assert.match(document.querySelector('[role="status"]').textContent, /Added/);
 });
 
 test('global Account checks protect an invalid bed draft and wait for the garden save queue', async () => {
@@ -1237,7 +1255,7 @@ test('global Account checks protect an invalid bed draft and wait for the garden
 });
 
 test('bed More uses the name and dimensions only in its dialog title', async () => {
-  await openBed();await click('Back to garden');await click('More');
+  await openBed();await click('Back to garden');await click('More bed actions');
   const dialog=document.querySelector('dialog');
   assert.equal(dialog.querySelector('h2').textContent,`${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm`);
   assert.equal(dialog.textContent.split(bed.name).length-1,1);
@@ -1246,7 +1264,7 @@ test('bed More uses the name and dimensions only in its dialog title', async () 
 test('editor Calendar opens beside selected beds and full calendar waits for pending saves', async () => {
   let opened=0,finish;
   await openBed(bed,{onOpenCalendar:()=>opened++});await click('Back to garden');
-  assert.ok(button('Calendar'));await click('More');assert.equal(document.querySelector('dialog').textContent.includes('Calendar'),false);await click('Close');
+  assert.ok(button('Calendar'));await click('More bed actions');assert.equal(document.querySelector('dialog').textContent.includes('Calendar'),false);await click('Close');
   await click('Calendar');assert.ok(document.querySelector('[aria-label="Editor calendar"]'));await click('Close calendar');
   globalThis.__editorFixture.save=()=>new Promise(resolve=>{finish=resolve;});
   await act(async()=>globalThis.__gardenCanvas.onMoveBed(bed.id,{xCm:50,yCm:0}));

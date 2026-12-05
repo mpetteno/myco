@@ -31,6 +31,21 @@ planned activity** changes the date, title, notes, or checklist. **Cancel
 planned activity** leaves a cancelled entry on its scheduled date. To change
 what a scheduled draft activity applies, use **Unplan** in the draft's Plan.
 
+## Green manure
+
+On a green manure sowing row in **Plan draft**, choose **Autumn green manure**
+or **Spring green manure** to schedule sowing and cutting together. The planner
+uses the area's mixture and sowing density for the seed amounts. Autumn plans
+suggest checking the plants in April–May. Spring plans suggest checking six to
+nine weeks after sowing for fast-growing mixtures. Use the seed packet and the
+plants' growth stage to choose a cutting date. The calendar keeps your selected
+date when the check window is updated using the recorded sowing date.
+
+Use **Record done** on the cutting activity once the cover crop has stopped
+growing and the cuttings are on the soil surface. It ends the live planting and
+adds a **Green manure cuttings** mulch layer to the same area in actual history.
+Use **Unplan** on the cutting activity before removing its pending sowing.
+
 ## Work instructions and completion
 
 New plans generate editable recaps and checklists from the reviewed draft.
@@ -88,6 +103,7 @@ text never rewrites canonical catalogue snapshots.
 
 ## Database rollout
 
+Green manure planning requires `202611240050_green_manure_planning.sql`.
 Multi-day and area scheduling requires migration
 `202611240046_draft_activity_planner.sql` before releasing the updated frontend.
 The migration preserves existing activities and history.

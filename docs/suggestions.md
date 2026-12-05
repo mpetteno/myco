@@ -47,11 +47,13 @@ several batches match, select the one supplying the transplant. When there’s
 no destination match, any unassigned batch of the same crop or cultivar can be
 linked explicitly.
 
-The calendar intersects estimated seedling readiness with the regional
-transplant window before applying the moon preference. A missing sowing date
-or growing range, an unresolved batch choice, or windows that do not overlap
-leave the day for manual selection. Changing the sowing date updates the
-recommendation and flags a previously selected day outside it.
+Both calendars show **Possible days** in blue using the next regional window
+and the activity’s own moon preference. Green **Suggested days** also fit the
+estimated seedling readiness or sowing window. Days in both sets have green
+fill and a blue outline. Changing the linked activity’s date updates the green
+suggestions and flags a previously selected day outside the recommendation.
+If the date or growing range is missing, the batch choice is unresolved, or
+the windows do not overlap, the blue days remain available for manual selection.
 
 After choosing a sowing date, **Add transplant** adds the matching activity for
 the destination with its suggested date. If that activity is already in Plan

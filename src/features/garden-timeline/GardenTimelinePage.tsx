@@ -840,7 +840,9 @@ export function GardenTimelinePage(props: Props) {
             handleSelection(kind, value, 'inspection');
           }}
           onCalendar={toggleInspectionCalendar} onCloseCalendar={closeInspectionCalendar} calendarReviewing={inline === 'inspection'}
-          calendar={inspectionCalendar && <GardenCalendar day={inspection.date} bedId={inspectionBed?.id} entries={entries} busy={busy || reading} reading={reading} refreshing={refreshing}
+          calendar={inspectionCalendar && <GardenCalendar day={inspection.date} bedId={inspectionBed?.id} entries={entries} events={events}
+            garden={metadata} userId={props.user.id} visible={inspectionVisible && props.active !== false && workLoaded && !workError}
+            busy={busy || reading} reading={reading} refreshing={refreshing}
             onDay={showDate} onToday={() => showDate(dayKey())} onRefresh={() => void refresh()} onClose={closeInspectionCalendar}
             onEntry={entry => openActivity(() => readEntry(entry), entry.task?.activityType,
               !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined)}

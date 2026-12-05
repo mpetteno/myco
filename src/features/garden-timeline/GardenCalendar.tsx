@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useScopedId } from '../../shared/ui/FieldScope';
 import { SelectField } from '../../shared/ui/SelectField';
 import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { WorkMonthGrid } from '../work-calendar/WorkMonthGrid';
+import { HarvestAgenda } from '../work-calendar/HarvestAgenda';
+import { useCalendarToday, useHarvestCalendar } from '../work-calendar/useHarvestCalendar';
 import { TaskWorkPreview } from '../work-calendar/TaskWorkFields';
 import { activityTypes } from '../work-calendar/workModel';
-import type { WorkEntry } from '../work-calendar/workModel';
+import type { WorkEntry, WorkEvent } from '../work-calendar/workModel';
+import type { GardenSummary } from '../gardens/gardenDocument';
 import { parseDay } from '../history/gardenHistory';
 import { dayInMonth, shiftDay } from './gardenTimeline';
 import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
@@ -18,6 +21,10 @@ export const calendarButtonId = 'garden-calendar-button';
 type Props = {
   day: string;
   entries: WorkEntry[];
+  events: WorkEvent[];
+  garden: GardenSummary;
+  userId: string;
+  visible: boolean;
   busy: boolean;
   refreshing: boolean;
   reading?: boolean;
@@ -32,7 +39,7 @@ type Props = {
   form?: ReactNode;
 };
 
-export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday, onRefresh, onEntry, onClose,
+export function GardenCalendar({ day, entries, events, garden, userId, visible, busy, refreshing, onDay, onToday, onRefresh, onEntry, onClose,
   onFullCalendar, selectionActions, form, reading = false, bedId }: Props) {
   const { t, locale } = useI18n();
   const panelId = useScopedId(calendarPanelId);
@@ -44,12 +51,19 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
   const [expanded, setExpanded] = useState(() => window.innerWidth >= 1024);
   const scroll = useRef<HTMLDivElement>(null);
   const hasForm = !!form;
+  const today = useCalendarToday(visible);
+  const gardens = useMemo(() => [garden], [garden]);
+  const month = day.slice(0, 7);
+  const harvestBedId = bedId ?? bed;
+  const harvest = useHarvestCalendar({ userId, visible: visible && !hasForm && !refreshing, gardens, events, month, day, today,
+    showMonth: expanded, bedKey: harvestBedId ? `${garden.id}:${harvestBedId}` : undefined });
   useEffect(() => {
     if (hasForm) scroll.current?.scrollTo?.(0, 0);
   }, [hasForm]);
 
   const button = 'min-h-11 min-w-11 shrink-0 cursor-pointer rounded-lg border border-stone-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 dark:border-stone-700';
-  const bedChoices = [...new Map(entries.flatMap(entry => entry.bedId && entry.bedName ? [[entry.bedId, entry.bedName] as const] : [])).entries()];
+  const bedChoices = new Map(entries.flatMap(entry => entry.bedId && entry.bedName ? [[entry.bedId, entry.bedName] as const] : []));
+  for (const location of harvest.beds.values()) bedChoices.set(location.id, location.name);
   const filtered = entries.filter(entry => (!status || entry.status === status) && (!activity || entry.activityType === activity)
     && (bedId ? !entry.bedId || entry.bedId === bedId : !bed || entry.bedId === bed));
   const daily = filtered.filter(entry => entry.date === day);
@@ -77,7 +91,7 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
             {t(expanded ? 'workspace.hideMonth' : 'workspace.showMonth')}
           </button>
           <div id={monthId} hidden={!expanded}>
-            {expanded && <WorkMonthGrid compact showToday={false} month={day.slice(0, 7)} day={day} entries={filtered} disabled={busy}
+            {expanded && <WorkMonthGrid compact showToday={false} month={month} day={day} entries={filtered} harvestCounts={harvest.counts} disabled={busy}
               onDay={onDay} onToday={onToday} onMonth={month => { const date = dayInMonth(day, month); if (date) onDay(date); }} />}
           </div>
         </section>
@@ -99,14 +113,16 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
               <option value="">{t('workspace.allActivities')}</option>
               {activityTypes.map(value => <option value={value} key={value}>{t(`timeline.${value}`)}</option>)}
             </SelectField>
-            {!bedId && !!bedChoices.length && <div className="col-span-2">
+            {!bedId && (bedChoices.size > 0 || bed) && <div className="col-span-2">
               <SelectField id="timeline-bed" label={t('editor.bed')} value={bed} onChange={event => setBed(event.target.value)}>
                 <option value="">{t('workspace.allBeds')}</option>
-                {bedChoices.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                {bed && !bedChoices.has(bed) && <option value={bed}>{t('editor.bed')}</option>}
+                {[...bedChoices].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </SelectField>
             </div>}
           </div>}
           {reading && <p role="status" className="text-sm">{t('workspace.readingVersion')}</p>}
+          <HarvestAgenda harvest={harvest} />
           {daily.length ? <ol className="space-y-2">{daily.map(entry => <li key={entry.id} className="space-y-2 rounded-lg border border-stone-300 p-3 dark:border-stone-700">
             <button type="button" className="min-h-11 w-full cursor-pointer rounded text-left text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50"
               disabled={busy || (entry.status === 'completed' && entry.historyRemoved && !isSeedbedOnlyActivity(entry.activityType))} onClick={() => onEntry(entry)}>

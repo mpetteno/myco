@@ -1,3 +1,4 @@
+import { italianGreenManureMessages } from '../../features/garden-timeline/greenManureMessages';
 import { italianPlanningMessages } from '../../features/suggestions/planningMessages';
 import { italianGardenWorkspaceMessages } from './gardenWorkspaceMessages';
 import { italianLanguageMessages } from './languageMessages';
@@ -15,7 +16,7 @@ export type Catalogues = Record<string, Messages>;
 export type Translator = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 // Editor and suggestion translations are shipped; remaining untranslated screens fall back to English.
-export const catalogues: Catalogues = { en, it: { ...italianGardenWorkspaceMessages, ...italianLanguageMessages, ...italianTimelineMessages, ...italianCatalogueMessages, ...italianEditorMessages, ...italianPlantingValidationMessages, ...italianSuggestionMessages, ...italianPlanningMessages, ...italianAdviceReferenceMessages, ...italianSeedbedMessages } };
+export const catalogues: Catalogues = { en, it: { ...italianGardenWorkspaceMessages, ...italianLanguageMessages, ...italianTimelineMessages, ...italianCatalogueMessages, ...italianEditorMessages, ...italianPlantingValidationMessages, ...italianSuggestionMessages, ...italianPlanningMessages, ...italianAdviceReferenceMessages, ...italianSeedbedMessages, ...italianGreenManureMessages } };
 
 export function createI18n(requestedLocale: string, messages: Catalogues = catalogues) {
   let locale = 'en';

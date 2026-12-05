@@ -39,7 +39,7 @@ export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true
 
   useEditorShortcuts({ enabled, onCopy: selectedBed ? copy : undefined, onPaste: copiedBed ? paste : undefined });
 
-  return { feedback, copy, paste, canCopy: !!selectedBed, canPaste: !!copiedBed };
+  return { feedback, copy, paste, dismissFeedback: () => setFeedback({ text: '', error: false }), canCopy: !!selectedBed, canPaste: !!copiedBed };
 }
 
 export type BedClipboard = ReturnType<typeof useBedClipboard>;
