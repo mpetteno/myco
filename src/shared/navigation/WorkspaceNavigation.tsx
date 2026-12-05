@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { BackButton } from '../ui/BackButton';
 import type { User } from '@supabase/supabase-js';
 import { AccountPanel } from '../../features/auth/AccountPanel';
-import { GardenHelp } from '../../features/garden/GardenHelp';
+import { WorkspaceHelp, useWorkspaceHelp } from './WorkspaceHelp';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 type Guard = { save: () => Promise<boolean>; discard: () => void; pending: boolean; saveUnavailable?: string; help?: string };
@@ -64,7 +64,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user, c
     finally { setSaving(false); }
   }
   return <Context value={{ destination, calendarAvailable, navigate: (next) => request(() => onNavigate(next)), request, register, suspended: !!intent, user, registerBeforeSignOut, beforeSignOut }}>
-    {children}
+    <WorkspaceHelp>{children}</WorkspaceHelp>
     {intent && <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={() => setIntent(undefined)}>
       <div className="space-y-3"><p>{guard.current?.saveUnavailable ?? guard.current?.help ?? t('translation.leaveHelp')}</p>
         {error && <p role="alert">{error}</p>}
@@ -82,12 +82,14 @@ export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGarden
 } = {}) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
+  const help = useWorkspaceHelp();
+  const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [general, setGeneral] = useState<'help' | 'account' | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const user = suppliedUser ?? navigation?.user;
   if (!navigation && !user) return null;
   return <>
-    <button type="button" aria-label={t('language.menu')} aria-haspopup="dialog" aria-expanded={open}
+    <button ref={menu} type="button" aria-label={t('language.menu')} aria-haspopup="dialog" aria-expanded={open}
       className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 dark:hover:bg-stone-800"
       onClick={() => setOpen(true)}>{compactActions ? <>
         <svg aria-hidden="true" className="mx-auto md:hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -113,12 +115,12 @@ export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGarden
             else if (navigation) navigation.request(onOpenCalendar);
             else onOpenCalendar();
           }}>{t('editor.calendar')}</Button>}
-        <Button variant="secondary" onClick={() => { setOpen(false); setGeneral('help'); }}>{t('language.helpAction')}</Button>
-        {user && <Button variant="secondary" onClick={() => { setOpen(false); setGeneral('account'); }}>{t('language.account')}</Button>}
+        {help && <Button variant="secondary" onClick={() => { setOpen(false); if (menu.current) help.openFrom(menu.current); }}>{t('language.helpAction')}</Button>}
+        {user && <Button variant="secondary" onClick={() => { setOpen(false); setAccountOpen(true); }}>{t('language.account')}</Button>}
       </nav>
     </Sheet>}
-    {general && <Sheet title={t(general === 'help' ? 'language.helpTitle' : 'language.account')} onClose={() => setGeneral(null)}>
-      {general === 'help' ? <GardenHelp /> : user && <AccountPanel user={user} beforeSignOut={beforeSignOut ?? navigation?.beforeSignOut} />}
+    {accountOpen && user && <Sheet title={t('language.account')} onClose={() => setAccountOpen(false)}>
+      <AccountPanel user={user} beforeSignOut={beforeSignOut ?? navigation?.beforeSignOut} />
     </Sheet>}
   </>;
 }

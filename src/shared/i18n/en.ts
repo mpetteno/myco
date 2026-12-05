@@ -1,4 +1,5 @@
 import { greenManureMessages } from '../../features/garden-timeline/greenManureMessages';
+import { guideMessages } from '../../features/guide/guideMessages';
 import { planningMessages } from '../../features/suggestions/planningMessages';
 import { gardenWorkspaceMessages } from './gardenWorkspaceMessages';
 import { languageMessages } from './languageMessages';
@@ -12,6 +13,7 @@ import { referenceMessages } from '../../features/catalogue-reference/referenceT
 export const en = {
   ...gardenWorkspaceMessages,
   ...greenManureMessages,
+  ...guideMessages,
   ...languageMessages,
   ...timelineMessages,
   ...translationMessages,

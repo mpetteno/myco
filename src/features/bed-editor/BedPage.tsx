@@ -1,6 +1,7 @@
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CropColorContext } from '../planting/CropColorContext';
 import { useWorkspaceNavigation } from '../../shared/navigation/WorkspaceNavigation';
+import { useWorkspaceHelp } from '../../shared/navigation/WorkspaceHelp';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '../../shared/keyboard/useEditorShortcuts';
 import type { AreaClipboard } from '../area-editor/useAreaClipboard';
@@ -42,6 +43,7 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
   const { t } = useI18n();
   const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
+  const help = useWorkspaceHelp();
   const [shortcutFeedback, setShortcutFeedback] = useState('');
   const history = useGardenHistory(gardenId,beforeLeaving,getCurrent,bed.id);
   const calendarOpen = history.open;
@@ -79,7 +81,7 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
     draft.setSelectedId(area.id);
     setShortcutFeedback(t('keyboard.areaPasted', { name: display.area(area, t) }));
   }
-  useEditorShortcuts({ enabled: active && (!navigation || (navigation.destination === 'gardens' && !navigation.suspended)) && !readOnly && !history.editingHistory && !editor.leaving && !editor.confirmLeave && !status.conflict,
+  useEditorShortcuts({ enabled: active && !help?.open && (!navigation || (navigation.destination === 'gardens' && !navigation.suspended)) && !readOnly && !history.editingHistory && !editor.leaving && !editor.confirmLeave && !status.conflict,
     onCopy: draft.selected ? copyArea : undefined,
     onPaste: areaClipboard.hasCopy() ? pasteArea : undefined,
     onUndo: editor.canUndo ? editor.undo : undefined,

@@ -228,6 +228,59 @@ test('catalogue is available before creating a garden', async () => {
   assert.equal(document.querySelector('dialog'), null);
 });
 
+test('Help is available without a garden and its search and index find and focus topics', async () => {
+  await open(GardensWorkspace, { user: { id: 'admin' } }, withStore(null));
+  const menu = button('App menu');
+  await click('App menu'); await click('Help');
+  const page = document.querySelector('[data-workspace-screen="help"]');
+  const index = page.querySelector('nav');
+  const indexToggle = page.querySelector('button[aria-controls="guide-topic-list"]');
+  const topics = index.querySelectorAll('button').length;
+  assert.ok(page.querySelector('aside').contains(index));
+  assert.equal(page.querySelector('[data-page-scroll]').contains(index), false);
+  assert.match(page.querySelector('section').textContent, /garden planner and work log.*Actual state.*Record done/s);
+  assert.equal(document.activeElement, page.querySelector('h1'));
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(menu.closest('[inert]'));
+  assert.equal(indexToggle.getAttribute('aria-expanded'), 'false');
+  await click('Topic index');
+  assert.equal(indexToggle.getAttribute('aria-expanded'), 'true');
+  await change('guide-search', 'CONFIRMED email');
+  assert.equal(index.querySelectorAll('button').length, 1);
+  assert.equal(page.querySelector('[role="status"]').textContent, '1 matching topic');
+  await click('Share a garden and recover saves');
+  assert.equal(document.activeElement, document.getElementById('guide-topic-sharing'));
+  assert.equal(indexToggle.getAttribute('aria-expanded'), 'false');
+  await change('guide-search', 'no-such-topic');
+  assert.match(page.querySelector('[role="status"]').textContent, /No matching topics/);
+  assert.equal(page.querySelector('nav'), null);
+  await click('Clear search');
+  assert.equal(page.querySelectorAll('nav button').length, topics);
+  assert.equal(document.activeElement, document.getElementById('guide-search'));
+  await click('Back to previous screen');
+  assert.equal(document.querySelector('[data-workspace-screen="help"]'), null);
+  assert.equal(document.activeElement, menu);
+  assert.ok(button('Create a garden'));
+});
+
+test('opening Help keeps an unsaved catalogue form and the original navigation guard', async () => {
+  const data = fixture();
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await click('Edit'); await change('catalogue-entry-name', 'Unsaved family');
+  const field = document.getElementById('catalogue-entry-name');
+  await click('App menu'); await click('Help');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(field.closest('[inert]'));
+  await click('Back to previous screen');
+  assert.equal(document.getElementById('catalogue-entry-name'), field);
+  assert.equal(field.value, 'Unsaved family');
+  assert.equal(data.writes.length, 0);
+  await click('Mulch');
+  assert.match(document.querySelector('dialog').textContent, /Unsaved changes/);
+  await click('Stay');
+  assert.equal(field.value, 'Unsaved family');
+});
+
 test('direct garden catalogue navigation returns straight to the preserved draft', async () => {
   const active = { beds: [], id: 'garden', name: 'Kitchen garden', ownerId: 'admin', dimensions: { widthCm: 500, lengthCm: 500 } };
   await open(GardensWorkspace, { user: { id: 'admin' } }, withStore(active));

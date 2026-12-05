@@ -1229,7 +1229,17 @@ test('garden and bed actions stay separate and general Help/Account live in the 
   await click('Close'); await click('App menu'); assert.ok(button('Help')); assert.ok(button('Account')); assert.equal(button('Copy bed'), undefined);
   assert.equal(document.querySelectorAll('dialog button[aria-label^="Switch to"]').length, 0);
   assert.ok(document.querySelector('header[data-page-header] button[aria-label^="Switch to"]'));
-  await click('Help'); assert.match(document.querySelector('dialog').textContent, /How to use Myco/); await click('Close');
+  const menu = button('App menu');
+  await click('Help');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(document.activeElement, document.querySelector('[data-workspace-screen="help"] h1'));
+  assert.equal(document.activeElement.textContent, 'How to use Myco');
+  assert.ok(menu.closest('[inert]'));
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })));
+  assert.equal(globalThis.__gardenCanvas.beds.length, 1);
+  await click('Back to previous screen');
+  assert.equal(document.activeElement, menu);
+  assert.equal(menu.closest('[inert]'), null);
   await click('More bed actions'); await click('Copy bed');
   await act(async () => globalThis.__gardenCanvas.onSelectBed(null));
   await click('Paste bed');

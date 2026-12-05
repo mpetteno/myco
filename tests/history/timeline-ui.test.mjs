@@ -807,9 +807,17 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
    await switchPage('drafts');assert.equal(visible('#garden-draft-choice')[0].value,'draft-a');
    await editDraft();assert.equal(canvas().readOnly,false);
    await click('History');
+   const draftHistory = historyPanel();
+   await click('App menu'); await click('Help'); await click('Back to previous screen');
+   assert.equal(historyPanel(), draftHistory);
    await click('App menu'); await click('Calendar');
    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-   await click('Seasonal guidance'); await click('Work');
+   await click('Seasonal guidance');
+   const calendarScreen = visible('[data-workspace-screen="calendar"]')[0];
+   await click('App menu'); await click('Help'); await click('Back to previous screen');
+   assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
+   assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
+   await click('Work');
    await click('Plan activity');
    assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
    assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
@@ -824,6 +832,19 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
    assert.equal(f().draftWrites,undefined);
  } finally {delete globalThis.__page;}
+});
+
+test('the Italian guide finds translated details and keywords without accents', async () => {
+ await open({ locale: 'it' });
+ await click('Menu dell’app'); await click('Guida');
+ const guide = document.querySelector('[data-workspace-screen="help"]');
+ assert.equal(document.activeElement.textContent, 'Come usare Myco');
+ assert.match(guide.querySelector('section').textContent, /diario dei lavori/);
+ await change(document.getElementById('guide-search'), 'PROFONDITA botanica');
+ assert.equal(guide.querySelector('[role="status"]').textContent, '1 argomento trovato');
+ assert.equal(guide.querySelector('nav button').textContent, 'Consultare e gestire il catalogo');
+ await click('Torna alla schermata precedente');
+ assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu dell’app');
 });
 
 test('bed History scopes completed work and Plan draft defaults new work to that bed', async () => {

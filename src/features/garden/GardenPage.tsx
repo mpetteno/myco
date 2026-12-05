@@ -1,6 +1,7 @@
 import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
 import { EditHistoryActions } from '../../shared/ui/EditHistoryActions';
 import { WorkspaceNav, useWorkspaceNavigation, useWorkspaceBeforeSignOut } from '../../shared/navigation/WorkspaceNavigation';
+import { WorkspaceHelp, useWorkspaceHelp } from '../../shared/navigation/WorkspaceHelp';
 import { useEditorShortcuts } from '../../shared/keyboard/useEditorShortcuts';
 import { useAreaClipboard } from '../area-editor/useAreaClipboard';
 import { GardenLocationForm } from '../gardens/GardenLocationForm';
@@ -75,9 +76,16 @@ type GardenPageProps = {
   onDeleteGarden?: (current: SavedGarden) => Promise<void>;
 };
 
-export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen, onReload, onDiscardChanges, historyDraft, onEditorContextChange, onOpenCalendar, onDeleteGarden, session, active = true }: GardenPageProps) {
+export function GardenPage(props: GardenPageProps) {
+  const help = useWorkspaceHelp();
+  if (help) return <GardenEditor {...props} />;
+  return <WorkspaceHelp><GardenEditor {...props} /></WorkspaceHelp>;
+}
+
+function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onReload, onDiscardChanges, historyDraft, onEditorContextChange, onOpenCalendar, onDeleteGarden, session, active = true }: GardenPageProps) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
+  const help = useWorkspaceHelp();
   const [locationOpen, setLocationOpen] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [locationSaving, setLocationSaving] = useState(false);
@@ -167,7 +175,7 @@ export function GardenPage({ user, garden, onSaved, onChooseGardens, pickerOpen,
     setPanel(null);
     setEditingBedId(null);
   }
-  const shortcutsEnabled = active && !readOnly && !editingBed && !seedbedOpen && !history.editingHistory && !leaving && !locationOpen
+  const shortcutsEnabled = active && !help?.open && !readOnly && !editingBed && !seedbedOpen && !history.editingHistory && !leaving && !locationOpen
     && !persistence.status.conflict && (panel === null || summaryOpen) && !pickerOpen;
   useBedDeletion(selectedBedId, removeBed, shortcutsEnabled && !scopeBed);
   const clipboard = useBedClipboard({
