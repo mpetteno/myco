@@ -3,12 +3,12 @@ import { TextAreaField } from '../../shared/ui/TextAreaField';
 import type { TaskWork } from './taskWork';
 import { MAX_WORK_ITEMS } from './taskWork';
 
-export function TaskWorkFields({ work, pending, onChange, onGenerate }: { work: TaskWork; pending: boolean; onChange: (work: TaskWork) => void; onGenerate: () => void }) {
+export function TaskWorkFields({ work, pending, onChange, onGenerate, recapId = 'task-work-recap' }: { work: TaskWork; pending: boolean; onChange: (work: TaskWork) => void; onGenerate: () => void; recapId?: string }) {
   const { t } = useI18n();
   return <fieldset aria-label={t('timeline.work')} className="space-y-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700">
     <legend className="px-1 font-semibold">{t('timeline.work')}</legend>
     <p className="text-xs text-stone-600 dark:text-stone-400">{t('timeline.workHelp')}</p>
-    <TextAreaField id="task-work-recap" label={t('timeline.recap')} rows={3} maxLength={4000} value={work.workRecap} disabled={pending} onChange={e=>onChange({...work,workRecap:e.target.value})} />
+    <TextAreaField id={recapId} label={t('timeline.recap')} rows={3} maxLength={4000} value={work.workRecap} disabled={pending} onChange={e=>onChange({...work,workRecap:e.target.value})} />
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400"><span>{t('timeline.checked',{done:work.workItems.filter(item=>item.done).length,total:work.workItems.length})}</span>
       <button type="button" disabled={pending} onClick={onGenerate} className="min-h-11 cursor-pointer px-2 font-medium underline disabled:opacity-40">{t('timeline.generate')}</button>
     </div>

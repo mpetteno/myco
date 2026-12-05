@@ -1,7 +1,9 @@
 export type CatalogueRecord = { id: string; name: string; notes: string; version: number };
 export type Spacing = { plantSpacingCm: number | null; rowSpacingCm: number | null };
 export type PlantFamily = CatalogueRecord & Spacing;
-export type PlantType = CatalogueRecord & Spacing & { familyId: string; borderDistanceCm: number; scientificName?: string; livingMulchEnabled?: boolean };
+export const moonPreferences = ['any', 'waxing', 'waning'] as const;
+export type MoonPreference = typeof moonPreferences[number];
+export type PlantType = CatalogueRecord & Spacing & { familyId: string; borderDistanceCm: number; scientificName?: string; livingMulchEnabled?: boolean; moonPreference?: MoonPreference };
 export const DEFAULT_BORDER_DISTANCE_CM = 15;
 export type CompanionTarget = { kind: 'family' | 'plant' | 'cultivar'; id: string };
 export type CompanionRule = { id: string; first: CompanionTarget; second: CompanionTarget;
@@ -65,12 +67,13 @@ export function companionAdvice(first: Pick<PlantType, 'id' | 'familyId'> & { cu
   rules: applicable };
 }
 
-export type PlantCultivar = CatalogueRecord & Spacing & { plantTypeId: string; borderDistanceCm: number | null; livingMulchEnabled: boolean | null };
+export type PlantCultivar = CatalogueRecord & Spacing & { plantTypeId: string; borderDistanceCm: number | null; livingMulchEnabled: boolean | null; moonPreference?: MoonPreference | null };
 export function effectiveCultivar(crop: PlantType, cultivar?: PlantCultivar): PlantType {
   if (!cultivar) return crop;
   if (cultivar.plantTypeId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
   return { ...crop, plantSpacingCm: cultivar.plantSpacingCm ?? crop.plantSpacingCm,
     rowSpacingCm: cultivar.rowSpacingCm ?? crop.rowSpacingCm,
     borderDistanceCm: cultivar.borderDistanceCm ?? crop.borderDistanceCm,
-    livingMulchEnabled: cultivar.livingMulchEnabled ?? crop.livingMulchEnabled ?? false };
+    livingMulchEnabled: cultivar.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
+    ...(cultivar.moonPreference && { moonPreference: cultivar.moonPreference }) };
 }

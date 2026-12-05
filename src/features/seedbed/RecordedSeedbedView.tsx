@@ -19,11 +19,11 @@ import type { SeedbedAdjustment, SeedbedEvent } from './recordedSeedbed';
 export type SeedbedAdjustmentDetails = { kind: SeedbedAdjustment; date: string; cropKey: string; count: number; title: string; notes: string };
 export type SaveSeedbedAdjustment = (requestId: string, details: SeedbedAdjustmentDetails) => Promise<void>;
 
-export function SeedbedEventDetails({ event }: { event: SeedbedEvent }) {
+export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; heading?: string }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   return <section className="space-y-2 text-sm" aria-label={t('seedbed.recordedQuantities')}>
-    <h3 className="font-semibold">{t('seedbed.recordedQuantities')} · {event.date}</h3>
+    <h3 className="font-semibold">{heading ?? `${t('seedbed.recordedQuantities')} · ${event.date}`}</h3>
     <ul className="space-y-1">
       {event.changes.map((change, index) => <li key={index}>
         <strong>{display.plant(change.plant)}</strong>

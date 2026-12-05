@@ -12,7 +12,7 @@ import { NumberField } from '../../shared/ui/NumberField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { loadReferenceData } from '../catalogue-reference/referenceRepository';
-import { referenceSections } from '../catalogue-reference/referenceModel';
+import { referenceSections, validSeedbedGrowingDays } from '../catalogue-reference/referenceModel';
 import type { ReferenceData, Field } from '../catalogue-reference/referenceModel';
 import { referenceText } from '../catalogue-reference/referenceText';
 import { loadCatalogue } from './catalogueRepository';
@@ -100,6 +100,10 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
     const props = { id: `${fieldPrefix}${prefix}-${spec.key}`, label: text(spec.label), value, required: spec.required, disabled: !admin || pending || needsRefresh };
     const inheritedLabel = inherited == null ? text('Unknown') : typeof inherited === 'boolean' ? text(inherited ? 'Yes' : 'No') : text(String(inherited));
     const emptyLabel = cultivarId ? `${t('catalogue.useCrop')}: ${inheritedLabel}` : text('Unknown');
+    if (spec.key === 'moon_preference') return <SelectField key={spec.key} {...props} label={t('planning.moonPreference')} onChange={event => change(spec.key, event.target.value)}>
+      {cultivarId && <option value="">{t('planning.inheritMoon', { phase: t(inherited === 'waxing' || inherited === 'waning' ? `planning.${inherited}` : 'planning.any') })}</option>}
+      {(['any', 'waxing', 'waning'] as const).map(phase => <option key={phase} value={phase}>{t(`planning.${phase}`)}</option>)}
+    </SelectField>;
     let choices = spec.choices?.map((value) => ({ value, label: text(value) }));
     if (spec.reference) choices = data[spec.reference].map((row) => ({ value: row.id, label: display.field(spec.reference!, row.id, 'name', String(row.name)) }));
     if (spec.type === 'boolean') choices = [{ value: 'true', label: text('Yes') }, { value: 'false', label: text('No') }];
@@ -124,6 +128,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || !admin || !dirty || needsRefresh) return;
+    if (!validSeedbedGrowingDays(care.values)) { setError(t('planning.seedbedGrowingDaysInvalid')); return; }
     busy.current = true; setPending(true); setError(''); setMessage('');
     try {
       await saveCropEditor(cropId, cultivarId, owner.version, crop.version, draft!, initial);
@@ -164,7 +169,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
     <Section id="crop-details-heading" title={t('catalogue.details')}>
       <div className="grid gap-4 sm:grid-cols-2">{detailFields.map((spec) => {
         if (spec.key === 'family_id') return <SelectField key={spec.key} id="details-family_id" label={text(t('catalogue.label.family'))} value={draft.details.family_id} required disabled={!admin || pending || needsRefresh} onChange={(e) => changeDetails(spec.key, e.target.value)}><option value="">{text('Choose')}</option>{catalogue.families.map((row) => <option key={row.id} value={row.id}>{display.name('plant_families', row)}</option>)}</SelectField>;
-        const inheritable = ['plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled'].includes(spec.key);
+        const inheritable = ['plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled', 'moon_preference'].includes(spec.key);
         const inherited = cultivarId && inheritable ? crop[spec.key] : !cultivarId && spec.key.endsWith('_spacing_cm') ? family?.[spec.key] : undefined;
         return field({ ...spec, ...(spec.key === 'border_distance_cm' ? { required: !cultivarId } : {}), ...(spec.key === 'living_mulch_enabled' ? { required: !cultivarId } : {}) }, draft.details, changeDetails, 'details', inherited);
       })}</div>

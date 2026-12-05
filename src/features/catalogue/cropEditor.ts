@@ -1,6 +1,6 @@
 import type { Catalogue, CompanionTarget } from './catalogue';
 import { orderedTargets, targetKey } from './catalogue';
-import { effectiveCalendar, plantingMethods, referenceSections } from '../catalogue-reference/referenceModel';
+import { effectiveCalendar, plantingMethods, referenceSections, seedbedGrowingDayKeys } from '../catalogue-reference/referenceModel';
 import type { ReferenceData, ReferenceRow } from '../catalogue-reference/referenceModel';
 
 export type EditorTable = 'plant_guidance' | 'plant_depths' | 'companion_rules' | 'rotation_rules' | 'plant_calendar_entries';
@@ -67,12 +67,12 @@ export function createCropDraft(data: ReferenceData, catalogue: Catalogue, cropI
     item.windows = data.calendar_windows.filter((window) => window.calendar_entry_id === entry.id).map((window) => ({ start_month: window.start_month, end_month: window.end_month }));
     rows.push(item);
   }
-  const fields = ['name', 'notes', 'plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled', ...(!cultivarId ? ['family_id', 'scientific_name'] : [])];
-  return { details: strings(Object.fromEntries(fields.map((key) => [key, current[key]]))), rows };
+  const fields = ['name', 'notes', 'plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled', 'moon_preference', ...(!cultivarId ? ['family_id', 'scientific_name'] : [])];
+  return { details: strings(Object.fromEntries(fields.map((key) => [key, key === 'moon_preference' && !cultivarId ? current[key] ?? 'any' : current[key]]))), rows };
 }
 export function cropDetailsPayload(draft: CropDraft) {
   return Object.fromEntries(Object.entries(draft.details).map(([key, value]) => [key,
-    key.endsWith('_cm') ? value === '' ? null : Number(value) : key === 'living_mulch_enabled' ? value === '' ? null : value === 'true' : value.trim()]));
+    key.endsWith('_cm') ? value === '' ? null : Number(value) : key === 'moon_preference' ? value || null : key === 'living_mulch_enabled' ? value === '' ? null : value === 'true' : value.trim()]));
 }
 export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string, cultivarId?: string): CropChange[] {
   const owner = editorOwner(cropId, cultivarId);
@@ -82,7 +82,9 @@ export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string
     let details: Record<string, unknown> = { ...row.values };
     let remove = row.removed;
     if (row.table === 'plant_guidance') {
-      details = Object.fromEntries(referenceSections.plant_guidance.fields.filter((field) => !field.reference).map((field) => {
+      const growingDaysChanged = seedbedGrowingDayKeys.some(key => row.values[key] !== before?.values[key]);
+      details = Object.fromEntries(referenceSections.plant_guidance.fields.filter(field => !field.reference &&
+        (growingDaysChanged || !seedbedGrowingDayKeys.some(key => key === field.key))).map((field) => {
         const value = row.values[field.key];
         return [field.key, value === '' ? null : field.type === 'boolean' ? value === 'true' : field.type === 'number' ? Number(value) : value];
       }));

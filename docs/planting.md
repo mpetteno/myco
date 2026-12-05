@@ -31,8 +31,9 @@ layers. **Split selected area**
 in **Areas** controls
 divides its longer side into two grid-aligned rectangles; select a different
 type for the new area as desired. Drag areas and their edge/corner handles with
-mouse or touch to move or resize them. The selected-area menu is an alternative
-to selecting an area in the drawing.
+mouse or touch to move or resize them. Select an area in the drawing to open its
+controls. With the drawing focused, use the arrow keys to select an area and
+Enter to open its controls.
 
 Each area chooses rows along the original bed width or length in **Areas**
 controls. New areas default to the bed's longest dimension (width for a square).

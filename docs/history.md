@@ -25,10 +25,16 @@ selectable. A planned version is labelled with its date, title, status and scope
 the last day of the target month. Completed tasks linked to history appear once;
 a removed linked record is explained without making the task incomplete.
 
-Inspection is read-only, including its bed and area views. Area details shows the recorded planting method, crop or seed mix, saved spacing or seeding rate, and mulch layers. Selection, pan/zoom,
-area focus, mulch display and summaries do not create saves or Undo entries.
-Choose **Inspect bed** after selecting a bed. Calendar opens from the bottom
-toolbar and sits beside the canvas on desktop and below it on phones. Double-clicking
+Inspection is read-only, including its bed and area views. Choose **Inspect bed**
+after selecting a bed, then select an area on the drawing to open **Area details**
+in place of **Summary** or **Calendar**. Details follow the layout on screen and
+show its planting method, crop or seed mix, saved spacing or seeding rate, and mulch
+layers. You can also use the arrow keys to select an area, Enter to open details, and
+Escape to clear selection. On phones, **Hide controls** closes the panel and keeps the
+area highlighted. **Summary** and **Bed summary** open beside the canvas on desktop
+and below it on phones, in both **Actual state** and **Drafts**. In **Actual state**,
+open **Calendar** or **Summary** to switch between their panels. Selection, pan/zoom,
+area focus, mulch display and summaries do not create saves or Undo entries. Double-clicking
 a bed opens its read-only inspection. **Open full calendar** opens Work and
 Seasonal guidance with a Back action to the same editor and panel.
 
@@ -42,11 +48,21 @@ filter by another creator or show everyone. Click the active draft name to reope
 recording without scheduling, and following related activities. Returning to Drafts from Garden opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 
-From the garden or bed editor, open **Calendar → Plan draft**. The bed editor
-defaults planning to the current bed. The calendar takes the place of the bed
-tools while open and restores them on close. Selecting a past date, record or
-planned activity previews it beside the calendar. **Go to draft** restores
-the same editor, camera, selection and incomplete fields.
+Select **Plan draft** in the garden or bed editor header to open the planning
+page. From a bed, new activities default to that bed. Scheduling or leaving
+the planner returns you to the draft you opened it from.
+
+Open **History** in the draft toolbar to see the last recorded crops and mulch
+beside the editable drawing. Select a bed to see what previously grew on the
+ground covered by its draft position. Completed work follows the bed it was
+recorded against, and includes whole-garden work. In the Seedbed draft view,
+**History** shows the recorded balance and recent sowings, transplants, losses
+and discards. Use **Actual state → Calendar** to browse records by date or
+inspect an activity's frozen arrangement.
+
+Use **Actual state / Drafts** in the bed header to switch between the recorded
+bed and its draft. If you haven't opened a matching draft yet, choose one from
+the picker to open its version of the bed.
 
 New draft starts from today's latest completed state, or an empty layout with
 the garden's initial dimensions when no history exists. **New draft from this
@@ -56,13 +72,11 @@ bed/crop IDs, measurements, planting patterns, catalogue snapshots, mulch and se
 Valid draft changes autosave quietly to `garden_drafts`; they never update the
 legacy working layout on `gardens`.
 
-**Plan draft** reviews the date, garden/bed scope, title, activity, notes, recap
-and checklist. By default it creates a new activity. Choose an existing pending
-activity for this draft to explicitly replace that plan's snapshot. Reviewed
-instructions are retained unless edited or regenerated. The server freezes the
-authoritative saved draft at the reviewed revision. Planning keeps Drafts open;
-continuing to edit or deleting the draft cannot change the scheduled snapshot.
-Related activities in the chooser link to their read-only planned versions on **Actual state**.
+**Plan draft** compares the saved draft revision with the recorded garden and
+opens a review of suggested work. Give each activity an independent date and
+add manual work where needed. Activities can target the garden, a bed, or a
+single area. Planning freezes the reviewed revision and the change each
+activity will apply. Later edits or deletion of the draft cannot change them.
 
 Garden/Drafts browsing preserves invalid and unapplied fields. Changing draft or
 garden, creating a copy, planning, entering correction and leaving the workspace
@@ -72,20 +86,15 @@ are displayed during normal persistence.
 
 ## Implement and record
 
-After physically implementing an arrangement, select its activity on **Actual state** and
-choose **Record done**. Review the completion date and notes and explicitly
-confirm the work was done. This atomically records the frozen arrangement and
-completes the activity, preserving its title and checked instructions. The source
-draft remains available. Metadata/checklist edits and rescheduling preserve the
-snapshot; cancellation creates no history.
+Select the activity in Calendar and choose **Record done**. Review the
+actual completion date and notes, then confirm. Planting, mulching, and layout
+work each apply their own change. Seedbed entries use recorded quantities.
+Care and harvest are logged in Calendar.
 
-A whole-garden completion captures the full snapshot. A bed completion merges
-only that bed into the recorded state on that date. Conflicting physical geometry
-rejects and rolls back completion. Existing metadata-only tasks remain visible;
-**Attach draft to activity** reviews an explicit named draft attachment while
-retaining the old activity's instructions. A saved draft can also be recorded
-without scheduling from the draft picker, with scope/date/title/notes review and
-explicit confirmation.
+Existing whole-garden and bed activities retain their original completion
+behavior. **Attach draft to activity** links an older activity to a named draft
+while retaining its reviewed instructions. **Record this draft without
+scheduling** remains available from the draft picker.
 
 ## Seedbed
 
@@ -100,7 +109,7 @@ rectangle. Open **Garden areas** for the contributing counts or **Suggestions**
 for regional seedbed-sowing advice.
 
 Draft seedbed edits save with the named draft and use the garden's sharing
-permissions. In **Calendar → Plan draft**, choose **Seedbed sowing** to schedule
+permissions. Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you
 actually sowed and adds those quantities to **Actual state → Seedbed**.
 
@@ -142,11 +151,14 @@ a changed task again. Refresh failure after a committed action does not repeat i
 
 Garden uses an inline view selector. The bed header shows dimensions, plant count
 and contextual Back. Drafts and read-only previews use independent canvas state.
-Switching away ends resize mode while preserving pending fields. Garden and bed
-calendars use the editor’s regular sidebar layout.
+Switching away ends resize mode while preserving pending fields. Summary,
+History, Calendar, Garden settings, and Add bed use the same sidebar. Select
+the toolbar button again or choose **Hide controls** to close it. **More**
+opens as a dialog.
 
-Draft layout More exposes Garden size. Real garden name, location and sharing
-are available from the Garden settings button. Draft names are managed in the picker.
+In Drafts, **Garden settings → Garden size** changes the current draft's
+dimensions. The same menu provides garden name, location and sharing. Manage
+draft names in the draft picker.
 Preserved editors use distinct panel, field, help and focus-target IDs, including
 when a historical correction opens a second bed editor.
 

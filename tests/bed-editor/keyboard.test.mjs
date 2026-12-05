@@ -18,6 +18,7 @@ const { GardenPage } = await loadEditor();
 let root;
 afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; window.getSelection().removeAllRanges(); });
 after(() => { dom.window.close(); cleanupEditor(); });
+const openSelectedArea = () => act(async () => globalThis.__editorCanvas.onSelect(globalThis.__editorCanvas.plan.areas[0].id));
 const selectedArea = () => globalThis.__editorCanvas.plan.areas.find(area => area.id === globalThis.__editorCanvas.selectedId);
 const button = label => [...document.querySelectorAll('button')].find(item => item.textContent.trim() === label || item.getAttribute('aria-label') === label);
 async function click(label) { if (label === 'Calendar' && !button(label)) await act(async()=>globalThis.__gardenCanvas.onSelectBed(null)); const target = button(label); assert.ok(target, `Missing ${label}`); assert.equal(target.disabled, false); await act(async () => target.click()); }
@@ -65,7 +66,7 @@ test('a no-op move preserves redo while a new real edit discards it', async () =
 });
 
 test('areas copy their planting snapshots and ordered mulch independently, and undo/redo autosave the exact pasted IDs', async () => {
-  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed');
+  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await openSelectedArea();
   await key('c');
   await act(async () => globalThis.__editorCanvas.onBounds('area-a', { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 90 }));
   await key('v');
@@ -83,7 +84,7 @@ test('areas copy their planting snapshots and ordered mulch independently, and u
 });
 
 test('focused areas support copy/paste and the same undo/redo history as the bed editor', async () => {
-  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed');
+  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await openSelectedArea();
   await act(async () => globalThis.__editorCanvas.onOpenArea({ kind: 'planting', id: 'area-a' }));
   await key('c'); await key('v');
   const id = selectedArea().id;
@@ -99,7 +100,7 @@ test('focused areas support copy/paste and the same undo/redo history as the bed
 test('an area can be copied to another bed without sharing nested mixture data or mulch IDs', async () => {
   const area = broadcast({ lengthCm: 80, mulch: source().mulch });
   const other = { ...bed, id: 'bed-b', name: 'Bed B', xCm: 200 };
-  await open([{ ...bed, areaPlan: areaPlan(area) }, other]); await click('Edit bed');
+  await open([{ ...bed, areaPlan: areaPlan(area) }, other]); await click('Edit bed'); await openSelectedArea();
   await key('c'); await click('Back to garden');
   await act(async () => globalThis.__gardenCanvas.onEditBed(other.id));
   await key('v');
@@ -112,7 +113,7 @@ test('an area can be copied to another bed without sharing nested mixture data o
 });
 
 test('pasting into a full bed fails without shrinking neighbours, creating undo entries or saving', async () => {
-  await open([{ ...bed, areaPlan: areaPlan(rows()) }]); await click('Edit bed');
+  await open([{ ...bed, areaPlan: areaPlan(rows()) }]); await click('Edit bed'); await openSelectedArea();
   const before = structuredClone(globalThis.__editorCanvas.plan);
   await key('c'); await key('v');
   assert.deepEqual(globalThis.__editorCanvas.plan, before); assert.equal(globalThis.__editorFixture.saves.length, 0);
@@ -121,7 +122,7 @@ test('pasting into a full bed fails without shrinking neighbours, creating undo 
 });
 
 test('text inputs, select controls, editable elements, composition and modified browser shortcuts retain their native behavior', async () => {
-  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await key('c');
+  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await openSelectedArea(); await key('c');
   const before = structuredClone(globalThis.__editorCanvas.plan);
   for (const target of [document.getElementById('planting-row-count'), document.getElementById('area-purpose')]) {
     assert.ok(target);
@@ -136,8 +137,7 @@ test('text inputs, select controls, editable elements, composition and modified 
 });
 
 test('modal confirmations and read-only bed history block shortcuts in editors behind them', async () => {
-  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await key('c');
-  await click('Areas'); await click('Clear area plan');
+  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await openSelectedArea(); await key('c'); await click('Clear area plan');
   assert.ok(document.querySelector('dialog[open]'));
   for (const shortcut of ['c', 'v', 'z', 'y']) assert.equal((await key(shortcut)).defaultPrevented, false);
   await click('Keep areas'); await click('Calendar');await click([...document.querySelectorAll('[aria-label="Month calendar"] button')].find(b=>b.getAttribute('aria-label')?.includes('activities')).getAttribute('aria-label'));
@@ -171,7 +171,7 @@ test('historical drafts handle their own shortcuts without the current garden ed
 
 test('the area limit blocks paste even when there is geometrically free space', async () => {
   const areas = Array.from({ length: 12 }, (_, index) => broadcast({ id: `area-${index}`, xCm: index * 5, widthCm: 5, lengthCm: 100 }));
-  await open([{ ...bed, areaPlan: areaPlan(...areas) }]); await click('Edit bed');
+  await open([{ ...bed, areaPlan: areaPlan(...areas) }]); await click('Edit bed'); await openSelectedArea();
   await key('c'); await key('v');
   assert.equal(globalThis.__editorCanvas.plan.areas.length, 12);
   assert.equal(globalThis.__editorFixture.saves.length, 0);
@@ -181,7 +181,7 @@ test('the area limit blocks paste even when there is geometrically free space', 
 
 test('mixed areas copy component and mulch snapshots independently and Undo/Redo preserve pasted IDs', async()=>{
   const area=patternArea('sections',{lengthCm:80,mulch:source().mulch});
-  await open([{...bed,areaPlan:patternPlan(area)}]);await click('Edit bed');
+  await open([{...bed,areaPlan:patternPlan(area)}]);await click('Edit bed'); await openSelectedArea();
   await key('c');await key('v');
   const pasted=structuredClone(selectedArea());
   assert.equal(globalThis.__editorCanvas.plan.version,6);assert.equal(pasted.yCm,80);
@@ -195,7 +195,7 @@ test('mixed areas copy component and mulch snapshots independently and Undo/Redo
 
 test('pasting mixed rows into a format-5 bed upgrades its existing rows and Undo keeps format 6',async()=>{
   const area=patternArea('alternating',{lengthCm:80}),other={...bed,id:'bed-b',name:'Other bed',xCm:200,areaPlan:areaPlan(rows({id:'existing',lengthCm:80}))};
-  await open([{...bed,areaPlan:patternPlan(area)},other]);await click('Edit bed');await key('c');await click('Back to garden');
+  await open([{...bed,areaPlan:patternPlan(area)},other]);await click('Edit bed');await openSelectedArea();await key('c');await click('Back to garden');
   await act(async()=>globalThis.__gardenCanvas.onEditBed(other.id));await key('v');
   const copied=structuredClone(selectedArea()),plan=globalThis.__editorCanvas.plan;
   assert.equal(plan.version,6);assert.equal(plan.areas[0].pattern.kind,'single');assert.equal(plan.areas[1].pattern.kind,'alternating');
@@ -207,7 +207,7 @@ test('pasting mixed rows into a format-5 bed upgrades its existing rows and Undo
 
 test('mixed split restarts the pattern with fresh IDs and rejects a further split that cannot fit',async()=>{
   const area=patternArea('sections',{lengthCm:100});
-  await open([{...bed,widthCm:200,areaPlan:patternPlan(area)}]);await click('Edit bed');
+  await open([{...bed,widthCm:200,areaPlan:patternPlan(area)}]);await click('Edit bed');await openSelectedArea();
   await click('Split selected area');
   const plan=structuredClone(globalThis.__editorCanvas.plan),second=plan.areas[1];
   assert.equal(plan.areas.length,2);assert.equal(second.widthCm,50);

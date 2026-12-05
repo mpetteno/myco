@@ -6,22 +6,20 @@ import type { TimelineAction } from './TimelineDialog';
 
 export type SelectionAction = TimelineAction | 'attach' | 'startCorrection';
 
-export function TimelineSelectionActions({ inspection, busy, onAction, onReturn, showRecordedDate = true, manageLayout = true }: {
+export function TimelineSelectionActions({ inspection, busy, onAction, showRecordedDate = true, manageLayout = true }: {
   inspection: GardenInspection;
   busy: boolean;
   onAction: (action: SelectionAction, inspection: GardenInspection) => void;
-  onReturn?: () => void;
   showRecordedDate?: boolean;
   manageLayout?: boolean;
 }) {
   const { t } = useI18n();
   const task = inspection.kind === 'planned' ? inspection.task : undefined;
   return <div className="space-y-2">
-    {onReturn && <Button variant="secondary" onClick={onReturn}>{t('workspace.returnDraft')}</Button>}
     {showRecordedDate && inspection.kind === 'recorded' && <p className="break-words text-sm">
       {t('workspace.effective', { date: inspection.event.date })} · {inspection.event.title}
     </p>}
-    {task && <p className="break-words text-sm">{task.title} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}</p>}
+    {task && <p className="break-words text-sm">{task.title} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}{task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}</p>}
     {task?.status === 'planned' && (task.hasSnapshot
       ? <><Button disabled={busy} onClick={() => onAction('done', inspection)}>{t('timeline.done')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', inspection)}>{t('timeline.reschedule')}</Button></>

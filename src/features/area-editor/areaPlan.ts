@@ -23,7 +23,7 @@ export type RowArea = AreaBase & Omit<PlantingArea, 'pattern'> & { kind: 'rows' 
 // seeds_m2 is retained only to read older saved plans/history. The editor uses g_m2.
 export type BroadcastArea = AreaBase & { kind: 'broadcast'; sowing: SeedSelection; density: number; densityUnit: 'g_m2' | 'seeds_m2' };
 // Retained for reading older snapshots; new area plans cannot create this kind.
-export type UnplantedArea = AreaBase & { kind: 'unplanted' };
+export type UnplantedArea = AreaBase & { kind: 'unplanted'; prepared?: true };
 export type LegacyPlanArea = RowArea | BroadcastArea | UnplantedArea;
 export type PlanArea = LegacyPlanArea | PatternRowArea;
 export type BedAreaPlan = { version: 1 | 2 | 3 | 4 | 5 | 6; respectAreaSpacing: boolean; areas: PlanArea[] };
@@ -108,7 +108,7 @@ export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Trans
     if (!area || typeof area.id !== 'string' || !area.id.trim() || area.id.length > 128 || ids.has(area.id) || typeof area.name !== 'string' || area.name.length > 100
       || !['crop', 'green_manure'].includes(area.purpose) || !['rows', 'broadcast', 'unplanted'].includes(area.kind)
       || ![area.xCm, area.yCm, area.widthCm, area.lengthCm].every((n) => Number.isSafeInteger(n) && n % 5 === 0) || area.xCm < 0 || area.yCm < 0 || area.widthCm < 5 || area.lengthCm < 5) return t('planting.validation.areaFields');
-    if (plan.version >= 2 && area.kind === 'unplanted') return t('planting.validation.chooseMethod');
+    if (plan.version >= 2 && area.kind === 'unplanted' && (area.prepared !== true || area.purpose !== 'crop')) return t('planting.validation.chooseMethod');
     if (plan.version >= 2 && area.kind === 'rows' && area.purpose !== 'crop') return t('planting.validation.rowsPurpose');
     if ('clearancesCm' in area && area.clearancesCm !== undefined && (plan.version !== 5 || area.kind !== 'rows')) return t('planting.validation.clearanceFormat');
     if (plan.version >= 3 && area.purpose === 'green_manure' && (area.kind !== 'broadcast' || area.sowing?.kind !== 'mixture' || !area.sowing.mixture.id)) return t('planting.validation.greenMixture');

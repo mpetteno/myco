@@ -9,10 +9,10 @@ import { groundHistory } from './groundHistory';
 import { suggest } from './suggestionEngine';
 import type { SuggestionInput } from './suggestionEngine';
 
-export type SuggestionContext = { gardenId: string; location?: GardenLocation; enabled: boolean; revision: string };
+export type SuggestionContext = { gardenId: string; location?: GardenLocation; enabled: boolean; revision: string; initialDate?: string };
 export function useBedSuggestions(userId: string, context: SuggestionContext | undefined,
   input: Omit<SuggestionInput, 'date' | 'location' | 'references' | 'history' | 'catalogue'> & { catalogue: SuggestionInput['catalogue'] | null }, referenceAttempt: number) {
-  const [today, setToday] = useState(dayKey), [override, setOverride] = useState<string | null>(null);
+  const [today, setToday] = useState(dayKey), [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
   const [attempt, setAttempt] = useState(0), [focusVersion, setFocusVersion] = useState(0);
   const [state, setState] = useState<{ key: string; loading: boolean; references: ReferenceData | null;
     events: GardenEventSnapshot[] | null; referenceError: boolean; historyError: boolean } | null>(null);
@@ -30,7 +30,7 @@ export function useBedSuggestions(userId: string, context: SuggestionContext | u
     tick(); window.addEventListener('focus', focus);
     return () => { clearTimeout(timeout); window.removeEventListener('focus', focus); };
   }, [enabled]);
-  useEffect(() => { setOverride(null); }, [gardenId]);
+  useEffect(() => { setOverride(context?.initialDate ?? null); }, [gardenId, context?.initialDate]);
   useEffect(() => {
     if (!enabled || !gardenId) return;
     let alive = true;
@@ -56,6 +56,6 @@ export function useBedSuggestions(userId: string, context: SuggestionContext | u
     date, location: context?.location, references: validState?.references ?? null, history: normalized.observations }) : null,
   [enabled, input.bed, input.plan, input.catalogue, input.mixtures, date, context?.location, validState?.references, normalized.observations]);
   return { enabled, date, setDate: (value: string) => { if (parseDay(value)) setOverride(value); }, today: () => { setToday(dayKey()); setOverride(null); },
-    result, summary, loading: enabled && (!validState || validState.loading), referenceError: validState?.referenceError ?? false,
+    result, summary, references: validState?.references ?? null, loading: enabled && (!validState || validState.loading), referenceError: validState?.referenceError ?? false,
     historyError: (validState?.historyError ?? false) || normalized.failed, retry: () => setAttempt((n) => n + 1) };
 }

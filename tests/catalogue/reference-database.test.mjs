@@ -191,6 +191,66 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
   } finally { await db.exec('rollback'); }
 });
 
+
+test('catalogue moon preferences default, override and clear through the same revision-checked editor', async () => {
+  await asUser(admin);
+  await db.exec('begin');
+  try {
+    const read = async (table, id) => (await db.query('select * from public.' + table + ' where id=$1', [id])).rows[0];
+    const keys = ['name', 'notes', 'plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled'];
+    const payload = (row, fields) => Object.fromEntries(fields.map(key => [key, row[key]]));
+    const save = (row, parent, cultivarId, details) => db.query(
+      'select public.myco_save_crop_editor($1,$2,$3,$4,$5,$6)', [parent.id, cultivarId, row.version, parent.version, details, []],
+    );
+    let parent = await read('plant_types', crop);
+    let variety = await read('plant_cultivars', cultivar);
+    assert.equal(parent.moon_preference, 'any');
+    assert.equal(variety.moon_preference, null);
+    await save(parent, parent, null, { ...payload(parent, [...keys, 'family_id', 'scientific_name']), moon_preference: 'waxing' });
+    parent = await read('plant_types', crop);
+    assert.equal(parent.moon_preference, 'waxing');
+
+    await save(variety, parent, variety.id, { ...payload(variety, keys), moon_preference: 'waning' });
+    variety = await read('plant_cultivars', cultivar);
+    assert.equal(variety.moon_preference, 'waning');
+    await save(variety, parent, variety.id, payload(variety, keys));
+    variety = await read('plant_cultivars', cultivar);
+    assert.equal(variety.moon_preference, 'waning', 'an old payload leaves the preference intact');
+
+    await save(variety, parent, variety.id, { ...payload(variety, keys), moon_preference: null });
+    variety = await read('plant_cultivars', cultivar);
+    assert.equal(variety.moon_preference, null);
+    await invalid(save(variety, parent, variety.id, { ...payload(variety, keys), moon_preference: 'full' }));
+  } finally { await db.exec('rollback'); }
+});
+
+test('the catalogue editor saves or clears growing ranges and accepts legacy guidance edits', async () => {
+  await asUser(admin);
+  await db.exec('begin');
+  try {
+    const read = async () => (await db.query('select * from public.plant_guidance where cultivar_id=$1', [cultivar])).rows[0];
+    const save = async range => {
+      const current = await read();
+      const owner = (await db.query('select * from public.plant_cultivars where id=$1', [cultivar])).rows[0];
+      const parent = (await db.query('select version from public.plant_types where id=$1', [crop])).rows[0];
+      const pick = (row, keys) => Object.fromEntries(keys.map(key => [key, row[key]]));
+      return db.query('select public.myco_save_crop_editor($1,$2,$3,$4,$5,$6)', [
+        crop, cultivar, owner.version, parent.version, pick(owner, ['name','notes','plant_spacing_cm','row_spacing_cm','border_distance_cm','living_mulch_enabled']),
+        [{ table: 'plant_guidance', id: current.id, version: current.version, remove: false, windows: [], details: {
+          ...pick(current, ['plant_type_id','cultivar_id','sun_requirement','tolerates_shade','rotation_years','organic_feed_level',
+            'feed_in_planting_hole','monthly_feed','reduce_water_before_harvest','stop_water_before_harvest','watering_notes']), ...range,
+        } }],
+      ]);
+    };
+    await save({ seedbed_transplant_min_days: 28, seedbed_transplant_max_days: 35 });
+    await save({});
+    assert.equal((await read()).seedbed_transplant_max_days, 35, 'legacy edits preserve a saved estimate');
+    await save({ seedbed_transplant_min_days: null, seedbed_transplant_max_days: null });
+    assert.equal((await read()).seedbed_transplant_min_days, null);
+    await invalid(save({ seedbed_transplant_min_days: 30, seedbed_transplant_max_days: 20 }));
+  } finally { await db.exec('rollback'); }
+});
+
 test('administrator revocation immediately blocks guidance RPCs without blocking reading', async () => {
   await db.exec('reset role;');await db.query('delete from public.catalogue_administrators where user_id=$1',[admin]);await asUser(admin);
   assert.equal((await db.query('update public.plant_cultivars set notes=\'revoked\' where id=$1 returning id',[cultivar])).rows.length,0);

@@ -50,13 +50,13 @@ export function GardensWorkspace({ user }: { user: User }) {
     setCreatingGarden(false); setPicking(store.gardens.some((item) => item.id !== garden.id));
   }
   return (
-    <WorkspaceNavigation destination={destination} onNavigate={navigate} user={user}>
+    <WorkspaceNavigation destination={destination} onNavigate={navigate} user={user} calendarAvailable={!!store.active && !store.loading && !store.error}>
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <FieldScope prefix={catalogueOpen ? 'hidden-gardens-' : ''}><div data-workspace-screen="gardens" hidden={catalogueOpen} inert={catalogueOpen}>
       {store.active && !store.loading && !store.error ? (
         <GardenTimelinePage key={`${store.active.id}:${store.editorVersion}`} user={user} garden={store.active}
           onCurrentState={rememberCurrentState} onEditorContextChange={setEditorContext} onSaved={store.remember} active={!picking && !catalogueOpen} pickerOpen={picking || catalogueOpen}
-          fullCalendar={{ active: calendarOpen, onBack: back, backLabel: `Back to ${editorContext}` }} onOpenCalendar={() => navigate('calendar')} onChooseGardens={() => setPicking(true)}
+          fullCalendar={{ active: calendarOpen, onBack: back, backLabel }} onOpenCalendar={() => navigate('calendar')} onChooseGardens={() => setPicking(true)}
           onDeleteGarden={deleteActiveGarden}
           onReload={() => store.choose(store.active!.id)} onDiscardChanges={store.retry} />
       ) : (

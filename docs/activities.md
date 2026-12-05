@@ -8,22 +8,28 @@ fields and Undo. See [Garden and Drafts](history.md) for history and storage.
 
 ## Schedule a draft
 
-Choose a named draft and open **Calendar → Plan draft**. Review the date, whole-garden or bed
-scope, title, activity, notes, recap and checklist. The server captures the saved
-draft at that exact revision. Planning keeps Drafts open. Later source edits or
-deletion cannot change the frozen arrangement.
+Choose a named draft and select **Plan draft** in the header. The planner compares
+the saved draft with today's recorded garden and suggests layout, planting,
+mulch, and seedbed work. Choose a separate date for each activity. Review its
+instructions, remove work you want to defer, or add an activity manually for
+the whole garden, a bed, or an area. **Save draft changes** keeps your unscheduled
+dates, notes, and manual activities in this browser and applies confirmed editor
+removals to the saved draft. **Save and leave** does the same. Use **Schedule
+activities** when you are ready to add those activities to the calendar.
 
-New activity is the default. Select a related pending activity in **Plan
-destination** to explicitly replace that activity's snapshot with this draft.
-Its reviewed instructions remain unless you edit or regenerate them. Unapplied
-bed metadata uses Save/Discard/Stay; invalid area fields block planning.
+Already scheduled work appears in Plan when reopened. **Unplan** takes an
+activity off the calendar and returns it to the editable list with its previous
+date, title, notes, and checklist saved in this browser. The draft's layout and
+seedbed edits stay in place, and linked work remains scheduled independently.
+Select **Schedule activities** when you're ready to put the activity back on the
+calendar. Recording the whole draft makes that draft version read-only in Plan.
+Editing the layout creates a new draft version that you can plan again.
 
-Select the activity in the garden or bed Calendar, or follow its link from the draft picker, to inspect
-the frozen arrangement read-only. **Edit planned activity** changes date, metadata
-and checklist without replacing the snapshot. **Cancel planned activity** asks
-for confirmation and creates no completed record. Cancelled activities remain
-visible on their date. To change an arrangement, edit its source draft or make
-**New draft from planned arrangement**, then explicitly update/create a plan.
+Select an activity in the Actual state calendar, or follow its link from the
+draft picker, to inspect the frozen arrangement and activity scope. **Edit
+planned activity** changes the date, title, notes, or checklist. **Cancel
+planned activity** leaves a cancelled entry on its scheduled date. To change
+what a scheduled draft activity applies, use **Unplan** in the draft's Plan.
 
 ## Work instructions and completion
 
@@ -31,7 +37,7 @@ New plans generate editable recaps and checklists from the reviewed draft.
 Planting uses saved counts, components and broadcast quantities; mulch uses saved
 layers. Care and harvest instructions ask the user to assess what is needed.
 Changing scope retains manual instructions; Generate explicitly replaces them
-from the reviewed draft. Generated sentences currently use English. The editor calendar, activity forms and checklist controls support Italian.
+from the reviewed draft. Generated sentences currently use English. The calendar, activity forms and checklist controls support Italian.
 
 Checking instructions records progress without completing the activity. After
 implementing a scheduled arrangement, select it in Calendar and choose **Record done**.
@@ -39,20 +45,26 @@ Review the actual completion date and notes and explicitly confirm. The task's
 title and checked state are retained. Completion uses the frozen snapshot,
 independently of further source-draft edits. The named draft remains available.
 
-Whole-garden completion captures the full arrangement. Bed completion merges only
-its target into the recorded state at that date. Overlapping/invalid physical
-scenes reject the transaction and leave the task pending. Retry identities prevent
-duplicate history. A draft can also be recorded directly through **Record this draft without scheduling** in the draft picker, with scope/date/title/notes and confirmation.
-Older metadata-only tasks require an explicit named-draft attachment, preserving
-their reviewed instructions. Planning alone never creates completed history.
+Completion applies the scheduled change only. A layout activity can prepare
+a bare area, planting adds the crop, and mulch applies its own layers. Care
+and harvest record the work without changing the layout. Seedbed sowing and
+transplanting use recorded quantities. If prerequisites are missing or the
+result would be invalid, the activity stays pending. A layout-changing
+completion also stays pending if its actual date precedes a later recorded
+garden snapshot.
+
+Existing whole-garden and bed activities retain their original completion
+behavior. Older metadata-only tasks can be attached to a saved draft using
+**Attach draft to activity**. **Record this draft without scheduling** remains
+available in the draft picker.
 
 ## Inspect and edit
 
-Open Calendar from the bottom toolbar in Garden or a draft editor. It sits
-beside the drawing on desktop and below it on phones. Choosing an activity or
-date in the draft editor previews the selected version in place. **Go to
-draft** restores the editable drawing. Select **Calendar** again to restore the previous controls. In Bed, Calendar shows that bed’s activities and whole-garden
-work. **Open full calendar** provides Work and Seasonal guidance.
+Open **Calendar** from the bottom toolbar in **Actual state**. It sits beside
+the drawing on desktop and below it on phones. In a bed, Calendar shows that
+bed’s activities and whole-garden work. **Open full calendar** provides Work and
+Seasonal guidance. In **Drafts**, open **History** for recorded crops, mulch,
+and completed work while keeping the draft drawing editable.
 
 **Show month grid** reveals the month picker. The activities list follows the selected date, and its filters apply to the list and the month markers. Select a planned
 activity to see its frozen arrangement. Today shows the actual state as of
@@ -66,14 +78,20 @@ requires confirmation for local changes. Later records and drafts stay unchanged
 On Drafts, select an area and **Focus area**, or double-click it on desktop, to
 zoom within the bed. Wheel/pinch zoom follows the pointer/fingers; Pan moves the
 view; Fit bed restores it. Camera changes create no saves or Undo entries.
-The bed editor keeps its settings panel visible on the right on desktop. Phone
-controls remain collapsible and retain unapplied fields when hidden. Other
-workspace actions use the original centered desktop dialogs and phone sheets. Advice
+The bed editor opens its controls on the right by default on desktop. On phones,
+panels open below the drawing. **Hide controls** closes the panel and keeps
+unapplied bed fields. Garden settings and Add bed use the sidebar, and **More**
+opens as a dialog. Advice
 keeps suggestions separate from editable areas and bed settings. The 5 cm grid,
 measurements, clearances, patterns and mulch remain unchanged. Localized display
 text never rewrites canonical catalogue snapshots.
 
 ## Database rollout
+
+Multi-day and area scheduling requires migration
+`202611240046_draft_activity_planner.sql` before releasing the updated frontend.
+The migration preserves existing activities and history.
+
 
 Migrations 040/041 are live and verified as of 24 November 2026. The old working
 document was preserved as an ordinary named draft. Garden identity settings stay

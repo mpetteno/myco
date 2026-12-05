@@ -1,0 +1,36 @@
+import { useId } from 'react';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { SelectField } from '../../shared/ui/SelectField';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { formatPlanningDay, formatPlanningRange } from '../suggestions/activityTiming';
+import type { transplantBatches } from './transplantReadiness';
+
+export function TransplantSowingAdvice({ batches, onSelect }: {
+  batches: ReturnType<typeof transplantBatches>;
+  onSelect: (key: string, batchId: string) => void;
+}) {
+  const { t, locale } = useI18n();
+  const display = useCatalogueText();
+  const id = useId();
+  return <section aria-label={t('planning.seedbedTiming')} className="space-y-3 rounded-lg bg-stone-100 p-3 text-sm dark:bg-stone-800">
+    {batches.map(({ key, plant, destination, options, selected, requiresSelection, window, issue }, index) => {
+      const area = ({ bedName, areaNumber }: NonNullable<typeof destination>) =>
+        `${bedName} · ${t('editor.areaNumber', { number: areaNumber })}`;
+      const label = destination ? `${display.plant(plant)} · ${area(destination)}` : display.plant(plant);
+      const showPicker = requiresSelection || !options.some(option => option.destinations.length);
+      return <div key={key} className="space-y-1">
+        {showPicker ? <SelectField id={`${id}-${index}`} label={t('planning.seedbedBatchFor', { crop: label })}
+          value={selected?.id ?? ''} onChange={event => onSelect(key, event.target.value)}>
+          <option value="">{t(requiresSelection ? 'planning.chooseSowingBatch' : 'planning.noLinkedSowing')}</option>
+          {options.map(option => <option key={option.id} value={option.id}>{[
+            option.title, option.date ? formatPlanningDay(locale, option.date) : t('planning.sowingDateUnset'),
+            option.destinations.map(area).join(', ') || t('planning.unassignedSowing'),
+          ].join(' · ')}</option>)}
+        </SelectField> : <p className="font-medium">{label}</p>}
+        {selected?.date && <p>{t('planning.linkedSowingDate', { date: formatPlanningDay(locale, selected.date) })}</p>}
+        {window && <p>{t('planning.seedlingReadyWindow', { range: formatPlanningRange(locale, window) })}</p>}
+        {issue && <p className="text-amber-800 dark:text-amber-300">{t(`planning.transplantBatch.${issue}`)}</p>}
+      </div>;
+    })}
+  </section>;
+}

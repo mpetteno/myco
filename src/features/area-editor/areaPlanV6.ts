@@ -1,6 +1,6 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
-import type { BroadcastArea, RowArea, BedAreaPlan, LegacyPlanArea } from './areaPlan';
+import type { BroadcastArea, RowArea, BedAreaPlan, LegacyPlanArea, UnplantedArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlan';
 import type { GardenDimensions } from '../garden/garden';
 import type { RowDirection } from '../planting/plantingPlan';
@@ -10,7 +10,7 @@ import { patternComponents, validateRowPattern } from '../planting/rowPattern';
 export type PatternRowArea = Omit<RowArea, 'plant' | 'plantSpacingCm' | 'rowDirection' | 'rowCount'> & {
   rowDirection: RowDirection; rowCount: number | null; pattern: RowPattern;
 };
-export type BedAreaPlanV6 = { version: 6; respectAreaSpacing: false; areas: (PatternRowArea | BroadcastArea)[] };
+export type BedAreaPlanV6 = { version: 6; respectAreaSpacing: false; areas: (PatternRowArea | BroadcastArea | UnplantedArea)[] };
 export type VersionedAreaPlan = BedAreaPlan | BedAreaPlanV6;
 
 /** Explicit upgrade for a future pattern edit. Merely opening a plan must not call this. */
@@ -18,8 +18,8 @@ export function upgradeAreaPlanToV6(plan: BedAreaPlan, bed: GardenDimensions): B
   const error = validateAreaPlan(plan, bed);
   if (error || plan.version !== 5) throw new Error(error ?? 'Convert legacy planting to format 5 before adding a pattern.');
   return { version: 6, respectAreaSpacing: false, areas: structuredClone(plan.areas).map(area => {
-    if (area.kind === 'unplanted') throw new Error('Choose a planting method first.');
-    if (area.kind === 'broadcast') return area;
+    if (area.kind === 'unplanted' && !area.prepared) throw new Error('Choose a planting method first.');
+    if (area.kind !== 'rows') return area;
     if ('pattern' in area) return area;
     const { plant, plantSpacingCm, ...common } = area;
     return { ...common, rowDirection: area.rowDirection!, rowCount: area.rowCount!, pattern: { kind: 'single' as const, plant, plantSpacingCm } };

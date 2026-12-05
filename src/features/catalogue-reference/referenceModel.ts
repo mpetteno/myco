@@ -1,3 +1,5 @@
+import { moonPreferences } from '../catalogue/catalogue';
+
 export const referenceTables = ['plant_cultivars', 'plant_guidance', 'plant_depths', 'calendar_profiles', 'calendar_coverage', 'plant_calendar_entries', 'rotation_rules', 'mulch_categories'] as const;
 export type ReferenceTable = typeof referenceTables[number];
 export type ReferenceRow = { id: string; version: number; [key: string]: unknown };
@@ -9,6 +11,7 @@ export type CareGuidance = ReferenceRow & GuidanceOwner & {
   rotation_years: number | null; organic_feed_level: 'low' | 'medium' | 'abundant' | null;
   feed_in_planting_hole: boolean | null; monthly_feed: boolean | null;
   reduce_water_before_harvest: boolean | null; stop_water_before_harvest: boolean | null; watering_notes: string | null;
+  seedbed_transplant_min_days?: number | null; seedbed_transplant_max_days?: number | null;
 };
 export type PlantDepth = ReferenceRow & GuidanceOwner & { planting_method: PlantingMethod; depth_cm: number; notes: string };
 export type CalendarProfile = ReferenceRow & { name: string; code: string; notes: string };
@@ -33,16 +36,21 @@ const spacing: Field[] = [{ key: 'plant_spacing_cm', label: 'Plant spacing (cm)'
   { key: 'row_spacing_cm', label: 'Row spacing (cm)', type: 'number', min: 0.01 },
   { key: 'border_distance_cm', label: 'Minimum border distance (cm)', type: 'number', min: 5, step: 5 }];
 export const plantingMethods = ['seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant'] as const;
+export const moonPreferenceField: Field = { key: 'moon_preference', label: 'Moon preference', choices: moonPreferences };
+export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_transplant_max_days'] as const;
+const databaseIntegerMax = 2_147_483_647;
 const method: Field = { key: 'planting_method', label: 'Planting method', choices: plantingMethods, required: true };
 export const referenceSections: Record<ReferenceTable, { label: string; fields: Field[] }> = {
-  plant_cultivars: { label: 'Cultivars', fields: [crop, name, notes, ...spacing, { key: 'living_mulch_enabled', label: 'Can be used as living mulch', type: 'boolean' }] },
+  plant_cultivars: { label: 'Cultivars', fields: [crop, name, notes, ...spacing, moonPreferenceField, { key: 'living_mulch_enabled', label: 'Can be used as living mulch', type: 'boolean' }] },
   plant_guidance: { label: 'Care guidance', fields: [crop, cultivar,
     { key: 'sun_requirement', label: 'Sunlight', choices: ['full_sun', 'sun_or_part_shade'] },
     { key: 'tolerates_shade', label: 'Tolerates shade', type: 'boolean' },
     { key: 'rotation_years', label: 'Rotation interval (years)', type: 'number', min: 1, step: 1 },
     { key: 'organic_feed_level', label: 'Organic feed level', choices: ['low', 'medium', 'abundant'] },
     ...[['feed_in_planting_hole', 'Feed in planting hole'], ['monthly_feed', 'Monthly feeding'], ['reduce_water_before_harvest', 'Reduce water before harvest'], ['stop_water_before_harvest', 'Stop water before harvest']].map(([key, label]): Field => ({ key, label, type: 'boolean' })),
-    { key: 'watering_notes', label: 'Watering notes' }] },
+    { key: 'watering_notes', label: 'Watering notes' },
+    { key: seedbedGrowingDayKeys[0], label: 'Sowing to transplant, minimum days', type: 'number', min: 1, step: 1 },
+    { key: seedbedGrowingDayKeys[1], label: 'Sowing to transplant, maximum days', type: 'number', min: 1, step: 1 }] },
   plant_depths: { label: 'Planting depths', fields: [crop, cultivar, method, { key: 'depth_cm', label: 'Depth (cm)', type: 'number', min: 0.01, required: true }, notes] },
   calendar_profiles: { label: 'Calendars', fields: [name, { key: 'code', label: 'Calendar identifier', required: true }, notes] },
   calendar_coverage: { label: 'Calendar coverage', fields: [{ key: 'calendar_profile_id', label: 'Calendar', reference: 'calendar_profiles', required: true },
@@ -60,6 +68,22 @@ export function effectiveGuidance(data: ReferenceData, cropId: string, cultivarI
   const base = data.plant_guidance.find((row) => row.plant_type_id === cropId && !row.cultivar_id) ?? {};
   const overrides = data.plant_guidance.find((row) => row.cultivar_id === cultivarId && cultivarId) ?? {};
   return { ...base, ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== null)) };
+}
+
+function growingDaysRange(minDays: unknown, maxDays: unknown) {
+  if (typeof minDays !== 'number' || typeof maxDays !== 'number' || !Number.isInteger(minDays) || !Number.isInteger(maxDays)
+    || minDays < 1 || maxDays < minDays || maxDays > databaseIntegerMax) return undefined;
+  return { minDays, maxDays };
+}
+
+export function validSeedbedGrowingDays(values: Record<string, string>) {
+  const [min, max] = seedbedGrowingDayKeys.map(key => values[key]?.trim() ?? '');
+  return (!min && !max) || !!growingDaysRange(Number(min), Number(max));
+}
+
+export function seedbedGrowingDays(data: ReferenceData, cropId: string, cultivarId?: string) {
+  const guidance = effectiveGuidance(data, cropId, cultivarId);
+  return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
 }
 export function effectiveCalendar(data: ReferenceData, cropId: string, profileId: string, cultivarId?: string): PlantCalendarEntry[] {
   const rows = data.plant_calendar_entries.filter((row) => row.calendar_profile_id === profileId && row.plant_type_id === cropId);

@@ -28,12 +28,12 @@ export function CalendarHistoryView({ user, garden, event, onBack }: { user: Use
     onBack={history.closeHistoryEdit} onSaved={history.historyEdited} onReload={history.reloadHistoryEdit} />;
   return <EditorScreen header={<PageHeader title={`${garden.name} · History`} subtitle="Read-only inspection" back={{ label: 'Back to calendar', disabled: history.saving, onClick: back }} actions={<><ThemeToggle /><WorkspaceNav /></>} />} toolbar={null}>
     <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1">{shown && !history.loading && !history.error ? <GardenCanvas key={history.selected?.id ?? 'current'} dimensions={shown.dimensions} beds={shown.beds} readOnly
-          selectedBedId={selected} onSelectBed={setSelected} onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
-          : <p role={history.error ? 'alert' : 'status'} className="p-4 text-sm">{history.loading ? 'Loading recorded layout…' : history.error || 'No recorded layout for this date.'}</p>}</div>
+      <div className="flex min-h-0 min-w-0 flex-1">
         <CanvasNavigation scope="Garden" selected={!!shown?.beds.some(bed => bed.id === selected)} panning={panning} disabled={!shown || history.loading || history.saving}
           onPan={() => setPanning(value => !value)} onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
+        <div className="min-w-0 flex-1">{shown && !history.loading && !history.error ? <GardenCanvas key={history.selected?.id ?? 'current'} dimensions={shown.dimensions} beds={shown.beds} readOnly
+          selectedBedId={selected} onSelectBed={setSelected} onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
+          : <p role={history.error ? 'alert' : 'status'} className="p-4 text-sm">{history.loading ? 'Loading recorded layout…' : history.error || 'No recorded layout for this date.'}</p>}</div>
       </div>
       <GardenHistoryInspector inspectionOnly onClose={back} history={history} onReload={history.refresh} />
     </div>

@@ -59,6 +59,6 @@ test('before migration 035, dated planning and history remain available through 
     return {data:[]};
   });
   const result=await api.loadWork(['garden']);assert.equal(result.planningAvailable,true);assert.equal(result.checklistAvailable,false);assert.equal(result.tasks[0].workItems,undefined);
-  assert.equal(requests.filter(r=>r.url.pathname.endsWith('garden_tasks')).length,2);
+  assert.equal(requests.filter(r=>r.url.pathname.endsWith('garden_tasks')).length,3);
   fixture(({url})=>url.searchParams.get('select')?.includes('work_items')?{data:{code:'42703'},status:400}:{data:row});assert.equal((await api.loadTask('task')).title,'Water');
 });

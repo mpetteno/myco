@@ -6,7 +6,7 @@ import { plantSelectionKey } from '../planting/plantingPlan';
 import type { BedPlantingPlan, PlantSnapshot } from '../planting/plantingPlan';
 
 export type SeedbedPlant = Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
-export type SeedbedLink = { bedId: string; areaId: string; cropKey: string };
+export type SeedbedLink = { bedId: string; areaId: string; cropKey: string; transplantOnly?: true };
 export type ManualSowing = { plant: SeedbedPlant; seeds: number };
 export type DraftSeedbed = { links: SeedbedLink[]; manual: ManualSowing[] };
 type Contribution = { bedId: string; bedName: string; areaId: string; areaNumber: number; count: number };
@@ -23,8 +23,9 @@ export function seedbedPlant(plant: SeedbedPlant): SeedbedPlant {
 
 export function setSeedbedLink(seedbed: DraftSeedbed, link: SeedbedLink, enabled: boolean): DraftSeedbed {
   const key = seedbedLinkKey(link);
-  const links = seedbed.links.filter(other => seedbedLinkKey(other) !== key);
-  if (enabled === (links.length < seedbed.links.length)) return seedbed;
+  const previous = seedbed.links.find(other => seedbedLinkKey(other) === key);
+  if (enabled ? previous && !previous.transplantOnly : !previous) return seedbed;
+  const links = seedbed.links.filter(other => other !== previous);
   return { ...seedbed, links: enabled ? [...links, link] : links };
 }
 
@@ -48,14 +49,15 @@ export function seedbedAreaCrops(rows: BedPlantingPlan, preview: PlantingPreview
   return counts;
 }
 
-export function summarizeSeedbed(beds: Bed[], seedbed: DraftSeedbed = emptySeedbed): SeedbedGroup[] {
+export function summarizeSeedbed(beds: Bed[], seedbed: DraftSeedbed = emptySeedbed, includeTransplantOnly = false): SeedbedGroup[] {
   const groups = new Map<string, SeedbedGroup>();
   for (const { plant, seeds } of seedbed.manual) {
     const key = plantSelectionKey(plant);
     groups.set(key, { key, plant, manual: seeds, linked: 0, sources: [] });
   }
-  const linkedBeds = new Set(seedbed.links.map(link => link.bedId));
-  const links = new Set(seedbed.links.map(seedbedLinkKey));
+  const included = seedbed.links.filter(link => includeTransplantOnly || !link.transplantOnly);
+  const linkedBeds = new Set(included.map(link => link.bedId));
+  const links = new Set(included.map(seedbedLinkKey));
   for (const bed of beds) {
     if (!linkedBeds.has(bed.id)) continue;
     const rows = savedRowPlan(bed);
@@ -81,7 +83,8 @@ export function validDraftSeedbed(value: DraftSeedbed) {
   const validText = (text: unknown) => typeof text === 'string' && text.trim().length > 0 && text.length <= 257;
   const validVersion = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
   if (!value || !Array.isArray(value.links) || !Array.isArray(value.manual)) return false;
-  if (!value.links.every(link => link && [link.bedId, link.areaId, link.cropKey].every(validText))) return false;
+  if (!value.links.every(link => link && [link.bedId, link.areaId, link.cropKey].every(validText) &&
+    (link.transplantOnly === undefined || link.transplantOnly === true))) return false;
   if (!value.manual.every(entry => {
     const plant = entry?.plant;
     return plant && validText(plant.id) && validText(plant.name) && validVersion(plant.typeVersion)

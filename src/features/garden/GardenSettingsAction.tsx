@@ -1,10 +1,17 @@
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
+import { useScopedId } from '../../shared/ui/FieldScope';
 
-export function GardenSettingsAction({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+export const gardenSettingsButtonId = 'garden-settings-button';
+export const gardenSettingsPanelId = 'garden-settings-panel';
+
+export function GardenSettingsAction({ onClick, open, disabled }: { onClick: () => void; open: boolean; disabled?: boolean }) {
   const { t } = useI18n();
+  const id = useScopedId(gardenSettingsButtonId);
+  const panelId = useScopedId(gardenSettingsPanelId);
   const label = t('workspace.settings');
-  return <Button variant="secondary" aria-label={label} title={label} aria-haspopup="dialog" disabled={disabled} onClick={onClick}>
+  return <Button id={id} variant="secondary" aria-label={label} title={label} aria-pressed={open}
+    aria-expanded={open} aria-controls={open ? panelId : undefined} disabled={disabled} onClick={onClick}>
     <svg aria-hidden="true" className="mx-auto sm:hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="3" />

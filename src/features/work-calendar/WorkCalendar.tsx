@@ -171,8 +171,8 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenHistory, edit
         {!loading && !error && !filtered.length && <p className="text-sm">No matching activities. Plan work or change the filters.</p>}
         <ul className="space-y-3">{filtered.map(entry => <li key={entry.id} className="min-w-0 space-y-2 rounded-xl border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-900">
           <h3 className="break-words font-semibold">{entry.title}</h3>
-          <p className={`font-medium ${entry.status === 'overdue' ? 'text-red-700 dark:text-red-300' : entry.status === 'completed' ? 'text-green-800 dark:text-green-300' : entry.status === 'planned' ? 'text-amber-800 dark:text-amber-300' : 'text-stone-500'}`}>{entry.status[0].toUpperCase() + entry.status.slice(1)} · {entry.date} · {activityLabels[entry.activityType]}{(entry.event?.eventVersion ?? 1) > 1 && ' · Corrected'}</p>
-          <p className="break-words">{gardenName(entry.gardenId)} · {entry.bedName ?? (entry.bedId ? 'Recorded bed' : 'Whole garden')}</p>
+          <p className={`font-medium ${entry.status === 'overdue' ? 'text-red-700 dark:text-red-300' : entry.status === 'completed' ? 'text-green-800 dark:text-green-300' : entry.status === 'planned' ? 'text-amber-800 dark:text-amber-300' : 'text-stone-500'}`}>{entry.status[0].toUpperCase() + entry.status.slice(1)} · {entry.date} · {timeline ? t(`timeline.${entry.activityType}`) : activityLabels[entry.activityType]}{(entry.event?.eventVersion ?? 1) > 1 && ' · Corrected'}</p>
+          <p className="break-words">{gardenName(entry.gardenId)} · {entry.bedName ?? (entry.bedId ? 'Recorded bed' : 'Whole garden')}{entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}</p>
           {entry.status === 'completed' && entry.plannedDate && <p className="text-xs text-stone-500">Planned for {entry.plannedDate}</p>}
           {entry.notes && <p className="whitespace-pre-wrap break-words">{entry.notes}</p>}
           {entry.task&&<TaskWorkPreview work={entry.task} />}

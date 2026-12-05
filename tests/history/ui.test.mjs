@@ -200,7 +200,7 @@ test('default garden planning autosaves bed edits without history and keeps reco
   await type('event-title','Rows implemented');await click('Record garden changes');
   assert.equal(fixture.historyEvents.length,1);
   assert.equal(fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].rowCount,2);
-  await click('Close calendar');await click('Select fixture bed');await click('Edit bed');await click('Areas');await type('planting-row-count','3');
+  await click('Close calendar');await click('Select fixture bed');await click('Edit bed');await act(async () => globalThis.__editorCanvas.onSelect(globalThis.__editorCanvas.plan.areas[0].id));await type('planting-row-count','3');
   assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].rowCount,3);
   assert.equal(fixture.historyEvents.length,1);
   assert.equal(fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].rowCount,2,'new planning cannot rewrite completed history');
@@ -226,11 +226,12 @@ test('Edit garden keeps layout changes disabled while viewing recorded history',
 test('garden Recap follows the selected historical beds and returns to the working plan totals',async()=>{
   const old=events()[0];old.document.beds[0]={...bed,widthCm:150,plantingPlan:plan()};
   await openGarden([old]);await click('Calendar');await click('View completed event: Change 1');await click('Summary');
-  assert.match(document.querySelector('dialog').textContent,/Total plants21/);
-  assert.match(document.querySelector('dialog').textContent,/Area occupied by beds3 m²/);
-  await click('Close');await click('Return to current plan');await click('Summary');
-  assert.match(document.querySelector('dialog').textContent,/Total plants0/);
-  assert.match(document.querySelector('dialog').textContent,/Area occupied by beds2 m²/);
+  const recap = () => document.querySelector('aside[aria-label="Garden summary"]');
+  assert.match(recap().textContent,/Total plants21/);
+  assert.match(recap().textContent,/Area occupied by beds3 m²/);
+  await click('Summary');await click('Return to current plan');await click('Summary');
+  assert.match(recap().textContent,/Total plants0/);
+  assert.match(recap().textContent,/Area occupied by beds2 m²/);
   assert.equal(globalThis.__editorFixture.saves.length,0);
   assert.equal(globalThis.__editorFixture.eventWrites.length,0);
 });
@@ -284,7 +285,7 @@ test('a date before the first record starts an explicit current-plan template wi
   await openGarden([]);await click('Calendar');await click('Add past garden edit');
   assert.equal(globalThis.__gardenCanvas.beds[0].id,bed.id);
   await click('Add bed');await type('bed-name','Earlier bed');await type('bed-width','100');await type('bed-length','200');
-  await act(async()=>document.querySelector('dialog form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true})));
+  await act(async()=>document.querySelector('#garden-add-bed form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true})));
   await click('Save history record');await type('history-edit-date','2025-01-01');await click('Save record');
   assert.equal(globalThis.__editorFixture.historyEvents[0].document.beds.find(item=>item.name==='Earlier bed').name,'Earlier bed');
   assert.equal(globalThis.__editorFixture.historyEvents[0].document.beds[0].id,bed.id);

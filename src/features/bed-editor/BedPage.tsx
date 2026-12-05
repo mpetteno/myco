@@ -28,10 +28,8 @@ import type { SavedGarden } from '../gardens/gardenDocument';
 import { BedHistoryCanvas } from './BedHistoryCanvas';
 import { GardenHistoryInspector } from '../history/GardenHistoryInspector';
 
-import type { EditorCalendar } from '../garden-timeline/editorCalendar';
-import { TimelinePreview } from '../garden-timeline/TimelinePreview';
 import type { EditorHeaderRenderer } from '../garden-timeline/WorkspaceHeader';
-type BedPageProps = { renderHeader?: EditorHeaderRenderer; workflowActions?: ReactNode; active?: boolean; isolated?: boolean; timelineCalendar?: EditorCalendar; workflowBusy?: boolean; historyRevision?: string; areaClipboard: AreaClipboard; bed: Bed; userId: string; status: GardenSaveStatus; feedback: ReactNode;
+type BedPageProps = { initialAdvice?: { areaId?: string; date: string }; renderHeader?: EditorHeaderRenderer; workflowActions?: ReactNode; active?: boolean; isolated?: boolean; draftHistory?: { open: boolean; panel: ReactNode; onToggle: () => void; onClose: () => void }; workflowBusy?: boolean; historyRevision?: string; areaClipboard: AreaClipboard; bed: Bed; userId: string; status: GardenSaveStatus; feedback: ReactNode;
   onSaveDetails: (details: BedDetails) => string | null; onSavePlan: (plans: BedPlans) => string | null;
   onPosition?: (position: { xCm: number; yCm: number }) => string | null;
   beforeLeaving: () => Promise<string | null>; onBack: () => void; onDelete: () => void;
@@ -40,30 +38,31 @@ type BedPageProps = { renderHeader?: EditorHeaderRenderer; workflowActions?: Rea
   onOpenCalendar?: () => void; calendarVisible?: boolean;
   user?: import('@supabase/supabase-js').User; historyDraft?: boolean; onValidityChange?: (valid: boolean) => void };
 
-export function BedPage({ areaClipboard, bed, userId, status, feedback, onSaveDetails, onSavePlan, onPosition, beforeLeaving, onBack, onDelete, onCopy, copyMessage, gardenId,getCurrent,onReload,historyDraft=false,onValidityChange,user,onEditorContextChange,onOpenCalendar,calendarVisible=true, active=true, isolated=false, timelineCalendar, workflowBusy = false, historyRevision, renderHeader, workflowActions }: BedPageProps) {
+export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, feedback, onSaveDetails, onSavePlan, onPosition, beforeLeaving, onBack, onDelete, onCopy, copyMessage, gardenId,getCurrent,onReload,historyDraft=false,onValidityChange,user,onEditorContextChange,onOpenCalendar,calendarVisible=true, active=true, isolated=false, draftHistory, workflowBusy = false, historyRevision, renderHeader, workflowActions }: BedPageProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
   const [shortcutFeedback, setShortcutFeedback] = useState('');
   const history = useGardenHistory(gardenId,beforeLeaving,getCurrent,bed.id);
-  const previewInspection = timelineCalendar?.preview;
-  const calendarOpen = timelineCalendar?.open ?? history.open;
-  const readOnly = !history.current || history.saving || !!previewInspection;
-  const editor = useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, preserveFormat: historyDraft, gardenBeds: getCurrent().beds,
-    suggestionContext: { gardenId, location: getCurrent().location, enabled: !historyDraft && !readOnly && !history.editingHistory,
+  const calendarOpen = history.open;
+  const recapOpen = !!draftHistory?.open;
+  const readOnly = !history.current || history.saving;
+  const editor = useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, initialAreaId: initialAdvice?.areaId, preserveFormat: historyDraft, gardenBeds: getCurrent().beds,
+    suggestionContext: { gardenId, location: getCurrent().location, enabled: !historyDraft && !readOnly && !history.editingHistory, initialDate: initialAdvice?.date,
       revision: historyRevision ?? JSON.stringify(history.events.map((event) => [event.id, event.eventVersion])) } });
   const { draft, preview } = editor;
   useEffect(() => { onValidityChange?.(!editor.dirty); }, [editor.dirty, onValidityChange]);
   useEffect(() => () => onValidityChange?.(true), [onValidityChange]);
-  const [tool, setTool] = useState<BedEditorTool>(draft.selected ? 'area' : 'recap');
-  const [controlsOpen, setControlsOpen] = useState(false);
+  const [selectedTool, setTool] = useState<BedEditorTool>(initialAdvice ? 'suggestions' : 'recap');
+  const tool = selectedTool === 'area' && !draft.selected ? 'recap' : selectedTool;
+  const [controlsOpen, setControlsOpen] = useState<boolean | undefined>(initialAdvice ? true : undefined);
   const wide = useWideLayout();
+  const inspectorOpen = controlsOpen ?? wide;
   const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
   const [panning, setPanning] = useState(false);
   useEffect(() => { if (active) onEditorContextChange?.('bed'); }, [active, onEditorContextChange]);
   function moveCamera(action: CameraCommand['action'], targetId = draft.selectedId ?? undefined) {
     setCameraCommand((previous) => ({ action, targetId, revision: (previous?.revision ?? 0) + 1 }));
-    if (action === 'focus') setControlsOpen(false);
   }
   function focusArea(focus: AreaFocus) { moveCamera('focus', focus.id); }
   function copyArea() {
@@ -85,13 +84,26 @@ export function BedPage({ areaClipboard, bed, userId, status, feedback, onSaveDe
     onUndo: editor.canUndo ? editor.undo : undefined,
     onRedo: editor.canRedo ? editor.redo : undefined,
   });
-  useEffect(() => { if (!active || calendarOpen || history.editingHistory || (navigation && navigation.destination !== 'gardens')) editor.setResizing(false); }, [active, calendarOpen, history.editingHistory, navigation?.destination]);
+  useEffect(() => { if (!active || calendarOpen || recapOpen || history.editingHistory || (navigation && navigation.destination !== 'gardens')) editor.setResizing(false); }, [active, calendarOpen, recapOpen, history.editingHistory, navigation?.destination]);
   function openTool(next: BedEditorTool) {
     if (readOnly) return;
-    timelineCalendar?.close();
+    draftHistory?.onClose();
     history.close();
-    setControlsOpen((open) => calendarOpen || tool !== next || !open); setTool(next);
+    setControlsOpen(calendarOpen || recapOpen || tool !== next || !inspectorOpen); setTool(next);
   }
+  function selectArea(id: string | null, activate = true) {
+    draft.setSelectedId(id);
+    if (!id && tool === 'area') {
+      setTool('recap');
+      setControlsOpen(undefined);
+    }
+    if (!id || !activate || readOnly) return;
+    if (recapOpen) draftHistory?.onClose();
+    if (calendarOpen) history.close();
+    setTool('area');
+    setControlsOpen(true);
+  }
+
   function saveDetails(details: BedDetails) {
     const resizing = details.widthCm !== bed.widthCm || details.lengthCm !== bed.lengthCm;
     if (resizing && editor.dirty) return t('editor.finishAreaResize');
@@ -107,12 +119,21 @@ export function BedPage({ areaClipboard, bed, userId, status, feedback, onSaveDe
   }
   if (history.editingHistory && user) return <CropColorContext value={editor.cropColors}><HistoryEditPage key={`${history.editingHistory.event?.id ?? 'new'}:${history.editingHistory.event?.eventVersion ?? 0}`} onReload={history.reloadHistoryEdit} draft={history.editingHistory} current={getCurrent()} user={user} onBack={history.closeHistoryEdit} onSaved={history.historyEdited} /></CropColorContext>;
   return <CropColorContext value={editor.cropColors}><EditorScreen
-    header={<BedEditorHeader renderHeader={renderHeader} gardenName={getCurrent().name} bed={bed} count={preview.points.length} dirty={editor.dirty} status={status} leaving={editor.leaving || history.saving} readOnly={!history.current || !!previewInspection} historyDraft={historyDraft} onBack={editor.back}
+    header={<BedEditorHeader renderHeader={renderHeader} gardenName={getCurrent().name} bed={bed} count={preview.points.length} dirty={editor.dirty} status={status} leaving={editor.leaving || history.saving} readOnly={!history.current} historyDraft={historyDraft} onBack={editor.back} user={user} onOpenCalendar={onOpenCalendar}
       canUndo={editor.canUndo && !status.conflict && !readOnly} onUndo={editor.undo} canRedo={editor.canRedo && !status.conflict && !readOnly} onRedo={editor.redo} />}
-    toolbar={<BedEditorToolbar tool={tool} controlsOpen={controlsOpen || wide} disabled={editor.leaving || history.saving || workflowBusy} readOnly={readOnly || timelineCalendar?.reviewing}
+    toolbar={<BedEditorToolbar tool={tool} controlsOpen={inspectorOpen} disabled={editor.leaving || history.saving || workflowBusy} readOnly={readOnly}
       canAdd={draft.plan.areas.length < MAX_AREAS}
-      onCalendar={timelineCalendar ? () => timelineCalendar.toggle(bed.id) : isolated || historyDraft ? undefined : () => { if (history.open) history.close(); else void history.show(); }} calendarOpen={calendarOpen}
-      onTool={openTool} onAdd={() => { timelineCalendar?.close(); history.close(); setPanning(false); draft.addArea(); setTool('area'); setControlsOpen(true); }} workflowActions={workflowActions} />}>
+      onCalendar={isolated || historyDraft ? undefined : () => { if (history.open) history.close(); else void history.show(); }} calendarOpen={calendarOpen}
+      onHistory={draftHistory?.onToggle} historyOpen={recapOpen}
+      onTool={openTool} onAdd={() => {
+        draftHistory?.onClose();
+        history.close();
+        setPanning(false);
+        if (draft.addArea()) {
+          setTool('area');
+          setControlsOpen(true);
+        }
+      }} workflowActions={workflowActions} />}>
     <div className="relative flex min-h-0 flex-1 flex-col">
     <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] space-y-2 overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
     {feedback}
@@ -123,26 +144,25 @@ export function BedPage({ areaClipboard, bed, userId, status, feedback, onSaveDe
       {!draft.catalogue && !draft.loading && <button type="button" className="ml-2 min-h-11 cursor-pointer px-2 underline" onClick={draft.retry}>{t('editor.retryReferences')}</button>}
     </div>}
     </div>
-    <div inert={editor.leaving || workflowBusy} className={`relative flex min-h-0 flex-1 flex-col lg:flex-row ${timelineCalendar?.open ? 'editor-calendar-layout' : ''}`}>
-      <div hidden={!history.current || !!previewInspection} inert={!history.current || !!previewInspection || timelineCalendar?.reviewing} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1">
-        <AreaPlanCanvas bed={bed} plan={draft.plan} selectedId={draft.selectedId} resizing={editor.resizing && !status.conflict} onBounds={draft.bounds} onOpenArea={focusArea} cameraCommand={cameraCommand} panning={panning}
-          onSelect={(id) => { draft.setSelectedId(id); if (id && !calendarOpen && tool !== 'suggestions') setTool('area'); }} />
-        </div>
-        {!draft.plan.areas.length && <p className="pointer-events-none absolute inset-x-4 top-16 rounded-lg bg-white/90 p-3 text-center text-sm dark:bg-stone-900/90">{t('editor.emptyAreas')}</p>}
-        <BedCanvasToolbar selected={!!draft.selected} resizing={editor.resizing} panning={panning} navigationOnly={!!timelineCalendar?.open} disabled={!!status.conflict || editor.leaving}
+    <div inert={editor.leaving || workflowBusy} className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div hidden={!history.current} inert={!history.current} className="flex min-h-0 min-w-0 flex-1">
+        <BedCanvasToolbar selected={!!draft.selected} resizing={editor.resizing} panning={panning} disabled={!!status.conflict || editor.leaving}
           onCamera={moveCamera} onPan={() => { setPanning(!panning); editor.setResizing(false); }}
-          onResize={() => { timelineCalendar?.close(); setPanning(false); editor.setResizing(!editor.resizing); }} onEdit={() => { timelineCalendar?.close(); history.close(); setPanning(false); setTool('area'); setControlsOpen(true); }} />
+          onResize={() => { draftHistory?.onClose(); setPanning(false); editor.setResizing(!editor.resizing); }} />
+        <div className="relative min-w-0 flex-1">
+          <AreaPlanCanvas bed={bed} plan={draft.plan} selectedId={draft.selectedId} resizing={editor.resizing && !status.conflict} onBounds={draft.bounds} onOpenArea={focusArea} cameraCommand={cameraCommand} panning={panning}
+            onSelect={selectArea} />
+          {!draft.plan.areas.length && <p className="pointer-events-none absolute inset-x-4 top-16 rounded-lg bg-white/90 p-3 text-center text-sm dark:bg-stone-900/90">{t('editor.emptyAreas')}</p>}
+        </div>
       </div>
       {!history.current && <BedHistoryCanvas bed={bed} history={history} />}
-      {previewInspection && <TimelinePreview inspection={previewInspection} bedId={bed.id} seedbedEvents={timelineCalendar?.seedbedEvents} />}
-      {timelineCalendar?.panel}
+      {draftHistory?.panel}
       {history.open && <GardenHistoryInspector showClose={false} history={history} onReload={onReload} visible={calendarVisible} onFullCalendar={onOpenCalendar} />}
-      <div hidden={calendarOpen} inert={calendarOpen} className="contents"><BedEditorInspector bed={bed} tool={tool} open={controlsOpen} editor={editor}
+      <div hidden={calendarOpen || recapOpen} inert={calendarOpen || recapOpen} className={calendarOpen || recapOpen ? 'hidden' : 'contents'}><BedEditorInspector bed={bed} tool={tool} open={controlsOpen} editor={editor}
         onPosition={onPosition}
         onCopyArea={draft.selected&&!status.conflict&&!readOnly?copyArea:undefined} onPasteArea={areaClipboard.hasCopy()&&!status.conflict&&!readOnly?pasteArea:undefined}
         onClose={() => setControlsOpen(false)}
-        onSaveDetails={saveDetails} onDelete={onDelete} onCopy={onCopy} copyMessage={copyMessage} onEditArea={() => { setTool('area'); setControlsOpen(true); }} historyDraft={historyDraft} /></div>
+        onSaveDetails={saveDetails} onDelete={onDelete} onCopy={onCopy} copyMessage={copyMessage} historyDraft={historyDraft} /></div>
     </div>
     </div>
   </EditorScreen></CropColorContext>;

@@ -29,8 +29,8 @@ import { freeArea } from '../planting/plantingAreas';
 import { MAX_AREAS, emptyMixtureSelection, areaPlanFromBed, emptyAreaPlan, rowPlan, resizePlanAreas, validateAreaPlan } from '../area-editor/areaPlan';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '../area-editor/areaPlan';
 
-export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, suggestionContext, gardenBeds }: { bed: Bed; userId: string;
-  onSavePlan: (plans: BedPlans) => string | null; beforeLeaving: () => Promise<string | null>; onBack: () => void; preserveFormat?: boolean; suggestionContext?: SuggestionContext; gardenBeds?: Bed[] }) {
+export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, suggestionContext, gardenBeds, initialAreaId }: { bed: Bed; userId: string;
+  onSavePlan: (plans: BedPlans) => string | null; beforeLeaving: () => Promise<string | null>; onBack: () => void; preserveFormat?: boolean; suggestionContext?: SuggestionContext; gardenBeds?: Bed[]; initialAreaId?: string }) {
   const { t } = useI18n();
   const readPlan = (source: Bed) => {
     try { return { plan: areaPlanFromBed(source), warning: '' }; }
@@ -44,7 +44,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   });
   const plan = edits.value, setPlan = edits.setValue;
   const [savedKey, setSavedKey] = useState(() => JSON.stringify(plan));
-  const [selectedId, setSelectedId] = useState<string | null>(plan.areas[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => initial.plan.areas.find(area => area.id === initialAreaId)?.id ?? null);
   const [resizingId, setResizingId] = useState<string | null>(null);
   function selectArea(id: string | null) { if (id !== selectedId) setResizingId(null); setSelectedId(id); }
   const resizing = !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId);
@@ -207,18 +207,19 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   }
   function addArea() {
     setError('');
-    if (plan.areas.length >= MAX_AREAS) return;
+    if (plan.areas.length >= MAX_AREAS) return false;
     const position = freeArea(bed, plan.areas);
-    if (!position) { setError(t('editor.noAreaSpace')); return; }
+    if (!position) { setError(t('editor.noAreaSpace')); return false; }
     const base = { ...position, id: crypto.randomUUID(), name: '', purpose: 'crop' as const, mulch: [] };
     const plant = plantFor(catalogue?.plants[0]?.id ?? '');
     let area: PlanArea;
     if (plant) area = { ...base, kind: 'rows', plant, plantSpacingCm: plant.plantSpacingCm ?? 0, rowSpacingCm: plant.rowSpacingCm ?? 5, rowDirection: defaultRowDirection(bed), rowCount: DEFAULT_AREA_ROWS };
     else if (mixtures[0] && catalogue) {
       try { area = { ...base, purpose: 'green_manure', kind: 'broadcast', sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixtures[0], catalogue) }, density: 0, densityUnit: 'g_m2' }; }
-      catch (problem) { setError((problem as Error).message); return; }
-    } else { setError(loading ? t('editor.loadingReferences') : t('editor.addReferenceForArea')); return; }
+      catch (problem) { setError((problem as Error).message); return false; }
+    } else { setError(loading ? t('editor.loadingReferences') : t('editor.addReferenceForArea')); return false; }
     setPlan({ ...plan, areas: [...plan.areas, area] }); setSelectedId(area.id); setResizingId(area.id);
+    return true;
   }
   function splitSelected() {
     setResizingId(null);
@@ -230,7 +231,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   function removeSelected() {
     setResizingId(null);
     const areas = plan.areas.filter((area) => area.id !== selectedId);
-    setPlan({ ...plan, areas }); setSelectedId(areas[0]?.id ?? null); setError('');
+    setPlan({ ...plan, areas }); setSelectedId(null); setError('');
   }
   function addLayer() {
     const material = mulchCatalogue?.types.find((item) => item.available !== false);
@@ -252,7 +253,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     setResizingId(null);
     const loaded = readPlan(next), value = loaded.plan;
     format6.current = value.version === 6;
-    edits.reset(value); setSelectedId(value.areas[0]?.id ?? null); setSavedKey(JSON.stringify(value)); lastAutoAttempt.current = null; setError(loaded.warning);
+    edits.reset(value); setSelectedId(null); setSavedKey(JSON.stringify(value)); lastAutoAttempt.current = null; setError(loaded.warning);
   }
   async function returnToGarden() {
     if (busy.current) return;
@@ -265,7 +266,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     if (!next) return;
     setResizingId(null);
     lastAutoAttempt.current = null;
-    setSelectedId(next.areas.some((area) => area.id === selectedId) ? selectedId : next.areas[0]?.id ?? null);
+    setSelectedId(next.areas.some((area) => area.id === selectedId) ? selectedId : null);
     setError('');
   }
   function discardDraft() { resetFromBed(bed); }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { savedRowPlan } from '../area-editor/areaPlan';
@@ -10,16 +11,18 @@ import { GardenCanvas } from '../garden/GardenCanvas';
 import { AreaPlanCanvas } from '../area-editor/AreaPlanCanvas';
 import { BedPlanCanvas } from '../planting/BedPlanCanvas';
 import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
-import { CanvasNavigation, canvasButtonStyle } from '../plan-camera/CanvasNavigation';
+import { CanvasControl, CanvasNavigation } from '../plan-camera/CanvasNavigation';
 import type { CameraCommand } from '../plan-camera/planCamera';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import type { Bed } from '../beds/bed';
 import { inspectionDocument, inspectionKey } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
+import { TaskWorkPreview } from '../work-calendar/TaskWorkFields';
 import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
 import { SeedbedEventDetails } from '../seedbed/RecordedSeedbedView';
 import { loadRecordedSeedbed } from '../seedbed/recordedSeedbedRepository';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
+import { BedInspectorPanel } from '../bed-editor/BedInspectorPanel';
 
 function recordedAreas(bed: Bed, mulch: boolean): PlanArea[] {
   if (bed.areaPlan) return bed.areaPlan.areas;
@@ -30,11 +33,24 @@ function recordedAreas(bed: Bed, mulch: boolean): PlanArea[] {
   }));
 }
 
-export function ReadOnlyBed({ bed, compact = false, transplant }: { bed: Bed; compact?: boolean; transplant?: SeedbedEvent }) {
+type BedWorkspaceInspector = {
+  summary: ReactNode;
+  tool: 'summary' | 'area';
+  open?: boolean;
+  calendarOpen: boolean;
+  reviewing: boolean;
+  onSelectArea: (id: string | null) => void;
+  onHide: () => void;
+};
+
+export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
+  bed: Bed; transplant?: SeedbedEvent; areaId?: string; inspector?: BedWorkspaceInspector;
+}) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const [mulch, setMulch] = useState(() => !bed.areaPlan && !bed.plantingPlan?.areas.length && !!bed.mulchPlan?.areas.length);
-  const [selected, setSelected] = useState<string | null>(() => recordedAreas(bed, mulch)[0]?.id ?? null);
+  const [selected, setSelected] = useState<string | null>(() =>
+    areaId && recordedAreas(bed, mulch).some(area => area.id === areaId) ? areaId : null);
   const [panning, setPanning] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
@@ -44,43 +60,57 @@ export function ReadOnlyBed({ bed, compact = false, transplant }: { bed: Bed; co
   const preview = useMemo(() => rows?.areas.length ? previewPlanting(rows, bed) : undefined, [rows, bed]);
   const index = rows?.areas.findIndex(item => item.id === area?.id) ?? -1;
 
+  function selectArea(id: string | null, activate = true) {
+    if (inspector?.reviewing) return;
+    setSelected(id);
+    if (!activate) return;
+    if (inspector) inspector.onSelectArea(id);
+    else if (id !== null) setDetailsOpen(true);
+  }
+
   function moveCamera(action: CameraCommand['action'], targetId = selected ?? undefined) {
     setCommand(previous => ({ action, targetId, revision: (previous?.revision ?? 0) + 1 }));
   }
 
-  return <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${compact ? '' : 'lg:flex-row'}`}>
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1">
-        {bed.areaPlan ? <AreaPlanCanvas bed={bed} plan={bed.areaPlan} readOnly selectedId={selected} onSelect={setSelected}
+  const details = area && <RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
+    transplants={transplant?.changes.filter(change => change.area?.bedId === bed.id && change.area.areaId === area.id)} />;
+  const showingArea = inspector?.tool === 'area' && !!area;
+  return <div inert={inspector?.reviewing} className={`flex min-h-0 min-w-0 flex-1 flex-col ${inspector ? 'relative lg:flex-row' : ''}`}>
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <CanvasNavigation scope="Bed" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
+        onCamera={moveCamera} actions={!bed.areaPlan && !!bed.mulchPlan?.areas.length &&
+          <CanvasControl icon={mulch ? 'planting' : 'mulch'} label={t(mulch ? 'editor.planting' : 'editor.mulchWord')}
+            onClick={() => { selectArea(null); setMulch(!mulch); moveCamera('fit'); }} />} />
+      <div className="min-w-0 flex-1">
+        {bed.areaPlan ? <AreaPlanCanvas bed={bed} plan={bed.areaPlan} readOnly keyboardSelection={!!inspector} selectedId={selected} onSelect={selectArea}
           onBounds={() => {}} onOpenArea={area => moveCamera('focus', area.id)} cameraCommand={command} panning={panning} />
           : <BedPlanCanvas bed={bed} plan={bed.plantingPlan ?? { version: 5, respectAreaSpacing: true, areas: [], advice: [] }}
-            readOnly selectedId={mulch ? null : selected} onSelect={setSelected} onBounds={() => {}} editingMulch={mulch}
+            readOnly keyboardSelection={!!inspector} selectedId={mulch ? null : selected} onSelect={selectArea} onBounds={() => {}} editingMulch={mulch}
             onOpenArea={area => moveCamera('focus', area.id)} navigation={{ command, panning }}
-            mulch={{ plan: bed.mulchPlan ?? { version: 1, areas: [] }, selectedId: mulch ? selected : null, preview: null, onSelect: setSelected, onBounds: () => {} }} />}
+            mulch={{ plan: bed.mulchPlan ?? { version: 1, areas: [] }, selectedId: mulch ? selected : null, preview: null, onSelect: selectArea, onBounds: () => {} }} />}
       </div>
-      <CanvasNavigation scope="Bed" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
-        onCamera={moveCamera} actions={!bed.areaPlan && !!bed.mulchPlan?.areas.length && <button type="button" className={canvasButtonStyle}
-          onClick={() => { setSelected(recordedAreas(bed, !mulch)[0]?.id ?? null); setMulch(!mulch); moveCamera('fit'); }}>
-          {t(mulch ? 'editor.planting' : 'editor.mulchWord')}
-        </button>} />
     </div>
-    <aside aria-label={t('workspace.areaDetails')} className={`flex min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900 ${compact ? 'max-h-[45%]' : 'max-h-[45%] lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96'}`}>
-      {compact ? <button type="button" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}
+    {inspector ? <div hidden={inspector.calendarOpen} inert={inspector.calendarOpen} className={inspector.calendarOpen ? 'hidden' : 'contents'}>
+      <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.open}
+        onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
+        {showingArea ? details : inspector.summary}
+      </BedInspectorPanel>
+    </div> : <aside aria-label={t('workspace.areaDetails')} className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
+      <button type="button" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}
         className="min-h-11 shrink-0 cursor-pointer px-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-green-600">
         {t('workspace.areaDetails')}
-      </button> : <h2 className="border-b border-stone-200 px-3 py-2 text-sm font-semibold dark:border-stone-800">{t('workspace.areaDetails')}</h2>}
-      {(!compact || detailsOpen) && <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-3">
+      </button>
+      {detailsOpen && <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-3">
         {areas.length > 0 ? <SelectField id="recorded-bed-area" label={t('workspace.area')} value={area?.id ?? ''}
-          onChange={event => setSelected(event.target.value || null)}>
+          onChange={event => selectArea(event.target.value || null)}>
           <option value="">{t('editor.selectArea')}</option>
           {areas.map((item, index) => <option key={item.id} value={item.id}>
             {t('editor.areaNumber', { number: index + 1 })} · {item.kind === 'unplanted' && item.name ? item.name : display.area(item, t)}
           </option>)}
         </SelectField> : <p className="text-sm">{t('editor.noAreas')}</p>}
-        {area && <RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
-          transplants={transplant?.changes.filter(change => change.area?.bedId === bed.id && change.area.areaId === area.id)} />}
+        {details}
       </div>}
-    </aside>
+    </aside>}
   </div>;
 }
 
@@ -88,14 +118,14 @@ function PreviewGarden({ document }: { document: GardenDocument }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
-  return <>
-    <div className="min-h-0 flex-1">
+  return <div className="flex min-h-0 flex-1">
+    <CanvasNavigation scope="Garden" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
+      onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
+    <div className="min-w-0 flex-1">
       <GardenCanvas dimensions={document.dimensions} beds={document.beds} readOnly selectedBedId={selected} onSelectBed={setSelected}
         onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
     </div>
-    <CanvasNavigation scope="Garden" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
-      onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
-  </>;
+  </div>;
 }
 
 export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
@@ -104,7 +134,9 @@ export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
   const colors = useGardenCropColors(document?.beds ?? []);
-  const bed = document?.beds.find(item => item.id === bedId);
+  const activity = inspection.kind === 'empty' ? undefined : inspection.task;
+  const scopedBedId = bedId ?? (activity?.areaId ? activity.bedId : undefined);
+  const bed = document?.beds.find(item => item.id === scopedBedId);
   const title = inspection.kind === 'recorded' ? inspection.event.title : inspection.kind !== 'empty' ? inspection.task.title : undefined;
   const sowing = inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
   const transplant = inspection.kind === 'recorded' ? seedbedEvents?.find(event => event.layoutEventId === inspection.event.id) : undefined;
@@ -113,12 +145,13 @@ export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
       {t('workspace.preview')} · {inspection.date}{title && ` · ${title}`}
     </p>
     <CropColorContext value={colors}>
-      {bed && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} compact transplant={transplant} />}
-      {document && !bedId && <PreviewGarden key={inspectionKey(inspection)} document={document} />}
+      {bed && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} transplant={transplant} areaId={activity?.areaId} />}
+      {document && !scopedBedId && <PreviewGarden key={inspectionKey(inspection)} document={document} />}
       {sowing && <div className="min-h-0 overflow-y-auto p-4"><SeedbedPlanPreview lines={sowing.seedbedPlan ?? []} type="seedbed_sowing" /></div>}
       {inspection.kind === 'seedbed' && <SeedbedRecordPreview key={inspectionKey(inspection)} gardenId={inspection.task.gardenId}
         taskId={inspection.task.id} events={seedbedEvents} />}
-      {!sowing && inspection.kind !== 'seedbed' && (!document || (bedId && !bed)) && <p className="p-4 text-center text-sm">
+      {inspection.kind === 'work' && <CompletedWork task={inspection.task} date={inspection.date} />}
+      {!sowing && inspection.kind !== 'seedbed' && inspection.kind !== 'work' && (!document || (scopedBedId && !bed)) && <p className="p-4 text-center text-sm">
         {t(!document ? inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState' : 'editor.missingBedHistory')}
       </p>}
     </CropColorContext>
@@ -143,4 +176,15 @@ function SeedbedRecordPreview({ gardenId, taskId, events }: { gardenId: string; 
     {event ? <SeedbedEventDetails event={event} /> : <p role="status">{t(events || loaded !== undefined
       ? 'seedbed.recordedLoadFailed' : 'workspace.readingVersion')}</p>}
   </div>;
+}
+
+export function CompletedWork({ task, date }: { task: Extract<GardenInspection, { kind: 'work' }>['task']; date: string }) {
+  const { t } = useI18n();
+  return <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+    <h2 className="font-semibold">{task.title}</h2>
+    <p className="text-sm">{t('timeline.recorded', { date })} · {task.bedName ?? t('timeline.whole')}
+      {task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}</p>
+    {task.completedNotes && <p className="whitespace-pre-wrap break-words text-sm">{task.completedNotes}</p>}
+    <TaskWorkPreview work={task} />
+  </section>;
 }

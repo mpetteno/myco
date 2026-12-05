@@ -10,9 +10,9 @@ import { TextField } from '../../shared/ui/TextField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { NumberField } from '../../shared/ui/NumberField';
 import { SpacingFields } from './SpacingFields';
-import { DEFAULT_BORDER_DISTANCE_CM, parseSpacingCm, validateDetails, validatePlantDetails } from './catalogue';
+import { DEFAULT_BORDER_DISTANCE_CM, moonPreferences, parseSpacingCm, validateDetails, validatePlantDetails } from './catalogue';
 import { catalogueErrorMessage } from './catalogueErrors';
-import type { FamilyDetails, PlantDetails, PlantFamily, PlantType } from './catalogue';
+import type { FamilyDetails, MoonPreference, PlantDetails, PlantFamily, PlantType } from './catalogue';
 
 type PlantEntryFormProps = {
   kind: 'family' | 'plant'; families: PlantFamily[]; current?: PlantFamily | PlantType;
@@ -24,6 +24,7 @@ export function PlantEntryForm({ kind, families, current, onSave, onCancel, canc
   const display = useCatalogueText();
   const [scientificName, setScientificName] = useState(current && 'familyId' in current ? current.scientificName ?? '' : '');
   const [livingMulchEnabled, setLivingMulchEnabled] = useState(current && 'familyId' in current ? current.livingMulchEnabled ?? false : false);
+  const [moonPreference, setMoonPreference] = useState<MoonPreference>(current && 'familyId' in current ? current.moonPreference ?? 'any' : 'any');
   const [name, setName] = useState(current?.name ?? '');
   const [notes, setNotes] = useState(current?.notes ?? '');
   const [familyId, setFamilyId] = useState(current && 'familyId' in current ? current.familyId : '');
@@ -34,17 +35,17 @@ export function PlantEntryForm({ kind, families, current, onSave, onCancel, canc
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const busy = useRef(false);
-  const [originalFields, setOriginalFields] = useState(() => JSON.stringify([name,notes,familyId,plant,row,border,scientificName,livingMulchEnabled]));
-  const formRef = useFormLeave(!readOnly && JSON.stringify([name,notes,familyId,plant,row,border,scientificName,livingMulchEnabled]) !== originalFields, pending, submit, onCancel);
+  const [originalFields, setOriginalFields] = useState(() => JSON.stringify([name,notes,familyId,plant,row,border,scientificName,livingMulchEnabled,moonPreference]));
+  const formRef = useFormLeave(!readOnly && JSON.stringify([name,notes,familyId,plant,row,border,scientificName,livingMulchEnabled,moonPreference]) !== originalFields, pending, submit, onCancel);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || readOnly) return;
     const details = { name, notes, plantSpacingCm: parseSpacingCm(plant), rowSpacingCm: parseSpacingCm(row) };
-    const plantDetails = { ...details, familyId, borderDistanceCm: Number(border), scientificName, livingMulchEnabled };
+    const plantDetails = { ...details, familyId, borderDistanceCm: Number(border), scientificName, livingMulchEnabled, moonPreference };
     const problem = kind === 'plant' ? validatePlantDetails(plantDetails) : validateDetails(details);
     if (problem) { setError(problem); return; }
     busy.current = true; setPending(true); setError('');
-    try { await onSave(kind === 'plant' ? plantDetails : details); setOriginalFields(JSON.stringify([name,notes,familyId,plant,row,border,scientificName,livingMulchEnabled])); setMessage(t('translation.catalogueSaved')); return true; }
+    try { await onSave(kind === 'plant' ? plantDetails : details); setOriginalFields(JSON.stringify([name,notes,familyId,plant,row,border,scientificName,livingMulchEnabled,moonPreference])); setMessage(t('translation.catalogueSaved')); return true; }
     catch (problem) { setError(catalogueErrorMessage(problem, t)); }
     finally { busy.current = false; setPending(false); }
   }
@@ -61,6 +62,9 @@ export function PlantEntryForm({ kind, families, current, onSave, onCancel, canc
     {kind === 'plant' && <>
       <TextField id="crop-scientific-name" label={t('catalogue.scientificName')} maxLength={200} value={scientificName} disabled={pending || readOnly} onChange={(event) => setScientificName(event.target.value)} />
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={livingMulchEnabled} disabled={pending || readOnly} onChange={(event) => setLivingMulchEnabled(event.target.checked)} />{t('catalogue.livingEligible')}</label>
+      <SelectField id="crop-moon-preference" label={t('planning.moonPreference')} value={moonPreference} disabled={pending || readOnly} onChange={(event) => setMoonPreference(event.target.value as MoonPreference)}>
+        {moonPreferences.map(value => <option key={value} value={value}>{t(`planning.${value}`)}</option>)}
+      </SelectField>
     </>}
     <SpacingFields plant={plant} row={row} onPlant={setPlant} onRow={setRow} disabled={pending || readOnly} inherits={kind === 'plant'} />
     {kind === 'plant' && <NumberField id="catalogue-border-distance" label={t('translation.minimumBorder')} min={5} step={5} required

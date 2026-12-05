@@ -28,21 +28,27 @@ import { MulchCanvasInfo } from '../mulch/MulchCanvasInfo';
 import { mulchAreaBeds } from '../mulch/mulchAreas';
 import { getAreaViewport } from '../area-editor/areaViewport';
 import type { AreaFocus } from '../area-editor/areaViewport';
+import { handleAreaCanvasKey } from '../area-editor/areaCanvasKeyboard';
+import { useScopedId } from '../../shared/ui/FieldScope';
 
 type BedPlanCanvasProps = { bed: Bed; plan: BedPlantingPlan; selectedId: string | null;
-  onSelect: (id: string | null) => void; onBounds: (id: string, bounds: BedBounds) => void; onOpenArea?: (focus: AreaFocus) => void;
+  onSelect: (id: string | null, activate?: boolean) => void; onBounds: (id: string, bounds: BedBounds) => void; onOpenArea?: (focus: AreaFocus) => void;
   editingMulch: boolean; navigation?: { command?: CameraCommand; panning: boolean }; focus?: AreaFocus; focusZoom?: number; readOnly?: boolean;
+  keyboardSelection?: boolean;
   mulch: { plan: BedMulchPlan; selectedId: string | null; preview: MulchLayerPreview;
-    onSelect: (id: string | null) => void; onBounds: (id: string, bounds: BedBounds) => void } };
+    onSelect: (id: string | null, activate?: boolean) => void; onBounds: (id: string, bounds: BedBounds) => void } };
 
-export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpenArea, mulch, editingMulch, navigation, focus, focusZoom = 1, readOnly = false }: BedPlanCanvasProps) {
+export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpenArea, mulch, editingMulch, navigation, focus, focusZoom = 1, readOnly = false, keyboardSelection = false }: BedPlanCanvasProps) {
   const { t } = useI18n();
+  const canvasId = useScopedId('bed-area-canvas');
   const { ref, sizePx } = useElementSize();
   const dark = useDarkMode();
   const colors = canvasPalette(dark);
   const focalArea = focus?.kind === 'mulch' ? mulch.plan.areas.find((area) => area.id === focus.id) : plan.areas.find((area) => area.id === focus?.id);
   const [transient, setTransient] = useState<Bed | null>(null);
   const activeId = editingMulch ? mulch.selectedId : selectedId;
+  const onSelectArea = editingMulch ? mulch.onSelect : onSelect;
+  const keyboardEnabled = keyboardSelection && !focus;
   const beds = useMemo(() => (editingMulch ? mulchAreaBeds(mulch.plan.areas) : areaBeds(plan.areas)), [plan.areas, mulch.plan.areas, editingMulch]);
   const stage = useRef<Konva.Stage>(null);
   const panning = navigation?.panning ?? false;
@@ -52,7 +58,7 @@ export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpe
     return !focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   }
   function select(id: string | null) {
-    if (canInteract()) (editingMulch ? mulch.onSelect : onSelect)(id);
+    if (canInteract()) onSelectArea(id);
   }
   function bounds(id: string, value: BedBounds) {
     if (!camera.blocked.current && !panning) (editingMulch ? mulch.onBounds : onBounds)(id, value);
@@ -79,8 +85,10 @@ export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpe
   }
   return <section className="flex h-full min-h-0 w-full flex-col overflow-hidden">
     {editingMulch ? <MulchCanvasInfo area={shownMulch.areas.find((area) => area.id === activeId)} preview={mulch.preview} /> : <AreaCanvasInfo area={selected} index={selectedIndex} measurements={measurements} />}
-    <div ref={ref} role="img" aria-label={t('editor.canvasPlanting', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, plants: preview.points.length })}
-      className={`min-h-0 flex-1 overflow-hidden bg-stone-100 dark:bg-stone-950 ${panning ? 'cursor-grab' : ''}`}>
+    <div ref={ref} id={keyboardEnabled ? canvasId : undefined} role={keyboardEnabled ? 'region' : 'img'} tabIndex={keyboardEnabled ? 0 : undefined}
+      aria-label={`${t('editor.canvasPlanting', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
+      onKeyDown={keyboardEnabled && !panning ? event => handleAreaCanvasKey(event, visibleBeds, activeId, onSelectArea) : undefined}
+      className={`min-h-0 flex-1 overflow-hidden bg-stone-100 dark:bg-stone-950 ${keyboardEnabled ? 'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600' : ''} ${panning ? 'cursor-grab' : ''}`}>
     {view && <Stage ref={stage} width={sizePx.width} height={sizePx.height} className="touch-none select-none"
       onClick={(event) => { if (event.target === event.target.getStage()) select(null); }}
       onTap={(event) => { if (event.target === event.target.getStage()) select(null); }}>

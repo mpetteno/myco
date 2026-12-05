@@ -13,7 +13,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { referenceText } from './referenceText';
 import { catalogueErrorMessage } from '../catalogue/catalogueErrors';
 import { saveReference } from './referenceRepository';
-import { referenceSections } from './referenceModel';
+import { referenceSections, validSeedbedGrowingDays } from './referenceModel';
 import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './referenceModel';
 
 export function ReferenceForm({ table, data, current, initial, fixedValues = {}, cancelLabel, onCancel, onSaved }: { table: ReferenceTable; data: ReferenceData; current?: ReferenceRow; initial?: ReferenceRow; fixedValues?: Record<string, string>; cancelLabel?: string; onCancel: () => void; onSaved: (row: ReferenceRow) => void }) {
@@ -40,6 +40,7 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    if (table === 'plant_guidance' && !validSeedbedGrowingDays(values)) { setError(t('planning.seedbedGrowingDaysInvalid')); return; }
     setPending(true); setError('');
     try {
       const payload: Record<string, unknown> = {};
@@ -69,6 +70,10 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
     {['plant_cultivars', 'plant_guidance', 'plant_depths', 'plant_calendar_entries'].includes(table) && <p className="text-sm">{t('catalogue.inheritance')}</p>}
     {spec.fields.filter((field) => !(field.key in fixedValues)).map((field) => {
       const props = { id: `reference-${field.key}`, label: text(field.label), value: values[field.key], required: field.required, disabled: pending };
+      if (field.key === 'moon_preference') return <SelectField key={field.key} {...props} label={t('planning.moonPreference')} onChange={event => change(field, event.target.value)}>
+        <option value="">{t('catalogue.useCrop')}</option>
+        {(['any', 'waxing', 'waning'] as const).map(phase => <option key={phase} value={phase}>{t(`planning.${phase}`)}</option>)}
+      </SelectField>;
       let choices = field.choices?.map((value) => ({ value, label: text(value) }));
       if (field.reference) choices = data[field.reference].filter((row) => field.reference !== 'plant_cultivars' || row.plant_type_id === values.plant_type_id).map((row) => ({ value: row.id, label: display.field(field.reference!, row.id, 'name', String(row.name)) }));
       if (field.type === 'boolean') choices = [{ value: 'true', label: text('Yes') }, { value: 'false', label: text('No') }];

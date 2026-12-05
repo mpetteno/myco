@@ -20,15 +20,14 @@ import { isSeedbedPlanType, seedbedPlanLines, validActual } from '../seedbed/rec
 import type { SeedbedActual } from '../seedbed/recordedSeedbed';
 
 export type TimelineAction = 'copy' | 'rename' | 'plan' | 'done' | 'correct' | 'revise' | 'cancel' | 'remove' | 'deleteRecord';
-export function TimelineDialog({ action, garden, date, title, notes = '', task, planChoices = [], inline = false, bedId = '', onClose, onSubmit }: {
-  action: TimelineAction; garden: SavedGarden; date: string; title: string; notes?: string; task?: PlannedTask; planChoices?: PlannedTask[]; inline?: boolean; bedId?: string;
+export function TimelineDialog({ action, garden, date, title, notes = '', task, inline = false, bedId = '', onClose, onSubmit }: {
+  action: TimelineAction; garden: SavedGarden; date: string; title: string; notes?: string; task?: PlannedTask; inline?: boolean; bedId?: string;
   onClose: () => void; onSubmit: (details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[]) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [details, setDetails] = useState<TaskDetails>(() => ({gardenId:garden.id,bedId:task?.bedId??bedId,activityType:task?.activityType??'planting',plannedDate:date,title,notes,
     ...(task ? {workRecap:task.workRecap??'',workItems:structuredClone(task.workItems??[])} : generateTaskWork(garden,bedId,'planting'))}));
   const initialDetails = useRef(details);
-  const [target,setTarget] = useState<PlannedTask | undefined>(task);
   const [confirmed,setConfirmed] = useState(false), [pending,setPending] = useState(false), [error,setError] = useState('');
   const submitting = useRef(false);
   const plan = action==='plan'||action==='revise';
@@ -37,10 +36,8 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
     : task?.seedbedPlan ?? [], [seedbedType, action, garden, details.bedId, task]);
   const [actualFields, setActualFields] = useState<ActualFields[]>(() =>
     (task?.seedbedPlan ?? []).map(line => ({ actual: String(line.planned), lost: '', discarded: '' })));
-  const eligiblePlans = planChoices.filter(choice => seedbedType
-    ? choice.activityType === seedbedType : !isSeedbedPlanType(choice.activityType));
-  const types = target ? isSeedbedPlanType(target.activityType) ? [target.activityType] : layoutActivityTypes
-    : action === 'plan' ? plannedActivityTypes : layoutActivityTypes;
+  const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
+  const types = fixedType ? [task.activityType] : action === 'plan' && !task ? plannedActivityTypes : layoutActivityTypes;
   const label = t(action==='rename'?'workspace.rename':action==='copy'?'workspace.newDraft':action==='plan'?'timeline.plan':action==='done'?'timeline.done':action==='correct'?'timeline.saveCorrection':action==='revise'?'timeline.reschedule':action==='cancel'?'timeline.cancelPlan':action==='deleteRecord'?'timeline.deleteRecord':'timeline.remove');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if(submitting.current)return false;
@@ -58,33 +55,20 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
       setError(t('seedbed.checkQuantities')); return false;
     }
     submitting.current=true;setPending(true);setError('');
-    try { await onSubmit(details,record,target,actual); return true; }
+    try { await onSubmit(details,record,task,actual); return true; }
     catch(problem){const failure=timelineError(problem);setError(failure.translationKey?t(failure.translationKey):failure.message);return false;}
     finally{submitting.current=false;setPending(false);}
   }
-  const dirty = JSON.stringify(details) !== JSON.stringify(initialDetails.current) || target?.id !== task?.id || confirmed
+  const dirty = JSON.stringify(details) !== JSON.stringify(initialDetails.current) || confirmed
     || actualFields.some((field, index) => field.actual !== String(task?.seedbedPlan?.[index]?.planned) || field.lost || field.discarded);
   const form = useFormLeave(dirty || pending, pending, submit, onClose);
   const field='block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';
   const content = <form data-timeline-form ref={form} onSubmit={event=>void submit(event)} className="space-y-4">
     {inline && <h3 className="font-semibold">{label}</h3>}
-    <p className="text-sm text-stone-600 dark:text-stone-400">{t(action==='plan'?'timeline.planHelp':action==='done'?'timeline.doneHelp':action==='correct'?'timeline.correctHelp':action==='remove'?'timeline.removeHelp':action==='deleteRecord'?'timeline.deleteRecordHelp':'timeline.help')}</p>
+    <p className="text-sm text-stone-600 dark:text-stone-400">{t(action==='plan'?'timeline.planHelp':action==='done'?(task?.draftActivity ? 'timeline.activityDoneHelp' : 'timeline.doneHelp'):action==='correct'?'timeline.correctHelp':action==='remove'?'timeline.removeHelp':action==='deleteRecord'?'timeline.deleteRecordHelp':'timeline.help')}</p>
     {error&&<p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
     <fieldset disabled={pending} className="space-y-4">
-      {action === 'plan' && eligiblePlans.length > 0 && <label className="block text-sm">{t('workspace.planTarget')}
-        <Select className="mt-1 block w-full" value={target?.id ?? ''} onChange={event => {
-          const chosen = eligiblePlans.find(value => value.id === event.target.value);
-          setTarget(chosen);
-          setDetails(chosen ? { gardenId: garden.id, bedId: chosen.bedId, activityType: chosen.activityType,
-            plannedDate: chosen.plannedDate, title: chosen.title, notes: chosen.notes, workRecap: chosen.workRecap ?? '', workItems: structuredClone(chosen.workItems ?? []) }
-            : { gardenId: garden.id, bedId: seedbedType === 'seedbed_sowing' ? '' : bedId, activityType: seedbedType ?? 'planting',
-              plannedDate: date, title, notes, ...(seedbedType ? { workRecap: '', workItems: [] } : generateTaskWork(garden, bedId, 'planting')) });
-        }}>
-          <option value="">{t('workspace.newActivity')}</option>
-          {eligiblePlans.map(value => <option value={value.id} key={value.id}>{t('workspace.updatePlan', { title: value.title, date: value.plannedDate })}</option>)}
-        </Select>
-      </label>}
-      {action==='plan'&&target&&<p className="text-sm">{t('workspace.replacement')}</p>}
+      {action==='plan'&&task&&<p className="text-sm">{t('workspace.replacement')}</p>}
       {!['cancel','remove','deleteRecord'].includes(action)&&<label className="block text-sm">{t(action==='copy'||action==='rename'?'timeline.name':'timeline.title')}<input className={field} readOnly={action==='done'&&!!task} required maxLength={120} value={details.title} onChange={e=>setDetails({...details,title:e.target.value})}/></label>}
       {!['copy','rename','cancel','remove','deleteRecord'].includes(action)&&<>
         <label className="block text-sm">{t('timeline.date')}<input type="date" required min="0001-01-01" max="9999-12-31" className={field} value={details.plannedDate} onChange={e=>setDetails({...details,plannedDate:e.target.value})}/></label>
@@ -107,7 +91,7 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
         </label>
         {seedbedType ? <SeedbedPlanPreview lines={seedbedLines} type={seedbedType} />
           : <TaskWorkFields pending={pending} work={{ workRecap: details.workRecap ?? '', workItems: details.workItems ?? [] }}
-            onChange={work => setDetails({ ...details, ...work })} onGenerate={() => setDetails({ ...details, ...generateTaskWork(garden, details.bedId, details.activityType) })} />}
+            onChange={work => setDetails({ ...details, ...work })} onGenerate={() => setDetails({ ...details, ...generateTaskWork(garden, details.bedId, details.activityType, task?.areaId) })} />}
       </>}
       {action === 'done' && seedbedType && <SeedbedCompletionFields lines={seedbedLines} type={seedbedType} fields={actualFields}
         onChange={(index, field, value) => setActualFields(previous => previous.map((entry, row) => row === index ? { ...entry, [field]: value } : entry))} />}

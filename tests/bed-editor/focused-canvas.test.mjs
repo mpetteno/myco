@@ -93,7 +93,63 @@ test('current area canvas shows resize handles only in explicit Resize mode', as
 });
 
 const cameraSnapshot = () => ({ x: globalThis.__focusLayer.x, y: globalThis.__focusLayer.y, scale: globalThis.__focusLayer.scaleX, rotation: globalThis.__focusLayer.rotation });
-const surface = () => document.querySelector('[role="img"]');
+const surface = () => document.getElementById('bed-area-canvas');
+
+test('area canvas distinguishes clicks from drags and supports selecting and opening areas by keyboard', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root')), selections = [];
+  const first = rows({ id: 'first', widthCm: 50 }), second = rows({ id: 'second', xCm: 50, widthCm: 50 });
+  const props = { bed, plan: areaPlan(first, second), onSelect: (...selection) => selections.push(selection), onBounds() {} };
+  const render = selectedId => act(async () => root.render(createElement(AreaPlanCanvas, { ...props, selectedId })));
+  const key = value => act(async () => surface().dispatchEvent(new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true })));
+  await render(first.id);
+  assert.equal(surface().tabIndex, 0);
+  await act(async () => globalThis.__cameraShape.onSelect(false));
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  await key('ArrowRight');
+  await render(second.id);
+  await key('Enter');
+  await key('Escape');
+  assert.deepEqual(selections, [[second.id, false], [second.id, true], [second.id, false], [second.id, true], [null]]);
+  await act(async () => root.unmount());
+});
+
+test('read-only bed canvases support keyboard selection in the workspace without enabling edits', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const crop = areaV2({ rowCount: 2 });
+  const mulch = { ...crop, id: 'legacy-cover', name: 'Cover', layers: [] };
+  const unified = rows({ id: 'recorded-area' });
+  for (const [Canvas, plans, expectedId] of [
+    [AreaPlanCanvas, { plan: areaPlan(unified) }, unified.id],
+    [BedPlanCanvas, { plan: planV5({ areas: [crop] }), editingMulch: false }, crop.id],
+    [BedPlanCanvas, { plan: planV5({ areas: [crop] }), editingMulch: true }, mulch.id],
+  ]) {
+    const selections = [];
+    const onSelect = (...args) => selections.push(args);
+    const props = { ...plans, bed, onSelect, onBounds: () => assert.fail('Read-only canvas wrote bounds'),
+      readOnly: true, keyboardSelection: true, resizing: true,
+      mulch: { plan: { version: 1, areas: [mulch] }, preview: null, onSelect } };
+    const render = (id, keyboardSelection = true) => act(async () => root.render(createElement(Canvas, {
+      ...props, keyboardSelection, selectedId: id, mulch: { ...props.mulch, selectedId: id },
+    })));
+    const key = value => act(async () => surface().dispatchEvent(new window.KeyboardEvent('keydown', {
+      key: value, bubbles: true, cancelable: true,
+    })));
+    await render(null);
+    assert.equal(surface().tabIndex, 0);
+    await key('ArrowRight');
+    await render(expectedId);
+    await key('Enter');
+    await key('Escape');
+    assert.deepEqual(selections, [[expectedId, false], [expectedId, true], [null]]);
+    assert.equal(globalThis.__focusHandles.length, 0);
+    await render(null, false);
+    assert.equal(surface(), null);
+  }
+  await act(async () => root.unmount());
+});
+
 function touch(type, points) {
   const event = new window.Event(type, { bubbles: true, cancelable: true });
   Object.defineProperty(event, 'touches', { value: points.map(([clientX, clientY]) => ({ clientX, clientY })) });

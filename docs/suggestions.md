@@ -1,17 +1,108 @@
-# Automatic bed suggestions
+# Advice in drafts
 
-Bed **Areas**, the focused area editor, and **Bed recap** show suggestions
-automatically. Advice uses today's local calendar date; change **Advice date**
-to plan ahead, or choose **Today** to reset it. The override lasts only for the
-current bed-editing session. The default date updates at midnight and on focus.
-Historical record editors do not show suggestions.
+The garden layout editor’s **Advice** sidebar shows **Upcoming work** and
+**Crop ideas**. Upcoming work reviews the saved draft against recorded history
+and lists unscheduled direct planting, seedbed sowing, and transplanting.
+Open **Plan activity** to schedule a single item. The header **Plan** button
+still opens the full draft review. Crop ideas previews choices for a selected
+bed and area. **Open bed Advice** carries the area and advice date into the
+bed editor, where you can apply a choice.
 
-Suggestions combine the garden region's existing growing calendar, crop and
-cultivar guidance, directional rotation rules, companions, and recorded crops
-on the same physical ground. Region is configured through **Edit garden →
-Garden location**. Missing region, calendar entries, spacing, or history are
-reported as missing evidence, rather than guessed. No weather or AI service is
-used. Catalogue administrators maintain the underlying guidance as before.
+The bed editor and focused area editor use the same advice. The current crop
+and upcoming planting windows appear above the shortlist. Important cautions
+are visible on each card. Expand the reasons, ground history, or care guidance
+for more detail. The advice date defaults to today. Change it to plan ahead,
+or choose **Today** to reset it. Historical record editors omit suggestions.
+
+Advice uses the garden’s regional calendar, crop and cultivar guidance,
+companions, rotation rules, and recorded crops on the same physical ground.
+Set the region in **Garden settings**. Missing references are shown explicitly.
+
+## Choosing an activity date
+
+**Plan** shows the next regional window in the upcoming 12 months for the
+activity being scheduled. Multi-crop activities use the shared window.
+When there is no shared window or some crops have no timing guidance, each
+crop’s timing is shown and the task date stays open for manual selection.
+
+Catalogue administrators can set **Moon preference** on crops and cultivars.
+Crops start at **Any phase**. Cultivars inherit the crop’s preference unless
+they specify **Any phase**, **Waxing**, or **Waning**. The Plan calendar
+highlights days that match the selected phase within the regional window.
+Choosing a date also shows its moon phase, including crescent and gibbous phases.
+Conflicting phases, unavailable lunar data, or no phase match highlight every
+eligible day in the window.
+
+The suggested day is the weekend day nearest the middle of the first highlighted
+stretch, or its midpoint if it contains no weekend. Use that day or pick another
+in the calendar, then confirm **Schedule**. Each activity saves one calendar
+date. Check preparation work, seedbed balance, and conditions on the ground
+before planting.
+
+### Transplants from the seedbed
+
+Plan uses sowing dates picked in the open form and already scheduled sowings
+from the same draft. It matches the crop or cultivar and destination area. If
+several batches match, select the one supplying the transplant. When there’s
+no destination match, any unassigned batch of the same crop or cultivar can be
+linked explicitly.
+
+The calendar intersects estimated seedling readiness with the regional
+transplant window before applying the moon preference. A missing sowing date
+or growing range, an unresolved batch choice, or windows that do not overlap
+leave the day for manual selection. Changing the sowing date updates the
+recommendation and flags a previously selected day outside it.
+
+After choosing a sowing date, **Add transplant** adds the matching activity for
+the destination with its suggested date. If that activity is already in Plan
+with a blank date, **Use suggested transplant date** fills it in.
+
+Choosing a transplant date also shows the estimated seedbed sowing window for
+each crop or cultivar. Plan counts back from the transplant date using the
+maximum and minimum growing times. When a sowing batch supplies multiple
+dated transplants in the draft, its calendar looks for days that fit all of
+them. The suggestion uses the regional sowing window and the same moon and
+weekend preferences. From the transplant, **Add seedbed sowing** adds the
+matching batch to Plan with its suggested date. If the batch is already in
+Plan with a blank date, **Use suggested sowing date** fills it in. Confirm
+the remaining activities with **Schedule**.
+
+Plan adds activities automatically from draft editor changes. Use **Add
+activity** to enter work manually. **Remove from schedule** stages an activity
+removal. Undo it before saving, or choose **Save draft changes** to apply it.
+Removing the activity for an existing bed move restores its recorded position.
+Removing the activity for a newly added bed deletes the bed. Changes to
+planting and mulch revert to the corresponding recorded values.
+
+Removing a sowing updates its draft seedbed quantities. The crop can still be
+transplanted using available seedlings.
+
+Removing a transplant stages removal of its crop from the draft area. When you
+save, Plan deletes the area if it has no crops or mulch left. A pending sowing
+keeps its date and seeds, and the seeds for the removed destination become
+unassigned. Already scheduled sowings retain their saved plan.
+
+To edit the planting itself, open **Title, notes and instructions** on an
+unscheduled sowing and choose **Remove crops from draft**. Plan lists the crops,
+destinations, and any extra seeds included in the batch. Undo the removal or
+choose **Save draft changes** to update the draft garden and seedbed together.
+Review the refreshed activities before scheduling.
+
+Catalogue administrators can set the minimum and maximum number of days from
+sowing to transplanting. Cultivars inherit both values unless they specify their
+own range. The starter ranges come from the growing-time estimates in
+[Rutgers Cooperative Extension FS787, Table 3](https://extension.rutgers.edu/fs787).
+Adjust the ranges for local conditions and check seedling readiness before
+transplanting. Apply migration `202611240048_seedbed_transplant_growing_time.sql`
+before deploying the updated planner.
+
+The calendar includes [U.S. Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases)
+for 2025–2035. The app maps primary phases to the garden’s day in Europe/Rome
+and determines waxing or waning at local noon. Run
+`node scripts/import-moon-phases.mjs 2025 2035` to refresh the bundled data,
+or pass a new inclusive year range to extend coverage.
+Apply migration `202611240047_planting_moon_preferences.sql` before deploying
+the updated app.
 
 ## Choosing plants and green manure
 
@@ -60,7 +151,7 @@ Applying a replacement is one normal autosave and Undo/Redo step. Suggestions
 captured for another target or an older pattern are rejected and recomputed.
 Opening advice, changing targets and browsing dates never change saved planting,
 record completed history or regenerate existing task text. English and Italian
-messages are provided. No database migration is needed.
+messages are provided.
 
 ## What history establishes
 
@@ -114,5 +205,4 @@ leaving or switching gardens. A history or reference failure has its own retry
 and does not block plan editing or turn missing evidence into favourable advice.
 
 Suggestions and date overrides are not persisted. Saved plan and history formats
-are unchanged; no new database migration is required. New suggestion text ships
-in English and Italian; untranslated existing interface text falls back to English.
+remain unchanged. Advice is available in English and Italian.

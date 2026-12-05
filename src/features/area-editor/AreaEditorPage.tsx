@@ -47,7 +47,7 @@ export function AreaEditorPage({ gardenName, bed, editor, focus, onBack, feedbac
         <h2 className="font-semibold">{t('editor.areaSettings')}</h2>
         <Button variant="secondary" aria-pressed={editor.resizing} disabled={!!status.conflict || editor.leaving} onClick={() => editor.setResizing(!editor.resizing)}>{editor.resizing ? t('editor.doneResizing') : t('editor.resizeArea')}</Button>
         <AreaFields bed={bed} editor={editor} />
-        <BedSuggestions editor={editor} />
+        <BedSuggestions editor={editor} onEditMulch={() => document.getElementById('area-mulch-controls')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })} />
       </aside>
     </div>
   </EditorScreen>;

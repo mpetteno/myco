@@ -1,4 +1,5 @@
 import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
+import type { Bed } from '../beds/bed';
 import type { GardenEventSnapshot, GardenEvent } from '../history/gardenHistory';
 import { compareEvents, dayKey, parseDay } from '../history/gardenHistory';
 import type { GardenTask } from '../work-calendar/workModel';
@@ -15,7 +16,7 @@ export const documentOf = ({ name, dimensions, beds, seedbed }: GardenDocument):
   name, dimensions: structuredClone(dimensions), beds: structuredClone(beds), ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
 });
 export const sameDocument = (a: GardenDocument, b: GardenDocument) => JSON.stringify(documentOf(a)) === JSON.stringify(documentOf(b));
-export const latestRecorded = (events: (GardenEvent & { deleted?: boolean })[], date = dayKey()) => [...events].filter(event => !event.deleted && event.status !== 'planned' && event.date <= date).sort(compareEvents).at(-1) ?? null;
+export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(events: T[], date = dayKey()) => [...events].filter(event => !event.deleted && event.status !== 'planned' && event.date <= date).sort(compareEvents).at(-1) ?? null;
 export function shiftDay(day: string, delta: number): string | null {
   const date = parseDay(day); if (!date) return null; date.setUTCDate(date.getUTCDate() + delta);
   const value = date.toISOString().slice(0, 10); return parseDay(value) ? value : null;
@@ -29,11 +30,13 @@ export function dayInMonth(day: string, month: string): string | null {
 
 export type GardenWorkspacePage = 'inspect' | 'drafts';
 export type GardenWorkspaceView = 'layout' | 'seedbed';
+export type BedFocus = Pick<Bed, 'id' | 'name'>;
 export type GardenInspection = {kind:'empty';date:string}
-  | {kind:'recorded';date:string;event:GardenEventSnapshot}
+  | {kind:'recorded';date:string;event:GardenEventSnapshot;task?:PlannedTask}
   | {kind:'seedbed';date:string;task:PlannedTask}
+  | {kind:'work';date:string;task:PlannedTask}
   | {kind:'planned';date:string;task:PlannedTask};
-export type GardenCorrection = {key:string;event:GardenEventSnapshot};
+export type GardenCorrection = {key:string;event:GardenEventSnapshot;task?:PlannedTask};
 
 export function inspectionDocument(inspection: GardenInspection): GardenDocument | undefined {
   if (inspection.kind === 'recorded') return inspection.event.document;
@@ -42,6 +45,6 @@ export function inspectionDocument(inspection: GardenInspection): GardenDocument
 
 export function inspectionKey(inspection: GardenInspection) {
   if (inspection.kind === 'recorded') return `${inspection.event.id}:${inspection.event.eventVersion}`;
-  if (inspection.kind === 'planned' || inspection.kind === 'seedbed') return `${inspection.task.id}:${inspection.task.version}`;
+  if (inspection.kind === 'planned' || inspection.kind === 'seedbed' || inspection.kind === 'work') return `${inspection.task.id}:${inspection.task.version}`;
   return 'empty';
 }

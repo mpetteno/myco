@@ -26,6 +26,12 @@ before(async () => {
       beforeRows = await canonical();
     }
     await db.exec(await readFile('supabase/migrations/' + file, 'utf8'));
+    if (file.includes('047_')) beforeRows.plants = beforeRows.plants.map(plant => ({ ...plant, moon_preference: 'any' }));
+    if (file.includes('048_')) {
+      const { updated_at } = (await canonical()).plants.find(plant => plant.id === seededCrop);
+      beforeRows.plants = beforeRows.plants.map(plant => plant.id === seededCrop
+        ? { ...plant, updated_at, version: plant.version + 1 } : plant);
+    }
   }
 });
 after(() => db.close());
@@ -42,6 +48,9 @@ test('translation migrations preserve existing entries, revisions and complete s
   assert.equal(seeded.find(row=>row.entry_id===seededCrop).fields.name, 'Pomodoro');
   assert.equal(seeded.find(row=>row.entry_id===seededGuidance).fields.watering_notes, 'Frequente, senza ristagni');
   assert.equal(seeded.find(row=>row.entry_id===seededCrop).source_fields.name, 'Tomato');
+  const guidance = (await db.query(`select watering_notes, seedbed_transplant_min_days, seedbed_transplant_max_days
+    from public.plant_guidance where id=$1`, [seededGuidance])).rows[0];
+  assert.deepEqual(guidance, { watering_notes: 'Frequent, no standing water', seedbed_transplant_min_days: 42, seedbed_transplant_max_days: 56 });
 });
 
 test('readers can browse translations while only administrators can write through guarded RPCs', async () => {

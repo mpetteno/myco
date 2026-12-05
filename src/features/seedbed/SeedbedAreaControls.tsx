@@ -20,16 +20,19 @@ export function SeedbedAreaControls({ bedId, editor }: { bedId: string; editor: 
   const index = editor.rows.areas.findIndex(row => row.id === area.id);
   const crops = seedbedAreaCrops(editor.rows, editor.preview, index);
   if (!crops.size) return null;
-  const selected = new Set(links.links.map(seedbedLinkKey));
+  const selected = new Map(links.links.map(link => [seedbedLinkKey(link), link]));
   return <fieldset className="space-y-1">
     <legend className="text-sm font-semibold">{t('seedbed.start')}</legend>
     {[...crops].map(([cropKey, { plant, count }]) => {
       const link = { bedId, areaId: area.id, cropKey };
-      const checked = selected.has(seedbedLinkKey(link));
+      const current = selected.get(seedbedLinkKey(link));
+      const checked = !!current && !current.transplantOnly;
       return <label key={cropKey} className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={checked} disabled={links.disabled || !!editor.validation || editor.dirty || (!count && !checked)}
           onChange={event => links.onChange(link, event.target.checked)} />
-        {t('seedbed.areaCropCount', { plant: display.plant(plant), count })}
+        <span>{t('seedbed.areaCropCount', { plant: display.plant(plant), count })}
+          {current?.transplantOnly && <span className="block text-xs text-stone-600 dark:text-stone-400">{t('seedbed.transplantOnly')}</span>}
+        </span>
       </label>;
     })}
   </fieldset>;

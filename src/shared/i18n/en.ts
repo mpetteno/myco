@@ -1,3 +1,4 @@
+import { planningMessages } from '../../features/suggestions/planningMessages';
 import { gardenWorkspaceMessages } from './gardenWorkspaceMessages';
 import { languageMessages } from './languageMessages';
 import { timelineMessages } from './timelineMessages';
@@ -51,6 +52,7 @@ export const en = {
   'keyboard.areaPasted': 'Pasted “{name}”.',
   'keyboard.areaNoSpace': 'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
   ...suggestionMessages,
+  ...planningMessages,
   ...seedbedMessages,
   ...referenceMessages,
   'location.title': 'Garden location',

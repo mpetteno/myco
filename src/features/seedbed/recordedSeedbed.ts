@@ -18,7 +18,7 @@ export const isSeedbedPlanType = (type: string): type is SeedbedPlanType => type
 export const isSeedbedOnlyActivity = (type: string) => type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
 
 export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, bedId = ''): SeedbedPlanLine[] {
-  return summarizeSeedbed(draft.beds, draft.seedbed).flatMap(group => {
+  return summarizeSeedbed(draft.beds, draft.seedbed, type === 'transplant').flatMap(group => {
     const plant = seedbedPlant(group.plant);
     if (type === 'seedbed_sowing') return [{ plant, planned: group.linked + group.manual, buffer: group.manual, sources: group.sources }];
     return group.sources.filter(source => !bedId || source.bedId === bedId)

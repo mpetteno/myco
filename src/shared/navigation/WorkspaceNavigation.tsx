@@ -9,14 +9,16 @@ import { AccountPanel } from '../../features/auth/AccountPanel';
 import { GardenHelp } from '../../features/garden/GardenHelp';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
-type Guard = { save: () => Promise<boolean>; discard: () => void; pending: boolean };
-type Navigation = { destination: Destination; navigate: (destination: Destination) => void; request: (action: () => void) => void;
+type Guard = { save: () => Promise<boolean>; discard: () => void; pending: boolean; saveUnavailable?: string; help?: string };
+type Navigation = { destination: Destination; calendarAvailable: boolean; navigate: (destination: Destination) => void; request: (action: () => void) => void;
   register: (guard: Guard) => () => void; suspended: boolean; user?: User;
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void; beforeSignOut: () => Promise<string | null> };
 const Context = createContext<Navigation | null>(null);
 export const useWorkspaceNavigation = () => useContext(Context);
 
-export function WorkspaceNavigation({ destination, onNavigate, children, user }: { destination: Destination; onNavigate: (next: Destination) => void; children: ReactNode; user?: User }) {
+export function WorkspaceNavigation({ destination, onNavigate, children, user, calendarAvailable = false }: {
+  destination: Destination; onNavigate: (next: Destination) => void; children: ReactNode; user?: User; calendarAvailable?: boolean;
+}) {
   const { t } = useI18n();
   const guard = useRef<Guard | null>(null);
   const guards = useRef<Guard[]>([]);
@@ -52,7 +54,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user }:
     if (guard.current) { setError(''); setIntent({ action }); } else action();
   }, []);
   async function leave(save: boolean) {
-    if (!intent || saving || guard.current?.pending) return;
+    if (!intent || saving || guard.current?.pending || (save && guard.current?.saveUnavailable)) return;
     setSaving(true); setError('');
     try {
       if (save && guard.current && !await guard.current.save()) { setError(t('translation.leaveFailed')); return; }
@@ -61,12 +63,12 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user }:
     } catch { setError(t('translation.saveFailed')); }
     finally { setSaving(false); }
   }
-  return <Context value={{ destination, navigate: (next) => request(() => onNavigate(next)), request, register, suspended: !!intent, user, registerBeforeSignOut, beforeSignOut }}>
+  return <Context value={{ destination, calendarAvailable, navigate: (next) => request(() => onNavigate(next)), request, register, suspended: !!intent, user, registerBeforeSignOut, beforeSignOut }}>
     {children}
     {intent && <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={() => setIntent(undefined)}>
-      <div className="space-y-3"><p>{t('translation.leaveHelp')}</p>
+      <div className="space-y-3"><p>{guard.current?.saveUnavailable ?? guard.current?.help ?? t('translation.leaveHelp')}</p>
         {error && <p role="alert">{error}</p>}
-        <Button disabled={saving || guard.current?.pending} onClick={() => void leave(true)}>{t('translation.saveLeave')}</Button>
+        <Button disabled={saving || guard.current?.pending || !!guard.current?.saveUnavailable} onClick={() => void leave(true)}>{t('translation.saveLeave')}</Button>
         <Button variant="danger" disabled={saving || guard.current?.pending} onClick={() => void leave(false)}>{t('translation.discardLeave')}</Button>
         <Button variant="secondary" disabled={saving} onClick={() => setIntent(undefined)}>{t('translation.stay')}</Button>
       </div>
@@ -74,8 +76,9 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user }:
   </Context>;
 }
 
-export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGardens, compactActions }: {
-  user?: User; beforeSignOut?: () => Promise<string | null>; onChooseGardens?: () => void; compactActions?: ReactNode;
+export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGardens, onOpenCalendar, calendarDisabled, compactActions }: {
+  user?: User; beforeSignOut?: () => Promise<string | null>; onChooseGardens?: () => void; onOpenCalendar?: () => void;
+  calendarDisabled?: boolean; compactActions?: ReactNode;
 } = {}) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
@@ -101,6 +104,15 @@ export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGarden
           {destination === 'gardens' ? 'Gardens' : 'Catalogue'}
         </Button>)}
         {!navigation && onChooseGardens && <Button variant="secondary" onClick={() => { setOpen(false); onChooseGardens(); }}>Your gardens</Button>}
+        {(onOpenCalendar || navigation?.calendarAvailable) && <Button variant="secondary" disabled={calendarDisabled}
+          aria-current={navigation?.destination === 'calendar' ? 'page' : undefined}
+          onClick={() => {
+            setOpen(false);
+            if (navigation?.destination === 'calendar') return;
+            if (!onOpenCalendar) navigation?.navigate('calendar');
+            else if (navigation) navigation.request(onOpenCalendar);
+            else onOpenCalendar();
+          }}>{t('editor.calendar')}</Button>}
         <Button variant="secondary" onClick={() => { setOpen(false); setGeneral('help'); }}>{t('language.helpAction')}</Button>
         {user && <Button variant="secondary" onClick={() => { setOpen(false); setGeneral('account'); }}>{t('language.account')}</Button>}
       </nav>
@@ -119,7 +131,8 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>) {
 }
 
 // Register the actual form save operation, so navigation shares validation and error handling.
-export function useFormLeave(dirty: boolean, pending: boolean, submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | void>, discard: () => void) {
+export function useFormLeave(dirty: boolean, pending: boolean, submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | void>,
+  discard: () => void, { saveUnavailable, validateForm = true, help }: { saveUnavailable?: string; validateForm?: boolean; help?: string } = {}) {
   const navigation = useWorkspaceNavigation();
   const form = useRef<HTMLFormElement>(null);
   const latest = useRef({ submit, discard, pending });
@@ -127,11 +140,11 @@ export function useFormLeave(dirty: boolean, pending: boolean, submit: (event: F
   const register = navigation?.register;
   useLayoutEffect(() => {
     if (!register || !dirty) return;
-    return register({ pending, discard: () => latest.current.discard(), save: async () => {
-      if (!form.current?.reportValidity() || latest.current.pending) return false;
+    return register({ pending, saveUnavailable, help, discard: () => latest.current.discard(), save: async () => {
+      if (latest.current.pending || (validateForm && !form.current?.reportValidity())) return false;
       return await latest.current.submit({ preventDefault() {} } as FormEvent<HTMLFormElement>) === true;
     } });
-  }, [register, dirty, pending]);
+  }, [register, dirty, pending, saveUnavailable, validateForm, help]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();

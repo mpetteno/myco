@@ -15,7 +15,7 @@ type BedShapeProps = {
   beds: Bed[];
   onMove: (bedId: string, position: BedPosition) => void;
   selected: boolean;
-  onSelect: () => void;
+  onSelect: (activate: boolean) => void;
   onOpen?: () => void;
   onMovingChange: (moving: boolean) => void;
   onMovePreview: (bed: Bed) => void;
@@ -49,12 +49,12 @@ export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, 
   return (
     <Group ref={groupRef} x={bed.xCm} y={bed.yCm} clipWidth={bed.widthCm} clipHeight={bed.lengthCm}
       draggable={!readOnly}
-      onClick={onSelect} onTap={onSelect}
+      onClick={() => onSelect(true)} onTap={() => onSelect(true)}
       onDblClick={() => { if (!readOnly || allowReadOnlyOpen) onOpen?.(); }}
       onDragStart={() => {
         lastValidPosition.current = { xCm: bed.xCm, yCm: bed.yCm };
         setIsDragging(true);
-        onSelect();
+        onSelect(false);
         onMovingChange(true);
       }}
       onDragMove={(event) => constrainDrag(event.target)}

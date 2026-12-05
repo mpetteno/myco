@@ -16,7 +16,7 @@ type BedDrawingProps = {
   dark: boolean;
   viewRotationDeg: 0 | 90;
   selectedBedId: string | null;
-  onSelectBed: (id: string | null) => void;
+  onSelectBed: (id: string | null, activate: boolean) => void;
   onOpenBed?: (id: string) => void;
   onMoveBed: (id: string, position: BedPosition) => void;
   onResizeBed: (id: string, bounds: BedBounds) => void;
@@ -64,7 +64,7 @@ export function BedDrawing({ beds, garden, pixelsPerCm, dark, viewRotationDeg, s
           readOnly={readOnly || (!!editableBedId && editableBedId !== bed.id)}
           allowReadOnlyOpen={allowReadOnlyOpen}
           onOpen={readOnly && !allowReadOnlyOpen ? undefined : () => onOpenBed?.(bed.id)}
-          onSelect={() => onSelectBed(bed.id)} onMovingChange={(moving) => {
+          onSelect={activate => onSelectBed(bed.id, activate)} onMovingChange={(moving) => {
             setMovingId(moving ? bed.id : null);
             if (!moving) { setMovePreview(null); onPreviewBed?.(null); }
           }} onMovePreview={(next) => { setMovePreview(next); onPreviewBed?.(next); }}

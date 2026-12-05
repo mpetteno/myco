@@ -9,12 +9,18 @@ import type { TaskDetails } from '../work-calendar/workModel';
 import type { GardenEventDetails } from '../history/gardenHistory';
 import { isSeedbedPlanType, seedbedPlanLines } from '../seedbed/recordedSeedbed';
 import type { SeedbedActual, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
+import type { ActivityReview, ScheduleRow } from './draftActivityPlan';
 
 type Row = Record<string, unknown>;
 export function timelineError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
   const code = problem && typeof problem === 'object' && 'code' in problem ? String(problem.code) : '';
+  if (code === 'P4510') return new GardenStorageError('The affected area changed or still needs preparation.', false, 'timeline.activityPrerequisite');
+  if (code === 'P4511') return new GardenStorageError('Review the affected layout changes together.', false, 'timeline.activityGeometry');
+  if (code === 'P4512') return new GardenStorageError('A newer garden layout is already recorded.', false, 'timeline.activityBackdated');
+  if (code === 'P4513') return new GardenStorageError('This work already has a pending activity.', false, 'timeline.activityPlanned');
+  if (code === 'P4514') return new GardenStorageError('This draft version has been recorded.', false, 'timeline.draftVersionRecorded');
   if (code === 'P4501') return new GardenStorageError('This change exceeds the recorded seedbed balance on that date or a later date.', false, 'seedbed.balanceExceeded');
   if (code === 'P4502') return new GardenStorageError('Review the seedbed quantities before saving.', false, 'seedbed.checkQuantities');
   if (code === '40001') return new GardenStorageError('This version changed. Reload it and review your changes before trying again.', true, 'timeline.conflict');
@@ -64,9 +70,13 @@ export async function removeDraft(current: GardenDraftSummary) {
   if (error) throw timelineError(error);
 }
 export async function loadPlannedTask(id: string): Promise<PlannedTask> {
-  const { data, error } = await getSupabaseClient().from('garden_tasks').select('id,garden_id,task_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_event_id,work_recap,work_items,planned_snapshot,source_draft_id,planned_source_kind,planned_source_version').eq('id',id).maybeSingle();
+  const columns = 'id,garden_id,task_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_event_id,work_recap,work_items,planned_snapshot,source_draft_id,planned_source_kind,planned_source_version';
+  const client = getSupabaseClient();
+  const result = await client.from('garden_tasks').select(columns + ',area_id,area_number,activity_changes').eq('id',id).maybeSingle();
+  const { data, error } = result.error && ['42703', 'PGRST204'].includes(result.error.code)
+    ? await client.from('garden_tasks').select(columns).eq('id',id).maybeSingle() : result;
   if (error || !data) throw timelineError(error ?? {code:'42501'});
-  const selected = task(data as Row);
+  const selected = task(data as unknown as Row);
   if (isSeedbedPlanType(selected.activityType)) {
     const plan = await getSupabaseClient().from('garden_tasks').select('seedbed_plan').eq('id',id).eq('version',selected.version).maybeSingle();
     if (plan.error || !plan.data) throw timelineError(plan.error ?? { code: '40001' });
@@ -102,7 +112,7 @@ export async function revisePlan(current: PlannedTask, details: TaskDetails, req
 }
 export async function completePlan(current: PlannedTask, details: GardenEventDetails, requestId: string, actual?: SeedbedActual[]): Promise<PlannedTask> {
   const seedbed = isSeedbedPlanType(current.activityType);
-  const { data, error } = await getSupabaseClient().rpc(seedbed ? 'complete_garden_seedbed_task' : 'complete_garden_draft_task', {
+  const { data, error } = await getSupabaseClient().rpc(seedbed ? 'complete_garden_seedbed_task' : current.draftActivity ? 'complete_garden_draft_activity' : 'complete_garden_draft_task', {
     p_garden_id:current.gardenId,p_task_id:current.id,p_expected_version:current.version,p_request_id:requestId,
     p_completed_date:details.date,p_notes:details.notes,p_confirmed:true, ...(seedbed ? { p_actual: actual ?? [] } : {}),
   }).single();
@@ -111,4 +121,39 @@ export async function completePlan(current: PlannedTask, details: GardenEventDet
 export async function recordDraft(source: DraftSource, details: GardenEventDetails, bedId: string, id: string, requestId: string) {
   const { data,error }=await getSupabaseClient().rpc('record_garden_draft',{p_garden_id:source.garden.id,p_draft_id:source.draftId??null,p_draft_version:source.version,p_event_id:id,p_request_id:requestId,p_date:details.date,p_title:details.title,p_notes:details.notes,p_bed_id:bedId||null}).single();
   if(error)throw timelineError(error);return parseHistorySnapshot(data);
+}
+
+export async function isDraftVersionRecorded(source: DraftSource) {
+  if (!source.draftId) return false;
+  const { data, error } = await getSupabaseClient().from('garden_layout_events').select('id')
+    .eq('garden_id', source.garden.id).eq('source_draft_id', source.draftId).eq('source_draft_version', source.version)
+    .eq('event_kind', 'layout').is('planned_date', null).is('deleted_at', null).limit(1);
+  if (error) throw timelineError(error);
+  return !!data.length;
+}
+
+export async function reviewDraftActivities(source: DraftSource, today: string): Promise<ActivityReview> {
+  const [result, recorded] = await Promise.all([getSupabaseClient().rpc('review_garden_draft_activities', {
+    p_garden_id: source.garden.id, p_draft_id: source.draftId, p_version: source.version, p_today: today,
+  }), isDraftVersionRecorded(source)]);
+  if (result.error) throw timelineError(result.error);
+  return { ...result.data as ActivityReview, recorded };
+}
+
+export async function scheduleDraftActivities(source: DraftSource, today: string, review: ActivityReview,
+  activities: ScheduleRow[], requestId: string): Promise<PlannedTask[]> {
+  const { data, error } = await getSupabaseClient().rpc('schedule_garden_draft_activities', {
+    p_garden_id: source.garden.id, p_draft_id: source.draftId, p_version: source.version, p_today: today,
+    p_base_id: review.baseId, p_base_version: review.baseVersion, p_request_id: requestId, p_rows: activities,
+  });
+  if (error) throw timelineError(error);
+  return (data as Row[]).map(task);
+}
+
+export async function unplanDraftActivity(source: DraftSource, current: PlannedTask) {
+  const { error } = await getSupabaseClient().rpc('unplan_garden_draft_activity', {
+    p_garden_id: source.garden.id, p_draft_id: source.draftId, p_draft_version: source.version,
+    p_task_id: current.id, p_task_version: current.version,
+  });
+  if (error) throw timelineError(error);
 }

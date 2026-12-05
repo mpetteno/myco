@@ -1,6 +1,7 @@
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import type { Translator } from '../../shared/i18n/i18n';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useScopedId } from '../../shared/ui/FieldScope';
 import { useGardenCropColors } from '../planting/CropColorContext';
 import { BedAreaBoundaryMarks } from '../planting/BedAreaBoundaryMarks';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,14 +26,16 @@ import type { AreaFocus } from './areaViewport';
 import { AreaSurfaceMarks } from './AreaSurfaceMarks';
 import { usePlanCamera } from '../plan-camera/usePlanCamera';
 import type { CameraCommand } from '../plan-camera/planCamera';
+import { handleAreaCanvasKey } from './areaCanvasKeyboard';
 
-type Props = { bed: Bed; plan: BedAreaPlan; selectedId: string | null; onSelect: (id: string | null) => void;
+type Props = { bed: Bed; plan: BedAreaPlan; selectedId: string | null; onSelect: (id: string | null, activate?: boolean) => void;
   onBounds: (id: string, bounds: BedBounds) => void; onOpenArea?: (focus: AreaFocus) => void;
   focus?: AreaFocus; focusZoom?: number; readOnly?: boolean; resizing?: boolean;
-  cameraCommand?: CameraCommand; panning?: boolean };
+  cameraCommand?: CameraCommand; panning?: boolean; keyboardSelection?: boolean };
 const rectangles = (plan: BedAreaPlan, t: Translator, display: ReturnType<typeof useCatalogueText>): Bed[] => plan.areas.map((area) => ({ ...area, name: display.area(area, t) }));
-export function AreaPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpenArea, focus, focusZoom = 0.8, readOnly = false, resizing = false, cameraCommand, panning = false }: Props) {
+export function AreaPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpenArea, focus, focusZoom = 0.8, readOnly = false, resizing = false, cameraCommand, panning = false, keyboardSelection = false }: Props) {
   const { t } = useI18n();
+  const canvasId = useScopedId('bed-area-canvas');
   const display = useCatalogueText();
   const { ref, sizePx } = useElementSize(), dark = useDarkMode(), colors = canvasPalette(dark);
   const stage = useRef<Konva.Stage>(null);
@@ -43,13 +46,14 @@ export function AreaPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOp
   useEffect(() => { if (camera.gesturing) setTransient(null); }, [camera.gesturing]);
   const beds = useMemo(() => rectangles(plan, t, display), [plan, t, display]);
   const visible = useMemo(() => focus ? beds.filter((area) => area.id === focus.id) : beds, [beds, focus?.id]);
+  const keyboardEnabled = !focus && (!readOnly || keyboardSelection);
   const shown = transient?.id === selectedId ? { ...plan, areas: resizePlanAreas(plan, transient.id, transient, bed) ?? plan.areas } : plan;
   const cropColors = useGardenCropColors([{...bed,areaPlan:shown}]);
   const rows = rowPlan(shown), mulch = areaMulchPlan(shown);
   const preview = rows.areas.length ? previewPlanting(rows, bed, cropColors) : { points: [], rowGuides: [], counts: [], error: null };
   const selected = shown.areas.find((area) => area.id === selectedId), index = rows.areas.findIndex((area) => area.id === selectedId);
   const row = rows.areas[index], measurements = row ? getEditorAreaMeasurements(rows, row, bed, shown.areas) : [];
-  const select = (id: string | null) => { if (!focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current) onSelect(id); };
+  const select = (id: string | null, activate = true) => { if (!focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current) onSelect(id, activate); };
   const commit = (id: string, bounds: BedBounds) => { if (!camera.blocked.current && !panning && !readOnly) onBounds(id, bounds); };
   function resizePreview(next: Bed) {
     const areas = resizePlanAreas(plan, next.id, next, bed);
@@ -60,7 +64,10 @@ export function AreaPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOp
       <p className="truncate font-medium">{selected ? display.area(selected, t) : t('editor.selectArea')}</p>
       <p className="h-4 truncate text-xs text-stone-600 dark:text-stone-400">{selected ? `${selected.widthCm} × ${selected.lengthCm} cm · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}` : t('editor.canvasHelp')}</p>
     </div>}
-    <div ref={ref} role="img" aria-label={t('editor.canvasArea', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, areas: plan.areas.length, plants: preview.points.length })} className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 dark:bg-stone-950 ${panning ? camera.gesturing ? 'cursor-grabbing' : 'cursor-grab' : ''}`}>
+    <div ref={ref} id={keyboardEnabled ? canvasId : undefined} role={keyboardEnabled ? 'region' : 'img'} tabIndex={keyboardEnabled ? 0 : undefined}
+      aria-label={`${t('editor.canvasArea', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
+      onKeyDown={keyboardEnabled && !panning ? event => handleAreaCanvasKey(event, visible, selectedId, onSelect) : undefined}
+      className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panning ? camera.gesturing ? 'cursor-grabbing' : 'cursor-grab' : ''}`}>
       {view && <Stage ref={stage} width={sizePx.width} height={sizePx.height} className="touch-none select-none" onClick={(event) => { if (event.target === event.target.getStage()) select(null); }} onTap={(event) => { if (event.target === event.target.getStage()) select(null); }}>
         <Layer x={view.xPx} y={view.yPx} rotation={view.rotationDeg} scaleX={view.pixelsPerCm} scaleY={view.pixelsPerCm}>
           <Rect width={bed.widthCm} height={bed.lengthCm} fill={colors.soil} stroke={colors.bedBorder} strokeWidth={1 / view.pixelsPerCm} listening={false} />

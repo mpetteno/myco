@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useScopedId } from '../../shared/ui/FieldScope';
 import { SelectField } from '../../shared/ui/SelectField';
+import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { WorkMonthGrid } from '../work-calendar/WorkMonthGrid';
 import { TaskWorkPreview } from '../work-calendar/TaskWorkFields';
 import { activityTypes } from '../work-calendar/workModel';
@@ -11,7 +12,8 @@ import { parseDay } from '../history/gardenHistory';
 import { dayInMonth, shiftDay } from './gardenTimeline';
 import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 
-const calendarPanelClass = 'editor-calendar-panel flex max-h-[min(55%,max(7rem,calc(100%-12rem)))] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900';
+export const calendarPanelId = 'timeline-calendar';
+export const calendarButtonId = 'garden-calendar-button';
 
 type Props = {
   day: string;
@@ -19,38 +21,28 @@ type Props = {
   busy: boolean;
   refreshing: boolean;
   reading?: boolean;
-  bedScoped?: boolean;
+  bedId?: string;
   onDay: (date: string) => void;
   onToday: () => void;
   onRefresh: () => void;
   onEntry: (entry: WorkEntry) => void;
+  onClose: () => void;
   onFullCalendar?: () => void;
-  commands?: ReactNode;
   selectionActions?: ReactNode;
   form?: ReactNode;
 };
 
-export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday, onRefresh, onEntry,
-  onFullCalendar, commands, selectionActions, form, reading = false, bedScoped = false }: Props) {
+export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday, onRefresh, onEntry, onClose,
+  onFullCalendar, selectionActions, form, reading = false, bedId }: Props) {
   const { t, locale } = useI18n();
-  const panelId = useScopedId('timeline-calendar');
+  const panelId = useScopedId(calendarPanelId);
   const monthId = `${panelId}-month`;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [status, setStatus] = useState('');
   const [activity, setActivity] = useState('');
   const [bed, setBed] = useState('');
   const [expanded, setExpanded] = useState(() => window.innerWidth >= 1024);
-  const heading = useRef<HTMLHeadingElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const trigger = document.activeElement;
-    if (!heading.current?.closest('[hidden], [inert]')) heading.current?.focus({ preventScroll: true });
-    return () => {
-      if (trigger instanceof HTMLElement && trigger.isConnected && !trigger.closest('[hidden], [inert]')) {
-        trigger.focus({ preventScroll: true });
-      }
-    };
-  }, []);
   const hasForm = !!form;
   useEffect(() => {
     if (hasForm) scroll.current?.scrollTo?.(0, 0);
@@ -59,20 +51,15 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
   const button = 'min-h-11 min-w-11 shrink-0 cursor-pointer rounded-lg border border-stone-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 dark:border-stone-700';
   const bedChoices = [...new Map(entries.flatMap(entry => entry.bedId && entry.bedName ? [[entry.bedId, entry.bedName] as const] : [])).entries()];
   const filtered = entries.filter(entry => (!status || entry.status === status) && (!activity || entry.activityType === activity)
-    && (!bed || entry.bedId === bed));
+    && (bedId ? !entry.bedId || entry.bedId === bedId : !bed || entry.bedId === bed));
   const daily = filtered.filter(entry => entry.date === day);
   const agendaDate = parseDay(day)?.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-  return <aside id={panelId} aria-label={t('timeline.calendar')} className={calendarPanelClass}>
-    <header className="flex min-h-12 shrink-0 items-center gap-1 border-b border-stone-200 px-3 dark:border-stone-800">
-      <h2 ref={heading} tabIndex={-1} className="mr-auto font-semibold focus:outline-none">{t('timeline.calendar')}</h2>
-      {!form && <>
-        {commands && <div className="min-w-0 [&_button]:min-h-11 [&_button]:px-2 [&_button]:text-xs">{commands}</div>}
+  return <EditorSidebar open id={calendarPanelId} title={t('timeline.calendar')} focusTarget={calendarButtonId} onClose={onClose} bodyRef={scroll}
+    actions={!form && <>
         <button type="button" className={button} aria-label={t('timeline.refresh')} title={t('timeline.refresh')} disabled={refreshing} onClick={onRefresh}>↻</button>
         {onFullCalendar && <button type="button" className={button} aria-label={t('workspace.openFullCalendar')} title={t('workspace.openFullCalendar')} onClick={onFullCalendar}>⤢</button>}
-      </>}
-    </header>
-    <div ref={scroll} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 xl:p-4">
+      </>}>
       {form ?? <>
         <section aria-label={t('timeline.date')} className="space-y-2">
           <div className="flex items-center gap-1">
@@ -112,7 +99,7 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
               <option value="">{t('workspace.allActivities')}</option>
               {activityTypes.map(value => <option value={value} key={value}>{t(`timeline.${value}`)}</option>)}
             </SelectField>
-            {!bedScoped && !!bedChoices.length && <div className="col-span-2">
+            {!bedId && !!bedChoices.length && <div className="col-span-2">
               <SelectField id="timeline-bed" label={t('editor.bed')} value={bed} onChange={event => setBed(event.target.value)}>
                 <option value="">{t('workspace.allBeds')}</option>
                 {bedChoices.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -122,9 +109,9 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
           {reading && <p role="status" className="text-sm">{t('workspace.readingVersion')}</p>}
           {daily.length ? <ol className="space-y-2">{daily.map(entry => <li key={entry.id} className="space-y-2 rounded-lg border border-stone-300 p-3 dark:border-stone-700">
             <button type="button" className="min-h-11 w-full cursor-pointer rounded text-left text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50"
-              disabled={busy || (entry.status === 'completed' && !entry.event && !isSeedbedOnlyActivity(entry.activityType))} onClick={() => onEntry(entry)}>
+              disabled={busy || (entry.status === 'completed' && entry.historyRemoved && !isSeedbedOnlyActivity(entry.activityType))} onClick={() => onEntry(entry)}>
               <strong className="block break-words">{entry.title}</strong>
-              <span className="text-xs">{t(entry.status === 'planned' ? 'timeline.planned' : `timeline.${entry.status}`, { date: entry.date })}{entry.bedName && ` · ${entry.bedName}`}</span>
+              <span className="text-xs">{t(entry.status === 'planned' ? 'timeline.planned' : `timeline.${entry.status}`, { date: entry.date })}{entry.bedName && ` · ${entry.bedName}`}{entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}</span>
             </button>
             {entry.historyRemoved && <p className="text-xs">{t('workspace.historyRemoved')}</p>}
             {entry.notes && <p className="whitespace-pre-wrap break-words text-sm">{entry.notes}</p>}
@@ -136,6 +123,5 @@ export function GardenCalendar({ day, entries, busy, refreshing, onDay, onToday,
           {selectionActions}
         </section>}
       </>}
-    </div>
-  </aside>;
+  </EditorSidebar>;
 }

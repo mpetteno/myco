@@ -31,21 +31,34 @@ function formatSeedQuantity(area: BroadcastArea) {
 }
 
 // Describe saved quantities; this is a reviewable work list, never another layout.
-export function generateTaskWork(garden: SavedGarden, bedId: string, activity: ActivityType): TaskWork {
+export function generateTaskWork(garden: SavedGarden, bedId: string, activity: ActivityType, areaId?: string): TaskWork {
   const beds = bedId ? garden.beds.filter(bed => bed.id === bedId) : garden.beds;
   if (bedId && !beds.length) return { workRecap: 'The selected bed is no longer in this garden. Choose a scope and generate a new recap.', workItems: [] };
   const lines: string[] = [], instructions: string[] = [];
   const add = (text: string) => { if (instructions.length <= MAX_WORK_ITEMS) instructions.push(bounded(text,500)); };
   for (const bed of beds) {
     if (instructions.length > MAX_WORK_ITEMS) break;
-    const rowPlan = savedRowPlan(bed), preview = rowPlan?.areas.length ? previewPlanting(rowPlan,bed) : null;
-    lines.push(`${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm${preview && !preview.error ? ` · ${preview.points.length} row plants` : ''}`);
-    if (rowPlan?.areas.length) lines.push(rowPlan.areas.map((area,index)=>preview&&!preview.error?areaPlantCounts(rowPlan,preview,index).map(component=>`${plantLabel(component.plant)} (${component.plants} plants)`).join(', '):area.pattern?patternComponents(area.pattern).map(entry=>plantLabel(entry.plant)).join(', '):plantLabel(area.plant)).join(', '));
-    for (const area of bed.areaPlan?.areas??[]) if (area.kind==='broadcast') lines.push(`${seedLabel(area.sowing)} · ${formatSeedQuantity(area)}`);
-    const materials=[...new Set((savedMulchPlan(bed)?.areas??[]).flatMap(area=>area.layers.map(layer=>layer.material.name)))];
+    const rowPlan = savedRowPlan(bed);
+    const preview = rowPlan?.areas.length ? previewPlanting(rowPlan, bed) : null;
+    const inScope = (area: { id: string }) => !areaId || area.id === areaId;
+    const rowIndex = rowPlan?.areas.findIndex(area => area.id === areaId) ?? -1;
+    const rowPlants = areaId ? preview?.counts[rowIndex]?.plants ?? 0 : preview?.points.length;
+    lines.push(`${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm${preview && !preview.error ? ` · ${rowPlants} row plants` : ''}`);
+    const rowLabels = rowPlan?.areas.flatMap((area, index) => {
+      if (!inScope(area)) return [];
+      if (preview && !preview.error) return areaPlantCounts(rowPlan, preview, index)
+        .map(component => `${plantLabel(component.plant)} (${component.plants} plants)`);
+      return area.pattern ? patternComponents(area.pattern).map(entry => plantLabel(entry.plant)) : [plantLabel(area.plant)];
+    });
+    if (rowLabels?.length) lines.push(rowLabels.join(', '));
+    for (const area of bed.areaPlan?.areas ?? []) {
+      if (area.kind === 'broadcast' && inScope(area)) lines.push(`${seedLabel(area.sowing)} · ${formatSeedQuantity(area)}`);
+    }
+    const materials = [...new Set((savedMulchPlan(bed)?.areas ?? []).filter(inScope).flatMap(area => area.layers.map(layer => layer.material.name)))];
     if (materials.length) lines.push(`Mulch: ${materials.join(', ')}`);
     if (activity === 'planting' || activity === 'care' || activity === 'harvest') {
       for (const [index,area] of (rowPlan?.areas ?? []).entries()) {
+        if (!inScope(area)) continue;
         const areaIndex = bed.areaPlan ? bed.areaPlan.areas.findIndex(item=>item.id===area.id) : index;
         const location = `${bed.name} · Area ${areaIndex+1}`;
         const components=preview&&!preview.error&&rowPlan?areaPlantCounts(rowPlan,preview,index):area.pattern?patternComponents(area.pattern).map(entry=>({...entry,plants:undefined})):[{componentId:'single',plant:area.plant,plants:undefined}];
@@ -57,7 +70,7 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
           if(activity==='harvest')add(`Check ${crop} in ${location} for harvest readiness; harvest only what is ready.`);
         }
       }
-      for (const [index,area] of (bed.areaPlan?.areas ?? []).entries()) if (area.kind === 'broadcast') {
+      for (const [index,area] of (bed.areaPlan?.areas ?? []).entries()) if (area.kind === 'broadcast' && inScope(area)) {
         const location = `${bed.name} · Area ${index+1}`, name = seedLabel(area.sowing);
         if (activity === 'planting') add(`Sow ${formatSeedQuantity(area)} of ${name} in ${location} (${formatArea(area.widthCm*area.lengthCm)}).`);
         if (activity === 'care') add(`Check the ${name} sowing in ${location} and carry out the care needed.`);
@@ -65,9 +78,10 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
       }
     }
     if (activity === 'mulch') for (const [index,area] of (savedMulchPlan(bed)?.areas ?? []).entries()) {
+      if (!inScope(area)) continue;
       add(`Apply mulch in ${bed.name} · ${bed.areaPlan ? 'Area' : 'Mulch area'} ${bed.areaPlan ? bed.areaPlan.areas.findIndex(item=>item.id===area.id)+1 : index+1}: ${area.layers.map(layer=>layer.material.name).join(' → ')} (bottom to top), covering ${formatArea(area.widthCm*area.lengthCm)}. Keep 5 cm clear around row plants.`);
     }
-    if (activity === 'other') add(`Review and carry out the planned work in ${bed.name} (${bed.widthCm} × ${bed.lengthCm} cm).`);
+    if (activity === 'other' && !areaId) add(`Review and carry out the planned work in ${bed.name} (${bed.widthCm} × ${bed.lengthCm} cm).`);
   }
   if (instructions.length > MAX_WORK_ITEMS) {
     instructions.length = MAX_WORK_ITEMS-1;

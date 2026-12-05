@@ -54,8 +54,15 @@ export const loadGarden = async (id) => {
   return structuredClone(fixture.currentGarden ?? { ...fixture.historyDocument,id,ownerId:'owner-a',version:1,updatedAt:'2026-11-16T12:00:00Z' });
 };`);
 writeFileSync(canvas, `import { createElement } from 'react';
+  import { useScopedId } from ${JSON.stringify(resolve('src/shared/ui/FieldScope.tsx'))};
   export const BedPlantingMarks = () => null;
-  export const AreaPlanCanvas = (props) => { globalThis.__areaCanvas = props; globalThis.__editorCanvas = props; return createElement('div', { 'data-testid': 'bed-canvas' }); };
+  export const AreaPlanCanvas = (props) => {
+    const id = useScopedId('bed-area-canvas');
+    const keyboardEnabled = !props.focus && (!props.readOnly || props.keyboardSelection);
+    globalThis.__areaCanvas = props; globalThis.__editorCanvas = props;
+    return createElement('div', { 'data-testid': 'bed-canvas', id: keyboardEnabled ? id : undefined,
+      tabIndex: keyboardEnabled ? 0 : undefined });
+  };
   export const BedPlanCanvas = (props) => { globalThis.__editorCanvas = props; return createElement('div', { 'data-testid': 'bed-canvas' }); };`);
 writeFileSync(gardenCanvas, `import { createElement } from 'react';
   export const GardenCanvas = (props) => { globalThis.__gardenCanvas = props;

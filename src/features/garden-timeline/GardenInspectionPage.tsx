@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useWideLayout } from '../../shared/hooks/useWideLayout';
+import { useScopedId } from '../../shared/ui/FieldScope';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 import type { EditorHeaderRenderer } from './WorkspaceHeader';
 import { GardenSettingsAction } from '../garden/GardenSettingsAction';
 import { GardenCanvas } from '../garden/GardenCanvas';
 import { GardenRecap } from '../garden/GardenRecap';
+import { GardenSummaryButton, GardenSummaryPanel } from '../garden/GardenSummary';
+import { GardenSettingsPanel } from './GardenSettingsPanel';
+import type { GardenSettingsOptions } from './GardenSettingsPanel';
+import { calendarButtonId, calendarPanelId } from './GardenCalendar';
 import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
 import { CanvasNavigation } from '../plan-camera/CanvasNavigation';
 import type { CameraCommand } from '../plan-camera/planCamera';
 import { inspectionDocument, inspectionKey } from './gardenTimeline';
-import type { GardenInspection, GardenWorkspaceView } from './gardenTimeline';
+import type { BedFocus, GardenInspection, GardenWorkspaceView } from './gardenTimeline';
 import { dayKey } from '../history/gardenHistory';
-import { ReadOnlyBed } from './TimelinePreview';
+import { CompletedWork, ReadOnlyBed } from './TimelinePreview';
 import { TimelineSelectionActions } from './TimelineSelectionActions';
 import type { SelectionAction } from './TimelineSelectionActions';
 import type { ReactNode } from 'react';
@@ -27,89 +33,150 @@ type Props = {
   view: GardenWorkspaceView;
   busy: boolean;
   loading: boolean;
+  bedFocus?: BedFocus;
+  onBedFocus: (bed?: BedFocus) => void;
   onDrafts: () => void;
-  onSettings: () => void;
+  settings: GardenSettingsOptions;
   onAction: (action: SelectionAction, inspection: GardenInspection) => void;
   calendar: ReactNode;
   onCalendar: () => void;
+  onCloseCalendar: () => void;
+  calendarReviewing: boolean;
   seedbedEvents?: SeedbedEvent[];
   seedbedError: boolean;
   onRefreshSeedbed: () => void;
   onSaveSeedbedAdjustment: SaveSeedbedAdjustment;
 };
 
-export function GardenInspectionPage({ inspection, view, busy, loading, onDrafts, onSettings, onAction, renderHeader, calendar, onCalendar,
+export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus, onBedFocus, onDrafts, settings, onAction, renderHeader, calendar, onCalendar, onCloseCalendar, calendarReviewing,
   seedbedEvents, seedbedError, onRefreshSeedbed, onSaveSeedbedAdjustment }: Props) {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
   const [selected, setSelected] = useState<string | null>(null);
-  const [bedId, setBedId] = useState<string>();
-  const [panel, setPanel] = useState<'summary' | 'more'>();
+  const [panel, setPanel] = useState<'summary' | 'settings' | 'more'>();
+  const [settingsPending, setSettingsPending] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
   const [panning, setPanning] = useState(false);
   const key = inspectionKey(inspection);
+  const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
+  const bedKey = `${key}:${task?.areaId ?? ''}:${bedFocus?.id ?? ''}`;
+  const [bedTool, setBedTool] = useState<{ key: string; tool: 'summary' | 'area'; open: boolean }>();
+  const activeBedTool = bedTool?.key === bedKey ? bedTool : undefined;
+  useEffect(() => setBedTool(undefined), [bedKey]);
+  const tool = activeBedTool?.tool ?? 'summary';
+  const controlsOpen = activeBedTool?.open;
+  const wide = useWideLayout();
+  const summaryId = useScopedId('bed-tool-recap');
+  const inspectorId = useScopedId('bed-inspector');
+  const calendarTriggerId = useScopedId(calendarButtonId);
+  const calendarId = useScopedId(calendarPanelId);
   const sowingPlan = inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
   const seedbedSelection = inspection.kind === 'seedbed' ? inspection.task : undefined;
   const showingSeedbed = view === 'seedbed';
   const transplant = inspection.kind === 'recorded' ? seedbedEvents?.find(event => event.layoutEventId === inspection.event.id) : undefined;
   useEffect(() => {
-    setSelected(null); setBedId(undefined); setPanning(false); setCommand(undefined); setPanel(undefined);
-  }, [key, view]);
+    setSelected(null); setPanning(false); setCommand(undefined); setPanel(undefined);
+  }, [key, view, inspection, document]);
   const colors = useGardenCropColors(document?.beds ?? []);
-  const bed = document?.beds.find(value => value.id === bedId);
+  const bed = document?.beds.find(value => value.id === bedFocus?.id);
   const selectedBed = document?.beds.find(value => value.id === selected);
-  const summaryBed = bed ?? selectedBed;
+  const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && !!document && panel === 'summary';
+  const settingsOpen = !bedFocus && !calendar && panel === 'settings';
+  const summaryActive = !!bed && !calendar && tool === 'summary' && (controlsOpen ?? wide);
+
+  function showSummary() {
+    if (calendar) onCloseCalendar();
+    if (!bed) {
+      setPanel(current => current === 'summary' ? undefined : 'summary');
+      return;
+    }
+    setBedTool({ key: bedKey, tool: 'summary', open: !summaryActive });
+  }
+
+  function selectGardenBed(id: string | null) {
+    if (Boolean(id) !== Boolean(selected) && panel === 'summary') setPanel(undefined);
+    setSelected(id);
+  }
+
+  function inspectBed(id: string) {
+    setPanel(undefined);
+    onBedFocus(document?.beds.find(bed => bed.id === id));
+  }
+
+  function selectBedArea(id: string | null) {
+    if (id !== null) {
+      if (calendar) onCloseCalendar();
+      setBedTool({ key: bedKey, tool: 'area', open: true });
+    } else if (tool === 'area') {
+      setBedTool(undefined);
+    }
+  }
 
   return <section data-garden-page="inspect" className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-    {renderHeader({ title: bed?.name, subtitle: bed ? `${bed.widthCm} × ${bed.lengthCm} cm` : undefined, focusKey: bed?.id,
-      back: bed ? () => setBedId(undefined) : undefined })}
+    {renderHeader({ title: bed?.name ?? bedFocus?.name, subtitle: bed ? `${bed.widthCm} × ${bed.lengthCm} cm` : undefined,
+      bedId: bedFocus?.id, focusKey: bedFocus?.id, disabled: settingsPending || (!!bedFocus && busy), back: bedFocus ? () => onBedFocus() : undefined })}
     <span data-inspection-kind={inspection.kind} className="sr-only" aria-live="polite">
       {inspection.kind === 'planned' ? t('timeline.planned', { date: inspection.date })
         : t(inspection.date === dayKey() ? 'workspace.current' : 'workspace.past', { date: inspection.date })}
     </span>
-    <div className={`flex min-h-0 flex-1 flex-col lg:flex-row ${calendar ? 'editor-calendar-layout' : ''}`}>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div inert={settingsPending} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {showingSeedbed ? sowingPlan ? <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           <h2 className="font-semibold">{t('timeline.seedbed_sowing')} · {sowingPlan.title}</h2>
           <SeedbedPlanPreview type="seedbed_sowing" lines={sowingPlan.seedbedPlan ?? []} />
         </section> : <RecordedSeedbed events={seedbedEvents} day={inspection.date} selectedTaskId={seedbedSelection?.id}
           error={seedbedError ? t('seedbed.recordedLoadFailed') : undefined} disabled={busy} onRefresh={onRefreshSeedbed} onAdjust={onSaveSeedbedAdjustment} />
+        : inspection.kind === 'work' ? <CompletedWork task={inspection.task} date={inspection.date} />
         : <CropColorContext value={colors}>
           {transplant && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>}
-          {document ? bed ? <ReadOnlyBed key={`${key}:${bed.id}`} bed={bed} compact={!!calendar} transplant={transplant} /> : <>
-            <div className="min-h-0 flex-1">
+          {bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
+            inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
+              tool, open: controlsOpen, calendarOpen: !!calendar, reviewing: calendarReviewing,
+              onSelectArea: selectBedArea, onHide: () => setBedTool({ key: bedKey, tool, open: false }) }} /> : document && !bedFocus ? <div className="flex min-h-0 flex-1">
+            <CanvasNavigation scope="Garden" disabled={false} selected={!!selectedBed} panning={panning} onPan={() => setPanning(!panning)}
+              onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
+            <div className="min-w-0 flex-1">
               <GardenCanvas key={key} dimensions={document.dimensions} beds={document.beds} readOnly allowReadOnlyOpen selectedBedId={selected}
-                onSelectBed={setSelected} onEditBed={setBedId} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}}
+                onSelectBed={selectGardenBed} onEditBed={inspectBed} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}}
                 cameraCommand={command} panning={panning} />
             </div>
-            <CanvasNavigation scope="Garden" disabled={false} selected={!!selectedBed} panning={panning} onPan={() => setPanning(!panning)}
-                onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
-          </> : <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          </div> : <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
             {loading ? <p role="status" className="text-sm">{t('workspace.readingVersion')}</p> : <>
-              <p className="text-sm">{t(inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState')}</p>
-              <div className="max-w-xs"><Button onClick={onDrafts}>{t('workspace.openDrafts')}</Button></div>
+              <p className="text-sm">{t(bedFocus ? 'editor.missingBedHistory' : inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState')}</p>
+              {!bedFocus && <div className="max-w-xs"><Button onClick={onDrafts}>{t('workspace.openDrafts')}</Button></div>}
             </>}
           </div>}
-          {panel === 'summary' && document && <Sheet title={t('editor.summary')} onClose={() => setPanel(undefined)}>
-            <GardenRecap scope={summaryBed ? 'bed' : 'garden'}
-              garden={summaryBed ? { ...document, name: summaryBed.name, dimensions: summaryBed, beds: [summaryBed] } : document} />
-          </Sheet>}
         </CropColorContext>}
       </div>
+      {gardenSummaryOpen && document && <GardenSummaryPanel garden={document} bed={selectedBed} onClose={() => setPanel(undefined)} />}
+      {settingsOpen && <GardenSettingsPanel settings={settings} onClose={() => setPanel(undefined)} onPendingChange={setSettingsPending} />}
       {calendar}
     </div>
-    <footer className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900">
+    <footer inert={settingsPending} className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900">
       <nav aria-label={t('editor.gardenTools')} className="mx-auto flex max-w-7xl gap-1 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs sm:gap-2 sm:[&>button]:px-3 sm:[&>button]:text-sm">
-        {!bed && selectedBed && <Button onClick={() => setBedId(selectedBed.id)}>{t('workspace.inspectBed')}</Button>}
-        {!showingSeedbed && <Button variant="secondary" disabled={!document} onClick={() => setPanel('summary')}>{t('editor.summary')}</Button>}
-        <Button variant="secondary" aria-pressed={!!calendar} onClick={onCalendar}>{t('editor.calendar')}</Button>
-        {!bed && <GardenSettingsAction onClick={onSettings} disabled={busy} />}
-        <Button variant="secondary" onClick={() => setPanel('more')}>{t('editor.more')}</Button>
+        {!bedFocus && selectedBed && <Button onClick={() => inspectBed(selectedBed.id)}>{t('workspace.inspectBed')}</Button>}
+        {!showingSeedbed && (bedFocus
+          ? <Button variant="secondary" id={summaryId} disabled={!bed || calendarReviewing} aria-controls={bed ? inspectorId : undefined}
+            aria-pressed={summaryActive} aria-expanded={summaryActive} onClick={showSummary}>{t('editor.summary')}</Button>
+          : <GardenSummaryButton bedSelected={!!selectedBed} open={gardenSummaryOpen} disabled={!document || calendarReviewing} onToggle={showSummary} />)}
+        <Button id={calendarTriggerId} variant="secondary" aria-pressed={!!calendar} aria-expanded={!!calendar}
+          aria-controls={calendar ? calendarId : undefined} onClick={() => {
+          setPanel(undefined);
+          onCalendar();
+        }}>{t('editor.calendar')}</Button>
+        {!bedFocus && <GardenSettingsAction open={settingsOpen} disabled={busy || calendarReviewing} onClick={() => {
+          if (calendar) onCloseCalendar();
+          setPanel(current => current === 'settings' ? undefined : 'settings');
+        }} />}
+        <Button variant="secondary" aria-haspopup="dialog" disabled={calendarReviewing} onClick={() => {
+          if (calendar) onCloseCalendar();
+          setPanel('more');
+        }}>{t('editor.more')}</Button>
       </nav>
     </footer>
     {panel === 'more' && <Sheet title={t('editor.moreGardenActions')} onClose={() => setPanel(undefined)}>
       <div className="space-y-3">
-        {!bed && <Button variant="secondary" onClick={() => { setPanel(undefined); onDrafts(); }}>{t('workspace.openDrafts')}</Button>}
+        {!bedFocus && <Button variant="secondary" onClick={() => { setPanel(undefined); onDrafts(); }}>{t('workspace.openDrafts')}</Button>}
         <TimelineSelectionActions inspection={inspection} busy={busy} showRecordedDate={false} onAction={(action, selection) => {
           setPanel(undefined);
           onAction(action, selection);
