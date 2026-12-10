@@ -151,6 +151,7 @@ export function activitySuggestions(garden: SavedGarden, review: ActivityReview)
 
 export function suggestionInstructions(row: Suggestion, garden: GardenDocument, base: GardenDocument, t: Translator) {
   if (row.type === 'layout') return row.changes?.length ? row.changes.map(change => {
+    if (change.facet === 'composters') return t('composter.layoutChange');
     const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
     if (change.facet === 'prepare-area') return t('timeline.layoutClear', { scope });
     if (change.before === null) return t('timeline.layoutAdd', { scope });

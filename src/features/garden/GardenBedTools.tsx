@@ -8,6 +8,8 @@ type Props = {
   addOpen: boolean;
   canAdd: boolean;
   canPaste: boolean;
+  addComposterOpen: boolean;
+  onAddComposter?: () => void;
   readOnly: boolean;
   onAdd: () => void;
   onPaste: () => void;
@@ -16,11 +18,13 @@ type Props = {
   onMore?: () => void;
 };
 
-export function GardenBedTools({ selectedBedName, resizing, addOpen, canAdd, canPaste, readOnly,
-  onAdd, onPaste, onEdit, onResize, onMore }: Props) {
+export function GardenBedTools({ selectedBedName, resizing, addOpen, canAdd, canPaste, addComposterOpen, readOnly,
+  onAdd, onAddComposter, onPaste, onEdit, onResize, onMore }: Props) {
   const { t } = useI18n();
   const addButtonId = useScopedId('garden-add-bed-button');
   const addPanelId = useScopedId('garden-add-bed');
+  const composterButtonId = useScopedId('garden-add-composter-button');
+  const composterPanelId = useScopedId('garden-add-composter');
 
   if (selectedBedName !== undefined) return <>
     <CanvasControl icon="edit" label={t('editor.editBed')} title={t('editor.editNamed', { name: selectedBedName })}
@@ -33,6 +37,8 @@ export function GardenBedTools({ selectedBedName, resizing, addOpen, canAdd, can
   return <>
     <CanvasControl id={addButtonId} icon="add" label={t('editor.addBed')} pressed={addOpen}
       aria-expanded={addOpen} aria-controls={addOpen ? addPanelId : undefined} disabled={!canAdd} onClick={onAdd} />
+    {onAddComposter && <CanvasControl id={composterButtonId} icon="add-composter" label={t('composter.add')} pressed={addComposterOpen}
+      aria-expanded={addComposterOpen} aria-controls={addComposterOpen ? composterPanelId : undefined} disabled={!canAdd} onClick={onAddComposter} />}
     {canAdd && <CanvasControl icon="paste" label={t('editor.pasteBed')} disabled={!canPaste} onClick={onPaste} />}
   </>;
 }

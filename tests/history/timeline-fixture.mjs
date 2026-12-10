@@ -80,8 +80,23 @@ export const recordSeedbedAdjustment = async (gardenId, requestId, details) => {
 };
 export const recordDraft=async(source,details,bedId,id,request)=>{
   const event={id,gardenId:source.garden.id,kind:bedId?'bed':'layout',bedId:bedId||undefined,status:'completed',order:(f().historyEvents?.length??0)+1,sourceVersion:source.version,
-    sourceDraftId:source.draftId,sourceDraftVersion:source.version,eventVersion:1,recordedAt:'2026-11-24',...details,document:clone({name:source.garden.name,dimensions:source.garden.dimensions,beds:source.garden.beds})};f().historyEvents=[...(f().historyEvents??[]),event];return clone(event);
+    sourceDraftId:source.draftId,sourceDraftVersion:source.version,eventVersion:1,recordedAt:'2026-11-24',...details,document:clone({name:source.garden.name,dimensions:source.garden.dimensions,beds:source.garden.beds,
+      ...(source.garden.composters ? { composters: source.garden.composters } : {})})};f().historyEvents=[...(f().historyEvents??[]),event];return clone(event);
 };
+
+export async function loadFillReadings(gardenId, binId, day) {
+  const readings = (f().fillReadings ?? []).filter(item =>
+    item.gardenId === gardenId && item.binId === binId && item.recordedAt.slice(0, 10) <= day);
+  return { readings: clone(readings), hasMore: false };
+}
+
+export async function recordFillReading(gardenId, binId, layout, expected, requestId, percent) {
+  f().fillWrites ??= [];
+  f().fillWrites.push({ gardenId, binId, layout, expected, requestId, percent });
+  const reading = { id: requestId, gardenId, binId, percent, recordedAt: new Date().toISOString(), order: (f().fillReadings?.length ?? 0) + 1 };
+  f().fillReadings = [reading, ...(f().fillReadings ?? [])];
+  return clone(reading);
+}
 
 export const isDraftVersionRecorded = async source => !!source.draftId && f().historyEvents.some(event =>
   event.gardenId === source.garden.id && event.sourceDraftId === source.draftId && event.sourceDraftVersion === source.version &&

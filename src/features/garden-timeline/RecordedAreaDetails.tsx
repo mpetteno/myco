@@ -8,6 +8,7 @@ import type { RowPattern } from '../planting/rowPattern';
 import { formatArea } from '../../shared/units/area';
 import { formatGrams } from '../../shared/units/mass';
 import type { SeedbedChange } from '../seedbed/recordedSeedbed';
+import { MulchLayerAmount } from '../mulch/MulchEstimateSummary';
 
 const patternName = {
   single: 'editor.singleCrop',
@@ -78,7 +79,9 @@ export function RecordedAreaDetails({ area, counts, transplants }: {
     {area.mulch.length > 0 && <section>
       <h4 className="font-semibold">{t('workspace.mulchOrder')}</h4>
       <ol className="mt-1 list-decimal space-y-1 pl-5">
-        {area.mulch.map(layer => <li className="break-words" key={layer.id}>{display.material(layer.material, true)}</li>)}
+        {area.mulch.map(layer => <li className="break-words" key={layer.id}>
+          {display.material(layer.material, true)}<MulchLayerAmount area={area} layer={layer} />
+        </li>)}
       </ol>
     </section>}
   </div>;

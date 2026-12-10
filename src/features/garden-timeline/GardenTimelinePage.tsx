@@ -262,7 +262,7 @@ export function GardenTimelinePage(props: Props) {
     void inspect(operation, true, keepBed);
   }
 
-  async function refresh(initial = false, updateInspection = true) {
+  async function refresh(initial = false, updateInspection = true, inspectCurrentLayout = false) {
     const id = ++refreshGeneration.current;
     const inspectionRequest = generation.current;
     setRefreshing(true);
@@ -287,7 +287,8 @@ export function GardenTimelinePage(props: Props) {
     setEvents(work.value.events);
     if (!updateInspection || inspectionRequest !== generation.current) return;
     const selected = inspectionRef.current;
-    if (initial || selected.kind === 'empty') showDate(selected.date, work.value.events);
+    if (inspectCurrentLayout) await inspect(() => readDate(metadata.id, dayKey(), work.value.events));
+    else if (initial || selected.kind === 'empty') showDate(selected.date, work.value.events);
     else if (selected.kind === 'recorded' && work.value.events.some(value => value.id === selected.event.id && !value.deleted)) {
       void inspect(async () => ({ ...selected, event: await loadGardenEvent(metadata.id, selected.event.id) }));
     } else if (selected.kind === 'planned' || selected.kind === 'seedbed') void inspect(() => readTask(selected.task));
@@ -835,6 +836,7 @@ export function GardenTimelinePage(props: Props) {
         <GardenInspectionPage renderHeader={header} inspection={inspection} view={gardenView} busy={busy || reading} loading={!workLoaded || reading}
           bedFocus={inspectionBed} onBedFocus={setInspectionBed} onDrafts={() => openDrafts()} settings={settings}
           seedbedEvents={seedbedEvents} seedbedError={seedbedError} onRefreshSeedbed={() => void refresh(false, false)} onSaveSeedbedAdjustment={saveSeedbedAdjustment}
+          currentLayoutId={currentEvent?.id} onRefreshComposters={() => refresh(false, true, true)}
           onAction={(kind, value) => {
             if (kind === 'revise') setInspectionCalendar(true);
             handleSelection(kind, value, 'inspection');

@@ -16,6 +16,8 @@ import type { useBedEditor } from '../bed-editor/useBedEditor';
 import { sowingQuantity } from './areaPlan';
 import type { AreaKind, AreaPurpose } from './areaPlan';
 import { SeedbedAreaControls } from '../seedbed/SeedbedAreaControls';
+import { defaultMulchWeightPerUnit, estimateMulchLayer, formatMulchEstimate, mulchEstimateSettings } from '../mulch/mulchEstimate';
+import { validMulchMeasurement } from '../mulch-catalogue/mulchCatalogue';
 
 export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
   const { t } = useI18n();
@@ -65,24 +67,60 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
   </div>;
 }
 function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const controlsId=useScopedId('area-mulch-controls');
   const area = editor.draft.selected, catalogue = editor.mulchCatalogue;
   if (!area) return null;
   return <details id={controlsId} aria-label={t('editor.mulchArea')} className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">
     <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t(area.mulch.length === 1 ? 'editor.mulchLayerOne' : 'editor.mulchLayers', { count: area.mulch.length })}</summary>
-    <ol className="space-y-3">{area.mulch.map((layer, index) => <li key={layer.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
-      <SelectField id={`mulch-layer-${layer.id}`} label={t(index === area.mulch.length - 1 ? 'editor.topLayer' : 'editor.layer', { number: index + 1 })} value={layer.material.id} onChange={(event) => editor.chooseMaterial(layer.id, event.target.value)}>
-        {!catalogue?.types.some((type) => type.id === layer.material.id && type.available !== false) && <option value={layer.material.id}>{t('editor.savedReference', { name: display.material(layer.material) })}</option>}
-        {catalogue?.types.filter((type) => type.available !== false).map((type) => <option key={type.id} value={type.id}>{display.material(type, false)}</option>)}
-      </SelectField>
-      <div className="grid grid-cols-3 gap-2">
-        <Button variant="secondary" disabled={index === 0} aria-label={t('editor.moveLayerDown', { number: index + 1 })} onClick={() => editor.reorderLayer(layer.id, -1)}>{t('editor.lower')}</Button>
-        <Button variant="secondary" disabled={index === area.mulch.length - 1} aria-label={t('editor.moveLayerUp', { number: index + 1 })} onClick={() => editor.reorderLayer(layer.id, 1)}>{t('editor.higher')}</Button>
-        <Button variant="danger" aria-label={t('editor.removeLayer', { number: index + 1 })} onClick={() => editor.removeLayer(layer.id)}>{t('editor.remove')}</Button>
-      </div>
-    </li>)}</ol>
+    <ol className="space-y-3">{area.mulch.map((layer, index) => {
+      const settings = mulchEstimateSettings(layer.material);
+      const current = catalogue?.types.find((type) => type.id === layer.material.id && type.available !== false);
+      const currentSettings = current && mulchEstimateSettings(current);
+      const canAdoptSettings = settings && currentSettings
+        && (settings.estimateMode !== currentSettings.estimateMode || settings.defaultDepthCm !== currentSettings.defaultDepthCm);
+      const estimate = estimateMulchLayer(area, layer);
+      const defaultWeight = settings && defaultMulchWeightPerUnit(layer.material, settings.estimateMode);
+      const invalidDepth = layer.depthCm !== undefined && !validMulchMeasurement(layer.depthCm);
+      const invalidWeight = layer.weightPerUnit !== undefined && !validMulchMeasurement(layer.weightPerUnit);
+      return <li key={layer.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
+        <SelectField id={`mulch-layer-${layer.id}`} label={t(index === area.mulch.length - 1 ? 'editor.topLayer' : 'editor.layer', { number: index + 1 })} value={layer.material.id} onChange={(event) => editor.chooseMaterial(layer.id, event.target.value)}>
+          {!catalogue?.types.some((type) => type.id === layer.material.id && type.available !== false) && <option value={layer.material.id}>{t('editor.savedReference', { name: display.material(layer.material) })}</option>}
+          {catalogue?.types.filter((type) => type.available !== false).map((type) => <option key={type.id} value={type.id}>{display.material(type, false)}</option>)}
+        </SelectField>
+        {settings?.estimateMode === 'bulk' && <>
+          <NumberField id={`mulch-depth-${layer.id}`} label={t('mulch.layerDepth')} step="any"
+            value={layer.depthCm ?? ''} aria-invalid={invalidDepth || undefined} onChange={(event) => {
+              const input = event.currentTarget;
+              if (!input.validity.badInput) editor.setLayerMeasurement(layer.id, 'depthCm', input.value === '' ? undefined : input.valueAsNumber);
+            }} />
+          {settings.defaultDepthCm !== undefined && <p className="text-xs text-stone-600 dark:text-stone-400">
+            {t('mulch.usingDefaultDepth', { depth: settings.defaultDepthCm.toLocaleString(locale) })}
+          </p>}
+        </>}
+        {settings && <NumberField id={`mulch-weight-${layer.id}`}
+          label={t(settings.estimateMode === 'bulk' ? 'mulch.bulkDensity' : 'mulch.sheetWeight')}
+          unit={settings.estimateMode === 'bulk' ? 'kg/m³' : 'kg/m²'} step="any"
+          value={layer.weightPerUnit ?? ''} placeholder={defaultWeight?.toLocaleString(locale, { maximumFractionDigits: 2 })}
+          aria-invalid={invalidWeight || undefined} onChange={(event) => {
+            const input = event.currentTarget;
+            if (!input.validity.badInput) editor.setLayerMeasurement(layer.id, 'weightPerUnit', input.value === '' ? undefined : input.valueAsNumber);
+          }} />}
+        {canAdoptSettings && <Button variant="secondary" onClick={() => editor.useCatalogueLayerSettings(layer.id)}>{t('mulch.useCatalogueSettings')}</Button>}
+        {estimate && <div aria-live="polite" className="space-y-1 text-sm">
+          <p>{invalidDepth ? t('mulch.invalidDepth') : estimate.quantity === null ? t('mulch.depthNeeded')
+            : t('mulch.estimate', { quantity: formatMulchEstimate(estimate, locale) })}</p>
+          {invalidWeight ? <p>{t('mulch.invalidWeight')}</p> : estimate.quantity !== null && estimate.weightKg === null &&
+            <p className="text-xs text-stone-600 dark:text-stone-400">{t('mulch.weightNeeded')}</p>}
+        </div>}
+        <div className="grid grid-cols-3 gap-2">
+          <Button variant="secondary" disabled={index === 0} aria-label={t('editor.moveLayerDown', { number: index + 1 })} onClick={() => editor.reorderLayer(layer.id, -1)}>{t('editor.lower')}</Button>
+          <Button variant="secondary" disabled={index === area.mulch.length - 1} aria-label={t('editor.moveLayerUp', { number: index + 1 })} onClick={() => editor.reorderLayer(layer.id, 1)}>{t('editor.higher')}</Button>
+          <Button variant="danger" aria-label={t('editor.removeLayer', { number: index + 1 })} onClick={() => editor.removeLayer(layer.id)}>{t('editor.remove')}</Button>
+        </div>
+      </li>;
+    })}</ol>
     <Button variant="secondary" disabled={editor.draft.loading || !catalogue?.types.some((type) => type.available !== false) || area.mulch.length >= 8} onClick={editor.addLayer}>{t('editor.addMulch')}</Button>
   </details>;
 }

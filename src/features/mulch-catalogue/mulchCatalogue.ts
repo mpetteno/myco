@@ -1,12 +1,27 @@
 import type { Catalogue } from '../catalogue/catalogue';
 import { effectiveCultivar } from '../catalogue/catalogue';
-export type MulchType = { id: string; name: string; notes: string; version: number; categoryId?: string | null; categoryCode?: string; plantTypeId?: string | null; cultivarId?: string | null; available?: boolean };
-export type MulchDetails = Pick<MulchType, 'name' | 'notes' | 'categoryId' | 'plantTypeId' | 'cultivarId'>;
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
+
+export type MulchEstimateMode = 'bulk' | 'sheet';
+export type MulchEstimateSettings = { estimateMode?: MulchEstimateMode; defaultDepthCm?: number };
+export type MulchType = MulchEstimateSettings & { id: string; name: string; notes: string; version: number; categoryId?: string | null; categoryCode?: string; plantTypeId?: string | null; cultivarId?: string | null; available?: boolean };
+export type MulchDetails = MulchEstimateSettings & Pick<MulchType, 'name' | 'notes' | 'categoryId' | 'plantTypeId' | 'cultivarId'>;
 export type MulchCatalogue = { types: MulchType[]; categories?: MulchCategory[]; plants?: Catalogue; isAdmin: boolean };
 
-export function validateMulchDetails(details: MulchDetails): string | null {
+export function validMulchMeasurement(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
+}
+
+export function validMulchEstimateSettings({ estimateMode, defaultDepthCm }: MulchEstimateSettings) {
+  return (estimateMode === undefined || estimateMode === 'bulk' || estimateMode === 'sheet')
+    && (defaultDepthCm === undefined || (estimateMode === 'bulk' && validMulchMeasurement(defaultDepthCm)));
+}
+
+export function validateMulchDetails(details: MulchDetails, t: Translator = english): string | null {
   if (!details.name.trim() || details.name.trim().length > 100) return 'Enter a name of 1 to 100 characters.';
   if (details.notes.length > 2000) return 'Keep notes within 2000 characters.';
+  if (!validMulchEstimateSettings(details)) return t('mulch.invalidSettings');
   return null;
 }
 

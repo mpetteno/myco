@@ -11,18 +11,28 @@ import { BedDrawing } from '../beds/BedDrawing';
 import type { BedPosition } from '../beds/bedMovement';
 import type { GardenDimensions } from './garden';
 import { GardenGrid } from './GardenGrid';
+import { getLayoutBounds } from './gardenViewport';
 import { usePlanCamera } from '../plan-camera/usePlanCamera';
 import type { CameraCommand } from '../plan-camera/planCamera';
+import { composterBounds } from '../composters/composter';
+import type { Composter } from '../composters/composter';
+import { ComposterDrawing } from '../composters/ComposterDrawing';
+import { useScopedId } from '../../shared/ui/FieldScope';
+
+export const gardenCanvasId = 'garden-canvas';
+const noComposters: Composter[] = [];
 
 type GardenCanvasProps = {
   dimensions: GardenDimensions | null;
   beds: Bed[];
+  composters?: Composter[];
+  onMoveComposter?: (id: string, position: BedPosition) => void;
   onMoveBed: (bedId: string, position: BedPosition) => void;
   onResizeBed: (bedId: string, bounds: BedBounds) => void;
   onResizeBlocked?: (message: string | null) => void;
-  selectedBedId: string | null;
+  selectedId: string | null;
   resizing?: boolean;
-  onSelectBed: (id: string | null) => void;
+  onSelect: (id: string | null, activate: boolean) => void;
   onEditBed: (id: string) => void;
   onSetup: () => void;
   allowReadOnlyOpen?: boolean;
@@ -30,31 +40,44 @@ type GardenCanvasProps = {
   cameraCommand?: CameraCommand; panning?: boolean;
 };
 
-export function GardenCanvas({ dimensions, beds, onMoveBed, onResizeBed, onResizeBlocked, selectedBedId, onSelectBed, onEditBed, onSetup, editableBedId, resizing = false, readOnly = false, cameraCommand, panning = false, allowReadOnlyOpen = false }: GardenCanvasProps) {
+export function GardenCanvas({ dimensions, beds, composters = noComposters, onMoveComposter, onMoveBed, onResizeBed, onResizeBlocked,
+  selectedId, onSelect, onEditBed, onSetup, editableBedId, resizing = false, readOnly = false, cameraCommand, panning = false, allowReadOnlyOpen = false }: GardenCanvasProps) {
   const { t } = useI18n();
   const cropColors = useGardenCropColors(beds);
   const { ref, sizePx } = useElementSize();
   const dark = useDarkMode();
   const colors = canvasPalette(dark);
   const stage = useRef<Konva.Stage>(null);
-  const camera = usePlanCamera(ref, stage, dimensions, beds, sizePx, cameraCommand, panning);
+  const canvasId = useScopedId(gardenCanvasId);
+  const bins = composters.map(composterBounds);
+  const occupied = [...beds, ...bins];
+  const layoutBounds = dimensions && bins.length ? getLayoutBounds(dimensions, bins) : undefined;
+  const camera = usePlanCamera(ref, stage, dimensions, occupied, sizePx, cameraCommand, panning, true, layoutBounds);
   const { view } = camera;
   const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
-  const select = (id: string | null) => { if (canInteract()) onSelectBed(id); };
-  const selected = beds.find((bed) => bed.id === selectedBedId);
+  const select = (id: string | null, activate = true) => { if (canInteract()) onSelect(id, activate); };
+  const selected = beds.find((bed) => bed.id === selectedId);
+  const bin = composters.find(item => item.id === selectedId);
+  const locked = readOnly || panning || camera.gesturing;
+  const description = dimensions ? t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
+    width: dimensions.widthCm, length: dimensions.lengthCm, count: beds.length,
+    beds: t(beds.length === 1 ? 'editor.bedSingular' : 'editor.bedPlural'),
+    selected: selected ? t('editor.canvasSelectedBed', { name: selected.name, width: selected.widthCm, length: selected.lengthCm }) : '',
+  }) : t('editor.gardenPreviewEmpty');
 
   return (
-    <CropColorContext value={cropColors}><div ref={ref} role={dimensions ? 'region' : undefined} tabIndex={dimensions ? 0 : undefined}
-        aria-label={dimensions ? t(readOnly?'editor.canvasGardenReadOnly':'editor.canvasGarden', { width: dimensions.widthCm, length: dimensions.lengthCm, count: beds.length, beds: t(beds.length === 1 ? 'editor.bedSingular' : 'editor.bedPlural'), selected: selected ? t('editor.canvasSelectedBed', { name: selected.name, width: selected.widthCm, length: selected.lengthCm }) : '' }) : t('editor.gardenPreviewEmpty')}
+    <CropColorContext value={cropColors}><div id={canvasId} ref={ref} role={dimensions ? 'region' : undefined} tabIndex={dimensions ? 0 : undefined}
+        aria-label={[description, composters.length ? t('composter.canvasCount', { count: composters.length }) : '', bin ? t('composter.selected', { name: bin.name }) : ''].filter(Boolean).join(' ')}
         onKeyDown={(event) => {
           if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) && beds.length) {
+          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) && occupied.length) {
             event.preventDefault();
-            const current = beds.findIndex((bed) => bed.id === selectedBedId);
+            const current = occupied.findIndex(item => item.id === selectedId);
             const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-            const index = current < 0 ? direction === 1 ? 0 : beds.length - 1 : (current + direction + beds.length) % beds.length;
-            onSelectBed(beds[index].id);
-          } else if (event.key === 'Escape') { event.preventDefault(); onSelectBed(null); }
+            const index = current < 0 ? direction === 1 ? 0 : occupied.length - 1 : (current + direction + occupied.length) % occupied.length;
+            onSelect(occupied[index].id, true);
+          } else if (event.key === 'Escape') { event.preventDefault(); onSelect(null, true); }
+          else if (event.key === 'Enter' && bin) { event.preventDefault(); onSelect(bin.id, true); }
           else if (event.key === 'Enter' && selected && (!readOnly || allowReadOnlyOpen) && (!editableBedId || editableBedId === selected.id)) { event.preventDefault(); onEditBed(selected.id); }
         }}
         className="h-full min-h-0 w-full overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950">
@@ -71,11 +94,15 @@ export function GardenCanvas({ dimensions, beds, onMoveBed, onResizeBed, onResiz
                 stroke={colors.gardenBorder} strokeWidth={1.5} strokeScaleEnabled={false}
                 listening={false} />
               <BedDrawing allowReadOnlyOpen={allowReadOnlyOpen} key={camera.gesturing ? 'camera' : 'edit'} beds={beds} garden={dimensions} pixelsPerCm={view.pixelsPerCm} dark={dark}
-                readOnly={readOnly || panning || camera.gesturing} editableBedId={editableBedId} resizeEnabled={resizing}
+                readOnly={locked} editableBedId={editableBedId} resizeEnabled={resizing} obstacles={occupied}
                 viewRotationDeg={view.rotationDeg}
-                selectedBedId={selectedBedId} onSelectBed={select} onOpenBed={(id) => { if (canInteract()) onEditBed(id); }}
+                selectedBedId={selectedId} onSelectBed={select} onOpenBed={(id) => { if (canInteract()) onEditBed(id); }}
                 onMoveBed={(id, position) => { if (!readOnly && !panning && !camera.blocked.current) onMoveBed(id, position); }}
                 onResizeBed={(id, bounds) => { if (!readOnly && !panning && !camera.blocked.current) onResizeBed(id, bounds); }} onResizeBlocked={onResizeBlocked} />
+              {composters.map(item => <ComposterDrawing key={`${item.id}:${camera.gesturing}`} bin={item} occupied={occupied}
+                dark={dark} view={view} canvasWidthPx={sizePx.width} selected={item.id === selectedId} movable={!locked && !editableBedId && !!onMoveComposter}
+                onSelect={activate => select(item.id, activate)}
+                onMove={position => { if (!locked && !camera.blocked.current) onMoveComposter?.(item.id, position); }} />)}
             </Layer>
           </Stage>
         ) : !dimensions ? (

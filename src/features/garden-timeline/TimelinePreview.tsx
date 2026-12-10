@@ -7,7 +7,10 @@ import type { PlanArea } from '../area-editor/areaPlan';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { GardenCanvas } from '../garden/GardenCanvas';
+import { GardenCanvas, gardenCanvasId } from '../garden/GardenCanvas';
+import { EditorSidebar } from '../../shared/ui/EditorSidebar';
+import { ComposterDetails } from '../composters/ComposterDetails';
+import { ComposterFill } from '../composters/ComposterFill';
 import { AreaPlanCanvas } from '../area-editor/AreaPlanCanvas';
 import { BedPlanCanvas } from '../planting/BedPlanCanvas';
 import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
@@ -114,17 +117,25 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
   </div>;
 }
 
-function PreviewGarden({ document }: { document: GardenDocument }) {
+function PreviewGarden({ document, day, gardenId }: { document: GardenDocument; day: string; gardenId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
-  return <div className="flex min-h-0 flex-1">
-    <CanvasNavigation scope="Garden" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
-      onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
-    <div className="min-w-0 flex-1">
-      <GardenCanvas dimensions={document.dimensions} beds={document.beds} readOnly selectedBedId={selected} onSelectBed={setSelected}
-        onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
+  const composter = document.composters?.find(bin => bin.id === selected);
+  return <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <CanvasNavigation scope="Garden" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
+        composterSelected={!!composter}
+        onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
+      <div className="min-w-0 flex-1">
+        <GardenCanvas dimensions={document.dimensions} beds={document.beds} composters={document.composters} readOnly selectedId={selected} onSelect={setSelected}
+          onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
+      </div>
     </div>
+    {composter && <EditorSidebar open id="preview-composter" title={composter.name} focusTarget={gardenCanvasId} onClose={() => setSelected(null)}>
+      <ComposterDetails bin={composter} beds={document.beds} />
+      {gardenId && <ComposterFill key={`${composter.id}:${day}`} gardenId={gardenId} binId={composter.id} day={day} />}
+    </EditorSidebar>}
   </div>;
 }
 
@@ -146,7 +157,8 @@ export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
     </p>
     <CropColorContext value={colors}>
       {bed && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} transplant={transplant} areaId={activity?.areaId} />}
-      {document && !scopedBedId && <PreviewGarden key={inspectionKey(inspection)} document={document} />}
+      {document && !scopedBedId && <PreviewGarden key={inspectionKey(inspection)} document={document}
+        day={inspection.date} gardenId={inspection.kind === 'recorded' ? inspection.event.gardenId : undefined} />}
       {sowing && <div className="min-h-0 overflow-y-auto p-4"><SeedbedPlanPreview lines={sowing.seedbedPlan ?? []} type="seedbed_sowing" /></div>}
       {inspection.kind === 'seedbed' && <SeedbedRecordPreview key={inspectionKey(inspection)} gardenId={inspection.task.gardenId}
         taskId={inspection.task.id} events={seedbedEvents} />}

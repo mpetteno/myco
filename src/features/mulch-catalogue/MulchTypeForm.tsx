@@ -9,9 +9,11 @@ import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Button } from '../../shared/ui/Button';
 import { TextField } from '../../shared/ui/TextField';
-import { validateMulchDetails } from './mulchCatalogue';
-import type { MulchDetails, MulchType } from './mulchCatalogue';
+import { NumberField } from '../../shared/ui/NumberField';
+import { validateMulchDetails, validMulchMeasurement } from './mulchCatalogue';
+import type { MulchDetails, MulchEstimateMode, MulchType } from './mulchCatalogue';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
+import { mulchEstimateSettings } from '../mulch/mulchEstimate';
 
 type MulchTypeFormProps = { catalogue: MulchCatalogue; current?: MulchType; onSave: (details: MulchDetails) => Promise<void>; onCancel: () => void; readOnly?: boolean; navigation?: ReactNode };
 
@@ -21,20 +23,25 @@ export function MulchTypeForm({ catalogue, current, onSave, onCancel, readOnly =
   const [categoryId, setCategoryId] = useState(current?.categoryId ?? '');
   const [name, setName] = useState(current?.name ?? '');
   const [notes, setNotes] = useState(current?.notes ?? '');
+  const settings = current && mulchEstimateSettings(current);
+  const [estimateMode, setEstimateMode] = useState<MulchEstimateMode>(settings?.estimateMode ?? 'bulk');
+  const [depth, setDepth] = useState(settings?.defaultDepthCm?.toString() ?? '');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const busy = useRef(false);
-  const [originalFields, setOriginalFields] = useState(() => JSON.stringify([name,notes,categoryId]));
-  const formRef = useFormLeave(!readOnly && JSON.stringify([name,notes,categoryId]) !== originalFields, pending, submit, onCancel);
+  const fields = JSON.stringify([name, notes, categoryId, estimateMode, estimateMode === 'bulk' ? depth : '']);
+  const [originalFields, setOriginalFields] = useState(fields);
+  const formRef = useFormLeave(!readOnly && fields !== originalFields, pending, submit, onCancel);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || readOnly) return;
-    const details = { name, notes, categoryId: categoryId || null, plantTypeId: null, cultivarId: null };
-    const problem = validateMulchDetails(details);
+    const defaultDepthCm = estimateMode === 'bulk' && depth !== '' ? Number(depth) : undefined;
+    const details = { name, notes, categoryId: categoryId || null, plantTypeId: null, cultivarId: null, estimateMode, defaultDepthCm };
+    const problem = defaultDepthCm !== undefined && !validMulchMeasurement(defaultDepthCm) ? t('mulch.invalidDepth') : validateMulchDetails(details, t);
     if (problem) { setError(problem); return; }
     busy.current = true; setPending(true); setError('');
-    try { await onSave(details); setOriginalFields(JSON.stringify([name,notes,categoryId])); setMessage(t('translation.catalogueSaved')); return true; }
+    try { await onSave(details); setOriginalFields(fields); setMessage(t('translation.catalogueSaved')); return true; }
     catch (problem) { setError(mulchCatalogueError(problem).message); }
     finally { busy.current = false; setPending(false); }
   }
@@ -48,6 +55,13 @@ export function MulchTypeForm({ catalogue, current, onSave, onCancel, readOnly =
       <option value="">{t('catalogue.unclassified')}</option>
       {catalogue.categories?.filter((category) => category.code !== 'living').map((item) => <option key={item.id} value={item.id}>{display.name('mulch_categories', item)}</option>)}
     </SelectField>
+    <SelectField id="mulch-estimate-mode" label={t('mulch.estimateType')} value={estimateMode} disabled={pending || readOnly}
+      onChange={(event) => setEstimateMode(event.target.value as MulchEstimateMode)}>
+      <option value="bulk">{t('mulch.bulk')}</option>
+      <option value="sheet">{t('mulch.sheet')}</option>
+    </SelectField>
+    {estimateMode === 'bulk' && <NumberField id="mulch-default-depth" label={t('mulch.defaultDepth')} step="any"
+      value={depth} disabled={pending || readOnly} onChange={(event) => setDepth(event.target.value)} />}
     <CatalogueLanguageField entity={'mulch_types'} current={current} field="notes" label={t('translation.notesOptional')} sourceValue={notes} disabled={pending} readOnly={readOnly}><TextField id="mulch-type-notes" label={t('translation.notesOptional')} maxLength={2000} value={readOnly && current ? display.field('mulch_types', current.id, 'notes', notes) : notes} disabled={pending || readOnly} onChange={(event) => setNotes(event.target.value)} /></CatalogueLanguageField>
     <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>

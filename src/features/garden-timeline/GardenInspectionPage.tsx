@@ -6,7 +6,10 @@ import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 import type { EditorHeaderRenderer } from './WorkspaceHeader';
 import { GardenSettingsAction } from '../garden/GardenSettingsAction';
-import { GardenCanvas } from '../garden/GardenCanvas';
+import { GardenCanvas, gardenCanvasId } from '../garden/GardenCanvas';
+import { EditorSidebar } from '../../shared/ui/EditorSidebar';
+import { ComposterDetails } from '../composters/ComposterDetails';
+import { ComposterFill } from '../composters/ComposterFill';
 import { GardenRecap } from '../garden/GardenRecap';
 import { GardenSummaryButton, GardenSummaryPanel } from '../garden/GardenSummary';
 import { GardenSettingsPanel } from './GardenSettingsPanel';
@@ -46,14 +49,16 @@ type Props = {
   seedbedError: boolean;
   onRefreshSeedbed: () => void;
   onSaveSeedbedAdjustment: SaveSeedbedAdjustment;
+  currentLayoutId?: string;
+  onRefreshComposters?: () => Promise<void>;
 };
 
 export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus, onBedFocus, onDrafts, settings, onAction, renderHeader, calendar, onCalendar, onCloseCalendar, calendarReviewing,
-  seedbedEvents, seedbedError, onRefreshSeedbed, onSaveSeedbedAdjustment }: Props) {
+  seedbedEvents, seedbedError, onRefreshSeedbed, onSaveSeedbedAdjustment, currentLayoutId, onRefreshComposters }: Props) {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
   const [selected, setSelected] = useState<string | null>(null);
-  const [panel, setPanel] = useState<'summary' | 'settings' | 'more'>();
+  const [panel, setPanel] = useState<'summary' | 'settings' | 'more' | 'composter'>();
   const [settingsPending, setSettingsPending] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
   const [panning, setPanning] = useState(false);
@@ -80,6 +85,9 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   const colors = useGardenCropColors(document?.beds ?? []);
   const bed = document?.beds.find(value => value.id === bedFocus?.id);
   const selectedBed = document?.beds.find(value => value.id === selected);
+  const selectedComposter = document?.composters?.find(bin => bin.id === selected);
+  const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
+  const canRecordFill = !!recorded && recorded.id === currentLayoutId && inspection.date === dayKey();
   const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && !!document && panel === 'summary';
   const settingsOpen = !bedFocus && !calendar && panel === 'settings';
   const summaryActive = !!bed && !calendar && tool === 'summary' && (controlsOpen ?? wide);
@@ -93,7 +101,11 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
     setBedTool({ key: bedKey, tool: 'summary', open: !summaryActive });
   }
 
-  function selectGardenBed(id: string | null) {
+  function selectGardenObject(id: string | null, activate: boolean) {
+    if (activate && id && document?.composters?.some(bin => bin.id === id) && !calendarReviewing) {
+      if (calendar) onCloseCalendar();
+      setPanel('composter');
+    } else if (panel === 'composter') setPanel(undefined);
     if (Boolean(id) !== Boolean(selected) && panel === 'summary') setPanel(undefined);
     setSelected(id);
   }
@@ -133,11 +145,13 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
             inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
               tool, open: controlsOpen, calendarOpen: !!calendar, reviewing: calendarReviewing,
               onSelectArea: selectBedArea, onHide: () => setBedTool({ key: bedKey, tool, open: false }) }} /> : document && !bedFocus ? <div className="flex min-h-0 flex-1">
-            <CanvasNavigation scope="Garden" disabled={false} selected={!!selectedBed} panning={panning} onPan={() => setPanning(!panning)}
+            <CanvasNavigation scope="Garden" disabled={false} selected={!!selectedBed || !!selectedComposter}
+              composterSelected={!!selectedComposter} panning={panning} onPan={() => setPanning(!panning)}
               onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
             <div className="min-w-0 flex-1">
-              <GardenCanvas key={key} dimensions={document.dimensions} beds={document.beds} readOnly allowReadOnlyOpen selectedBedId={selected}
-                onSelectBed={selectGardenBed} onEditBed={inspectBed} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}}
+              <GardenCanvas key={key} dimensions={document.dimensions} beds={document.beds} composters={document.composters}
+                readOnly allowReadOnlyOpen selectedId={selected} onSelect={selectGardenObject}
+                onEditBed={inspectBed} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}}
                 cameraCommand={command} panning={panning} />
             </div>
           </div> : <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
@@ -150,6 +164,14 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
       </div>
       {gardenSummaryOpen && document && <GardenSummaryPanel garden={document} bed={selectedBed} onClose={() => setPanel(undefined)} />}
       {settingsOpen && <GardenSettingsPanel settings={settings} onClose={() => setPanel(undefined)} onPendingChange={setSettingsPending} />}
+      {!bedFocus && !showingSeedbed && !calendar && panel === 'composter' && selectedComposter && <EditorSidebar open
+        id="garden-composter-inspection" title={selectedComposter.name} focusTarget={gardenCanvasId} onClose={() => setPanel(undefined)}>
+        <ComposterDetails bin={selectedComposter} beds={document?.beds ?? []} />
+        {recorded && <ComposterFill key={`${key}:${inspection.date}:${selectedComposter.id}`} gardenId={recorded.gardenId}
+          binId={selectedComposter.id} day={inspection.date} disabled={busy}
+          layout={canRecordFill ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : undefined}
+          onRefresh={onRefreshComposters} />}
+      </EditorSidebar>}
       {calendar}
     </div>
     <footer inert={settingsPending} className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900">

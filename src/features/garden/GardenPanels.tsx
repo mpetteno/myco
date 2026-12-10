@@ -10,7 +10,7 @@ import { GardenNameForm } from '../gardens/GardenNameForm';
 import { GardenSharingPanel } from '../sharing/GardenSharingPanel';
 import { DeleteGardenDialog } from '../gardens/DeleteGardenDialog';
 
-export type GardenPanel = 'garden' | 'edit-garden' | 'settings' | 'recap' | 'bed-recap' | 'advice' | 'add' | 'actions' | 'rename' | 'sharing' | 'delete';
+export type GardenPanel = 'garden' | 'edit-garden' | 'settings' | 'recap' | 'bed-recap' | 'advice' | 'add' | 'add-composter' | 'composter' | 'actions' | 'rename' | 'sharing' | 'delete';
 
 type GardenPanelsProps = {
   draftActionsLabel?: string;onDraftActions?: () => void;
@@ -32,7 +32,8 @@ type GardenPanelsProps = {
 
 export function GardenPanels({ draftActionsLabel, onDraftActions, panel, onPanelChange, layout, selectedBedId, clipboard, onDelete, user, gardenId, ownerId, onEditBed, onLocation, onDeleteGarden, onReload, historyDraft = false, isolated = false, bedScope, readOnly = false }: GardenPanelsProps) {
   const { t } = useI18n();
-  if (!panel || panel === 'recap' || panel === 'bed-recap' || panel === 'advice' || panel === 'settings' || panel === 'add') return null;
+  if (!panel || panel === 'recap' || panel === 'bed-recap' || panel === 'advice' || panel === 'settings' || panel === 'add'
+    || panel === 'add-composter' || panel === 'composter') return null;
   const selected = layout.beds.find((bed) => bed.id === selectedBedId);
   const close = () => onPanelChange(null);
   if (panel === 'delete') return !historyDraft && !readOnly && ownerId === user.id && onDeleteGarden

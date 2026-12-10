@@ -12,10 +12,12 @@ export function formatDraftDate(createdAt: string, locale: string) {
 }
 export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
 export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; seedbedPlan?: SeedbedPlanLine[]; greenManureSownOn?: string };
-export const documentOf = ({ name, dimensions, beds, seedbed }: GardenDocument): GardenDocument => ({
+export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name, dimensions: structuredClone(dimensions), beds: structuredClone(beds), ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
+  ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),
 });
-export const sameDocument = (a: GardenDocument, b: GardenDocument) => JSON.stringify(documentOf(a)) === JSON.stringify(documentOf(b));
+export const sameDocument = (a: GardenDocument, b: GardenDocument) =>
+  JSON.stringify(documentOf({ ...a, composters: a.composters ?? [] })) === JSON.stringify(documentOf({ ...b, composters: b.composters ?? [] }));
 export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(events: T[], date = dayKey()) => [...events].filter(event => !event.deleted && event.status !== 'planned' && event.date <= date).sort(compareEvents).at(-1) ?? null;
 export function shiftDay(day: string, delta: number): string | null {
   const date = parseDay(day); if (!date) return null; date.setUTCDate(date.getUTCDate() + delta);

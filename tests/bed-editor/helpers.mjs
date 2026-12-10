@@ -65,8 +65,9 @@ writeFileSync(canvas, `import { createElement } from 'react';
   };
   export const BedPlanCanvas = (props) => { globalThis.__editorCanvas = props; return createElement('div', { 'data-testid': 'bed-canvas' }); };`);
 writeFileSync(gardenCanvas, `import { createElement } from 'react';
+  export const gardenCanvasId = 'garden-canvas';
   export const GardenCanvas = (props) => { globalThis.__gardenCanvas = props;
-    return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelectBed(props.beds[0].id) }, 'Select fixture bed'); };`);
+    return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelect(props.beds[0].id, true) }, 'Select fixture bed'); };`);
 writeFileSync(history, `export const loadSuggestionHistory = async () => {
     const fixture = globalThis.__editorFixture;
     fixture.suggestionReads = (fixture.suggestionReads ?? 0) + 1;
@@ -131,6 +132,7 @@ writeFileSync(konva, `import { createElement } from 'react';
 export const editorFixturePlugin = (realCanvas = false) => ({ name: 'editor-fixtures', enforce: 'pre', resolveId(source) {
       if (source.endsWith('/timelineRepository')) return resolve('tests/history/timeline-fixture.mjs');
       if (source.endsWith('/recordedSeedbedRepository')) return resolve('tests/history/timeline-fixture.mjs');
+      if (source.endsWith('/composterRepository')) return resolve('tests/history/timeline-fixture.mjs');
       if (source.endsWith('/rowPatternRepository')) return patterns;
       if (source.endsWith('/referenceRepository')) return references;
       if (source.endsWith('/catalogueRepository')) return catalogue;

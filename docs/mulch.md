@@ -68,6 +68,33 @@ grid/bounds, layer order, copies, clearance drawing commands, area attachments
 and planting, autosave and invalid-field discard behaviour. They do not verify native device
 layout or browser pixel rendering. Tests create no live catalogue records or users.
 
+## Quantity estimates
+
+The area editor shows the estimated amount for each layer. Bulk mulch uses
+litres based on layer depth. Leave the depth field blank to use the catalogue
+default, or enter a depth for that layer. Sheet mulch uses square metres.
+Estimates use the full footprint of every layer, and the bed and garden
+summaries total each material across the layout being viewed. A summary flags
+bulk layers that still need a depth.
+
+Quantities are displayed as whole litres, square metres, and kilograms. Totals
+are calculated before rounding. Enter a bulk density or sheet weight on a
+layer to use your own material data. The starter weights are approximate.
+Hay and straw use loose-material densities, leaves and grass clippings use
+yard-waste estimates, and bark uses a softwood bark reference. Compost uses
+the app's existing 4 kg/m² at 3 cm. Cardboard and landscape fabric use
+representative sheet weights.
+[University of Maryland Extension](https://extension.umd.edu/sites/extension.umd.edu/files/2021-04/Density%20of%20Bedding%20Table.pdf),
+[Cornell Waste Management Institute](https://compost.css.cornell.edu/yardwastecomposting2.pdf),
+[FAO bulk density table](https://www.fao.org/4/j4504E/j4504e08.htm),
+[Corrugated board measurements](https://www.mdpi.com/1996-1944/16/2/597),
+[Landscape fabric specifications](https://textilvpego.com/en/products/nets/weed-control-fabric).
+
+Apply `202611240053_mulch_quantity_estimates.sql` before deploying these controls.
+It supplies editable starter settings. Saved layers retain their settings.
+Select **Use current catalogue settings** to adopt a different estimate type
+or default depth for a saved layer.
+
 ## Categories and living mulch
 
 After migration `202611170018_catalogue_guidance.sql`, materials belong to organic,

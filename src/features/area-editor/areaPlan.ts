@@ -55,8 +55,8 @@ export function rowPlan(plan: BedAreaPlan): BedPlantingPlan {
     return row;
   }) };
 }
-export function areaMulchPlan(plan: BedAreaPlan): BedMulchPlan {
-  return { version: 1, areas: plan.areas.filter((area) => area.mulch.length > 0).map((area) => ({ id: area.id, name: areaLabel(area), xCm: area.xCm, yCm: area.yCm, widthCm: area.widthCm, lengthCm: area.lengthCm, layers: area.mulch })) };
+export function areaMulchPlan(plan: BedAreaPlan, label: (area: PlanArea) => string = areaLabel): BedMulchPlan {
+  return { version: 1, areas: plan.areas.filter((area) => area.mulch.length > 0).map((area) => ({ id: area.id, name: label(area), xCm: area.xCm, yCm: area.yCm, widthCm: area.widthCm, lengthCm: area.lengthCm, layers: area.mulch })) };
 }
 export function areaPlanFromBed(bed: Bed): BedAreaPlan {
   if (bed.areaPlan) {
@@ -86,7 +86,7 @@ export function areaPlanFromBed(bed: Bed): BedAreaPlan {
   return { version: 5, respectAreaSpacing: false, areas };
 }
 export function savedRowPlan(bed: Bed) { return bed.areaPlan ? rowPlan(bed.areaPlan) : bed.plantingPlan; }
-export function savedMulchPlan(bed: Bed) { return bed.areaPlan ? areaMulchPlan(bed.areaPlan) : bed.mulchPlan; }
+export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string) { return bed.areaPlan ? areaMulchPlan(bed.areaPlan, label) : bed.mulchPlan; }
 export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions) {
   return !plan || plan.areas.every((area) => area.xCm >= 0 && area.yCm >= 0 && area.xCm + area.widthCm <= bed.widthCm && area.yCm + area.lengthCm <= bed.lengthCm);
 }

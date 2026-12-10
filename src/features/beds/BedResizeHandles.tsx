@@ -3,13 +3,13 @@ import { useRef } from 'react';
 import type Konva from 'konva';
 import { Circle } from 'react-konva';
 import type { GardenDimensions } from '../garden/garden';
-import type { Bed } from './bed';
+import type { Bed, LayoutFootprint } from './bed';
 import { getResizedBed, getResizeHandlePosition, RESIZE_HANDLES } from './bedResize';
 import type { ResizeHandle } from './bedResize';
 
 type BedResizeHandlesProps = {
   bed: Bed;
-  beds: Bed[];
+  beds: readonly LayoutFootprint[];
   garden: GardenDimensions;
   pixelsPerCm: number;
   dark?: boolean;

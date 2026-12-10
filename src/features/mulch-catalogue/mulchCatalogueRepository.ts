@@ -5,11 +5,15 @@ import { getSupabaseClient } from '../../shared/supabase/client';
 import { GardenStorageError } from '../gardens/gardenErrors';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 import { validateMulchDetails } from './mulchCatalogue';
-import type { MulchCatalogue, MulchDetails, MulchType, MulchCategory } from './mulchCatalogue';
+import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType, MulchCategory } from './mulchCatalogue';
 
-const columns = 'id,name,notes,version,category_id,plant_type_id,cultivar_id';
-type MulchRow = { id: string; name: string; notes: string; version: number; category_id?: string | null; plant_type_id?: string | null; cultivar_id?: string | null };
-const fromRow = (row: MulchRow): MulchType => ({ id: row.id, name: row.name, notes: row.notes, version: row.version, categoryId: row.category_id ?? null, plantTypeId: row.plant_type_id ?? null, cultivarId: row.cultivar_id ?? null });
+const columns = 'id,name,notes,version,category_id,plant_type_id,cultivar_id,estimate_mode,default_depth_cm';
+type MulchRow = { id: string; name: string; notes: string; version: number; category_id?: string | null; plant_type_id?: string | null; cultivar_id?: string | null; estimate_mode?: MulchEstimateMode | null; default_depth_cm?: number | null };
+const fromRow = (row: MulchRow): MulchType => ({
+  id: row.id, name: row.name, notes: row.notes, version: row.version, categoryId: row.category_id ?? null, plantTypeId: row.plant_type_id ?? null, cultivarId: row.cultivar_id ?? null,
+  ...(row.estimate_mode != null && { estimateMode: row.estimate_mode }),
+  ...(row.default_depth_cm != null && { defaultDepthCm: Number(row.default_depth_cm) }),
+});
 
 export async function removeMulchType(current: MulchType): Promise<void> {
   if (isLivingMulch(current) || current.plantTypeId) throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
@@ -39,7 +43,10 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
   if ((current && (isLivingMulch(current) || current.plantTypeId)) || details.plantTypeId || details.cultivarId) throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
   const problem = validateMulchDetails(details);
   if (problem) throw new GardenStorageError(problem);
-  const payload = { name: details.name.trim(), notes: details.notes.trim(), category_id: details.categoryId ?? null, plant_type_id: details.plantTypeId ?? null, cultivar_id: details.cultivarId ?? null };
+  const payload = {
+    name: details.name.trim(), notes: details.notes.trim(), category_id: details.categoryId ?? null, plant_type_id: details.plantTypeId ?? null, cultivar_id: details.cultivarId ?? null,
+    ...(details.estimateMode !== undefined && { estimate_mode: details.estimateMode, default_depth_cm: details.defaultDepthCm ?? null }),
+  };
   const query = getSupabaseClient().from('mulch_types');
   const { data, error } = current
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()

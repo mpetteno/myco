@@ -23,7 +23,7 @@ const events = () => [10, 20, 30].map((xCm, index) => ({ id: `event-${index}`, g
 const button = (label) => [...document.querySelectorAll('button')].find((item) => !item.closest('[hidden]') && (item.textContent.trim() === label || item.getAttribute('aria-label') === label));
 async function click(label) {
   if (['Calendar','Garden settings','Summary','Add bed'].includes(label) && !button(label) && !document.querySelector('[data-testid="bed-canvas"]')) {
-    await act(async()=>globalThis.__gardenCanvas.onSelectBed(null));
+    await act(async()=>globalThis.__gardenCanvas.onSelect(null));
     if (label==='Garden settings') await act(async()=>button('More').click());
   }
   if (label.startsWith('View completed event:') && !button(label) && button('All dates')) await act(async()=>button('All dates').click());

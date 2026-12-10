@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type Konva from 'konva';
 import { Group, Rect } from 'react-konva';
 import type { GardenDimensions } from '../garden/garden';
-import type { Bed } from './bed';
+import type { Bed, LayoutFootprint } from './bed';
 import { getBedMovePosition } from './bedMovement';
 import type { BedPosition } from './bedMovement';
 import { BedPlantingMarks } from '../planting/BedPlantingMarks';
@@ -12,7 +12,7 @@ type BedShapeProps = {
   bed: Bed;
   dark: boolean;
   garden: GardenDimensions;
-  beds: Bed[];
+  beds: readonly LayoutFootprint[];
   onMove: (bedId: string, position: BedPosition) => void;
   selected: boolean;
   onSelect: (activate: boolean) => void;

@@ -2,7 +2,7 @@ import { areasFit } from '../area-editor/areaPlan';
 import { GRID_SIZE_CM, snapToGridCm } from '../garden/garden';
 import type { GardenDimensions } from '../garden/garden';
 import { bedsOverlap, isInsideGarden } from './bed';
-import type { Bed } from './bed';
+import type { Bed, LayoutFootprint } from './bed';
 import type { BedPosition } from './bedMovement';
 import { plantingAreasFit } from '../planting/plantingPlan';
 import { mulchAreasFit } from '../mulch/mulchPlan';
@@ -22,11 +22,11 @@ export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosi
   };
 }
 
-export function canResizeBed(bed: Bed, garden: GardenDimensions, beds: Bed[]) {
+export function canResizeBed(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]) {
   return bedResizeError(bed, garden, beds) === null;
 }
 
-export function bedResizeError(bed: Bed, garden: GardenDimensions, beds: Bed[]): string | null {
+export function bedResizeError(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): string | null {
   const values = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm];
   if (!values.every((value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0)) return 'Bed bounds must use the 5 cm grid.';
   if (bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'Beds must be at least 5 cm wide and long.';
@@ -38,7 +38,7 @@ export function bedResizeError(bed: Bed, garden: GardenDimensions, beds: Bed[]):
 
 export function getResizedBed(
   original: Bed, handle: ResizeHandle, pointer: BedPosition,
-  garden: GardenDimensions, beds: Bed[], onBlocked?: (message: string | null) => void,
+  garden: GardenDimensions, beds: readonly LayoutFootprint[], onBlocked?: (message: string | null) => void,
 ): Bed | null {
   if (!Number.isFinite(pointer.xCm) || !Number.isFinite(pointer.yCm)) return null;
   let leftCm = original.xCm;

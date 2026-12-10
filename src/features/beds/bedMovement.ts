@@ -1,6 +1,6 @@
 import type { GardenDimensions } from '../garden/garden';
 import { snapToGridCm } from '../garden/garden';
-import type { Bed } from './bed';
+import type { LayoutFootprint } from './bed';
 import { bedsOverlap, isInsideGarden } from './bed';
 
 export type BedPosition = {
@@ -9,10 +9,10 @@ export type BedPosition = {
 };
 
 export function getBedMovePosition(
-  bed: Bed,
+  bed: LayoutFootprint,
   proposed: BedPosition,
   garden: GardenDimensions,
-  beds: Bed[],
+  beds: readonly LayoutFootprint[],
 ): BedPosition | null {
   if (!Number.isFinite(proposed.xCm) || !Number.isFinite(proposed.yCm)) return null;
 

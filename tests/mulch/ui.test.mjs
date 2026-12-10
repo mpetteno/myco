@@ -48,6 +48,7 @@ test('administrators add and edit types; failed writes preserve the form and all
   assert.match(document.body.textContent, /No mulch types yet/);
   await click('Add mulch type'); await type('mulch-type-name', ' Straw '); await type('mulch-type-notes', ' Dry material ');
   await act(async () => { const select = document.getElementById('mulch-category'); select.value = 'organic'; select.dispatchEvent(new window.Event('change', { bubbles: true })); });
+  await type('mulch-default-depth', '2.5');
   globalThis.__mulchFixture.save = async () => { throw { code: '23505' }; };
   await click('Save mulch type');
   assert.match(document.body.textContent, /already exists/);
@@ -61,6 +62,7 @@ test('administrators add and edit types; failed writes preserve the form and all
   await click('Back to catalogue');
   await click('Edit Straw');
   assert.equal(document.getElementById('mulch-type-notes').value, 'Updated notes');
+  assert.equal(document.getElementById('mulch-default-depth').value, '2.5');
   assert.equal(globalThis.__mulchFixture.writes.at(-1).current.version, 1);
 });
 

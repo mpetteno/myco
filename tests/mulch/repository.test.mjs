@@ -44,6 +44,20 @@ test('saves only trimmed details and checks the loaded revision on edits', async
   assert.deepEqual(requests[1].body, requests[0].body);
 });
 
+test('catalogue settings round-trip and changing to sheet clears a previously saved depth', async () => {
+  const requests = fixture(({ method, body }) => ({
+    data: method === 'PATCH' ? [{ ...row, estimate_mode: body.estimate_mode, default_depth_cm: body.default_depth_cm }] :
+      [{ ...row, estimate_mode: 'bulk', default_depth_cm: 2.5 }],
+  }));
+  const { types: [bulk] } = await repository.loadMulchCatalogue('admin');
+  assert.equal(bulk.defaultDepthCm, 2.5);
+  assert.match(requests[0].url.searchParams.get('select'), /estimate_mode,default_depth_cm/);
+  const sheet = await repository.saveMulchType({ name: row.name, notes: row.notes, estimateMode: 'sheet' }, bulk);
+  assert.equal(requests.at(-1).body.default_depth_cm, null);
+  assert.equal(sheet.estimateMode, 'sheet');
+  assert.equal(sheet.defaultDepthCm, undefined);
+});
+
 test('validates before writing and reports duplicates, revoked access, conflicts and missing migrations', async () => {
   const requests = fixture(() => ({ data: row }));
   for (const details of [{ name: '  ', notes: '' }, { name: 'x'.repeat(101), notes: '' }, { name: 'Straw', notes: 'x'.repeat(2001) }])

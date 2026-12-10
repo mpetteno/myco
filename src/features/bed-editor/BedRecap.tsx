@@ -7,7 +7,8 @@ import { PlantingSummary } from '../planting/PlantingSummary';
 import type { useBedEditor } from './useBedEditor';
 import { formatArea } from '../../shared/units/area';
 import { formatGrams } from '../../shared/units/mass';
-import { sowingQuantity } from '../area-editor/areaPlan';
+import { areaMulchPlan, sowingQuantity } from '../area-editor/areaPlan';
+import { MulchEstimateSummary } from '../mulch/MulchEstimateSummary';
 
 export function BedRecap({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
   const { t, locale } = useI18n();
@@ -44,5 +45,6 @@ export function BedRecap({ bed, editor }: { bed: Bed; editor: ReturnType<typeof 
       {area.kind === 'broadcast' && !editor.validation && <p>{display.seed(area.sowing)} · {area.density} g/m² · {t('editor.totalSeed')}: {formatGrams(sowingQuantity(area).total, locale)}</p>}
     </div>)}
     <p className="text-stone-600 dark:text-stone-400">{t('editor.mulchRecap', { areas: draft.plan.areas.filter((area) => area.mulch.length).length, layers: draft.plan.areas.reduce((total, area) => total + area.mulch.length, 0) })}</p>
+    <MulchEstimateSummary areas={areaMulchPlan(draft.plan, (area) => display.area(area, t)).areas} showLayers />
   </div>;
 }

@@ -8,8 +8,10 @@ import { validatePlantingPlan } from '../planting/plantingPlan';
 import { validateMulchPlan } from '../mulch/mulchPlan';
 import { validDraftSeedbed } from '../seedbed/seedbed';
 import type { DraftSeedbed } from '../seedbed/seedbed';
+import { validateComposters } from '../composters/composter';
+import type { Composter } from '../composters/composter';
 
-export type GardenDocument = { name: string; dimensions: GardenDimensions; beds: Bed[]; location?: GardenLocation; seedbed?: DraftSeedbed };
+export type GardenDocument = { name: string; dimensions: GardenDimensions; beds: Bed[]; location?: GardenLocation; seedbed?: DraftSeedbed; composters?: Composter[] };
 export type GardenSummary = {
   id: string; ownerId: string; name: string; dimensions: GardenDimensions;
   version: number; updatedAt: string; location?: GardenLocation;
@@ -50,5 +52,5 @@ export function validateGarden(document: GardenDocument): string | null {
     }
     ids.add(bed.id);
   }
-  return null;
+  return validateComposters(document.composters, document.beds);
 }

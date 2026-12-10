@@ -49,6 +49,10 @@ inspect the database rather than replacing them. These files are not intended to
 rerun after a successful application. This repository does not automatically
 apply SQL when the frontend starts.
 
+Apply `202611240051_garden_composters.sql` and `202611240052_composters_outside_garden.sql`
+in order before deploying the composter editor. These migrations add per-bin fill
+history and allow composters outside the garden boundary while preventing overlaps.
+
 ## Using gardens
 
 After signing in, create a garden with a name, width and length in centimetres.

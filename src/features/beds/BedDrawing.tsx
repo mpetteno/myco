@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { GardenDimensions } from '../garden/garden';
-import type { Bed, BedBounds } from './bed';
+import type { Bed, BedBounds, LayoutFootprint } from './bed';
 import type { BedPosition } from './bedMovement';
 import { BedResizeHandles } from './BedResizeHandles';
 import { BedShape } from './BedShape';
@@ -29,8 +29,8 @@ type BedDrawingProps = {
   canResize?: (bed: Bed) => boolean;
   allowReadOnlyOpen?: boolean;
   readOnly?: boolean; editableBedId?: string;
-  obstacles?: Bed[];
-  resizeObstacles?: Bed[];
+  obstacles?: readonly LayoutFootprint[];
+  resizeObstacles?: readonly LayoutFootprint[];
   resizePreview?: (bed: Bed) => Bed[] | null;
   onResizeBlocked?: (message: string | null) => void;
 };

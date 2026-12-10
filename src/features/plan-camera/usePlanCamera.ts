@@ -12,8 +12,9 @@ type Gesture = { view: PlanCamera; center: CanvasPoint; distance: number };
 
 // Camera gestures never write plan geometry or enter the plan's undo history.
 export function usePlanCamera(element: RefObject<HTMLDivElement | null>, stage: RefObject<Konva.Stage | null>,
-  dimensions: GardenDimensions | null, targets: (BedBounds & { id: string })[], size: CanvasSize, command: CameraCommand | undefined, panning: boolean, enabled = true) {
-  const fit = dimensions ? getGardenViewport(dimensions, size) : null;
+  dimensions: GardenDimensions | null, targets: (BedBounds & { id: string })[], size: CanvasSize, command: CameraCommand | undefined, panning: boolean,
+  enabled = true, layoutBounds?: BedBounds) {
+  const fit = dimensions ? getGardenViewport(dimensions, size, layoutBounds) : null;
   const ready = !!fit;
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [gesturing, setGesturing] = useState(false);

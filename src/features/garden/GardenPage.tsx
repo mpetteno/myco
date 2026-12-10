@@ -15,7 +15,10 @@ import { useCallback, useImperativeHandle, useState, useEffect } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { useBedClipboard } from '../beds/useBedClipboard';
 import { useBedDeletion } from '../beds/useBedDeletion';
-import { GardenCanvas } from './GardenCanvas';
+import { GardenCanvas, gardenCanvasId } from './GardenCanvas';
+import { ComposterForm } from '../composters/ComposterForm';
+import { ComposterDetails } from '../composters/ComposterDetails';
+import { ComposterFill } from '../composters/ComposterFill';
 import { GardenPanels } from './GardenPanels';
 import type { GardenPanel } from './GardenPanels';
 import { GardenToolbar } from './GardenToolbar';
@@ -93,7 +96,7 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
   const persistence = useGardenPersistence(garden, onSaved, session?.save ?? (historyDraft ? async (current, document) => ({ ...current, ...document, version: current.version + 1 }) : undefined));
 
   useEffect(() => { session?.onSaveError?.(persistence.status.state === 'error' ? persistence.status.translationKey ? t(persistence.status.translationKey) : persistence.status.message : null); }, [persistence.status,session?.onSaveError,t]);
-  const layout = useGardenLayout({ name: garden.name, dimensions: garden.dimensions, beds: garden.beds, seedbed: garden.seedbed }, persistence.enqueue);
+  const layout = useGardenLayout({ name: garden.name, dimensions: garden.dimensions, beds: garden.beds, seedbed: garden.seedbed, composters: garden.composters }, persistence.enqueue);
   const cropColors = useGardenCropColors(layout.beds);
   const history = useGardenHistory(garden.id, persistence.beforeLeaving, persistence.getCurrent);
   const bedToOpen = session?.bedToOpen;
@@ -111,7 +114,8 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
   useEffect(() => { setResizeError(null); }, [resizingBedId, selectedBedId]);
   function selectBed(id: string | null) {
     if (id !== selectedBedId) setResizingBedId(null);
-    if ((!id && panel === 'bed-recap') || (id && (panel === 'recap' || panel === 'add'))) setPanel(null);
+    if ((!id && panel === 'bed-recap') || (id && (panel === 'recap' || panel === 'add' || panel === 'add-composter'))
+      || (id !== selectedBedId && panel === 'composter')) setPanel(null);
     setSelectedBedId(id);
   }
   function undo() { setResizingBedId(null); layout.undo(); selectBed(null); }
@@ -137,6 +141,16 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
   useEffect(() => { if (historyOpen && !seedbedOpen) loadHistoryLayouts?.(); }, [historyOpen, seedbedOpen, loadHistoryLayouts]);
   const shown = history.current ? layout : history.selected?.document;
   const shownSelection = !scopeBed || scopeBed === selectedBedId ? shown?.beds.find(bed => bed.id === selectedBedId) : undefined;
+  const selectedComposter = shown?.composters?.find(bin => bin.id === selectedBedId);
+  const canEditComposters = !scopeBed && !readOnly && (!!session?.save || !!historyDraft) && !persistence.status.conflict;
+  const addComposterOpen = !seedbedOpen && panel === 'add-composter' && canEditComposters;
+  function selectObject(id: string | null, activate: boolean) {
+    selectBed(id);
+    if (activate && id && shown?.composters?.some(bin => bin.id === id)) {
+      setHistoryOpen(false);
+      setPanel('composter');
+    }
+  }
   const bedActionsInSidebar = !!shownSelection && !readOnly && !scopeBed;
   const bedRecap = panel === 'bed-recap' ? shown?.beds.find(bed => bed.id === selectedBedId) : undefined;
   const summaryOpen = !!shown && (panel === 'recap' || !!bedRecap);
@@ -177,7 +191,7 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
   }
   const shortcutsEnabled = active && !help?.open && !readOnly && !editingBed && !seedbedOpen && !history.editingHistory && !leaving && !locationOpen
     && !persistence.status.conflict && (panel === null || summaryOpen) && !pickerOpen;
-  useBedDeletion(selectedBedId, removeBed, shortcutsEnabled && !scopeBed);
+  useBedDeletion(selectedBed?.id ?? null, removeBed, shortcutsEnabled && !scopeBed);
   const clipboard = useBedClipboard({
     selectedBed: editingBed ?? layout.beds.find((bed) => bed.id === selectedBedId),
     onPaste: (copy) => readOnly ? null : layout.pasteBed(copy), onSelect: selectBed,
@@ -208,7 +222,7 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
     setHistoryOpen(false);
     setResizingBedId(null);
     if (next === 'advice') setAdviceSelection(undefined);
-    if (next === 'add') { setSelectedBedId(null); setPanning(false); }
+    if (next === 'add' || next === 'add-composter') { setSelectedBedId(null); setPanning(false); }
     setPanel(current => current === next ? null : next);
   }
 
@@ -311,11 +325,13 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
             <SeedbedPage draft={layout} location={garden.location} userId={user.id} disabled={!!persistence.status.conflict || !!session?.busy}
               onSave={(plant, seeds) => layout.updateSeedbed(current => setManualSowing(current, plant, seeds))} />
           </div> : <div inert={leaving || history.saving || session?.busy || settingsPending} className="flex min-h-0 min-w-0 flex-1">
-          <CanvasNavigation scope="Garden" selected={!!shown?.beds.some((bed) => bed.id === selectedBedId)} panning={panning}
+          <CanvasNavigation scope="Garden" selected={!!shownSelection || !!selectedComposter} composterSelected={!!selectedComposter} panning={panning}
               disabled={!shown || history.saving || leaving || (history.open && !history.current && (history.loading || !!history.error))}
               onCamera={moveCamera} onPan={() => { setPanning(!panning); setResizingBedId(null); }}
               actions={<GardenBedTools selectedBedName={shownSelection?.name} resizing={!!resizingBedId && resizingBedId === selectedBedId}
-                addOpen={addOpen} canAdd={!!shown?.dimensions && !readOnly && !scopeBed} canPaste={clipboard.canPaste}
+                addOpen={addOpen} addComposterOpen={addComposterOpen}
+                onAddComposter={canEditComposters ? () => openPanel('add-composter') : undefined}
+                canAdd={!!shown?.dimensions && !readOnly && !scopeBed} canPaste={clipboard.canPaste}
                 readOnly={readOnly} onAdd={() => openPanel('add')}
                 onPaste={() => { setHistoryOpen(false); setPanel(null); clipboard.paste(); }}
                 onEdit={() => { if (shownSelection) editBed(shownSelection.id); }}
@@ -329,12 +345,13 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
               </div>}
             </div>
             {resizeError && <p role="status" className="pointer-events-none absolute inset-x-2 bottom-2 z-20 rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-2 text-sm text-amber-950 shadow-lg dark:border-amber-800 dark:bg-amber-950/95 dark:text-amber-100">{resizeError}</p>}
-            {shown && (!history.open || history.current || (!history.loading && !history.error)) ? <GardenCanvas key={history.current ? 'current' : history.selected?.id} dimensions={shown.dimensions} beds={shown.beds}
+            {shown && (!history.open || history.current || (!history.loading && !history.error)) ? <GardenCanvas key={history.current ? 'current' : history.selected?.id} dimensions={shown.dimensions} beds={shown.beds} composters={shown.composters}
               onMoveBed={(id, position) => { if (!readOnly && (!scopeBed || scopeBed === id)) layout.moveBed(id, position); }}
+              onMoveComposter={canEditComposters ? layout.moveComposter : undefined}
               onResizeBed={(id, bounds) => { if (!readOnly && (!scopeBed || scopeBed === id)) layout.resizeBed(id, bounds); }}
               onResizeBlocked={setResizeError}
               cameraCommand={cameraCommand} panning={panning}
-              selectedBedId={selectedBedId} onSelectBed={selectBed} resizing={resizingBedId === selectedBedId && !!selectedBedId} readOnly={readOnly}
+              selectedId={selectedBedId} onSelect={selectObject} resizing={resizingBedId === selectedBedId && !!selectedBedId} readOnly={readOnly}
               onEditBed={editBed} editableBedId={scopeBed}
               onSetup={() => { if (!readOnly) openPanel('garden'); }} />
               : <div className="flex h-full items-center justify-center p-6 text-center text-sm text-stone-600 dark:text-stone-400">
@@ -362,6 +379,24 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
               if (!error) setPanel(null);
               return error;
             }} />
+          </EditorSidebar>}
+          {addComposterOpen && <EditorSidebar open id="garden-add-composter" title={t('composter.add')}
+            focusTarget="garden-add-composter-button" onClose={() => setPanel(null)}>
+            <ComposterForm beds={layout.beds} onSave={details => layout.saveComposter(details, undefined, id => {
+              setSelectedBedId(id);
+              setPanel('composter');
+            })} />
+          </EditorSidebar>}
+          {!seedbedOpen && panel === 'composter' && selectedComposter && <EditorSidebar open id="garden-composter"
+            title={canEditComposters ? t('composter.edit') : selectedComposter.name} focusTarget={gardenCanvasId} onClose={() => setPanel(null)}>
+            {canEditComposters ? <ComposterForm key={selectedComposter.id} bin={selectedComposter} beds={layout.beds}
+              onSave={details => layout.saveComposter(details, selectedComposter.id)}
+              onRemove={() => { layout.deleteComposter(selectedComposter.id); selectBed(null); }} />
+              : <>
+                <ComposterDetails bin={selectedComposter} beds={shown?.beds ?? []} />
+                {!history.current && history.selected && <ComposterFill key={`${selectedComposter.id}:${history.date}`}
+                  gardenId={garden.id} binId={selectedComposter.id} day={history.date} />}
+              </>}
           </EditorSidebar>}
           {historyOpen && draftHistory?.render(historyScope, () => setHistoryOpen(false))}
           {!session && <GardenHistoryInspector history={history} onReload={onReload} visible={!pickerOpen} onFullCalendar={onOpenCalendar ? () => void openCalendar() : undefined} />}

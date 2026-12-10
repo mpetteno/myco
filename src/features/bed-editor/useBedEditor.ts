@@ -17,6 +17,8 @@ import type { Catalogue } from '../catalogue/catalogue';
 import { loadMulchCatalogue } from '../mulch-catalogue/mulchCatalogueRepository';
 import type { MulchCatalogue } from '../mulch-catalogue/mulchCatalogue';
 import { snapshotMulchMaterial } from '../mulch-catalogue/mulchCatalogue';
+import { mulchEstimateSettings } from '../mulch/mulchEstimate';
+import type { MulchLayer } from '../mulch/mulchPlan';
 import { loadSeedMixtures } from '../seed-mixtures/seedMixtureRepository';
 import type { SeedMixture } from '../seed-mixtures/seedMixture';
 import { snapshotSeedMixture } from '../seed-mixtures/seedMixture';
@@ -237,9 +239,36 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     const material = mulchCatalogue?.types.find((item) => item.available !== false);
     if (selected && material && selected.mulch.length < 8) updateArea(selected.id, { mulch: [...selected.mulch, { id: crypto.randomUUID(), material: snapshotMulchMaterial(material) }] });
   }
+  function updateLayer(id: string, update: (layer: MulchLayer) => MulchLayer) {
+    if (!selected) return;
+    const mulch = selected.mulch.map((layer) => layer.id === id ? update(layer) : layer);
+    if (mulch.some((layer, index) => layer !== selected.mulch[index])) updateArea(selected.id, { mulch });
+  }
   function chooseMaterial(id: string, materialId: string) {
     const material = mulchCatalogue?.types.find((item) => item.id === materialId && item.available !== false);
-    if (selected && material) updateArea(selected.id, { mulch: selected.mulch.map((layer) => layer.id === id ? { ...layer, material: snapshotMulchMaterial(material) } : layer) });
+    if (material) updateLayer(id, (layer) => layer.material.id === materialId ? layer : { id: layer.id, material: snapshotMulchMaterial(material) });
+  }
+  function setLayerMeasurement(id: string, field: 'depthCm' | 'weightPerUnit', value: number | undefined) {
+    updateLayer(id, (layer) => {
+      if (layer[field] === value) return layer;
+      const next = { ...layer };
+      if (value === undefined) delete next[field];
+      else next[field] = value;
+      return next;
+    });
+  }
+  function useCatalogueLayerSettings(id: string) {
+    updateLayer(id, (layer) => {
+      const current = mulchCatalogue?.types.find((item) => item.id === layer.material.id && item.available !== false);
+      const settings = current && mulchEstimateSettings(current);
+      if (!settings) return layer;
+      const { depthCm, weightPerUnit, material: { defaultDepthCm: _default, ...material }, ...rest } = layer;
+      return {
+        ...rest, material: { ...material, ...settings },
+        ...(settings.estimateMode === 'bulk' && depthCm !== undefined && { depthCm }),
+        ...(settings.estimateMode === mulchEstimateSettings(layer.material)?.estimateMode && weightPerUnit !== undefined && { weightPerUnit }),
+      };
+    });
   }
   function removeLayer(id: string) { if (selected) updateArea(selected.id, { mulch: selected.mulch.filter((layer) => layer.id !== id) }); }
   function reorderLayer(id: string, step: number) {
@@ -279,7 +308,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     resizing, setResizing: (active: boolean) => setResizingId(active ? selectedId : null),
     suggestionComponentId, selectSuggestionComponent: (componentId:string) => { if(selected&&mixedPattern?.entries.some(entry=>entry.id===componentId))setSuggestionTarget({areaId:selected.id,componentId}); },
     suggestions, suggestionLocation: suggestionContext?.location, applySuggestion, rows, preview, cropColors, advice, validation, dirty, leaving, confirmLeave, setConfirmLeave, mulchCatalogue,
-    addLayer, chooseMaterial, removeLayer, reorderLayer, canUndo: edits.canUndo, canRedo: edits.canRedo,
+    addLayer, chooseMaterial, setLayerMeasurement, useCatalogueLayerSettings, removeLayer, reorderLayer, canUndo: edits.canUndo, canRedo: edits.canRedo,
     undo: () => restoreEdit(edits.undo()), redo: () => restoreEdit(edits.redo()),
     back: () => { if (dirty) setConfirmLeave(true); else void returnToGarden(); },
     discardAndBack: () => { discardDraft(); setConfirmLeave(false); void returnToGarden(); },

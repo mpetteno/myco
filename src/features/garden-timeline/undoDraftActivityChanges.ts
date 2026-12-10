@@ -90,6 +90,7 @@ export function undoDraftActivityChanges(document: GardenDocument, base: GardenD
   return {
     ...document, beds: [...beds.values()],
     dimensions: changes.some(change => change.facet === 'garden') ? base.dimensions : document.dimensions,
+    ...(changes.some(change => change.facet === 'composters') ? { composters: base.composters ?? [] } : {}),
     ...(seedbed ? { seedbed: { ...seedbed, links: seedbed.links.filter(link => !checkSeedbedLinks.has(link.bedId) || validLinks.has(seedbedLinkKey(link))) } } : {}),
   };
 }

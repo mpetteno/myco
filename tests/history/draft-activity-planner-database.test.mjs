@@ -66,6 +66,137 @@ before(async () => {
 });
 after(() => db.close());
 
+test('mulch estimate settings preserve legacy and unified plans and respect catalogue permissions', async () => {
+  const presets = (await db.query("select name, estimate_mode, default_depth_cm from public.mulch_types where estimate_mode is not null order by name")).rows;
+  assert.deepEqual(presets.map(row => [row.name, row.estimate_mode, row.default_depth_cm === null ? null : Number(row.default_depth_cm)]), [
+    ['cartone', 'sheet', null], ['compost', 'bulk', 3], ['corteccia', 'bulk', 8],
+    ['fieno', 'bulk', 5], ['leaves', 'bulk', 5], ['paglia', 'bulk', 5], ["sfalci d'erba", 'bulk', 0.5], ['telo sintetico', 'sheet', null],
+  ]);
+  assert.equal((await db.query("update public.mulch_types set default_depth_cm=7 where name='paglia'")).affectedRows, 0);
+  await db.exec('reset role');
+  await db.query('insert into public.catalogue_administrators(user_id) values($1)', [owner]);
+  await user(owner);
+  try {
+    await assert.rejects(db.query("update public.mulch_types set default_depth_cm=5 where name='cartone'"), { code: '23514' });
+    const updated = await one("update public.mulch_types set default_depth_cm=7 where name='paglia' returning default_depth_cm");
+    assert.equal(Number(updated.default_depth_cm), 7);
+  } finally {
+    await db.exec('reset role');
+    await db.query("update public.mulch_types set default_depth_cm=5 where name='paglia'");
+    await db.query('delete from public.catalogue_administrators where user_id=$1', [owner]);
+    await user(owner);
+  }
+
+  const garden = await createGarden();
+  const [layer] = layers;
+  const bulk = { ...layer.material, estimateMode: 'bulk', defaultDepthCm: 5 };
+  const sheet = { ...layer.material, estimateMode: 'sheet' };
+  const configured = [{ ...layer, material: bulk, depthCm: 2.5, weightPerUnit: 61 }, { id: 'cardboard', material: sheet, weightPerUnit: 0.5 }];
+  const document = layout([{ ...cropArea, mulch: configured }]);
+  const draft = await save(garden, document);
+  assert.deepEqual(draft.document.beds[0].areaPlan.areas[0].mulch, configured);
+  assert.deepEqual((await record(draft, mulchDate)).display_snapshot.beds[0].areaPlan.areas[0].mulch, configured);
+
+  const legacy = (mulch) => [{ ...bed, mulchPlan: { version: 1, areas: [
+    { id: 'legacy-cover', name: 'Old cover', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100, layers: mulch },
+  ] } }];
+  for (const valid of [layers, configured]) {
+    assert.equal((await one('select public.myco_valid_mulch_plans($1) as valid', [JSON.stringify(legacy(valid))])).valid, true);
+  }
+  for (const bad of [
+    { ...layer, depthCm: '2' }, { ...layer, depthCm: 0 }, { ...layer, depthCm: -1 }, { ...layer, depthCm: null },
+    { ...layer, material: sheet, depthCm: 2 }, { ...layer, material: { ...sheet, defaultDepthCm: 5 } },
+    { ...layer, material: { ...layer.material, name: 'cartone' }, depthCm: 2 },
+    { ...layer, material: { ...bulk, defaultDepthCm: '5' } },
+    { ...layer, material: { ...bulk, estimateMode: 'other' } },
+    { ...layer, material: { ...bulk, categoryCode: 'living' } },
+  ]) {
+    assert.equal((await one('select public.myco_valid_mulch_plans($1) as valid', [JSON.stringify(legacy([bad]))])).valid, false);
+    await assert.rejects(save(garden, layout([{ ...cropArea, mulch: [bad] }])), { code: '22023' });
+  }
+});
+
+test('composter geometry is validated, scheduled as layout work, and preserved during bed work', async () => {
+  const garden = await createGarden();
+  const bin = { id: id(), name: 'Rear composter', shape: 'cylinder', radiusCm: 27.5, heightCm: 70, xCm: 250, yCm: 0 };
+  const document = { ...base, composters: [bin] };
+  for (const invalid of [
+    { ...bin, xCm: 245 }, { ...bin, xCm: -57 }, { ...bin, radiusCm: 28 }, { ...bin, heightCm: 0 },
+    { ...bin, id: bed.id }, { ...bin, areaPlan: {} },
+  ]) await assert.rejects(save(garden, { ...base, composters: [invalid] }), { code: '22023' });
+  await assert.rejects(save(garden, { ...base, composters: [bin, { ...bin, id: id() }] }), { code: '22023' });
+  await assert.rejects(save(garden, { ...base, composters: [bin, { ...bin, xCm: 350 }] }), { code: '22023' });
+  const outside = { ...bin, xCm: -55, yCm: -20 };
+  assert.deepEqual((await save(garden, { ...base, composters: [outside] })).document.composters, [outside]);
+  await assert.rejects(save(garden, { ...base, composters: [outside, { ...outside, id: id(), xCm: -60 }] }), { code: '22023' });
+
+  const draft = await save(garden, document);
+  assert.deepEqual(draft.document.composters, [bin]);
+  const info = await review(draft);
+  assert.deepEqual(info.proposals, [{ type: 'layout', changes: [{ facet: 'composters', bed: null, area: null, before: [], after: [bin], bounds: null }] }]);
+  const [task] = await schedule(draft, info, [{ activityType: 'layout', title: 'Place composter', plannedDate: plantingDate }]);
+  assert.deepEqual((await scene(await done(task, plantingDate))).composters, [bin]);
+
+  const movedBed = { ...bed, yCm: 100 };
+  const future = await save(garden, { ...base, beds: [movedBed], composters: [{ ...bin, xCm: 500 }] }, draft.id, draft.version);
+  const bedRecord = await one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+    [garden, future.id, future.version, id(), id(), mulchDate, 'Bed only', '', bed.id]);
+  assert.deepEqual(bedRecord.display_snapshot.composters, [bin]);
+  assert.deepEqual(bedRecord.display_snapshot.beds, [movedBed]);
+  const altered = { ...bedRecord.display_snapshot, composters: [] };
+  await assert.rejects(db.query('select * from public.save_garden_history_event($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    [garden, bedRecord.id, bedRecord.version, id(), mulchDate, 'Bed only', '', altered, 'bed', bed.id]), { code: '22023' });
+  assert.equal((await record(future, today)).display_snapshot.composters[0].xCm, 500);
+});
+
+test('fill readings are independent, revision checked, idempotent and available to garden members', async () => {
+  const garden = await createGarden();
+  const otherGarden = await createGarden();
+  const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
+  const draft = await save(garden, { ...base, composters: [bin] });
+  const currentDay = new Date().toISOString().slice(0, 10);
+  const pastDay = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const event = await record(draft, currentDay);
+  const fill = (percent, expected = null, request = id(), gardenId = garden, layout = event, day = currentDay) =>
+    one('select * from public.record_garden_composter_fill($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [gardenId, bin.id, layout.id, layout.version, expected, request, percent, day, 'UTC']);
+  const readings = async () => (await db.query('select id,percent from public.garden_composter_readings where garden_id=$1 order by reading_order', [garden])).rows;
+  const before = await one('select version from public.gardens where id=$1', [garden]);
+  await assert.rejects(fill(10), { code: '22023' });
+  await assert.rejects(fill(20, null, id(), garden, event, pastDay), { code: '40001' });
+  await assert.rejects(fill(20, null, id(), otherGarden), { code: '40001' });
+  const first = await fill(20);
+  assert.equal(first.percent, 20);
+  await assert.rejects(fill(40), { code: '40001' });
+  await assert.rejects(fill(40, first.id, first.id), { code: '22023' });
+  await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
+  await user(editor);
+  try {
+    assert.deepEqual(await readings(), [{ id: first.id, percent: 20 }]);
+    let previous = first;
+    for (const percent of [40, 60, 80, 100, 0]) previous = await fill(percent, previous.id);
+    assert.equal(previous.percent, 0);
+    await assert.rejects(db.query('update public.garden_composter_readings set percent=100 where id=$1', [first.id]), { code: '42501' });
+    await user(outsider);
+    assert.deepEqual(await readings(), []);
+    await assert.rejects(fill(80, previous.id), { code: '42501' });
+  } finally { await user(owner); }
+  assert.deepEqual(await fill(20, null, first.id), first);
+  assert.deepEqual((await readings()).map(row => row.percent), [20, 40, 60, 80, 100, 0]);
+  assert.deepEqual(await one('select version from public.gardens where id=$1', [garden]), before);
+  assert.deepEqual(await one('select version,document from public.garden_drafts where id=$1', [draft.id]),
+    { version: draft.version, document: draft.document });
+  assert.deepEqual(await one('select version,display_snapshot from public.garden_layout_events where id=$1', [event.id]),
+    { version: event.version, display_snapshot: event.display_snapshot });
+  const lastReading = (await readings()).at(-1);
+  const moved = await record(await save(garden, { ...base, composters: [{ ...bin, xCm: 300, sideCm: 105 }] }), currentDay);
+  await assert.rejects(fill(20, lastReading.id), { code: '40001' });
+  const afterMove = await fill(20, lastReading.id, id(), garden, moved);
+  const removed = await record(await save(garden, { ...base, composters: [] }), currentDay);
+  await assert.rejects(fill(40, afterMove.id, id(), garden, removed), { code: '40001' });
+  assert.equal((await readings()).length, 7);
+});
+
 test('one draft produces independent area activities and each completion applies only its work', async () => {
   const garden = await createGarden(layout([neighbour]));
   const draft = await save(garden, layout([neighbour, cropArea]));
@@ -333,8 +464,15 @@ test('a linked green manure cut records the current area as mulch once and prese
   const info = await review(draft);
   assert.equal(info.greenManurePlanning, true);
   const request = id();
+  await db.exec('reset role');
+  await db.query("update public.mulch_types set estimate_mode='bulk', default_depth_cm=2 where name='Green manure cuttings'");
+  await user(owner);
   const [sowing, cut] = await schedule(draft, info, [greenSowingRow, cutRow()], request);
   assert.equal(cut.green_manure_cut.sowingId, sowing.id);
+  assert.equal(cut.green_manure_cut.material.defaultDepthCm, 2);
+  await db.exec('reset role');
+  await db.query("update public.mulch_types set estimate_mode=null, default_depth_cm=null where name='Green manure cuttings'");
+  await user(owner);
   assert.deepEqual((await schedule(draft, info, [greenSowingRow, cutRow()], request)).map(task => task.id), [sowing.id, cut.id]);
   await assert.rejects(schedule(draft, info, [cutRow('spring', sowing.id)]), { code: 'P4513' });
   await assert.rejects(done(cut, '2026-03-08'), { code: 'P4515' });
@@ -361,6 +499,7 @@ test('a linked green manure cut records the current area as mulch once and prese
   assert.deepEqual(area.mulch.slice(0, -1), [...layers, additionalLayer]);
   assert.equal(area.mulch.at(-1).material.name, 'Green manure cuttings');
   assert.equal(area.mulch.at(-1).material.categoryCode, 'organic');
+  assert.equal(area.mulch.at(-1).material.defaultDepthCm, 2);
   assert.equal(beside.id, neighbour.id);
   assert.deepEqual(beside.mulch, []);
   assert.equal((await review(draft)).related.find(task => task.id === cut.id).status, 'completed');
