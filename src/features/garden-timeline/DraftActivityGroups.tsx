@@ -43,3 +43,10 @@ export function DraftActivityGroups<T extends { id: string }>({ items, activityF
     </details>;
   });
 }
+
+export function focusDraftActivity(id: string) {
+  const target = document.getElementById(id);
+  const group = target?.closest<HTMLDetailsElement>('details[data-draft-activity-group]');
+  if (group) group.open = true;
+  target?.focus();
+}

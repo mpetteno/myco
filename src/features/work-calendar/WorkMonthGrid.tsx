@@ -5,8 +5,9 @@ import { dayKey, parseDay } from '../history/gardenHistory';
 import { monthGridDates } from './calendarMonth';
 import type { WorkEntry } from './workModel';
 
-export function WorkMonthGrid({ month, day, entries, onMonth, onDay, onToday, disabled = false, compact = false, showToday = true, decorateDay, legend, harvestCounts, minDay }: { month: string; day: string; entries: WorkEntry[];
+export function WorkMonthGrid({ month, day, entries, onMonth, onDay, onToday, disabled = false, compact = false, showToday = true, decorateDay, renderDayContent, legend, harvestCounts, minDay }: { month: string; day: string; entries: WorkEntry[];
   decorateDay?: (day: string) => { label: string; tone?: 'recommended' | 'regional'; possible?: boolean; badge?: string };
+  renderDayContent?: (day: string) => ReactNode;
   harvestCounts?: ReadonlyMap<string, number>;
   minDay?: string;
   legend?: ReactNode; disabled?: boolean; compact?: boolean; showToday?: boolean; onMonth: (month: string) => void; onDay: (day: string) => void; onToday: () => void }) {
@@ -56,7 +57,9 @@ export function WorkMonthGrid({ month, day, entries, onMonth, onDay, onToday, di
         onKeyDown={keyboardGrid ? event => moveFocus(event, index) : undefined}
         onClick={() => onDay(key)} className={`group relative ${compact ? 'min-h-11' : 'min-h-12'} cursor-pointer rounded-lg text-sm focus-visible:outline-2 aria-pressed:bg-green-800 aria-pressed:text-white dark:aria-pressed:bg-green-500 dark:aria-pressed:text-green-950 ${key.startsWith(month) ? '' : 'text-stone-400'} ${fill} ${ring}`}>
         {!!harvestCount && <span className="absolute right-1 top-0.5 text-[10px] leading-none text-violet-700 group-aria-pressed:text-white dark:text-violet-300 dark:group-aria-pressed:text-green-950" aria-hidden="true">◆</span>}
-        {date.getUTCDate()}<span className="absolute inset-x-0 bottom-0.5 flex justify-center gap-0.5 text-[10px]" aria-hidden="true">
+        {date.getUTCDate()}{renderDayContent && parseDay(key) && <span className="block min-w-0 space-y-0.5 px-0.5 pb-2 text-start">
+          {renderDayContent(key)}
+        </span>}<span className="absolute inset-x-0 bottom-0.5 flex justify-center gap-0.5 text-[10px]" aria-hidden="true">
           {decoration?.badge && <span>{decoration.badge}</span>}
           {items.some(item => item.status === 'planned') && <span className="text-amber-600 dark:text-amber-300">●</span>}
           {items.some(item => item.status === 'overdue') && <span className="text-red-700 dark:text-red-300">●</span>}

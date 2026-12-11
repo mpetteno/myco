@@ -27,7 +27,7 @@ import { plannedActivityTypes, validateTask } from '../work-calendar/workModel';
 import type { ActivityType } from '../work-calendar/workModel';
 import { activityKey, activitySuggestions, draftActivityBed, matchesActivityScope, orderDraftActivities, scopeAreas, scopeLabel, scopedSeedbed, suggestionInstructions } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
-import { DraftActivityGroups } from './DraftActivityGroups';
+import { DraftActivityGroups, focusDraftActivity } from './DraftActivityGroups';
 import { documentOf, sameDocument } from './gardenTimeline';
 import type { DraftSource, GardenDraft, PlannedTask } from './gardenTimeline';
 import { loadPlannedTask, reviewDraftActivities, saveDraft, scheduleDraftActivities, timelineError, unplanDraftActivity } from './timelineRepository';
@@ -76,13 +76,6 @@ function withDraftDetails(row: Row, saved: SavedPlanRow): Row {
   return { ...row, ...fields };
 }
 const draftRowKey = (row: SavedPlanRow) => row.activityKey ? `activity:${row.activityKey}` : `manual:${row.id}`;
-
-function focusPlanTarget(id: string) {
-  const target = document.getElementById(id);
-  const group = target?.closest<HTMLDetailsElement>('details[data-draft-activity-group]');
-  if (group) group.open = true;
-  target?.focus();
-}
 
 function editableSavedRows(saved: SavedPlanRow[], review: ActivityReview) {
   const scheduled = new Set(review.related.filter(row => row.status === 'planned').map(row => row.id));
@@ -204,7 +197,7 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
   const staleFocus = !!activityFocus && !focusedProposals.length;
   useEffect(() => {
     if (!activityFocusAfterUpdate.current) return;
-    focusPlanTarget(activityFocusAfterUpdate.current);
+    focusDraftActivity(activityFocusAfterUpdate.current);
     activityFocusAfterUpdate.current = undefined;
   }, [rows]);
   const orderedRows = orderDraftActivities(rows, rowActivity);
@@ -491,7 +484,7 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
         const details = invalidField.closest('details');
         if (details) details.open = true;
       }
-      focusPlanTarget(problemRow.id);
+      focusDraftActivity(problemRow.id);
       return false;
     }
     const payload = orderedRows.flatMap(({ id: _id, suggestion: _suggestion, greenManureDraft, ...row }): ScheduleRow[] => {

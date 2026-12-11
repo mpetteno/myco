@@ -1,3 +1,4 @@
+import type { GroundWork } from '../ground-work/groundWork';
 import { useGardenCropColors } from '../planting/CropColorContext';
 import { replacePatternCrop } from '../suggestions/patternReplacement';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -299,7 +300,14 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     setError('');
   }
   function discardDraft() { resetFromBed(bed); }
-  return { draft: { plan, setPlan, selected, selectedId, setSelectedId: selectArea, catalogue, mixtures, loading, error: error || referenceError,
+  function setGroundWork(areaId: string | undefined, work: GroundWork[]) {
+    const groundWork = work.length ? work : undefined;
+    setPlan(current => areaId
+      ? { ...current, areas: current.areas.map(area => area.id === areaId ? { ...area, groundWork } : area) }
+      : { ...current, groundWork });
+  }
+
+  return { bed, userId, setGroundWork, draft: { plan, setPlan, selected, selectedId, setSelectedId: selectArea, catalogue, mixtures, loading, error: error || referenceError,
       setError, patternAvailable: patternAvailable || plan.version===6, inRowAvailable, retry: () => setAttempt((value) => value + 1), updateArea, bounds, choosePlant, plantFor, changePattern: (kind: RowPattern['kind'], retainedId?: string) => { if (selected) {
         if (kind === 'sections' && (selected.kind !== 'rows' || rowPattern(selected).kind !== 'sections')) return;
         if (kind === 'in-row' && !inRowAvailable) { setError(t('editor.inRowUnavailable')); return; }

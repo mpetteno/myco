@@ -34,6 +34,11 @@ before(async () => {
       beforeRows.plants = beforeRows.plants.map(plant => plant.id === seededCrop
         ? { ...plant, updated_at, version: plant.version + 1 } : plant);
     }
+    if (file.includes('062_')) {
+      const { updated_at, version } = (await canonical()).plants.find(plant => plant.id === seededCrop);
+      beforeRows.plants = beforeRows.plants.map(plant => plant.id === seededCrop
+        ? { ...plant, updated_at, version, moon_preference: 'waxing', plant_spacing_cm: 50, row_spacing_cm: 80 } : plant);
+    }
   }
 });
 after(() => db.close());
@@ -41,7 +46,7 @@ after(() => db.close());
 test('translation migrations preserve existing entries, revisions and complete saved plans', async () => {
   assert.deepEqual(await canonical(), beforeRows);
   const tables = (await db.query("select tablename from pg_tables where schemaname='public' and tablename like '%_translations' order by tablename")).rows;
-  assert.equal(tables.length, 12);
+  assert.equal(tables.length, 14);
   await asUser(reader);
   const entries = (await db.query('select * from public.catalogue_translation_entries where entry_id=$1', [crop])).rows;
   assert.equal(entries[0].source.name, 'Translation fixture crop');

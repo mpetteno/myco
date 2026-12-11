@@ -8,7 +8,10 @@ import type { BedPlantingPlan, PlantSnapshot } from '../planting/plantingPlan';
 export type SeedbedPlant = Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
 export type SeedbedLink = { bedId: string; areaId: string; cropKey: string; transplantOnly?: true };
 export type ManualSowing = { plant: SeedbedPlant; seeds: number };
-export type DraftSeedbed = { links: SeedbedLink[]; manual: ManualSowing[] };
+export const establishmentMethods = ['direct', 'seedbed', 'transplant'] as const;
+export type EstablishmentMethod = typeof establishmentMethods[number];
+type Establishment = { bedId: string; areaId: string; cropKeys: string[]; method: EstablishmentMethod };
+export type DraftSeedbed = { links: SeedbedLink[]; manual: ManualSowing[]; establishment?: Establishment[] };
 type Contribution = { bedId: string; bedName: string; areaId: string; areaNumber: number; count: number };
 export type SeedbedGroup = { key: string; plant: SeedbedPlant; linked: number; manual: number; sources: Contribution[] };
 
@@ -27,6 +30,19 @@ export function setSeedbedLink(seedbed: DraftSeedbed, link: SeedbedLink, enabled
   if (enabled ? previous && !previous.transplantOnly : !previous) return seedbed;
   const links = seedbed.links.filter(other => other !== previous);
   return { ...seedbed, links: enabled ? [...links, link] : links };
+}
+
+export function setEstablishment(seedbed: DraftSeedbed, choice: Establishment): DraftSeedbed {
+  const withinArea = (entry: Pick<SeedbedLink, 'bedId' | 'areaId'>) => entry.bedId === choice.bedId && entry.areaId === choice.areaId;
+  const cropKeys = [...new Set(choice.cropKeys)].sort();
+  const links = seedbed.links.filter(link => !withinArea(link));
+  if (choice.method !== 'direct') {
+    for (const cropKey of cropKeys) {
+      links.push({ bedId: choice.bedId, areaId: choice.areaId, cropKey,
+        ...(choice.method === 'transplant' ? { transplantOnly: true } : {}) });
+    }
+  }
+  return { ...seedbed, links, establishment: [...(seedbed.establishment ?? []).filter(entry => !withinArea(entry)), { ...choice, cropKeys }] };
 }
 
 export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seeds: number): DraftSeedbed {

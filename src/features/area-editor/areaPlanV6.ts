@@ -1,3 +1,4 @@
+import type { GroundWork } from '../ground-work/groundWork';
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { BroadcastArea, RowArea, BedAreaPlan, LegacyPlanArea, UnplantedArea } from './areaPlan';
@@ -10,7 +11,7 @@ import { patternComponents, validateRowPattern } from '../planting/rowPattern';
 export type PatternRowArea = Omit<RowArea, 'plant' | 'plantSpacingCm' | 'rowDirection' | 'rowCount'> & {
   rowDirection: RowDirection; rowCount: number | null; pattern: RowPattern;
 };
-export type BedAreaPlanV6 = { version: 6; respectAreaSpacing: false; areas: (PatternRowArea | BroadcastArea | UnplantedArea)[] };
+export type BedAreaPlanV6 = { version: 6; respectAreaSpacing: false; groundWork?: GroundWork[]; areas: (PatternRowArea | BroadcastArea | UnplantedArea)[] };
 export type VersionedAreaPlan = BedAreaPlan | BedAreaPlanV6;
 
 /** Explicit upgrade for a future pattern edit. Merely opening a plan must not call this. */

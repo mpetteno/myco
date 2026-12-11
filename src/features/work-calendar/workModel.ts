@@ -6,10 +6,10 @@ import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 
 export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'other'] as const;
 export const plannedActivityTypes = [...layoutActivityTypes, 'seedbed_sowing', 'transplant'] as const;
-export const activityTypes = ['layout', ...plannedActivityTypes, 'seedbed_loss', 'seedbed_discard'] as const;
+export const activityTypes = ['layout', ...plannedActivityTypes, 'seedbed_loss', 'seedbed_discard', 'prepare_ground', 'apply_product'] as const;
 export type ActivityType = typeof activityTypes[number];
 export const activityLabels: Record<ActivityType, string> = { layout: 'Layout work', planting: 'Planting', mulch: 'Mulch', care: 'Care', harvest: 'Harvest', other: 'Other',
-  seedbed_sowing: 'Seedbed sowing', transplant: 'Transplant', seedbed_loss: 'Seedbed loss', seedbed_discard: 'Seedbed discard' };
+  seedbed_sowing: 'Seedbed sowing', transplant: 'Transplant', seedbed_loss: 'Seedbed loss', seedbed_discard: 'Seedbed discard', prepare_ground: 'Prepare ground', apply_product: 'Apply product' };
 export type TaskDetails = { gardenId: string; bedId: string; activityType: ActivityType; plannedDate: string; title: string; notes: string; workRecap?: string; workItems?: WorkItem[] };
 export type GardenTask = TaskDetails & { id: string; order: number; version: number; bedName?: string; areaId?: string; areaNumber?: number; draftActivity?: boolean; recordsLayout?: boolean; status: 'planned' | 'completed' | 'cancelled'; completedDate?: string; completedNotes?: string; completionEventId?: string; greenManureCut?: GreenManureCut };
 export type WorkEvent = GardenEvent & { bedName?: string; deleted: boolean };

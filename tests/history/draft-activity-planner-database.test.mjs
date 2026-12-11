@@ -36,6 +36,13 @@ async function createGarden(document = base) {
   await record(await save(garden, document), baselineDate);
   return garden;
 }
+async function recordComposters(garden, date, composters) {
+  const latest = await one(`select id,version from public.garden_layout_events
+    where garden_id=$1 and deleted_at is null and event_date<=$2 order by event_date desc,event_order desc limit 1`, [garden, date]);
+  return one('select * from public.save_actual_garden_composters($1,$2,$3,$4,$5,$6,$7)',
+    [garden, latest?.id ?? null, latest?.version ?? null, id(), date, 'Update composters', JSON.stringify(composters)]);
+}
+
 const review = async draft => (await one('select public.review_garden_draft_activities($1,$2,$3,$4) as info',
   [draft.garden_id, draft.id, draft.version, today])).info;
 const schedule = async (draft, info, rows, request = id()) => (await db.query(
@@ -118,7 +125,7 @@ test('mulch estimate settings preserve legacy and unified plans and respect cata
   }
 });
 
-test('composter geometry is validated, scheduled as layout work, and preserved during bed work', async () => {
+test('composter geometry is validated, recorded in Actual State, and preserved during bed work', async () => {
   const garden = await createGarden();
   const bin = { id: id(), name: 'Rear composter', shape: 'cylinder', radiusCm: 27.5, heightCm: 70, xCm: 250, yCm: 0 };
   const document = { ...base, composters: [bin] };
@@ -135,9 +142,8 @@ test('composter geometry is validated, scheduled as layout work, and preserved d
   const draft = await save(garden, document);
   assert.deepEqual(draft.document.composters, [bin]);
   const info = await review(draft);
-  assert.deepEqual(info.proposals, [{ type: 'layout', changes: [{ facet: 'composters', bed: null, area: null, before: [], after: [bin], bounds: null }] }]);
-  const [task] = await schedule(draft, info, [{ activityType: 'layout', title: 'Place composter', plannedDate: plantingDate }]);
-  assert.deepEqual((await scene(await done(task, plantingDate))).composters, [bin]);
+  assert.deepEqual(info.proposals, []);
+  assert.deepEqual((await recordComposters(garden, plantingDate, [bin])).display_snapshot.composters, [bin]);
 
   const movedBed = { ...bed, yCm: 100 };
   const future = await save(garden, { ...base, beds: [movedBed], composters: [{ ...bin, xCm: 500 }] }, draft.id, draft.version);
@@ -148,7 +154,7 @@ test('composter geometry is validated, scheduled as layout work, and preserved d
   const altered = { ...bedRecord.display_snapshot, composters: [] };
   await assert.rejects(db.query('select * from public.save_garden_history_event($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
     [garden, bedRecord.id, bedRecord.version, id(), mulchDate, 'Bed only', '', altered, 'bed', bed.id]), { code: '22023' });
-  assert.equal((await record(future, today)).display_snapshot.composters[0].xCm, 500);
+  assert.deepEqual((await record(future, today)).display_snapshot.composters, [bin]);
 });
 
 test('fill readings are independent, revision checked, idempotent and available to garden members', async () => {
@@ -158,7 +164,7 @@ test('fill readings are independent, revision checked, idempotent and available 
   const draft = await save(garden, { ...base, composters: [bin] });
   const currentDay = new Date().toISOString().slice(0, 10);
   const pastDay = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const event = await record(draft, currentDay);
+  const event = await recordComposters(garden, currentDay, [bin]);
   const fill = (percent, expected = null, request = id(), gardenId = garden, layout = event, day = currentDay) =>
     one('select * from public.record_garden_composter_fill($1,$2,$3,$4,$5,$6,$7,$8,$9)',
       [gardenId, bin.id, layout.id, layout.version, expected, request, percent, day, 'UTC']);
@@ -191,10 +197,10 @@ test('fill readings are independent, revision checked, idempotent and available 
   assert.deepEqual(await one('select version,display_snapshot from public.garden_layout_events where id=$1', [event.id]),
     { version: event.version, display_snapshot: event.display_snapshot });
   const lastReading = (await readings()).at(-1);
-  const moved = await record(await save(garden, { ...base, composters: [{ ...bin, xCm: 300, sideCm: 105 }] }), currentDay);
+  const moved = await recordComposters(garden, currentDay, [{ ...bin, xCm: 300, sideCm: 105 }]);
   await assert.rejects(fill(20, lastReading.id), { code: '40001' });
   const afterMove = await fill(20, lastReading.id, id(), garden, moved);
-  const removed = await record(await save(garden, { ...base, composters: [] }), currentDay);
+  const removed = await recordComposters(garden, currentDay, []);
   await assert.rejects(fill(40, afterMove.id, id(), garden, removed), { code: '40001' });
   assert.equal((await readings()).length, 7);
 });

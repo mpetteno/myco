@@ -1,3 +1,5 @@
+import type { FrozenGroundWork, GroundWork, ProductUnit } from '../ground-work/groundWork';
+import type { WorkItem } from '../work-calendar/taskWork';
 import { areaPlanFromBed, savedRowPlan } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
 import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
@@ -11,7 +13,9 @@ import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
 
 export type Scope = { bedId?: string; areaId?: string };
 export type ActivityChange = { facet: string; bed: string | null; area: string | null; before: unknown; after: unknown };
-export type Suggestion = Scope & { type: ActivityType; changes?: ActivityChange[]; seedbedPlan?: SeedbedPlanLine[] };
+export type Suggestion = Scope & { type: ActivityType; changes?: ActivityChange[]; seedbedPlan?: SeedbedPlanLine[];
+  ground?: GroundWork; groundWork?: FrozenGroundWork; preparationAreaChanges?: boolean; preparationFor?: string };
+
 export type RelatedActivity = Suggestion & { id: string; title: string; date: string; status: string; sourceVersion: number;
   completedDate?: string; greenManureCut?: GreenManureCut };
 export type ActivityReview = {
@@ -22,9 +26,13 @@ export type ActivityReview = {
   related: RelatedActivity[];
   recorded?: boolean;
   greenManurePlanning?: boolean;
+  bedPreparationAreaChanges?: boolean;
+  replacementAreaPreparation?: boolean;
 };
 export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & { areaId?: string; seedbedPlan?: SeedbedPlanLine[];
-  greenManureCut?: GreenManureCutInput; greenManureSowing?: boolean };
+  greenManureCut?: GreenManureCutInput; greenManureSowing?: boolean;
+  groundWorkId?: string; anchorChoice?: string; anchorDate?: string;
+  preparation?: { tillOnly: true } | { productId: string; amount: string; unit: ProductUnit } };
 
 export function orderSeedbedBeforeTransplants<T>(items: readonly T[], activityFor: (item: T) => Pick<Suggestion, 'type' | 'seedbedPlan'>): T[] {
   const sowingByCrop = new Map<string, T[]>();
@@ -52,9 +60,9 @@ export function orderSeedbedBeforeTransplants<T>(items: readonly T[], activityFo
 }
 
 const activityPhase: Record<ActivityType, number> = {
-  layout: 0,
+  layout: 0, prepare_ground: 0,
   seedbed_sowing: 1, planting: 1, transplant: 1, seedbed_loss: 1, seedbed_discard: 1,
-  mulch: 2, care: 3, harvest: 4, other: 5,
+  mulch: 2, apply_product: 3, care: 3, harvest: 4, other: 5,
 };
 
 export function orderDraftActivities<T>(items: readonly T[], activityFor: (item: T) => Suggestion) {
@@ -99,13 +107,16 @@ const seedbedKey = (lines: SeedbedPlanLine[]) => JSON.stringify(lines.map(line =
   line.sources.map(source => [source.bedId, source.areaId, source.count]).sort(),
 ]).sort());
 
+const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
+
 export function activityKey(row: Suggestion) {
-  return JSON.stringify([row.type, row.bedId, row.areaId, row.changes, row.seedbedPlan]);
+  const groundId = groundWorkId(row);
+  return JSON.stringify([row.type, row.bedId, row.areaId, row.changes, row.seedbedPlan, ...(groundId ? [groundId] : [])]);
 }
 
 export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion) {
   if (proposal.type !== scheduled.type || (proposal.bedId || '') !== (scheduled.bedId || '') ||
-    (proposal.areaId || '') !== (scheduled.areaId || '')) return false;
+    (proposal.areaId || '') !== (scheduled.areaId || '') || groundWorkId(proposal) !== groundWorkId(scheduled)) return false;
   if (proposal.type !== 'seedbed_sowing') return true;
   const crop = (lines: SeedbedPlanLine[] | undefined) => lines?.length === 1 ? plantSelectionKey(lines[0].plant) : undefined;
   return !!crop(proposal.seedbedPlan) && crop(proposal.seedbedPlan) === crop(scheduled.seedbedPlan);
@@ -163,4 +174,20 @@ export function suggestionInstructions(row: Suggestion, garden: GardenDocument, 
     return t('timeline.clearMulch');
   }
   return undefined;
+}
+
+const preparationItemPrefix = 'area-preparation:';
+
+export function areaPreparationItem(item: WorkItem) {
+  return item.id.startsWith(preparationItemPrefix);
+}
+
+export function preparationAreaWork(row: Suggestion, garden: GardenDocument, base: GardenDocument, t: Translator): WorkItem[] {
+  return (row.changes ?? []).flatMap((change, index) => {
+    const removesArea = change.facet === 'area' && change.after === null;
+    if (!removesArea && change.facet !== 'prepare-area') return [];
+    const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
+    return [{ id: `${preparationItemPrefix}${index}:${workKey(change)}`.slice(0, 128),
+      text: t(removesArea ? 'timeline.layoutRemove' : 'timeline.layoutClear', { scope }), done: false }];
+  });
 }

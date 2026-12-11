@@ -1,3 +1,4 @@
+import type { FrozenGroundWork } from '../ground-work/groundWork';
 import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
 import type { Bed } from '../beds/bed';
 import type { GardenEventSnapshot, GardenEvent } from '../history/gardenHistory';
@@ -11,7 +12,8 @@ export function formatDraftDate(createdAt: string, locale: string) {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
-export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; seedbedPlan?: SeedbedPlanLine[]; greenManureSownOn?: string };
+export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; seedbedPlan?: SeedbedPlanLine[]; greenManureSownOn?: string;
+  groundWork?: FrozenGroundWork; actualProductAmount?: number; groundAnchorChanged?: boolean };
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name, dimensions: structuredClone(dimensions), beds: structuredClone(beds), ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
   ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),

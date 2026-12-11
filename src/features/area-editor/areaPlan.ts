@@ -1,3 +1,4 @@
+import type { GroundWork } from '../ground-work/groundWork';
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { Bed, BedBounds } from '../beds/bed';
@@ -18,7 +19,7 @@ export const MAX_AREAS = 12;
 export type AreaKind = 'rows' | 'broadcast';
 export type AreaPurpose = 'crop' | 'green_manure';
 export type SeedSelection = { kind: 'crop'; plant: PlantSnapshot } | { kind: 'mixture'; mixture: SeedMixtureSnapshot };
-type AreaBase = BedBounds & { id: string; name: string; purpose: AreaPurpose; mulch: MulchLayer[] };
+type AreaBase = BedBounds & { id: string; name: string; purpose: AreaPurpose; mulch: MulchLayer[]; groundWork?: GroundWork[] };
 export type RowArea = AreaBase & Omit<PlantingArea, 'pattern'> & { kind: 'rows' };
 // seeds_m2 is retained only to read older saved plans/history. The editor uses g_m2.
 export type BroadcastArea = AreaBase & { kind: 'broadcast'; sowing: SeedSelection; density: number; densityUnit: 'g_m2' | 'seeds_m2' };
@@ -26,7 +27,7 @@ export type BroadcastArea = AreaBase & { kind: 'broadcast'; sowing: SeedSelectio
 export type UnplantedArea = AreaBase & { kind: 'unplanted'; prepared?: true };
 export type LegacyPlanArea = RowArea | BroadcastArea | UnplantedArea;
 export type PlanArea = LegacyPlanArea | PatternRowArea;
-export type BedAreaPlan = { version: 1 | 2 | 3 | 4 | 5 | 6; respectAreaSpacing: boolean; areas: PlanArea[] };
+export type BedAreaPlan = { version: 1 | 2 | 3 | 4 | 5 | 6; respectAreaSpacing: boolean; areas: PlanArea[]; groundWork?: GroundWork[] };
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: 5, respectAreaSpacing: false, areas: [] });
 // Display names always follow the most specific saved planting selection.
 // The old name field remains in stored documents for backwards compatibility.

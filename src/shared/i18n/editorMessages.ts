@@ -1,4 +1,8 @@
 export const editorMessages = {
+  'editor.deleteAllAreas': 'Delete all areas',
+  'editor.deleteAllAreasTitle': 'Delete every area in this bed?',
+  'editor.deleteAllAreasHelp': 'This clears all areas and their planting and mulch from {name}.',
+  'editor.deleteLegacyAreasHelp': 'This clears the saved layout for {name} so you can create its areas again.',
   "editor.deleteNamed": "Delete “{name}”?",
   "editor.deleteHelp": "Deletes this garden, all its beds, history and sharing access. This cannot be undone.",
   "editor.reloadGarden": "Reload garden",
@@ -356,6 +360,10 @@ export const editorMessages = {
 } as const;
 
 export const italianEditorMessages = {
+  'editor.deleteAllAreas': 'Elimina tutte le aree',
+  'editor.deleteAllAreasTitle': 'Eliminare tutte le aree di questa aiuola?',
+  'editor.deleteAllAreasHelp': 'Verranno eliminate tutte le aree, le colture e la pacciamatura da {name}.',
+  'editor.deleteLegacyAreasHelp': 'Verrà eliminata la disposizione salvata per {name}, così potrai ricrearne le aree.',
   "editor.deleteNamed": "Eliminare «{name}»?",
   "editor.deleteHelp": "Elimina questo orto, tutte le sue aiuole, la cronologia e gli accessi condivisi. L’operazione è irreversibile.",
   "editor.reloadGarden": "Ricarica orto",
