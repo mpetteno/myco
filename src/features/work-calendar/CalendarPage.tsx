@@ -14,6 +14,7 @@ import type { SavedGarden } from '../gardens/gardenDocument';
 import { loadGarden } from '../gardens/gardenRepository';
 import { loadGardenEvent } from '../history/historyRepository';
 import type { GardenEventSnapshot } from '../history/gardenHistory';
+import { CalendarSync } from './CalendarSync';
 import { CalendarHistoryView } from './CalendarHistoryView';
 import { WorkCalendar } from './WorkCalendar';
 import type { TimelineWorkCalendar } from './WorkCalendar';
@@ -26,6 +27,8 @@ export function CalendarPage({ user, garden, backLabel, onBack, active, timeline
   const { t } = useI18n();
   const [view, setView] = useState<'work' | 'seasonal'>('work'), [seasonalVisited, setSeasonalVisited] = useState(false);
   const [preview, setPreview] = useState<{ garden: SavedGarden; event: GardenEventSnapshot }>();
+  const [syncGardenId, setSyncGardenId] = useState<string>();
+  const owner = garden.ownerId === user.id;
   const [planRequest, setPlanRequest] = useState<{ title: string; revision: number }>();
   const guardedBack = useGuardedBack(onBack), navigation = useWorkspaceNavigation();
   const back = timeline ? onBack : guardedBack;
@@ -47,6 +50,7 @@ export function CalendarPage({ user, garden, backLabel, onBack, active, timeline
         back={view === 'seasonal' ? detailBack ?? { label: backLabel, onClick: back } : { label: backLabel, onClick: back }} actions={<><ThemeToggle /><WorkspaceNav /></>} />}>
         <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
           <nav aria-label={t('calendar.views')} className="grid grid-cols-2 gap-2"><Button variant={view === 'work' ? 'primary' : 'secondary'} aria-pressed={view === 'work'} onClick={() => changeView('work')}>{t('calendar.work')}</Button><Button variant={view === 'seasonal' ? 'primary' : 'secondary'} aria-pressed={view === 'seasonal'} onClick={() => changeView('seasonal')}>{t('calendar.seasonal')}</Button></nav>
+          {owner && <div className="sm:w-fit"><Button type="button" variant="secondary" onClick={() => setSyncGardenId(garden.id)}>{t('calendarSync.title')}</Button></div>}
           <FieldScope prefix={view === 'work' ? '' : 'hidden-work-'}><div hidden={view !== 'work'} inert={view !== 'work'}><WorkCalendar garden={garden} userId={user.id} planRequest={planRequest} visible={active && !covered && view === 'work'} onOpenHistory={openHistory} timeline={timeline} /></div></FieldScope>
           <FieldScope prefix={view === 'seasonal' ? '' : 'hidden-seasonal-'}><div hidden={view !== 'seasonal'} inert={view !== 'seasonal'}>
             <PageBackScope register={register} enabled={active && !covered && view === 'seasonal'} defaultLabel={t('calendar.backSeasonal')}>{seasonalVisited && <GrowingCalendar userId={user.id} garden={garden} onPlan={title => { setView('work'); setPlanRequest(previous => ({ title, revision: (previous?.revision ?? 0) + 1 })); }} />}</PageBackScope>
@@ -54,6 +58,7 @@ export function CalendarPage({ user, garden, backLabel, onBack, active, timeline
         </div></div>
       </EditorScreen>
     </div>
+    {active && owner && syncGardenId === garden.id && <CalendarSync gardenId={garden.id} gardenName={garden.name} onClose={() => setSyncGardenId(undefined)} />}
     {timeline?.overlay}
     {preview && <CalendarHistoryView user={user} garden={preview.garden} event={preview.event} onBack={() => setPreview(undefined)} />}
   </>;

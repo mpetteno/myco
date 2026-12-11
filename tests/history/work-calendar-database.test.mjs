@@ -111,6 +111,75 @@ test('garden-scoped completion uses the existing garden recorder and missing bed
   await assert.rejects(save(crypto.randomUUID(),null,{bed:'bed-a'}),e=>e.code==='22023');
 });
 
+test('calendar subscriptions are owner-managed and follow saved task and history changes', async () => {
+  const manage = async (action, expectedId = null, statuses = null, types = null) =>
+    (await db.query('select public.manage_garden_calendar_subscription($1,$2,$3,$4,$5) as data',
+      [garden, action, expectedId, statuses, types])).rows[0].data;
+  const read = async id => (await db.query('select public.read_garden_calendar_subscription($1) as data', [id])).rows[0].data;
+  async function feed(id) {
+    await db.exec('reset role; set role service_role;');
+    try { return await read(id); }
+    finally { await user(owner); }
+  }
+
+  await user(editor);
+  await assert.rejects(manage('load'), { code: '42501' });
+  await assert.rejects(manage('save', null, ['planned'], ['mulch']), { code: '42501' });
+  await user(outsider);
+  await assert.rejects(manage('load'), { code: '42501' });
+
+  await user(owner);
+  assert.equal(await manage('load'), null);
+  await assert.rejects(manage('save', null, [], ['mulch']), { code: '22023' });
+  await assert.rejects(manage('save', null, ['cancelled'], ['mulch']), { code: '22023' });
+  await assert.rejects(manage('save', null, ['planned'], ['moon']), { code: '22023' });
+  const subscription = await manage('save', null, ['planned'], ['mulch']);
+  assert.deepEqual(await manage('load'), subscription);
+  await assert.rejects(read(subscription.id), { code: '42501' });
+  await assert.rejects(db.query('select * from public.garden_calendar_subscriptions'), { code: '42501' });
+  assert.deepEqual(await feed(subscription.id), { name: 'Garden', events: [] });
+
+  await user(outsider);
+  await db.query('select public.save_garden_task($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    [other, crypto.randomUUID(), null, crypto.randomUUID(), null, 'mulch', '2026-11-25', 'Another garden', '', false]);
+  await user(owner);
+  const taskId = crypto.randomUUID();
+  await save(taskId, null, { type: 'mulch', title: 'Mulch tomatoes', notes: 'Keep in Myco' });
+  const uid = 'task-' + taskId;
+  let event = (await feed(subscription.id)).events[0];
+  assert.deepEqual(Object.keys(event).sort(), ['day', 'id', 'title', 'updated_at']);
+  assert.deepEqual([event.id, event.day, event.title], [uid, '2026-11-24', 'Mulch tomatoes']);
+
+  const rescheduled = (await save(taskId, 1, { type: 'mulch', date: '2026-11-26', title: 'Spread mulch' })).rows[0];
+  const cancelledTask = (await save(crypto.randomUUID(), null, { type: 'mulch' })).rows[0];
+  await save(cancelledTask.id, cancelledTask.version, { type: 'mulch', cancel: true });
+  assert.deepEqual((await feed(subscription.id)).events.map(({ id, day, title }) => [id, day, title]),
+    [[uid, '2026-11-26', 'Spread mulch']]);
+
+  const completed = (await complete(rescheduled, { gardenVersion: 2, date: '2026-11-27' })).rows[0];
+  assert.deepEqual((await feed(subscription.id)).events, []);
+  const updated = await manage('save', subscription.id, ['planned', 'completed'], ['mulch']);
+  assert.equal(updated.id, subscription.id);
+  assert.deepEqual((await feed(subscription.id)).events.map(({ id, day }) => [id, day]), [[uid, '2026-11-27']]);
+
+  await db.exec('reset role;');
+  await db.query('update public.garden_layout_events set title = $2, event_date = $3 where id = $1',
+    [completed.completion_event_id, 'Corrected mulch', '2026-11-28']);
+  assert.deepEqual((await feed(subscription.id)).events.map(({ id, day, title }) => [id, day, title]),
+    [[uid, '2026-11-28', 'Corrected mulch']]);
+  await db.exec('reset role;');
+  await db.query('update public.garden_layout_events set deleted_at = now() where id = $1', [completed.completion_event_id]);
+  assert.deepEqual((await feed(subscription.id)).events, []);
+
+  const reset = await manage('reset', subscription.id);
+  assert.notEqual(reset.id, subscription.id);
+  assert.deepEqual(reset.activityTypes, ['mulch']);
+  assert.equal(await feed(subscription.id), null);
+  await assert.rejects(manage('disable', subscription.id), { code: '40001' });
+  await manage('disable', reset.id);
+  assert.equal(await feed(reset.id), null);
+});
+
 test('invalid metadata is rejected and garden deletion cascades the new task table',async()=>{
   await user(owner);
   for(const values of [{title:' '},{type:'unknown'},{notes:'x'.repeat(2001)},{date:'0000-01-01'}])await assert.rejects(save(crypto.randomUUID(),null,values));
@@ -119,7 +188,13 @@ test('invalid metadata is rejected and garden deletion cascades the new task tab
   await assert.rejects(save(crypto.randomUUID()),e=>e.code==='42501');await assert.rejects(complete(task,{gardenVersion:2}),e=>e.code==='42501');
   assert.equal((await db.query('select count(*) from public.garden_tasks where garden_id=$1',[garden])).rows[0].count,0);
   assert.equal((await db.query('select count(*) from public.garden_work_events where garden_id=$1',[garden])).rows[0].count,0);await user(owner);
+  const { id: subscriptionId } = (await db.query(
+    "select public.manage_garden_calendar_subscription($1,'save',null,array['planned'],array['care']) as data", [garden],
+  )).rows[0].data;
   await db.query('select public.delete_garden($1,2)',[garden]);
+  await db.exec('reset role; set role service_role;');
+  assert.equal((await db.query('select public.read_garden_calendar_subscription($1) as data', [subscriptionId])).rows[0].data, null);
+  await user(owner);
   assert.equal((await db.query('select count(*) from public.garden_tasks where id=$1',[task.id])).rows[0].count,0);
   await user(outsider);assert.equal((await db.query('select count(*) from public.gardens where id=$1',[other])).rows[0].count,1);
 });

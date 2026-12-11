@@ -1,8 +1,8 @@
 # Development and deployment
 
-The browser app builds to static files. Cloudflare Pages is the project's
-reported hosting setup, and Supabase runs Auth, the application database and
-private photo storage. A frontend release, a database migration and an Edge
+The browser app builds to static files. Cloudflare Workers Builds deploys the
+frontend from GitHub. Supabase runs Auth, the application database, private
+photo storage and calendar subscriptions. A frontend release, a database migration and an Edge
 Function deployment are separate operations.
 
 ## Configure a development environment
@@ -30,7 +30,7 @@ will actually be used. See [authentication](authentication.md).
 The tracked [migration directory](../supabase/migrations/) defines the schema
 and supported upgrades. For a fresh Supabase project, apply each complete file
 once in filename order, through
-[066](../supabase/migrations/202611240066_unscheduled_draft_record_date.sql)
+[067](../supabase/migrations/202611240067_calendar_subscriptions.sql)
 for this checkout. Use a database administrator and a method that respects the
 transactions in the files. The browser app and the Cloudflare build do not apply
 them. For an existing environment, inspect its applied migration history and
@@ -46,6 +46,7 @@ contains targeted SQL for specific earlier changes.
 | 051–062 | Composters and readings, mulch quantities, products, preparation/maintenance, advice and calendar data, and product translations |
 | 063–065 | Garden and seedbed Notes, private photo storage and cultivar/product photos |
 | 066 | Direct draft recording sends `p_time_zone` to `record_garden_draft`; the database rejects future dates in that timezone |
+| 067 | Owner-managed garden calendar subscriptions and the server-only activity feed query |
 
 Historical live checks in feature docs describe dated rollouts. Verify the
 target database and deployed frontend before relying on any migration being
@@ -72,12 +73,42 @@ acknowledges removal. The same flow handles note and catalogue photos.
 Confirm a successful response and check the function logs on the test project.
 See the [Supabase scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
 
+## Deploy calendar sync
+
+Apply migration 067 to the test project first. Set a project-specific
+`CALENDAR_SYNC_SIGNING_KEY` in Supabase Edge Function Secrets using 32 random
+bytes encoded as 64 hex characters. Generate it with `openssl rand -hex 32`.
+Keep the key across deployments. Replacing it invalidates all existing links.
+
+```sh
+supabase functions deploy calendar-sync --no-verify-jwt --project-ref <test-project-ref>
+```
+
+Google and Apple fetch the HTTPS feed without a Myco session. The function
+verifies the URL signature on reads and uses the caller's Supabase session for
+settings changes. Treat the full subscription URL as a credential, including
+where request URLs are captured in platform logs.
+
+On the test frontend, open a garden you own and go to **Calendar → Calendar
+sync**. Enable sync, copy the link, then use **Other calendars → From URL** on
+Google Calendar desktop or **Add Subscription Calendar** in Apple Calendar.
+On a Mac, use **File → New Calendar Subscription**. With both apps subscribed,
+reschedule an activity, complete it, and change a filter. Wait for each app's
+normal refresh and verify that the updated activities appear without
+duplicates. Confirm an editor cannot manage the subscription. Use **Reset
+link** to replace the URL and confirm the old one returns HTTP 404. Subscribe
+again with the new link, then use **Disable sync** to revoke it. Calendar apps
+may keep copies of events they have already downloaded.
+
+Repeat the migration and function deployment on the release project before
+publishing the frontend. The normal Supabase project URL serves the feed.
+
 ## Build and publish the frontend
 
-| Cloudflare Pages setting | Value |
+| Cloudflare Workers Builds setting | Value |
 | --- | --- |
 | Git repository | `mpetteno/myco` |
-| Production branch | Verify in the existing Pages project |
+| Production branch | `main` |
 | Root directory | Repository root |
 | Build command | `npm run build` |
 | Output directory | `dist` |
@@ -86,7 +117,8 @@ See the [Supabase scheduling guide](https://supabase.com/docs/guides/functions/s
 
 Configure the production URL in Supabase Auth and explicitly add any preview
 redirects used for testing. Run `npm test` and `npm run build` before publishing.
-Check your deployment's commit and environment against the target database.
+Check the **Workers Builds: myco** check on the release commit and verify the
+production app against the target database.
 
 ## Release smoke checks
 
