@@ -3168,16 +3168,18 @@ test('the left sidebar opens Add note immediately for the selected item', async 
     seedbedEvents: [{ id: 'sowing', taskId: 'task', date: day(), order: 1, kind: 'seedbed_sowing',
       changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
   });
-  assert.equal(button('Add note'), undefined);
   const openItemForm = async (scope, location) => {
     const trigger = visible(`[data-canvas-sidebar="${scope}"] button[aria-label="Add note"]`)[0];
-    assert.ok(trigger, 'Missing the selected item’s Add note button');
+    assert.ok(trigger, 'Missing the sidebar Add note button');
+    assert.equal(trigger.disabled, false);
     await act(async () => { trigger.focus(); trigger.click(); });
     assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
     assert.ok(currentForm());
     assert.equal(f().noteQueries, undefined, 'Opening the form should bypass the note list');
-    assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, JSON.stringify(location));
+    assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, typeof location === 'string' ? location : JSON.stringify(location));
   };
+  await openItemForm('garden', 'garden');
+  await click('Cancel');
   await click('Select fixture bed');
   assert.equal([...visible('footer button')].some(item => item.textContent.trim() === 'Add note'), false);
   await openItemForm('garden', ['bed', null, bed.id]);
@@ -3198,11 +3200,23 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   assert.equal(canvas().selectedId, bin.id);
 
   await switchView('seedbed');
-  assert.equal(visible('[data-canvas-sidebar="seedbed"] button[aria-label="Add note"]')[0].disabled, true);
+  await openItemForm('seedbed', 'seedbed');
+  await click('Cancel');
   await click(plant.name);
   await openItemForm('seedbed', ['seedbed_crop', null, plant.id]);
   await change(currentForm().querySelector('textarea'), 'Seedlings look healthy');
   await submit();
   assert.equal(f().noteWrites.at(-1).note.target.id, plant.id);
   assert.match(document.querySelector('[data-notes-page]').textContent, /Seedlings look healthy/);
+});
+
+
+test('a garden without a recorded layout can start a Whole garden note from the sidebar', async () => {
+  await open({ historyEvents: [] });
+  const control = visible('[data-canvas-sidebar="garden"] button[aria-label="Add note"]')[0];
+  assert.ok(control);
+  assert.equal(control.disabled, false);
+  await act(async () => control.click());
+  assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
+  assert.equal(field('Location').value, 'garden');
 });

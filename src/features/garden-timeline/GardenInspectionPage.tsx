@@ -1,5 +1,6 @@
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
+import { wholeGarden } from '../garden-notes/noteModel';
 import type { NoteTarget, OpenItemNotes } from '../garden-notes/noteModel';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -110,9 +111,16 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   } else if (currentScene && selectedBed) {
     noteTarget = { kind: 'bed', id: selectedBed.id, label: selectedBed.name };
   }
-  const cropNotes = onNotes && inspection.date === dayKey() && !calendarReviewing && !seedbedError ? onNotes : undefined;
-  const addMapNote = openNotes && noteTarget && <CanvasControl icon="add-note" label={t('notes.add')}
-    disabled={busy} onClick={() => openNotes(noteTarget, 'new')} />;
+  const seedbedNotes = inspection.date === dayKey() && !calendarReviewing ? onNotes : undefined;
+  const cropNotes = !seedbedError ? seedbedNotes : undefined;
+  const openSidebarNote = showingSeedbed ? seedbedNotes : openNotes;
+  const addSidebarNote = openSidebarNote && <CanvasControl icon="add-note" label={t('notes.add')}
+    disabled={busy} onClick={() => openSidebarNote(noteTarget ?? wholeGarden, 'new')} />;
+  const notesOnlySidebar = addSidebarNote && <aside data-canvas-sidebar={showingSeedbed ? 'seedbed' : 'garden'}
+    aria-label={t(showingSeedbed ? 'seedbed.title' : 'editor.gardenView')}
+    className="flex shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900">
+    {addSidebarNote}
+  </aside>;
   const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && !!document && panel === 'summary';
   const settingsOpen = !bedFocus && !calendar && panel === 'settings';
   const summaryActive = !!bed && !calendar && tool === 'summary' && (controlsOpen ?? wide);
@@ -162,10 +170,7 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
           <h2 className="font-semibold">{t('timeline.seedbed_sowing')} · {sowingPlan.title}</h2>
           <SeedbedPlanPreview type="seedbed_sowing" lines={sowingPlan.seedbedPlan ?? []} />
         </section> : <div className="flex min-h-0 flex-1">
-          {cropNotes && <aside data-canvas-sidebar="seedbed" aria-label={t('seedbed.title')} className="flex shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900">
-            <CanvasControl icon="add-note" label={t('notes.add')} disabled={busy || noteTarget?.kind !== 'seedbed_crop'}
-              onClick={() => { if (noteTarget?.kind === 'seedbed_crop') cropNotes(noteTarget, 'new'); }} />
-          </aside>}
+          {notesOnlySidebar}
           <RecordedSeedbed events={seedbedEvents} day={inspection.date}
             cropSelection={cropNotes ? { selected: seedbedCrop, onSelect: setSeedbedCrop, onNotes: cropNotes } : undefined}
             selectedTaskId={seedbedSelection?.id} error={seedbedError ? t('seedbed.recordedLoadFailed') : undefined}
@@ -176,12 +181,12 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
           {transplant && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>}
           {bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
             inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
-              onAreaNotes: openNotes, notesDisabled: busy, sidebarActions: addMapNote,
+              onAreaNotes: openNotes, notesDisabled: busy, sidebarActions: addSidebarNote,
               onAreaSelection: target => setNoteArea(target ? { key: bedKey, target } : undefined),
               tool, open: controlsOpen, calendarOpen: !!calendar, reviewing: calendarReviewing,
               onSelectArea: selectBedArea, onHide: () => setBedTool({ key: bedKey, tool, open: false }) }} /> : document && !bedFocus ? <div className="flex min-h-0 flex-1">
             <CanvasNavigation scope="Garden" disabled={false} selected={!!selectedBed || !!selectedComposter}
-              actions={addMapNote} composterSelected={!!selectedComposter} panning={panning} onPan={() => setPanning(!panning)}
+              actions={addSidebarNote} composterSelected={!!selectedComposter} panning={panning} onPan={() => setPanning(!panning)}
               onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
             <div className="min-w-0 flex-1">
               <GardenCanvas key={key} dimensions={document.dimensions} beds={document.beds} composters={document.composters}
@@ -189,11 +194,14 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
                 onEditBed={inspectBed} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}}
                 cameraCommand={command} panning={panning} />
             </div>
-          </div> : <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-            {loading ? <p role="status" className="text-sm">{t('workspace.readingVersion')}</p> : <>
-              <p className="text-sm">{t(bedFocus ? 'editor.missingBedHistory' : inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState')}</p>
-              {!bedFocus && <div className="max-w-xs"><Button onClick={onDrafts}>{t('workspace.openDrafts')}</Button></div>}
-            </>}
+          </div> : <div className="flex min-h-0 flex-1">
+            {!bedFocus && notesOnlySidebar}
+            <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              {loading ? <p role="status" className="text-sm">{t('workspace.readingVersion')}</p> : <>
+                <p className="text-sm">{t(bedFocus ? 'editor.missingBedHistory' : inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState')}</p>
+                {!bedFocus && <div className="max-w-xs"><Button onClick={onDrafts}>{t('workspace.openDrafts')}</Button></div>}
+              </>}
+            </div>
           </div>}
         </CropColorContext>}
       </div>
