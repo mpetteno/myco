@@ -26,6 +26,7 @@ export function timelineError(problem: unknown): GardenStorageError {
   if (code === 'P4517') return new GardenStorageError('Make room for another mulch layer.', false, 'greenManure.layerLimit');
   if (code === 'P4518') return new GardenStorageError('The linked green manure or sowing record has changed.', false, 'greenManure.cutUnavailable');
   if (code === 'P4519') return new GardenStorageError('Choose a cutting date on or after the sowing date.', false, 'greenManure.cutDateOrder');
+  if (code === 'P4522') return new GardenStorageError('Choose today or an earlier date to record this draft.', false, 'timeline.recordFutureDate');
   if (code === 'P4501') return new GardenStorageError('This change exceeds the recorded seedbed balance on that date or a later date.', false, 'seedbed.balanceExceeded');
   if (code === 'P4502') return new GardenStorageError('Review the seedbed quantities before saving.', false, 'seedbed.checkQuantities');
   if (code === '40001') return new GardenStorageError('This version changed. Reload it and review your changes before trying again.', true, 'timeline.conflict');
@@ -135,7 +136,11 @@ export async function completePlan(current: PlannedTask, details: GardenEventDet
   if(error)throw timelineError(error);return task(data as Row);
 }
 export async function recordDraft(source: DraftSource, details: GardenEventDetails, bedId: string, id: string, requestId: string) {
-  const { data,error }=await getSupabaseClient().rpc('record_garden_draft',{p_garden_id:source.garden.id,p_draft_id:source.draftId??null,p_draft_version:source.version,p_event_id:id,p_request_id:requestId,p_date:details.date,p_title:details.title,p_notes:details.notes,p_bed_id:bedId||null}).single();
+  const { data, error } = await getSupabaseClient().rpc('record_garden_draft', {
+    p_garden_id: source.garden.id, p_draft_id: source.draftId ?? null, p_draft_version: source.version,
+    p_event_id: id, p_request_id: requestId, p_date: details.date, p_title: details.title, p_notes: details.notes,
+    p_bed_id: bedId || null, p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  }).single();
   if(error)throw timelineError(error);return parseHistorySnapshot(data);
 }
 

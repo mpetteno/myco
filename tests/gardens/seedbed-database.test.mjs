@@ -128,7 +128,7 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
     $1,$2,3,$3,null,$4,null,'planting','2027-04-10','Draft planting','','','[]')`, [garden, id, crypto.randomUUID(), crypto.randomUUID()]);
   assert.deepEqual(plan.planned_snapshot, gardenDocument);
   const event = await row(`select * from public.record_garden_draft(
-    $1,$2,3,$3,$4,'2027-04-10','Recorded draft','',null)`, [garden, id, crypto.randomUUID(), crypto.randomUUID()]);
+    $1,$2,3,$3,$4,current_date,'Recorded draft','',null)`, [garden, id, crypto.randomUUID(), crypto.randomUUID()]);
   assert.deepEqual(event.snapshot, gardenDocument);
   const emptied = { links: [], manual: [] };
   assert.deepEqual((await saveDraft(3, { ...document, seedbed: emptied })).document.seedbed, emptied);

@@ -2655,7 +2655,17 @@ test('recording the whole draft makes that Plan version read-only without schedu
   await click('Save and leave');
   await draftAction('Record this draft without scheduling');
   await act(async () => field('I confirm').click());
+  const date = currentForm().querySelector('input[type="date"]');
+  const before = f().historyEvents.length;
+  assert.equal(date.max, day());
+  await change(date, '2026-03-20');
+  assert.equal(date.validity.rangeOverflow, true);
   await submit();
+  assert.match(currentForm().querySelector('[role="alert"]').textContent, /Choose today or an earlier date/);
+  assert.equal(f().historyEvents.length, before);
+  await change(date, day());
+  await submit();
+  assert.equal(f().historyEvents.length, before + 1);
   assert.equal(f().planWrites, undefined);
   assert.equal(f().tasks.length, 1);
   await editDraft();

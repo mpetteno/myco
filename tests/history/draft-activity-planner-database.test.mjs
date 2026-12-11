@@ -57,6 +57,19 @@ const scene = async task => (await one('select display_snapshot from public.gard
 const completeSeedbed = (task, date, actual, request = id()) => one('select * from public.complete_garden_seedbed_task($1,$2,$3,$4,$5,$6,true,$7)',
   [task.garden_id, task.id, task.version, request, date, '', [{ actual, lost: 0, discarded: 0 }]]);
 
+test('unscheduled draft recording rejects future dates in the supplied time zone', async () => {
+  const garden = await createGarden();
+  const draft = await save(garden, base);
+  const args = [garden, draft.id, draft.version, id(), id(), 'Recorded', '', null, 'Pacific/Auckland'];
+  const recordOn = offset => one(`select * from public.record_garden_draft(
+    $1,$2,$3,$4,$5,(now() at time zone $9)::date + $10::int,$6,$7,$8,$9)`, [...args, offset]);
+  await assert.rejects(recordOn(1), { code: 'P4522' });
+  assert.equal(await one('select id from public.garden_layout_events where id=$1', [args[3]]), undefined);
+  const event = await recordOn(0);
+  assert.equal(event.id, args[3]);
+  assert.deepEqual(await recordOn(0), event);
+});
+
 before(async () => {
   await db.exec(`create role anon; create role authenticated; create schema auth;
     create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);

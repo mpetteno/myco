@@ -11,7 +11,7 @@ import type { TaskDetails } from '../work-calendar/workModel';
 import { TaskWorkFields } from '../work-calendar/TaskWorkFields';
 import { generateTaskWork } from '../work-calendar/taskWork';
 import type { GardenEventDetails } from '../history/gardenHistory';
-import { validateEventDetails } from '../history/gardenHistory';
+import { dayKey, validateEventDetails } from '../history/gardenHistory';
 import { timelineError } from './timelineRepository';
 import type { PlannedTask } from './gardenTimeline';
 import { SeedbedCompletionFields, SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
@@ -33,6 +33,7 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
   const [confirmed,setConfirmed] = useState(false), [pending,setPending] = useState(false), [error,setError] = useState('');
   const submitting = useRef(false);
   const plan = action==='plan'||action==='revise';
+  const recordDraft = action === 'done' && !task;
   const cut = task?.greenManureCut;
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = useMemo(() => seedbedType && action === 'plan' ? seedbedPlanLines(garden, seedbedType, details.bedId)
@@ -48,6 +49,9 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
     const missingBed = action === 'plan' && seedbedType !== 'seedbed_sowing' && details.bedId && !garden.beds.some(bed => bed.id === details.bedId);
     const problem=missingBed?t('workspace.choosePlanScope'):plan?validateTask(details):(action==='copy'||action==='rename')?(!details.title.trim()||details.title.length>120?t('timeline.invalid'):null):['done','correct'].includes(action)?validateEventDetails(record):null;
     if(problem || (action==='done'&&!confirmed)){setError(problem??t(cut ? 'greenManure.confirmCut' : 'timeline.doneHelp'));return false;}
+    if (recordDraft && record.date > dayKey()) {
+      setError(t('timeline.recordFutureDate')); return false;
+    }
     if (action === 'plan' && seedbedType && !seedbedLines.length) {
       setError(t(seedbedType === 'transplant' ? 'seedbed.noTransplantPlan' : 'seedbed.empty')); return false;
     }
@@ -74,10 +78,10 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
       {action==='plan'&&task&&<p className="text-sm">{t('workspace.replacement')}</p>}
       {!['cancel','remove','deleteRecord'].includes(action)&&<label className="block text-sm">{t(action==='copy'||action==='rename'?'timeline.name':'timeline.title')}<input className={field} readOnly={action==='done'&&!!task} required maxLength={120} value={details.title} onChange={e=>setDetails({...details,title:e.target.value})}/></label>}
       {!['copy','rename','cancel','remove','deleteRecord'].includes(action)&&<>
-        <label className="block text-sm">{t('timeline.date')}<input type="date" required min="0001-01-01" max="9999-12-31" className={field} value={details.plannedDate} onChange={e=>setDetails({...details,plannedDate:e.target.value})}/></label>
+        <label className="block text-sm">{t('timeline.date')}<input type="date" required min="0001-01-01" max={recordDraft ? dayKey() : '9999-12-31'} className={field} value={details.plannedDate} onChange={e=>setDetails({...details,plannedDate:e.target.value})}/></label>
         <label className="block text-sm">{t('timeline.notes')}<textarea className={field} maxLength={2000} rows={3} value={details.notes} onChange={e=>setDetails({...details,notes:e.target.value})}/></label>
       </>}
-      {(action==='plan'||(action==='done'&&!task))&&seedbedType!=='seedbed_sowing'&&<label className="block text-sm">{t('timeline.scope')}<Select className="mt-1 block w-full" value={details.bedId} onChange={e=>setDetails({...details,bedId:e.target.value})}>
+      {(action==='plan'||recordDraft)&&seedbedType!=='seedbed_sowing'&&<label className="block text-sm">{t('timeline.scope')}<Select className="mt-1 block w-full" value={details.bedId} onChange={e=>setDetails({...details,bedId:e.target.value})}>
         {details.bedId && !garden.beds.some(bed => bed.id === details.bedId) &&
           <option value={details.bedId} disabled>{t('workspace.choosePlanScope')}</option>}
         <option value="">{t('timeline.whole')}</option>{garden.beds.map(bed=><option value={bed.id} key={bed.id}>{bed.name}</option>)}
