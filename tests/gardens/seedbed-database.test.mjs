@@ -1,3 +1,4 @@
+import { installStorageFixture } from './storage-fixture.mjs';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
@@ -36,6 +37,7 @@ before(async () => {
     insert into auth.users values ('${owner}','owner@example.test',now(),'{}'),
       ('${editor}','editor@example.test',now(),'{}'), ('${outsider}','outsider@example.test',now(),'{}');`);
   const directory = new URL('../../supabase/migrations/', import.meta.url);
+  await installStorageFixture(db);
   for (const file of (await readdir(directory)).filter(value => value.endsWith('.sql')).sort()) {
     const sql = await readFile(new URL(file, directory), 'utf8');
     await db.exec(file.includes('021_') ? `do $migration$ begin

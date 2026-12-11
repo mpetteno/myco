@@ -1,3 +1,4 @@
+import type { NoteTarget } from '../garden-notes/noteModel';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useWideLayout } from '../../shared/hooks/useWideLayout';
@@ -51,10 +52,11 @@ type Props = {
   onSaveSeedbedAdjustment: SaveSeedbedAdjustment;
   currentLayoutId?: string;
   onRefreshComposters?: () => Promise<void>;
+  onNotes?: (target?: NoteTarget) => void;
 };
 
 export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus, onBedFocus, onDrafts, settings, onAction, renderHeader, calendar, onCalendar, onCloseCalendar, calendarReviewing,
-  seedbedEvents, seedbedError, onRefreshSeedbed, onSaveSeedbedAdjustment, currentLayoutId, onRefreshComposters }: Props) {
+  seedbedEvents, seedbedError, onRefreshSeedbed, onSaveSeedbedAdjustment, currentLayoutId, onRefreshComposters, onNotes }: Props) {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
   const [selected, setSelected] = useState<string | null>(null);
@@ -87,6 +89,8 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   const selectedBed = document?.beds.find(value => value.id === selected);
   const selectedComposter = document?.composters?.find(bin => bin.id === selected);
   const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
+  const openNotes = !calendar && !calendarReviewing && !loading && (recorded?.id === currentLayoutId && recorded && inspection.date === dayKey()
+    || (!currentLayoutId && inspection.kind === 'empty' && inspection.date === dayKey())) ? onNotes : undefined;
   const canRecordFill = !!recorded && recorded.id === currentLayoutId && inspection.date === dayKey();
   const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && !!document && panel === 'summary';
   const settingsOpen = !bedFocus && !calendar && panel === 'settings';
@@ -126,6 +130,8 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
 
   return <section data-garden-page="inspect" className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
     {renderHeader({ title: bed?.name ?? bedFocus?.name, subtitle: bed ? `${bed.widthCm} × ${bed.lengthCm} cm` : undefined,
+      actions: openNotes && (!bedFocus || bed) && <div><Button type="button" variant="secondary" disabled={busy || settingsPending}
+        onClick={() => openNotes(bed ? { kind: 'bed', id: bed.id, label: bed.name } : undefined)}>{t('notes.title')}</Button></div>,
       bedId: bedFocus?.id, focusKey: bedFocus?.id, disabled: settingsPending || (!!bedFocus && busy), back: bedFocus ? () => onBedFocus() : undefined })}
     <span data-inspection-kind={inspection.kind} className="sr-only" aria-live="polite">
       {inspection.kind === 'planned' ? t('timeline.planned', { date: inspection.date })
@@ -143,6 +149,7 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
           {transplant && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>}
           {bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
             inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
+              onAreaNotes: openNotes,
               tool, open: controlsOpen, calendarOpen: !!calendar, reviewing: calendarReviewing,
               onSelectArea: selectBedArea, onHide: () => setBedTool({ key: bedKey, tool, open: false }) }} /> : document && !bedFocus ? <div className="flex min-h-0 flex-1">
             <CanvasNavigation scope="Garden" disabled={false} selected={!!selectedBed || !!selectedComposter}
@@ -167,6 +174,8 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
       {!bedFocus && !showingSeedbed && !calendar && panel === 'composter' && selectedComposter && <EditorSidebar open
         id="garden-composter-inspection" title={selectedComposter.name} focusTarget={gardenCanvasId} onClose={() => setPanel(undefined)}>
         <ComposterDetails bin={selectedComposter} beds={document?.beds ?? []} />
+        {openNotes && <Button type="button" variant="secondary" disabled={busy}
+          onClick={() => openNotes({ kind: 'composter', id: selectedComposter.id, label: selectedComposter.name })}>{t('notes.title')}</Button>}
         {recorded && <ComposterFill key={`${key}:${inspection.date}:${selectedComposter.id}`} gardenId={recorded.gardenId}
           binId={selectedComposter.id} day={inspection.date} disabled={busy}
           layout={canRecordFill ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : undefined}

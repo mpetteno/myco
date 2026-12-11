@@ -5,12 +5,13 @@ import { useVisualViewport } from '../hooks/useVisualViewport';
 import { BackButton } from './BackButton';
 import { PageBackScope, usePageBackRegistry } from '../navigation/PageBackNavigation';
 
-type SheetProps = { title: string; onClose: () => void; children: ReactNode; dismissible?: boolean };
+type SheetProps = { title: string; onClose: () => void; children: ReactNode; dismissible?: boolean; focusKey?: string };
 
-export function Sheet({ title, onClose, children, dismissible = true }: SheetProps) {
+export function Sheet({ title, onClose, children, dismissible = true, focusKey }: SheetProps) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const viewport = useVisualViewport();
   const { back, register } = usePageBackRegistry();
@@ -21,6 +22,12 @@ export function Sheet({ title, onClose, children, dismissible = true }: SheetPro
     heading.current?.focus();
     return () => {dialog.close();if(previous?.isConnected&&!previous.closest('[hidden],[inert]'))previous.focus({preventScroll:true});};
   }, []);
+
+  useLayoutEffect(() => {
+    if (focusKey === undefined) return;
+    if (content.current) content.current.scrollTop = 0;
+    heading.current?.focus({ preventScroll: true });
+  }, [focusKey]);
 
   const viewportStyle = {
     '--sheet-height': `${viewport.heightPx}px`,
@@ -42,7 +49,7 @@ export function Sheet({ title, onClose, children, dismissible = true }: SheetPro
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M6 18 18 6" /></svg>
             </button>
           </header>
-          <div className="min-h-0 overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+          <div ref={content} className="min-h-0 overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
             <PageBackScope register={register}>{children}</PageBackScope>
           </div>
         </section>

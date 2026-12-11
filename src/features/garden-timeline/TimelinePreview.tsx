@@ -1,9 +1,11 @@
+import type { NoteTarget } from '../garden-notes/noteModel';
+import { Button } from '../../shared/ui/Button';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { savedRowPlan } from '../area-editor/areaPlan';
-import type { PlanArea } from '../area-editor/areaPlan';
+import { recordedAreas } from '../area-editor/recordedAreas';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -27,15 +29,6 @@ import { loadRecordedSeedbed } from '../seedbed/recordedSeedbedRepository';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
 import { BedInspectorPanel } from '../bed-editor/BedInspectorPanel';
 
-function recordedAreas(bed: Bed, mulch: boolean): PlanArea[] {
-  if (bed.areaPlan) return bed.areaPlan.areas;
-  if (mulch) return (bed.mulchPlan?.areas ?? []).map(area => ({ ...area, kind: 'unplanted', purpose: 'crop', mulch: area.layers }));
-  return (bed.plantingPlan?.areas ?? []).map(area => ({ ...area, kind: 'rows', purpose: 'crop', name: '',
-    mulch: bed.mulchPlan?.areas.find(layer => layer.xCm === area.xCm && layer.yCm === area.yCm &&
-      layer.widthCm === area.widthCm && layer.lengthCm === area.lengthCm)?.layers ?? [],
-  }));
-}
-
 type BedWorkspaceInspector = {
   summary: ReactNode;
   tool: 'summary' | 'area';
@@ -43,6 +36,7 @@ type BedWorkspaceInspector = {
   calendarOpen: boolean;
   reviewing: boolean;
   onSelectArea: (id: string | null) => void;
+  onAreaNotes?: (target: NoteTarget) => void;
   onHide: () => void;
 };
 
@@ -97,6 +91,9 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
       <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.open}
         onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
         {showingArea ? details : inspector.summary}
+        {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" onClick={() => inspector.onAreaNotes?.({
+          kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${display.area(area, t)}`,
+        })}>{t('notes.title')}</Button>}
       </BedInspectorPanel>
     </div> : <aside aria-label={t('workspace.areaDetails')} className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
       <button type="button" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}

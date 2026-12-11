@@ -2975,3 +2975,92 @@ test('green manure profiles suggest seasonal cutting checks and keep chosen date
   assert.match(currentForm().textContent, /Completed.*2026-04-15.*Completed.*2026-06-01/s);
   assert.equal(planRows().length, 0);
 });
+
+test('garden Notes uses one form for garden, bed, area and compost-bin entries', async () => {
+  const area = patternArea('single');
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({ historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })] });
+  const targets = [
+    { label: 'Garden observation', kind: 'garden' },
+    { label: 'Bed observation', kind: 'bed' },
+    { label: 'Area observation', kind: 'area' },
+    { label: 'Compost observation', kind: 'composter' },
+  ];
+
+  async function add(entry) {
+    await click('Add note');
+    assert.equal(field('Observation date').value, day());
+    await change(field('Observation date'), '2020-06-05');
+    await change(field('Category'), 'observation');
+    await change(currentForm().querySelector('textarea'), entry.label);
+    await submit();
+    assert.match(document.querySelector('dialog[open]').textContent, new RegExp(entry.label));
+    assert.deepEqual(f().noteWrites.at(-1).note.target.kind, entry.kind);
+    await closeDialog();
+  }
+
+  await click('Notes');
+  await add(targets[0]);
+  await act(async () => canvas().onEditBed(bed.id));
+  await click('Notes');
+  await add(targets[1]);
+  await act(async () => globalThis.__editorCanvas.onSelect(area.id));
+  const openNotesIn = async panel => {
+    const trigger = [...panel.querySelectorAll('button')].find(item => item.textContent.trim() === 'Notes');
+    assert.ok(trigger);
+    await act(async () => trigger.click());
+  };
+  await openNotesIn(visible('aside').find(item => item.textContent.includes('Area details')));
+  await add(targets[2]);
+  assert.equal(f().noteWrites.at(-1).note.target.bedId, bed.id);
+  await click('Back to garden');
+  await act(async () => canvas().onSelect(bin.id, true));
+  await openNotesIn(visible('aside[aria-label="Rear composter"]')[0]);
+  await add(targets[3]);
+
+  await click('Notes');
+  const dialog = document.querySelector('dialog[open]');
+  assert.equal(dialog.querySelectorAll('article').length, 4);
+  await change(dialog.querySelector('#notes-target-filter'), 'area');
+  assert.equal(dialog.querySelectorAll('article').length, 1);
+  assert.match(dialog.textContent, /Area observation/);
+  await change(dialog.querySelector('#notes-category-filter'), 'uncategorized');
+  assert.equal(dialog.querySelectorAll('article').length, 0);
+  await change(dialog.querySelector('#notes-category-filter'), 'observation');
+  await click('Edit note');
+  await change(currentForm().querySelector('textarea'), 'Updated area observation');
+  await submit();
+  assert.equal(f().noteWrites.at(-1).expectedRevision, 1);
+  assert.match(dialog.textContent, /Updated area observation/);
+  await click('Delete note');
+  await click('Delete note');
+  assert.equal(dialog.querySelectorAll('article').length, 0);
+});
+
+test('garden Notes retains the draft and retries the same image after an upload error', async () => {
+  const uploads = [];
+  await open({ photoUpload: async file => { uploads.push(file); if (uploads.length === 1) throw Error('Upload failed'); } });
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'First tomato');
+  const input = field('Photo');
+  const selectFile = file => act(async () => {
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await selectFile(new File(['unsupported'], 'notes.txt', { type: 'text/plain' }));
+  assert.equal(button('Save note').disabled, true);
+  await selectFile(new File(['photo'], 'tomato.png', { type: 'image/png' }));
+  assert.ok(currentForm().querySelector('img'));
+  await submit();
+  assert.match(currentForm().textContent, /Could not save/);
+  assert.equal(currentForm().querySelector('textarea').value, 'First tomato');
+  assert.equal(f().noteWrites, undefined);
+  await submit();
+  assert.equal(uploads.length, 2);
+  assert.equal(uploads[0].type, 'image/webp');
+  assert.equal(uploads[0], uploads[1]);
+  assert.match(f().noteWrites[0].note.imagePath, /^garden-a\//);
+  assert.match(document.querySelector('dialog[open]').textContent, /First tomato/);
+});

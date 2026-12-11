@@ -1,0 +1,151 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { mulchArea, mulchPlan } from '../mulch/fixtures.mjs';
+import { installStorageFixture } from './storage-fixture.mjs';
+
+const db = new PGlite();
+const [owner, editor, outsider] = Array.from({ length: 3 }, () => crypto.randomUUID());
+const migrations = new URL('../../supabase/migrations/', import.meta.url);
+
+const row = async (sql, params) => (await db.query(sql, params)).rows[0];
+async function asUser(user) {
+  await db.exec('reset role; set role authenticated;');
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]);
+}
+const garden = async () => (await row("insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,'Notebook',500,500,$2) returning id", [owner, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }])).id;
+const share = gardenId => db.query("select public.share_garden($1,'editor@example.test')", [gardenId]);
+const save = (gardenId, {
+  id = crypto.randomUUID(), revision = null, request = crypto.randomUUID(), kind = 'garden',
+  target = null, bed = null, label = null, date = '2020-06-05', body = 'Checked plants',
+  category = null, image = null,
+} = {}) => row('select * from public.save_garden_note($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+  [gardenId, id, revision, request, kind, target, bed, label, date, 'Europe/Rome', body, category, image]);
+const stage = async (gardenId, imageId) => (await row('select public.stage_garden_note_image($1,$2) as ready', [gardenId, imageId])).ready;
+const upload = path => db.query("insert into storage.objects(bucket_id,name) values('garden-note-images',$1)", [path]);
+const photo = path => row("select name from storage.objects where bucket_id='garden-note-images' and name=$1", [path]);
+const note = id => row('select * from public.garden_notes where id=$1', [id]);
+const remove = (gardenId, id, revision) => db.query('select public.delete_garden_note($1,$2,$3)', [gardenId, id, revision]);
+const scene = (gardenId, date, beds, composters) => db.query(`
+  insert into public.garden_layout_events(garden_id,event_date,title,source_version,snapshot,id)
+  values($1,$2,'Recorded layout',1,$3,gen_random_uuid())
+`, [gardenId, date, { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds, composters }]);
+
+before(async () => {
+  await db.exec(`create role anon; create role authenticated; create schema auth;
+    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    grant usage on schema auth to authenticated;
+    insert into auth.users values ('${owner}','owner@example.test',now(),'{}'),
+      ('${editor}','editor@example.test',now(),'{}'), ('${outsider}','outsider@example.test',now(),'{}');`);
+  await installStorageFixture(db);
+  for (const file of (await readdir(migrations)).filter(file => file.endsWith('.sql')).sort()) {
+    const sql = await readFile(new URL(file, migrations), 'utf8');
+    await db.exec(file.includes('021_') ? `do $migration$ begin
+      ${sql.replace(/^begin;\s*/, '').replace(/\s*commit;\s*$/, '')}
+      end; $migration$;` : sql);
+  }
+});
+after(() => db.close());
+
+test('garden notes allow shared editing, stable retries, and revision-checked removal', async () => {
+  await asUser(owner);
+  const gardenId = await garden();
+  await share(gardenId);
+  const id = crypto.randomUUID();
+  const request = crypto.randomUUID();
+  assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
+  assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
+  assert.equal((await row('select version from public.gardens where id=$1', [gardenId])).version, 1);
+  await assert.rejects(save(gardenId, { body: '\n\t' }), { code: '23514' });
+  await assert.rejects(save(gardenId, { date: '2999-01-01' }), { code: '22023' });
+  await assert.rejects(save(gardenId, { category: 'other' }), { code: '23514' });
+  await asUser(editor);
+  assert.equal((await note(id)).category, 'growth');
+  assert.equal((await save(gardenId, { id, revision: 1, body: 'Editor observation' })).revision, 2);
+  await assert.rejects(save(gardenId, { id, revision: 1 }), { code: '40001' });
+  await assert.rejects(remove(gardenId, id, 1), { code: '40001' });
+  await assert.rejects(db.query('delete from public.garden_notes'), { code: '42501' });
+  await asUser(outsider);
+  assert.equal(await note(id), undefined);
+  await assert.rejects(save(gardenId), { code: '42501' });
+  await db.exec('reset role; set role anon;');
+  await assert.rejects(note(id), { code: '42501' });
+  await asUser(editor);
+  await remove(gardenId, id, 2);
+  await remove(gardenId, id, 2);
+  assert.equal(await note(id), undefined);
+});
+
+test('recorded beds, legacy areas and compost bins are valid targets and notes survive removal', async () => {
+  await asUser(owner);
+  const gardenId = await garden();
+  const bed = { id: 'legacy-bed', name: 'Perennials', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100,
+    mulchPlan: mulchPlan({ areas: [mulchArea({ id: 'legacy-area', name: 'Herbs', lengthCm: 100 })] }) };
+  const bin = { id: crypto.randomUUID(), name: 'Compost', xCm: 150, yCm: 0, sideCm: 50, shape: 'cube' };
+  await db.exec('reset role;');
+  await scene(gardenId, '2020-06-01', [bed], [bin]);
+  await asUser(owner);
+  const forBed = { kind: 'bed', target: bed.id, label: bed.name };
+  const forArea = { kind: 'area', target: 'legacy-area', bed: bed.id, label: 'Perennials › Herbs' };
+  const forBin = { kind: 'composter', target: bin.id, label: bin.name };
+  for (const target of [forBed, forArea, forBin]) assert.equal((await save(gardenId, target)).target_label, target.label);
+  await assert.rejects(save(gardenId, { ...forArea, bed: 'another-bed' }), { code: 'P4630' });
+  const saved = await save(gardenId, forArea);
+  await db.exec('reset role;');
+  await scene(gardenId, '2020-06-02', [], []);
+  await asUser(owner);
+  await assert.rejects(save(gardenId, forArea), { code: 'P4630' });
+  const retained = await save(gardenId, { ...forArea, id: saved.id, revision: 1, label: 'Should preserve old label' });
+  assert.equal(retained.target_label, forArea.label);
+});
+
+test('photo policies and cleanup preserve committed images and revoke access with garden sharing', async () => {
+  await asUser(owner);
+  const gardenId = await garden();
+  await share(gardenId);
+  const first = crypto.randomUUID();
+  const path = `${gardenId}/${first}`;
+  assert.equal(await stage(gardenId, first), false);
+  await asUser(editor);
+  await assert.rejects(upload(path), { code: '42501' });
+  await asUser(owner);
+  await upload(path);
+  assert.equal(await stage(gardenId, first), true);
+  assert.equal(await photo(path), undefined);
+  const saved = await save(gardenId, { image: path });
+  await asUser(editor);
+  assert.equal((await photo(path)).name, path);
+  const replacement = crypto.randomUUID();
+  const nextPath = `${gardenId}/${replacement}`;
+  await stage(gardenId, replacement);
+  await assert.rejects(save(gardenId, { id: saved.id, revision: 1, image: nextPath }), { code: 'P4631' });
+  assert.equal((await note(saved.id)).image_path, path);
+  await upload(nextPath);
+  const changed = await save(gardenId, { id: saved.id, revision: 1, image: nextPath });
+  assert.equal(changed.revision, 2);
+  assert.equal(await photo(path), undefined);
+  assert.equal((await photo(nextPath)).name, nextPath);
+  await asUser(outsider);
+  assert.equal(await photo(nextPath), undefined);
+  await assert.rejects(stage(gardenId, first), { code: '42501' });
+  await asUser(owner);
+  await db.query('select public.unshare_garden($1,$2)', [gardenId, editor]);
+  await asUser(editor);
+  assert.equal(await note(saved.id), undefined);
+  assert.equal(await photo(nextPath), undefined);
+  await assert.rejects(db.query('select public.claim_garden_note_images()'), { code: '42501' });
+  await asUser(owner);
+  await db.query('select public.delete_garden($1,1)', [gardenId]);
+  assert.equal(await photo(nextPath), undefined);
+  await db.exec('reset role; set role service_role;');
+  const claim = await db.query('select public.claim_garden_note_images() as path');
+  assert.deepEqual(new Set(claim.rows.map(item => item.path)), new Set([path, nextPath]));
+  assert.equal((await db.query('select public.claim_garden_note_images()')).rows.length, 0);
+  await db.query('select public.finish_garden_note_images($1)', [[path, nextPath]]);
+  await db.exec('reset role;');
+  assert.equal((await row("select count(*) from public.garden_note_images where state='cleaned' and garden_id=$1", [gardenId])).count, 2);
+});

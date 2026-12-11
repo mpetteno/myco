@@ -1,3 +1,7 @@
+import { GardenNotes } from '../garden-notes/GardenNotes';
+import { noteTargets } from '../garden-notes/noteModel';
+import type { NoteTarget } from '../garden-notes/noteModel';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -102,6 +106,8 @@ function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
 
 export function GardenTimelinePage(props: Props) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
+  const [notes, setNotes] = useState<{ target?: NoteTarget }>();
   const navigation = useWorkspaceNavigation();
   const viewport = useVisualViewport();
   const [metadata, setMetadata] = useState(props.garden);
@@ -836,6 +842,7 @@ export function GardenTimelinePage(props: Props) {
         <GardenInspectionPage renderHeader={header} inspection={inspection} view={gardenView} busy={busy || reading} loading={!workLoaded || reading}
           bedFocus={inspectionBed} onBedFocus={setInspectionBed} onDrafts={() => openDrafts()} settings={settings}
           seedbedEvents={seedbedEvents} seedbedError={seedbedError} onRefreshSeedbed={() => void refresh(false, false)} onSaveSeedbedAdjustment={saveSeedbedAdjustment}
+          onNotes={inspectionVisible && !workError ? target => setNotes({ target }) : undefined}
           currentLayoutId={currentEvent?.id} onRefreshComposters={() => refresh(false, true, true)}
           onAction={(kind, value) => {
             if (kind === 'revise') setInspectionCalendar(true);
@@ -854,6 +861,9 @@ export function GardenTimelinePage(props: Props) {
             form={inline === 'inspection' ? form : undefined} />} />
       </div>
     </FieldScope>
+    {notes && inspectionVisible && <GardenNotes key={metadata.id} gardenId={metadata.id} target={notes.target}
+      targets={noteTargets(inspectionDocument(inspection) ?? { beds: [] }, area => area.kind === 'unplanted' && area.name ? area.name : display.area(area, t))}
+      onClose={() => setNotes(undefined)} />}
     <FieldScope prefix={draftVisible ? '' : 'hidden-editor-'}>
       <div hidden={!draftVisible} inert={!draftVisible} className="flex min-h-0 flex-1 flex-col">
         {attachment && !correction && action?.task?.id !== attachment.id && <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-3 text-sm dark:bg-amber-950">

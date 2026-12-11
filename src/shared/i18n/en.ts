@@ -1,3 +1,4 @@
+import { noteMessages } from '../../features/garden-notes/noteMessages';
 import { greenManureMessages } from '../../features/garden-timeline/greenManureMessages';
 import { composterMessages } from '../../features/composters/composterMessages';
 import { mulchMessages } from '../../features/mulch/mulchMessages';
@@ -13,6 +14,7 @@ import { suggestionMessages } from '../../features/suggestions/suggestionMessage
 import { seedbedMessages } from '../../features/seedbed/seedbedMessages';
 import { referenceMessages } from '../../features/catalogue-reference/referenceText';
 export const en = {
+  ...noteMessages,
   ...composterMessages,
   ...mulchMessages,
   ...gardenWorkspaceMessages,
