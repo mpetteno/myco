@@ -30,7 +30,7 @@ will actually be used. See [authentication](authentication.md).
 The tracked [migration directory](../supabase/migrations/) defines the schema
 and supported upgrades. For a fresh Supabase project, apply each complete file
 once in filename order, through
-[067](../supabase/migrations/202611240067_calendar_subscriptions.sql)
+[068](../supabase/migrations/202611240068_catalogue_photo_bucket.sql)
 for this checkout. Use a database administrator and a method that respects the
 transactions in the files. The browser app and the Cloudflare build do not apply
 them. For an existing environment, inspect its applied migration history and
@@ -47,6 +47,7 @@ contains targeted SQL for specific earlier changes.
 | 063–065 | Garden and seedbed Notes, private photo storage and cultivar/product photos |
 | 066 | Direct draft recording sends `p_time_zone` to `record_garden_draft`; the database rejects future dates in that timezone |
 | 067 | Owner-managed garden calendar subscriptions and the server-only activity feed query |
+| 068 | Separate private bucket for cultivar and product photos |
 
 Historical live checks in feature docs describe dated rollouts. Verify the
 target database and deployed frontend before relying on any migration being
@@ -58,7 +59,8 @@ catalogue content, provision the separate
 
 ## Deploy photo cleanup
 
-With migrations 063–065 in place, deploy the Edge Function from the repository root.
+Apply migration 068 and publish the updated frontend before deploying the
+updated Edge Function. Deploy it from the repository root.
 
 ```sh
 supabase functions deploy cleanup-note-images --no-verify-jwt --project-ref <project-ref>
@@ -68,10 +70,16 @@ Schedule an HTTP POST every five minutes via Supabase Cron to
 `https://<project-ref>.supabase.co/functions/v1/cleanup-note-images`.
 Configure the project secret API key in Vault and send it as the `apikey` header.
 The function uses `withSupabase({ auth: 'secret' })`, claims eligible uploads from
-the database, removes them from the private `garden-note-images` bucket and
-acknowledges removal. The same flow handles note and catalogue photos.
-Confirm a successful response and check the function logs on the test project.
-See the [Supabase scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
+the database, removes them from `garden-note-images` or `catalogue-images`, and
+acknowledges removal. Keep the existing schedule when upgrading. See the
+[Supabase scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
+
+Each run also moves up to ten attached `catalogue/` photos from the notes bucket
+to the catalogue bucket through the Storage API. The frontend reads both
+locations during the move. Old browser tabs need a reload to see moved catalogue
+photos. On the test project, check `moved` and `moveFailures` in the response and
+verify an existing catalogue photo opens after its move. The two buckets share
+Supabase's Free plan storage allowance. [Supabase Storage pricing](https://supabase.com/docs/guides/storage/pricing)
 
 ## Deploy calendar sync
 

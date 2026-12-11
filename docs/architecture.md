@@ -36,7 +36,7 @@ must release shortcut handling and avoid competing for focus or field IDs.
 | Scheduled and recorded work | Planned tasks and their snapshots live in `garden_tasks`. Completion and direct recording create or update records through transactional RPCs. `garden_layout_events` stores dated snapshots, including scoped bed records. Inspection uses the effective scene at the selected date. |
 | Seedbed | Draft demand is derived from linked areas plus manual sowing. Actual balances follow dated sowing, transplant, loss and discard events. Completion of a transplant records both the garden change and seedbed deductions. |
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, theme is per device. |
-| Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos and catalogue photos share a private bucket with different authorization and attachment rules. |
+| Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos use the private `garden-note-images` bucket. Catalogue photos use the private `catalogue-images` bucket. Both use the same cleanup job. |
 | Editor presentation | Camera, selection, clipboard, invalid form text and bounded Undo/Redo are editor state. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
 
 ## Invariants when making changes

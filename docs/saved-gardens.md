@@ -76,6 +76,5 @@ Use the notebook filters to find observations even after an item was removed.
 
 The browser stages uploads before attaching them to a saved note. Access ends
 when the note no longer refers to the image. Unattached and retired uploads are
-collected asynchronously. See [deployment](deployment.md#deploy-photo-cleanup)
-for the shared cleanup job and [catalogue photos](catalogues.md#cultivar-and-product-photos)
-for the other consumer of that bucket.
+collected asynchronously. The same [cleanup job](deployment.md#deploy-photo-cleanup)
+also handles photos in the separate catalogue bucket.

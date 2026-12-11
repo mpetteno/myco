@@ -1,10 +1,16 @@
 import { getSupabaseClient } from '../supabase/client';
 
-const bucket = 'garden-note-images';
+const notesBucket = 'garden-note-images';
+const catalogueBucket = 'catalogue-images';
+
+function bucketForPhoto(path: string) {
+  return path.startsWith('catalogue/') ? catalogueBucket : notesBucket;
+}
 
 export async function uploadStagedPhoto(path: string, file: File, stage: () => Promise<boolean>) {
   if (!await stage()) {
-    const { error } = await getSupabaseClient().storage.from(bucket).upload(path, file, { contentType: file.type, cacheControl: '0' });
+    const { error } = await getSupabaseClient().storage.from(bucketForPhoto(path))
+      .upload(path, file, { contentType: file.type, cacheControl: '0' });
     // The upload can succeed even when the response is lost.
     if (error && !await stage()) throw { code: 'photo-upload' };
   }
@@ -12,8 +18,17 @@ export async function uploadStagedPhoto(path: string, file: File, stage: () => P
 }
 
 export async function downloadPhoto(path: string) {
-  const { data, error } = await getSupabaseClient().storage.from(bucket).download(path, {}, { cache: 'no-store' });
+  const bucket = bucketForPhoto(path);
+  const storage = getSupabaseClient().storage;
+  const download = (from: string) => storage.from(from).download(path, {}, { cache: 'no-store' });
+  let { data, error } = await download(bucket);
+  if (error && bucket === catalogueBucket) {
+    // A scheduled move can finish between the new and legacy bucket reads.
+    ({ data, error } = await download(notesBucket));
+    if (error) ({ data, error } = await download(catalogueBucket));
+  }
   if (error) throw error;
+  if (!data) throw new Error('Photo download returned no data');
   return data;
 }
 
