@@ -12,7 +12,7 @@ type Filters = { target?: NoteTarget; kind: NoteTargetKind | ''; category: NoteC
 type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
 
 function fromRow(row: NoteRow): Note {
-  const target: NoteTarget = row.target_kind === 'garden' ? { kind: 'garden' }
+  const target: NoteTarget = row.target_kind === 'garden' || row.target_kind === 'seedbed' ? { kind: row.target_kind }
     : row.target_kind === 'area' ? { kind: 'area', id: row.target_id!, bedId: row.bed_id!, label: row.target_label! }
     : { kind: row.target_kind, id: row.target_id!, label: row.target_label! };
   return { id: row.id, revision: row.revision, target, date: row.observed_on, createdAt: row.created_at,
@@ -23,9 +23,10 @@ export async function listNotes(gardenId: string, { target, kind, category }: Fi
   let query = getSupabaseClient().from('garden_notes')
     .select('id,revision,target_kind,target_id,bed_id,target_label,observed_on,created_at,body,category,image_path')
     .eq('garden_id', gardenId);
-  if (target) {
+  if (target?.kind === 'seedbed') query = query.in('target_kind', ['seedbed', 'seedbed_crop']);
+  else if (target) {
     query = query.eq('target_kind', target.kind);
-    if (target.kind !== 'garden') query = query.eq('target_id', target.id);
+    if ('id' in target) query = query.eq('target_id', target.id);
     if (target.kind === 'area') query = query.eq('bed_id', target.bedId);
   } else if (kind) query = query.eq('target_kind', kind);
   if (category === 'uncategorized') query = query.is('category', null);
@@ -70,8 +71,8 @@ export async function saveNote(gardenId: string, note: NoteContent, expectedRevi
   const { target } = note;
   const { error } = await getSupabaseClient().rpc('save_garden_note', {
     p_garden_id: gardenId, p_id: note.id, p_expected_revision: expectedRevision, p_request_id: requestId,
-    p_target_kind: target.kind, p_target_id: target.kind === 'garden' ? null : target.id,
-    p_bed_id: target.kind === 'area' ? target.bedId : null, p_target_label: target.kind === 'garden' ? null : target.label.slice(0, 300),
+    p_target_kind: target.kind, p_target_id: 'id' in target ? target.id : null,
+    p_bed_id: target.kind === 'area' ? target.bedId : null, p_target_label: 'label' in target ? target.label.slice(0, 300) : null,
     p_observed_on: note.date, p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     p_body: note.body, p_category: note.category, p_image_path: note.imagePath,
   });

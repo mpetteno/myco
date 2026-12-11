@@ -76,7 +76,7 @@ export function NoteForm({ gardenId, note, initialTarget, targets, pending, onPe
       if (selected) { change(); setTarget(selected); }
     }}>
       {options.map(option => <option key={targetKey(option)} value={targetKey(option)}>
-        {option.kind === 'garden' ? t('notes.garden') : `${t(`notes.${option.kind}`)} · ${option.label}`}
+        {!('label' in option) ? t(`notes.${option.kind}`) : `${t(`notes.${option.kind}`)} · ${option.label}`}
         {removed && option === target ? ` (${t('notes.removed')})` : ''}
       </option>)}
     </SelectField>

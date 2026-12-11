@@ -3081,3 +3081,46 @@ test('garden Notes stays in the top bar when reviewing the calendar or working i
   await click('Notes');
   assert.equal(f().noteQueries.at(-1).target, undefined);
 });
+
+test('Notes preselects the map selection and the selected recorded seedbed crop', async () => {
+  const area = patternArea('single');
+  const plant = area.pattern.plant;
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({
+    historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    seedbedEvents: [{ id: 'sowing', taskId: 'task', date: day(), order: 1, kind: 'seedbed_sowing',
+      changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
+  });
+  const openNotes = async () => {
+    const trigger = visible('header[data-page-header] button').find(item => item.textContent.trim() === 'Notes');
+    assert.ok(trigger);
+    await act(async () => trigger.click());
+    await click('Add note');
+  };
+  const verify = async (value, label, save = false) => {
+    await openNotes();
+    assert.equal(field('Location').value, value);
+    if (save) {
+      await change(currentForm().querySelector('textarea'), label);
+      await submit();
+    } else await click('Cancel');
+    await closeDialog();
+  };
+  await click('Select fixture bed');
+  await verify(JSON.stringify(['bed', null, bed.id]));
+  await act(async () => canvas().onSelect(bin.id, true));
+  await verify(JSON.stringify(['composter', null, bin.id]));
+  await act(async () => canvas().onEditBed(bed.id));
+  await act(async () => globalThis.__editorCanvas.onSelect(area.id, false));
+  await verify(JSON.stringify(['area', bed.id, area.id]));
+  await click('Back to garden');
+  await switchView('seedbed');
+  await verify('seedbed', 'General seedbed note', true);
+  await click(plant.name);
+  await verify(JSON.stringify(['seedbed_crop', null, plant.id]), 'Crop observation', true);
+  await click(plant.name);
+  await click('Notes');
+  assert.match(document.querySelector('dialog[open]').textContent, /General seedbed note/);
+  assert.match(document.querySelector('dialog[open]').textContent, /Crop observation/);
+});

@@ -5,7 +5,8 @@ export async function listNotes(gardenId, filters) {
   fixture.noteQueries ??= [];
   fixture.noteQueries.push(structuredClone({ gardenId, ...filters }));
   const notes = (fixture.notes ?? []).filter(note =>
-    (!filters.target || targetKey(filters.target) === targetKey(note.target))
+    (!filters.target || targetKey(filters.target) === targetKey(note.target)
+      || (filters.target.kind === 'seedbed' && note.target.kind === 'seedbed_crop'))
     && (!filters.kind || filters.kind === note.target.kind)
     && (!filters.category || filters.category === (note.category ?? 'uncategorized')));
   return { notes: structuredClone(notes), hasMore: false };

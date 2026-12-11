@@ -50,8 +50,8 @@ function NotesFeed({ gardenId, targets, target, kind, category, onAction }: {
       const date = parseDay(note.date);
       return <article key={note.id} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
         <p className="text-sm font-semibold break-words">
-          {location.kind === 'garden' ? t('notes.garden') : `${t(`notes.${location.kind}`)} · ${location.label}`}
-          {!current && location.kind !== 'garden' && ` · ${t('notes.removed')}`}
+          {!('label' in location) ? t(`notes.${location.kind}`) : `${t(`notes.${location.kind}`)} · ${location.label}`}
+          {!current && 'label' in location && ` · ${t('notes.removed')}`}
         </p>
         <p className="text-sm text-stone-600 dark:text-stone-300"><time dateTime={note.date}>{date ? dateFormat.format(date) : note.date}</time>
           {note.category && ` · ${t(`notes.${note.category}`)}`}
@@ -80,8 +80,8 @@ function NotesBack({ onBack, pending }: { onBack: () => void; pending: boolean }
   return null;
 }
 
-export function GardenNotes({ gardenId, targets, target, onClose }: {
-  gardenId: string; targets: NoteTarget[]; target?: NoteTarget; onClose: () => void;
+export function GardenNotes({ gardenId, targets, target, defaultTarget, onClose }: {
+  gardenId: string; targets: NoteTarget[]; target?: NoteTarget; defaultTarget?: NoteTarget; onClose: () => void;
 }) {
   const { t } = useI18n();
   const [kind, setKind] = useState<NoteTargetKind | ''>('');
@@ -92,7 +92,7 @@ export function GardenNotes({ gardenId, targets, target, onClose }: {
   const [error, setError] = useState<TranslationKey>();
   const [refresh, setRefresh] = useState(0);
   const note = screen && 'note' in screen ? screen.note : undefined;
-  const original = note?.target ?? target ?? wholeGarden;
+  const original = note?.target ?? defaultTarget ?? target ?? wholeGarden;
   const initialTarget = targets.find(option => targetKey(option) === targetKey(original)) ?? original;
 
   function showFeed() {
@@ -131,7 +131,7 @@ export function GardenNotes({ gardenId, targets, target, onClose }: {
     </div> : screen ? <NoteForm gardenId={gardenId} note={note} targets={targets} initialTarget={initialTarget}
       pending={pending} onPending={setPending} onDirty={() => setDirty(true)} onSaved={showFeed} onCancel={goBack} />
     : <div className="space-y-4">
-      {target && <p className="break-words font-semibold">{initialTarget.kind === 'garden' ? t('notes.garden') : initialTarget.label}</p>}
+      {target && <p className="break-words font-semibold">{'label' in target ? target.label : t(`notes.${target.kind}`)}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" onClick={() => setScreen({ kind: 'new' })}>{t('notes.add')}</Button>
         <Button type="button" variant="secondary" onClick={() => setRefresh(value => value + 1)}>{t('notes.refresh')}</Button>

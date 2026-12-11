@@ -1,13 +1,16 @@
+import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
+import type { SeedbedPlant } from '../seedbed/seedbed';
 import { recordedAreas } from '../area-editor/recordedAreas';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import type { PlanArea } from '../area-editor/areaPlan';
 
 export const noteCategories = ['observation', 'pest', 'growth', 'harvest', 'maintenance'] as const;
 export type NoteCategory = typeof noteCategories[number];
-export const noteTargetKinds = ['garden', 'bed', 'area', 'composter'] as const;
+export const noteTargetKinds = ['garden', 'bed', 'area', 'composter', 'seedbed', 'seedbed_crop'] as const;
 export type NoteTargetKind = typeof noteTargetKinds[number];
-export type NoteTarget = { kind: 'garden' }
-  | { kind: 'bed' | 'composter'; id: string; label: string }
+export type NoteTarget = { kind: 'garden' | 'seedbed' }
+  | { kind: 'bed' | 'composter' | 'seedbed_crop'; id: string; label: string }
   | { kind: 'area'; id: string; bedId: string; label: string };
 export const wholeGarden: NoteTarget = { kind: 'garden' };
 export const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -26,13 +29,19 @@ export type Note = {
 };
 
 export function targetKey(target: NoteTarget) {
-  if (target.kind === 'garden') return 'garden';
+  if (!('id' in target)) return target.kind;
   return JSON.stringify([target.kind, target.kind === 'area' ? target.bedId : null, target.id]);
 }
 
-export function noteTargets(document: Pick<GardenDocument, 'beds' | 'composters'>, areaName: (area: PlanArea) => string): NoteTarget[] {
+export function noteTargets(document: Pick<GardenDocument, 'beds' | 'composters'>, areaName: (area: PlanArea) => string, seedbed: {
+  events: SeedbedEvent[]; today: string; plantName: (plant: SeedbedPlant) => string;
+}): NoteTarget[] {
   return [
     wholeGarden,
+    { kind: 'seedbed' },
+    ...remainingInSeedbed(seedbed.events, seedbed.today).map(group => ({
+      kind: 'seedbed_crop' as const, id: group.key, label: seedbed.plantName(group.plant),
+    })),
     ...document.beds.flatMap<NoteTarget>(bed => {
       const areaTargets = new Map<string, NoteTarget>();
       for (const area of [...recordedAreas(bed, false), ...recordedAreas(bed, true)]) {

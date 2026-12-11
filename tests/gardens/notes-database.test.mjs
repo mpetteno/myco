@@ -149,3 +149,37 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   await db.exec('reset role;');
   assert.equal((await row("select count(*) from public.garden_note_images where state='cleaned' and garden_id=$1", [gardenId])).count, 2);
 });
+
+test('seedbed notes use the current garden crop balance and survive after a group is depleted', async () => {
+  await asUser(owner);
+  const gardenId = await garden();
+  const otherGarden = await garden();
+  const plant = { id: 'tomato', name: 'Tomato', cultivarId: 'roma', cultivarName: 'Roma', typeVersion: 1 };
+  const stock = { kind: 'seedbed_crop', target: 'tomato:roma', label: 'Tomato Roma' };
+  const addEvent = async (date, action, sown, discarded) => {
+    const id = crypto.randomUUID();
+    await db.exec('reset role;');
+    await db.query(`insert into public.garden_tasks(id,garden_id,activity_type,planned_date,title,status,
+      completed_date,last_request_id,last_request_payload,seedbed_plan,planned_snapshot,planned_source_kind,planned_source_version)
+      values($1,$2,$3,$4,'Seedbed stock','completed',$4,$1,'[]',$5,$6,
+        case when $6::jsonb is null then null else 'working' end, case when $6::jsonb is null then null else 1 end)`,
+      [id, gardenId, action === 'discard' ? 'seedbed_discard' : 'seedbed_sowing', date,
+        action === 'discard' ? null : JSON.stringify([{ plant, buffer: sown, planned: sown, sources: [] }]),
+        action === 'discard' ? null : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] }]);
+    await db.query(`insert into public.garden_seedbed_events(id,garden_id,task_id,event_date,kind,notes,changes)
+      values($1,$2,$1,$3,$4,'',$5)`,
+      [id, gardenId, date, action, JSON.stringify([{ plant, sown, transplanted: 0, lost: 0, discarded }])]);
+    await asUser(owner);
+  };
+
+  assert.equal((await save(gardenId, { kind: 'seedbed' })).target_kind, 'seedbed');
+  await assert.rejects(save(gardenId, stock), { code: 'P4630' });
+  await addEvent('2020-06-01', 'seedbed_sowing', 8, 0);
+  await assert.rejects(save(otherGarden, stock), { code: 'P4630' });
+  await assert.rejects(save(gardenId, { ...stock, target: 'tomato' }), { code: 'P4630' });
+  const entry = await save(gardenId, stock);
+  await addEvent('2020-06-02', 'discard', 0, 8);
+  await assert.rejects(save(gardenId, stock), { code: 'P4630' });
+  const retained = await save(gardenId, { ...stock, id: entry.id, revision: 1, label: 'Changed label' });
+  assert.equal(retained.target_label, stock.label);
+});

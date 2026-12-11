@@ -1,3 +1,4 @@
+import type { NoteTarget } from '../garden-notes/noteModel';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
@@ -13,6 +14,7 @@ export type EditorHeaderContext = {
   status?: ReactNode;
   focusKey?: string;
   bedId?: string;
+  noteTarget?: NoteTarget;
   disabled?: boolean;
   backLabel?: string;
   back?: () => void;

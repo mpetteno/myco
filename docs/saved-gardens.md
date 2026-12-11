@@ -120,7 +120,9 @@ Desktop browser and Android/iOS visual checks remain separate from these tests.
 ## Garden Notes
 
 Apply `202611240063_garden_notes.sql` after the preceding migrations. It adds
-a garden-scoped notebook and the private `garden-note-images` bucket. Owners
+a garden-scoped notebook and the private `garden-note-images` bucket. Apply
+`202611240064_seedbed_notes.sql` next for notes on the seedbed and its recorded
+crop groups. Owners
 and current editors can add, edit, and remove notes from Actual State. Notes
 keep their observation dates and saved labels when their targets disappear
 from the current layout. The browser resizes new photos to a maximum of

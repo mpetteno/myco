@@ -36,6 +36,7 @@ type BedWorkspaceInspector = {
   calendarOpen: boolean;
   reviewing: boolean;
   onSelectArea: (id: string | null) => void;
+  onAreaSelection?: (target?: NoteTarget) => void;
   onAreaNotes?: (target: NoteTarget) => void;
   onHide: () => void;
 };
@@ -57,9 +58,16 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
   const preview = useMemo(() => rows?.areas.length ? previewPlanting(rows, bed) : undefined, [rows, bed]);
   const index = rows?.areas.findIndex(item => item.id === area?.id) ?? -1;
 
+  function areaNoteTarget(area: (typeof areas)[number]): NoteTarget {
+    const name = area.kind === 'unplanted' && area.name ? area.name : display.area(area, t);
+    return { kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${name}` };
+  }
+
   function selectArea(id: string | null, activate = true) {
     if (inspector?.reviewing) return;
     setSelected(id);
+    const current = areas.find(item => item.id === id);
+    inspector?.onAreaSelection?.(current ? areaNoteTarget(current) : undefined);
     if (!activate) return;
     if (inspector) inspector.onSelectArea(id);
     else if (id !== null) setDetailsOpen(true);
@@ -91,9 +99,7 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
       <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.open}
         onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
         {showingArea ? details : inspector.summary}
-        {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" onClick={() => inspector.onAreaNotes?.({
-          kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${display.area(area, t)}`,
-        })}>{t('notes.title')}</Button>}
+        {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" onClick={() => inspector.onAreaNotes?.(areaNoteTarget(area))}>{t('notes.title')}</Button>}
       </BedInspectorPanel>
     </div> : <aside aria-label={t('workspace.areaDetails')} className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
       <button type="button" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}
