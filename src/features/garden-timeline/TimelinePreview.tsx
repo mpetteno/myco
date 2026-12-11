@@ -1,5 +1,5 @@
-import type { NoteTarget } from '../garden-notes/noteModel';
-import { Button } from '../../shared/ui/Button';
+import type { NoteTarget, OpenItemNotes } from '../garden-notes/noteModel';
+import { NoteItemActions } from '../garden-notes/NoteItemActions';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
@@ -37,7 +37,8 @@ type BedWorkspaceInspector = {
   reviewing: boolean;
   onSelectArea: (id: string | null) => void;
   onAreaSelection?: (target?: NoteTarget) => void;
-  onAreaNotes?: (target: NoteTarget) => void;
+  onAreaNotes?: OpenItemNotes;
+  notesDisabled?: boolean;
   onHide: () => void;
 };
 
@@ -98,8 +99,9 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
     {inspector ? <div hidden={inspector.calendarOpen} inert={inspector.calendarOpen} className={inspector.calendarOpen ? 'hidden' : 'contents'}>
       <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.open}
         onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
+        {showingArea && inspector.onAreaNotes && <NoteItemActions
+          target={areaNoteTarget(area)} onOpen={inspector.onAreaNotes} disabled={inspector.notesDisabled} />}
         {showingArea ? details : inspector.summary}
-        {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" onClick={() => inspector.onAreaNotes?.(areaNoteTarget(area))}>{t('notes.title')}</Button>}
       </BedInspectorPanel>
     </div> : <aside aria-label={t('workspace.areaDetails')} className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
       <button type="button" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}

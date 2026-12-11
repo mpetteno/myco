@@ -1,4 +1,5 @@
-import type { NoteTarget } from '../garden-notes/noteModel';
+import { NoteItemActions } from '../garden-notes/NoteItemActions';
+import type { OpenItemNotes } from '../garden-notes/noteModel';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -42,7 +43,7 @@ export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; h
 export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, onRefresh, onAdjust, cropSelection }: {
   day: string; events?: SeedbedEvent[]; selectedTaskId?: string; error?: string; disabled: boolean;
   onRefresh: () => void; onAdjust: SaveSeedbedAdjustment;
-  cropSelection?: { selected?: string; onSelect: (key?: string) => void; onNotes: (target: NoteTarget) => void };
+  cropSelection?: { selected?: string; onSelect: (key?: string) => void; onNotes: OpenItemNotes };
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -71,10 +72,8 @@ export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, 
             </Button> : display.plant(group.plant)}</h3>
             <SeedbedGrid linked={group.count} manual={0} />
             <p className="text-sm font-medium">{t('seedbed.remaining', { count: group.count })}</p>
-            {cropSelection && <Button type="button" variant="secondary" disabled={disabled}
-              onClick={() => cropSelection.onNotes({ kind: 'seedbed_crop', id: group.key, label: display.plant(group.plant) })}>
-              {t('notes.title')}
-            </Button>}
+            {cropSelection && <NoteItemActions target={{ kind: 'seedbed_crop', id: group.key, label: display.plant(group.plant) }}
+              onOpen={cropSelection.onNotes} disabled={disabled} />}
           </li>)}
         </ul>
       </>}

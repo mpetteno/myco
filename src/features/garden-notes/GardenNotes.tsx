@@ -13,7 +13,7 @@ import { NotePhoto } from './NotePhoto';
 import { deleteNote, listNotes, noteError } from './noteRepository';
 
 type CategoryFilter = NoteCategory | 'uncategorized' | '';
-type Screen = { kind: 'new' } | { kind: 'edit' | 'delete'; note: Note };
+type Screen = { kind: 'new'; direct?: boolean } | { kind: 'edit' | 'delete'; note: Note };
 
 function NotesFeed({ gardenId, targets, target, kind, category, onAction }: {
   gardenId: string; targets: NoteTarget[]; target?: NoteTarget; kind: NoteTargetKind | '';
@@ -74,8 +74,8 @@ function NotesFeed({ gardenId, targets, target, kind, category, onAction }: {
   </div>;
 }
 
-export function GardenNotes({ gardenId, gardenName, targets, target, defaultTarget, onClose }: {
-  gardenId: string; gardenName: string; targets: NoteTarget[]; target?: NoteTarget; defaultTarget?: NoteTarget; onClose: () => void;
+export function GardenNotes({ gardenId, gardenName, targets, target, defaultTarget, startInForm, onClose }: {
+  gardenId: string; gardenName: string; targets: NoteTarget[]; target?: NoteTarget; defaultTarget?: NoteTarget; startInForm?: boolean; onClose: () => void;
 }) {
   const { t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -83,7 +83,7 @@ export function GardenNotes({ gardenId, gardenName, targets, target, defaultTarg
   const [location, setLocation] = useState<NoteTarget>();
   const [kind, setKind] = useState<NoteTargetKind | ''>('');
   const [category, setCategory] = useState<CategoryFilter>('');
-  const [screen, setScreen] = useState<Screen>();
+  const [screen, setScreen] = useState<Screen | undefined>(() => startInForm ? { kind: 'new', direct: true } : undefined);
   const [pending, setPending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<TranslationKey>();
@@ -103,8 +103,12 @@ export function GardenNotes({ gardenId, gardenName, targets, target, defaultTarg
     setError(undefined);
   }
 
+  const direct = screen?.kind === 'new' && screen.direct;
+
   function goBack() {
-    if (!pending && (!dirty || window.confirm(t('notes.discard')))) showFeed();
+    if (pending || (dirty && !window.confirm(t('notes.discard')))) return;
+    if (direct) onClose();
+    else showFeed();
   }
 
   async function remove() {
@@ -127,7 +131,7 @@ export function GardenNotes({ gardenId, gardenName, targets, target, defaultTarg
 
   return <section data-notes-page className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">
     <PageHeader title={t(title)} headingRef={heading} subtitle={subtitle}
-      back={{ label: t(screen ? 'notes.backToNotes' : 'editor.backGarden'), onClick: screen ? goBack : onClose, disabled: pending }}
+      back={{ label: t(screen && !direct ? 'notes.backToNotes' : 'editor.backGarden'), onClick: screen ? goBack : onClose, disabled: pending }}
       actions={!screen && <Button type="button" onClick={() => setScreen({ kind: 'new' })}>{t('notes.add')}</Button>} />
     <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8">
       <div className="mx-auto w-full max-w-5xl">

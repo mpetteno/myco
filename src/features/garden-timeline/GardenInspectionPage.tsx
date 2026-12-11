@@ -1,6 +1,7 @@
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
-import type { NoteTarget } from '../garden-notes/noteModel';
+import { NoteItemActions } from '../garden-notes/NoteItemActions';
+import type { NoteTarget, OpenItemNotes } from '../garden-notes/noteModel';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useWideLayout } from '../../shared/hooks/useWideLayout';
@@ -54,7 +55,7 @@ type Props = {
   onSaveSeedbedAdjustment: SaveSeedbedAdjustment;
   currentLayoutId?: string;
   onRefreshComposters?: () => Promise<void>;
-  onNotes?: (target?: NoteTarget) => void;
+  onNotes?: OpenItemNotes;
 };
 
 export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus, onBedFocus, onDrafts, settings, onAction, renderHeader, calendar, onCalendar, onCloseCalendar, calendarReviewing,
@@ -110,6 +111,11 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   } else if (currentScene && selectedBed) {
     noteTarget = { kind: 'bed', id: selectedBed.id, label: selectedBed.name };
   }
+  const toolbarNoteTarget = openNotes && (
+    noteTarget?.kind === 'bed'
+    || (noteTarget?.kind === 'area' && (tool !== 'area' || !(controlsOpen ?? wide)))
+    || (noteTarget?.kind === 'composter' && panel !== 'composter')
+  ) ? noteTarget : undefined;
   const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && !!document && panel === 'summary';
   const settingsOpen = !bedFocus && !calendar && panel === 'settings';
   const summaryActive = !!bed && !calendar && tool === 'summary' && (controlsOpen ?? wide);
@@ -167,7 +173,7 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
           {transplant && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>}
           {bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
             inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
-              onAreaNotes: openNotes,
+              onAreaNotes: openNotes, notesDisabled: busy,
               onAreaSelection: target => setNoteArea(target ? { key: bedKey, target } : undefined),
               tool, open: controlsOpen, calendarOpen: !!calendar, reviewing: calendarReviewing,
               onSelectArea: selectBedArea, onHide: () => setBedTool({ key: bedKey, tool, open: false }) }} /> : document && !bedFocus ? <div className="flex min-h-0 flex-1">
@@ -192,9 +198,9 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
       {settingsOpen && <GardenSettingsPanel settings={settings} onClose={() => setPanel(undefined)} onPendingChange={setSettingsPending} />}
       {!bedFocus && !showingSeedbed && !calendar && panel === 'composter' && selectedComposter && <EditorSidebar open
         id="garden-composter-inspection" title={selectedComposter.name} focusTarget={gardenCanvasId} onClose={() => setPanel(undefined)}>
+        {openNotes && <NoteItemActions target={{ kind: 'composter', id: selectedComposter.id, label: selectedComposter.name }}
+          onOpen={openNotes} disabled={busy} />}
         <ComposterDetails bin={selectedComposter} beds={document?.beds ?? []} />
-        {openNotes && <Button type="button" variant="secondary" disabled={busy}
-          onClick={() => openNotes({ kind: 'composter', id: selectedComposter.id, label: selectedComposter.name })}>{t('notes.title')}</Button>}
         {recorded && <ComposterFill key={`${key}:${inspection.date}:${selectedComposter.id}`} gardenId={recorded.gardenId}
           binId={selectedComposter.id} day={inspection.date} disabled={busy}
           layout={canRecordFill ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : undefined}
@@ -203,8 +209,10 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
       {calendar}
     </div>
     <footer inert={settingsPending} className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900">
-      <nav aria-label={t('editor.gardenTools')} className="mx-auto flex max-w-7xl gap-1 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs sm:gap-2 sm:[&>button]:px-3 sm:[&>button]:text-sm">
+      <nav aria-label={t('editor.gardenTools')} className={`mx-auto flex max-w-7xl gap-1 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs sm:gap-2 sm:[&>button]:px-3 sm:[&>button]:text-sm ${toolbarNoteTarget ? 'flex-wrap [&>button]:basis-16 sm:[&>button]:basis-auto' : ''}`}>
         {!bedFocus && selectedBed && <Button onClick={() => inspectBed(selectedBed.id)}>{t('workspace.inspectBed')}</Button>}
+        {toolbarNoteTarget && <Button type="button" variant="secondary" disabled={busy}
+          onClick={() => openNotes?.(toolbarNoteTarget, 'new')}>{t('notes.add')}</Button>}
         {!showingSeedbed && (bedFocus
           ? <Button variant="secondary" id={summaryId} disabled={!bed || calendarReviewing} aria-controls={bed ? inspectorId : undefined}
             aria-pressed={summaryActive} aria-expanded={summaryActive} onClick={showSummary}>{t('editor.summary')}</Button>

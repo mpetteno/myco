@@ -3157,3 +3157,49 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   await click('Back to garden');
   assert.equal(canvas().selectedId, firstBed.id);
 });
+
+test('item Add note buttons open the form immediately with the item as its location', async () => {
+  const area = patternArea('single');
+  const plant = area.pattern.plant;
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({
+    historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    seedbedEvents: [{ id: 'sowing', taskId: 'task', date: day(), order: 1, kind: 'seedbed_sowing',
+      changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
+  });
+  assert.equal(button('Add note'), undefined);
+  const openItemForm = async (container, location) => {
+    const trigger = [...container.querySelectorAll('button')].find(item => item.textContent.trim() === 'Add note');
+    assert.ok(trigger, 'Missing the selected item’s Add note button');
+    await act(async () => { trigger.focus(); trigger.click(); });
+    assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
+    assert.ok(currentForm());
+    assert.equal(f().noteQueries, undefined, 'Opening the form should bypass the note list');
+    assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, JSON.stringify(location));
+  };
+  await click('Select fixture bed');
+  await openItemForm(visible('footer nav')[0], ['bed', null, bed.id]);
+  await click('Cancel');
+  assert.equal(canvas().selectedId, bed.id);
+  assert.equal(document.activeElement.textContent, 'Add note');
+
+  await act(async () => canvas().onEditBed(bed.id));
+  await act(async () => globalThis.__editorCanvas.onSelect(area.id));
+  await openItemForm(visible('aside[aria-label="Area details"]')[0], ['area', bed.id, area.id]);
+  await click('Cancel');
+  assert.equal(globalThis.__editorCanvas.selectedId, area.id);
+
+  await click('Back to garden');
+  await act(async () => canvas().onSelect(bin.id, true));
+  await openItemForm(visible('aside[aria-label="Rear composter"]')[0], ['composter', null, bin.id]);
+  await click('Cancel');
+  assert.equal(canvas().selectedId, bin.id);
+
+  await switchView('seedbed');
+  await openItemForm(visible('[data-recorded-seedbed] li')[0], ['seedbed_crop', null, plant.id]);
+  await change(currentForm().querySelector('textarea'), 'Seedlings look healthy');
+  await submit();
+  assert.equal(f().noteWrites.at(-1).note.target.id, plant.id);
+  assert.match(document.querySelector('[data-notes-page]').textContent, /Seedlings look healthy/);
+});

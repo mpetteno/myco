@@ -107,7 +107,7 @@ function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
 export function GardenTimelinePage(props: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const [notes, setNotes] = useState<{ target?: NoteTarget; defaultTarget?: NoteTarget }>();
+  const [notes, setNotes] = useState<{ target?: NoteTarget; defaultTarget?: NoteTarget; startInForm?: boolean }>();
   const notesOrigin = useRef<HTMLElement>(null);
 
   function openNotes(location: NonNullable<typeof notes>) {
@@ -861,7 +861,7 @@ export function GardenTimelinePage(props: Props) {
         <GardenInspectionPage renderHeader={header} inspection={inspection} view={gardenView} busy={busy || reading} loading={!workLoaded || reading}
           bedFocus={inspectionBed} onBedFocus={setInspectionBed} onDrafts={() => openDrafts()} settings={settings}
           seedbedEvents={seedbedEvents} seedbedError={seedbedError} onRefreshSeedbed={() => void refresh(false, false)} onSaveSeedbedAdjustment={saveSeedbedAdjustment}
-          onNotes={inspectionVisible && !workError ? target => openNotes({ target }) : undefined}
+          onNotes={!workError ? (target, mode) => openNotes({ target, startInForm: mode === 'new' }) : undefined}
           currentLayoutId={currentEvent?.id} onRefreshComposters={() => refresh(false, true, true)}
           onAction={(kind, value) => {
             if (kind === 'revise') setInspectionCalendar(true);
@@ -880,7 +880,7 @@ export function GardenTimelinePage(props: Props) {
             form={inline === 'inspection' ? form : undefined} />} />
       </div>
     </FieldScope>
-    {notes && <GardenNotes key={metadata.id} gardenId={metadata.id} gardenName={metadata.name} target={notes.target} defaultTarget={notes.defaultTarget}
+    {notes && <GardenNotes key={metadata.id} gardenId={metadata.id} gardenName={metadata.name} target={notes.target} defaultTarget={notes.defaultTarget} startInForm={notes.startInForm}
       targets={noteTargets(actualGarden, area => area.kind === 'unplanted' && area.name ? area.name : display.area(area, t), { events: seedbedEvents ?? [], today, plantName: display.plant })}
       onClose={() => setNotes(undefined)} />}
     <FieldScope prefix={draftVisible ? '' : 'hidden-editor-'}>
