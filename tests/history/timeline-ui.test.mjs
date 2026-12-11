@@ -59,7 +59,7 @@ async function closeDialog(){if(document.querySelector('dialog'))await click(but
 async function inspectAction(label){await closeDialog();await click('More');await click(label);}
 async function draftAction(label){await closeDialog();await chooser();await click(label);}
 async function change(element,value){assert.ok(element);await act(async()=>{Object.getOwnPropertyDescriptor(element.tagName==='SELECT'?window.HTMLSelectElement.prototype:element.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype,'value').set.call(element,value);element.dispatchEvent(new Event(element.tagName==='SELECT'?'change':'input',{bubbles:true}));});}
-const currentForm=()=>document.querySelector('dialog[open] form')??visible('form[data-timeline-form], #garden-settings-panel form')[0];
+const currentForm=()=>document.querySelector('dialog[open] form, [data-notes-page] form')??visible('form[data-timeline-form], #garden-settings-panel form')[0];
 const field=label=>[...(currentForm()?.querySelectorAll('label')??[])].find(item=>item.textContent.startsWith(label))?.querySelector('input,textarea,select');
 const planRows = () => [...currentForm().querySelectorAll(':scope > details[data-draft-activity-group] > ul > li > fieldset')];
 const planCalendar = row => row.querySelector('section[aria-label="Month calendar"]');
@@ -2995,9 +2995,9 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
     await change(field('Category'), 'observation');
     await change(currentForm().querySelector('textarea'), entry.label);
     await submit();
-    assert.match(document.querySelector('dialog[open]').textContent, new RegExp(entry.label));
+    assert.match(document.querySelector('[data-notes-page]').textContent, new RegExp(entry.label));
     assert.deepEqual(f().noteWrites.at(-1).note.target.kind, entry.kind);
-    await closeDialog();
+    await click('Back to garden');
   }
 
   await click('Notes');
@@ -3020,7 +3020,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await add(targets[3]);
 
   await click('Notes');
-  const dialog = document.querySelector('dialog[open]');
+  const dialog = document.querySelector('[data-notes-page]');
   assert.equal(dialog.querySelectorAll('article').length, 4);
   await change(dialog.querySelector('#notes-target-filter'), 'area');
   assert.equal(dialog.querySelectorAll('article').length, 1);
@@ -3044,7 +3044,7 @@ test('garden Notes retains the draft and retries the same image after an upload 
   await click('Notes');
   await click('Add note');
   await change(currentForm().querySelector('textarea'), 'First tomato');
-  const input = field('Photo');
+  const input = currentForm().querySelector('input[type="file"]:not([capture])');
   const selectFile = file => act(async () => {
     Object.defineProperty(input, 'files', { configurable: true, value: [file] });
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -3062,7 +3062,7 @@ test('garden Notes retains the draft and retries the same image after an upload 
   assert.equal(uploads[0].type, 'image/webp');
   assert.equal(uploads[0], uploads[1]);
   assert.match(f().noteWrites[0].note.imagePath, /^garden-a\//);
-  assert.match(document.querySelector('dialog[open]').textContent, /First tomato/);
+  assert.match(document.querySelector('[data-notes-page]').textContent, /First tomato/);
 });
 
 test('garden Notes stays in the top bar when reviewing the calendar or working in a draft', async () => {
@@ -3074,7 +3074,7 @@ test('garden Notes stays in the top bar when reviewing the calendar or working i
   assert.ok(topBarNotes());
   await click('Notes');
   assert.equal(f().noteQueries.at(-1).target, undefined);
-  await closeDialog();
+  await click('Back to garden');
   await closeCalendar();
   await editDraft();
   assert.ok(topBarNotes());
@@ -3100,12 +3100,12 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   };
   const verify = async (value, label, save = false) => {
     await openNotes();
-    assert.equal(field('Location').value, value);
+    assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, value);
     if (save) {
       await change(currentForm().querySelector('textarea'), label);
       await submit();
     } else await click('Cancel');
-    await closeDialog();
+    await click('Back to garden');
   };
   await click('Select fixture bed');
   await verify(JSON.stringify(['bed', null, bed.id]));
@@ -3121,6 +3121,39 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   await verify(JSON.stringify(['seedbed_crop', null, plant.id]), 'Crop observation', true);
   await click(plant.name);
   await click('Notes');
-  assert.match(document.querySelector('dialog[open]').textContent, /General seedbed note/);
-  assert.match(document.querySelector('dialog[open]').textContent, /Crop observation/);
+  assert.match(document.querySelector('[data-notes-page]').textContent, /General seedbed note/);
+  assert.match(document.querySelector('[data-notes-page]').textContent, /Crop observation/);
+});
+
+test('the Notes page keeps the garden selection and offers only areas belonging to the chosen bed', async () => {
+  const firstArea = patternArea('single', { id: 'first-area' });
+  const secondArea = patternArea('single', { id: 'second-area' });
+  const firstBed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(firstArea) };
+  const secondBed = { ...firstBed, id: 'second-bed', name: 'South bed', xCm: 150, areaPlan: patternPlan(secondArea) };
+  await open({ historyEvents: [record('with-two-beds', day(), { ...garden, beds: [firstBed, secondBed] })] });
+  await click('Select fixture bed');
+  await click('Notes');
+  assert.equal(visible('[data-notes-page]').length, 1);
+  assert.equal(visible('[data-garden-page="inspect"]').length, 0);
+  assert.equal(document.querySelector('dialog[open]'), null);
+  await click('Add note');
+  const location = field('Location');
+  await change(location, JSON.stringify(['bed', null, secondBed.id]));
+  const areas = field('Area');
+  assert.deepEqual([...areas.options].map(option => option.value), [
+    JSON.stringify(['bed', null, secondBed.id]), JSON.stringify(['area', secondBed.id, secondArea.id]),
+  ]);
+  await change(areas, JSON.stringify(['area', secondBed.id, secondArea.id]));
+  await change(currentForm().querySelector('textarea'), 'The area is ready');
+  await submit();
+  assert.equal(f().noteWrites.at(-1).note.target.id, secondArea.id);
+  const camera = await (async () => { await click('Add note'); return currentForm().querySelector('input[capture]'); })();
+  assert.equal(camera.getAttribute('capture'), 'environment');
+  let launched = false;
+  camera.addEventListener('click', () => { launched = true; });
+  await click('Take photo');
+  assert.equal(launched, true);
+  await click('Cancel');
+  await click('Back to garden');
+  assert.equal(canvas().selectedId, firstBed.id);
 });
