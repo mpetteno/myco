@@ -1,3 +1,4 @@
+import { formatSquareMetres } from '../../shared/units/area';
 import type { BedBounds } from '../beds/bed';
 import { compostWeightReference } from '../composters/composter';
 import type { MulchEstimateMode, MulchType } from '../mulch-catalogue/mulchCatalogue';
@@ -91,6 +92,7 @@ export function totalMulchEstimates(areas: readonly MulchArea[]) {
 }
 
 export function formatMulchQuantity(quantity: number, unit: Unit | 'kg', locale: string) {
+  if (unit === 'm²') return formatSquareMetres(quantity, locale);
   return `${quantity.toLocaleString(locale, { maximumFractionDigits: 0 })} ${unit}`;
 }
 

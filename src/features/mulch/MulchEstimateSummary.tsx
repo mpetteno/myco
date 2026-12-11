@@ -1,6 +1,7 @@
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { formatArea } from '../../shared/units/area';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulchEstimates } from './mulchEstimate';
+import { estimateMulchLayer, formatMulchEstimate, totalMulchEstimates } from './mulchEstimate';
 import type { MulchArea, MulchLayer } from './mulchPlan';
 
 export function MulchLayerAmount({ area, layer }: { area: Pick<MulchArea, 'widthCm' | 'lengthCm'>; layer: MulchLayer }) {
@@ -43,7 +44,7 @@ export function MulchEstimateSummary({ areas, showLayers = false }: { areas: rea
       <h4 className="font-medium">{t('workspace.mulchOrder')}</h4>
       {areas.map((area) => <div key={area.id}>
         <p className="break-words font-medium">
-          {area.name} · {formatMulchQuantity(area.widthCm * area.lengthCm / 10_000, 'm²', locale)}
+          {area.name} · {formatArea(area.widthCm * area.lengthCm, locale)}
         </p>
         <ol className="list-decimal space-y-1 pl-5">
           {area.layers.map((layer) => <li key={layer.id} className="break-words">

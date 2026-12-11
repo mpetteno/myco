@@ -1,3 +1,4 @@
+import type { NoteTarget } from '../garden-notes/noteModel';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
@@ -13,6 +14,7 @@ export type EditorHeaderContext = {
   status?: ReactNode;
   focusKey?: string;
   bedId?: string;
+  noteTarget?: NoteTarget;
   disabled?: boolean;
   backLabel?: string;
   back?: () => void;
@@ -33,6 +35,8 @@ type Props = {
   chooserOpen?: boolean;
   onBack: () => void;
   onOpenCalendar: () => void;
+  onNotes?: () => void;
+  notesDisabled?: boolean;
   actions?: ReactNode;
   onPlan?: () => void;
   planDisabled?: boolean;
@@ -50,7 +54,7 @@ function Chevron() {
     strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m4 6 4 4 4-4" /></svg>;
 }
 
-export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, onView, onName, chooserOpen, onBack, onOpenCalendar, actions, onPlan, planDisabled, user,
+export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, onView, onName, chooserOpen, onBack, onOpenCalendar, onNotes, notesDisabled, actions, onPlan, planDisabled, user,
   busy = false, viewBusy = false, correction = false, bed = false, focusKey, backLabel }: Props) {
   const { t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -74,6 +78,10 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
       <option value="drafts">{drafts}</option>
     </select>
   </label>;
+  const notesAction = onNotes && <button type="button" disabled={busy || notesDisabled}
+    onClick={onNotes} className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-stone-200 px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800">
+    {t('notes.title')}
+  </button>;
   const headerActions = <>{actions}<ThemeToggle /></>;
   const compactActions = <>
     <div className="hidden items-center gap-2 md:flex">{headerActions}</div>
@@ -82,7 +90,7 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
 
   if (bed) return <PageHeader title={title} subtitle={subtitle} status={status} stackActions headingRef={heading}
     tone={correction ? 'draft' : 'default'} back={{ label: backLabel ?? t('editor.backGarden'), onClick: onBack, disabled: busy }}
-    actions={correction ? <>{headerActions}<WorkspaceNav user={user} onOpenCalendar={onOpenCalendar} calendarDisabled={busy} /></> : <>{stateSelector}{planAction}{compactActions}</>} />;
+    actions={correction ? <>{headerActions}<WorkspaceNav user={user} onOpenCalendar={onOpenCalendar} calendarDisabled={busy} /></> : <>{stateSelector}{planAction}{notesAction}{compactActions}</>} />;
 
   const name = <span className="min-w-0">
     <span title={title} className="block truncate text-sm leading-5 font-semibold sm:text-base sm:leading-6">{title}</span>
@@ -114,9 +122,10 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
         </button>)}
       </div>}
     </div>
-    <div className={`flex items-center justify-self-end gap-1 sm:gap-2 ${onPlan ? 'col-span-2 sm:col-span-1' : ''}`}>
+    <div className={`flex items-center justify-self-end gap-1 sm:gap-2 ${onPlan || onNotes ? 'col-span-2 sm:col-span-1' : ''}`}>
       {stateSelector}
       {planAction}
+      {notesAction}
       {compactActions}
     </div>
   </header>;

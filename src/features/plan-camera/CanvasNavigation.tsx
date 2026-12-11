@@ -11,6 +11,7 @@ const icons = {
   resize: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5m0-11-6 6',
   done: 'm5 12 4 4L19 6',
   add: 'M12 5v14M5 12h14',
+  'add-note': 'M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10l4 4v5M8 8h6m-6 4h5m5 3v6m-3-3h6',
   'add-composter': 'M3 8h12m-10 0 1 11h6l1-11M7 8V5h4v3m6 5h5m-2.5-2.5v5',
   edit: 'm14 6 4 4M4 20l5-1L20 8l-4-4L5 15l-1 5Z',
   paste: 'M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9z',
@@ -52,7 +53,7 @@ export function CanvasNavigation({ scope, selected, composterSelected, panning, 
   const garden = scope === 'Garden';
   const fit = t(garden ? 'editor.fitGarden' : 'editor.fitBed');
   const focus = t(composterSelected ? 'composter.focus' : garden ? 'editor.focusBed' : 'editor.focusArea');
-  return <div className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900">
+  return <div data-canvas-sidebar={scope.toLowerCase()} className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900">
     <nav aria-label={t(garden ? 'editor.gardenView' : 'editor.bedView')} className="flex min-h-0 flex-col gap-0.5">
       <CanvasControl icon="zoom-in" label={t('editor.zoomIn')} disabled={disabled} onClick={() => onCamera('zoom-in')} />
       <CanvasControl icon="zoom-out" label={t('editor.zoomOut')} disabled={disabled} onClick={() => onCamera('zoom-out')} />

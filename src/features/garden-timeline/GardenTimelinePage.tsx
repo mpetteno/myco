@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { GardenNotes } from '../garden-notes/GardenNotes';
+import { noteTargets } from '../garden-notes/noteModel';
+import type { NoteTarget } from '../garden-notes/noteModel';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { WorkspaceNav, useWorkspaceNavigation, useWorkspaceBeforeSignOut } from '../../shared/navigation/WorkspaceNavigation';
@@ -102,6 +106,22 @@ function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
 
 export function GardenTimelinePage(props: Props) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
+  const [notes, setNotes] = useState<{ target?: NoteTarget; defaultTarget?: NoteTarget; startInForm?: boolean }>();
+  const notesOrigin = useRef<HTMLElement>(null);
+
+  function openNotes(location: NonNullable<typeof notes>) {
+    if (document.activeElement instanceof HTMLElement) notesOrigin.current = document.activeElement;
+    setNotes(location);
+  }
+
+  useLayoutEffect(() => {
+    if (notes || !notesOrigin.current) return;
+    const origin = notesOrigin.current;
+    notesOrigin.current = null;
+    if (origin.isConnected && !origin.closest('[hidden], [inert]')) origin.focus({ preventScroll: true });
+  }, [notes]);
+
   const navigation = useWorkspaceNavigation();
   const viewport = useVisualViewport();
   const [metadata, setMetadata] = useState(props.garden);
@@ -711,6 +731,9 @@ export function GardenTimelinePage(props: Props) {
     const title = context.title ?? correction?.event.title ?? (page === 'drafts' && !choosingDraft ? draft?.title : undefined) ?? metadata.name;
     const subtitleParts = correction ? [subtitle, context.subtitle] : [context.subtitle, subtitle];
     const back = context.back;
+    const noteScope: NoteTarget | undefined = gardenView === 'seedbed' ? { kind: 'seedbed' }
+      : context.bedId ? context.noteTarget : undefined;
+    const noteTarget = context.noteTarget ?? noteScope;
     return <WorkspaceHeader correction={!!correction} bed={!!context.back} title={title}
       subtitle={subtitleParts.filter(Boolean).join(' · ') || undefined} status={context.status} focusKey={context.focusKey}
       backLabel={context.backLabel} page={page} onPage={next => {
@@ -724,6 +747,8 @@ export function GardenTimelinePage(props: Props) {
       } : chooseGardens}
       onPlan={page === 'drafts' && !correction ? () => beginDraft('plan', dayKey(), context.bedId) : undefined}
       planDisabled={!draft || !!chooserOpen || !!action}
+      onNotes={correction ? undefined : () => openNotes({ target: noteScope, defaultTarget: noteTarget })}
+      notesDisabled={!workLoaded || workError || reading || !!action}
       actions={context.actions} busy={busy || context.disabled} user={props.user} onOpenCalendar={openCalendarFromMenu} />;
   }
 
@@ -743,8 +768,8 @@ export function GardenTimelinePage(props: Props) {
   useEffect(() => {
     if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
   }, [standalonePlanner]);
-  const inspectionVisible = page === 'inspect' && !fullOpen && !standalonePlanner;
-  const draftVisible = page === 'drafts' && !fullOpen && !standalonePlanner;
+  const inspectionVisible = page === 'inspect' && !notes && !fullOpen && !standalonePlanner;
+  const draftVisible = page === 'drafts' && !notes && !fullOpen && !standalonePlanner;
   const form = action?.kind === 'plan' && !action.task && draft ? <DraftActivityPlanner
     key={`${draft.id}:${action.garden.version}`} source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
     userId={props.user.id} activityFocus={action.activityFocus} seedbedEvents={seedbedEvents}
@@ -806,8 +831,8 @@ export function GardenTimelinePage(props: Props) {
     save: async (current, document) => ({ ...current, ...document, version: current.version + 1 }),
     isolated: true, bedId: correction?.event.bedId, hasLocalChanges: () => correctionDirty.current,
   };
-  const editorActive = props.active !== false && !fullOpen && !busy && page === 'drafts' && !correction && !action && !discard && !chooserOpen;
-  const editorHidden = fullOpen || !!action || !!discard || !!chooserOpen;
+  const editorActive = props.active !== false && !notes && !fullOpen && !busy && page === 'drafts' && !correction && !action && !discard && !chooserOpen;
+  const editorHidden = !!notes || fullOpen || !!action || !!discard || !!chooserOpen;
   const fullOverlay = (fullSelection || inline === 'full') && <EditorScreen toolbar={null}
     header={<PageHeader title={t('timeline.calendar')} subtitle={fullSelection?.garden.name ?? metadata.name}
       back={{ label: t('workspace.backWork'), onClick: () => { if (inline === 'full') request(() => setAction(undefined)); else setFullSelection(undefined); } }}
@@ -836,6 +861,7 @@ export function GardenTimelinePage(props: Props) {
         <GardenInspectionPage renderHeader={header} inspection={inspection} view={gardenView} busy={busy || reading} loading={!workLoaded || reading}
           bedFocus={inspectionBed} onBedFocus={setInspectionBed} onDrafts={() => openDrafts()} settings={settings}
           seedbedEvents={seedbedEvents} seedbedError={seedbedError} onRefreshSeedbed={() => void refresh(false, false)} onSaveSeedbedAdjustment={saveSeedbedAdjustment}
+          onNotes={!workError ? (target, mode) => openNotes({ target, startInForm: mode === 'new' }) : undefined}
           currentLayoutId={currentEvent?.id} onRefreshComposters={() => refresh(false, true, true)}
           onAction={(kind, value) => {
             if (kind === 'revise') setInspectionCalendar(true);
@@ -854,6 +880,9 @@ export function GardenTimelinePage(props: Props) {
             form={inline === 'inspection' ? form : undefined} />} />
       </div>
     </FieldScope>
+    {notes && <GardenNotes key={metadata.id} gardenId={metadata.id} gardenName={metadata.name} target={notes.target} defaultTarget={notes.defaultTarget} startInForm={notes.startInForm}
+      targets={noteTargets(actualGarden, area => area.kind === 'unplanted' && area.name ? area.name : display.area(area, t), { events: seedbedEvents ?? [], today, plantName: display.plant })}
+      onClose={() => setNotes(undefined)} />}
     <FieldScope prefix={draftVisible ? '' : 'hidden-editor-'}>
       <div hidden={!draftVisible} inert={!draftVisible} className="flex min-h-0 flex-1 flex-col">
         {attachment && !correction && action?.task?.id !== attachment.id && <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-3 text-sm dark:bg-amber-950">

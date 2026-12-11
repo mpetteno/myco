@@ -1,9 +1,11 @@
+import type { NoteTarget, OpenItemNotes } from '../garden-notes/noteModel';
+import { Button } from '../../shared/ui/Button';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { savedRowPlan } from '../area-editor/areaPlan';
-import type { PlanArea } from '../area-editor/areaPlan';
+import { recordedAreas } from '../area-editor/recordedAreas';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -27,15 +29,6 @@ import { loadRecordedSeedbed } from '../seedbed/recordedSeedbedRepository';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
 import { BedInspectorPanel } from '../bed-editor/BedInspectorPanel';
 
-function recordedAreas(bed: Bed, mulch: boolean): PlanArea[] {
-  if (bed.areaPlan) return bed.areaPlan.areas;
-  if (mulch) return (bed.mulchPlan?.areas ?? []).map(area => ({ ...area, kind: 'unplanted', purpose: 'crop', mulch: area.layers }));
-  return (bed.plantingPlan?.areas ?? []).map(area => ({ ...area, kind: 'rows', purpose: 'crop', name: '',
-    mulch: bed.mulchPlan?.areas.find(layer => layer.xCm === area.xCm && layer.yCm === area.yCm &&
-      layer.widthCm === area.widthCm && layer.lengthCm === area.lengthCm)?.layers ?? [],
-  }));
-}
-
 type BedWorkspaceInspector = {
   summary: ReactNode;
   tool: 'summary' | 'area';
@@ -43,6 +36,10 @@ type BedWorkspaceInspector = {
   calendarOpen: boolean;
   reviewing: boolean;
   onSelectArea: (id: string | null) => void;
+  onAreaSelection?: (target?: NoteTarget) => void;
+  onAreaNotes?: OpenItemNotes;
+  notesDisabled?: boolean;
+  sidebarActions?: ReactNode;
   onHide: () => void;
 };
 
@@ -63,9 +60,16 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
   const preview = useMemo(() => rows?.areas.length ? previewPlanting(rows, bed) : undefined, [rows, bed]);
   const index = rows?.areas.findIndex(item => item.id === area?.id) ?? -1;
 
+  function areaNoteTarget(area: (typeof areas)[number]): NoteTarget {
+    const name = area.kind === 'unplanted' && area.name ? area.name : display.area(area, t);
+    return { kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${name}` };
+  }
+
   function selectArea(id: string | null, activate = true) {
     if (inspector?.reviewing) return;
     setSelected(id);
+    const current = areas.find(item => item.id === id);
+    inspector?.onAreaSelection?.(current ? areaNoteTarget(current) : undefined);
     if (!activate) return;
     if (inspector) inspector.onSelectArea(id);
     else if (id !== null) setDetailsOpen(true);
@@ -78,12 +82,14 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
   const details = area && <RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
     transplants={transplant?.changes.filter(change => change.area?.bedId === bed.id && change.area.areaId === area.id)} />;
   const showingArea = inspector?.tool === 'area' && !!area;
+  const mulchAction = !bed.areaPlan && !!bed.mulchPlan?.areas.length &&
+    <CanvasControl icon={mulch ? 'planting' : 'mulch'} label={t(mulch ? 'editor.planting' : 'editor.mulchWord')}
+      onClick={() => { selectArea(null); setMulch(!mulch); moveCamera('fit'); }} />;
+  const sidebarActions = inspector?.sidebarActions ? <>{mulchAction}{inspector.sidebarActions}</> : mulchAction;
   return <div inert={inspector?.reviewing} className={`flex min-h-0 min-w-0 flex-1 flex-col ${inspector ? 'relative lg:flex-row' : ''}`}>
     <div className="flex min-h-0 min-w-0 flex-1">
       <CanvasNavigation scope="Bed" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
-        onCamera={moveCamera} actions={!bed.areaPlan && !!bed.mulchPlan?.areas.length &&
-          <CanvasControl icon={mulch ? 'planting' : 'mulch'} label={t(mulch ? 'editor.planting' : 'editor.mulchWord')}
-            onClick={() => { selectArea(null); setMulch(!mulch); moveCamera('fit'); }} />} />
+        onCamera={moveCamera} actions={sidebarActions} />
       <div className="min-w-0 flex-1">
         {bed.areaPlan ? <AreaPlanCanvas bed={bed} plan={bed.areaPlan} readOnly keyboardSelection={!!inspector} selectedId={selected} onSelect={selectArea}
           onBounds={() => {}} onOpenArea={area => moveCamera('focus', area.id)} cameraCommand={command} panning={panning} />
@@ -96,6 +102,8 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
     {inspector ? <div hidden={inspector.calendarOpen} inert={inspector.calendarOpen} className={inspector.calendarOpen ? 'hidden' : 'contents'}>
       <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.open}
         onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
+        {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" disabled={inspector.notesDisabled}
+          onClick={() => inspector.onAreaNotes?.(areaNoteTarget(area))}>{t('notes.title')}</Button>}
         {showingArea ? details : inspector.summary}
       </BedInspectorPanel>
     </div> : <aside aria-label={t('workspace.areaDetails')} className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">

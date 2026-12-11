@@ -1,3 +1,4 @@
+import type { NoteTarget } from '../garden-notes/noteModel';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -38,9 +39,10 @@ export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; h
   </section>;
 }
 
-export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, onRefresh, onAdjust }: {
+export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, onRefresh, onAdjust, cropSelection }: {
   day: string; events?: SeedbedEvent[]; selectedTaskId?: string; error?: string; disabled: boolean;
   onRefresh: () => void; onAdjust: SaveSeedbedAdjustment;
+  cropSelection?: { selected?: string; onSelect: (key?: string) => void; onNotes: (target: NoteTarget) => void };
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -62,9 +64,17 @@ export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, 
         {!groups.length && <p className="text-sm">{t('seedbed.noRemaining')}</p>}
         <ul className="grid items-start grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4">
           {groups.map(group => <li key={group.key} className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
-            <h3 className="font-semibold break-words">{display.plant(group.plant)}</h3>
+            <h3 className="font-semibold break-words">{cropSelection ? <Button type="button" variant="secondary"
+              aria-pressed={cropSelection.selected === group.key}
+              onClick={() => cropSelection.onSelect(cropSelection.selected === group.key ? undefined : group.key)}>
+              {display.plant(group.plant)}
+            </Button> : display.plant(group.plant)}</h3>
             <SeedbedGrid linked={group.count} manual={0} />
             <p className="text-sm font-medium">{t('seedbed.remaining', { count: group.count })}</p>
+            {cropSelection && <Button type="button" variant="secondary" disabled={disabled}
+              onClick={() => cropSelection.onNotes({ kind: 'seedbed_crop', id: group.key, label: display.plant(group.plant) })}>
+              {t('notes.title')}
+            </Button>}
           </li>)}
         </ul>
       </>}

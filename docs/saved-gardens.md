@@ -116,3 +116,29 @@ After applying the migration, verify with real accounts: create two gardens,
 add and move beds, rename a garden, switch between them, then reload and sign
 out/in. Use a second account to confirm it starts with an empty garden list.
 Desktop browser and Android/iOS visual checks remain separate from these tests.
+
+## Garden Notes
+
+Apply `202611240063_garden_notes.sql` after the preceding migrations. It adds
+a garden-scoped notebook and the private `garden-note-images` bucket. Apply
+`202611240064_seedbed_notes.sql` next for notes on the seedbed and its recorded
+crop groups. Owners
+and current editors can add, edit, and remove notes from Actual State. Notes
+keep their observation dates and saved labels when their targets disappear
+from the current layout. The browser resizes new photos to a maximum of
+1,600 pixels on their longest edge and encodes them as WebP where supported.
+
+Before releasing the frontend, deploy the photo cleanup Edge Function with
+`supabase functions deploy cleanup-note-images --no-verify-jwt --project-ref <project-ref>`.
+The function authenticates the project's default secret API key using the
+`apikey` header. In Supabase Cron, schedule an Edge Function POST every five
+minutes using that key from Vault. See the [Supabase scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
+Verify the function response and logs on the test project. The job removes
+retired photos and uploads left unattached for a day. Failed removals become
+eligible after 15 minutes. Image access ends as soon as the note no longer
+references the photo.
+
+Before rollout, use a test garden and two accounts to verify the four Notes
+entry points, photo upload and replacement, and access revocation. Delete a
+test note and a test garden, then confirm the cleanup function removes their
+files. Check the Notes sheet at mobile width as well.

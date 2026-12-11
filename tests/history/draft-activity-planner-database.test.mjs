@@ -1,3 +1,4 @@
+import { installStorageFixture } from '../gardens/storage-fixture.mjs';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
@@ -56,6 +57,7 @@ before(async () => {
     select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema auth to authenticated;
     insert into auth.users(id,email,email_confirmed_at) values ('${owner}','owner@example.test',now()),('${editor}','editor@example.test',now()),('${outsider}','outsider@example.test',now());`);
+  await installStorageFixture(db);
   for (const file of (await readdir('supabase/migrations')).filter(name => name.endsWith('.sql')).sort()) {
     const sql = await readFile('supabase/migrations/' + file, 'utf8');
     await db.exec(file.includes('021_') ? `do $migration$ begin

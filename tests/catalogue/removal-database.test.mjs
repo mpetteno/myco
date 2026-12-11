@@ -1,3 +1,4 @@
+import { installStorageFixture } from '../gardens/storage-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
@@ -16,6 +17,7 @@ async function setup() {
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
     insert into auth.users(id) values('${admin}'),('${reader}');`);
+  await installStorageFixture(db);
   for(const file of (await readdir('supabase/migrations')).sort())await db.exec(await readFile('supabase/migrations/'+file,'utf8'));
   await db.query('insert into public.catalogue_administrators(user_id) values($1)',[admin]);
   const family=(await db.query("insert into public.plant_families(name) values('Solanaceae') returning id")).rows[0].id;

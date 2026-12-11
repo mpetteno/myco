@@ -59,7 +59,7 @@ async function closeDialog(){if(document.querySelector('dialog'))await click(but
 async function inspectAction(label){await closeDialog();await click('More');await click(label);}
 async function draftAction(label){await closeDialog();await chooser();await click(label);}
 async function change(element,value){assert.ok(element);await act(async()=>{Object.getOwnPropertyDescriptor(element.tagName==='SELECT'?window.HTMLSelectElement.prototype:element.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype,'value').set.call(element,value);element.dispatchEvent(new Event(element.tagName==='SELECT'?'change':'input',{bubbles:true}));});}
-const currentForm=()=>document.querySelector('dialog[open] form')??visible('form[data-timeline-form], #garden-settings-panel form')[0];
+const currentForm=()=>document.querySelector('dialog[open] form, [data-notes-page] form')??visible('form[data-timeline-form], #garden-settings-panel form')[0];
 const field=label=>[...(currentForm()?.querySelectorAll('label')??[])].find(item=>item.textContent.startsWith(label))?.querySelector('input,textarea,select');
 const planRows = () => [...currentForm().querySelectorAll(':scope > details[data-draft-activity-group] > ul > li > fieldset')];
 const planCalendar = row => row.querySelector('section[aria-label="Month calendar"]');
@@ -2974,4 +2974,249 @@ test('green manure profiles suggest seasonal cutting checks and keep chosen date
   await click('Plan draft');
   assert.match(currentForm().textContent, /Completed.*2026-04-15.*Completed.*2026-06-01/s);
   assert.equal(planRows().length, 0);
+});
+
+test('garden Notes uses one form for garden, bed, area and compost-bin entries', async () => {
+  const area = patternArea('single');
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({ historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })] });
+  const targets = [
+    { label: 'Garden observation', kind: 'garden' },
+    { label: 'Bed observation', kind: 'bed' },
+    { label: 'Area observation', kind: 'area' },
+    { label: 'Compost observation', kind: 'composter' },
+  ];
+
+  async function add(entry) {
+    await click('Add note');
+    assert.equal(field('Observation date').value, day());
+    await change(field('Observation date'), '2020-06-05');
+    await change(field('Category'), 'observation');
+    await change(currentForm().querySelector('textarea'), entry.label);
+    await submit();
+    assert.match(document.querySelector('[data-notes-page]').textContent, new RegExp(entry.label));
+    assert.deepEqual(f().noteWrites.at(-1).note.target.kind, entry.kind);
+    await click('Back to garden');
+  }
+
+  await click('Notes');
+  await add(targets[0]);
+  await act(async () => canvas().onEditBed(bed.id));
+  await click('Notes');
+  await add(targets[1]);
+  await act(async () => globalThis.__editorCanvas.onSelect(area.id));
+  const openNotesIn = async panel => {
+    const trigger = [...panel.querySelectorAll('button')].find(item => item.textContent.trim() === 'Notes');
+    assert.ok(trigger);
+    await act(async () => trigger.click());
+  };
+  await openNotesIn(visible('aside').find(item => item.textContent.includes('Area details')));
+  await add(targets[2]);
+  assert.equal(f().noteWrites.at(-1).note.target.bedId, bed.id);
+  await click('Back to garden');
+  await act(async () => canvas().onSelect(bin.id, true));
+  await openNotesIn(visible('aside[aria-label="Rear composter"]')[0]);
+  await add(targets[3]);
+
+  await click('Notes');
+  const dialog = document.querySelector('[data-notes-page]');
+  assert.equal(dialog.querySelectorAll('article').length, 4);
+  await change(dialog.querySelector('#notes-target-filter'), 'area');
+  assert.equal(dialog.querySelectorAll('article').length, 1);
+  assert.match(dialog.textContent, /Area observation/);
+  await change(dialog.querySelector('#notes-category-filter'), 'uncategorized');
+  assert.equal(dialog.querySelectorAll('article').length, 0);
+  await change(dialog.querySelector('#notes-category-filter'), 'observation');
+  await click('Edit note');
+  await change(currentForm().querySelector('textarea'), 'Updated area observation');
+  await submit();
+  assert.equal(f().noteWrites.at(-1).expectedRevision, 1);
+  assert.match(dialog.textContent, /Updated area observation/);
+  await click('Delete note');
+  await click('Delete note');
+  assert.equal(dialog.querySelectorAll('article').length, 0);
+});
+
+test('garden Notes retains the draft and retries the same image after an upload error', async () => {
+  const uploads = [];
+  await open({ photoUpload: async file => { uploads.push(file); if (uploads.length === 1) throw Error('Upload failed'); } });
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'First tomato');
+  const input = currentForm().querySelector('input[type="file"]:not([capture])');
+  const selectFile = file => act(async () => {
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await selectFile(new File(['unsupported'], 'notes.txt', { type: 'text/plain' }));
+  assert.equal(button('Save note').disabled, true);
+  await selectFile(new File(['photo'], 'tomato.png', { type: 'image/png' }));
+  assert.ok(currentForm().querySelector('img'));
+  await submit();
+  assert.match(currentForm().textContent, /Could not save/);
+  assert.equal(currentForm().querySelector('textarea').value, 'First tomato');
+  assert.equal(f().noteWrites, undefined);
+  await submit();
+  assert.equal(uploads.length, 2);
+  assert.equal(uploads[0].type, 'image/webp');
+  assert.equal(uploads[0], uploads[1]);
+  assert.match(f().noteWrites[0].note.imagePath, /^garden-a\//);
+  assert.match(document.querySelector('[data-notes-page]').textContent, /First tomato/);
+});
+
+test('garden Notes stays in the top bar when reviewing the calendar or working in a draft', async () => {
+  await open();
+  const topBarNotes = () => visible('header[data-page-header] button').find(item => item.textContent.trim() === 'Notes');
+  assert.ok(topBarNotes());
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], '2026-01-01');
+  assert.ok(topBarNotes());
+  await click('Notes');
+  assert.equal(f().noteQueries.at(-1).target, undefined);
+  await click('Back to garden');
+  await closeCalendar();
+  await editDraft();
+  assert.ok(topBarNotes());
+  await click('Notes');
+  assert.equal(f().noteQueries.at(-1).target, undefined);
+});
+
+test('Notes preselects the map selection and the selected recorded seedbed crop', async () => {
+  const area = patternArea('single');
+  const plant = area.pattern.plant;
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({
+    historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    seedbedEvents: [{ id: 'sowing', taskId: 'task', date: day(), order: 1, kind: 'seedbed_sowing',
+      changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
+  });
+  const openNotes = async () => {
+    const trigger = visible('header[data-page-header] button').find(item => item.textContent.trim() === 'Notes');
+    assert.ok(trigger);
+    await act(async () => trigger.click());
+    await click('Add note');
+  };
+  const verify = async (value, label, save = false) => {
+    await openNotes();
+    assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, value);
+    if (save) {
+      await change(currentForm().querySelector('textarea'), label);
+      await submit();
+    } else await click('Cancel');
+    await click('Back to garden');
+  };
+  await click('Select fixture bed');
+  await verify(JSON.stringify(['bed', null, bed.id]));
+  await act(async () => canvas().onSelect(bin.id, true));
+  await verify(JSON.stringify(['composter', null, bin.id]));
+  await act(async () => canvas().onEditBed(bed.id));
+  await act(async () => globalThis.__editorCanvas.onSelect(area.id, false));
+  await verify(JSON.stringify(['area', bed.id, area.id]));
+  await click('Back to garden');
+  await switchView('seedbed');
+  await verify('seedbed', 'General seedbed note', true);
+  await click(plant.name);
+  await verify(JSON.stringify(['seedbed_crop', null, plant.id]), 'Crop observation', true);
+  await click(plant.name);
+  await click('Notes');
+  assert.match(document.querySelector('[data-notes-page]').textContent, /General seedbed note/);
+  assert.match(document.querySelector('[data-notes-page]').textContent, /Crop observation/);
+});
+
+test('the Notes page keeps the garden selection and offers only areas belonging to the chosen bed', async () => {
+  const firstArea = patternArea('single', { id: 'first-area' });
+  const secondArea = patternArea('single', { id: 'second-area' });
+  const firstBed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(firstArea) };
+  const secondBed = { ...firstBed, id: 'second-bed', name: 'South bed', xCm: 150, areaPlan: patternPlan(secondArea) };
+  await open({ historyEvents: [record('with-two-beds', day(), { ...garden, beds: [firstBed, secondBed] })] });
+  await click('Select fixture bed');
+  await click('Notes');
+  assert.equal(visible('[data-notes-page]').length, 1);
+  assert.equal(visible('[data-garden-page="inspect"]').length, 0);
+  assert.equal(document.querySelector('dialog[open]'), null);
+  await click('Add note');
+  const location = field('Location');
+  await change(location, JSON.stringify(['bed', null, secondBed.id]));
+  const areas = field('Area');
+  assert.deepEqual([...areas.options].map(option => option.value), [
+    JSON.stringify(['bed', null, secondBed.id]), JSON.stringify(['area', secondBed.id, secondArea.id]),
+  ]);
+  await change(areas, JSON.stringify(['area', secondBed.id, secondArea.id]));
+  await change(currentForm().querySelector('textarea'), 'The area is ready');
+  await submit();
+  assert.equal(f().noteWrites.at(-1).note.target.id, secondArea.id);
+  const camera = await (async () => { await click('Add note'); return currentForm().querySelector('input[capture]'); })();
+  assert.equal(camera.getAttribute('capture'), 'environment');
+  let launched = false;
+  camera.addEventListener('click', () => { launched = true; });
+  await click('Take photo');
+  assert.equal(launched, true);
+  await click('Cancel');
+  await click('Back to garden');
+  assert.equal(canvas().selectedId, firstBed.id);
+});
+
+test('the left sidebar opens Add note immediately for the selected item', async () => {
+  const area = patternArea('single');
+  const plant = area.pattern.plant;
+  const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  await open({
+    historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
+    seedbedEvents: [{ id: 'sowing', taskId: 'task', date: day(), order: 1, kind: 'seedbed_sowing',
+      changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
+  });
+  const openItemForm = async (scope, location) => {
+    const trigger = visible(`[data-canvas-sidebar="${scope}"] button[aria-label="Add note"]`)[0];
+    assert.ok(trigger, 'Missing the sidebar Add note button');
+    assert.equal(trigger.disabled, false);
+    await act(async () => { trigger.focus(); trigger.click(); });
+    assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
+    assert.ok(currentForm());
+    assert.equal(f().noteQueries, undefined, 'Opening the form should bypass the note list');
+    assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, typeof location === 'string' ? location : JSON.stringify(location));
+  };
+  await openItemForm('garden', 'garden');
+  await click('Cancel');
+  await click('Select fixture bed');
+  assert.equal([...visible('footer button')].some(item => item.textContent.trim() === 'Add note'), false);
+  await openItemForm('garden', ['bed', null, bed.id]);
+  await click('Cancel');
+  assert.equal(canvas().selectedId, bed.id);
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Add note');
+
+  await act(async () => canvas().onEditBed(bed.id));
+  await act(async () => globalThis.__editorCanvas.onSelect(area.id));
+  await openItemForm('bed', ['area', bed.id, area.id]);
+  await click('Cancel');
+  assert.equal(globalThis.__editorCanvas.selectedId, area.id);
+
+  await click('Back to garden');
+  await act(async () => canvas().onSelect(bin.id, true));
+  await openItemForm('garden', ['composter', null, bin.id]);
+  await click('Cancel');
+  assert.equal(canvas().selectedId, bin.id);
+
+  await switchView('seedbed');
+  await openItemForm('seedbed', 'seedbed');
+  await click('Cancel');
+  await click(plant.name);
+  await openItemForm('seedbed', ['seedbed_crop', null, plant.id]);
+  await change(currentForm().querySelector('textarea'), 'Seedlings look healthy');
+  await submit();
+  assert.equal(f().noteWrites.at(-1).note.target.id, plant.id);
+  assert.match(document.querySelector('[data-notes-page]').textContent, /Seedlings look healthy/);
+});
+
+
+test('a garden without a recorded layout can start a Whole garden note from the sidebar', async () => {
+  await open({ historyEvents: [] });
+  const control = visible('[data-canvas-sidebar="garden"] button[aria-label="Add note"]')[0];
+  assert.ok(control);
+  assert.equal(control.disabled, false);
+  await act(async () => control.click());
+  assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
+  assert.equal(field('Location').value, 'garden');
 });

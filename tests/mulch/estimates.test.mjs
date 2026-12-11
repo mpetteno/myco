@@ -23,7 +23,12 @@ test('estimates add every layer across areas, group by material and unit, and fl
     [straw.id, 'L', 225, 1], [fabric.id, 'm²', 2, 0], [chips.id, 'L', null, 1], [straw.id, 'm²', 1, 0],
   ]);
   assert.equal(formatMulchQuantity(2.5, 'L', 'it'), '3 L');
-  assert.equal(formatMulchQuantity(0.0025, 'm²', 'it'), '0 m²');
+  assert.equal(formatMulchQuantity(0.0025, 'm²', 'it'), '0,0025 m²');
+  assert.equal(formatMulchQuantity(0.25, 'm²', 'en'), '0.25 m²');
+  assert.equal(formatMulchQuantity(0.75, 'm²', 'en'), '0.75 m²');
+  assert.equal(formatMulchQuantity(0.999, 'm²', 'it'), '0,999 m²');
+  assert.equal(formatMulchQuantity(1, 'm²', 'en'), '1 m²');
+  assert.equal(formatMulchQuantity(0, 'm²', 'en'), '0 m²');
 });
 
 test('older snapshots use starter presets and living mulch continues without a material quantity', () => {
