@@ -3064,3 +3064,20 @@ test('garden Notes retains the draft and retries the same image after an upload 
   assert.match(f().noteWrites[0].note.imagePath, /^garden-a\//);
   assert.match(document.querySelector('dialog[open]').textContent, /First tomato/);
 });
+
+test('garden Notes stays in the top bar when reviewing the calendar or working in a draft', async () => {
+  await open();
+  const topBarNotes = () => visible('header[data-page-header] button').find(item => item.textContent.trim() === 'Notes');
+  assert.ok(topBarNotes());
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], '2026-01-01');
+  assert.ok(topBarNotes());
+  await click('Notes');
+  assert.equal(f().noteQueries.at(-1).target, undefined);
+  await closeDialog();
+  await closeCalendar();
+  await editDraft();
+  assert.ok(topBarNotes());
+  await click('Notes');
+  assert.equal(f().noteQueries.at(-1).target, undefined);
+});

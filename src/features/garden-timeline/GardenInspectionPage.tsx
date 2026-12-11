@@ -130,8 +130,6 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
 
   return <section data-garden-page="inspect" className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
     {renderHeader({ title: bed?.name ?? bedFocus?.name, subtitle: bed ? `${bed.widthCm} × ${bed.lengthCm} cm` : undefined,
-      actions: openNotes && (!bedFocus || bed) && <div><Button type="button" variant="secondary" disabled={busy || settingsPending}
-        onClick={() => openNotes(bed ? { kind: 'bed', id: bed.id, label: bed.name } : undefined)}>{t('notes.title')}</Button></div>,
       bedId: bedFocus?.id, focusKey: bedFocus?.id, disabled: settingsPending || (!!bedFocus && busy), back: bedFocus ? () => onBedFocus() : undefined })}
     <span data-inspection-kind={inspection.kind} className="sr-only" aria-live="polite">
       {inspection.kind === 'planned' ? t('timeline.planned', { date: inspection.date })
