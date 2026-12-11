@@ -3158,7 +3158,7 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   assert.equal(canvas().selectedId, firstBed.id);
 });
 
-test('item Add note buttons open the form immediately with the item as its location', async () => {
+test('the left sidebar opens Add note immediately for the selected item', async () => {
   const area = patternArea('single');
   const plant = area.pattern.plant;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area) };
@@ -3169,8 +3169,8 @@ test('item Add note buttons open the form immediately with the item as its locat
       changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
   });
   assert.equal(button('Add note'), undefined);
-  const openItemForm = async (container, location) => {
-    const trigger = [...container.querySelectorAll('button')].find(item => item.textContent.trim() === 'Add note');
+  const openItemForm = async (scope, location) => {
+    const trigger = visible(`[data-canvas-sidebar="${scope}"] button[aria-label="Add note"]`)[0];
     assert.ok(trigger, 'Missing the selected item’s Add note button');
     await act(async () => { trigger.focus(); trigger.click(); });
     assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
@@ -3179,25 +3179,28 @@ test('item Add note buttons open the form immediately with the item as its locat
     assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, JSON.stringify(location));
   };
   await click('Select fixture bed');
-  await openItemForm(visible('footer nav')[0], ['bed', null, bed.id]);
+  assert.equal([...visible('footer button')].some(item => item.textContent.trim() === 'Add note'), false);
+  await openItemForm('garden', ['bed', null, bed.id]);
   await click('Cancel');
   assert.equal(canvas().selectedId, bed.id);
-  assert.equal(document.activeElement.textContent, 'Add note');
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Add note');
 
   await act(async () => canvas().onEditBed(bed.id));
   await act(async () => globalThis.__editorCanvas.onSelect(area.id));
-  await openItemForm(visible('aside[aria-label="Area details"]')[0], ['area', bed.id, area.id]);
+  await openItemForm('bed', ['area', bed.id, area.id]);
   await click('Cancel');
   assert.equal(globalThis.__editorCanvas.selectedId, area.id);
 
   await click('Back to garden');
   await act(async () => canvas().onSelect(bin.id, true));
-  await openItemForm(visible('aside[aria-label="Rear composter"]')[0], ['composter', null, bin.id]);
+  await openItemForm('garden', ['composter', null, bin.id]);
   await click('Cancel');
   assert.equal(canvas().selectedId, bin.id);
 
   await switchView('seedbed');
-  await openItemForm(visible('[data-recorded-seedbed] li')[0], ['seedbed_crop', null, plant.id]);
+  assert.equal(visible('[data-canvas-sidebar="seedbed"] button[aria-label="Add note"]')[0].disabled, true);
+  await click(plant.name);
+  await openItemForm('seedbed', ['seedbed_crop', null, plant.id]);
   await change(currentForm().querySelector('textarea'), 'Seedlings look healthy');
   await submit();
   assert.equal(f().noteWrites.at(-1).note.target.id, plant.id);

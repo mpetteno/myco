@@ -1,6 +1,5 @@
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
-import { NoteItemActions } from '../garden-notes/NoteItemActions';
 import type { NoteTarget, OpenItemNotes } from '../garden-notes/noteModel';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -20,7 +19,7 @@ import { GardenSettingsPanel } from './GardenSettingsPanel';
 import type { GardenSettingsOptions } from './GardenSettingsPanel';
 import { calendarButtonId, calendarPanelId } from './GardenCalendar';
 import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
-import { CanvasNavigation } from '../plan-camera/CanvasNavigation';
+import { CanvasControl, CanvasNavigation } from '../plan-camera/CanvasNavigation';
 import type { CameraCommand } from '../plan-camera/planCamera';
 import { inspectionDocument, inspectionKey } from './gardenTimeline';
 import type { BedFocus, GardenInspection, GardenWorkspaceView } from './gardenTimeline';
@@ -111,11 +110,9 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   } else if (currentScene && selectedBed) {
     noteTarget = { kind: 'bed', id: selectedBed.id, label: selectedBed.name };
   }
-  const toolbarNoteTarget = openNotes && (
-    noteTarget?.kind === 'bed'
-    || (noteTarget?.kind === 'area' && (tool !== 'area' || !(controlsOpen ?? wide)))
-    || (noteTarget?.kind === 'composter' && panel !== 'composter')
-  ) ? noteTarget : undefined;
+  const cropNotes = onNotes && inspection.date === dayKey() && !calendarReviewing && !seedbedError ? onNotes : undefined;
+  const addMapNote = openNotes && noteTarget && <CanvasControl icon="add-note" label={t('notes.add')}
+    disabled={busy} onClick={() => openNotes(noteTarget, 'new')} />;
   const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && !!document && panel === 'summary';
   const settingsOpen = !bedFocus && !calendar && panel === 'settings';
   const summaryActive = !!bed && !calendar && tool === 'summary' && (controlsOpen ?? wide);
@@ -164,21 +161,27 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
         {showingSeedbed ? sowingPlan ? <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           <h2 className="font-semibold">{t('timeline.seedbed_sowing')} · {sowingPlan.title}</h2>
           <SeedbedPlanPreview type="seedbed_sowing" lines={sowingPlan.seedbedPlan ?? []} />
-        </section> : <RecordedSeedbed events={seedbedEvents} day={inspection.date}
-          cropSelection={onNotes && inspection.date === dayKey() && !calendarReviewing && !seedbedError
-            ? { selected: seedbedCrop, onSelect: setSeedbedCrop, onNotes } : undefined} selectedTaskId={seedbedSelection?.id}
-          error={seedbedError ? t('seedbed.recordedLoadFailed') : undefined} disabled={busy} onRefresh={onRefreshSeedbed} onAdjust={onSaveSeedbedAdjustment} />
+        </section> : <div className="flex min-h-0 flex-1">
+          {cropNotes && <aside data-canvas-sidebar="seedbed" aria-label={t('seedbed.title')} className="flex shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900">
+            <CanvasControl icon="add-note" label={t('notes.add')} disabled={busy || noteTarget?.kind !== 'seedbed_crop'}
+              onClick={() => { if (noteTarget?.kind === 'seedbed_crop') cropNotes(noteTarget, 'new'); }} />
+          </aside>}
+          <RecordedSeedbed events={seedbedEvents} day={inspection.date}
+            cropSelection={cropNotes ? { selected: seedbedCrop, onSelect: setSeedbedCrop, onNotes: cropNotes } : undefined}
+            selectedTaskId={seedbedSelection?.id} error={seedbedError ? t('seedbed.recordedLoadFailed') : undefined}
+            disabled={busy} onRefresh={onRefreshSeedbed} onAdjust={onSaveSeedbedAdjustment} />
+        </div>
         : inspection.kind === 'work' ? <CompletedWork task={inspection.task} date={inspection.date} />
         : <CropColorContext value={colors}>
           {transplant && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>}
           {bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
             inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
-              onAreaNotes: openNotes, notesDisabled: busy,
+              onAreaNotes: openNotes, notesDisabled: busy, sidebarActions: addMapNote,
               onAreaSelection: target => setNoteArea(target ? { key: bedKey, target } : undefined),
               tool, open: controlsOpen, calendarOpen: !!calendar, reviewing: calendarReviewing,
               onSelectArea: selectBedArea, onHide: () => setBedTool({ key: bedKey, tool, open: false }) }} /> : document && !bedFocus ? <div className="flex min-h-0 flex-1">
             <CanvasNavigation scope="Garden" disabled={false} selected={!!selectedBed || !!selectedComposter}
-              composterSelected={!!selectedComposter} panning={panning} onPan={() => setPanning(!panning)}
+              actions={addMapNote} composterSelected={!!selectedComposter} panning={panning} onPan={() => setPanning(!panning)}
               onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
             <div className="min-w-0 flex-1">
               <GardenCanvas key={key} dimensions={document.dimensions} beds={document.beds} composters={document.composters}
@@ -198,8 +201,8 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
       {settingsOpen && <GardenSettingsPanel settings={settings} onClose={() => setPanel(undefined)} onPendingChange={setSettingsPending} />}
       {!bedFocus && !showingSeedbed && !calendar && panel === 'composter' && selectedComposter && <EditorSidebar open
         id="garden-composter-inspection" title={selectedComposter.name} focusTarget={gardenCanvasId} onClose={() => setPanel(undefined)}>
-        {openNotes && <NoteItemActions target={{ kind: 'composter', id: selectedComposter.id, label: selectedComposter.name }}
-          onOpen={openNotes} disabled={busy} />}
+        {openNotes && <Button type="button" variant="secondary" disabled={busy}
+          onClick={() => openNotes({ kind: 'composter', id: selectedComposter.id, label: selectedComposter.name })}>{t('notes.title')}</Button>}
         <ComposterDetails bin={selectedComposter} beds={document?.beds ?? []} />
         {recorded && <ComposterFill key={`${key}:${inspection.date}:${selectedComposter.id}`} gardenId={recorded.gardenId}
           binId={selectedComposter.id} day={inspection.date} disabled={busy}
@@ -209,10 +212,8 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
       {calendar}
     </div>
     <footer inert={settingsPending} className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900">
-      <nav aria-label={t('editor.gardenTools')} className={`mx-auto flex max-w-7xl gap-1 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs sm:gap-2 sm:[&>button]:px-3 sm:[&>button]:text-sm ${toolbarNoteTarget ? 'flex-wrap [&>button]:basis-16 sm:[&>button]:basis-auto' : ''}`}>
+      <nav aria-label={t('editor.gardenTools')} className="mx-auto flex max-w-7xl gap-1 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs sm:gap-2 sm:[&>button]:px-3 sm:[&>button]:text-sm">
         {!bedFocus && selectedBed && <Button onClick={() => inspectBed(selectedBed.id)}>{t('workspace.inspectBed')}</Button>}
-        {toolbarNoteTarget && <Button type="button" variant="secondary" disabled={busy}
-          onClick={() => openNotes?.(toolbarNoteTarget, 'new')}>{t('notes.add')}</Button>}
         {!showingSeedbed && (bedFocus
           ? <Button variant="secondary" id={summaryId} disabled={!bed || calendarReviewing} aria-controls={bed ? inspectorId : undefined}
             aria-pressed={summaryActive} aria-expanded={summaryActive} onClick={showSummary}>{t('editor.summary')}</Button>

@@ -1,5 +1,5 @@
 import type { NoteTarget, OpenItemNotes } from '../garden-notes/noteModel';
-import { NoteItemActions } from '../garden-notes/NoteItemActions';
+import { Button } from '../../shared/ui/Button';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
@@ -39,6 +39,7 @@ type BedWorkspaceInspector = {
   onAreaSelection?: (target?: NoteTarget) => void;
   onAreaNotes?: OpenItemNotes;
   notesDisabled?: boolean;
+  sidebarActions?: ReactNode;
   onHide: () => void;
 };
 
@@ -81,12 +82,14 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
   const details = area && <RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
     transplants={transplant?.changes.filter(change => change.area?.bedId === bed.id && change.area.areaId === area.id)} />;
   const showingArea = inspector?.tool === 'area' && !!area;
+  const mulchAction = !bed.areaPlan && !!bed.mulchPlan?.areas.length &&
+    <CanvasControl icon={mulch ? 'planting' : 'mulch'} label={t(mulch ? 'editor.planting' : 'editor.mulchWord')}
+      onClick={() => { selectArea(null); setMulch(!mulch); moveCamera('fit'); }} />;
+  const sidebarActions = inspector?.sidebarActions ? <>{mulchAction}{inspector.sidebarActions}</> : mulchAction;
   return <div inert={inspector?.reviewing} className={`flex min-h-0 min-w-0 flex-1 flex-col ${inspector ? 'relative lg:flex-row' : ''}`}>
     <div className="flex min-h-0 min-w-0 flex-1">
       <CanvasNavigation scope="Bed" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
-        onCamera={moveCamera} actions={!bed.areaPlan && !!bed.mulchPlan?.areas.length &&
-          <CanvasControl icon={mulch ? 'planting' : 'mulch'} label={t(mulch ? 'editor.planting' : 'editor.mulchWord')}
-            onClick={() => { selectArea(null); setMulch(!mulch); moveCamera('fit'); }} />} />
+        onCamera={moveCamera} actions={sidebarActions} />
       <div className="min-w-0 flex-1">
         {bed.areaPlan ? <AreaPlanCanvas bed={bed} plan={bed.areaPlan} readOnly keyboardSelection={!!inspector} selectedId={selected} onSelect={selectArea}
           onBounds={() => {}} onOpenArea={area => moveCamera('focus', area.id)} cameraCommand={command} panning={panning} />
@@ -99,8 +102,8 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
     {inspector ? <div hidden={inspector.calendarOpen} inert={inspector.calendarOpen} className={inspector.calendarOpen ? 'hidden' : 'contents'}>
       <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.open}
         onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
-        {showingArea && inspector.onAreaNotes && <NoteItemActions
-          target={areaNoteTarget(area)} onOpen={inspector.onAreaNotes} disabled={inspector.notesDisabled} />}
+        {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" disabled={inspector.notesDisabled}
+          onClick={() => inspector.onAreaNotes?.(areaNoteTarget(area))}>{t('notes.title')}</Button>}
         {showingArea ? details : inspector.summary}
       </BedInspectorPanel>
     </div> : <aside aria-label={t('workspace.areaDetails')} className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
