@@ -56,7 +56,7 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
       const family = row[`${prefix}_family_id`];
       return String((row[`${prefix}_cultivar_id`] ? data!.plant_cultivars.find((item) => item.id === row[`${prefix}_cultivar_id`]) : family ? data!.plant_families.find((item) => item.id === family) : data!.plant_types.find((item) => item.id === row[`${prefix}_plant_id`]))?.name ?? text('Unknown'));
     }
-    if (value === null || value === undefined) return text('Inherit or unknown');
+    if (value === null || value === undefined) return text(t('catalogue.label.inherit_or_unknown'));
     if (typeof value === 'boolean') return text(value ? 'Yes' : 'No');
     return field.choices ? text(String(value)) : ['name','notes','watering_notes'].includes(field.key) && section !== 'calendar_coverage' ? display.field(section, row.id, field.key, String(value)) : String(value);
   }

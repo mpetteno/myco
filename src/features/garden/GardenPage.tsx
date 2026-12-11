@@ -39,7 +39,7 @@ import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { BedForm } from '../beds/BedForm';
 import { useGardenHistory } from '../history/useGardenHistory';
 import { GardenHistoryInspector } from '../history/GardenHistoryInspector';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { GardenStorageError, storageErrorText } from '../gardens/gardenErrors';
 import { CanvasNavigation } from '../plan-camera/CanvasNavigation';
 import type { CameraCommand } from '../plan-camera/planCamera';
 
@@ -305,7 +305,7 @@ function GardenEditor({ user, garden, onSaved, onChooseGardens, pickerOpen, onRe
                 const error = await persistence.beforeLeaving(); if (error) throw new Error(error);
                 const updated = await saveGardenLocation(persistence.getCurrent(), location);
                 persistence.adopt(updated); setLocationOpen(false);
-              } catch (error) { setLocationError(error instanceof Error ? error.message : t('location.failed')); }
+              } catch (error) { setLocationError(error instanceof GardenStorageError ? storageErrorText(error, t) : error instanceof Error ? error.message : t('location.failed')); }
               finally { setLocationSaving(false); }
             })();
           }} /></div>

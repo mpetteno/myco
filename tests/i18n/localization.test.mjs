@@ -104,9 +104,9 @@ test('server conflicts and failed reloads use translated messages while preservi
 });
 
 
-test('all shipped editor and planting validation messages have Italian text and matching interpolation fields', () => {
-  const keys = Object.keys(module.catalogues.en).filter(key => key.startsWith('editor.') || key.startsWith('planting.validation.'));
-  assert.ok(keys.length > 300);
+test('all shipped messages have Italian text and matching interpolation fields', () => {
+  const keys = Object.keys(module.catalogues.en);
+  assert.deepEqual(Object.keys(module.catalogues.it).sort(), [...keys].sort());
   const placeholders = text => [...text.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
   for (const key of keys) {
     assert.ok(Object.hasOwn(module.catalogues.it, key), `Missing Italian message: ${key}`);

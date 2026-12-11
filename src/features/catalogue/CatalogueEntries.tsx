@@ -23,9 +23,9 @@ export function CatalogueEntries({ data, section, search, onEdit, onGuidance, on
       {data.isAdmin && onRemove && <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name: title })} onClick={() => onRemove(entry)}>{t('catalogue.remove')}</Button>}
     </>} />;
   const targetName = (target: CompanionTarget) => target.kind === 'family'
-    ? `${data.families.find((item) => item.id === target.id)?.name ?? 'Unknown family'} (family)`
-    : target.kind === 'cultivar' ? `${data.cultivars?.find((item) => item.id === target.id)?.name ?? 'Unknown cultivar'} (cultivar)`
-    : `${data.plants.find((item) => item.id === target.id)?.name ?? 'Unknown plant'} (plant type)`;
+    ? `${data.families.find((item) => item.id === target.id)?.name ?? t('catalogue.unknownFamily')} (family)`
+    : target.kind === 'cultivar' ? `${data.cultivars?.find((item) => item.id === target.id)?.name ?? t('catalogue.unknownCultivar')} (cultivar)`
+    : `${data.plants.find((item) => item.id === target.id)?.name ?? t('catalogue.unknownPlant')} (plant type)`;
   let cards: ReactNode[];
   if (section === 'families') cards = familyMatches.map((item) => card(item, display.name(section === 'families' ? 'plant_families' : 'plant_types', item), onOpen ? () => onOpen(item, familyMatches) : undefined));
   else if (section === 'plants') cards = cropMatches.map((item) => card(item, display.name('plant_types', item), onOpen ? () => onOpen(item, cropMatches) : onGuidance ? () => onGuidance(item) : undefined));

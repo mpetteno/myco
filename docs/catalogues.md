@@ -2,17 +2,17 @@
 
 ## Using the catalogue
 
-Open **Your gardens → Catalogue** from the garden name or the More menu. The empty
-workspace also has a **Catalogue** button. This dedicated page unifies plants,
-calendars, seed mixtures and mulch using one grouped section selector. Catalogue management is
-absent from garden, bed and area editors; their planning fields stay unchanged.
-Save or cancel an entry before switching section or returning to gardens.
-Opening the page keeps the garden editor mounted to preserve its current draft.
+Open **Menu → Catalogue** from the workspace, including before creating a
+garden. This page groups plant references, seed mixtures, mulch materials and
+products. **Calendar → Seasonal guidance** provides garden-specific browsing
+of growing windows. Resolve an unsaved entry before leaving its form.
+Opening the catalogue keeps the garden editor mounted and preserves its draft.
 
 There is one catalogue for the whole app. All signed-in users may browse and
 search its families, plant types and companion rules. Administrators may add and
 edit entries. Garden ownership or editor access does not grant this role.
-The catalogue starts empty; it contains no preset horticultural advice.
+The initial schema starts empty. Later migrations seed or update selected
+materials and reference data. Catalogue coverage depends on the environment.
 
 Families have a name, notes and optional default distances between plants in a
 row and between rows. Plant types belong to a family and may override either
@@ -427,6 +427,19 @@ Migrations `202611240038_catalogue_translations.sql` and
 24 November 2026. They add administrator-only atomic RPCs, authenticated read
 views and initial translations of the existing catalogue without changing its
 original data. New entries use original-text fallback until translated.
+
+## Products and preparation
+
+**Catalogue → Products** contains product entries and categories used for
+ground work and crop care. Products can carry notes, dose information and
+preparation guidance. Categories and preparation rates provide reusable choices
+for the draft editor. Signed-in users can browse these references. Catalogue
+administrators manage entries, translations, rates and photos.
+
+Migrations 055 and 057 add products, categories, rules and preparation rates.
+Migration 061 adds translation storage for product content. Preparation and
+maintenance use these references when proposing activities. See
+[work planning](activities.md#preparation-maintenance-and-harvest).
 
 ## Cultivar and product photos
 

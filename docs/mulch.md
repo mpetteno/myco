@@ -1,8 +1,7 @@
 # Mulch
 
-Open **Your gardens → Catalogue**, then select **Mulch materials**. The empty
-workspace also has a **Catalogue** button. Plants, calendars, materials and
-categories share this dedicated page with phone, safe-area and dark-mode support.
+Open **Menu → Catalogue**, then select **Mulch materials**. Garden editors can
+use the saved materials through the layer picker in each bed area.
 
 There is one app-wide catalogue. Signed-in users can browse and search names
 and notes. The same administrators who manage the plant catalogue can add and

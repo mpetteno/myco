@@ -27,7 +27,7 @@ import { previewPlanting } from '../planting/plantingGeometry';
 import { planAdvice } from '../planting/plantingAdvice';
 import { DEFAULT_AREA_ROWS, defaultRowDirection, snapshotPlant } from '../planting/plantingPlan';
 import { catalogueError } from '../catalogue/catalogueErrors';
-import { gardenStorageError } from '../gardens/gardenErrors';
+import { gardenStorageError, storageErrorText } from '../gardens/gardenErrors';
 import { freeArea } from '../planting/plantingAreas';
 import { MAX_AREAS, emptyMixtureSelection, areaPlanFromBed, emptyAreaPlan, rowPlan, resizePlanAreas, validateAreaPlan } from '../area-editor/areaPlan';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '../area-editor/areaPlan';
@@ -119,7 +119,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
       if (selected.kind !== 'broadcast' || selected.purpose !== 'green_manure') return;
       const mixture = mixtures.find((item) => item.id === key.slice(8));
       if (mixture && catalogue) {
-        try { updateArea(selected.id, { sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue) }, densityUnit: 'g_m2', density: selected.densityUnit === 'g_m2' ? selected.density : 0 }); }
+        try { updateArea(selected.id, { sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue, t) }, densityUnit: 'g_m2', density: selected.densityUnit === 'g_m2' ? selected.density : 0 }); }
         catch (problem) { setError((problem as Error).message); }
       }
       return;
@@ -155,7 +155,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
       const mixture = mixtures.find((m) => `mixture:${m.id}` === action.selectionKey);
       if (!mixture || !catalogue) return;
       try {
-        next = { ...base, kind: 'broadcast', purpose: 'green_manure', sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue) }, density: 0, densityUnit: 'g_m2' };
+        next = { ...base, kind: 'broadcast', purpose: 'green_manure', sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue, t) }, density: 0, densityUnit: 'g_m2' };
       } catch (problem) { setError((problem as Error).message); return; }
     } else {
       const plant = plantFor(action.selectionKey);
@@ -188,7 +188,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     setError(''); setPlan((current) => ({ ...current, areas: current.areas.map((area) => area.id === selected.id ? next : area) }));
   }
   function mixtureSelection() {
-    return mixtures[0] && catalogue ? { kind: 'mixture' as const, mixture: snapshotSeedMixture(mixtures[0], catalogue) } : emptyMixtureSelection();
+    return mixtures[0] && catalogue ? { kind: 'mixture' as const, mixture: snapshotSeedMixture(mixtures[0], catalogue, t) } : emptyMixtureSelection();
   }
   function changePurpose(purpose: AreaPurpose) {
     if (!selected) return;
@@ -218,7 +218,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     let area: PlanArea;
     if (plant) area = { ...base, kind: 'rows', plant, plantSpacingCm: plant.plantSpacingCm ?? 0, rowSpacingCm: plant.rowSpacingCm ?? 5, rowDirection: defaultRowDirection(bed), rowCount: DEFAULT_AREA_ROWS };
     else if (mixtures[0] && catalogue) {
-      try { area = { ...base, purpose: 'green_manure', kind: 'broadcast', sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixtures[0], catalogue) }, density: 0, densityUnit: 'g_m2' }; }
+      try { area = { ...base, purpose: 'green_manure', kind: 'broadcast', sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixtures[0], catalogue, t) }, density: 0, densityUnit: 'g_m2' }; }
       catch (problem) { setError((problem as Error).message); return false; }
     } else { setError(loading ? t('editor.loadingReferences') : t('editor.addReferenceForArea')); return false; }
     setPlan({ ...plan, areas: [...plan.areas, area] }); setSelectedId(area.id); setResizingId(area.id);
@@ -289,7 +289,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     if (busy.current) return;
     busy.current = true; setLeaving(true);
     try { const problem = await beforeLeaving(); if (problem) setError(problem); else onBack(); }
-    catch (problem) { setError(gardenStorageError(problem).message); }
+    catch (problem) { setError(storageErrorText(gardenStorageError(problem), t)); }
     finally { busy.current = false; setLeaving(false); }
   }
   function restoreEdit(next: BedAreaPlan | null) {

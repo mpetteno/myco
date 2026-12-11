@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { PageHeader } from '../../shared/ui/PageHeader';
@@ -17,6 +18,7 @@ import { CanvasNavigation } from '../plan-camera/CanvasNavigation';
 import type { CameraCommand } from '../plan-camera/planCamera';
 
 export function CalendarHistoryView({ user, garden, event, onBack }: { user: User; garden: SavedGarden; event: GardenEventSnapshot; onBack: () => void }) {
+  const { t } = useI18n();
   const before = useCallback(async () => null, []), current = useCallback(() => garden, [garden]);
   const history = useGardenHistory(garden.id, before, current, event.bedId);
   const back = useGuardedBack(onBack);
@@ -30,7 +32,7 @@ export function CalendarHistoryView({ user, garden, event, onBack }: { user: Use
   const composter = shown?.composters?.find(bin => bin.id === selected);
   if (history.editingHistory) return <HistoryEditPage key={`${history.editingHistory.event?.id ?? 'new'}:${history.editingHistory.event?.eventVersion ?? 0}`} draft={history.editingHistory} current={garden} user={user}
     onBack={history.closeHistoryEdit} onSaved={history.historyEdited} onReload={history.reloadHistoryEdit} />;
-  return <EditorScreen header={<PageHeader title={`${garden.name} · History`} subtitle="Read-only inspection" back={{ label: 'Back to calendar', disabled: history.saving, onClick: back }} actions={<><ThemeToggle /><WorkspaceNav /></>} />} toolbar={null}>
+  return <EditorScreen header={<PageHeader title={t('calendar.historyTitle', { garden: garden.name })} subtitle={t('calendar.readOnly')} back={{ label: t('calendar.back'), disabled: history.saving, onClick: back }} actions={<><ThemeToggle /><WorkspaceNav /></>} />} toolbar={null}>
     <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1">
         <CanvasNavigation scope="Garden" selected={!!composter || !!shown?.beds.some(bed => bed.id === selected)}
@@ -38,7 +40,7 @@ export function CalendarHistoryView({ user, garden, event, onBack }: { user: Use
           onPan={() => setPanning(value => !value)} onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
         <div className="min-w-0 flex-1">{shown && !history.loading && !history.error ? <GardenCanvas key={history.selected?.id ?? 'current'} dimensions={shown.dimensions} beds={shown.beds} composters={shown.composters} readOnly
           selectedId={selected} onSelect={setSelected} onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
-          : <p role={history.error ? 'alert' : 'status'} className="p-4 text-sm">{history.loading ? 'Loading recorded layout…' : history.error || 'No recorded layout for this date.'}</p>}</div>
+          : <p role={history.error ? 'alert' : 'status'} className="p-4 text-sm">{history.loading ? t('calendar.loadingLayout') : history.error || t('calendar.noLayout')}</p>}</div>
       </div>
       {composter && history.selected ? <EditorSidebar open id="history-composter" title={composter.name} focusTarget={gardenCanvasId} onClose={() => setSelected(null)}>
         <ComposterDetails bin={composter} beds={history.selected.document.beds} />

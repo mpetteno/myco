@@ -29,9 +29,9 @@ export function GardensWorkspace({ user }: { user: User }) {
   const [catalogueVisited, setCatalogueVisited] = useState(false);
   const [trail, setTrail] = useState<{ destination: Destination; picking: boolean }[]>([]);
   const previous = trail.at(-1);
-  const backLabel = previous?.destination === 'calendar' ? 'Back to calendar'
-    : previous?.destination === 'catalogue' ? 'Back to catalogue'
-    : store.active && !previous?.picking ? `Back to ${editorContext}` : t('catalogue.backToGardens');
+  const backLabel = previous?.destination === 'calendar' ? t('calendar.back')
+    : previous?.destination === 'catalogue' ? t('catalogue.cancel')
+    : store.active && !previous?.picking ? t(editorContext === 'garden' ? 'workspace.backGarden' : editorContext === 'bed' ? 'workspace.backBed' : 'workspace.backArea') : t('catalogue.backToGardens');
 
   function navigate(next: Destination) {
     if (next === destination) return;
@@ -60,18 +60,18 @@ export function GardensWorkspace({ user }: { user: User }) {
           onDeleteGarden={deleteActiveGarden}
           onReload={() => store.choose(store.active!.id)} onDiscardChanges={store.retry} />
       ) : (
-        <AuthShell title={store.loading ? 'Loading your gardens' : 'Your gardens'} actions={<WorkspaceNav />}>
-          {store.loading ? <p role="status">Loading…</p> : store.error ? <>
+        <AuthShell title={store.loading ? t('workspace.loadingGardens') : t('workspace.yourGardens')} actions={<WorkspaceNav />}>
+          {store.loading ? <p role="status">{t('workspace.loading')}</p> : store.error ? <>
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">{store.error}</p>
-            <Button onClick={store.retry}>Try again</Button>
+            <Button onClick={store.retry}>{t('translation.retry')}</Button>
           </> : <>
-            <p className="text-sm text-stone-600 dark:text-stone-400">Create your first garden to start planning, or refresh to check for gardens shared with you.</p>
-            <Button onClick={() => setPicking(true)}>Create a garden</Button>
-            <Button variant="secondary" onClick={store.retry}>Refresh gardens</Button>
+            <p className="text-sm text-stone-600 dark:text-stone-400">{t('workspace.firstGarden')}</p>
+            <Button onClick={() => setPicking(true)}>{t('workspace.createFirstGarden')}</Button>
+            <Button variant="secondary" onClick={store.retry}>{t('workspace.refreshGardens')}</Button>
           </>}
         </AuthShell>
       )}
-      {picking && <Sheet title={creatingGarden || !store.gardens.length ? 'Create garden' : 'Your gardens'} dismissible={!changing} onClose={() => setPicking(false)}>
+      {picking && <Sheet title={creatingGarden || !store.gardens.length ? t('workspace.createGarden') : t('workspace.yourGardens')} dismissible={!changing} onClose={() => setPicking(false)}>
         <GardensPicker gardens={store.gardens} currentId={store.active?.id}
           userId={user.id} onRefresh={store.refresh}
           onPendingChange={setChanging} onCreatingChange={setCreatingGarden}

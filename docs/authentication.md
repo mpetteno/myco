@@ -16,7 +16,7 @@ the [garden storage migrations](saved-gardens.md). Owners can also
   automatically through the Supabase client.
 - Existing users sign in with email and password. Supabase keeps the session
   across reloads and refreshes it through its client library.
-- Open **Account** in the top bar to see the current email and sign out of this
+- Open **Menu → Account** to see the current email and sign out of this
   device. Other device sessions remain signed in.
 
 Garden layouts save to the signed-in account. Sign-out waits for pending saves;
@@ -27,9 +27,8 @@ Passwords are submitted to Supabase and are not stored by the app.
 
 ## Supabase configuration
 
-The existing ignored `.env` file supplies `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_PUBLISHABLE_KEY`. Fresh checkouts can use `.env.example` as a
-template. Missing configuration displays the account-service error screen.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in an ignored
+`.env.local` file using `.env.example` as a template. Missing configuration displays the account-service error screen.
 Restart Vite after changing environment values.
 
 In Supabase Authentication's URL Configuration:
@@ -44,9 +43,8 @@ opening registration to other users: Supabase's default SMTP service only sends
 to project team addresses. A custom SMTP provider is needed for other recipients
 when confirmation emails are enabled.
 
-Native Capacitor redirect handling will be configured with the Android/iOS shells.
-This step implements the browser flow without changing the project's auth settings
-or creating live test users.
+The repository implements browser Auth. Android and iOS redirect handling
+would be part of a future Capacitor setup.
 
 ## Validation
 

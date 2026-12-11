@@ -95,17 +95,17 @@ export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGarden
         <svg aria-hidden="true" className="mx-auto md:hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
         </svg>
-        <span className="hidden md:inline">Menu</span>
-      </> : 'Menu'}</button>
-    {open && <Sheet title="Menu" onClose={() => setOpen(false)}>
+        <span className="hidden md:inline">{t('workspace.menu')}</span>
+      </> : t('workspace.menu')}</button>
+    {open && <Sheet title={t('workspace.menu')} onClose={() => setOpen(false)}>
       {compactActions && <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-stone-200 pb-3 md:hidden dark:border-stone-700">{compactActions}</div>}
-      <nav aria-label="App navigation" className="space-y-2">
+      <nav aria-label={t('workspace.appNavigation')} className="space-y-2">
         {navigation && (['gardens', 'catalogue'] as const).map((destination) => <Button key={destination} variant="secondary"
           aria-current={navigation.destination === destination ? 'page' : undefined}
           onClick={() => { setOpen(false); if (navigation.destination !== destination) navigation.navigate(destination); }}>
-          {destination === 'gardens' ? 'Gardens' : 'Catalogue'}
+          {destination === 'gardens' ? t('workspace.gardens') : t('catalogue.title')}
         </Button>)}
-        {!navigation && onChooseGardens && <Button variant="secondary" onClick={() => { setOpen(false); onChooseGardens(); }}>Your gardens</Button>}
+        {!navigation && onChooseGardens && <Button variant="secondary" onClick={() => { setOpen(false); onChooseGardens(); }}>{t('workspace.yourGardens')}</Button>}
         {(onOpenCalendar || navigation?.calendarAvailable) && <Button variant="secondary" disabled={calendarDisabled}
           aria-current={navigation?.destination === 'calendar' ? 'page' : undefined}
           onClick={() => {

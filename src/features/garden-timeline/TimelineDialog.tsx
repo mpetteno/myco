@@ -1,3 +1,4 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -26,9 +27,10 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
   action: TimelineAction; garden: SavedGarden; date: string; title: string; notes?: string; task?: PlannedTask; inline?: boolean; bedId?: string;
   onClose: () => void; onSubmit: (details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[]) => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const [details, setDetails] = useState<TaskDetails>(() => ({gardenId:garden.id,bedId:task?.bedId??bedId,activityType:task?.activityType??'planting',plannedDate:date,title,notes,
-    ...(task ? {workRecap:task.workRecap??'',workItems:structuredClone(task.workItems??[])} : generateTaskWork(garden,bedId,'planting'))}));
+    ...(task ? {workRecap:task.workRecap??'',workItems:structuredClone(task.workItems??[])} : generateTaskWork(garden,bedId,'planting', undefined, { t, locale, display }))}));
   const initialDetails = useRef(details);
   const [confirmed,setConfirmed] = useState(false), [pending,setPending] = useState(false), [error,setError] = useState('');
   const submitting = useRef(false);
@@ -47,7 +49,7 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
     event.preventDefault(); if(submitting.current)return false;
     const record={date:details.plannedDate,title:details.title,notes:details.notes};
     const missingBed = action === 'plan' && seedbedType !== 'seedbed_sowing' && details.bedId && !garden.beds.some(bed => bed.id === details.bedId);
-    const problem=missingBed?t('workspace.choosePlanScope'):plan?validateTask(details):(action==='copy'||action==='rename')?(!details.title.trim()||details.title.length>120?t('timeline.invalid'):null):['done','correct'].includes(action)?validateEventDetails(record):null;
+    const problem=missingBed?t('workspace.choosePlanScope'):plan?validateTask(details, t):(action==='copy'||action==='rename')?(!details.title.trim()||details.title.length>120?t('timeline.invalid'):null):['done','correct'].includes(action)?validateEventDetails(record, t):null;
     if(problem || (action==='done'&&!confirmed)){setError(problem??t(cut ? 'greenManure.confirmCut' : 'timeline.doneHelp'));return false;}
     if (recordDraft && record.date > dayKey()) {
       setError(t('timeline.recordFutureDate')); return false;
@@ -102,7 +104,7 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
         {seedbedType ? <SeedbedPlanPreview lines={seedbedLines} type={seedbedType} />
           : <TaskWorkFields pending={pending} work={{ workRecap: details.workRecap ?? '', workItems: details.workItems ?? [] }}
             onChange={work => setDetails({ ...details, ...work })} onGenerate={() => setDetails({ ...details,
-              ...(cut ? greenManureCutWork(cut.profile, t) : generateTaskWork(garden, details.bedId, details.activityType, task?.areaId)) })} />}
+              ...(cut ? greenManureCutWork(cut.profile, t) : generateTaskWork(garden, details.bedId, details.activityType, task?.areaId, { t, locale, display })) })} />}
       </>}
       {action === 'done' && seedbedType && <SeedbedCompletionFields lines={seedbedLines} type={seedbedType} fields={actualFields}
         onChange={(index, field, value) => setActualFields(previous => previous.map((entry, row) => row === index ? { ...entry, [field]: value } : entry))} />}

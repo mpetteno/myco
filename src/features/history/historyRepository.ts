@@ -32,7 +32,7 @@ export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
   const document = row?.display_snapshot ?? row?.snapshot;
   let invalid = true;
   try { invalid = !document || !!validateGarden(document); } catch { /* Reject unsupported stored formats. */ }
-  if (invalid || !document) throw new GardenStorageError('This history event contains an unsupported or invalid layout.');
+  if (invalid || !document) throw new GardenStorageError(english('history.invalidLayout'), false, 'history.invalidLayout');
   return { ...eventFromRow(row), document };
 }
 

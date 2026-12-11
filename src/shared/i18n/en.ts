@@ -1,3 +1,5 @@
+import { uiMessages } from './uiMessages';
+import { taskWorkMessages } from '../../features/work-calendar/taskWorkMessages';
 import { groundMessages } from '../../features/ground-work/groundMessages';
 import { noteMessages } from '../../features/garden-notes/noteMessages';
 import { greenManureMessages } from '../../features/garden-timeline/greenManureMessages';
@@ -15,6 +17,8 @@ import { suggestionMessages } from '../../features/suggestions/suggestionMessage
 import { seedbedMessages } from '../../features/seedbed/seedbedMessages';
 import { referenceMessages } from '../../features/catalogue-reference/referenceText';
 export const en = {
+  ...taskWorkMessages,
+  ...uiMessages,
   ...groundMessages,
   ...noteMessages,
   ...composterMessages,

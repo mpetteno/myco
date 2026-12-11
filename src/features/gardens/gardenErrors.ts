@@ -1,7 +1,11 @@
-import type { TranslationKey } from '../../shared/i18n/i18n';
+import type { TranslationKey, Translator } from '../../shared/i18n/i18n';
 
 export class GardenStorageError extends Error {
   constructor(message: string, public readonly conflict = false, public readonly translationKey?: TranslationKey) { super(message); }
+}
+
+export function storageErrorText(error: Pick<GardenStorageError, 'translationKey' | 'message'>, t: Translator) {
+  return error.translationKey ? t(error.translationKey) : error.message;
 }
 
 export function gardenStorageError(error: unknown): GardenStorageError {

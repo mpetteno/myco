@@ -3,7 +3,7 @@
 The garden layout editor’s **Advice** sidebar shows **Upcoming work** and
 **Crop ideas**. Upcoming work reviews the saved draft against recorded history
 and lists unscheduled direct planting, seedbed sowing, and transplanting.
-Open **Plan activity** to schedule a single item. The header **Plan** button
+Open **Plan activity** to schedule a single item. The header **Plan draft** button
 still opens the full draft review. Crop ideas previews choices for a selected
 bed and area. **Open bed Advice** carries the area and advice date into the
 bed editor, where you can apply a choice.

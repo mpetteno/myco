@@ -1,3 +1,5 @@
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
 import { bedsOverlap, findFreePosition } from '../beds/bed';
 import type { Bed, LayoutFootprint } from '../beds/bed';
 import type { BedPosition } from '../beds/bedMovement';
@@ -96,9 +98,9 @@ export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[],
   return { rows, totalRequiredLitres: totalAreaCm2 * depthCm / 1000, remainingLitres: remainingCm3 / 1000, firstBedOptions };
 }
 
-export function validateComposters(composters: Composter[] | undefined, beds: readonly LayoutFootprint[]) {
+export function validateComposters(composters: Composter[] | undefined, beds: readonly LayoutFootprint[], t: Translator = english) {
   if (composters === undefined) return null;
-  if (!Array.isArray(composters)) return 'Check the garden composters.';
+  if (!Array.isArray(composters)) return t('composter.invalidCollection');
   const occupied: LayoutFootprint[] = [...beds];
   const ids = new Set(occupied.map(({ id }) => id));
   for (const bin of composters) {
@@ -106,9 +108,9 @@ export function validateComposters(composters: Composter[] | undefined, beds: re
       || ids.has(bin.id) || typeof bin.name !== 'string' || !bin.name.trim() || bin.name.trim().length > 100
       || !validComposterShape(bin)
       || !validPosition(bin, footprintSize(bin))
-      || 'areaPlan' in bin || 'plantingPlan' in bin || 'mulchPlan' in bin) return 'Check the composter dimensions and details.';
+      || 'areaPlan' in bin || 'plantingPlan' in bin || 'mulchPlan' in bin) return t('composter.invalidDetails');
     const bounds = composterBounds(bin);
-    if (occupied.some(other => bedsOverlap(bounds, other))) return 'The composter overlaps another garden object.';
+    if (occupied.some(other => bedsOverlap(bounds, other))) return t('composter.overlapsObject');
     ids.add(bin.id);
     occupied.push(bounds);
   }

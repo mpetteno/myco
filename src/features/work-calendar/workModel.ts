@@ -1,3 +1,5 @@
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
 import { validateWork } from './taskWork';
 import type { WorkItem } from './taskWork';
 import { dayKey, parseDay } from '../history/gardenHistory';
@@ -16,13 +18,13 @@ export type WorkEvent = GardenEvent & { bedName?: string; deleted: boolean };
 export type WorkEntry = { id: string; gardenId: string; bedId?: string; bedName?: string; title: string; notes: string; date: string;
   status: 'planned' | 'overdue' | 'completed' | 'cancelled'; activityType: ActivityType; task?: GardenTask; event?: WorkEvent; historyRemoved?: boolean; plannedDate?: string };
 
-export function validateTask(details: TaskDetails) {
-  if (!details.gardenId) return 'Choose a garden.';
-  if (!activityTypes.includes(details.activityType)) return 'Choose an activity type.';
-  if (!parseDay(details.plannedDate)) return 'Choose a valid planned date.';
-  if (!details.title.trim() || details.title.trim().length > 120) return 'Enter a title of 1 to 120 characters.';
-  if (details.notes.length > 2000) return 'Use at most 2,000 characters for notes.';
-  if (details.workRecap !== undefined || details.workItems !== undefined) return validateWork(details.workRecap ?? '', details.workItems ?? []);
+export function validateTask(details: TaskDetails, t: Translator = english) {
+  if (!details.gardenId) return t('calendar.chooseGarden');
+  if (!activityTypes.includes(details.activityType)) return t('calendar.chooseType');
+  if (!parseDay(details.plannedDate)) return t('calendar.invalidDate');
+  if (!details.title.trim() || details.title.trim().length > 120) return t('validation.eventTitle');
+  if (details.notes.length > 2000) return t('calendar.notesLimit');
+  if (details.workRecap !== undefined || details.workItems !== undefined) return validateWork(details.workRecap ?? '', details.workItems ?? [], t);
   return null;
 }
 export const isWorkOnlyCompletion = (task: GardenTask) => !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);

@@ -27,7 +27,7 @@ export async function saveHistoricalEvent(gardenId: string, draft: HistoryDraft,
     p_event_date: details.date, p_title: details.title.trim(), p_notes: details.notes.trim(), p_document: document,
     p_kind: draft.kind, p_bed_id: draft.bedId ?? null,
   }).single();
-  if (error?.code === '23514') throw new GardenStorageError('This bed conflicts with the recorded garden on that date. Start a new draft from the intended calendar date and check its position and size.');
+  if (error?.code === '23514') throw new GardenStorageError('This bed conflicts with the recorded garden on that date. Start a new draft from the intended calendar date and check its position and size.', false, 'history.editBedConflict');
   if (error) throw historyError(error);
   return parseHistorySnapshot(data);
 }

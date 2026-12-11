@@ -1,4 +1,8 @@
-# UI/UX review
+# UI/UX review archive
+
+This is a historical record of design findings and validation at the time of
+each change. For the current workflow and schema, start with the
+[documentation index](README.md) and [architecture and handoff](architecture.md).
 
 Reviewed on 18 November 2026, followed by implementation and browser checks of the main issues. Existing uncommitted work was preserved. The original findings below describe the baseline before these changes.
 

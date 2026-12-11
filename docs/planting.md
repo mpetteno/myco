@@ -4,6 +4,28 @@ For the unified model, broadcast sowing, green manure, seed mixtures and attache
 mulch, see [Unified areas](areas.md). Row geometry below still applies to plant-row
 areas. Legacy plan formats are retained for recorded history.
 
+## Lay out the garden
+
+In **Drafts**, add a rectangular bed with a name, width and length. New beds
+occupy the first free grid position scanned from the top left. Drag to move a
+bed, or enter a numeric position in its settings. The position snaps to 5 cm
+and is bounded by the garden and neighbouring beds. Guides show edge-to-edge
+gaps and exact alignments during editing. Distances use centimetres.
+
+Select **Resize bed** to show edge and corner handles. Dragging keeps the
+opposite edge or corner fixed. Resizing scales the areas with the bed and
+commits bed and area changes together. Garden size changes must still contain
+all beds. The camera fits and may rotate the view to the available space.
+Zoom, pan, fit and focus preserve the underlying centimetre coordinates.
+
+Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy or paste a selected bed or area. Paste
+finds free space and uses independent IDs. Area copies can move between beds
+in the same garden. The editor clipboard is temporary. Delete or Backspace
+acts on a selected bed when editing the canvas. Undo and Redo follow the
+active editor and use normal draft autosave. Each editor keeps up to 20 recent
+steps. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Text inputs keep native keyboard
+behavior. Inspection and inactive editors do not process editing shortcuts.
+
 ## Using the planner
 
 For alternating crops by whole row or plant by plant within each row, use the
@@ -11,8 +33,7 @@ Pattern selector in Plant rows. Use separate areas for spatial crop blocks. See 
 for the format-6 controls, placement and migration requirements. The single-crop
 geometry below remains unchanged.
 
-Select a bed, then choose **Edit bed**, open it from **Beds**, or double-click
-it on desktop. Each opens a dedicated full-screen bed
+Select a bed in Drafts, then choose **Edit bed** or double-click it on desktop. Each opens a dedicated full-screen bed
 editor with a top bar, bed drawing and bottom command toolbar. Any garden editor can plan plants;
 catalogue administrator access is only needed to change the shared references.
 
@@ -76,12 +97,11 @@ recommendations require a manually entered positive distance. The form shows
 the saved reference, chosen distances and actual grid spacing. **Use current
 catalogue spacing** explicitly reloads that type's current reference values.
 
-The garden opens in **Plan** mode. Valid planting and mulch edits autosave through
-one revision-checked queue; there is no Apply plan button. Both the bed page and
-focused area editor show Saving / All changes saved / Save failed. Returning
-waits for pending saves and stays in the editor after a failure. Invalid fields
-stay editable and require fixing or discarding before navigation. Unsaved edits
-warn on browser unload. Completed history changes only through explicit recording.
+Open **Drafts** to edit. Valid planting and mulch changes autosave through one
+revision-checked queue. Returning waits for pending saves. Invalid fields stay
+editable and require fixing or discarding before leaving the editor. Save failures
+keep a recovery action visible, and the app can warn before browser unload.
+Inspect and record completed history through **Actual state**.
 
 Expanding an edge or corner shrinks overlapping areas in the same planting plan.
 Horizontal and vertical edges can adjust several neighbours together, including
@@ -93,7 +113,7 @@ stops at other areas; shrinking an area leaves free space instead of expanding
 its neighbours. Live previews use the same checks as the atomic save.
 
 **Bed** controls save the bed name and size immediately through the existing
-garden save queue. Size changes cannot crop saved or draft planting areas.
+garden save queue. Size changes must leave enough room for every scaled area and its planting.
 **Areas** also provides reference
 refresh and **Clear area plan** (autosaved). **Summary** is a read-only summary:
 plant totals grouped by type, per-area plant/row counts and dimensions, bed and
@@ -103,7 +123,7 @@ individual plant counts. Invalid drafts explain why counts are unavailable.
 Mulch layers are attached to the selected area; see [mulch](mulch.md). Clearing
 the area plan removes all areas and their mulch layers together.
 Switching controls keeps the draft. Shared references are managed separately on
-**Catalogue in the garden header**. Applied plant points
+**Menu → Catalogue**. Applied plant points
 also appear in the main garden drawing. Garden copy/delete keyboard shortcuts
 are inactive inside the bed editor to protect the bed while working with areas.
 
@@ -221,22 +241,20 @@ opening alone does not rewrite the stored plan. This protects stored
 positions and older clients while the frontend is redeployed. Future format
 changes must likewise preserve older generators or explicitly migrate plans.
 
-Moving a bed preserves the relative plan. Enlarging a bed preserves the current
-areas and count; expand areas in the planner to use the extra space. Shrinking a
-bed through forms or drag handles is rejected if it would crop an area. Copies
-receive independent plan data and new area IDs. New bed IDs use UUIDs; existing
-bed IDs stay unchanged.
+Moving a bed preserves the relative plan. Resizing through settings or drag
+handles scales the areas on the 5 cm grid, retaining shared edges, stored row
+settings and mulch layers. The resize is rejected if the result cannot fit its
+areas, minimum clearances or chosen rows. Copies receive independent plan data
+and fresh area IDs. New bed IDs use UUIDs.
 
 Opening an existing plan retains its saved spacing and type snapshots. Companion
 guidance for an edited draft uses the loaded catalogue; applying captures it
 again. Catalogue edits do not silently rearrange saved plant positions.
 
-This step supports one current layout plan per bed. Season dates, succession
-plantings, harvest actions and individual point manipulation remain separate
-steps. [Activities](activities.md) schedule planting/mulch work and record the
-actual bed after completion. [Layout history](history.md) captures applied planting and mulch
-in explicit dated garden snapshots. Mulch areas and layers are part of the current
-bed plan and leave 5 cm of uncovered soil around its plant points.
+Each draft has one arrangement per bed. Use [activities](activities.md) to
+schedule planting and mulch work, and [history](history.md) to inspect what was
+actually recorded. The layout stores row or broadcast settings. Plant points
+are derived from those settings.
 
 ## Verification
 

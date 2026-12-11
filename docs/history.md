@@ -5,8 +5,7 @@ Each garden has two pages. **Actual state** shows the actual state and dated act
 **Garden / Seedbed** buttons sit in the center of the header, followed by the
 **Actual state / Drafts** selector. The selected view carries across both pages.
 From a bed, use **Back to garden** to reach the selectors. The canvas fills
-the remaining screen, with camera controls and contextual actions at the bottom. There is no special Working draft and no combined version
-selector. Garden name, location, sharing and owner-only deletion are available in
+the remaining screen, with camera controls and contextual actions at the bottom. Garden name, location, sharing and owner-only deletion are available in
 **Garden settings** in the bottom garden actions, separately from draft layout settings.
 On smaller screens, the app menu contains theme selection and draft Undo and Redo.
 
@@ -45,7 +44,7 @@ Created by filter starts with your drafts and preselects the most recently
 created one. The picker lists drafts newest first and shows each draft’s creator
 and creation date. You can
 filter by another creator or show everyone. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
-recording without scheduling, and following related activities. Returning to Drafts from Garden opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
+recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 
 Select **Plan draft** in the garden or bed editor header to open the planning
@@ -78,7 +77,7 @@ add manual work where needed. Activities can target the garden, a bed, or a
 single area. Planning freezes the reviewed revision and the change each
 activity will apply. Later edits or deletion of the draft cannot change them.
 
-Garden/Drafts browsing preserves invalid and unapplied fields. Changing draft or
+Actual state/Drafts browsing preserves invalid and unapplied fields. Changing draft or
 garden, creating a copy, planning, entering correction and leaving the workspace
 resolve pending fields/saves first. Sign-out and browser unload protect incomplete
 fields, failed saves and local corrections. Only errors and invalid-field feedback
@@ -93,8 +92,12 @@ Care and harvest are logged in Calendar.
 
 Existing whole-garden and bed activities retain their original completion
 behavior. **Attach draft to activity** links an older activity to a named draft
-while retaining its reviewed instructions. **Record this draft without
-scheduling** remains available from the draft picker.
+while retaining its reviewed instructions. Use **Record this draft without
+scheduling** in the draft picker to record the saved draft as a whole garden or
+a selected bed. Choose today or an earlier date. Migration 066 enforces the
+same limit in the database, using the browser's timezone sent with the request.
+The record keeps source draft provenance. Whole-garden recording clears the
+local unscheduled planner review for that draft.
 
 ## Seedbed
 
@@ -147,25 +150,23 @@ changes require an explicit reload/review rather than overwriting another editor
 Close a failed activity form and refresh its inspected version before reviewing
 a changed task again. Refresh failure after a committed action does not repeat it.
 
-## Editor regression audit
+## Editor state and panels
 
-Garden uses an inline view selector. The bed header shows dimensions, plant count
-and contextual Back. Drafts and read-only previews use independent canvas state.
-Switching away ends resize mode while preserving pending fields. Summary,
-History, Calendar, Garden settings, and Add bed use the same sidebar. Select
-the toolbar button again or choose **Hide controls** to close it. **More**
-opens as a dialog.
+Drafts and read-only previews use independent canvas state. Switching away
+ends resize mode while preserving pending fields. Summary, History, Calendar,
+Garden settings and Add bed use the workspace sidebar where applicable.
+Select the toolbar button again or choose **Hide controls** to close the panel.
+**More** opens as a dialog. Preserved editors use distinct panel, field, help
+and focus-target IDs, including while a correction opens a second editor.
 
 In Drafts, **Garden settings → Garden size** changes the current draft's
 dimensions. The same menu provides garden name, location and sharing. Manage
 draft names in the draft picker.
-Preserved editors use distinct panel, field, help and focus-target IDs, including
-when a historical correction opens a second bed editor.
 
-## Storage and rollout
+## Storage and historical rollout
 
-Migrations 040 and 041 are applied and verified on live Supabase (24 November
-2026). Migration 040 supplies named drafts, frozen task snapshots/provenance,
+Migrations 040 and 041 were verified on the live Supabase project on 24 November
+2026. See [deployment](deployment.md) for the full current schema. Migration 040 supplies named drafts, frozen task snapshots/provenance,
 owner/editor-checked RPCs, and a security-invoker task summary view. Existing
 historical revision and scene-composition mechanisms remain in use. Legacy task
 endpoints reject frozen plans so old clients cannot substitute another layout.

@@ -7,7 +7,7 @@ import type { SavedGarden } from '../gardens/gardenDocument';
 import { dayKey, eventOnDate, compareEvents } from './gardenHistory';
 import type { GardenEvent, GardenEventDetails, GardenEventSnapshot } from './gardenHistory';
 import { historyError, listGardenEvents, loadGardenEvent, recordGardenEvent } from './historyRepository';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { storageErrorText, GardenStorageError } from '../gardens/gardenErrors';
 import { recordCompletedActivity } from '../activities/activityRepository';
 import type { ActivityDetails } from '../activities/activities';
 
@@ -32,7 +32,7 @@ export function useGardenHistory(gardenId: string, beforeViewing: () => Promise<
       if (problem) throw new GardenStorageError(problem);
       const next = await listGardenEvents(gardenId);
       if (alive.current && token === request.current) setEvents(scoped(next));
-    } catch (problem) { if (alive.current && token === request.current) setError(historyError(problem).message); }
+    } catch (problem) { if (alive.current && token === request.current) setError(storageErrorText(historyError(problem), t)); }
     finally { if (alive.current && token === request.current) setLoading(false); }
   }
   async function show() {
@@ -46,7 +46,7 @@ export function useGardenHistory(gardenId: string, beforeViewing: () => Promise<
       if (problem) throw new GardenStorageError(problem);
       const next = event ? await loadGardenEvent(gardenId, event.id) : null;
       if (alive.current && token === request.current) setSelected(next);
-    } catch (problem) { if (alive.current && token === request.current) setError(historyError(problem).message); }
+    } catch (problem) { if (alive.current && token === request.current) setError(storageErrorText(historyError(problem), t)); }
     finally { if (alive.current && token === request.current) setLoading(false); }
   }
   function returnToPlan() { request.current++; setDeleting(null); setCurrent(true); setSelected(null); setLoading(false); setError(''); setRecording(false); setActivityForm(false); }
@@ -74,8 +74,8 @@ export function useGardenHistory(gardenId: string, beforeViewing: () => Promise<
       const remaining = events.filter((event) => event.id !== deleting.event.id);
       setEvents(remaining); setDeleting(null);
       await select(eventOnDate(remaining, date), date);
-      if (alive.current) setMessage('History entry deleted. Later records and the current plan are unchanged.');
-    } catch (problem) { if (alive.current) setError(historyError(problem).message); }
+      if (alive.current) setMessage(t('history.deleted'));
+    } catch (problem) { if (alive.current) setError(storageErrorText(historyError(problem), t)); }
     finally { busy.current = false; if (alive.current) setSaving(false); }
   }
   async function save(details: GardenEventDetails, requestId: string) {
@@ -109,16 +109,16 @@ export function useGardenHistory(gardenId: string, beforeViewing: () => Promise<
         const document = structuredClone(base?.document ?? (bedId ? { name: live.name, dimensions: live.dimensions, beds: [] } : historyDocument(live)));
         if (bedId && !document.beds.some((bed) => bed.id === bedId)) {
           const bed = live.beds.find((item) => item.id === bedId);
-          if (!bed) throw new GardenStorageError('This bed is unavailable. Add it through a past garden edit instead.');
+          if (!bed) throw new GardenStorageError(t('history.bedUnavailable'));
           document.beds.push(structuredClone(bed));
           document.dimensions.widthCm = Math.max(document.dimensions.widthCm, bed.xCm + bed.widthCm);
           document.dimensions.lengthCm = Math.max(document.dimensions.lengthCm, bed.yCm + bed.lengthCm);
         }
         if (!alive.current || token !== request.current) return;
-        setEditingHistory({ document: historyDocument(document), basis: base ? `Starting from the recorded state on ${base.date}.` : bedId ? 'No earlier record: this draft starts from the selected current bed.' : 'No earlier record: this draft starts from the current plan. Review it to match the past.', kind: bedId ? 'bed' : 'layout', bedId,
-          details: { date, title: bedId ? 'Past bed edit' : 'Past garden edit', notes: '' } });
+        setEditingHistory({ document: historyDocument(document), basis: base ? t('history.basis', { date: base.date }) : bedId ? t('history.bedBasis') : t('history.gardenBasis'), kind: bedId ? 'bed' : 'layout', bedId,
+          details: { date, title: bedId ? t('history.pastBedTitle') : t('history.pastGardenTitle'), notes: '' } });
       }
-    } catch (problem) { if (alive.current && token === request.current) setError(historyError(problem).message); }
+    } catch (problem) { if (alive.current && token === request.current) setError(storageErrorText(historyError(problem), t)); }
     finally { busy.current = false; if (alive.current && token === request.current) setLoading(false); }
   }
   async function reloadHistoryEdit() {
@@ -130,7 +130,7 @@ export function useGardenHistory(gardenId: string, beforeViewing: () => Promise<
   function historyEdited(event: GardenEventSnapshot) {
     setEvents((items) => scoped([...items.filter((item) => item.id !== event.id), event]).sort(compareEvents));
     setSelected(event); setDate(event.date); setCurrent(false); setEditingHistory(null);
-    setMessage('History record saved. Later records and the current plan are unchanged.');
+    setMessage(t('history.saved'));
   }
   return { open, recording, setRecording, events, date, current, selected, loading, saving, error, message,
     bedId, getCurrent, editingHistory, startHistoryEdit, reloadHistoryEdit, historyEdited, closeHistoryEdit: () => setEditingHistory(null), activityForm, setActivityForm, commitActivity, deleting, setDeleting, removeHistoryEntry,

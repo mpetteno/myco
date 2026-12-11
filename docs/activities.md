@@ -1,7 +1,7 @@
 # Planning and recording work
 
-Use **Drafts** to edit named garden arrangements and **Garden** to inspect actual
-state and scheduled activities. Garden opens on Today with the latest completed
+Use **Drafts** to edit named garden arrangements and **Actual state** to inspect
+recorded layouts and scheduled activities. Actual state opens on Today with the latest completed
 state. Drafts autosave valid changes quietly; errors and invalid-field feedback
 retain recovery controls. Page switching preserves the active draft, unapplied
 fields and Undo. See [Garden and Drafts](history.md) for history and storage.
@@ -85,7 +85,7 @@ and completed work while keeping the draft drawing editable.
 activity to see its frozen arrangement. Today shows the actual state as of
 today. Linked completions appear once and overdue status follows the local date.
 
-Garden's inspection canvases allow bed/area selection, focus, pan/zoom, mulch and
+The inspection canvases allow bed/area selection, focus, pan/zoom, mulch and
 summaries, with no layout mutations. **Correct record** opens the Drafts editor in
 explicit correction mode. Save correction changes only that record; Cancel
 requires confirmation for local changes. Later records and drafts stay unchanged.
@@ -101,17 +101,26 @@ keeps suggestions separate from editable areas and bed settings. The 5 cm grid,
 measurements, clearances, patterns and mulch remain unchanged. Localized display
 text never rewrites canonical catalogue snapshots.
 
-## Database rollout
+## Preparation, maintenance and harvest
 
-Green manure planning requires `202611240050_green_manure_planning.sql`.
-Multi-day and area scheduling requires migration
-`202611240046_draft_activity_planner.sql` before releasing the updated frontend.
-The migration preserves existing activities and history.
+Bed and area plans can include ground preparation, planting removal and product
+applications. The planner distinguishes layout-changing work from product,
+care and harvest records. Date suggestions use the relevant planting or removal
+activity where a preparation or maintenance rule has a timing relationship.
+Review the scope, product, dose and timing before scheduling. Preparation that
+changes the layout uses the frozen area change reviewed in Plan. The catalogue
+provides [product and preparation references](catalogues.md#products-and-preparation).
 
+The full Work calendar also shows harvest guidance derived from recorded crops,
+their catalogue windows and the applicable recorded layout. Check plants in the
+garden before harvesting. Calendar guidance and scheduled work have separate
+roles. A recommendation alone creates no completed record.
 
-Migrations 040/041 are live and verified as of 24 November 2026. The old working
-document was preserved as an ordinary named draft. Garden identity settings stay
-separate from layout editing. Owners and shared editors use version-checked RPCs;
-anonymous/outsider access and direct draft/task/history writes are denied.
-Historical corrections/deletions retain recovery copies. The frontend has not
-been deployed to hosting as part of this work.
+## Storage and prerequisites
+
+Use the full [migration chain](deployment.md#apply-the-sql-schema). Migration 046
+introduces independently dated and scoped draft activities, 049 adds unplanning,
+050 adds paired green manure work, and 055–060 extend ground work and related
+preparation. Draft editing, work review and recording have separate write paths.
+See [architecture](architecture.md#persistence-and-state-ownership) for the
+repositories and authority of each record.

@@ -5,7 +5,7 @@ migration. See [database setup](saved-gardens.md). Each migration is applied onc
 
 ## Using sharing
 
-Open a garden and choose **Edit garden → Share garden**. The owner can enter another user's
+Open a garden and choose **Garden settings → Share garden**. The owner can enter another user's
 email to grant editing access immediately. The account must already exist and
 its email must be confirmed. Email matching ignores case and surrounding spaces.
 Adding an existing editor again has no effect. The owner always retains access.
@@ -14,7 +14,7 @@ This flow sends no email and does not create pending signup invitations.
 The panel lists editors by their current account email. **Remove** revokes that
 user's access. Editors can see an explanation of their permissions, but cannot
 view or change the sharing roster. Everyone with access can edit the garden's
-name, dimensions and beds. Only the owner can add or remove editors.
+name and its drafts, including their dimensions and beds. Only the owner can add or remove editors.
 
 Recipients can open the garden picker to see gardens marked **Shared · Can edit**.
 The picker refreshes on opening and has a **Refresh gardens** action. The initial

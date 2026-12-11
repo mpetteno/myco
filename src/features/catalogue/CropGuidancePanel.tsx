@@ -127,7 +127,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
   const care = draft.rows.find((row) => row.table === 'plant_guidance')!;
   const detailFields: Field[] = [
     { key: 'name', label: 'Name', required: true },
-    ...(!cultivarId ? [{ key: 'family_id', label: t('catalogue.label.family'), required: true, choices: [] }, { key: 'scientific_name', label: 'Scientific name' }] : []),
+    ...(!cultivarId ? [{ key: 'family_id', label: t('catalogue.label.family'), required: true, choices: [] }, { key: 'scientific_name', label: t('catalogue.scientificName') }] : []),
     ...referenceSections.plant_cultivars.fields.filter((item) => !['name', 'plant_type_id'].includes(item.key)),
   ];
   async function submit(event: React.FormEvent<HTMLFormElement>) {

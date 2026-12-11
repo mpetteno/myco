@@ -1,10 +1,11 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/Button';
 import { BackButton } from '../../shared/ui/BackButton';
 import { usePageBackAction } from '../../shared/navigation/PageBackNavigation';
 import type { GardenDocument, GardenSummary } from './gardenDocument';
 import { GardenCreateForm } from './GardenCreateForm';
-import { gardenStorageError } from './gardenErrors';
+import { storageErrorText, gardenStorageError } from './gardenErrors';
 
 type GardensPickerProps = {
   gardens: GardenSummary[];
@@ -18,6 +19,7 @@ type GardensPickerProps = {
 };
 
 export function GardensPicker({ gardens, currentId, onChoose, onCreate, onPendingChange, userId, onRefresh, onCreatingChange }: GardensPickerProps) {
+  const { t } = useI18n();
   const [creating, setCreating] = useState(gardens.length === 0);
   useLayoutEffect(() => { onCreatingChange?.(creating); }, [creating, onCreatingChange]);
   const [pending, setPending] = useState(false);
@@ -28,7 +30,7 @@ export function GardensPicker({ gardens, currentId, onChoose, onCreate, onPendin
   useEffect(() => {
     let alive = true;
     setRefreshing(true); setError('');
-    void onRefresh().catch((problem) => { if (alive) setError(gardenStorageError(problem).message); })
+    void onRefresh().catch((problem) => { if (alive) setError(storageErrorText(gardenStorageError(problem), t)); })
       .finally(() => { if (alive) setRefreshing(false); });
     return () => { alive = false; };
   }, [onRefresh, attempt]);
@@ -40,9 +42,9 @@ export function GardensPicker({ gardens, currentId, onChoose, onCreate, onPendin
   }
   async function choose(id: string) {
     try { await run(() => onChoose(id)); }
-    catch (problem) { setError(gardenStorageError(problem).message); }
+    catch (problem) { setError(storageErrorText(gardenStorageError(problem), t)); }
   }
-  if (refreshing) return <p role="status" className="text-sm">Refreshing gardens…</p>;
+  if (refreshing) return <p role="status" className="text-sm">{t('workspace.refreshingGardens')}</p>;
   if (creating) return (
     <div className="space-y-4">
       {gardens.length > 0 && <CreateGardenBack disabled={pending} onBack={() => setCreating(false)} />}
@@ -57,18 +59,19 @@ export function GardensPicker({ gardens, currentId, onChoose, onCreate, onPendin
           <button type="button" disabled={pending} aria-pressed={currentId === garden.id} onClick={() => void choose(garden.id)}
             className="min-h-14 w-full cursor-pointer rounded-lg border border-stone-300 p-3 text-left aria-pressed:border-green-600 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50 dark:border-stone-700">
             <span className="block break-words font-medium">{garden.name}</span>
-            <span className="block text-xs text-stone-600 dark:text-stone-400">{garden.dimensions.widthCm} × {garden.dimensions.lengthCm} cm · {garden.ownerId === userId ? 'Your garden' : 'Shared · Can edit'}</span>
+            <span className="block text-xs text-stone-600 dark:text-stone-400">{garden.dimensions.widthCm} × {garden.dimensions.lengthCm} cm · {garden.ownerId === userId ? t('workspace.ownGarden') : t('workspace.sharedGarden')}</span>
           </button>
         </li>)}
       </ul>
       <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-      <Button disabled={pending} onClick={() => setCreating(true)}>Create another garden</Button>
-      <Button variant="secondary" disabled={pending} onClick={() => setAttempt((value) => value + 1)}>Refresh gardens</Button>
+      <Button disabled={pending} onClick={() => setCreating(true)}>{t('workspace.createAnotherGarden')}</Button>
+      <Button variant="secondary" disabled={pending} onClick={() => setAttempt((value) => value + 1)}>{t('workspace.refreshGardens')}</Button>
     </div>
   );
 }
 
 function CreateGardenBack({ onBack, disabled }: { onBack: () => void; disabled: boolean }) {
-  const inHeader = usePageBackAction({ label: 'Back to gardens', onClick: onBack, disabled });
-  return inHeader ? null : <BackButton label="Back to gardens" onClick={onBack} disabled={disabled} showLabel />;
+  const { t } = useI18n();
+  const inHeader = usePageBackAction({ label: t('catalogue.backToGardens'), onClick: onBack, disabled });
+  return inHeader ? null : <BackButton label={t('catalogue.backToGardens')} onClick={onBack} disabled={disabled} showLabel />;
 }

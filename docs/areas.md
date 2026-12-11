@@ -211,9 +211,10 @@ Legacy overlapping standalone mulch rectangles do not have an exact equivalent
 in the new attachment model. Such an old layout requires clearing before editing;
 its recorded snapshot remains available through the legacy read-only renderer.
 
-Green-manure sowing, cutting and incorporation can be recorded through existing
-history titles/notes. These actions do not automatically turn standing plants
-into mulch; add the resulting surface material as an optional layer when needed.
+The [paired green manure workflow](activities.md#green-manure) schedules sowing
+and cutting as separate activities. Recording the scheduled cut ends the live
+planting and adds a cuttings layer in actual history. Custom work logged as
+notes only has no automatic effect on the area.
 
 ## Verification
 

@@ -12,6 +12,7 @@ import { TextField } from '../../shared/ui/TextField';
 import { NumberField } from '../../shared/ui/NumberField';
 import { validateMulchDetails, validMulchMeasurement } from './mulchCatalogue';
 import type { MulchDetails, MulchEstimateMode, MulchType } from './mulchCatalogue';
+import { storageErrorText } from '../gardens/gardenErrors';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 import { mulchEstimateSettings } from '../mulch/mulchEstimate';
 
@@ -42,7 +43,7 @@ export function MulchTypeForm({ catalogue, current, onSave, onCancel, readOnly =
     if (problem) { setError(problem); return; }
     busy.current = true; setPending(true); setError('');
     try { await onSave(details); setOriginalFields(fields); setMessage(t('translation.catalogueSaved')); return true; }
-    catch (problem) { setError(mulchCatalogueError(problem).message); }
+    catch (problem) { setError(storageErrorText(mulchCatalogueError(problem), t)); }
     finally { busy.current = false; setPending(false); }
   }
   return <form ref={formRef} onSubmit={submit} className="space-y-4">

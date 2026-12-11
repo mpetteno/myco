@@ -14,6 +14,7 @@ import { TextField } from '../../shared/ui/TextField';
 import { isLivingMulch } from './mulchCatalogue';
 import type { MulchCatalogue, MulchType } from './mulchCatalogue';
 import { loadMulchCatalogue, saveMulchType, removeMulchType } from './mulchCatalogueRepository';
+import { storageErrorText } from '../gardens/gardenErrors';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 import { MulchTypeForm } from './MulchTypeForm';
 
@@ -49,7 +50,7 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
     let alive = true;
     setLoading(true); setError(''); setEditing(null); setPlantDetail(undefined); setRemoving(null); setMessage('');
     void loadMulchCatalogue(userId).then((next) => { if (alive) setData(next); })
-      .catch((problem) => { if (alive) setError(mulchCatalogueError(problem).message); })
+      .catch((problem) => { if (alive) setError(storageErrorText(mulchCatalogueError(problem), t)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [userId, attempt]);
@@ -101,7 +102,7 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
         setRemoving(null); setMessage(t('catalogue.removed'));
       }} />}
     <CatalogueDescription isAdmin={data.isAdmin} />
-    <TextField id="mulch-catalogue-search" label="Search mulch types" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+    <TextField id="mulch-catalogue-search" label={t('catalogue.searchMulch')} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
     {data.isAdmin && <Button onClick={() => { setEditing({ formKey: 'new' }); setMessage(''); }}>{t('translation.addMaterial')}</Button>}
     <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">{message}</p>
     {groups.filter((group) => group.items.length > 0 || group.living).map((group) => <section key={group.id} aria-label={group.name} className="space-y-3">

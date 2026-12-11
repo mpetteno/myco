@@ -2,11 +2,11 @@
 
 ## Shipped interface languages
 
-English is the fallback language. Italian covers garden, bed and planting editor
-controls, all planting arrangements, catalogue navigation and common entry
-controls, field language dialogs and Account language preferences. Suggestions/advice also support
-Italian. Planting, pattern, clearance, split and bed-resize validators accept the
-active translator; geometry and validity rules are identical in both languages.
+The interface ships in English and Italian. Italian covers sign-in, account
+settings, garden selection, editors, catalogue, advice, the work calendar and
+recorded history. The message catalogue is tested for key and placeholder parity.
+Planting, pattern, clearance, split and bed-resize validators use the active
+translator in the interface.
 
 The root `I18nProvider` uses the browser language before sign-in. Authenticated
 users choose **Menu → Account → Interface language**: **English**, **Italiano** or
@@ -25,10 +25,10 @@ intact. A failed preference save keeps the previous selection and displays an
 error; pending requests disable the selector and sign-out. Browser-language mode
 also follows the browser's `languagechange` event.
 
-Some authentication, workspace/help, garden-list and legacy calendar messages
-still use English fallback. Unknown service errors retain their supplied message.
-Interface language and catalogue content-language editing are independent: an
-administrator can edit English text while using the Italian interface.
+Known service errors use localized messages. Unrecognized errors may retain the
+text supplied by the service. Interface language and catalogue content-language
+editing are independent. An administrator can edit English text while using the
+Italian interface.
 
 ## Editing catalogue translations
 
@@ -38,7 +38,8 @@ entry, with the clicked field first. Change English or Italian, review the saved
 original and edit the language-specific text. Names use single-line inputs and
 notes use multiline inputs. Supported fields cover families, crops, cultivars,
 seed mixtures, mulch materials/categories, calendar profiles, watering guidance,
-planting-depth/activity notes and relationship notes. Relationship lists expose
+planting-depth/activity notes and relationship notes. Migration 061 also covers
+product content and categories. Relationship lists expose
 the same contextual button for saved reason/notes text. Scientific names, codes,
 measurements and search inputs do not have translation controls.
 
@@ -147,6 +148,8 @@ canonical snapshots.
 Buttons, labels and other fixed application text belong in `src/shared/i18n/`:
 
 - `en.ts`: typed fallback catalogue and shared message groups.
+- `uiMessages.ts`: paired English and Italian copy for account, garden selection, calendars and history.
+- `features/work-calendar/taskWorkMessages.ts`: bilingual generated recap and checklist templates.
 - `editorMessages.ts`: English/Italian editor controls.
 - `timelineMessages.ts` and `gardenWorkspaceMessages.ts`: Garden inspection, named Drafts, shared calendar, completion/correction forms and checklist controls.
 - `plantingValidationMessages.ts`: planting validation feedback.
@@ -167,4 +170,10 @@ Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
 The seed mapping belongs to a database migration; runtime display reads stored
 translations by identity. Catalogue source/import provenance remains untouched.
 
-Generated work instructions still use English; stored custom instructions and user names are retained verbatim. Timeline translation does not alter document contents or canonical status/pattern values.
+Newly generated recaps and checklists use the active interface language.
+Quantities use the locale’s number formatting. Crop, variety, seed-mixture and
+mulch labels use the available catalogue translation for their saved reference.
+After generation, the recap and checklist are editable text. Changing the
+interface language leaves saved and in-progress instructions as written, along
+with checked items and user-entered names. Use the generation control to create
+a new version in the active language.

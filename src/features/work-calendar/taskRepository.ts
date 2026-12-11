@@ -24,20 +24,20 @@ export function taskFromRow(row: Row): GardenTask {
 export function taskError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : '';
-  if (['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(String(code))) return new PlanningUnavailable('Dated task storage is not available yet. Please contact the app owner.');
-  if (code === '40001') return new GardenStorageError('This task or saved garden changed. Reload and review before trying again.', true);
-  if (code === '22023' || code === '23514') return new GardenStorageError('Check the date, title and activity, and choose a bed that still exists.');
-  if (code === '42501' || code === 'P0002') return new GardenStorageError('This task or garden is no longer available, or your access was removed.');
+  if (['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(String(code))) return new PlanningUnavailable('Dated task storage is not available yet. Please contact the app owner.', false, 'calendar.storageMissing');
+  if (code === '40001') return new GardenStorageError('This task or saved garden changed. Reload and review before trying again.', true, 'calendar.conflict');
+  if (code === '22023' || code === '23514') return new GardenStorageError('Check the date, title and activity, and choose a bed that still exists.', false, 'calendar.invalid');
+  if (code === '42501' || code === 'P0002') return new GardenStorageError('This task or garden is no longer available, or your access was removed.', false, 'calendar.noAccess');
   if (code === 'P0001') return historyError(problem);
   if (problem instanceof Error && !(problem instanceof TypeError)) return new GardenStorageError(problem.message);
-  return new GardenStorageError('Could not reach task storage. Check your connection and try again.');
+  return new GardenStorageError('Could not reach task storage. Check your connection and try again.', false, 'calendar.connection');
 }
 export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask[]; events: WorkEvent[]; planningAvailable?: boolean; checklistAvailable?: boolean }> {
   if (!gardenIds.length) return { tasks: [], events: [] };
   const client = getSupabaseClient();
   const access = await client.from('gardens').select('id').in('id', gardenIds);
   if (access.error) throw taskError(access.error);
-  if (access.data.length !== new Set(gardenIds).size) throw new GardenStorageError('A selected garden is no longer available. Refresh your gardens.');
+  if (access.data.length !== new Set(gardenIds).size) throw new GardenStorageError('A selected garden is no longer available. Refresh your gardens.', false, 'calendar.gardenNoAccess');
   async function pages(table: string, columns: string, order: string) {
     const result: Row[] = []; let cursor = 0;
     while (true) {
@@ -74,7 +74,7 @@ export async function saveTask(details: TaskDetails, current: GardenTask | undef
   const { data, error } = await getSupabaseClient().rpc(withWork ? 'save_garden_task_work' : 'save_garden_task', { p_garden_id: details.gardenId, p_task_id: id, p_expected_version: current?.version ?? null,
     p_request_id: requestId, p_bed_id: details.bedId || null, p_activity_type: details.activityType, p_planned_date: details.plannedDate, p_title: details.title.trim(), p_notes: details.notes.trim(), p_cancel: cancel,
     ...(withWork ? { p_work_recap: (details.workRecap ?? '').trim(), p_work_items: details.workItems ?? [] } : {}) }).single();
-  if (error) { const failure=taskError(error);if(withWork&&failure instanceof PlanningUnavailable)throw new GardenStorageError('Work checklists are not available yet. Your draft has been kept.');throw failure; }
+  if (error) { const failure=taskError(error);if(withWork&&failure instanceof PlanningUnavailable)throw new GardenStorageError('Work checklists are not available yet. Your draft has been kept.', false, 'calendar.workUnavailable');throw failure; }
   return taskFromRow(data as unknown as Row);
 }
 export async function completeTask(task: GardenTask, garden: SavedGarden, date: string, notes: string, confirmed: boolean, requestId: string) {
@@ -88,10 +88,10 @@ export async function loadTask(id: string) {
   if (error && taskError(error) instanceof PlanningUnavailable) {
     const legacy = await getSupabaseClient().from('garden_tasks').select(taskColumns).eq('id', id).maybeSingle();
     if (legacy.error) throw taskError(legacy.error);
-    if (!legacy.data) throw new GardenStorageError('This task is no longer available, or access was removed.');
+    if (!legacy.data) throw new GardenStorageError('This task is no longer available, or access was removed.', false, 'calendar.taskNoAccess');
     return taskFromRow(legacy.data as Row);
   }
   if (error) throw taskError(error);
-  if (!data) throw new GardenStorageError('This task is no longer available, or access was removed.');
+  if (!data) throw new GardenStorageError('This task is no longer available, or access was removed.', false, 'calendar.taskNoAccess');
   return taskFromRow(data as unknown as Row);
 }

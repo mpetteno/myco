@@ -179,7 +179,7 @@ export const italianTimelineMessages: Record<keyof typeof timelineMessages, stri
   'timeline.workHelp': 'Controlla le istruzioni della bozza. Le spunte indicano l’avanzamento; l’esecuzione si conferma separatamente.',
   'timeline.recap': 'Riepilogo',
   'timeline.checked': '{done}/{total} completati',
-  'timeline.generate': 'Genera da questa bozza',
+  'timeline.generate': 'Genera dal piano salvato',
   'timeline.markItem': 'Segna come eseguita l’istruzione {number}',
   'timeline.workItem': 'Istruzione {number}',
   'timeline.removeItem': 'Rimuovi istruzione {number}',

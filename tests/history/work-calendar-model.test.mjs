@@ -62,3 +62,28 @@ test('completed task work and unchecked progress survive history correction and 
   const done=task({status:'completed',completedDate:'2026-11-25',completionEventId:'event',workRecap:'Original scope',workItems:[{id:'a',text:'Plant tomatoes',done:false}]});
   const result=model.combineWork([done],[event({title:'Corrected',deleted:true})])[0];assert.equal(result.status,'completed');assert.equal(result.task.workRecap,'Original scope');assert.equal(result.task.workItems[0].done,false);
 });
+
+test('Italian work uses saved catalogue translations, quantities and scope without changing the saved plan', () => {
+  const row = rows();
+  const sowing = broadcast({ id: 'sowing', widthCm: 50, lengthCm: 100, xCm: 100 });
+  const garden = { id: 'g', name: 'My garden', version: 1, dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [{ ...bed, widthCm: 150, name: 'My bed', areaPlan: areaPlan(row, sowing) }] };
+  const original = structuredClone(garden);
+  const language = model.createI18n('it-IT');
+  const display = model.catalogueText({ ...model.emptyTranslations, translations: [
+    { entity: 'plant_types', entry_id: row.plant.id, locale: 'it', version: 1, source_version: 1,
+      source_fields: { name: row.plant.name }, fields: { name: 'Basilico' } },
+    { entity: 'seed_mixtures', entry_id: sowing.sowing.mixture.id, locale: 'it', version: 1, source_version: 1,
+      source_fields: { name: sowing.sowing.mixture.name }, fields: { name: 'Miscela da sovescio' } },
+  ] }, language.locale);
+
+  const planting = model.generateTaskWork(garden, '', 'planting', undefined, { ...language, display });
+  assert.match(planting.workRecap, /^My garden · 1 aiuola/m);
+  assert.match(planting.workItems[0].text, /^Pianta \d+ piante di Basilico in My bed · Area 1/);
+  const sow = model.generateTaskWork(garden, bed.id, 'planting', sowing.id, { ...language, display });
+  assert.deepEqual(sow.workItems.map(item => item.text), ['Semina 6 g di Miscela da sovescio in My bed · Area 2 (0,5 m²).']);
+  assert.doesNotMatch(sow.workRecap, /Basilico/);
+  assert.equal(model.validateWork(sow.workRecap, sow.workItems, language.t), null);
+  assert.equal(model.validateTask(task({ plannedDate: '' }), language.t), 'Scegli una data prevista valida.');
+  assert.deepEqual(garden, original);
+});

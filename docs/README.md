@@ -1,0 +1,39 @@
+# Myco documentation
+
+For a fresh checkout, start with the [repository README](../README.md), then
+read the [architecture and handoff](architecture.md). Use [deployment](deployment.md)
+when configuring a backend or releasing the app.
+
+## Accounts and operations
+
+- [Authentication](authentication.md) covers email/password, redirects and email delivery.
+- [Saved gardens](saved-gardens.md) covers storage, save conflicts, composters and Notes.
+- [Sharing](sharing.md) covers owner-managed editor access.
+- [Deployment](deployment.md) covers migrations, Cloudflare Pages, image cleanup and release checks.
+
+## Garden workflows
+
+- [Actual state and Drafts](history.md) covers named drafts, snapshot inspection,
+  seedbed balances and historical corrections.
+- [Planning and recording work](activities.md) covers suggested activities,
+  dates, unplanning, direct recording, care and completion.
+- [Bed planting](planting.md) covers the editor, row placement, summaries and geometry.
+- [Unified areas](areas.md) covers area formats, minimum clearances, resizing and persistence.
+- [Mixed crop planting](mixed-crop-planting.md) specifies supported patterns,
+  worked geometry examples and saved-format compatibility.
+- [Mulch](mulch.md) covers layers, quantities and living materials.
+- [Advice](suggestions.md) covers seasonal, rotation, companion, care, seedbed
+  and lunar guidance.
+
+## Catalogues and presentation
+
+- [Catalogues](catalogues.md) covers families, crops, cultivars, seed mixes,
+  calendars, products, photos and administrator operations.
+- [Localization](localization.md) covers the interface locale and catalogue translation workflow.
+- [Appearance](appearance.md) covers themes and the canvas palette.
+
+## Historical reference
+
+The [UI/UX review](ui-ux-review.md) records earlier findings, fixes and rollout
+checks in chronological order. Use the feature guides and current source for
+today's labels, behavior and schema requirements.

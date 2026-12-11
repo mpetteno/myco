@@ -36,7 +36,7 @@ Colours are defined in `src/app/styles.css` (Tailwind scales) and
 | Warnings | Clay `#923f32` | Mushroom cap `#e7aa96` |
 
 Planting colours use muted botanical and mushroom accents, with brighter versions
-on dark soil and small contrasting outlines. Mulch materials retain their stable
+on dark soil and solid plant markers. Mulch materials retain their stable
 natural colours in both modes. Planned history remains cool blue and completed
 history remains moss green, preserving their distinction.
 

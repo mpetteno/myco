@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../shared/ui/Button';
@@ -7,6 +8,7 @@ import { signIn, signUp } from './authService';
 import { AuthShell } from './AuthShell';
 
 export function AuthScreen() {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +25,7 @@ export function AuthScreen() {
     setError('');
     setNotice('');
     if (signingUp && password !== confirmation) {
-      setError('The passwords do not match.');
+      setError(t('auth.passwordMismatch'));
       return;
     }
     submitting.current = true;
@@ -35,13 +37,13 @@ export function AuthScreen() {
           setMode('signin');
           setPassword('');
           setConfirmation('');
-          setNotice('Check your email for a confirmation link, then sign in. If you already have an account, sign in with your password.');
+          setNotice(t('auth.confirmEmail'));
         }
       } else {
         await signIn(email.trim(), password);
       }
     } catch (problem) {
-      setError(authErrorMessage(problem));
+      setError(authErrorMessage(problem, t));
     } finally {
       submitting.current = false;
       setPending(false);
@@ -57,7 +59,7 @@ export function AuthScreen() {
   }
 
   return (
-    <AuthShell title={signingUp ? 'Create your account' : 'Sign in to your garden'}>
+    <AuthShell title={signingUp ? t('auth.signupHeading') : t('auth.signinHeading')}>
       <p role="status" className="text-sm leading-relaxed text-green-800 empty:hidden dark:text-green-300">{notice}</p>
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
         <TextField id="auth-email" label="Email" type="email" inputMode="email" autoComplete="email"
@@ -68,16 +70,16 @@ export function AuthScreen() {
           aria-describedby={signingUp ? 'password-help auth-error' : 'auth-error'}
           value={password} onChange={(event) => setPassword(event.target.value)} />
         {signingUp && <>
-          <p id="password-help" className="text-xs text-stone-600 dark:text-stone-400">Use at least 8 characters.</p>
-          <TextField id="auth-confirmation" label="Confirm password" type="password" autoComplete="new-password"
+          <p id="password-help" className="text-xs text-stone-600 dark:text-stone-400">{t('auth.passwordHint')}</p>
+          <TextField id="auth-confirmation" label={t('auth.confirmPassword')} type="password" autoComplete="new-password"
             required disabled={pending} aria-describedby="auth-error"
             value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
         </>}
         <p id="auth-error" role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-        <Button type="submit" disabled={pending}>{pending ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in'}</Button>
+        <Button type="submit" disabled={pending}>{pending ? t('auth.wait') : signingUp ? t('auth.signup') : t('auth.signin')}</Button>
       </form>
       <Button type="button" variant="secondary" disabled={pending} onClick={switchMode}>
-        {signingUp ? 'Already have an account? Sign in' : 'Create an account'}
+        {signingUp ? t('auth.switchToSignin') : t('auth.switchToSignup')}
       </Button>
     </AuthShell>
   );

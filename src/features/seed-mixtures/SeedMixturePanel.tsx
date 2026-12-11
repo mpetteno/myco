@@ -43,7 +43,7 @@ export function SeedMixturePanel({ userId, onEditingChange }: { userId: string; 
       return async () => {
         const mixtures = await loadSeedMixtures();
         const saved = mixtures.find((item) => item.id === id);
-        if (!saved) throw new Error('Saved mixture is unavailable.');
+        if (!saved) throw new Error(t('catalogue.mixtureUnavailable'));
         setData({ catalogue, mixtures }); setEditing({ current: saved });
       };
     }} />;
@@ -80,7 +80,7 @@ function SeedMixtureForm({ catalogue, current, onCancel, onSave, readOnly = fals
   const formRef = useFormLeave(!readOnly && JSON.stringify([name,notes,components]) !== originalFields, pending, submit, onCancel);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (pending || readOnly || refresh) return;
-    const details = { name, notes, components }, problem = validateSeedMixture(details);
+    const details = { name, notes, components }, problem = validateSeedMixture(details, t);
     if (problem) { setError(problem); return; }
     setPending(true); setError('');
     try {

@@ -27,7 +27,7 @@ export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
       if (problem) { setError(problem); return; }
       await signOut();
     } catch (problem) {
-      setError(authErrorMessage(problem));
+      setError(authErrorMessage(problem, t));
     } finally {
       submitting.current = false;
       setPending(false);

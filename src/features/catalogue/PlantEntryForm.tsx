@@ -42,7 +42,7 @@ export function PlantEntryForm({ kind, families, current, onSave, onCancel, canc
     if (busy.current || readOnly) return;
     const details = { name, notes, plantSpacingCm: parseSpacingCm(plant), rowSpacingCm: parseSpacingCm(row) };
     const plantDetails = { ...details, familyId, borderDistanceCm: Number(border), scientificName, livingMulchEnabled, moonPreference };
-    const problem = kind === 'plant' ? validatePlantDetails(plantDetails) : validateDetails(details);
+    const problem = kind === 'plant' ? validatePlantDetails(plantDetails, t) : validateDetails(details, t);
     if (problem) { setError(problem); return; }
     busy.current = true; setPending(true); setError('');
     try { await onSave(kind === 'plant' ? plantDetails : details); setOriginalFields(JSON.stringify([name,notes,familyId,plant,row,border,scientificName,livingMulchEnabled,moonPreference])); setMessage(t('translation.catalogueSaved')); return true; }

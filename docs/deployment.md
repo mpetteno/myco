@@ -1,132 +1,106 @@
-# Deployment preparation
+# Development and deployment
 
-The browser app has been deployed to Cloudflare Pages, as reported by the project
-owner. The frontend deploys from GitHub;
-Supabase provides email/password accounts, garden storage and owner-managed
-sharing. These settings document the deployment and future updates.
+The browser app builds to static files. Cloudflare Pages is the project's
+reported hosting setup, and Supabase runs Auth, the application database and
+private photo storage. A frontend release, a database migration and an Edge
+Function deployment are separate operations.
 
-## Supabase configuration
+## Configure a development environment
 
-This project already has the required public values in an ignored `.env` file.
-For a fresh checkout, copy `.env.example` to `.env.local`, then set:
+Use Node.js 26 and `npm ci`. Copy the tracked `.env.example` to `.env.local`
+and point it at a development or test Supabase project.
 
 ```dotenv
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
 ```
 
-A legacy public anon key can also be used as the value of
-`VITE_SUPABASE_PUBLISHABLE_KEY`. These values are public browser configuration.
-Never use a service-role key or a secret API key in a `VITE_` variable.
-Restart Vite after changing environment values.
+A legacy public anon key also works in the publishable key variable. Vite
+embeds these values in the browser bundle. Keep secret and service-role keys
+server-side. Restart Vite after editing the file. The repo does not provision
+a development backend when `npm run dev` starts.
 
-The shared client is created lazily through `getSupabaseClient()`. The app now
-requires authentication and a valid Supabase configuration. See
-[authentication setup](authentication.md) for email confirmation, redirect and
-SMTP requirements. Apply the [garden storage migrations](saved-gardens.md) before
-using or deploying the saved-garden features.
+Enable email/password Auth, configure the site URL and allowed redirect URLs,
+and set up confirmation email delivery if required. The confirmation redirect
+uses the current app origin and pathname. Include the local or LAN URL that
+will actually be used. See [authentication](authentication.md).
 
-## Cloudflare Pages
+## Apply the SQL schema
 
-To deploy the browser app:
+The tracked [migration directory](../supabase/migrations/) defines the schema
+and supported upgrades. For a fresh Supabase project, apply each complete file
+once in filename order, through
+[066](../supabase/migrations/202611240066_unscheduled_draft_record_date.sql)
+for this checkout. Use a database administrator and a method that respects the
+transactions in the files. The browser app and the Cloudflare build do not apply
+them. For an existing environment, inspect its applied migration history and
+schema first. Apply only the missing files, accounting for migrations that
+may have been run manually. The [rollbacks directory](../supabase/rollbacks/)
+contains targeted SQL for specific earlier changes.
 
-1. Create a Pages project connected to the `mpetteno/myco` GitHub repository.
-2. Select the branch you want to publish.
-3. Use the repository root as the project directory.
-4. Set the build command to `npm run build` and output directory to `dist`.
-5. Use Node.js 26, or a supported 22.22.2+/24.15+ release compatible with the development tools.
-6. Add the two Supabase environment variables above for the deployment
-   environments that should connect to that database.
-7. Add the production application URL to Supabase Auth's site URL and allowed
-   redirect URLs. Configure local
-   and preview redirect URLs deliberately as needed.
+| Range | Changes to verify |
+| --- | --- |
+| 001–035 | Gardens, sharing, catalogue roles, legacy and unified plans, history, deletion, dated work and checklists |
+| 036–042 | Mixed crop patterns, catalogue translations, frozen activities and named drafts, one-time legacy draft import and creator labels |
+| 043–050 | Draft and recorded seedbeds, scoped multi-activity planning, lunar preferences, transplant timing, unplanning and green manure |
+| 051–062 | Composters and readings, mulch quantities, products, preparation/maintenance, advice and calendar data, and product translations |
+| 063–065 | Garden and seedbed Notes, private photo storage and cultivar/product photos |
+| 066 | Direct draft recording sends `p_time_zone` to `record_garden_draft`; the database rejects future dates in that timezone |
 
-Pages can deploy automatically after GitHub pushes and provide preview deployments.
-The migrations enable Row Level Security. Garden access is restricted to owners
-and their added editors. The app-wide plant and mulch catalogues are readable by signed-in
-users and editable only by catalogue administrators. Apply numbered migrations
-in order to every Supabase project used by a deployment. See
-[catalogue setup](catalogues.md) to provision administrators. No secret key is
-needed in the frontend. Garden location uses a region dropdown and optional city;
-no Edge Function or geocoding-provider configuration is required. Apply migration
-`202611170026_manual_garden_region.sql` for locations without coordinates.
+Historical live checks in feature docs describe dated rollouts. Verify the
+target database and deployed frontend before relying on any migration being
+available there. Git and a passing local build alone do not establish live status.
 
-## Confirmed account requirements
+Seed data and imports in the SQL supply some catalogue references. To edit
+catalogue content, provision the separate
+[catalogue administrator role](catalogues.md#database-and-administrators).
 
-- Sign-in uses email and password through Supabase Auth.
-- Each user can own multiple named gardens.
-- Shared members can edit the garden and its beds.
-- Only the owner can manage sharing.
+## Deploy photo cleanup
 
-Garden rows currently store each layout as an atomic snapshot, with beds in a
-JSONB array and a version for concurrent-edit protection. User identities belong
-to Supabase Auth. The sharing migration adds garden membership and extends
-access policies. Owner-checked database functions add, list and remove editors
-without exposing the auth user directory to the browser.
+With migrations 063–065 in place, deploy the Edge Function from the repository root.
 
-## Capacitor later
+```sh
+supabase functions deploy cleanup-note-images --no-verify-jwt --project-ref <project-ref>
+```
 
-Cloudflare hosts the browser version. A future Capacitor build can package the
-frontend and connect to the same Supabase backend. Native sign-in redirects and
-session handling need to be configured and tested for Android/iOS separately.
+Schedule an HTTP POST every five minutes via Supabase Cron to
+`https://<project-ref>.supabase.co/functions/v1/cleanup-note-images`.
+Configure the project secret API key in Vault and send it as the `apikey` header.
+The function uses `withSupabase({ auth: 'secret' })`, claims eligible uploads from
+the database, removes them from the private `garden-note-images` bucket and
+acknowledges removal. The same flow handles note and catalogue photos.
+Confirm a successful response and check the function logs on the test project.
+See the [Supabase scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
 
-## Official references
+## Build and publish the frontend
 
-- [Cloudflare Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/)
-- [Cloudflare React build settings](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/)
-- [Cloudflare Pages pricing](https://developers.cloudflare.com/pages/functions/pricing/)
-- [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
-- [Supabase public API keys](https://supabase.com/docs/guides/getting-started/api-keys)
-- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+| Cloudflare Pages setting | Value |
+| --- | --- |
+| Git repository | `mpetteno/myco` |
+| Production branch | Verify in the existing Pages project |
+| Root directory | Repository root |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Node | 26 |
+| Frontend environment | The two public Supabase variables above, set per environment |
 
-## Catalogue content translations
+Configure the production URL in Supabase Auth and explicitly add any preview
+redirects used for testing. Run `npm test` and `npm run build` before publishing.
+Check your deployment's commit and environment against the target database.
 
-Apply migrations 038 and 039 before relying on the translated catalogue. They are
-already applied to the connected live project (24 November 2026). The frontend
-uses the public authenticated Supabase client; translation writes go through
-administrator-checked RPCs. No service-role key is used in the browser. Deploying
-the frontend is separate from applying these database migrations.
+## Release smoke checks
 
-Older databases retain original-text fallback and explain unavailable translation
-storage in contextual field-language dialogs. See [localization](localization.md) for the
-schema, current language scope and preservation checks.
+- Sign up/sign in, test confirmation redirects when enabled, and reload the app.
+- Use two test accounts to verify owner/editor access, a stale draft save, and
+  access revocation. Verify catalogue writes separately with an administrator.
+- Create a draft, save and reload it, schedule an activity, then complete it and
+  inspect the recorded result. Check that direct recording rejects a future
+  date and that an older record remains inspectable.
+- Record a seedbed event, try a note photo and a catalogue photo, then confirm
+  that an unattached or retired test upload is collected by cleanup.
+- Check the desktop and phone layouts in a real browser. Physical keyboards,
+  mobile camera capture and future Capacitor shells need device verification.
 
-## Garden drafts and the unified calendar
-
-Migration `202611240040_garden_draft_calendar.sql` is applied and verified on the
-connected live project (24 November 2026). Apply it in order on other projects
-before using named drafts or snapshot-based planning. It adds `garden_drafts`,
-planned snapshots/source provenance and owner/editor-checked RPCs. Existing
-legacy garden documents, metadata tasks and completed records are preserved. Legacy task endpoints reject new frozen plans to protect their scope.
-
-The atomic rollout checked every old column value in all 38 pre-existing public
-tables, existing constraints and table/column permissions, and unrelated
-functions. All 23 live fixture checks rolled back. No service-role credentials
-are used in the frontend. Deploy the frontend separately; this task made no
-hosting release.
-
-Migration `202611240041_named_garden_drafts.sql` is also applied and verified live.
-It imports each existing working layout once into a normal named draft, leaving
-the original garden document and all earlier drafts/plans/records intact. The new
-frontend writes layouts only through `garden_drafts`; it uses `gardens` for garden
-identity/settings. Apply both migrations before deploying the two-page frontend.
-Private import receipts persist after draft deletion to prevent recreation on an
-administrative retry. The application never runs the importer.
-
-The atomic 041 rollout checked all 39 pre-existing public tables, preserving old
-values, constraints, table/column access, RLS policies, triggers and all existing
-functions. Exactly one garden was imported. All 30 live fixture checks rolled
-back; all 40 public tables matched their verification baseline afterward. The
-private importer source matches the migration and has no anonymous/authenticated
-execution grant. See Git-ignored `local/MIGRATION_041_VERIFICATION.json` and the
-corresponding rollout/verification SQL for local evidence. The frontend still
-requires a separate hosting release.
-
-## User interface-language preference
-
-The Account selector uses the existing authenticated Supabase Auth `updateUser`
-API to merge `ui_language` into the current user's metadata. There is no new
-schema migration or service-role credential. Missing/unsupported preferences use
-browser-language fallback; content translations still use migrations 038/039 and
-the existing administrator-checked RPCs. The frontend change is local until a
-hosting release is made.
+References include [Cloudflare React build settings](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/),
+[Supabase public API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+and [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).

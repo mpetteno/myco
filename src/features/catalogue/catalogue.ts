@@ -1,3 +1,5 @@
+import { english } from '../../shared/i18n/i18n';
+import type { Translator } from '../../shared/i18n/i18n';
 export type CatalogueRecord = { id: string; name: string; notes: string; version: number };
 export type Spacing = { plantSpacingCm: number | null; rowSpacingCm: number | null };
 export type PlantFamily = CatalogueRecord & Spacing;
@@ -21,24 +23,24 @@ export function orderedTargets(first: CompanionTarget, second: CompanionTarget):
 export function parseSpacingCm(value: string): number | null {
   return value.trim() ? Number(value) : null;
 }
-export function validateSpacing(spacing: Spacing): string | null {
+export function validateSpacing(spacing: Spacing, t: Translator = english): string | null {
   return [spacing.plantSpacingCm, spacing.rowSpacingCm].every((value) => value === null
     || (Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER))
-    ? null : 'Spacing must be a positive distance in cm, or left empty.';
+    ? null : t('catalogue.invalidSpacing');
 }
-export function validateDetails(details: FamilyDetails): string | null {
-  if (!details.name.trim() || details.name.trim().length > 100) return 'Enter a name of 1 to 100 characters.';
-  if (details.notes.length > 2000) return 'Keep notes within 2000 characters.';
-  return validateSpacing(details);
+export function validateDetails(details: FamilyDetails, t: Translator = english): string | null {
+  if (!details.name.trim() || details.name.trim().length > 100) return t('catalogue.invalidName');
+  if (details.notes.length > 2000) return t('catalogue.notesLimit');
+  return validateSpacing(details, t);
 }
-export function validateBorderDistanceCm(value: number): string | null {
+export function validateBorderDistanceCm(value: number, t: Translator = english): string | null {
   return Number.isSafeInteger(value) && value >= 5 && value % 5 === 0
-    ? null : 'Border distance must be at least 5 cm, in steps of 5 cm.';
+    ? null : t('catalogue.invalidBorder');
 }
-export function validatePlantDetails(details: PlantDetails): string | null {
-  if ((details.scientificName?.length ?? 0) > 200) return 'Keep scientific names within 200 characters.';
-  return validateDetails(details) ?? (!details.familyId ? 'Choose a plant family.' : null)
-    ?? validateBorderDistanceCm(details.borderDistanceCm);
+export function validatePlantDetails(details: PlantDetails, t: Translator = english): string | null {
+  if ((details.scientificName?.length ?? 0) > 200) return t('catalogue.scientificNameLimit');
+  return validateDetails(details, t) ?? (!details.familyId ? t('catalogue.familyRequired') : null)
+    ?? validateBorderDistanceCm(details.borderDistanceCm, t);
 }
 export function effectiveSpacing(plant: PlantType, families: PlantFamily[]): Spacing {
   const family = families.find((item) => item.id === plant.familyId);

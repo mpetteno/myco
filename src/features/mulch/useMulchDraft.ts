@@ -1,3 +1,5 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { storageErrorText } from '../gardens/gardenErrors';
 import { snapshotMulchMaterial } from '../mulch-catalogue/mulchCatalogue';
 import { useEffect, useState } from 'react';
 import type { Bed, BedBounds } from '../beds/bed';
@@ -11,6 +13,7 @@ import { MAX_MULCH_AREAS, MAX_MULCH_LAYERS } from './mulchPlan';
 import type { MulchLayerPreview } from './mulchRendering';
 
 export function useMulchDraft(bed: Bed, userId: string) {
+  const { t } = useI18n();
   const [plan, setPlan] = useState<BedMulchPlan>(() => structuredClone(bed.mulchPlan ?? { version: 1, areas: [] }));
   const [selectedId, setSelectedId] = useState<string | null>(plan.areas[0]?.id ?? null);
   const [catalogue, setCatalogue] = useState<MulchCatalogue | null>(null);
@@ -20,7 +23,7 @@ export function useMulchDraft(bed: Bed, userId: string) {
     let alive = true;
     setLoading(true); setError('');
     void loadMulchCatalogue(userId).then((data) => { if (alive) setCatalogue(data); })
-      .catch((problem) => { if (alive) setError(mulchCatalogueError(problem).message); })
+      .catch((problem) => { if (alive) setError(storageErrorText(mulchCatalogueError(problem), t)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [userId, attempt]);
@@ -38,8 +41,8 @@ export function useMulchDraft(bed: Bed, userId: string) {
     setError('');
     if (!available.length || plan.areas.length >= MAX_MULCH_AREAS) return;
     const position = freeMulchArea(bed, plan.areas);
-    if (!position) { setError('No free mulch space. Resize or remove an existing mulch area first.'); return; }
-    const area = { ...position, id: crypto.randomUUID(), name: `Mulch area ${plan.areas.length + 1}`, layers: [newLayer(available[0])] };
+    if (!position) { setError(t('legacyMulch.noSpace')); return; }
+    const area = { ...position, id: crypto.randomUUID(), name: t('legacyMulch.defaultArea', { number: plan.areas.length + 1 }), layers: [newLayer(available[0])] };
     setPlan({ ...plan, areas: [...plan.areas, area] }); setSelectedId(area.id); setPreview(null);
   }
   function addLayer() {

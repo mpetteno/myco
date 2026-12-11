@@ -1,13 +1,16 @@
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from './gardenRepository';
-import { gardenStorageError } from './gardenErrors';
+import { storageErrorText, gardenStorageError } from './gardenErrors';
 
 export function useGardens(ownerId: string) {
+  const { t } = useI18n();
   const [gardens, setGardens] = useState<GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [failure, setFailure] = useState<ReturnType<typeof gardenStorageError>>();
+  const error = failure ? storageErrorText(failure, t) : '';
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);
   const deleted = useRef(new Set<string>());
@@ -20,13 +23,13 @@ export function useGardens(ownerId: string) {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true); setError('');
+    setLoading(true); setFailure(undefined);
     void (async () => {
       try {
         const list = await listGardens();
         const garden = list.length ? await loadGarden(list[0].id) : null;
         if (alive) { setGardens(list.filter((item) => !deleted.current.has(item.id))); setActive(garden && !deleted.current.has(garden.id) ? garden : null); }
-      } catch (problem) { if (alive) setError(gardenStorageError(problem).message); }
+      } catch (problem) { if (alive) setFailure(gardenStorageError(problem)); }
       finally { if (alive) setLoading(false); }
     })();
     return () => { alive = false; };

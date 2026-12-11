@@ -7,7 +7,7 @@ import { Select } from '../../shared/ui/SelectField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { validateGarden } from '../gardens/gardenDocument';
 import { dayKey, parseDay } from '../history/gardenHistory';
-import { plantLabel, plantSelectionKey } from '../planting/plantingPlan';
+import { plantSelectionKey } from '../planting/plantingPlan';
 import { isSeedbedPlanType } from '../seedbed/recordedSeedbed';
 import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
@@ -22,6 +22,7 @@ import { activityPlants, draftActivityTiming, plantingActivity } from './draftAc
 import { combineReadiness, seedbedDestinationKey, sowingWindowsForTransplant, transplantBatches, transplantReadiness } from './transplantReadiness';
 import type { SowingWindow } from './transplantReadiness';
 import { TaskWorkFields } from '../work-calendar/TaskWorkFields';
+import { storageErrorText } from '../gardens/gardenErrors';
 import { generateTaskWork } from '../work-calendar/taskWork';
 import { plannedActivityTypes, validateTask } from '../work-calendar/workModel';
 import type { ActivityType } from '../work-calendar/workModel';
@@ -131,7 +132,7 @@ export function DraftActivityPlanner(props: Props) {
 }
 
 function ReviewSchedule({ source: initialSource, review: initialReview, today, userId, activityFocus: initialFocus, seedbedEvents, bedId, manualTitle, manualDate, showHeading = true, onClose, onDraftChanged, onUnplanned, onSaved }: Props & { review: ActivityReview; today: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [context, setContext] = useState<ReviewContext>(() => ({
     source: initialSource, review: initialReview, proposals: activitySuggestions(initialSource.garden, initialReview),
   }));
@@ -158,12 +159,12 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
     if (instruction) return { workRecap: instruction.slice(0, 4000), workItems: instruction.split('\n').slice(0, 100)
       .map(text => ({ id: crypto.randomUUID(), text: text.slice(0, 500), done: false })) };
     return isSeedbedPlanType(suggestion.type) ? { workRecap: '', workItems: [] }
-      : generateTaskWork(current.source.garden, suggestion.bedId ?? '', suggestion.type, suggestion.areaId);
+      : generateTaskWork(current.source.garden, suggestion.bedId ?? '', suggestion.type, suggestion.areaId, { t, locale, display });
   }
   function newRow(suggestion: Suggestion, automatic: boolean, current = context): Row {
     const scope = scopeLabel(current.source.garden, current.review.base, suggestion, t);
     const crop = suggestion.type === 'seedbed_sowing' && suggestion.seedbedPlan?.length === 1
-      ? plantLabel(suggestion.seedbedPlan[0].plant) : undefined;
+      ? display.plant(suggestion.seedbedPlan[0].plant) : undefined;
     const title = current.review.greenManurePlanning && greenManureArea(current.source.garden, suggestion)
       ? t('greenManure.sow') : t(`timeline.${suggestion.type}`);
     return {
@@ -407,7 +408,7 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
       return true;
     } catch (problem) {
       setInitialRows(suggestions.map(item => item.baseline));
-      setError(timelineError(problem).message);
+      setError(storageErrorText(timelineError(problem), t));
       return false;
     }
   }
@@ -440,7 +441,7 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
         setSaved(true);
         return true;
       }
-      const problem = validateGarden(document);
+      const problem = validateGarden(document, t);
       if (problem) throw new Error(problem);
       const key = JSON.stringify(['remove-activities', source.version, document]);
       if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
