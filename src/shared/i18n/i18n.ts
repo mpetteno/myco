@@ -1,4 +1,4 @@
-import { italianUiMessages } from './uiMessages';
+import { italianCalendarSyncMessages, italianUiMessages } from './uiMessages';
 import { italianTaskWorkMessages } from '../../features/work-calendar/taskWorkMessages';
 import { italianGroundMessages } from '../../features/ground-work/groundMessages';
 import { italianNoteMessages } from '../../features/garden-notes/noteMessages';
@@ -27,6 +27,7 @@ export const catalogues: Catalogues = {
   it: {
     ...italianTaskWorkMessages,
     ...italianUiMessages,
+    ...italianCalendarSyncMessages,
     ...italianGroundMessages,
     ...italianNoteMessages,
     ...italianGardenWorkspaceMessages,

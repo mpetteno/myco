@@ -1,4 +1,4 @@
-import { withSupabase } from 'npm:@supabase/server@1.10.0';
+import { withSupabase } from '@supabase/server';
 
 export default {
   fetch: withSupabase({ auth: 'secret' }, async (request, { supabaseAdmin }) => {

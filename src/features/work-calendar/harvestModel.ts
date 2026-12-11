@@ -20,6 +20,19 @@ export type HarvestMatch = HarvestSource & {
   beds: HarvestBed[];
 };
 
+export function harvestMatchesInMonth(byDay: ReadonlyMap<string, HarvestMatch[]>, month: string) {
+  const grouped = new Map<string, { match: HarvestMatch; beds: Map<string, HarvestBed> }>();
+  for (const [day, matches] of byDay) {
+    if (day.slice(0, 7) !== month) continue;
+    for (const match of matches) {
+      const beds = grouped.get(match.key)?.beds ?? new Map<string, HarvestBed>();
+      for (const bed of match.beds) beds.set(bed.id, bed);
+      grouped.set(match.key, { match, beds });
+    }
+  }
+  return [...grouped.values()].map(({ match, beds }) => ({ ...match, beds: [...beds.values()] }));
+}
+
 export function harvestSnapshotsByDay(gardenIds: string[], events: WorkEvent[], days: string[], today: string) {
   const byDay = new Map(days.map(day => [day, [] as WorkEvent[]]));
   for (const id of gardenIds) {

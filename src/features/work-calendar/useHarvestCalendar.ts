@@ -7,7 +7,7 @@ import { dayKey, parseDay } from '../history/gardenHistory';
 import type { GardenEventSnapshot } from '../history/gardenHistory';
 import { loadGardenEvent } from '../history/historyRepository';
 import { monthGridDates } from './calendarMonth';
-import { harvestMatches, harvestSnapshotsByDay } from './harvestModel';
+import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from './harvestModel';
 import type { HarvestBed, HarvestMatch } from './harvestModel';
 import type { WorkEvent } from './workModel';
 
@@ -128,5 +128,7 @@ export function useHarvestCalendar({ userId, visible, gardens, events, month, da
     }
     return { byDay, counts, beds };
   }, [current, gardens, requested, bedKey]);
-  return { matches: byDay.get(day) ?? [], counts, beds, future: day > today, uncovered: current?.uncovered ?? [], failed: !!current?.failed };
+  const matches = useMemo(() => day ? byDay.get(day) ?? [] : harvestMatchesInMonth(byDay, month), [byDay, day, month]);
+  return { matches, counts, beds, month: day ? undefined : month, future: (day || `${month}-01`) > today,
+    uncovered: current?.uncovered ?? [], failed: !!current?.failed };
 }

@@ -256,6 +256,18 @@ test('one draft produces independent area activities and each completion applies
   const logged = await done(care, plantingDate);
   assert.equal(logged.status, 'completed');
   assert.equal(logged.completion_event_id, null);
+  const { subscription } = await one(
+    "select public.manage_garden_calendar_subscription($1,'save',null,array['completed'],array['care','other']) as subscription", [garden],
+  );
+  await db.exec('reset role; set role service_role;');
+  try {
+    const { feed } = await one('select public.read_garden_calendar_subscription($1) as feed', [subscription.id]);
+    assert.ok(feed.events.some(event => event.id.startsWith('event-') && event.title === 'Recorded'));
+    assert.ok(feed.events.some(event => event.id === 'task-' + logged.id && event.day === plantingDate));
+  } finally {
+    await user(owner);
+  }
+
 });
 
 test('layout swaps are grouped, batches are atomic, and late completion protects later snapshots', async () => {

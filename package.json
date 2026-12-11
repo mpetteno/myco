@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -p supabase/functions/tsconfig.json",
+    "sync:edge-deps": "node scripts/sync-edge-deps.mjs",
+    "postinstall": "npm run sync:edge-deps",
     "test": "node --test tests/i18n/*.test.mjs tests/auth/*.test.mjs tests/appearance/*.test.mjs tests/gardens/*.test.mjs tests/catalogue/*.test.mjs tests/planting/*.test.mjs tests/bed-editor/*.test.mjs tests/mulch/*.test.mjs tests/history/*.test.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },
@@ -19,7 +21,9 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.16",
+    "@supabase/server": "1.10.0",
     "@tailwindcss/vite": "4.3.5",
+    "@types/deno": "2.7.0",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

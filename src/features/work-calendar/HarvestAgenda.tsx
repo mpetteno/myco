@@ -11,6 +11,7 @@ export function HarvestAgenda({ harvest, showGarden = false }: {
   const display = useCatalogueText();
   const names = new Intl.ListFormat(locale);
   const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const month = harvest.month && parseDay(`${harvest.month}-01`);
   const byGarden = new Map<string, typeof harvest.matches>();
   for (const match of harvest.matches) {
     const daily = byGarden.get(match.gardenId) ?? [];
@@ -22,6 +23,9 @@ export function HarvestAgenda({ harvest, showGarden = false }: {
   return <section aria-label={t('harvest.title')} className="space-y-2 border-t border-stone-200 pt-2 dark:border-stone-700">
     {!!byGarden.size && <>
       <h3 className="text-sm font-semibold">{t('harvest.title')}</h3>
+      {month && <p className="text-xs text-stone-600 dark:text-stone-400">
+        {t('harvest.month', { month: month.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }) })}
+      </p>}
       <p className="text-xs text-stone-600 dark:text-stone-400">{t('harvest.checkPlants')}</p>
       {[...byGarden.entries()].map(([id, matches]) => <div key={id} className="space-y-1">
         {showGarden && <p className="break-words text-xs font-medium">{matches[0].gardenName}</p>}

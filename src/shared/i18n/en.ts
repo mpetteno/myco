@@ -1,4 +1,4 @@
-import { uiMessages } from './uiMessages';
+import { calendarSyncMessages, uiMessages } from './uiMessages';
 import { taskWorkMessages } from '../../features/work-calendar/taskWorkMessages';
 import { groundMessages } from '../../features/ground-work/groundMessages';
 import { noteMessages } from '../../features/garden-notes/noteMessages';
@@ -19,6 +19,7 @@ import { referenceMessages } from '../../features/catalogue-reference/referenceT
 export const en = {
   ...taskWorkMessages,
   ...uiMessages,
+  ...calendarSyncMessages,
   ...groundMessages,
   ...noteMessages,
   ...composterMessages,

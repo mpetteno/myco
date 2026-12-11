@@ -26,7 +26,7 @@ export type TimelineWorkCalendar = {
   onPlan: (day: string, title?: string) => void;
 };
 
-export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHistory, editor, onFullCalendar, timeline }: {
+export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHistory, onOpenSync, editor, onFullCalendar, timeline }: {
   garden: SavedGarden;
   userId?: string;
   visible: boolean;
@@ -34,6 +34,7 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHisto
   editor?: ReturnType<typeof useGardenHistory>;
   onFullCalendar?: () => void;
   onOpenHistory: (entry: WorkEntry) => Promise<void>;
+  onOpenSync?: () => void;
   timeline?: TimelineWorkCalendar;
 }) {
   const { t, locale } = useI18n();
@@ -143,6 +144,10 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHisto
       <SelectField id="work-type" label={t('timeline.type')} value={activity} onChange={e => setActivity(e.target.value)}><option value="">{t('calendar.allActivities')}</option>{activityTypes.map(type => <option key={type} value={type}>{t(`timeline.${type}`)}</option>)}</SelectField>
     </div>;
   const refreshWork = () => { setRefresh(value=>value+1); if (editor) void editor.refresh(); };
+  const refreshControls = <div className={timeline ? 'flex w-full gap-2 sm:w-auto sm:[&>button]:w-auto' : 'flex gap-2'}>
+    <Button type="button" variant="secondary" onClick={refreshWork} disabled={loading || disabled}>{t(timeline ? 'timeline.refresh' : 'calendar.refreshWork')}</Button>
+    {onOpenSync && <Button type="button" variant="secondary" onClick={onOpenSync}>{t('calendarSync.title')}</Button>}
+  </div>;
   const rangeLabel = day ? parseDay(day)!.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : allDates ? t('calendar.allDates') : parseDay(`${month}-01`)!.toLocaleDateString(locale,{month:'long',year:'numeric',timeZone:'UTC'});
   return <div className="space-y-4">
     {editor&&<section aria-label={t('calendar.commands')} className="space-y-3 border-b border-stone-200 pb-3 dark:border-stone-700">
@@ -161,7 +166,7 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHisto
         <Button type="button" variant="secondary" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
           {t('workspace.filters')}
         </Button>
-        <Button type="button" variant="secondary" onClick={refreshWork} disabled={loading || disabled}>{t('timeline.refresh')}</Button>
+        {refreshControls}
       </div> : planning}
       {unavailable}
       {(!timeline || filtersOpen) && filters}
@@ -202,7 +207,7 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHisto
       </section>
     </div>
     {!editor && !timeline && <nav aria-label={t('calendar.navigation')} className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700">
-      {!editor&&<Button variant="secondary" disabled={loading||disabled} onClick={refreshWork}>{t('calendar.refreshWork')}</Button>}
+      {refreshControls}
       {!editor&&onFullCalendar&&<Button variant="secondary" disabled={disabled} onClick={onFullCalendar}>{t('calendar.openFull')}</Button>}
     </nav>}
     {dialog?.kind === 'edit' && <TaskForm key={dialog.task?.id ?? `new:${dialog.garden.id}`} garden={dialog.garden} task={dialog.task} initialBedId={editor?.bedId} checklistAvailable={data.checklistAvailable!==false} initialTitle={dialog.initialTitle} initialDate={day || today} onSaved={saved} onClose={() => setDialog(undefined)} />}
