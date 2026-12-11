@@ -1,3 +1,4 @@
+import { italianGroundMessages } from '../../features/ground-work/groundMessages';
 import { italianNoteMessages } from '../../features/garden-notes/noteMessages';
 import { italianGreenManureMessages } from '../../features/garden-timeline/greenManureMessages';
 import { italianComposterMessages } from '../../features/composters/composterMessages';
@@ -20,7 +21,7 @@ export type Catalogues = Record<string, Messages>;
 export type Translator = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 // Editor and suggestion translations are shipped; remaining untranslated screens fall back to English.
-export const catalogues: Catalogues = { en, it: { ...italianNoteMessages, ...italianGardenWorkspaceMessages, ...italianLanguageMessages, ...italianTimelineMessages, ...italianCatalogueMessages, ...italianEditorMessages, ...italianPlantingValidationMessages, ...italianSuggestionMessages, ...italianPlanningMessages, ...italianAdviceReferenceMessages, ...italianSeedbedMessages, ...italianGreenManureMessages, ...italianGuideMessages, ...italianComposterMessages, ...italianMulchMessages } };
+export const catalogues: Catalogues = { en, it: { ...italianGroundMessages, ...italianNoteMessages, ...italianGardenWorkspaceMessages, ...italianLanguageMessages, ...italianTimelineMessages, ...italianCatalogueMessages, ...italianEditorMessages, ...italianPlantingValidationMessages, ...italianSuggestionMessages, ...italianPlanningMessages, ...italianAdviceReferenceMessages, ...italianSeedbedMessages, ...italianGreenManureMessages, ...italianGuideMessages, ...italianComposterMessages, ...italianMulchMessages } };
 
 export function createI18n(requestedLocale: string, messages: Catalogues = catalogues) {
   let locale = 'en';

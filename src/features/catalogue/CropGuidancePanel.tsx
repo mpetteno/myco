@@ -1,3 +1,7 @@
+import { PhotoField } from '../../shared/photos/PhotoField';
+import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
+import { downloadPhoto, photoError } from '../../shared/photos/photoStorage';
+import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
 import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueBack } from './CatalogueBack';
@@ -41,14 +45,15 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
   const [loaded, setLoaded] = useState<{ data: ReferenceData; catalogue: Catalogue; initial: CropDraft }>();
   const [draft, setDraft] = useState<CropDraft>();
   const [attempt, setAttempt] = useState(0);
+  const photo = usePhotoDraft();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const busy = useRef(false);
   useEffect(() => { if (loaded) { detailHeading.current?.focus({ preventScroll: true }); onReady?.(); } }, [!!loaded, cropId, cultivarId, onReady]);
-  const dirty = !!draft && !!loaded && JSON.stringify(draft) !== JSON.stringify(loaded.initial);
-  const formRef = useFormLeave(dirty, pending, submit, () => { if (loaded) setDraft(structuredClone(loaded.initial)); });
+  const dirty = !!draft && !!loaded && (JSON.stringify(draft) !== JSON.stringify(loaded.initial) || photo.dirty);
+  const formRef = useFormLeave(dirty, pending, submit, () => { photo.change(); if (loaded) setDraft(structuredClone(loaded.initial)); });
   useEffect(() => { onEditingChange?.(dirty || pending); return () => onEditingChange?.(false); }, [dirty, pending, onEditingChange]);
   useEffect(() => {
     if (!dirty) return;
@@ -127,14 +132,18 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
   ];
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || !admin || !dirty || needsRefresh) return;
+    if (busy.current || !admin || !dirty || needsRefresh || photo.blocked) return;
     if (!validSeedbedGrowingDays(care.values)) { setError(t('planning.seedbedGrowingDaysInvalid')); return; }
     busy.current = true; setPending(true); setError(''); setMessage('');
     try {
-      await saveCropEditor(cropId, cultivarId, owner.version, crop.version, draft!, initial);
+      const photoPath = cultivarId ? await photo.resolve(stageCataloguePhoto) : undefined;
+      await saveCropEditor(cropId, cultivarId, owner.version, crop.version, draft!, initial, photoPath);
       setNeedsRefresh(true);
       return await refreshSaved();
-    } catch (problem) { setError(catalogueErrorMessage(problem, t)); }
+    } catch (problem) {
+      const imageError = photoError(problem);
+      setError(imageError ? t(imageError) : catalogueErrorMessage(problem, t));
+    }
     finally { busy.current = false; setPending(false); }
   }
   async function refreshSaved() {
@@ -142,7 +151,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       const [data, catalogue] = await Promise.all([loadReferenceData(userId), loadCatalogue(userId)]);
       const initial = createCropDraft(data, catalogue, cropId, cultivarId);
       setLoaded({ data, catalogue, initial }); setDraft(structuredClone(initial));
-      setNeedsRefresh(false); setError(''); setMessage(t('catalogue.savedAll')); return true;
+      photo.change(); setNeedsRefresh(false); setError(''); setMessage(t('catalogue.savedAll')); return true;
     } catch { setError(t('translation.savedRefreshFailed')); return false; }
   }
   function rowHeader(row: EditorRow, label: string) {
@@ -173,6 +182,9 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
         const inherited = cultivarId && inheritable ? crop[spec.key] : !cultivarId && spec.key.endsWith('_spacing_cm') ? family?.[spec.key] : undefined;
         return field({ ...spec, ...(spec.key === 'border_distance_cm' ? { required: !cultivarId } : {}), ...(spec.key === 'living_mulch_enabled' ? { required: !cultivarId } : {}) }, draft.details, changeDetails, 'details', inherited);
       })}</div>
+      {cultivarId && <PhotoField path={typeof owner.photo_path === 'string' ? owner.photo_path : null}
+        value={photo.value} download={downloadPhoto} onChange={value => { setMessage(''); photo.change(value); }}
+        onBlocked={photo.setBlocked} readOnly={!admin} disabled={pending || needsRefresh} />}
     </Section>
     <Section id="crop-care-heading" title={text(t('translation.care'))}><div className="grid gap-4 sm:grid-cols-2">{referenceSections.plant_guidance.fields.filter((spec) => !spec.reference).map((spec) => field(spec, care.values, (key, value) => valueChanged(care, key, value), 'care', cultivarId ? baseCare?.[spec.key] : undefined))}</div></Section>
     <Section id="crop-depths-heading" title={text('Planting depths')} description={t('catalogue.depthPageHint')}>
@@ -201,8 +213,8 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       {needsRefresh && !pending && <Button type="button" variant="secondary" onClick={async () => { setPending(true); await refreshSaved(); setPending(false); }}>{t('translation.refreshSaved')}</Button>}
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-sm text-stone-600 dark:text-stone-300">{pending ? t('catalogue.savingAll') : message || (dirty ? t('catalogue.unsaved') : t('catalogue.noChanges'))}</p>
-        <div className="flex gap-2">{dirty && <button type="button" disabled={pending || needsRefresh} className="min-h-11 cursor-pointer px-2 text-sm text-stone-600 underline dark:text-stone-300" onClick={() => { setDraft(structuredClone(initial)); setError(''); setMessage(''); }}>{t('catalogue.discardChanges')}</button>}
-          <div className="w-36"><Button type="submit" disabled={!dirty || pending || needsRefresh}>{t('catalogue.saveAll')}</Button></div>
+        <div className="flex gap-2">{dirty && <button type="button" disabled={pending || needsRefresh} className="min-h-11 cursor-pointer px-2 text-sm text-stone-600 underline dark:text-stone-300" onClick={() => { photo.change(); setDraft(structuredClone(initial)); setError(''); setMessage(''); }}>{t('catalogue.discardChanges')}</button>}
+          <div className="w-36"><Button type="submit" disabled={!dirty || pending || needsRefresh || photo.blocked}>{t('catalogue.saveAll')}</Button></div>
         </div>
       </div>
     </div>}

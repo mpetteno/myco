@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
+import { useI18n } from '../i18n/I18nProvider';
+import { Button } from '../ui/Button';
 
-export function NoteCamera({ onPhoto, onClose }: { onPhoto: (file: File) => void; onClose: () => void }) {
+export function PhotoCamera({ onPhoto, onClose }: { onPhoto: (file: File) => void; onClose: () => void }) {
   const { t } = useI18n();
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
@@ -42,7 +42,7 @@ export function NoteCamera({ onPhoto, onClose }: { onPhoto: (file: File) => void
     context.drawImage(frame, 0, 0);
     canvas.toBlob(blob => {
       if (!video.current) return;
-      if (blob) onPhoto(new File([blob], 'note-camera.jpg', { type: blob.type }));
+      if (blob) onPhoto(new File([blob], 'camera-photo.jpg', { type: blob.type }));
       else { setCapturing(false); setFailed(true); }
     }, 'image/jpeg', 0.9);
   }

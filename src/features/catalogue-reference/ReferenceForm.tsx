@@ -1,3 +1,7 @@
+import { PhotoField } from '../../shared/photos/PhotoField';
+import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
+import { downloadPhoto, photoError } from '../../shared/photos/photoStorage';
+import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
 import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueBack } from '../catalogue/CatalogueBack';
@@ -31,15 +35,16 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
     return [field.key, value == null ? (field.required && field.choices?.length === 1 ? field.choices[0] : '') : String(value)];
   })));
   const [windows, setWindows] = useState(() => data.calendar_windows.filter((row) => row.calendar_entry_id === (current ?? initial)?.id).map((row) => ({ start_month: Number(row.start_month), end_month: Number(row.end_month) })));
+  const photo = usePhotoDraft();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [savedEntry, setSavedEntry] = useState(current);
   const [message, setMessage] = useState('');
   const [originalFields, setOriginalFields] = useState(() => JSON.stringify([values,windows]));
-  const formRef = useFormLeave(JSON.stringify([values,windows]) !== originalFields, pending, submit, onCancel);
+  const formRef = useFormLeave(JSON.stringify([values,windows]) !== originalFields || photo.dirty, pending, submit, onCancel);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || photo.blocked) return;
     if (table === 'plant_guidance' && !validSeedbedGrowingDays(values)) { setError(t('planning.seedbedGrowingDaysInvalid')); return; }
     setPending(true); setError('');
     try {
@@ -55,10 +60,12 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
         } else payload[field.key] = value === '' ? (['notes', 'name'].includes(field.key) ? '' : null)
           : field.type === 'number' ? Number(value) : field.type === 'boolean' ? value === 'true' : value;
       }
+      if (table === 'plant_cultivars' && photo.dirty) payload.photo_path = await photo.resolve(stageCataloguePhoto);
       const saved = await saveReference(table, payload, savedEntry, windows);
+      photo.change();
       setSavedEntry(saved); setOriginalFields(JSON.stringify([values,windows])); setMessage(t('translation.catalogueSaved'));
       onSaved(saved); return true;
-    } catch (e) { setError(catalogueErrorMessage(e, t)); }
+    } catch (e) { const imageError = photoError(e); setError(imageError ? t(imageError) : catalogueErrorMessage(e, t)); }
     finally { setPending(false); }
   }
   function change(field: Field, value: string) {
@@ -82,6 +89,9 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
       if (field.type === 'number') return <NumberField unit="" key={field.key} {...props} min={field.min} step={field.step ?? 'any'} onChange={(e) => change(field, e.target.value)} />;
       return <CatalogueLanguageField key={field.key} entity={table} current={savedEntry} field={field.key} label={props.label} sourceValue={values[field.key]} disabled={pending}><TextField {...props} maxLength={field.key === 'name' ? 100 : 2000} onChange={(e) => change(field, e.target.value)} /></CatalogueLanguageField>;
     })}
+    {table === 'plant_cultivars' && <PhotoField path={typeof savedEntry?.photo_path === 'string' ? savedEntry.photo_path : null}
+      value={photo.value} download={downloadPhoto} onChange={value => { setMessage(''); photo.change(value); }}
+      onBlocked={photo.setBlocked} disabled={pending} />}
     {table === 'plant_calendar_entries' && <fieldset className="space-y-2"><legend>{t('catalogue.monthWindows')}</legend>
       {windows.map((window, index) => <div key={index} className="grid grid-cols-2 items-end gap-2">
         {(['start_month', 'end_month'] as const).map((key) => <MonthField key={key} id={`window-${index}-${key}`} label={t(key === 'start_month' ? 'catalogue.startMonth' : 'catalogue.endMonth')} required disabled={pending} value={String(window[key])} onChange={(e) => setWindows(windows.map((item, i) => i === index ? { ...item, [key]: Number(e.target.value) } : item))} />)}
@@ -92,6 +102,6 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
     </fieldset>}
     <p role="alert">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>
-    <Button type="submit" disabled={pending}>{t('catalogue.save')}</Button>
+    <Button type="submit" disabled={pending || photo.blocked}>{t('catalogue.save')}</Button>
   </form>;
 }

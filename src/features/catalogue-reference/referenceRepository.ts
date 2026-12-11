@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../../shared/supabase/client';
+import { photoError } from '../../shared/photos/photoStorage';
 import { catalogueError } from '../catalogue/catalogueErrors';
 import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
 import { GardenStorageError } from '../gardens/gardenErrors';
@@ -36,7 +37,7 @@ export async function saveReference(table: ReferenceTable, payload: Record<strin
   const { data, error } = current
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
     : await query.insert(payload).select('*').single();
-  if (error) throw catalogueError(error);
+  if (error) throw photoError(error) ? error : catalogueError(error);
   if (!data) throw new GardenStorageError('This entry changed or administrator access was removed. Refresh before editing again.');
   return data as ReferenceRow;
 }

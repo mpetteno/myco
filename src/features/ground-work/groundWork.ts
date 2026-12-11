@@ -1,17 +1,13 @@
 import type { Bed, BedBounds } from '../beds/bed';
 import type { BedAreaPlan, PlanArea } from '../area-editor/areaPlan';
 
-export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
-export type ProductUnit = typeof productUnits[number];
+import { productUnits, validAmount } from './productCatalogue';
+import type { Product, ProductUnit } from './productCatalogue';
+
+export { categoryName, formatAmount, productUnits, validAmount } from './productCatalogue';
+export type { PreparationRate, Product, ProductCategory, ProductUnit } from './productCatalogue';
+
 export type Dose = { amount: number; unit: ProductUnit; basis: 'fixed' | 'area' };
-type RateFields = { rate_amount?: number | null; rate_unit?: ProductUnit | null };
-export type ProductCategory = RateFields & { id: string; name: string; italian_name: string | null; version: number };
-export const categoryName = (category: ProductCategory, locale: string) => locale === 'it' ? category.italian_name || category.name : category.name;
-export type Product = RateFields & { id: string; name: string; category_id: string; notes: string; archived: boolean; version: number };
-export type PreparationRate = {
-  id: string; version: number; crop_id: string; cultivar_id: string | null;
-  category_id: string | null; product_id: string | null; rate_amount: number; rate_unit: ProductUnit;
-};
 export type PreparationApplication = { productId: string; dose: Dose };
 export type BedPreparationInput = { id: string; application: PreparationApplication | null };
 
@@ -29,7 +25,6 @@ export type FrozenGroundWork = {
   work: GroundWork; bounds: BedBounds; product?: Product; total?: number; anchor?: WorkAnchor; planting?: unknown;
 };
 
-export const validAmount = (value: number) => Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
 export function groundApplication(work?: GroundWork): PreparationApplication | undefined {
   return work?.type === 'apply_product' ? work : work?.application;
 }
@@ -60,10 +55,6 @@ export function absoluteFootprint(bed: BedBounds, area?: BedBounds): BedBounds {
 
 export function doseTotal(dose: Dose, bounds: BedBounds) {
   return dose.basis === 'fixed' ? dose.amount : dose.amount * bounds.widthCm * bounds.lengthCm / 10000;
-}
-
-export function formatAmount(amount: number, unit: ProductUnit, locale: string) {
-  return `${amount.toLocaleString(locale, { maximumSignificantDigits: 8 })} ${unit}`;
 }
 
 export function compatibleUnits(unit: ProductUnit): readonly ProductUnit[] {

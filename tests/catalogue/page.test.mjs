@@ -9,6 +9,26 @@ import { pathToFileURL } from 'node:url';
 
 const directory = await mkdtemp(resolve('node_modules/.tmp/catalogue-page-'));
 const fixtures = {
+  cataloguePhotoRepository: `
+    export const stageCataloguePhoto = async (id, file) => {
+      const fixture=globalThis.__page;
+      (fixture.photos ??= []).push({id, type:file.type});
+      return 'catalogue/'+id;
+    };`,
+  photoStorage: `
+    export const downloadPhoto = async () => new Blob(['photo'], {type:'image/webp'});
+    export const photoError = () => undefined;`,
+  preparePhoto: `export const preparePhoto = async file => new File([file], 'photo.webp', {type:'image/webp'});`,
+  groundRepository: `
+    export const useGroundCatalogue = () => ({ data: globalThis.__page.ground, retry() {} });
+    export const saveGroundCatalogue = async (table, details, current) => {
+      const fixture=globalThis.__page;
+      fixture.writes.push({table, details, current});
+      const saved = {...current,...details,id:current?.id??'new-product',version:(current?.version??0)+1};
+      fixture.ground.products = [...fixture.ground.products.filter(item=>item.id!==saved.id),saved];
+      return saved;
+    };
+    export const removePreparationRate = async () => {};`,
   catalogueRemoval: `
     import { GardenStorageError } from ${JSON.stringify(resolve('src/features/gardens/gardenErrors.ts'))};
     export const removeCatalogueEntry = async (kind, current) => {
@@ -36,10 +56,11 @@ const fixtures = {
     export const saveRule = (...args) => save('rules', ...args);`,
   cropEditorRepository: `
     import { cropChanges,cropDetailsPayload } from ${JSON.stringify(resolve('src/features/catalogue/cropEditor.ts'))};
-    export const saveCropEditor=async(cropId,cultivarId,version,cropVersion,draft,initial)=>{
+    export const saveCropEditor=async(cropId,cultivarId,version,cropVersion,draft,initial,photoPath)=>{
       if(globalThis.__page.saveWait) await globalThis.__page.saveWait;
       if(globalThis.__page.saveError) throw {code:'40001'};
-      globalThis.__page.writes.push({table:'crop_editor',cropId,cultivarId,version,cropVersion,details:cropDetailsPayload(draft),changes:cropChanges(draft,initial,cropId,cultivarId)});
+      globalThis.__page.writes.push({table:'crop_editor',cropId,cultivarId,version,cropVersion,details:cropDetailsPayload(draft),changes:cropChanges(draft,initial,cropId,cultivarId),...(photoPath === undefined ? {} : {photoPath})});
+      if (photoPath !== undefined) globalThis.__page.references.plant_cultivars.find(row=>row.id===cultivarId).photo_path=photoPath;
       globalThis.__page.afterCropSave?.(draft);
     };`,
   seedMixtureRepository: `
@@ -155,7 +176,9 @@ function fixture(isAdmin = true) {
     rotation_rules: [{ id: 'rotation', current_family_id: family.id, previous_plant_id: crop.id, relationship: 'avoid_after', notes: '', version: 1 }],
     mulch_categories: [{ id: 'category', name: 'Organic', code: 'organic', notes: '', version: 1 }],
   });
-  return { catalogue: { isAdmin, families: [family], plants: [crop], cultivars: references.plant_cultivars.map(row => ({ ...row, plantTypeId: row.plant_type_id, plantSpacingCm: null, rowSpacingCm: null, borderDistanceCm: null, livingMulchEnabled: null })), rules: [] }, references,
+  return { ground: { isAdmin, categories: [{ id: 'products-organic', name: 'Organic', version: 1 }],
+    products: [{ id: 'product', name: 'Compost tea', category_id: 'products-organic', notes: '', archived: false, version: 1 }] },
+    catalogue: { isAdmin, families: [family], plants: [crop], cultivars: references.plant_cultivars.map(row => ({ ...row, plantTypeId: row.plant_type_id, plantSpacingCm: null, rowSpacingCm: null, borderDistanceCm: null, livingMulchEnabled: null })), rules: [] }, references,
     mulch: { isAdmin, categories: references.mulch_categories, types: [{ id: 'straw', name: 'Straw', notes: '', categoryId: 'category', version: 1 }] },
     mixtures: [{ id: 'mix', name: 'Cover mix', notes: '', version: 3, components: [{ plantTypeId: crop.id, cultivarId: 'cultivar', percentage: 100 }] }], writes: [], mounts: 0 };
 }
@@ -168,7 +191,7 @@ const sections = ['families', 'plants', 'plant_cultivars', 'seed_mixtures', 'cal
 test('grouped navigation protects unsaved edits, handles failed saves, and permits discard', async () => {
   let backs=0; const data=fixture();
   await open(CataloguePage,{userId:'admin',onBack:()=>backs++},data);
-  assert.deepEqual([...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map(item=>item.textContent),['Plants','Mulch']);
+  assert.deepEqual([...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map(item=>item.textContent),['Plants','Mulch','Products']);
   await change('catalogue-section','plants'); await click('Edit'); await change('details-name','Changed');
   await click('Back to catalogue'); assert.equal(backs,0); await click('Stay');
   assert.equal(document.getElementById('details-name').value,'Changed');
@@ -185,7 +208,7 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
 
 test('ordinary users browse groups without administrator configuration or editing controls', async () => {
   await open(CataloguePage,{userId:'reader',onBack:()=>{}},fixture(false));
-  for (const group of ['Plants','Mulch']) {
+  for (const group of ['Plants','Mulch','Products']) {
     await click(group);
     assert.equal(button('Edit'),undefined); assert.equal(button('Remove'),undefined);
     assert.equal([...document.querySelectorAll('[aria-label="Catalogue sections"] button')].some(item=>item.textContent.startsWith('Configure')),false);
@@ -1056,4 +1079,61 @@ test('failed generation and task conflicts retain the reviewed checklist and com
 test('before checklist rollout, task title and notes still save through the legacy flow',async()=>{
   const data=workFixture();data.checklistAvailable=false;await openWork(data);await click('Plan activity');assert.equal(document.querySelector('[aria-label="Work to do"]'),null);assert.match(document.querySelector('dialog').textContent,/Work checklists are not available yet/);
   await change('task-title','Legacy task');await change('task-notes','Work details');await click('Save task');assert.equal(data.taskWrites[0].details.workItems,undefined);assert.equal(data.taskWrites[0].details.notes,'Work details');
+});
+
+async function chooseCataloguePhoto() {
+  const input = [...document.querySelectorAll('input[type="file"]:not([capture])')].find(item => !item.closest('section[hidden]'));
+  assert.ok(input);
+  await act(async () => {
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['test image'], 'garden.png', { type: 'image/png' })] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  assert.ok([...document.querySelectorAll('form img')].some(item => !item.closest('section[hidden]')));
+}
+
+test('cultivar photos can be set on creation and replaced or removed in the cultivar editor', async () => {
+  const data = fixture();
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await change('catalogue-section', 'plant_cultivars');
+  await click('Add entry');
+  await change('reference-plant_type_id', 'crop');
+  await change('reference-name', 'New cultivar');
+  await chooseCataloguePhoto();
+  await click('Save entry');
+  assert.match(data.writes.at(-1).details.photo_path, /^catalogue\//);
+
+  await click('Back to catalogue');
+  const edit = document.querySelector('[data-detail-entry="cultivar"]');
+  await act(async () => edit.click());
+  await chooseCataloguePhoto();
+  await click('Save');
+  assert.match(data.writes.at(-1).photoPath, /^catalogue\//);
+  await click('Remove photo');
+  await click('Save');
+  assert.equal(data.writes.at(-1).photoPath, null);
+  assert.deepEqual(data.photos.map(photo => photo.type), ['image/webp', 'image/webp']);
+});
+
+test('product creation and editing support photos and readers have preview-only access', async () => {
+  const data = fixture();
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await click('Products');
+  await click('Add product');
+  await change('ground-name', 'New product');
+  await change('ground-category', 'products-organic');
+  await chooseCataloguePhoto();
+  await click('Save entry');
+  assert.match(data.writes.at(-1).details.photo_path, /^catalogue\//);
+  const firstPath = data.writes.at(-1).details.photo_path;
+  await chooseCataloguePhoto();
+  await click('Save entry');
+  assert.notEqual(data.writes.at(-1).details.photo_path, firstPath);
+  await act(async () => root.unmount());
+  data.ground.isAdmin = false;
+  await open(CataloguePage, { userId: 'reader', onBack() {} }, data);
+  await click('Products');
+  await click('View New product');
+  assert.ok(document.querySelector('form img'));
+  assert.equal(button('Take photo'), undefined);
+  assert.equal(button('Remove photo'), undefined);
 });

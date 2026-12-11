@@ -1,3 +1,7 @@
+import { PhotoField } from '../../shared/photos/PhotoField';
+import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
+import { downloadPhoto, photoError } from '../../shared/photos/photoStorage';
+import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
 import { useEffect, useRef, useState } from 'react';
 import { CatalogueBack } from '../catalogue/CatalogueBack';
 import { CatalogueDescription } from '../catalogue/CatalogueDescription';
@@ -17,8 +21,8 @@ import { TextAreaField } from '../../shared/ui/TextAreaField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { NumberField } from '../../shared/ui/NumberField';
 import { Sheet } from '../../shared/ui/Sheet';
-import { formatAmount, productUnits, validAmount } from './groundWork';
-import type { PreparationRate, Product, ProductCategory, ProductUnit } from './groundWork';
+import { formatAmount, productUnits, validAmount } from './productCatalogue';
+import type { PreparationRate, Product, ProductCategory, ProductUnit } from './productCatalogue';
 import { removePreparationRate, saveGroundCatalogue, useGroundCatalogue } from './groundRepository';
 import type { GroundCatalogue } from './groundRepository';
 
@@ -125,18 +129,19 @@ function GroundCatalogueForm({ section, current, catalogue, onBack, onSaved, rea
   const [unit, setUnit] = useState<ProductUnit>(current?.rate_unit ?? 'g');
   const fields = JSON.stringify([name, category, notes, amount, amount ? unit : null]);
   const [original, setOriginal] = useState(fields);
+  const photo = usePhotoDraft();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const busy = useRef(false);
-  const dirty = fields !== original;
+  const dirty = fields !== original || photo.dirty;
   const form = useFormLeave(!readOnly && dirty, pending, submit, onBack);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     return save(false);
   }
   async function save(changeArchive: boolean) {
-    if (busy.current || readOnly) return false;
+    if (busy.current || readOnly || photo.blocked) return false;
     const rate = amount ? Number(amount) : null;
     if (!changeArchive && (!name.trim() || (section === 'products' && !category) || (rate !== null && !validAmount(rate)))) {
       setError(t('ground.invalid')); return false;
@@ -144,11 +149,13 @@ function GroundCatalogueForm({ section, current, catalogue, onBack, onSaved, rea
     busy.current = true; setPending(true); setError(''); setMessage('');
     try {
       const values = { name: name.trim(), rate_amount: rate, rate_unit: rate === null ? null : unit };
+      const photoPath = section === 'products' && !changeArchive ? await photo.resolve(stageCataloguePhoto) : undefined;
       const entry = changeArchive && existingProduct
         ? await saveGroundCatalogue('products', { archived: !existingProduct.archived }, existingProduct)
         : section === 'product_categories' ? await saveGroundCatalogue('product_categories', values, current)
-          : await saveGroundCatalogue('products', { ...values, category_id: category, notes: notes.trim() }, current);
+          : await saveGroundCatalogue('products', { ...values, category_id: category, notes: notes.trim(), ...(photoPath === undefined ? {} : { photo_path: photoPath }) }, current);
       if (!changeArchive) {
+        photo.change();
         setName(entry.name); if (isProduct(entry)) setNotes(entry.notes);
         setOriginal(JSON.stringify([entry.name, category, isProduct(entry) ? entry.notes : notes, amount, amount ? unit : null]));
       }
@@ -157,7 +164,7 @@ function GroundCatalogueForm({ section, current, catalogue, onBack, onSaved, rea
       return true;
     } catch (problem) {
       const code = (problem as { code?: string }).code;
-      setError(t(code === '23505' || code === '23514' ? 'ground.invalid' : 'ground.conflict'));
+      setError(t(photoError(problem) ?? (code === '23505' || code === '23514' ? 'ground.invalid' : 'ground.conflict')));
       return false;
     } finally { busy.current = false; setPending(false); }
   }
@@ -184,6 +191,8 @@ function GroundCatalogueForm({ section, current, catalogue, onBack, onSaved, rea
             value={readOnly && existingProduct ? display.field('products', existingProduct.id, 'notes', notes, existingProduct.version) : notes}
             onChange={event => setNotes(event.target.value)} />
         </CatalogueLanguageField>
+        <PhotoField path={existingProduct?.photo_path} value={photo.value} download={downloadPhoto}
+          onChange={value => { setMessage(''); photo.change(value); }} onBlocked={photo.setBlocked} disabled={pending} readOnly={readOnly} />
       </>}
       <RateInput amount={amount} unit={unit} onAmount={setAmount} onUnit={setUnit} readOnly={readOnly}
         label={t(section === 'products' ? 'ground.rate' : 'phase.categoryRate')} />
@@ -192,7 +201,7 @@ function GroundCatalogueForm({ section, current, catalogue, onBack, onSaved, rea
     <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>
     {!readOnly && <div className="flex flex-wrap gap-2">
-      <Button type="submit" disabled={pending}>{t(pending ? 'translation.savingEntry' : 'catalogue.save')}</Button>
+      <Button type="submit" disabled={pending || photo.blocked}>{t(pending ? 'translation.savingEntry' : 'catalogue.save')}</Button>
       {existingProduct && <Button type="button" variant="secondary" disabled={pending || dirty}
         onClick={() => void save(true)}>{t(existingProduct.archived ? 'ground.restore' : 'ground.archive')}</Button>}
     </div>}

@@ -3,7 +3,7 @@ import { english } from '../../shared/i18n/i18n';
 import type { TranslationKey } from '../../shared/i18n/i18n';
 import { GardenStorageError } from '../gardens/gardenErrors';
 
-export type CatalogueRemovalKind = 'mulch_type' | 'cultivar' | 'plant_family' | 'plant_type' | 'seed_mixture' | 'mulch_category';
+export type CatalogueRemovalKind = 'mulch_type' | 'cultivar' | 'plant_family' | 'plant_type' | 'seed_mixture' | 'mulch_category' | 'product_category';
 
 export async function removeCatalogueEntry(kind: CatalogueRemovalKind, current: { id: string; version: number }): Promise<void> {
   const { error } = await getSupabaseClient().rpc(`myco_remove_${kind}`, { entry_id: current.id, expected_version: current.version });

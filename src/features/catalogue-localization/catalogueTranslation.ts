@@ -5,7 +5,7 @@ import type { Translator } from '../../shared/i18n/i18n';
 import { english } from '../../shared/i18n/i18n';
 import { patternComponents } from '../planting/rowPattern';
 
-export const catalogueEntities = ['plant_families', 'plant_types', 'plant_cultivars', 'seed_mixtures', 'mulch_types', 'mulch_categories', 'calendar_profiles', 'plant_guidance', 'plant_depths', 'plant_calendar_entries', 'companion_rules', 'rotation_rules'] as const;
+export const catalogueEntities = ['plant_families', 'plant_types', 'plant_cultivars', 'seed_mixtures', 'mulch_types', 'mulch_categories', 'calendar_profiles', 'plant_guidance', 'plant_depths', 'plant_calendar_entries', 'companion_rules', 'rotation_rules', 'products', 'product_categories'] as const;
 export type CatalogueEntity = typeof catalogueEntities[number];
 export const contentLanguages = ['en', 'it'] as const;
 export type ContentLanguage = typeof contentLanguages[number];
@@ -65,7 +65,10 @@ export function catalogueText(data: TranslationData, locale: string) {
     }
     return value.kind === 'broadcast' ? seed(value.sowing) || t('editor.chooseMixture') : t('editor.unplanted');
   };
-  return { field, name, plant, material, seed, area };
+  const productCategory = (entry: { id: string; name: string; italian_name?: string | null; version?: number }) =>
+    language === 'it' && !index.get(`product_categories:${entry.id}`)?.fields.name
+      ? entry.italian_name || entry.name : name('product_categories', entry);
+  return { field, name, plant, material, seed, area, productCategory };
 }
 
 export const translatableCatalogueFields: Record<CatalogueEntity, readonly string[]> = {
@@ -73,6 +76,7 @@ export const translatableCatalogueFields: Record<CatalogueEntity, readonly strin
   seed_mixtures: ['name','notes'], mulch_types: ['name','notes'], mulch_categories: ['name','notes'],
   calendar_profiles: ['name','notes'], plant_guidance: ['watering_notes'], plant_depths: ['notes'],
   plant_calendar_entries: ['notes'], companion_rules: ['notes'], rotation_rules: ['notes'],
+  products: ['name','notes'], product_categories: ['name'],
 };
 export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
   return Object.hasOwn(translatableCatalogueFields,entity) && translatableCatalogueFields[entity as CatalogueEntity].includes(field);

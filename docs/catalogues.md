@@ -427,3 +427,14 @@ Migrations `202611240038_catalogue_translations.sql` and
 24 November 2026. They add administrator-only atomic RPCs, authenticated read
 views and initial translations of the existing catalogue without changing its
 original data. New entries use original-text fallback until translated.
+
+## Cultivar and product photos
+
+Apply `202611240065_catalogue_photos.sql` before releasing the photo controls.
+Catalogue administrators can take, choose, replace, or remove one photo while
+creating or editing a cultivar or product. Signed-in readers can see saved photos
+in the detail view. New photos use the same browser compression as Notes.
+
+Catalogue uploads use a separate path in the private Notes image bucket and are
+readable only after attachment. The existing photo cleanup job also removes
+retired and abandoned catalogue uploads.

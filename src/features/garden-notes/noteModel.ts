@@ -14,8 +14,6 @@ export type NoteTarget = { kind: 'garden' | 'seedbed' }
   | { kind: 'area'; id: string; bedId: string; label: string };
 export type OpenItemNotes = (target: NoteTarget, mode?: 'new') => void;
 export const wholeGarden: NoteTarget = { kind: 'garden' };
-export const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-export const maxImageBytes = 10 * 1024 * 1024;
 export const maxNoteLength = 5000;
 
 export type Note = {

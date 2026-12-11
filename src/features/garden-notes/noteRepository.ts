@@ -2,7 +2,7 @@ import { getSupabaseClient } from '../../shared/supabase/client';
 import type { TranslationKey } from '../../shared/i18n/i18n';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from './noteModel';
 
-const bucket = 'garden-note-images';
+import { downloadPhoto, photoError, uploadStagedPhoto } from '../../shared/photos/photoStorage';
 const pageSize = 20;
 type NoteRow = {
   id: string; revision: number; target_kind: NoteTargetKind; target_id: string | null; bed_id: string | null;
@@ -42,29 +42,15 @@ export async function listNotes(gardenId: string, { target, kind, category }: Fi
   return { notes: (data as NoteRow[]).slice(0, pageSize).map(fromRow), hasMore: data.length > pageSize };
 }
 
-export async function stageNoteImage(gardenId: string, imageId: string, file: File) {
-  const client = getSupabaseClient();
-  const path = `${gardenId}/${imageId}`;
-  const args = { p_garden_id: gardenId, p_image_id: imageId };
-  const existing = await client.rpc('stage_garden_note_image', args);
-  if (existing.error) throw existing.error;
-  if (!existing.data) {
-    const { error } = await client.storage.from(bucket).upload(path, file, { contentType: file.type, cacheControl: '0' });
-    if (error) {
-      // The upload can succeed even when the response is lost.
-      const retry = await client.rpc('stage_garden_note_image', args);
-      if (retry.error) throw retry.error;
-      if (!retry.data) throw { code: 'note-upload' };
-    }
-  }
-  return path;
+export function stageNoteImage(gardenId: string, imageId: string, file: File) {
+  return uploadStagedPhoto(`${gardenId}/${imageId}`, file, async () => {
+    const { data, error } = await getSupabaseClient().rpc('stage_garden_note_image', { p_garden_id: gardenId, p_image_id: imageId });
+    if (error) throw error;
+    return data === true;
+  });
 }
 
-export async function downloadNoteImage(path: string) {
-  const { data, error } = await getSupabaseClient().storage.from(bucket).download(path, {}, { cache: 'no-store' });
-  if (error) throw error;
-  return data;
-}
+export const downloadNoteImage = downloadPhoto;
 
 type NoteContent = Pick<Note, 'id' | 'target' | 'date' | 'body' | 'category' | 'imagePath'>;
 export async function saveNote(gardenId: string, note: NoteContent, expectedRevision: number | null, requestId: string) {
@@ -92,8 +78,6 @@ export function noteError(error: unknown, fallback: TranslationKey): Translation
     case '40001': return 'notes.conflict';
     case '42501': return 'notes.unavailable';
     case 'P4630': return 'notes.targetUnavailable';
-    case 'P4631': return 'notes.imageExpired';
-    case 'note-upload': return 'notes.uploadFailed';
-    default: return fallback;
+    default: return photoError(error) ?? fallback;
   }
 }

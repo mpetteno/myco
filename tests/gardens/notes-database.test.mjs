@@ -183,3 +183,62 @@ test('seedbed notes use the current garden crop balance and survive after a grou
   const retained = await save(gardenId, { ...stock, id: entry.id, revision: 1, label: 'Changed label' });
   assert.equal(retained.target_label, stock.label);
 });
+
+test('catalogue photo uploads are admin-only, stay private before attachment, and are retired on replacement and removal', async () => {
+  await db.exec('reset role;');
+  await db.query('insert into public.catalogue_administrators(user_id) values($1)', [owner]);
+  const category = await row("insert into public.product_categories(name) values('Photo test category') returning id");
+  const family = await row("insert into public.plant_families(name) values('Photo test family') returning id");
+  const crop = await row("insert into public.plant_types(name,family_id) values('Photo test crop',$1) returning id,version", [family.id]);
+  const stageCatalogue = id => row('select public.stage_catalogue_photo($1) as ready', [id]);
+  const first = crypto.randomUUID();
+  const firstPath = `catalogue/${first}`;
+
+  await asUser(editor);
+  await assert.rejects(stageCatalogue(first), { code: '42501' });
+  await asUser(owner);
+  assert.equal((await stageCatalogue(first)).ready, false);
+  await asUser(editor);
+  await assert.rejects(upload(firstPath), { code: '42501' });
+  await asUser(owner);
+  await upload(firstPath);
+  assert.equal((await stageCatalogue(first)).ready, true);
+  assert.equal(await photo(firstPath), undefined);
+
+  const cultivar = await row("insert into public.plant_cultivars(name,plant_type_id,photo_path) values('Photo cultivar',$1,$2) returning id,version", [crop.id, firstPath]);
+  await asUser(editor);
+  assert.equal((await photo(firstPath)).name, firstPath);
+  await db.exec('reset role; set role anon;');
+  assert.equal(await photo(firstPath), undefined);
+
+  await asUser(owner);
+  const replacement = crypto.randomUUID();
+  const replacementPath = `catalogue/${replacement}`;
+  await stageCatalogue(replacement);
+  const details = { name: 'Updated cultivar', notes: '', plant_spacing_cm: null, row_spacing_cm: null,
+    border_distance_cm: null, living_mulch_enabled: null, moon_preference: null };
+  const saveCultivar = photoPath => db.query('select public.myco_save_cultivar_editor_photo($1,$2,$3,$4,$5,$6,$7)',
+    [crop.id, cultivar.id, cultivar.version, crop.version, details, [], photoPath]);
+  await assert.rejects(saveCultivar(replacementPath), { code: 'P4631' });
+  assert.equal((await row('select name from public.plant_cultivars where id=$1', [cultivar.id])).name, 'Photo cultivar');
+  await upload(replacementPath);
+  await saveCultivar(replacementPath);
+  assert.equal((await row('select photo_path from public.plant_cultivars where id=$1', [cultivar.id])).photo_path, replacementPath);
+  assert.equal(await photo(firstPath), undefined);
+  await assert.rejects(db.query("insert into public.products(name,category_id,photo_path) values('Cross-use photo',$1,$2)",
+    [category.id, replacementPath]), { code: 'P4631' });
+
+  const productPhoto = crypto.randomUUID();
+  const productPath = `catalogue/${productPhoto}`;
+  await stageCatalogue(productPhoto);
+  await upload(productPath);
+  const product = await row("insert into public.products(name,category_id,photo_path) values('Photo product',$1,$2) returning id", [category.id, productPath]);
+  await asUser(editor);
+  assert.equal((await photo(productPath)).name, productPath);
+  await asUser(owner);
+  await db.query('update public.products set photo_path=null where id=$1', [product.id]);
+  assert.equal(await photo(productPath), undefined);
+  await db.exec('reset role;');
+  await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
+  assert.equal((await row("select count(*) from public.garden_note_images where state='retired' and path=any($1)", [[firstPath, replacementPath, productPath]])).count, 3);
+});

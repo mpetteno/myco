@@ -5,7 +5,7 @@ function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
   return new Promise(resolve => canvas.toBlob(resolve, type, photoQuality));
 }
 
-export async function prepareNotePhoto(file: File): Promise<File> {
+export async function preparePhoto(file: File): Promise<File> {
   const image = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
   try {
@@ -24,7 +24,7 @@ export async function prepareNotePhoto(file: File): Promise<File> {
     }
     if (!encoded?.size) throw new Error('Could not encode the photo.');
     const extension = encoded.type === 'image/webp' ? 'webp' : encoded.type === 'image/jpeg' ? 'jpg' : 'png';
-    return new File([encoded], `note-photo.${extension}`, { type: encoded.type });
+    return new File([encoded], `photo.${extension}`, { type: encoded.type });
   } finally {
     image.close();
     canvas.width = canvas.height = 0;

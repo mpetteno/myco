@@ -130,7 +130,7 @@ writeFileSync(konva, `import { createElement } from 'react';
   export const Circle = (props) => { globalThis.__resizeHandles?.push(props); return null; };`);
 
 export const editorFixturePlugin = (realCanvas = false) => ({ name: 'editor-fixtures', enforce: 'pre', resolveId(source) {
-      if (source.endsWith('/prepareNotePhoto')) return resolve('tests/gardens/notes-ui-fixture.mjs');
+      if (source.endsWith('/preparePhoto')) return resolve('tests/gardens/notes-ui-fixture.mjs');
       if (source.endsWith('/noteRepository')) return resolve('tests/gardens/notes-ui-fixture.mjs');
       if (source.endsWith('/timelineRepository')) return resolve('tests/history/timeline-fixture.mjs');
       if (source.endsWith('/recordedSeedbedRepository')) return resolve('tests/history/timeline-fixture.mjs');
