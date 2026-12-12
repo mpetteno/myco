@@ -33,6 +33,15 @@ runs on pushes to `dev`. It builds with Node 26 and deploys `dist` using the
 [preview-only Wrangler config](../wrangler.preview.jsonc). Production releases
 continue through Workers Builds on `main`.
 
+The initial restore into `myco-dev` was verified on December 12, 2026. All 53
+application tables and their data, 129 routines, 90 application and Storage
+policies, and the existing garden and Auth account matched the source checks.
+The production photo buckets had no files to transfer. A disposable dev account
+passed sign-in, garden creation and save, private photo upload and download, and
+the signed calendar feed. The test garden stayed in dev. The dev photo-cleanup
+job runs every five minutes. The Cloudflare deploy job remains gated until
+preview Access and its deployment token are configured.
+
 ### Copy production to dev
 
 1. In Supabase, check for an available Free project slot and check database,
@@ -48,9 +57,11 @@ continue through Workers Builds on `main`.
    project refs before every restore. Production had no `supabase_migrations`
    history table at the initial audit. Compare the live schema with the tracked
    migrations before applying updates. Review and restore app-specific policies,
-   grants and managed-schema customizations. Keep dump files, database URLs,
-   and credentials out of Git and CI. Restore application data into dev with
-   dev-specific settings and jobs. Exclude active Auth sessions, one-time tokens,
+   grants and managed-schema customizations. Compare effective table, column and
+   function grants after restoring. A fresh project's default grants can leave
+   roles with additional access even when the restore succeeds. Keep dump files,
+   database URLs, and credentials out of Git and CI. Restore application data
+   into dev with dev-specific settings and jobs. Exclude active Auth sessions, one-time tokens,
    and production Vault secrets from the restore. Keep public dev signups disabled
    when testing with a copy of production accounts.
 3. Inventory the private `garden-note-images` and `catalogue-images` buckets
@@ -80,7 +91,7 @@ In GitHub **Settings → Secrets and variables → Actions**, configure these va
 | Variable | `PROD_SUPABASE_PROJECT_REF` | Production project ref, used to reject a production target |
 | Variable | `DEV_SUPABASE_PROJECT_REF` | `myco-dev` project ref |
 | Variable | `DEV_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` key from `myco-dev` |
-| Secret | `CLOUDFLARE_API_TOKEN` | Token restricted to the Cloudflare account with permission to deploy Worker scripts |
+| Secret | `CLOUDFLARE_API_TOKEN` | Workers Scripts Write token scoped to the `myco` Worker where supported |
 | Variable | `CLOUDFLARE_DEV_PREVIEW_ENABLED` | `true` after verifying the preview Access policy and completing the restore |
 
 Push `dev` after configuring Access and the workflow values. The deployment job is
@@ -136,7 +147,9 @@ Promote the tested code and backend changes through the normal production releas
 Audit the deployed schema and current app before adding a forward migration.
 Include browser and Edge Function callers, database functions, triggers, RLS,
 constraints, jobs and old records. Preserve migration history for upgrades and
-the tests that replay it. In the initial audit, `gardens.beds` was still used by
+the tests that replay it. The initial comparison matched the names, types and
+nullability of all 485 application columns between a fresh migration replay and
+production. In the same audit, `gardens.beds` was still used by
 garden saves and `bed_activities` still served history. The `calendar_cleanup_backup_202611190029`
 and `plant_depth_notes_backup_202611240030` tables contain data used by the
 corresponding rollback scripts. The catalogue import and draft import tables
