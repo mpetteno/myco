@@ -25,6 +25,132 @@ and set up confirmation email delivery if required. The confirmation redirect
 uses the current app origin and pathname. Include the local or LAN URL that
 will actually be used. See [authentication](authentication.md).
 
+## Hosted dev preview
+
+Use a separate Supabase Free project named `myco-dev` and the `dev` preview on
+the existing Cloudflare `myco` Worker. The [dev workflow](../.github/workflows/dev-preview.yml)
+runs on pushes to `dev`. It builds with Node 26 and deploys `dist` using the
+[preview-only Wrangler config](../wrangler.preview.jsonc). Production releases
+continue through Workers Builds on `main`.
+
+### Copy production to dev
+
+1. In Supabase, check for an available Free project slot and check database,
+   Storage and egress usage before creating `myco-dev` on the Free plan. Choose
+   the production project's region. Use the dashboard's **Connect** dialog for
+   both projects' database connection details. Use the direct connections where
+   IPv6 is available or the session pooler on port 5432 from an IPv4-only
+   network. See [database connections](https://supabase.com/docs/guides/database/connecting-to-postgres).
+2. Follow [Supabase's logical backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+   to export the live schema, roles and data to private local storage. Include
+   Auth accounts and identities with their UUIDs and password hashes so garden
+   ownership and existing sign-ins still work. Confirm the source and destination
+   project refs before every restore. Production had no `supabase_migrations`
+   history table at the initial audit. Compare the live schema with the tracked
+   migrations before applying updates. Review and restore app-specific policies,
+   grants and managed-schema customizations. Keep dump files, database URLs,
+   and credentials out of Git and CI. Restore application data into dev with
+   dev-specific settings and jobs. Exclude active Auth sessions, one-time tokens,
+   and production Vault secrets from the restore. Keep public dev signups disabled
+   when testing with a copy of production accounts.
+3. Inventory the private `garden-note-images` and `catalogue-images` buckets
+   and transfer the stored objects through the Storage API, preserving bucket
+   names and paths. Review bucket rules and verify referenced photos open in dev.
+   A database dump contains Storage metadata only. If production changed while
+   copying, reconcile the garden and its photos before using dev as the copy to
+   keep. See [Storage transfer](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore#migrating-storage-objects).
+4. Set the dev Auth Site URL to the stable Cloudflare preview URL and allow the
+   local redirects you actually use. Deploy the two Edge Functions using the dev
+   ref and the commands below. Give calendar sync a fresh dev signing key and
+   schedule photo cleanup in dev with the dev Vault secret and project URL.
+
+### Deploy and verify
+
+Enable Cloudflare Access for the `myco` Worker's preview URLs and allow the test
+accounts before deploying a build pointed at the copied database. Verify that
+the stable preview URL and deployment-specific URLs require sign-in. Leave
+the production hostname outside the preview Access policy. See
+[Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+
+In GitHub **Settings → Secrets and variables → Actions**, configure these values.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `CLOUDFLARE_ACCOUNT_ID` | Account containing the `myco` Worker |
+| Variable | `PROD_SUPABASE_PROJECT_REF` | Production project ref, used to reject a production target |
+| Variable | `DEV_SUPABASE_PROJECT_REF` | `myco-dev` project ref |
+| Variable | `DEV_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` key from `myco-dev` |
+| Secret | `CLOUDFLARE_API_TOKEN` | Token restricted to the Cloudflare account with permission to deploy Worker scripts |
+| Variable | `CLOUDFLARE_DEV_PREVIEW_ENABLED` | `true` after verifying the preview Access policy and completing the restore |
+
+Push `dev` after configuring Access and the workflow values. The deployment job is
+skipped until `CLOUDFLARE_DEV_PREVIEW_ENABLED` is set. The workflow derives
+the Supabase URL from the dev ref and checks the key against that project's Auth
+API before building. For a manual retry, rerun the GitHub Actions job. To deploy
+from an authenticated local shell, set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` to the verified dev values, then run:
+
+```sh
+npm ci
+npm run build
+npx --yes wrangler@4.173.1 preview --name dev --config wrangler.preview.jsonc
+```
+
+Check that browser requests go to the dev project. Sign in, open the copied garden,
+compare its drafts, history, sharing and photos, then make a disposable change in
+dev and check that it stays there. Test photo cleanup and generate a dev calendar
+link. Record the verified preview URL and snapshot time before manually deleting a
+production garden. Apply future migrations and function changes to dev first.
+Promote the tested code and backend changes through the normal production release.
+
+### Free-tier limits and recovery
+
+- Supabase Free allows two active projects. It includes a 500 MB database per
+  project, plus 1 GB of file storage, 5 GB of uncached egress and 5 GB of cached
+  egress per organization. Projects in the same organization share the latter
+  quotas. Hosted branching, automatic backups and point-in-time recovery require
+  paid features. [Supabase pricing](https://supabase.com/pricing) ·
+  [Supabase billing and quotas](https://supabase.com/docs/guides/platform/billing-on-supabase)
+- Supabase may pause a Free project after a week of low activity. Open its
+  dashboard and use **Resume project** if it is paused. Retain a protected
+  manual database and Storage backup of any garden kept only in dev. To recover
+  from a lost project, restore the dump to an isolated Free project, transfer the
+  files, recreate dev settings and credentials, update the GitHub variables, and
+  verify the garden before resuming releases. [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
+- Built-in Supabase SMTP delivers only to project team addresses and allows two
+  messages per hour. Use an existing account to test sign-in and use a team test
+  address for email flows. [Supabase SMTP limitations](https://supabase.com/docs/guides/auth/auth-smtp)
+- Cloudflare serves static asset requests for free. Workers Free allows 100
+  previews per Worker and 100 deployments per preview, with older entries evicted
+  at those limits. Access has a Free plan for small teams. Initial Zero Trust
+  onboarding can require payment details for the Free plan. Standard GitHub-hosted
+  runners are free for public repositories. If the repository becomes private,
+  check the included Actions allowance before running builds.
+  [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) ·
+  [Preview limits](https://developers.cloudflare.com/workers/previews/#limits) ·
+  [Access onboarding](https://developers.cloudflare.com/cloudflare-one/setup/) ·
+  [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage)
+
+## Retire unused database objects
+
+Audit the deployed schema and current app before adding a forward migration.
+Include browser and Edge Function callers, database functions, triggers, RLS,
+constraints, jobs and old records. Preserve migration history for upgrades and
+the tests that replay it. In the initial audit, `gardens.beds` was still used by
+garden saves and `bed_activities` still served history. The `calendar_cleanup_backup_202611190029`
+and `plant_depth_notes_backup_202611240030` tables contain data used by the
+corresponding rollback scripts. The catalogue import and draft import tables
+hold provenance or import records. Keep these objects until their dependencies and
+data retention have been addressed.
+
+Rehearse any approved removal on a production copy with the currently deployed
+app. Run `npm test` and `npm run build`, compare the garden before and after the
+change, and verify recovery of the dropped definitions and rows from the backup.
+Use a transactional migration with explicit drops and a short lock timeout.
+Review the exact drop list before production and repeat the release smoke checks
+after applying it. If the audit leaves no verified candidates, a cleanup
+migration is unnecessary.
+
 ## Apply the SQL schema
 
 The tracked [migration directory](../supabase/migrations/) defines the schema
