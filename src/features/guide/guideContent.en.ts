@@ -115,6 +115,7 @@ export const englishGuide = {
       details: [
         'In a draft, open Advice for Upcoming work and Crop ideas. In a bed, choose an area and open Advice to compare crop suggestions, their reasons, ground history and care guidance. Use a suggestion to replace a crop when it fits the area’s layout.',
         'Set the advice date when planning ahead. Rotation looks at what was recorded on the same ground. Gaps in your records leave that history unknown.',
+        'Crop ideas are calculated in your browser from the current draft and the references and history it has loaded. The suggestions and advice date are temporary. Applying a crop choice saves the resulting draft edit through autosave.',
         'Plan draft shows upcoming regional planting windows and seedbed timing where available. If crops have no shared window, review each crop’s timing and choose the date manually.',
         'The planner highlights calendar dates that match the crop or cultivar’s Moon preference when data is available. You can choose a different date based on weather, soil, crop maturity and available seedlings.',
       ],
@@ -139,6 +140,7 @@ export const englishGuide = {
         'In Actual state, open Calendar, choose a date or use Show month grid. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
         'Use Open full calendar or Menu → Calendar. In Work, filter by garden, bed, status or activity. Today returns to the current date. In harvest season flags crops to check for ripeness.',
         'In Seasonal guidance, browse the monthly or annual view and filter by crop, variety or activity. In this garden limits the list to its crops. If local coverage is missing, choose an available reference calendar.',
+        'Garden owners can save a read-only Calendar sync subscription in Work. The feed uses saved activities. Google Calendar and Apple Calendar update their copies on their own refresh schedules.',
       ],
       keywords: 'work agenda events month annual planner dates harvest season readiness ripeness growing window',
     },

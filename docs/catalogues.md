@@ -14,6 +14,13 @@ edit entries. Garden ownership or editor access does not grant this role.
 The initial schema starts empty. Later migrations seed or update selected
 materials and reference data. Catalogue coverage depends on the environment.
 
+Saving a catalogue entry writes a shared reference to Supabase. The editor
+uses loaded reference data to calculate new advice. Saved layouts and completed
+records keep the crop, material and measurement snapshots captured with them.
+Browsing or changing catalogue filters creates no garden record. See
+[Advice](suggestions.md#what-is-calculated-and-what-is-saved) and
+[catalogue translations](localization.md#frontend-display-and-saved-plans).
+
 Families have a name, notes and optional default distances between plants in a
 row and between rows. Plant types belong to a family and may override either
 distance independently. Empty plant-type distances inherit the corresponding

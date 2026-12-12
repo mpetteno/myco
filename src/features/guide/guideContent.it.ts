@@ -115,6 +115,7 @@ export const italianGuide = {
       details: [
         'In una bozza, apri Consigli per vedere i prossimi lavori e le idee per le colture. In un’aiuola, seleziona un’area e apri Consigli per confrontare proposte, motivazioni, cronologia del terreno e cure. Puoi sostituire una coltura con una di quelle proposte se rispetta la disposizione dell’area.',
         'Cambia la data dei consigli per pianificare in anticipo. La rotazione usa le colture registrate sullo stesso terreno. Nei periodi senza registrazioni, la rotazione precedente è sconosciuta.',
+        'Il browser calcola le idee per le colture a partire dalla bozza corrente, dai riferimenti e dallo storico caricati. Le proposte e la data dei consigli sono temporanee. Quando applichi una proposta, la modifica alla bozza viene salvata automaticamente.',
         'Pianifica bozza mostra i prossimi periodi regionali utili e i tempi di crescita in semenzaio, se disponibili. Se manca un periodo comune, controlla le date per ciascuna coltura e scegli manualmente.',
         'Se sono disponibili dati lunari, il calendario evidenzia i giorni che corrispondono alla Preferenza lunare della coltura o della varietà. Puoi scegliere un’altra data in base al meteo, al terreno, alla maturità e alle piantine disponibili.',
       ],
@@ -139,6 +140,7 @@ export const italianGuide = {
         'In Stato attuale, apri il Calendario, scegli una data o mostra la griglia mensile. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di un’aiuola include anche i lavori per tutto l’orto.',
         'Scegli Apri il calendario completo o Menu → Calendario. In Work puoi filtrare per orto, aiuola, stato o attività. Oggi torna alla data corrente. In stagione di raccolta indica quali colture controllare per verificare la maturità.',
         'In Seasonal guidance, passa dalla vista mensile a quella annuale e filtra per coltura, varietà o attività. In this garden limita l’elenco alle colture dell’orto. Se la tua regione non è coperta, scegli un calendario di riferimento disponibile.',
+        'Chi possiede l’orto può salvare un’iscrizione di sola lettura tramite Sincronizzazione calendario. Il calendario condiviso mostra le attività salvate. Google Calendar e Apple Calendar aggiornano le proprie copie secondo i loro tempi.',
       ],
       keywords: 'agenda eventi mese anno planning periodo maturazione raccolta calendario stagionale ripeness work',
     },

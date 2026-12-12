@@ -4,6 +4,10 @@ For a fresh checkout, start with the [repository README](../README.md), then
 read the [architecture and handoff](architecture.md). Use [deployment](deployment.md)
 when configuring a backend or releasing the app.
 
+[What Myco calculates and saves](data-lifecycle.md) explains which results are
+computed when you open a view, which edits stay in your browser, and which
+actions write shared data or dated history.
+
 ## Accounts and operations
 
 - [Authentication](authentication.md) covers email/password, redirects and email delivery.
@@ -16,7 +20,7 @@ when configuring a backend or releasing the app.
 - [Actual state and Drafts](history.md) covers named drafts, snapshot inspection,
   seedbed balances and historical corrections.
 - [Planning and recording work](activities.md) covers suggested activities,
-  dates, unplanning, direct recording, care and completion.
+  dates, unplanning, direct recording, care, completion and calendar sync.
 - [Bed planting](planting.md) covers the editor, row placement, summaries and geometry.
 - [Unified areas](areas.md) covers area formats, minimum clearances, resizing and persistence.
 - [Mixed crop planting](mixed-crop-planting.md) specifies supported patterns,

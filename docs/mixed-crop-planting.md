@@ -45,9 +45,11 @@ Existing saved task text remains unchanged. Advice supports component-targeted
 replacement suggestions: choose a stable row entry or section and replace its
 crop/cultivar snapshot while retaining all chosen distances, IDs, bounds, section
 proportions, mulch, plant positions and counts. Incompatible candidates have no
-Apply action; current spacing cautions remain visible. Rotation uses the target's
-occupied regions and companions include its retained pattern entries. Undo/Redo
-and normal autosave apply; stale target/layout actions are rejected.
+Apply action. Current spacing cautions remain visible. Crop ideas uses the
+target's occupied regions for rotation and still-recorded crops elsewhere in
+the bed for companion checks. Bed summary checks companions in the current
+row plan. Applying a replacement uses normal autosave and Undo/Redo. Stale
+target or layout actions are rejected. See [Advice](suggestions.md#replacing-one-crop-in-a-mixed-pattern).
 
 Migration `202611240037_in_row_crop_patterns.sql` extends format 6 with
 `{ kind: 'in-row', sequence: 'repeat' | 'shifted' | 'mirrored', entries }`.
@@ -336,8 +338,9 @@ not display name, and count each point once. Reports show actual per-component
 counts and their area total. Assigned area surface is counted once regardless
 of the number of crops; derived occupancy cells partition that footprint.
 
-Companion guidance evaluates distinct crops inside a mixed area as well as
-nearby areas. Deduplicate identical advice while retaining its affected entries.
+The bed summary evaluates companion relationships among distinct crop
+selections within and across row areas. For mixed plans it deduplicates repeated
+comparisons for the same crop selections and areas.
 Cautions remain advisory and existing explicit-rule precedence is preserved.
 
 Ground history must enumerate crop occupancy regions rather than give every

@@ -3,9 +3,6 @@ import { withSupabase } from '@supabase/server';
 const notesBucket = 'garden-note-images';
 const catalogueBucket = 'catalogue-images';
 
-const notesBucket = 'garden-note-images';
-const catalogueBucket = 'catalogue-images';
-
 export default {
   fetch: withSupabase({ auth: 'secret' }, async (request, { supabaseAdmin }) => {
     if (request.method !== 'POST') return new Response(null, { status: 405 });

@@ -38,7 +38,8 @@ the existing production build from `dist/`.
 2. Open **Drafts** to design a layout. Add, move and resize beds on a 5 cm grid,
    then open each bed to edit planting areas, row patterns and mulch layers.
    Valid edits autosave. **Garden / Seedbed** switches the canvas between the
-   outdoor layout and seedbed.
+   outdoor layout and seedbed. Open **Advice → Crop ideas** to compare crops.
+   Suggestions are calculated in the browser. Applying one edits the draft.
 3. Choose **Plan draft** to review work suggested by the differences between the
    draft and recorded state. Schedule activities with separate dates and review
    their instructions. Scheduled work keeps a snapshot of the reviewed draft and
@@ -56,6 +57,7 @@ the existing production build from `dist/`.
 
 | Start here | Use it for |
 | --- | --- |
+| [What Myco calculates and saves](docs/data-lifecycle.md) | Live advice, browser-local state, autosave, scheduling and dated records |
 | [Architecture and handoff](docs/architecture.md) | Code entry points, data flow, invariants, verification and outstanding work |
 | [Deployment](docs/deployment.md) | Environment setup, migration order, Cloudflare Pages and photo cleanup |
 | [Actual state and Drafts](docs/history.md) | Named drafts, seedbed, recording and historical corrections |

@@ -76,6 +76,11 @@ Estimates use the full footprint of every layer, and the bed and garden
 summaries total each material across the layout being viewed. A summary flags
 bulk layers that still need a depth.
 
+The draft saves each layer’s material snapshot and estimate settings. The
+editor computes displayed quantities from those inputs and the current area
+dimensions. Scheduling mulch work saves the reviewed instructions and the
+layer change. Recording completion applies the change to Actual state.
+
 Quantities are displayed as whole litres, square metres, and kilograms. Totals
 are calculated before rounding. Enter a bulk density or sheet weight on a
 layer to use your own material data. The starter weights are approximate.

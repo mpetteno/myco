@@ -18,6 +18,28 @@ Advice uses the garden’s regional calendar, crop and cultivar guidance,
 companions, rotation rules, and recorded crops on the same physical ground.
 Set the region in **Garden settings**. Missing references are shown explicitly.
 
+## What is calculated and what is saved
+
+**Crop ideas are calculated in your browser.** The app loads catalogue
+references and recorded garden history from Supabase, then evaluates the
+current draft, selected area or mixed-row component, and the advice date.
+Changing the layout, target or date recalculates the result using the data
+already loaded. Focus, a relevant revision change or Retry can reload the
+inputs. Suggestions can change when those inputs change. The shortlist,
+its reasons and the advice date are temporary.
+
+**Upcoming work** requests a fresh review of the saved draft when its inputs
+change. The server compares the draft with recorded state and the app builds
+the list of unscheduled planting, seedbed sowing and transplant work with
+timing and readiness guidance. Opening Advice or browsing those results
+creates no scheduled or completed work.
+
+**Use in this area** and **Replace this crop** change the working draft and
+use normal autosave. In **Plan draft**, saved unscheduled planner entries
+stay in this browser. **Schedule activities** writes reviewed work to the
+calendar, and **Record done** saves completed work. See
+[What Myco calculates and saves](data-lifecycle.md).
+
 ## Choosing an activity date
 
 **Plan** shows the next regional window in the upcoming 12 months for the
@@ -112,9 +134,29 @@ Select an area to see a shortlist of crops, cultivars, and seed mixtures. **Show
 more** reveals the remaining choices. Each candidate explains seasonal timing,
 known rotation and companion benefits/cautions, and row fit where spacing is
 known. Garden planting advice uses direct-sowing and transplant windows.
+Broadcast areas and green-manure mixtures use direct-sowing windows only.
+Row crop cards can display seedbed-sowing windows as additional guidance.
 The Seedbed page shows seedbed-sowing windows for linked crops.
 Explicitly empty calendar entries are unavailable activities; missing entries
 remain unknown. Month ranges include their endpoints and may cross December.
+
+The shortlist sorts by the following criteria in order. Each breaks ties left
+by the previous criterion.
+
+1. In season for the selected month.
+2. No caution, such as a rotation, companion, calendar or fit warning.
+3. No uncertainty from missing season or spacing data, missing history or
+   portions of the target with unknown history.
+4. Calendar status in this order: in season, unknown, outside the window,
+   unavailable. A mixture uses its least favorable component status.
+5. Favorable rotation, then favorable companions.
+6. Candidate name, then ID.
+
+The first five choices are visible by default. An in-season option can outrank
+an out-of-season option even if the in-season option carries a rotation
+warning. An explicitly unavailable calendar removes the Apply action. Other
+warnings are shown when you review the choice, and ordinary draft validation
+still applies.
 
 **Use in this area** changes the working plan, preserving area identity,
 geometry, and mulch. Existing validation and autosave still apply. Green manure
@@ -144,10 +186,12 @@ Missing reference spacing remains unknown while valid chosen distances can be
 retained. Green-manure mixtures remain a whole-area method change through Areas.
 
 Rotation evidence covers only the chosen section or the union of that entry's
-row strips, including repeated rows. Companion checks include the crops retained
-in the same pattern and living mulch. Seasonal availability and explicit empty
-calendar windows keep their existing rules. Care details follow the selected
-entry; bed-wide summaries retain all crops.
+row strips, including repeated rows. Crop ideas check companions against
+still-recorded crops elsewhere in the same bed, including any recorded
+components outside the target footprint. For a mixture they also check
+relationships between its components. Bed summary calculates its own
+companion advice from the current row plan. Care details follow the selected
+entry.
 
 Applying a replacement is one normal autosave and Undo/Redo step. Suggestions
 captured for another target or an older pattern are rejected and recomputed.

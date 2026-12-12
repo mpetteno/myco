@@ -74,8 +74,10 @@ legacy working layout on `gardens`.
 **Plan draft** compares the saved draft revision with the recorded garden and
 opens a review of suggested work. Give each activity an independent date and
 add manual work where needed. Activities can target the garden, a bed, or a
-single area. Planning freezes the reviewed revision and the change each
-activity will apply. Later edits or deletion of the draft cannot change them.
+single area. **Schedule activities** freezes the reviewed revision and the
+change each activity will apply. Until then, **Save draft changes** keeps the
+unscheduled work review in this browser. Later edits or deletion of the draft
+leave scheduled snapshots intact. See [What Myco calculates and saves](data-lifecycle.md).
 
 Actual state/Drafts browsing preserves invalid and unapplied fields. Changing draft or
 garden, creating a copy, planning, entering correction and leaving the workspace
@@ -111,8 +113,11 @@ seeds for a crop already linked to garden areas appear as a buffer in the same
 rectangle. Open **Garden areas** for the contributing counts or **Suggestions**
 for regional seedbed-sowing advice.
 
-Draft seedbed edits save with the named draft and use the garden's sharing
-permissions. Use **Plan draft** in the header to schedule seedbed sowing with
+Draft seedbed edits save the area links and manual sowing counts with the named
+draft and use the garden's sharing permissions. The linked demand is calculated
+from the draft’s area counts. Regional sowing suggestions are calculated for the
+selected date. The Actual state balance is calculated from recorded events.
+Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you
 actually sowed and adds those quantities to **Actual state → Seedbed**.
 

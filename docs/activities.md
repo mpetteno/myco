@@ -6,6 +6,12 @@ state. Drafts autosave valid changes quietly; errors and invalid-field feedback
 retain recovery controls. Page switching preserves the active draft, unapplied
 fields and Undo. See [Garden and Drafts](history.md) for history and storage.
 
+Opening **Plan draft** or **Advice → Upcoming work** requests a review of the
+saved draft and computes suggestions. The review creates no tasks. Saving the
+unscheduled review uses this browser. Scheduling writes activities to the shared
+calendar. Recording writes completed work and any dated changes. See
+[What Myco calculates and saves](data-lifecycle.md).
+
 ## Schedule a draft
 
 Choose a named draft and select **Plan draft** in the header. The planner compares
@@ -52,7 +58,10 @@ New plans generate editable recaps and checklists from the reviewed draft.
 Planting uses saved counts, components and broadcast quantities; mulch uses saved
 layers. Care and harvest instructions ask the user to assess what is needed.
 Changing scope retains manual instructions; Generate explicitly replaces them
-from the reviewed draft. Generated sentences currently use English. The calendar, activity forms and checklist controls support Italian.
+from the reviewed draft. Generated instructions become part of the task when
+you schedule. Edits to an existing task save with that task. Generated sentences
+currently use English. The calendar, activity forms and checklist controls
+support Italian.
 
 Checking instructions records progress without completing the activity. After
 implementing a scheduled arrangement, select it in Calendar and choose **Record done**.
@@ -119,8 +128,23 @@ provides [product and preparation references](catalogues.md#products-and-prepara
 
 The full Work calendar also shows harvest guidance derived from recorded crops,
 their catalogue windows and the applicable recorded layout. Check plants in the
-garden before harvesting. Calendar guidance and scheduled work have separate
-roles. A recommendation alone creates no completed record.
+garden before harvesting. **Seasonal guidance** shows recurring windows from the
+catalogue. Both views calculate guidance when opened. To put work on the calendar,
+save an activity. To log the harvest as done, explicitly record it.
+
+## Calendar sync
+
+The garden owner can open the full **Calendar → Work → Calendar sync** and
+choose which activity types and statuses to include. **Enable sync** saves
+the subscription and shows a link to add in Google Calendar or Apple Calendar.
+Use **Save sync settings** to change what an existing subscription includes.
+
+Myco generates the read-only feed from saved activities when the calendar
+service requests it. Changes made in Myco appear after that service refreshes
+the subscription. Anyone with the link can see the included activity titles
+and dates. **Reset link** replaces the URL, and **Disable sync** revokes it.
+Calendar apps may retain events they already downloaded. See
+[deployment](deployment.md#deploy-calendar-sync) for backend setup.
 
 ## Storage and prerequisites
 

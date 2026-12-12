@@ -32,12 +32,17 @@ must release shortcut handling and avoid competing for focus or field IDs.
 | --- | --- |
 | Garden identity and access | `gardens` holds name, location, owner, initial dimensions, version and legacy layout fields. `garden_members` grants editor access. Normal draft layout changes go through `garden_drafts`. |
 | Editable layout | `garden_drafts` stores a versioned JSON document with dimensions, beds, areas, mulch, ground work and draft seedbed data. New drafts can start from recorded state. Existing legacy working layouts were imported once by migration 041. |
-| Scheduling review | Unscheduled dates, instructions and planner rows are stored in browser local storage scoped to user, garden and draft. Scheduling persists the reviewed activities and frozen arrangement in the database. Unscheduling can return work to the local review. |
+| Crop ideas | `useBedSuggestions` loads reference data and recorded history. `suggest` evaluates the current draft and advice date in the browser. The ranked shortlist, reasons and advice date are temporary. Applying a suggestion uses the normal draft save path. |
+| Scheduling review | `review_garden_draft_activities` compares the saved draft revision with recorded state. The browser builds proposals and timing guidance from that review. Saved unscheduled dates, instructions and planner rows use browser local storage scoped to user, garden and draft. Scheduling persists the reviewed activities and frozen arrangement. Unplanning can return work to the local review. |
 | Scheduled and recorded work | Planned tasks and their snapshots live in `garden_tasks`. Completion and direct recording create or update records through transactional RPCs. `garden_layout_events` stores dated snapshots, including scoped bed records. Inspection uses the effective scene at the selected date. |
 | Seedbed | Draft demand is derived from linked areas plus manual sowing. Actual balances follow dated sowing, transplant, loss and discard events. Completion of a transplant records both the garden change and seedbed deductions. |
+| Calendar views and sync | Work reads saved tasks and recorded events. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and subscription identity. The Edge Function generates the feed when requested. |
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, theme is per device. |
 | Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos use the private `garden-note-images` bucket. Catalogue photos use the private `catalogue-images` bucket. Both use the same cleanup job. |
 | Editor presentation | Camera, selection, clipboard, invalid form text and bounded Undo/Redo are editor state. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
+
+For the actions that trigger each save, see
+[What Myco calculates and saves](data-lifecycle.md).
 
 ## Invariants when making changes
 
@@ -98,7 +103,8 @@ project. Confirm its deployment and migration state independently.
 The owner's local backlog carried forward during this review included completing
 Italian coverage (especially generated work instructions), physical-device
 testing and a recap/notes-first layout review, code maintainability work, a
-separate development backend, ongoing catalogue curation and an external
-calendar integration. Native Capacitor packaging and offline sync are outside
+separate development backend and ongoing catalogue curation. The repository
+includes the [read-only calendar subscription](deployment.md#deploy-calendar-sync).
+Native Capacitor packaging and offline sync are outside
 the current browser implementation. No production or device verification was
 performed during this documentation refresh.
