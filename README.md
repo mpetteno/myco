@@ -10,11 +10,11 @@ Use Node.js 26. Install the locked dependencies and configure a Supabase project
 
 ```sh
 npm ci
-cp .env.example .env.local
-npm run dev
+cp -n .env.example .env.development.local
+npm run dev -- --host localhost --strictPort
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.development.local`
 before signing in. Use the project's public browser key. A fresh backend needs
 the numbered migrations and email/password Auth setup described in
 [deployment](docs/deployment.md). Frontend development uses Vite hot reload.

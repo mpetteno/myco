@@ -28,14 +28,16 @@ Passwords are submitted to Supabase and are not stored by the app.
 ## Supabase configuration
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in an ignored
-`.env.local` file using `.env.example` as a template. Missing configuration displays the account-service error screen.
+`.env.development.local` file using `.env.example` as a template. Missing
+configuration displays the account-service error screen.
 Restart Vite after changing environment values.
 
 In Supabase Authentication's URL Configuration:
 
-1. Set the Site URL to the deployed web application URL when available.
-2. Add `http://localhost:5173/` as an allowed redirect for local testing.
-3. Add the production URL and any deliberately used phone/LAN or preview URLs.
+1. In `myco-dev`, set the Site URL to `http://localhost:5173/` and add it as an
+   allowed redirect.
+2. Add any deliberately used phone or LAN URLs to the dev project.
+3. Set the production Site URL in the production Supabase project.
 
 Sign-up requests use the current app origin and pathname as the email-confirmation
 redirect. Supabase must allow that redirect. Configure email delivery before

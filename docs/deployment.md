@@ -5,33 +5,28 @@ frontend from GitHub. Supabase runs Auth, the application database, private
 photo storage and calendar subscriptions. A frontend release, a database migration and an Edge
 Function deployment are separate operations.
 
-## Configure a development environment
+## Run Myco locally with Supabase dev
 
-Use Node.js 26 and `npm ci`. Copy the tracked `.env.example` to `.env.local`
-and point it at a development or test Supabase project.
+Use Node.js 26 and `npm ci`. Copy the tracked `.env.example` to
+`.env.development.local` and fill in the project URL and publishable key from
+`myco-dev`.
 
 ```dotenv
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
+VITE_SUPABASE_URL=https://YOUR_DEV_PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_DEV_PUBLISHABLE_KEY
 ```
 
-A legacy public anon key also works in the publishable key variable. Vite
-embeds these values in the browser bundle. Keep secret and service-role keys
-server-side. Restart Vite after editing the file. The repo does not provision
-a development backend when `npm run dev` starts.
+This file is ignored by Git and scoped to Vite's development mode. Vite embeds
+both values in the browser app. Keep secret and service-role keys server-side.
+Start the app on [http://localhost:5173/](http://localhost:5173/).
 
-Enable email/password Auth, configure the site URL and allowed redirect URLs,
-and set up confirmation email delivery if required. The confirmation redirect
-uses the current app origin and pathname. Include the local or LAN URL that
-will actually be used. See [authentication](authentication.md).
+```sh
+npm run dev -- --host localhost --strictPort
+```
 
-## Hosted dev preview
-
-Use a separate Supabase Free project named `myco-dev` and the `dev` preview on
-the existing Cloudflare `myco` Worker. The [dev workflow](../.github/workflows/dev-preview.yml)
-runs on pushes to `dev`. It builds with Node 26 and deploys `dist` using the
-[preview-only Wrangler config](../wrangler.preview.jsonc). Production releases
-continue through Workers Builds on `main`.
+Restart Vite after editing the file. Set the dev Auth Site URL and allowed
+redirect to `http://localhost:5173/`. Use the existing account copied to dev.
+See [authentication](authentication.md).
 
 The initial restore into `myco-dev` was verified on December 12, 2026. All 53
 application tables and their data, 129 routines, 90 application and Storage
@@ -39,8 +34,7 @@ policies, and the existing garden and Auth account matched the source checks.
 The production photo buckets had no files to transfer. A disposable dev account
 passed sign-in, garden creation and save, private photo upload and download, and
 the signed calendar feed. The test garden stayed in dev. The dev photo-cleanup
-job runs every five minutes. The Cloudflare deploy job remains gated until
-preview Access and its deployment token are configured.
+job runs every five minutes.
 
 ### Copy production to dev
 
@@ -70,48 +64,18 @@ preview Access and its deployment token are configured.
    A database dump contains Storage metadata only. If production changed while
    copying, reconcile the garden and its photos before using dev as the copy to
    keep. See [Storage transfer](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore#migrating-storage-objects).
-4. Set the dev Auth Site URL to the stable Cloudflare preview URL and allow the
-   local redirects you actually use. Deploy the two Edge Functions using the dev
-   ref and the commands below. Give calendar sync a fresh dev signing key and
-   schedule photo cleanup in dev with the dev Vault secret and project URL.
+4. Use `http://localhost:5173/` for the dev Auth Site URL and allowed redirect.
+   Deploy the two Edge Functions using the dev ref and the commands below. Give
+   calendar sync a fresh dev signing key and schedule photo cleanup in dev with
+   the dev Vault secret and project URL.
 
-### Deploy and verify
+### Verify the local app
 
-Enable Cloudflare Access for the `myco` Worker's preview URLs and allow the test
-accounts before deploying a build pointed at the copied database. Verify that
-the stable preview URL and deployment-specific URLs require sign-in. Leave
-the production hostname outside the preview Access policy. See
-[Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
-
-In GitHub **Settings → Secrets and variables → Actions**, configure these values.
-
-| Kind | Name | Value |
-| --- | --- | --- |
-| Variable | `CLOUDFLARE_ACCOUNT_ID` | Account containing the `myco` Worker |
-| Variable | `PROD_SUPABASE_PROJECT_REF` | Production project ref, used to reject a production target |
-| Variable | `DEV_SUPABASE_PROJECT_REF` | `myco-dev` project ref |
-| Variable | `DEV_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` key from `myco-dev` |
-| Secret | `CLOUDFLARE_API_TOKEN` | Workers Scripts Write token scoped to the `myco` Worker where supported |
-| Variable | `CLOUDFLARE_DEV_PREVIEW_ENABLED` | `true` after verifying the preview Access policy and completing the restore |
-
-Push `dev` after configuring Access and the workflow values. The deployment job is
-skipped until `CLOUDFLARE_DEV_PREVIEW_ENABLED` is set. The workflow derives
-the Supabase URL from the dev ref and checks the key against that project's Auth
-API before building. For a manual retry, rerun the GitHub Actions job. To deploy
-from an authenticated local shell, set `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_PUBLISHABLE_KEY` to the verified dev values, then run:
-
-```sh
-npm ci
-npm run build
-npx --yes wrangler@4.173.1 preview --name dev --config wrangler.preview.jsonc
-```
-
-Check that browser requests go to the dev project. Sign in, open the copied garden,
-compare its drafts, history, sharing and photos, then make a disposable change in
+Check that browser requests go to `myco-dev`. Sign in and open the copied garden.
+Compare its drafts, history, sharing and photos, then make a disposable change in
 dev and check that it stays there. Test photo cleanup and generate a dev calendar
-link. Record the verified preview URL and snapshot time before manually deleting a
-production garden. Apply future migrations and function changes to dev first.
+link. Verify the copied garden and keep a manual backup before manually deleting
+the production garden. Apply future migrations and function changes to dev first.
 Promote the tested code and backend changes through the normal production release.
 
 ### Free-tier limits and recovery
@@ -126,21 +90,11 @@ Promote the tested code and backend changes through the normal production releas
   dashboard and use **Resume project** if it is paused. Retain a protected
   manual database and Storage backup of any garden kept only in dev. To recover
   from a lost project, restore the dump to an isolated Free project, transfer the
-  files, recreate dev settings and credentials, update the GitHub variables, and
-  verify the garden before resuming releases. [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
+  files, recreate dev settings and credentials, update `.env.development.local`,
+  and verify the garden before resuming development. [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
 - Built-in Supabase SMTP delivers only to project team addresses and allows two
   messages per hour. Use an existing account to test sign-in and use a team test
   address for email flows. [Supabase SMTP limitations](https://supabase.com/docs/guides/auth/auth-smtp)
-- Cloudflare serves static asset requests for free. Workers Free allows 100
-  previews per Worker and 100 deployments per preview, with older entries evicted
-  at those limits. Access has a Free plan for small teams. Initial Zero Trust
-  onboarding can require payment details for the Free plan. Standard GitHub-hosted
-  runners are free for public repositories. If the repository becomes private,
-  check the included Actions allowance before running builds.
-  [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) ·
-  [Preview limits](https://developers.cloudflare.com/workers/previews/#limits) ·
-  [Access onboarding](https://developers.cloudflare.com/cloudflare-one/setup/) ·
-  [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage)
 
 ## Retire unused database objects
 
@@ -271,8 +225,7 @@ publishing the frontend. The normal Supabase project URL serves the feed.
 | Node | 26 |
 | Frontend environment | The two public Supabase variables above, set per environment |
 
-Configure the production URL in Supabase Auth and explicitly add any preview
-redirects used for testing. Run `npm test` and `npm run build` before publishing.
+Configure the production URL in the production Supabase Auth settings. Run `npm test` and `npm run build` before publishing.
 Check the **Workers Builds: myco** check on the release commit and verify the
 production app against the target database.
 
