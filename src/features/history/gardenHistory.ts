@@ -5,7 +5,7 @@ import type { GardenDocument } from '../gardens/gardenDocument';
 export type GardenEventDetails = { date: string; title: string; notes: string };
 export type GardenEvent = GardenEventDetails & { id: string; gardenId: string; order: number;
   sourceVersion: number; recordedAt: string; actorId: string | null; eventVersion?: number; updatedAt?: string; kind?: 'layout' | 'bed' | 'planting' | 'mulch';
-  status?: 'planned' | 'completed'; bedId?: string; activityId?: string; activityVersion?: number; plannedDate?: string };
+  status?: 'planned' | 'completed'; bedId?: string; activityId?: string; activityVersion?: number; plannedDate?: string; layoutOnly?: boolean };
 export type GardenEventSnapshot = GardenEvent & { document: GardenDocument };
 
 export function dayKey(date = new Date()) {

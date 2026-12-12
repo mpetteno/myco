@@ -13,14 +13,20 @@ type PickerProps = {
   selectedId?: string;
   busy: boolean;
   loaded: boolean;
+  listError: string;
+  onRetryList: () => void;
   plans: PlannedTask[];
+  closableDraftIds: ReadonlySet<string>;
   form?: ReactNode;
   onChoose: (id: string) => void;
   onNew: () => void;
+  newLabel?: string;
+  selectionError?: string;
   onDuplicate: () => void;
   onRename: () => void;
   onRemove: () => void;
   onRecord: () => void;
+  onSetClosed: (draft: GardenDraftSummary, closed: boolean) => void;
   onInspect: (task: PlannedTask) => void;
 };
 
@@ -33,22 +39,31 @@ type Props = PickerProps & {
   correctionEditor?: ReactNode;
 };
 
-function DraftPicker({ userId, drafts, selectedId, busy, loaded, plans, form, initializeSelection,
-  onChoose, onNew, onDuplicate, onRename, onRemove, onRecord, onInspect }: PickerProps & { initializeSelection: boolean }) {
+function DraftPicker({ userId, drafts, selectedId, busy, loaded, listError, onRetryList, plans, closableDraftIds, form, initializeSelection, newLabel, selectionError,
+  onChoose, onNew, onDuplicate, onRename, onRemove, onRecord, onSetClosed, onInspect }: PickerProps & { initializeSelection: boolean }) {
   const { t, locale } = useI18n();
-  const [author, setAuthor] = useState(userId);
+  const [activeAuthor, setActiveAuthor] = useState(userId);
+  const [closedAuthor, setClosedAuthor] = useState('all');
   const [choice, setChoice] = useState<string>();
+  const [showClosed, setShowClosed] = useState(false);
   function authorLabel(draft: GardenDraftSummary) {
     if (draft.createdBy === userId) return t('workspace.you');
     if (!draft.createdBy) return t('workspace.unknownCreator');
     return draft.creatorLabel || t('workspace.collaborator', { id: draft.createdBy.slice(-6) });
   }
-  const creators = new Map(drafts.map(draft => [draft.createdBy ?? '', authorLabel(draft)]));
-  const options = drafts.filter(draft => author === 'all' || (draft.createdBy ?? '') === author)
+  const hasClosedDrafts = drafts.some(draft => draft.closedAt);
+  const closed = hasClosedDrafts && showClosed;
+  const author = closed ? closedAuthor : activeAuthor;
+  const setAuthor = closed ? setClosedAuthor : setActiveAuthor;
+  const shown = drafts.filter(draft => Boolean(draft.closedAt) === closed);
+  const creators = new Map(shown.map(draft => [draft.createdBy ?? '', authorLabel(draft)]));
+  const options = shown.filter(draft => author === 'all' || (draft.createdBy ?? '') === author)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id));
   const managed = initializeSelection ? options.find(draft => draft.id === selectedId) : undefined;
-  const defaultDraft = author === userId ? managed ?? options[0] : undefined;
-  const chosen = choice === undefined ? defaultDraft : options.find(draft => draft.id === choice);
+  const defaultDraft = author === userId || closed ? managed ?? options[0] : undefined;
+  const chosen = options.find(draft => draft.id === choice) ?? defaultDraft;
+  const managing = !closed && !!chosen && chosen.id === selectedId;
+  const canClose = !closed && !!chosen && closableDraftIds.has(chosen.id);
   const actions = [
     { label: 'workspace.duplicate', run: onDuplicate },
     { label: 'workspace.rename', run: onRename },
@@ -58,8 +73,19 @@ function DraftPicker({ userId, drafts, selectedId, busy, loaded, plans, form, in
 
   return <section className="mx-auto max-w-xl space-y-4" aria-labelledby="garden-draft-heading">
     <h2 id="garden-draft-heading" tabIndex={-1} className="text-lg font-semibold focus:outline-none">{t('workspace.chooseDraft')}</h2>
-    {form ?? (!loaded ? <p role="status">{t('workspace.loadingDrafts')}</p> : <>
-      {drafts.length > 0 ? <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+    {!form && listError && <div className="space-y-2">
+      <p role="alert" className="break-words text-sm text-red-700 dark:text-red-300">{listError}</p>
+      <Button width="auto" variant="secondary" disabled={busy} onClick={onRetryList}>{t('translation.retry')}</Button>
+    </div>}
+    {form ?? (loaded ? <>
+      {selectionError && <p role="alert" className="break-words text-sm text-red-700 dark:text-red-300">{selectionError}</p>}
+      {hasClosedDrafts && <div role="group" aria-label={t('workspace.draftStatus')} className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" aria-pressed={!closed} disabled={busy}
+          onClick={() => { setShowClosed(false); setChoice(undefined); }}>{t('workspace.activeDrafts')}</Button>
+        <Button variant="secondary" aria-pressed={closed} disabled={busy}
+          onClick={() => { setShowClosed(true); setChoice(undefined); }}>{t('workspace.closedDrafts')}</Button>
+      </div>}
+      {shown.length > 0 ? <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
         <SelectField id="garden-draft-author" label={t('workspace.createdBy')} disabled={busy} value={author}
           onChange={event => { setAuthor(event.target.value); setChoice(undefined); }}>
           <option value={userId}>{t('workspace.you')}</option>
@@ -77,22 +103,27 @@ function DraftPicker({ userId, drafts, selectedId, busy, loaded, plans, form, in
         {chosen && <p className="break-words text-sm text-stone-600 dark:text-stone-300">
           {t('workspace.createdByName', { name: authorLabel(chosen), date: formatDraftDate(chosen.createdAt, locale) })}
         </p>}
-        <Button type="button" disabled={busy || !chosen} onClick={() => { if (chosen) onChoose(chosen.id); }}>{t('workspace.returnDraft')}</Button>
-      </div> : <p className="text-sm">{t('workspace.noDrafts')}</p>}
-      <Button variant={options.length ? 'secondary' : 'primary'} disabled={busy} onClick={onNew}>{t('workspace.newDraft')}</Button>
-      {chosen && chosen.id === selectedId && <>
-        <section aria-label={t('workspace.draftActions')} className="grid gap-2 sm:grid-cols-2">
-          {actions.map(action => <Button key={action.label} variant={'danger' in action ? 'danger' : 'secondary'}
-            disabled={busy} onClick={action.run}>{t(action.label)}</Button>)}
-        </section>
-        {!!plans.length && <section className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700">
-          <h3 className="font-semibold">{t('workspace.relatedPlans')}</h3>
-          {plans.map(task => <Button key={task.id} variant="secondary" disabled={busy} onClick={() => onInspect(task)}>
-            {task.plannedDate} · {task.title}
-          </Button>)}
-        </section>}
-      </>}
-    </>)}
+        {closed ? <Button type="button" disabled={busy || !chosen} onClick={() => {
+          if (chosen) onSetClosed(chosen, false);
+        }}>{t('workspace.reopenDraft')}</Button> :
+          <Button type="button" disabled={busy || !chosen} onClick={() => { if (chosen) onChoose(chosen.id); }}>{t('workspace.returnDraft')}</Button>}
+      </div> : <p className="text-sm">{t(hasClosedDrafts ? 'workspace.noActiveDrafts' : 'workspace.noDrafts')}</p>}
+      {!closed && <Button variant={options.length ? 'secondary' : 'primary'} disabled={busy} onClick={onNew}>{newLabel ?? t('workspace.newDraft')}</Button>}
+      {(managing || canClose) && <section aria-label={t('workspace.draftActions')} className="grid gap-2 sm:grid-cols-2">
+        {canClose && <Button variant="secondary" disabled={busy} onClick={() => {
+          setShowClosed(false);
+          onSetClosed(chosen, true);
+        }}>{t('workspace.closeDraft')}</Button>}
+        {managing && actions.map(action => <Button key={action.label} variant={'danger' in action ? 'danger' : 'secondary'}
+          disabled={busy} onClick={action.run}>{t(action.label)}</Button>)}
+      </section>}
+      {managing && !!plans.length && <section className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700">
+        <h3 className="font-semibold">{t('workspace.relatedPlans')}</h3>
+        {plans.map(task => <Button key={task.id} variant="secondary" disabled={busy} onClick={() => onInspect(task)}>
+          {task.plannedDate} · {task.title}
+        </Button>)}
+      </section>}
+    </> : !listError && <p role="status">{t('workspace.loadingDrafts')}</p>)}
   </section>;
 }
 

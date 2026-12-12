@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react';
 import { useVisualViewport } from '../hooks/useVisualViewport';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
 
-type EditorScreenProps = { header: ReactNode; feedback?: ReactNode; children: ReactNode; toolbar: ReactNode };
+type EditorScreenProps = { header: ReactNode; feedback?: ReactNode; children: ReactNode; toolbar: ReactNode; scroll?: boolean };
 
-export function EditorScreen({ header, feedback, children, toolbar }: EditorScreenProps) {
+export function EditorScreen({ header, feedback, children, toolbar, scroll = false }: EditorScreenProps) {
   const viewport = useVisualViewport();
-  return <main style={{ height: `var(--editor-height, ${viewport.heightPx}px)` }}
-    className="flex min-h-0 flex-col overflow-hidden bg-stone-50 pt-[var(--editor-safe-top,env(safe-area-inset-top))] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+  const phone = usePhoneLayout();
+  return <main style={{ height: `var(--editor-height, ${viewport.heightPx}px)`, top: phone ? `var(--editor-top, ${viewport.topPx}px)` : undefined }}
+    className="relative flex min-h-0 flex-col overflow-hidden bg-stone-50 pt-[var(--editor-safe-top,env(safe-area-inset-top))] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100">
     {header}
     {feedback}
-    <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+    <div data-page-scroll={scroll || undefined}
+      className={`min-h-0 flex-1 ${scroll ? 'phone-page-scroll overflow-y-auto overscroll-contain' : 'flex flex-col'}`}>{children}</div>
     {toolbar}
   </main>;
 }

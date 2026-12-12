@@ -1,12 +1,15 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ScreenNavigationScope } from './ScreenNavigationScope';
+import type { ScreenNavigation } from './ScreenNavigationScope';
 import { GuidePage } from '../../features/guide/GuidePage';
 
-const Context = createContext<{ open: boolean; openFrom: (trigger: HTMLButtonElement) => void } | null>(null);
+const Context = createContext<{ open: boolean; openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void } | null>(null);
 export const useWorkspaceHelp = () => useContext(Context);
 
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const sourceScreen = useRef<ScreenNavigation | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const workspace = useRef<HTMLDivElement>(null);
 
@@ -23,7 +26,8 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
     heading?.focus({ preventScroll: true });
   }, [open]);
 
-  function openFrom(menu: HTMLButtonElement) {
+  function openFrom(menu: HTMLButtonElement, screen: ScreenNavigation | null = null) {
+    sourceScreen.current = screen;
     trigger.current = menu;
     setOpen(true);
   }
@@ -31,6 +35,6 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
   return <Context value={{ open, openFrom }}>
     {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
     <div ref={workspace} inert={open} className={open ? 'contents invisible' : 'contents'}>{children}</div>
-    {open && <GuidePage onBack={() => setOpen(false)} />}
+    {open && <ScreenNavigationScope value={sourceScreen.current}><GuidePage onBack={() => setOpen(false)} /></ScreenNavigationScope>}
   </Context>;
 }

@@ -29,7 +29,7 @@ export function ComposterDrawing({ bin, dark, occupied, selected, movable, view,
     strokeWidth: selected ? 3 : 1.5, strokeScaleEnabled: false,
   };
 
-  useLayoutEffect(() => { group.current?.position({ x: bin.xCm, y: bin.yCm }); }, [bin]);
+  useLayoutEffect(() => { group.current?.position({ x: bin.xCm, y: bin.yCm }); }, [bin, movable]);
 
   function constrain(node: Konva.Node) {
     const next = getComposterMovePosition(bounds, { xCm: node.x(), yCm: node.y() }, occupied) ?? lastValid.current;

@@ -1,0 +1,43 @@
+import type { Translator } from '../../shared/i18n/i18n';
+import type { ComposterDetails } from './composter';
+
+export type ComposterChange =
+  | { kind: 'added' | 'moved' | 'removed'; bin: ComposterDetails }
+  | { kind: 'edited'; bin: ComposterDetails; previous: ComposterDetails };
+
+export function describeComposterChange(change: ComposterChange, t: Translator, locale: string) {
+  const { bin, kind } = change;
+  const titleCharacters = Array.from(t(`composter.activity.${kind}`, { name: bin.name }));
+  const longTitle = titleCharacters.length > 120;
+  const title = longTitle ? `${titleCharacters.slice(0, 119).join('')}…` : titleCharacters.join('');
+  const fieldValue = (field: string, value: string) => t('composter.activity.value', { field, value });
+  const lines = longTitle ? [fieldValue(t('editor.name'), bin.name)] : [];
+  const cm = new Intl.NumberFormat(locale, { style: 'unit', unit: 'centimeter' });
+  function dimensions(details: ComposterDetails): [string, string][] {
+    return details.shape === 'cube' ? [[t('composter.side'), cm.format(details.sideCm)]]
+      : [[t('composter.radius'), cm.format(details.radiusCm)], [t('composter.height'), cm.format(details.heightCm)]];
+  }
+
+  if (kind === 'added') {
+    lines.push(fieldValue(t('composter.shape'), t(`composter.${bin.shape}`)));
+    lines.push(...dimensions(bin).map(([field, value]) => fieldValue(field, value)));
+  }
+
+  if (kind === 'edited') {
+    const { previous } = change;
+    function fieldChange(field: string, before: string, after: string) {
+      if (before !== after) lines.push(t('composter.activity.fieldChange', { field, before, after }));
+    }
+    fieldChange(t('editor.name'), previous.name, bin.name);
+    fieldChange(t('composter.shape'), t(`composter.${previous.shape}`), t(`composter.${bin.shape}`));
+    const before = dimensions(previous);
+    const after = dimensions(bin);
+    if (bin.shape === previous.shape) {
+      after.forEach(([field, value], index) => fieldChange(field, before[index][1], value));
+    } else {
+      const describe = (values: [string, string][]) => values.map(([field, value]) => `${field} ${value}`).join(', ');
+      fieldChange(t('composter.activity.dimensions'), describe(before), describe(after));
+    }
+  }
+  return { title, notes: lines.join('\n') };
+}

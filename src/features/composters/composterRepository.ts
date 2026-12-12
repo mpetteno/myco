@@ -1,6 +1,8 @@
 import { getSupabaseClient } from '../../shared/supabase/client';
 import { parseDay } from '../history/gardenHistory';
-import type { FillLevel } from './composter';
+import type { GardenEventDetails } from '../history/gardenHistory';
+import { historyError, parseHistorySnapshot } from '../history/historyRepository';
+import type { Composter, FillLevel } from './composter';
 
 type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };
 export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
@@ -11,6 +13,16 @@ const pageSize = 20;
 const readingFromRow = (row: ReadingRow): FillReading => ({
   id: row.id, order: Number(row.reading_order), percent: row.percent, recordedAt: row.recorded_at,
 });
+
+export async function saveActualComposters(gardenId: string, layout: RecordedLayout | null, eventId: string,
+  { date, title, notes }: GardenEventDetails, composters: Composter[]) {
+  const { data, error } = await getSupabaseClient().rpc('save_actual_garden_composters', {
+    p_garden_id: gardenId, p_layout_id: layout?.id ?? null, p_layout_version: layout?.version ?? null,
+    p_event_id: eventId, p_date: date, p_title: title, p_composters: composters, p_notes: notes,
+  }).single();
+  if (error) throw historyError(error);
+  return parseHistorySnapshot(data);
+}
 
 export function endOfInspectionDay(day: string) {
   const parsed = parseDay(day);

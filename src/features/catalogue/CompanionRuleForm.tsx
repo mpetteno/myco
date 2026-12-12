@@ -57,6 +57,6 @@ export function CompanionRuleForm({ families, plants, cultivars = [], fixedTarge
     <p className="text-xs text-stone-600 dark:text-stone-400">{t('translation.ruleHelp')}</p>
     <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>
-    {!readOnly && <Button type="submit" disabled={pending}>{pending ? t('translation.savingEntry') : t('translation.saveRule')}</Button>}
+    {!readOnly && <div data-phone-form-actions><Button type="submit" disabled={pending}>{pending ? t('translation.savingEntry') : t('translation.saveRule')}</Button></div>}
   </form>;
 }

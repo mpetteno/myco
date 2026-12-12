@@ -6,7 +6,7 @@ import { compareEvents, dayKey, parseDay } from '../history/gardenHistory';
 import type { GardenTask } from '../work-calendar/workModel';
 import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 
-export type GardenDraftSummary = { id: string; gardenId: string; title: string; version: number; createdAt: string; updatedAt: string; createdBy?: string; creatorLabel?: string };
+export type GardenDraftSummary = { id: string; gardenId: string; title: string; version: number; createdAt: string; updatedAt: string; closedAt?: string; createdBy?: string; creatorLabel?: string };
 export type GardenDraft = GardenDraftSummary & { document: GardenDocument };
 export function formatDraftDate(createdAt: string, locale: string) {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });

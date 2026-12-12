@@ -12,7 +12,7 @@ export type NoteTargetKind = typeof noteTargetKinds[number];
 export type NoteTarget = { kind: 'garden' | 'seedbed' }
   | { kind: 'bed' | 'composter' | 'seedbed_crop'; id: string; label: string }
   | { kind: 'area'; id: string; bedId: string; label: string };
-export type OpenItemNotes = (target: NoteTarget, mode?: 'new') => void;
+export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
 export const wholeGarden: NoteTarget = { kind: 'garden' };
 export const maxNoteLength = 5000;
 

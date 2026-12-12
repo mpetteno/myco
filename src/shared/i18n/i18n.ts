@@ -16,6 +16,7 @@ import { italianEditorMessages } from './editorMessages';
 import { italianAdviceReferenceMessages, italianSuggestionMessages } from '../../features/suggestions/suggestionMessages';
 import { italianSeedbedMessages } from '../../features/seedbed/seedbedMessages';
 import { en } from './en';
+import { italianPhoneMessages } from '../../features/garden-timeline/phoneMessages';
 
 export type TranslationKey = keyof typeof en;
 export type Messages = Partial<Record<TranslationKey, string>>;
@@ -25,6 +26,7 @@ export type Translator = (key: TranslationKey, values?: Record<string, string | 
 export const catalogues: Catalogues = {
   en,
   it: {
+    ...italianPhoneMessages,
     ...italianTaskWorkMessages,
     ...italianUiMessages,
     ...italianCalendarSyncMessages,

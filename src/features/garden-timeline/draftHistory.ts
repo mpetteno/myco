@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { areaPlanFromBed, savedMulchPlan } from '../area-editor/areaPlan';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
 import type { Bed, BedBounds } from '../beds/bed';
 import type { GardenEventSnapshot } from '../history/gardenHistory';
 import { loadSuggestionHistory } from '../history/historyRepository';
@@ -10,7 +11,7 @@ import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 import type { WorkEntry } from '../work-calendar/workModel';
 import { latestRecorded } from './gardenTimeline';
 
-export type DraftHistoryScope = { kind: 'garden' } | { kind: 'bed'; bed: Bed } | { kind: 'seedbed' };
+export type DraftHistoryScope = { kind: 'garden' } | { kind: 'bed'; bed: Bed; plan?: BedAreaPlan; areaId?: string } | { kind: 'seedbed' };
 
 export function useDraftHistory(gardenId: string, revision: string, enabled: boolean, today: string) {
   const [attempt, setAttempt] = useState(0);
@@ -68,9 +69,9 @@ export function describeGround(ground: RecordedGround, bounds: BedBounds[], incl
   };
 }
 
-export function draftBedAreas(bed: Bed) {
+export function draftBedAreas(bed: Bed, plan = areaPlanFromBed(bed)) {
   let remainder: BedBounds[] = [bed];
-  const areas = areaPlanFromBed(bed).areas.map(area => {
+  const areas = plan.areas.map(area => {
     const bounds = { ...area, xCm: area.xCm + bed.xCm, yCm: area.yCm + bed.yCm };
     remainder = remainder.flatMap(part => subtract(part, bounds));
     return { area, bounds };
@@ -78,9 +79,10 @@ export function draftBedAreas(bed: Bed) {
   return { areas, remainder };
 }
 
-export function completedDraftWork(entries: WorkEntry[], today: string, bedId?: string) {
+export function completedDraftWork(entries: WorkEntry[], today: string, bedId?: string, areaId?: string) {
   return entries.filter(entry => entry.status === 'completed' && entry.date <= today
     && !entry.historyRemoved && entry.event?.status !== 'planned'
     && !isSeedbedOnlyActivity(entry.activityType)
-    && (!bedId || !entry.bedId || entry.bedId === bedId)).reverse();
+    && (areaId ? entry.bedId === bedId && entry.task?.areaId === areaId
+      : !bedId || !entry.bedId || entry.bedId === bedId)).reverse();
 }

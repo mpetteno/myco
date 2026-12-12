@@ -100,7 +100,7 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
       </div>
     </div>
     {inspector ? <div hidden={inspector.calendarOpen} inert={inspector.calendarOpen} className={inspector.calendarOpen ? 'hidden' : 'contents'}>
-      <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.open}
+      <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.calendarOpen ? false : inspector.open} phoneFull
         onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
         {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" disabled={inspector.notesDisabled}
           onClick={() => inspector.onAreaNotes?.(areaNoteTarget(area))}>{t('notes.title')}</Button>}
@@ -140,7 +140,7 @@ function PreviewGarden({ document, day, gardenId }: { document: GardenDocument; 
           onEditBed={() => {}} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}} cameraCommand={command} panning={panning} />
       </div>
     </div>
-    {composter && <EditorSidebar open id="preview-composter" title={composter.name} focusTarget={gardenCanvasId} onClose={() => setSelected(null)}>
+    {composter && <EditorSidebar open phoneFull id="preview-composter" title={composter.name} focusTarget={gardenCanvasId} onClose={() => setSelected(null)}>
       <ComposterDetails bin={composter} beds={document.beds} />
       {gardenId && <ComposterFill key={`${composter.id}:${day}`} gardenId={gardenId} binId={composter.id} day={day} />}
     </EditorSidebar>}

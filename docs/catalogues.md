@@ -443,11 +443,12 @@ maintenance use these references when proposing activities. See
 
 ## Cultivar and product photos
 
-Apply `202611240065_catalogue_photos.sql` before releasing the photo controls.
+Apply the migrations through `202611240068_catalogue_photo_bucket.sql` before
+releasing the photo controls.
 Catalogue administrators can take, choose, replace, or remove one photo while
 creating or editing a cultivar or product. Signed-in readers can see saved photos
 in the detail view. New photos use the same browser compression as Notes.
 
-Catalogue uploads use a separate path in the private Notes image bucket and are
-readable only after attachment. The existing photo cleanup job also removes
-retired and abandoned catalogue uploads.
+Catalogue uploads use the private `catalogue-images` bucket and are readable
+only after attachment. The [photo cleanup job](deployment.md#deploy-photo-cleanup)
+moves saved photos from the legacy bucket and removes retired and abandoned uploads.

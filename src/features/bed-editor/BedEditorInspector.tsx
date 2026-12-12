@@ -1,6 +1,9 @@
+import { BedAreaScopeField } from './BedAreaScopeField';
 import { useFieldPrefix } from '../../shared/ui/FieldScope';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { AdviceTabs, UpcomingWork } from '../garden/GardenAdvice';
+import type { BedAdvicePlanning } from './BedPage';
 import { BedSuggestions } from '../suggestions/BedSuggestions';
 import { AreaFields } from '../area-editor/AreaFields';
 import { Button } from '../../shared/ui/Button';
@@ -16,18 +19,20 @@ import type { useBedEditor } from './useBedEditor';
 
 type BedEditorInspectorProps = { bed: Bed; tool: BedEditorTool; open?: boolean;
   editor: ReturnType<typeof useBedEditor>; onClose: () => void;
+  planning?: BedAdvicePlanning; adviceView: 'upcoming' | 'cropIdeas'; onAdviceView: (view: 'upcoming' | 'cropIdeas') => void;
+  historyRevision?: string; onSelectArea: (id: string | null) => void;
   onCopyArea?: () => void; onPasteArea?: () => void;
   onPosition?: (position: { xCm: number; yCm: number }) => string | null;
   onSaveDetails: (details: BedDetails) => string | null; onDelete: () => void; onCopy: () => void; copyMessage: string; historyDraft?: boolean };
 
-export function BedEditorInspector({ bed, tool, open, editor, onClose, onSaveDetails, onPosition, onDelete, onCopy, copyMessage, historyDraft,onCopyArea,onPasteArea }: BedEditorInspectorProps) {
+export function BedEditorInspector({ bed, tool, open, editor, onClose, onSaveDetails, onPosition, onDelete, onCopy, copyMessage, historyDraft, onCopyArea, onPasteArea, planning, adviceView, onAdviceView, historyRevision, onSelectArea }: BedEditorInspectorProps) {
   const { t } = useI18n();
   const prefix=useFieldPrefix();
   const display = useCatalogueText();
   const selected = editor.draft.selected;
   const focusTarget = tool === 'area' ? 'bed-area-canvas' : `bed-tool-${tool}`;
-  const titles = { area: t('editor.areas'), bed: t('editor.bedSettings'), recap: t('editor.bedSummary'), suggestions: t('editor.suggestions') };
-  return <BedInspectorPanel title={titles[tool]} open={open} focusTarget={focusTarget} onClose={onClose}>
+  const titles = { area: t('editor.areas'), bed: t('editor.bedSettings'), recap: t('editor.bedSummary'), suggestions: t('editor.advice') };
+  return <BedInspectorPanel title={titles[tool]} subtitle={tool === 'suggestions' ? bed.name : undefined} open={open} focusTarget={focusTarget} onClose={onClose} phoneFull phoneBackLabel={t('editor.backBed')}>
       {tool === 'area' && selected && <>
         <div id={`${prefix}selected-area-name`} className="text-sm font-medium">
           {t('editor.areaNumber', { number: editor.draft.plan.areas.indexOf(selected) + 1 })} · {display.area(selected, t)}
@@ -37,7 +42,12 @@ export function BedEditorInspector({ bed, tool, open, editor, onClose, onSaveDet
         <BedPlantingSettings bed={bed} editor={editor} />
       </>}
       {tool === 'recap' && <BedRecap bed={bed} editor={editor} />}
-      {tool === 'suggestions' && <BedSuggestions editor={editor} />}
+      {tool === 'suggestions' && <>
+        {planning && <AdviceTabs view={adviceView} onChange={onAdviceView} />}
+        <BedAreaScopeField id="bed-advice-area" areas={editor.draft.plan.areas} selectedId={selected?.id} onSelect={onSelectArea} />
+        {planning && adviceView === 'upcoming' ? <UpcomingWork {...planning} userId={editor.userId} revision={historyRevision ?? ''}
+          scope={{ bedId: bed.id, areaId: selected?.id }} /> : <BedSuggestions editor={editor} />}
+      </>}
       {tool === 'bed' && <>
         <BedForm bed={bed} onSave={onSaveDetails} />
         {onPosition && <GeometryForm id="bed-position" value={bed} container="garden" onSave={onPosition} />}

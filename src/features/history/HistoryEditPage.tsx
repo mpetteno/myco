@@ -8,6 +8,9 @@ import type { SavedGarden } from '../gardens/gardenDocument';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 import { PageHeader } from '../../shared/ui/PageHeader';
+import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
+import { WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '../appearance/ThemeToggle';
 import { TextField } from '../../shared/ui/TextField';
 import { useVisualViewport } from '../../shared/hooks/useVisualViewport';
 import type { GardenEventSnapshot } from './gardenHistory';
@@ -26,6 +29,7 @@ export function HistoryEditPage({ draft, current, user, onBack, onSaved, onReloa
   const [eventId] = useState(() => draft.event?.id ?? crypto.randomUUID());
   const request = useRef({ key: '', id: '' });
   const viewport = useVisualViewport();
+  const phone = usePhoneLayout();
   const dirty = !valid || JSON.stringify(document) !== JSON.stringify(draft.document) || JSON.stringify(details) !== JSON.stringify(draft.details);
   useEffect(() => {
     if (!dirty) return;
@@ -60,15 +64,27 @@ export function HistoryEditPage({ draft, current, user, onBack, onSaved, onReloa
     catch (problem) { const error = historyError(problem); setError(storageErrorText(error, t)); setConflict(error.conflict); }
     finally { busy.current = false; setPending(false); }
   }
-  const style = { height: viewport.heightPx, '--editor-height': `calc(${viewport.heightPx}px - 4.5rem - env(safe-area-inset-top))`, '--editor-safe-top': '0px' } as CSSProperties;
+  const style = { height: viewport.heightPx, '--editor-height': `calc(${viewport.heightPx}px - ${phone ? '0px' : '4.5rem'} - env(safe-area-inset-top))`,
+    '--editor-safe-top': '0px' } as CSSProperties;
+  const title = draft.event ? t('history.correct') : draft.bedId ? t('history.pastBed') : t('history.pastGarden');
+  const reviewAction = <Button width={phone ? 'auto' : 'full'} disabled={!valid || pending} onClick={() => void review()}>{t('history.saveHistory')}</Button>;
   return <div style={style} className="overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100">
-    <PageHeader tone="draft" headingAs="h2" title={draft.event ? t('history.correct') : draft.bedId ? t('history.pastBed') : t('history.pastGarden')}
+    {!phone && <PageHeader tone="draft" headingAs="h2" title={title}
       subtitle={t('history.draftSubtitle', { date: details.date })}
       back={{ label: t('record.back'), disabled: pending, onClick: () => void back() }}
-      actions={<Button disabled={!valid || pending} onClick={() => void review()}>{t('history.saveHistory')}</Button>} />
+      actions={reviewAction} />}
     <GardenPage garden={{ ...current, ...draft.document }} user={user} historyDraft={{ bedId: draft.bedId, bridge, onValidityChange: setValid }}
+      renderHeader={phone ? context => <><PageHeader tone="draft" title={context.title ?? title}
+        back={{ label: !draft.bedId && context.back ? context.backLabel ?? t('editor.backGarden') : t('record.back'),
+          disabled: pending || context.disabled, onClick: !draft.bedId && context.back ? context.back : () => void back() }}
+        actions={<><ThemeToggle /><WorkspaceNav user={user} disabled={pending || dirty} /></>} />
+        <div className="phone-editor-controls">
+          <p className="text-sm">{t('history.draftSubtitle', { date: details.date })}</p>
+          {reviewAction}{context.actions}{context.status}
+        </div>
+      </> : undefined}
       onSaved={(next) => setDocument(historyDocument(next))} pickerOpen={form || discard} onChooseGardens={() => {}} onReload={async () => {}} onDiscardChanges={() => {}} />
-    {form && <Sheet title={draft.event ? t('history.saveCorrected') : t('history.addRecord')} dismissible={!pending} onClose={() => setForm(false)}>
+    {form && <Sheet phoneFull title={draft.event ? t('history.saveCorrected') : t('history.addRecord')} dismissible={!pending} onClose={() => setForm(false)}>
       <form onSubmit={save} className="space-y-4">
         {draft.basis && <p className="text-sm text-stone-600 dark:text-stone-400">{draft.basis}</p>}
         <p className="text-sm text-stone-600 dark:text-stone-400">{t('history.saveHelp')}</p>
@@ -77,7 +93,7 @@ export function HistoryEditPage({ draft, current, user, onBack, onSaved, onReloa
         <TextField id="history-edit-notes" label={t('record.notes')} maxLength={2000} value={details.notes} disabled={pending} onChange={(event) => setDetails({ ...details, notes: event.target.value })} />
         {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error} {t('history.draftKept')}</p>}
         {conflict && draft.event && <Button type="button" variant="secondary" disabled={pending} onClick={() => void reload()}>{t('history.reloadDiscard')}</Button>}
-        <Button type="submit" disabled={pending}>{t('history.saveRecord')}</Button>
+        <div data-phone-form-actions><Button type="submit" disabled={pending}>{t('history.saveRecord')}</Button></div>
       </form>
     </Sheet>}
     {discard && <Sheet title={t('history.discardQuestion')} onClose={() => setDiscard(false)}><div className="space-y-3">

@@ -17,8 +17,8 @@ const patternName = {
   sections: 'editor.savedSections',
 } as const;
 
-export function RecordedAreaDetails({ area, counts, transplants }: {
-  area: PlanArea; counts?: PlantingPreview['counts'][number]; transplants?: SeedbedChange[];
+export function RecordedAreaDetails({ area, counts, transplants, showName = true }: {
+  area: PlanArea; counts?: PlantingPreview['counts'][number]; transplants?: SeedbedChange[]; showName?: boolean;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -28,7 +28,7 @@ export function RecordedAreaDetails({ area, counts, transplants }: {
   const format = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 4 });
   return <div className="space-y-3 text-sm">
     <div>
-      <h3 className="break-words font-semibold">{area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}</h3>
+      {showName && <h3 className="break-words font-semibold">{area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}</h3>}
       <p className="text-xs text-stone-600 dark:text-stone-400">
         {area.widthCm} × {area.lengthCm} cm · {formatArea(area.widthCm * area.lengthCm, locale)}
       </p>

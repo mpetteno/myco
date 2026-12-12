@@ -4,7 +4,7 @@ import { plantSelectionKey } from '../../src/features/planting/plantingPlan.ts';
 const f=()=>globalThis.__editorFixture;
 const clone=value=>structuredClone(value);
 export const timelineError=error=>error instanceof Error?error:new Error('Timeline failed');
-export const listDrafts=async()=>clone(f().drafts??[]);
+export const listDrafts=async()=>{await f().draftListLoad?.();return clone(f().drafts??[]);};
 export const loadTimelineWork=async()=>{await f().timelineLoad?.();return{tasks:clone(f().tasks??[]),events:clone((f().historyEvents??[]).map(event=>({...event,deleted:false}))),planningAvailable:true};};
 export const loadDraft=async id=>{await f().draftLoad?.(id);return clone(f().drafts.find(value=>value.id===id));};
 export const saveDraft=async(gardenId,id,version,title,document,request)=>{
@@ -15,6 +15,15 @@ export const saveDraft=async(gardenId,id,version,title,document,request)=>{
   f().drafts=[...(f().drafts??[]).filter(value=>value.id!==id),saved];return clone(saved);
 };
 export const removeDraft=async current=>{f().drafts=f().drafts.filter(value=>value.id!==current.id);};
+export const setDraftClosed = async (current, closed) => {
+  const draft = f().drafts.find(value => value.id === current.id);
+  const activities = f().tasks.filter(value => value.sourceDraftId === draft.id);
+  if (closed && (!activities.some(value => value.status === 'completed') || activities.some(value => value.status === 'planned'))) {
+    throw Error('Complete the draft activities before closing');
+  }
+  draft.closedAt = closed ? new Date().toISOString() : undefined;
+  return clone(draft);
+};
 export const loadPlannedTask=async id=>clone(f().tasks.find(value=>value.id===id));
 export const unplanDraftActivity = async (source, current) => {
   const task = f().tasks.find(task => task.id === current.id);
@@ -78,11 +87,33 @@ export const recordSeedbedAdjustment = async (gardenId, requestId, details) => {
   f().tasks.push(task);
   return clone(task);
 };
+function recordedLayout(gardenId, date) {
+  return (f().historyEvents ?? []).filter(event => event.gardenId === gardenId && event.date <= date && !event.deleted)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order).at(-1);
+}
+
 export const recordDraft=async(source,details,bedId,id,request)=>{
+  const composters = recordedLayout(source.garden.id, details.date)?.document.composters;
   const event={id,gardenId:source.garden.id,kind:bedId?'bed':'layout',bedId:bedId||undefined,status:'completed',order:(f().historyEvents?.length??0)+1,sourceVersion:source.version,
     sourceDraftId:source.draftId,sourceDraftVersion:source.version,eventVersion:1,recordedAt:'2026-11-24',...details,document:clone({name:source.garden.name,dimensions:source.garden.dimensions,beds:source.garden.beds,
-      ...(source.garden.composters ? { composters: source.garden.composters } : {})})};f().historyEvents=[...(f().historyEvents??[]),event];return clone(event);
+      ...(composters ? { composters } : {})})};f().historyEvents=[...(f().historyEvents??[]),event];return clone(event);
 };
+
+export async function saveActualComposters(gardenId, layout, id, { date, title, notes }, composters) {
+  await f().composterSave?.();
+  const existing = f().historyEvents.find(event => event.id === id);
+  if (existing) return clone(existing);
+  const latest = recordedLayout(gardenId, date);
+  if (latest?.id !== layout?.id || latest?.eventVersion !== layout?.version) throw Error('The current layout changed');
+  const garden = f().currentGarden;
+  const document = latest?.document ?? { name: garden.name, dimensions: garden.dimensions, beds: [] };
+  const withoutPosition = bins => bins.map(({ xCm, yCm, ...bin }) => bin).sort((a, b) => a.id.localeCompare(b.id));
+  const layoutOnly = JSON.stringify(withoutPosition(document.composters ?? [])) === JSON.stringify(withoutPosition(composters));
+  const event = { id, gardenId, date, title, notes, layoutOnly, kind: 'layout', status: 'completed', order: f().historyEvents.length + 1,
+    eventVersion: 1, sourceVersion: 1, recordedAt: date, document: clone({ ...document, composters }) };
+  f().historyEvents.push(event);
+  return clone(event);
+}
 
 export async function loadFillReadings(gardenId, binId, day) {
   const readings = (f().fillReadings ?? []).filter(item =>

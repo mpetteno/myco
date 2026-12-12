@@ -1,6 +1,6 @@
 import type { NoteTarget } from '../garden-notes/noteModel';
 import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
 import { Button } from '../../shared/ui/Button';
@@ -39,10 +39,11 @@ export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; h
   </section>;
 }
 
-export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, onRefresh, onAdjust, cropSelection }: {
+export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, onRefresh, onAdjust, cropSelection, noteActions }: {
   day: string; events?: SeedbedEvent[]; selectedTaskId?: string; error?: string; disabled: boolean;
   onRefresh: () => void; onAdjust: SaveSeedbedAdjustment;
   cropSelection?: { selected?: string; onSelect: (key?: string) => void; onNotes: (target: NoteTarget) => void };
+  noteActions?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -56,6 +57,7 @@ export function RecordedSeedbed({ day, events, selectedTaskId, error, disabled, 
         <h2 className="font-semibold">{t('seedbed.recorded')} · {day}</h2>
         {!!groups.length && <div><Button disabled={disabled || !!error} onClick={() => setAdjusting(true)}>{t('seedbed.recordAdjustment')}</Button></div>}
       </div>
+      {noteActions}
       {error ? <div className="space-y-2">
         <p role="alert" className="text-sm">{error}</p>
         <Button variant="secondary" onClick={onRefresh}>{t('translation.retry')}</Button>
@@ -128,7 +130,7 @@ function AdjustmentForm({ events, initialDay, onClose, onSave }: {
     } finally { inFlight.current = false; setSaving(false); }
   }
   const form = useFormLeave(dirty || saving, saving, submit, onClose);
-  return <Sheet title={t('seedbed.recordAdjustment')} onClose={onClose} dismissible={!saving}>
+  return <Sheet phoneFull title={t('seedbed.recordAdjustment')} onClose={onClose} dismissible={!saving}>
     <form ref={form} onSubmit={submit} className="space-y-3">
       <fieldset disabled={saving} className="space-y-3">
         <TextField id="seedbed-change-date" label={t('timeline.date')} type="date" required value={date} onChange={event => setDate(event.target.value)} />
@@ -146,7 +148,7 @@ function AdjustmentForm({ events, initialDay, onClose, onSave }: {
         <TextAreaField id="seedbed-change-notes" label={t('timeline.notes')} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} />
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
-      <Button type="submit" disabled={saving || !plants.length}>{t('catalogue.save')}</Button>
+      <div data-phone-form-actions><Button type="submit" disabled={saving || !plants.length}>{t('catalogue.save')}</Button></div>
     </form>
   </Sheet>;
 }

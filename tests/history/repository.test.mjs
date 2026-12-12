@@ -148,3 +148,32 @@ test('history queries exclude deleted entries and deletion sends only the select
   fixture(()=>({data:[{...row,deleted_at:'2026-01-01T00:00:00Z'}]}));
   await assert.rejects(repository.loadGardenEvent('garden-a','event-a'),/no longer available/);
 });
+
+
+test('drafts can be listed and opened before the close-draft column is deployed', async () => {
+  const draftRow = { id: 'draft-a', garden_id: 'garden-a', created_by: 'owner-a', title: 'Spring', version: 2,
+    created_at: '2026-03-01', updated_at: '2026-03-09' };
+  const requests = fixture(({ url }) => {
+    if (url.pathname.endsWith('list_garden_draft_creators')) return { data: [{ user_id: 'owner-a', display_label: 'Owner' }] };
+    const columns = url.searchParams.get('select');
+    if (columns.includes('closed_at')) return { data: { code: '42703' }, status: 400 };
+    if (url.searchParams.has('id')) return { data: [{ ...draftRow, document }] };
+    return { data: url.searchParams.get('offset') === '0'
+      ? Array.from({ length: 200 }, (_, index) => ({ ...draftRow, id: `draft-${index}` }))
+      : [draftRow] };
+  });
+  const drafts = await repository.listDrafts('garden-a');
+  assert.equal(drafts.length, 201);
+  assert.equal(drafts.at(-1).creatorLabel, 'Owner');
+  assert.equal(drafts.at(-1).closedAt, undefined);
+  assert.deepEqual((await repository.loadDraft('draft-a')).document, document);
+  const draftReads = requests.filter(({ url }) => url.pathname.endsWith('garden_drafts'));
+  assert.equal(draftReads.length, 5);
+  assert.equal(draftReads.filter(({ url }) => url.searchParams.get('select').includes('closed_at')).length, 2);
+
+  fixture(({ url }) => ({ data: url.pathname.includes('/rpc/') ? [] : [{ ...draftRow, closed_at: '2026-03-10' }] }));
+  assert.equal((await repository.listDrafts('garden-a'))[0].closedAt, '2026-03-10');
+  const denied = fixture(({ url }) => url.pathname.includes('/rpc/') ? { data: [] } : { data: { code: '42501' }, status: 403 });
+  await assert.rejects(repository.listDrafts('garden-a'), /access was removed/);
+  assert.equal(denied.filter(({ url }) => url.pathname.endsWith('garden_drafts')).length, 1);
+});

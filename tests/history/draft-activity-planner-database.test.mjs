@@ -88,6 +88,43 @@ before(async () => {
 });
 after(() => db.close());
 
+test('closing a draft requires completed work and preserves the draft and activity records', async () => {
+  const garden = await createGarden();
+  const draft = await save(garden, base);
+  const setClosed = (current, closed) => one('select * from public.set_garden_draft_closed($1,$2,$3,$4)',
+    [garden, current.id, current.updated_at, closed]);
+  await assert.rejects(setClosed(draft, true), { code: 'P4523' });
+  const [first, second, cancelled] = await schedule(draft, await review(draft), [
+    work('care'), work('harvest'), work('other'),
+  ]);
+  const completed = await done(first, plantingDate);
+  await one('select * from public.revise_garden_draft_task($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true)',
+    [garden, cancelled.id, cancelled.version, id(), plantingDate, cancelled.title, '', cancelled.activity_type, '', '[]']);
+  await assert.rejects(setClosed(draft, true), { code: 'P4523' });
+  await done(second, plantingDate);
+
+  await user(outsider);
+  try {
+    await assert.rejects(setClosed(draft, true), { code: '42501' });
+  } finally { await user(owner); }
+
+  const closed = await setClosed(draft, true);
+  assert.ok(closed.closed_at);
+  assert.equal(closed.version, draft.version);
+  assert.deepEqual(closed.document, draft.document);
+  assert.deepEqual(await setClosed(draft, true), closed);
+  assert.deepEqual(await one('select * from public.garden_tasks where id=$1', [first.id]), completed);
+  await assert.rejects(review(draft), { code: 'P4524' });
+  await assert.rejects(save(garden, base, draft.id, draft.version), { code: 'P4524' });
+
+  const reopened = await setClosed(closed, false);
+  assert.equal(reopened.closed_at, null);
+  assert.equal(reopened.version, draft.version);
+  await assert.rejects(setClosed(draft, true), { code: '40001' });
+  await review(reopened);
+  assert.equal(Number((await save(garden, base, reopened.id, reopened.version)).version), Number(draft.version) + 1);
+});
+
 test('mulch estimate settings preserve legacy and unified plans and respect catalogue permissions', async () => {
   const presets = (await db.query("select name, estimate_mode, default_depth_cm from public.mulch_types where estimate_mode is not null order by name")).rows;
   assert.deepEqual(presets.map(row => [row.name, row.estimate_mode, row.default_depth_cm === null ? null : Number(row.default_depth_cm)]), [
@@ -168,6 +205,38 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
   await assert.rejects(db.query('select * from public.save_garden_history_event($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
     [garden, bedRecord.id, bedRecord.version, id(), mulchDate, 'Bed only', '', altered, 'bed', bed.id]), { code: '22023' });
   assert.deepEqual((await record(future, today)).display_snapshot.composters, [bin]);
+});
+
+test('composter moves stay in layout history and out of subscribed activities', async () => {
+  const garden = await createGarden();
+  const bin = { id: id(), name: 'Rear bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const added = await recordComposters(garden, plantingDate, [bin]);
+  assert.equal(added.layout_only, false);
+  const movedBin = { ...bin, xCm: 300 };
+  const args = [garden, added.id, added.version, id(), plantingDate, 'Composter moved · Rear bin', JSON.stringify([movedBin]), ''];
+  const write = args => one('select * from public.save_actual_garden_composters($1,$2,$3,$4,$5,$6,$7,$8)', args);
+  const moved = await write(args);
+  assert.equal(moved.layout_only, true);
+  assert.deepEqual(moved.display_snapshot.composters, [movedBin]);
+  assert.deepEqual(await write(args), moved);
+  assert.deepEqual(await one('select layout_only from public.garden_work_events where id=$1', [moved.id]), { layout_only: true });
+
+  const notes = 'Side length · 50 cm → 60 cm';
+  const edited = await write([garden, moved.id, moved.version, id(), plantingDate, 'Composter edited · Rear bin',
+    JSON.stringify([{ ...movedBin, sideCm: 60 }]), notes]);
+  assert.equal(edited.layout_only, false);
+  assert.equal(edited.notes, notes);
+  assert.equal(edited.display_snapshot.composters[0].xCm, 300);
+  const { subscription } = await one(
+    "select public.manage_garden_calendar_subscription($1,'save',null,array['completed'],array['other']) as subscription", [garden],
+  );
+  await db.exec('reset role; set role service_role;');
+  try {
+    const { feed } = await one('select public.read_garden_calendar_subscription($1) as feed', [subscription.id]);
+    assert.ok(feed.events.some(event => event.id === 'event-' + added.id));
+    assert.ok(feed.events.some(event => event.id === 'event-' + edited.id));
+    assert.ok(feed.events.every(event => event.id !== 'event-' + moved.id));
+  } finally { await user(owner); }
 });
 
 test('fill readings are independent, revision checked, idempotent and available to garden members', async () => {

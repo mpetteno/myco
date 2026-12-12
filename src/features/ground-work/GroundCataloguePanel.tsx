@@ -200,7 +200,7 @@ function GroundCatalogueForm({ section, current, catalogue, onBack, onSaved, rea
     {existingProduct?.archived && <p className="text-sm">{t('ground.archived')}</p>}
     <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>
-    {!readOnly && <div className="flex flex-wrap gap-2">
+    {!readOnly && <div data-phone-form-actions className="flex flex-wrap gap-2">
       <Button type="submit" disabled={pending || photo.blocked}>{t(pending ? 'translation.savingEntry' : 'catalogue.save')}</Button>
       {existingProduct && <Button type="button" variant="secondary" disabled={pending || dirty}
         onClick={() => void save(true)}>{t(existingProduct.archived ? 'ground.restore' : 'ground.archive')}</Button>}
@@ -289,7 +289,7 @@ function PreparationRateForm({ data, cropId, cultivarId, current, onClose, onSav
       return false;
     } finally { busy.current = false; setPending(false); }
   }
-  return <Sheet title={t('phase.preparationRates')} onClose={onClose} dismissible={!pending}>
+  return <Sheet phoneFull title={t('phase.preparationRates')} onClose={onClose} dismissible={!pending}>
     <form ref={form} onSubmit={submit} onChange={() => setDirty(true)} className="space-y-4">
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       <fieldset disabled={pending} className="space-y-3">

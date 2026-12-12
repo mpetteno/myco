@@ -8,6 +8,10 @@ import { installStorageFixture } from './storage-fixture.mjs';
 const db = new PGlite();
 const [owner, editor, outsider] = Array.from({ length: 3 }, () => crypto.randomUUID());
 const migrations = new URL('../../supabase/migrations/', import.meta.url);
+const notesBucket = 'garden-note-images';
+const catalogueBucket = 'catalogue-images';
+const legacyImage = crypto.randomUUID();
+const legacyPath = `catalogue/${legacyImage}`;
 
 const row = async (sql, params) => (await db.query(sql, params)).rows[0];
 async function asUser(user) {
@@ -23,8 +27,9 @@ const save = (gardenId, {
 } = {}) => row('select * from public.save_garden_note($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
   [gardenId, id, revision, request, kind, target, bed, label, date, 'Europe/Rome', body, category, image]);
 const stage = async (gardenId, imageId) => (await row('select public.stage_garden_note_image($1,$2) as ready', [gardenId, imageId])).ready;
-const upload = path => db.query("insert into storage.objects(bucket_id,name) values('garden-note-images',$1)", [path]);
-const photo = path => row("select name from storage.objects where bucket_id='garden-note-images' and name=$1", [path]);
+const upload = (path, bucket = notesBucket) => db.query('insert into storage.objects(bucket_id,name) values($1,$2)', [bucket, path]);
+const photo = (path, bucket = notesBucket) => row('select name from storage.objects where bucket_id=$1 and name=$2', [bucket, path]);
+const stageCatalogue = id => row('select public.stage_catalogue_photo($1) as ready', [id]);
 const note = id => row('select * from public.garden_notes where id=$1', [id]);
 const remove = (gardenId, id, revision) => db.query('select public.delete_garden_note($1,$2,$3)', [gardenId, id, revision]);
 const scene = (gardenId, date, beds, composters) => db.query(`
@@ -43,6 +48,15 @@ before(async () => {
       ('${editor}','editor@example.test',now(),'{}'), ('${outsider}','outsider@example.test',now(),'{}');`);
   await installStorageFixture(db);
   for (const file of (await readdir(migrations)).filter(file => file.endsWith('.sql')).sort()) {
+    if (file === '202611240068_catalogue_photo_bucket.sql') {
+      await db.query('insert into public.catalogue_administrators(user_id) values($1)', [owner]);
+      const { id } = await row("insert into public.product_categories(name) values('Legacy photo category') returning id");
+      await asUser(owner);
+      await stageCatalogue(legacyImage);
+      await upload(legacyPath);
+      await db.query("insert into public.products(name,category_id,photo_path) values('Legacy photo product',$1,$2)", [id, legacyPath]);
+      await db.exec('reset role;');
+    }
     const sql = await readFile(new URL(file, migrations), 'utf8');
     await db.exec(file.includes('021_') ? `do $migration$ begin
       ${sql.replace(/^begin;\s*/, '').replace(/\s*commit;\s*$/, '')}
@@ -113,6 +127,7 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   await asUser(editor);
   await assert.rejects(upload(path), { code: '42501' });
   await asUser(owner);
+  await assert.rejects(upload(path, catalogueBucket), { code: '42501' });
   await upload(path);
   assert.equal(await stage(gardenId, first), true);
   assert.equal(await photo(path), undefined);
@@ -145,6 +160,9 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   const claim = await db.query('select public.claim_garden_note_images() as path');
   assert.deepEqual(new Set(claim.rows.map(item => item.path)), new Set([path, nextPath]));
   assert.equal((await db.query('select public.claim_garden_note_images()')).rows.length, 0);
+  await db.exec('reset role;');
+  await db.query('delete from storage.objects where bucket_id=$1 and name=any($2)', [notesBucket, [path, nextPath]]);
+  await db.exec('set role service_role;');
   await db.query('select public.finish_garden_note_images($1)', [[path, nextPath]]);
   await db.exec('reset role;');
   assert.equal((await row("select count(*) from public.garden_note_images where state='cleaned' and garden_id=$1", [gardenId])).count, 2);
@@ -184,13 +202,50 @@ test('seedbed notes use the current garden crop balance and survive after a grou
   assert.equal(retained.target_label, stock.label);
 });
 
+test('existing catalogue photos remain readable across the bucket move and cleanup waits for removal', async () => {
+  await db.exec('reset role;');
+  assert.equal((await row('select public from storage.buckets where id=$1', [catalogueBucket])).public, false);
+  await asUser(editor);
+  assert.equal((await photo(legacyPath)).name, legacyPath);
+  assert.equal(await photo(legacyPath, catalogueBucket), undefined);
+  await assert.rejects(db.query('select public.list_legacy_catalogue_photos()'), { code: '42501' });
+  await asUser(owner);
+  assert.equal((await stageCatalogue(legacyImage)).ready, true);
+
+  await db.exec('reset role; set role service_role;');
+  assert.deepEqual((await db.query('select public.list_legacy_catalogue_photos() as path')).rows, [{ path: legacyPath }]);
+  await db.exec('reset role;');
+  // Simulate the metadata change made by the Storage move API.
+  await db.query('update storage.objects set bucket_id=$1 where bucket_id=$2 and name=$3', [catalogueBucket, notesBucket, legacyPath]);
+  await db.exec('set role service_role;');
+  assert.equal((await db.query('select public.list_legacy_catalogue_photos()')).rows.length, 0);
+  await asUser(editor);
+  assert.equal(await photo(legacyPath), undefined);
+  assert.equal((await photo(legacyPath, catalogueBucket)).name, legacyPath);
+  assert.equal((await row("select photo_path from public.products where name='Legacy photo product'")).photo_path, legacyPath);
+
+  await asUser(owner);
+  await db.query('update public.products set photo_path=null where photo_path=$1', [legacyPath]);
+  assert.equal(await photo(legacyPath, catalogueBucket), undefined);
+  await db.exec('reset role; set role service_role;');
+  assert.deepEqual((await db.query('select public.claim_garden_note_images() as path')).rows, [{ path: legacyPath }]);
+  await db.query('select public.finish_garden_note_images($1)', [[legacyPath]]);
+  await db.exec('reset role;');
+  assert.equal((await row('select state from public.garden_note_images where path=$1', [legacyPath])).state, 'retired');
+  await db.query('delete from storage.objects where bucket_id=$1 and name=$2', [catalogueBucket, legacyPath]);
+  await db.exec('set role service_role;');
+  await db.query('select public.finish_garden_note_images($1)', [[legacyPath]]);
+  await db.exec('reset role;');
+  assert.equal((await row('select state from public.garden_note_images where path=$1', [legacyPath])).state, 'cleaned');
+});
+
 test('catalogue photo uploads are admin-only, stay private before attachment, and are retired on replacement and removal', async () => {
   await db.exec('reset role;');
-  await db.query('insert into public.catalogue_administrators(user_id) values($1)', [owner]);
   const category = await row("insert into public.product_categories(name) values('Photo test category') returning id");
   const family = await row("insert into public.plant_families(name) values('Photo test family') returning id");
   const crop = await row("insert into public.plant_types(name,family_id) values('Photo test crop',$1) returning id,version", [family.id]);
-  const stageCatalogue = id => row('select public.stage_catalogue_photo($1) as ready', [id]);
+  const uploadCatalogue = path => upload(path, catalogueBucket);
+  const cataloguePhoto = path => photo(path, catalogueBucket);
   const first = crypto.randomUUID();
   const firstPath = `catalogue/${first}`;
 
@@ -199,17 +254,18 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   await asUser(owner);
   assert.equal((await stageCatalogue(first)).ready, false);
   await asUser(editor);
-  await assert.rejects(upload(firstPath), { code: '42501' });
+  await assert.rejects(uploadCatalogue(firstPath), { code: '42501' });
   await asUser(owner);
-  await upload(firstPath);
+  await assert.rejects(upload(firstPath), { code: '42501' });
+  await uploadCatalogue(firstPath);
   assert.equal((await stageCatalogue(first)).ready, true);
-  assert.equal(await photo(firstPath), undefined);
+  assert.equal(await cataloguePhoto(firstPath), undefined);
 
   const cultivar = await row("insert into public.plant_cultivars(name,plant_type_id,photo_path) values('Photo cultivar',$1,$2) returning id,version", [crop.id, firstPath]);
   await asUser(editor);
-  assert.equal((await photo(firstPath)).name, firstPath);
+  assert.equal((await cataloguePhoto(firstPath)).name, firstPath);
   await db.exec('reset role; set role anon;');
-  assert.equal(await photo(firstPath), undefined);
+  assert.equal(await cataloguePhoto(firstPath), undefined);
 
   await asUser(owner);
   const replacement = crypto.randomUUID();
@@ -221,23 +277,23 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
     [crop.id, cultivar.id, cultivar.version, crop.version, details, [], photoPath]);
   await assert.rejects(saveCultivar(replacementPath), { code: 'P4631' });
   assert.equal((await row('select name from public.plant_cultivars where id=$1', [cultivar.id])).name, 'Photo cultivar');
-  await upload(replacementPath);
+  await uploadCatalogue(replacementPath);
   await saveCultivar(replacementPath);
   assert.equal((await row('select photo_path from public.plant_cultivars where id=$1', [cultivar.id])).photo_path, replacementPath);
-  assert.equal(await photo(firstPath), undefined);
+  assert.equal(await cataloguePhoto(firstPath), undefined);
   await assert.rejects(db.query("insert into public.products(name,category_id,photo_path) values('Cross-use photo',$1,$2)",
     [category.id, replacementPath]), { code: 'P4631' });
 
   const productPhoto = crypto.randomUUID();
   const productPath = `catalogue/${productPhoto}`;
   await stageCatalogue(productPhoto);
-  await upload(productPath);
+  await uploadCatalogue(productPath);
   const product = await row("insert into public.products(name,category_id,photo_path) values('Photo product',$1,$2) returning id", [category.id, productPath]);
   await asUser(editor);
-  assert.equal((await photo(productPath)).name, productPath);
+  assert.equal((await cataloguePhoto(productPath)).name, productPath);
   await asUser(owner);
   await db.query('update public.products set photo_path=null where id=$1', [product.id]);
-  assert.equal(await photo(productPath), undefined);
+  assert.equal(await cataloguePhoto(productPath), undefined);
   await db.exec('reset role;');
   await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
   assert.equal((await row("select count(*) from public.garden_note_images where state='retired' and path=any($1)", [[firstPath, replacementPath, productPath]])).count, 3);

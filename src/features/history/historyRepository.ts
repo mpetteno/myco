@@ -9,11 +9,12 @@ import { actualHistory } from './actualHistory';
 
 type EventRow = { id: string; garden_id: string; event_order: number; event_date: string; title: string; notes: string;
   source_version: number; recorded_at: string; actor_id: string | null; snapshot?: GardenDocument; display_snapshot?: GardenDocument; version?: number; updated_at?: string; deleted_at?: string | null;
-  event_kind?: GardenEvent['kind']; bed_id?: string|null; activity_id?: string|null; planned_date?: string|null };
+  event_kind?: GardenEvent['kind']; bed_id?: string|null; activity_id?: string|null; planned_date?: string|null; layout_only?: boolean };
 const columns = 'id,garden_id,event_order,event_date,title,notes,source_version,recorded_at,actor_id,event_kind,bed_id,activity_id,planned_date,version,updated_at';
 const eventFromRow = (row: EventRow): GardenEvent => ({ id: row.id, gardenId: row.garden_id, order: row.event_order,
   date: row.event_date, title: row.title, notes: row.notes, sourceVersion: row.source_version, recordedAt: row.recorded_at, actorId: row.actor_id,
-  eventVersion: row.version ?? 1, updatedAt: row.updated_at, kind: row.event_kind ?? 'layout', status:'completed', bedId:row.bed_id ?? undefined,activityId:row.activity_id ?? undefined,plannedDate:row.planned_date ?? undefined });
+  eventVersion: row.version ?? 1, updatedAt: row.updated_at, kind: row.event_kind ?? 'layout', status:'completed', bedId:row.bed_id ?? undefined,activityId:row.activity_id ?? undefined,plannedDate:row.planned_date ?? undefined,
+  ...(row.layout_only ? { layoutOnly: true } : {}) });
 
 export function historyError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;

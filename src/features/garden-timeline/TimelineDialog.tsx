@@ -110,8 +110,9 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
         onChange={(index, field, value) => setActualFields(previous => previous.map((entry, row) => row === index ? { ...entry, [field]: value } : entry))} />}
       {action==='done'&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="h-5 w-5"/>{t(cut ? 'greenManure.confirmCut' : 'timeline.confirm')}</label>}
     </fieldset>
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"><Button type="submit" variant={action==='cancel'||action==='remove'||action==='deleteRecord'?'danger':'primary'} disabled={pending}>{label}</Button>
+    <div data-phone-form-actions className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"><Button type="submit" variant={action==='cancel'||action==='remove'||action==='deleteRecord'?'danger':'primary'} disabled={pending}>{label}</Button>
     <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>{t('timeline.cancel')}</Button></div>
   </form>;
-  return inline ? content : <Sheet title={label} dismissible={!pending} onClose={onClose}>{content}</Sheet>;
+  return inline ? content : <Sheet phoneFull={action === 'done' || action === 'plan' || action === 'revise' || action === 'correct'}
+    title={label} dismissible={!pending} onClose={onClose}>{content}</Sheet>;
 }

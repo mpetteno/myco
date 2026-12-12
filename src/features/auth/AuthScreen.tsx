@@ -59,7 +59,8 @@ export function AuthScreen() {
   }
 
   return (
-    <AuthShell title={signingUp ? t('auth.signupHeading') : t('auth.signinHeading')}>
+    <AuthShell title={signingUp ? t('auth.signupHeading') : t('auth.signinHeading')}
+      back={signingUp ? { label: t('auth.backToSignin'), onClick: switchMode, disabled: pending } : undefined}>
       <p role="status" className="text-sm leading-relaxed text-green-800 empty:hidden dark:text-green-300">{notice}</p>
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
         <TextField id="auth-email" label="Email" type="email" inputMode="email" autoComplete="email"

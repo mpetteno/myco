@@ -1,6 +1,9 @@
 import type { ReactNode, Ref } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 import { useScopedId } from './FieldScope';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
+import { useWorkspaceNavigation } from '../navigation/WorkspaceNavigation';
+import { Sheet } from './Sheet';
 
 type Props = {
   id: string;
@@ -14,13 +17,30 @@ type Props = {
   actions?: ReactNode;
   bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
+  phoneFull?: boolean;
+  phoneBackLabel?: string;
 };
 
 export function EditorSidebar({ id, title, subtitle, open, desktopDefault, focusTarget, onClose, closeDisabled,
-  actions, bodyRef, children }: Props) {
+  actions, bodyRef, children, phoneFull, phoneBackLabel }: Props) {
   const { t } = useI18n();
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
+  const phone = usePhoneLayout();
+  const navigation = useWorkspaceNavigation();
+  function closePanel() {
+    onClose();
+    document.getElementById(returnFocusId)?.focus();
+  }
+  if (phone && phoneFull) return open ? (
+    <Sheet title={title} phoneFull phoneBackLabel={phoneBackLabel ?? t('editor.hideControls')} bodyRef={bodyRef}
+      returnFocusId={returnFocusId} tools={actions} dismissible={!closeDisabled} onClose={() => navigation ? navigation.request(onClose) : onClose()}>
+      <aside id={panelId} aria-label={title} className="space-y-4 break-words">
+        {subtitle && <p className="text-sm text-stone-600 dark:text-stone-300">{subtitle}</p>}
+        {children}
+      </aside>
+    </Sheet>
+  ) : null;
 
   return <aside id={panelId} aria-label={title} hidden={open === false}
     className={`${open ? 'flex' : 'hidden'} editor-calendar-panel max-h-[min(50%,max(6rem,calc(100%-13rem)))] min-h-0 min-w-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:static ${desktopDefault ? 'lg:flex' : ''} lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900`}>
@@ -31,7 +51,7 @@ export function EditorSidebar({ id, title, subtitle, open, desktopDefault, focus
       </div>
       {actions}
       <button type="button" disabled={closeDisabled}
-        onClick={() => { onClose(); document.getElementById(returnFocusId)?.focus(); }}
+        onClick={closePanel}
         className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50">
         {t('editor.hideControls')}
       </button>

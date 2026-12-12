@@ -43,8 +43,10 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         value={length} onChange={(event) => setLength(event.target.value)} />
       <GardenLocationFields value={location} onChange={setLocation} disabled={pending} />
       <p className="text-xs text-stone-600 dark:text-stone-400">{t('workspace.newGardenDimensions')}</p>
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-      <Button type="submit" disabled={pending}>{pending ? t('workspace.creatingGarden') : t('workspace.createGarden')}</Button>
+      <div data-phone-form-actions className="space-y-2">
+        <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
+        <Button type="submit" disabled={pending}>{pending ? t('workspace.creatingGarden') : t('workspace.createGarden')}</Button>
+      </div>
     </form>
   );
 }

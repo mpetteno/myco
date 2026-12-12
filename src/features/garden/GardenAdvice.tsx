@@ -13,7 +13,7 @@ import type { Catalogue } from '../catalogue/catalogue';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { ActivityReadiness, ActivityWindow } from '../garden-timeline/ActivityTimingAdvice';
 import { activityKey, activitySuggestions, orderSeedbedBeforeTransplants, scopeLabel } from '../garden-timeline/draftActivityPlan';
-import type { ActivityReview } from '../garden-timeline/draftActivityPlan';
+import type { ActivityReview, Scope, Suggestion } from '../garden-timeline/draftActivityPlan';
 import { activityPlants, draftActivityTiming, plantingActivity } from '../garden-timeline/draftActivityTiming';
 import type { DraftSource } from '../garden-timeline/gardenTimeline';
 import { reviewDraftActivities } from '../garden-timeline/timelineRepository';
@@ -47,11 +47,8 @@ export function GardenAdvice({ garden, gardenId, userId, selectedBedId, revision
   const [date, setDate] = useState(() => selection?.date ?? dayKey());
   const [bedChoice, setBedChoice] = useState(selection?.bedId);
   const bed = garden.beds.find(bed => bed.id === (bedChoice ?? selectedBedId));
-  return <EditorSidebar open id={gardenAdvicePanel} title={t('editor.advice')} focusTarget={gardenAdviceButton} onClose={onClose}>
-    <div className="grid grid-cols-2 gap-2">
-      {(['upcoming', 'cropIdeas'] as const).map(value => <Button key={value} variant="secondary" aria-pressed={view === value}
-        onClick={() => setView(value)}>{t(`planning.${value}`)}</Button>)}
-    </div>
+  return <EditorSidebar open phoneFull id={gardenAdvicePanel} title={t('editor.advice')} focusTarget={gardenAdviceButton} onClose={onClose}>
+    <AdviceTabs view={view} onChange={setView} />
     {view === 'upcoming' ? <UpcomingWork source={source} userId={userId} revision={revision} saving={saving} session={session} /> : <>
       <AdviceDate date={date} onChange={value => { if (parseDay(value)) setDate(value); }} onToday={() => setDate(dayKey())} />
       {garden.beds.length ? <>
@@ -66,8 +63,29 @@ export function GardenAdvice({ garden, gardenId, userId, selectedBedId, revision
   </EditorSidebar>;
 }
 
-function UpcomingWork({ source, userId, revision, saving, session }: {
-  source?: DraftSource; userId: string; revision: string; saving: boolean; session: GardenAdviceSession;
+export function AdviceTabs({ view, onChange }: { view: 'upcoming' | 'cropIdeas'; onChange: (view: 'upcoming' | 'cropIdeas') => void }) {
+  const { t } = useI18n();
+  return <div className="grid grid-cols-2 gap-2">
+    {(['upcoming', 'cropIdeas'] as const).map(value => <Button key={value} variant="secondary" aria-pressed={view === value}
+      onClick={() => onChange(value)}>{t(`planning.${value}`)}</Button>)}
+  </div>;
+}
+
+function scopedActivity(row: Suggestion, scope?: Scope): Suggestion | undefined {
+  if (!scope?.bedId) return row;
+  const matches = (item: Scope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
+  if (row.type === 'seedbed_sowing') {
+    const seedbedPlan = (row.seedbedPlan ?? []).flatMap(line => {
+      const sources = line.sources.filter(matches);
+      return sources.length ? [{ ...line, sources, buffer: 0, planned: sources.reduce((total, source) => total + source.count, 0) }] : [];
+    });
+    return seedbedPlan.length ? { ...row, ...scope, seedbedPlan } : undefined;
+  }
+  return matches(row) ? row : undefined;
+}
+
+export function UpcomingWork({ source, userId, revision, saving, session, scope }: {
+  source?: DraftSource; userId: string; revision: string; saving: boolean; session: GardenAdviceSession; scope?: Scope;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
@@ -96,10 +114,12 @@ function UpcomingWork({ source, userId, revision, saving, session }: {
 
   const garden = source.garden;
   if (review.recorded) return <p className="text-sm">{t('timeline.draftVersionRecorded')}</p>;
-  const chronological = activitySuggestions(garden, review).flatMap(row => {
+  const chronological = activitySuggestions(garden, review).flatMap(proposal => {
+    const row = scopedActivity(proposal, scope);
+    if (!row) return [];
     const activity = plantingActivity(row);
     const timing = activity && draftActivityTiming(garden, row, reference.references, today);
-    return activity && timing ? [{ row, activity, timing, key: activityKey(row) }] : [];
+    return activity && timing ? [{ row, activity, timing, key: activityKey(proposal) }] : [];
   }).sort((a, b) => (a.timing.regional?.start ?? '9999-12-31').localeCompare(b.timing.regional?.start ?? '9999-12-31'));
   const items = orderSeedbedBeforeTransplants(chronological, item => item.row);
 

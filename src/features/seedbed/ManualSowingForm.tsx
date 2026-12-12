@@ -79,8 +79,10 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
       <NumberField id="seedbed-manual-quantity" label={t(selected?.linked ? 'seedbed.bufferSeeds' : 'seedbed.manualSeeds')} unit=""
         inputMode="numeric" min={1} max={MAX_MANUAL_SEEDS} step={1} required value={count} disabled={disabled}
         onChange={event => { setCount(event.target.value); setDirty(true); setInvalidCount(false); }} />
-      {invalidCount && <p role="alert">{t('seedbed.countInvalid')}</p>}
-      <Button type="submit" disabled={disabled}>{t('catalogue.save')}</Button>
+      <div data-phone-form-actions className="space-y-2">
+        {invalidCount && <p role="alert">{t('seedbed.countInvalid')}</p>}
+        <Button type="submit" disabled={disabled}>{t('catalogue.save')}</Button>
+      </div>
       {!!selected?.manual && <Button type="button" variant="secondary" disabled={disabled} onClick={() => onSave(plant, 0)}>
         {t(selected.linked ? 'seedbed.removeBuffer' : 'seedbed.removeManual')}
       </Button>}

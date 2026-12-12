@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { BedAreaScopeField } from '../bed-editor/BedAreaScopeField';
+import { Disclosure } from '../../shared/ui/Disclosure';
 import { Button } from '../../shared/ui/Button';
 import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';
@@ -25,6 +27,7 @@ type Props = {
   refreshing: boolean;
   onRefresh: () => void;
   onClose: () => void;
+  onSelectArea?: (id: string | null) => void;
 };
 
 function useHistoryDate() {
@@ -36,24 +39,41 @@ function useHistoryDate() {
   };
 }
 
-function GroundDetails({ details, bedScoped }: { details: ReturnType<typeof describeGround>; bedScoped?: boolean }) {
+type GroundSummary = ReturnType<typeof describeGround>;
+
+function useRecordedCropNames() {
+  const display = useCatalogueText();
+  return ({ current }: GroundSummary) => current.map(({ plant }) => display.plant(plant)).join(', ');
+}
+
+function GroundDisclosure({ title, details }: { title: string; details: GroundSummary }) {
+  const { t } = useI18n();
+  const cropNames = useRecordedCropNames()(details);
+  const description = cropNames ? `${t('draftHistory.crops')} · ${cropNames}`
+    : t(details.recorded ? 'draftHistory.noRecordedCrops' : 'draftHistory.noRecordedGround');
+  return <Disclosure title={title} description={description}>
+    <GroundDetails details={details} bedScoped hideCurrent />
+  </Disclosure>;
+}
+
+function GroundDetails({ details, bedScoped, hideCurrent }: { details: GroundSummary; bedScoped?: boolean; hideCurrent?: boolean }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const date = useHistoryDate();
-  return <dl className="space-y-2">
-    <div>
+  const cropNames = useRecordedCropNames();
+  return <dl className="space-y-3">
+    {!hideCurrent && <div>
       <dt className="font-medium">{t('draftHistory.crops')}</dt>
-      <dd>{details.current.length ? details.current.map(({ plant }) => display.plant(plant)).join(', ')
-        : t(details.recorded ? 'draftHistory.noCrops' : 'draftHistory.noGround')}</dd>
-    </div>
+      <dd>{cropNames(details) || t(details.recorded ? 'draftHistory.noCrops' : 'draftHistory.noGround')}</dd>
+    </div>}
     {bedScoped && <div>
       <dt className="font-medium">{t('draftHistory.previous')}</dt>
-      <dd>{details.previous.length ? <ul>
+      <dd>{details.previous.length ? <ul className="space-y-2">
         {details.previous.map(({ plant, lastDate }) => <li key={plantSelectionKey(plant)}>
-          {display.plant(plant)}{plant.familyName && <> · {display.field('plant_families', plant.familyId, 'name', plant.familyName)}</>}
-          {' · '}{t('draftHistory.lastRecorded', { date: date(lastDate) })}
+          <div>{display.plant(plant)}{plant.familyName && <> · {display.field('plant_families', plant.familyId, 'name', plant.familyName)}</>}</div>
+          <div className="text-xs text-stone-600 dark:text-stone-400">{t('draftHistory.lastRecorded', { date: date(lastDate) })}</div>
         </li>)}
-      </ul> : t('draftHistory.noPrevious')}</dd>
+      </ul> : <p className="text-stone-600 dark:text-stone-400">{t('draftHistory.noPrevious')}</p>}</dd>
     </div>}
     {(details.recorded || details.mulch.length > 0) && <div>
       <dt className="font-medium">{t('draftHistory.mulch')}</dt>
@@ -113,33 +133,36 @@ export function DraftHistoryPanel(props: Props) {
   const { scope, layouts, entries, today, workError, refreshing, onRefresh } = props;
   const { t } = useI18n();
   const date = useHistoryDate();
-  const bed = scope.kind === 'bed' ? scope.bed : undefined;
+  const display = useCatalogueText();
+  const bedScope = scope.kind === 'bed' ? scope : undefined;
+  const bed = bedScope?.bed;
+  const parts = bedScope ? draftBedAreas(bedScope.bed, bedScope.plan) : undefined;
+  const selected = parts?.areas.find(({ area }) => area.id === bedScope?.areaId);
+  const areaId = selected?.area.id;
   const ground = layouts.ground;
   const latest = ground?.latest;
-  const parts = bed && ground ? draftBedAreas(bed) : undefined;
   const title = bed?.name ?? t(scope.kind === 'seedbed' ? 'draftHistory.seedbed' : 'draftHistory.garden');
   const names = new Map(latest?.document.beds.map(item => [item.id, item.name]));
-  return <EditorSidebar open id={draftHistoryPanelId} title={t('draftHistory.title')} subtitle={title}
+  return <EditorSidebar open phoneFull id={draftHistoryPanelId} title={t('draftHistory.title')} subtitle={title}
     focusTarget={draftHistoryButtonId} onClose={props.onClose}>
     <div className="space-y-4 text-sm">
+      {props.onSelectArea && parts && <BedAreaScopeField id="bed-history-area" areas={parts.areas.map(({ area }) => area)}
+        selectedId={areaId} onSelect={props.onSelectArea} />}
       {scope.kind === 'seedbed' ? <SeedbedHistory {...props} /> : <>
         <section className="space-y-3">
           <HistoryLoad waiting={!ground} retry={layouts.retry} error={layouts.error ? t('draftHistory.loadLayoutError') : undefined} />
           {ground && (latest ? <>
             <p className="text-stone-600 dark:text-stone-300">{t('draftHistory.lastRecorded', { date: date(latest.date) })}</p>
             {bed && parts ? <>
-              <h3 className="font-semibold">{t('draftHistory.ground')}</h3>
-              {parts.areas.length ? <>
-                {parts.areas.map(({ area, bounds }, index) => <details key={area.id} open>
-                  <summary className="cursor-pointer font-semibold">
-                    {t('editor.areaNumber', { number: index + 1 })}{area.kind === 'unplanted' && area.name ? ` · ${area.name}` : ''}
-                  </summary>
-                  <GroundDetails details={describeGround(ground, [bounds], true)} bedScoped />
-                </details>)}
-                {parts.remainder.length > 0 && <details>
-                  <summary className="cursor-pointer font-semibold">{t('draftHistory.restOfBed')}</summary>
-                  <GroundDetails details={describeGround(ground, parts.remainder, true)} bedScoped />
-                </details>}
+              <h3 className="font-semibold">{t(selected ? 'draftHistory.areaGround' : 'draftHistory.ground')}</h3>
+              {selected ? <div className="rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+                <GroundDetails details={describeGround(ground, [selected.bounds], true)} bedScoped />
+              </div> : parts.areas.length ? <>
+                {parts.areas.map(({ area, bounds }, index) => <GroundDisclosure key={area.id}
+                  title={`${t('editor.areaNumber', { number: index + 1 })} · ${area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}`}
+                  details={describeGround(ground, [bounds], true)} />)}
+                {parts.remainder.length > 0 && <GroundDisclosure title={t('draftHistory.restOfBed')}
+                  details={describeGround(ground, parts.remainder, true)} />}
               </> : <GroundDetails details={describeGround(ground, [bed], true)} bedScoped />}
             </> : latest.document.beds.length ? latest.document.beds.map(item => <section key={item.id} className="space-y-1">
               <h3 className="font-semibold">{item.name}</h3>
@@ -151,10 +174,10 @@ export function DraftHistoryPanel(props: Props) {
           <h3 className="font-semibold">{t('draftHistory.work')}</h3>
           {workError || !entries ? <HistoryLoad waiting={!entries} disabled={refreshing} retry={onRefresh}
             error={workError ? t('draftHistory.loadWorkError') : undefined} />
-            : <RecentRecords key={bed?.id ?? 'garden'} items={completedDraftWork(entries, today, bed?.id)}
+            : <RecentRecords key={areaId ?? bed?.id ?? 'garden'} items={completedDraftWork(entries, today, bed?.id, areaId)}
               empty={t('draftHistory.noWork')} render={entry => <li key={entry.id}>
                 <p className="font-medium">{entry.title}</p>
-                <p className="text-stone-600 dark:text-stone-300">
+                <p className="text-xs text-stone-600 dark:text-stone-400">
                   {date(entry.date)} · {t(`timeline.${entry.event?.kind === 'layout' && !entry.task ? 'layout' : entry.activityType}`)}
                   {' · '}{entry.bedId ? entry.bedName ?? names.get(entry.bedId) ?? (bed?.id === entry.bedId ? bed.name : t('editor.bed')) : t('draftHistory.garden')}
                   {entry.task?.areaNumber ? ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}` : ''}

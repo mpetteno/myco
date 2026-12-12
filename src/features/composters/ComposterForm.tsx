@@ -12,8 +12,9 @@ import { Capacity, ComposterCoverage } from './ComposterCapacity';
 import { validComposterShape } from './composter';
 import type { Composter, ComposterDetails, ComposterShape } from './composter';
 
-export function ComposterForm({ bin, beds, onSave, onRemove }: {
-  bin?: Composter; beds: readonly Bed[]; onSave: (details: ComposterDetails) => string | null; onRemove?: () => void;
+export function ComposterForm({ bin, beds, disabled, onSave, onRemove }: {
+  bin?: Composter; beds: readonly Bed[]; disabled?: boolean;
+  onSave: (details: ComposterDetails) => string | null | Promise<string | null>; onRemove?: () => void;
 }) {
   const { t } = useI18n();
   const formId = useScopedId('composter-dimensions');
@@ -25,6 +26,7 @@ export function ComposterForm({ bin, beds, onSave, onRemove }: {
   };
   const [fields, setFields] = useState(defaults);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const shape: ComposterShape = fields.shape === 'cube'
     ? { shape: 'cube', sideCm: Number(fields.side) }
     : { shape: 'cylinder', radiusCm: Number(fields.radius), heightCm: Number(fields.height) };
@@ -33,22 +35,28 @@ export function ComposterForm({ bin, beds, onSave, onRemove }: {
     (shape.shape === 'cube' ? shape.sideCm !== Number(defaults.side)
       : shape.radiusCm !== Number(defaults.radius) || shape.heightCm !== Number(defaults.height));
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (disabled || saving) return false;
     if (bin && !dirty) return true;
     const name = fields.name.trim();
-    const problem = !name || name.length > 100 ? t('composter.invalidName')
-      : !validShape ? t(shape.shape === 'cube' ? 'composter.invalidCube' : 'composter.invalidCylinder')
-        : onSave({ ...shape, name });
-    setError(problem ?? '');
-    if (!problem) setFields(current => ({ ...current, name: current.name.trim(),
-      ...(shape.shape === 'cube' ? { side: String(shape.sideCm) } : { radius: String(shape.radiusCm), height: String(shape.heightCm) }) }));
-    return !problem;
+    const invalid = !name || name.length > 100 ? t('composter.invalidName')
+      : !validShape ? t(shape.shape === 'cube' ? 'composter.invalidCube' : 'composter.invalidCylinder') : '';
+    setError(invalid);
+    if (invalid) return false;
+    setSaving(true);
+    try {
+      const problem = await onSave({ ...shape, name });
+      setError(problem ?? '');
+      if (!problem) setFields(current => ({ ...current, name,
+        ...(shape.shape === 'cube' ? { side: String(shape.sideCm) } : { radius: String(shape.radiusCm), height: String(shape.heightCm) }) }));
+      return !problem;
+    } finally { setSaving(false); }
   }
-  const form = useFormLeave(dirty, false, async event => submit(event), () => { setFields(defaults); setError(''); });
+  const form = useFormLeave(dirty, saving, submit, () => { setFields(defaults); setError(''); });
 
   return <>
-    <form id={formId} ref={form} onSubmit={submit} noValidate className="space-y-4">
+    <form id={formId} ref={form} onSubmit={submit} noValidate inert={disabled || saving} className="space-y-4">
       <TextField id="composter-name" label={t('editor.name')} value={fields.name} required maxLength={100}
         onChange={event => setFields({ ...fields, name: event.target.value })} />
       <SelectField id="composter-shape" label={t('composter.shape')} value={fields.shape}
@@ -66,10 +74,10 @@ export function ComposterForm({ bin, beds, onSave, onRemove }: {
       {validShape && <Capacity shape={shape} />}
     </form>
     <ComposterCoverage shape={validShape ? shape : undefined} beds={beds} />
-    <div className="space-y-2">
+    {onRemove && <Button variant="danger" disabled={disabled || saving} onClick={onRemove}>{t('composter.remove')}</Button>}
+    <div data-phone-form-actions className="space-y-2">
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
-      <Button type="submit" form={formId} disabled={!!bin && !dirty}>{t(bin ? 'composter.save' : 'composter.add')}</Button>
-      {onRemove && <Button type="button" variant="danger" onClick={onRemove}>{t('composter.remove')}</Button>}
+      <Button type="submit" form={formId} disabled={disabled || saving || (!!bin && !dirty)}>{t(bin ? 'composter.save' : 'composter.add')}</Button>
     </div>
   </>;
 }

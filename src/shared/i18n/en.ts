@@ -16,7 +16,9 @@ import { editorMessages } from './editorMessages';
 import { suggestionMessages } from '../../features/suggestions/suggestionMessages';
 import { seedbedMessages } from '../../features/seedbed/seedbedMessages';
 import { referenceMessages } from '../../features/catalogue-reference/referenceText';
+import { phoneMessages } from '../../features/garden-timeline/phoneMessages';
 export const en = {
+  ...phoneMessages,
   ...taskWorkMessages,
   ...uiMessages,
   ...calendarSyncMessages,

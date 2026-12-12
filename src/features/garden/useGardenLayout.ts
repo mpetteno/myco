@@ -14,8 +14,8 @@ import { previewPlanting } from '../planting/plantingGeometry';
 import { validateMulchPlan } from '../mulch/mulchPlan';
 import { emptySeedbed } from '../seedbed/seedbed';
 import type { DraftSeedbed } from '../seedbed/seedbed';
-import { composterBounds, findComposterPosition, footprintSize, getComposterMovePosition, validComposterShape } from '../composters/composter';
-import type { Composter, ComposterDetails } from '../composters/composter';
+import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '../composters/composter';
+import type { ComposterDetails } from '../composters/composter';
 
 function obstacles({ beds, composters }: GardenDocument) {
   return [...beds, ...(composters ?? []).map(composterBounds)];
@@ -113,20 +113,11 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
   }
 
   function saveComposter(details: ComposterDetails, id?: string, onCreated?: (id: string) => void): string | null {
-    const { dimensions, composters = [] } = snapshot.current;
-    if (!details.name.trim() || details.name.trim().length > 100 || !validComposterShape(details)) return t('composter.invalid');
-    const occupied = obstacles(snapshot.current);
-    const existing = composters.find(bin => bin.id === id);
-    if (id && !existing) return t('composter.unavailable');
-    const size = footprintSize(details);
-    const position = existing ?? findComposterPosition(size, dimensions, occupied);
-    if (!position) return t('composter.noSpace');
-    const bin: Composter = { ...details, name: details.name.trim(), id: existing?.id ?? nextId(), xCm: position.xCm, yCm: position.yCm };
-    const bounds = composterBounds(bin);
-    if (!getComposterMovePosition(bounds, position, occupied)) return t('composter.overlap');
-    const next = existing ? composters.map(item => item.id === bin.id ? bin : item) : [...composters, bin];
-    commit({ ...snapshot.current, composters: next });
-    if (!existing) onCreated?.(bin.id);
+    const binId = id ?? nextId();
+    const result = saveComposterInLayout(snapshot.current, details, binId, id !== undefined, t);
+    if (result.error !== undefined) return result.error;
+    commit({ ...snapshot.current, composters: result.composters });
+    if (!id) onCreated?.(binId);
     return null;
   }
 

@@ -3,6 +3,7 @@ import { removeCatalogueEntry } from './catalogueRemoval';
 import { CatalogueRemovalDialog } from './CatalogueRemovalDialog';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useDetailScroll } from '../../shared/hooks/useDetailScroll';
+import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
 import { PlantDetailNavigator } from './PlantDetailNavigator';
 import type { PlantDetailTarget } from './PlantDetailNavigator';
 import { useEffect, useState } from 'react';
@@ -18,6 +19,7 @@ import { CompanionRuleForm } from './CompanionRuleForm';
 
 export function PlantCataloguePanel({ userId, section, onEditingChange }: { userId: string; section: CatalogueSection; onEditingChange?: (editing: boolean) => void }) {
   const { t } = useI18n();
+  const phone = usePhoneLayout();
   const [removing, setRemoving] = useState<CatalogueSelection>();
   const [data, setData] = useState<Catalogue | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,6 +73,10 @@ export function PlantCataloguePanel({ userId, section, onEditingChange }: { user
         : saved('plants', await savePlant(details as PlantDetails, editing.current as PlantType | undefined))} />;
   }
   const cannotAdd = section === 'plants' ? data.families.length === 0 : section === 'companions' && data.families.length + data.plants.length === 0;
+  const description = <>
+    <CatalogueDescription isAdmin={data.isAdmin} />
+    <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('catalogue.planningGuidance')}</p>
+  </>;
   return <div className="space-y-4">
     {data.isAdmin && removing && section !== 'companions' && <CatalogueRemovalDialog name={(removing as PlantFamily | PlantType).name} removesCropGuidance={section === 'plants'}
       onCancel={() => setRemoving(undefined)} onRemove={() => removeCatalogueEntry(section === 'families' ? 'plant_family' : 'plant_type', removing)}
@@ -79,9 +85,9 @@ export function PlantCataloguePanel({ userId, section, onEditingChange }: { user
         setData((current) => current && ({ ...current, [key]: current[key].filter((item) => item.id !== removing.id) }));
         setRemoving(undefined); setMessage(t('catalogue.removed'));
       }} />}
-    <CatalogueDescription isAdmin={data.isAdmin} />
-    <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('catalogue.planningGuidance')}</p>
+    {!phone && description}
     <TextField id="catalogue-search" label={t('translation.searchCatalogue')} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+    {phone && description}
     {data.isAdmin && <Button disabled={cannotAdd} onClick={() => { setEditing({}); setMessage(''); }}>{t(section === 'families' ? 'translation.addFamily' : section === 'plants' ? 'translation.addCrop' : 'translation.addRule')}</Button>}
     {data.isAdmin && cannotAdd && <p className="text-sm text-stone-600 dark:text-stone-400">{t('translation.familyFirst')}</p>}
     <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">{message}</p>

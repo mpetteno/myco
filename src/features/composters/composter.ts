@@ -5,6 +5,7 @@ import type { Bed, LayoutFootprint } from '../beds/bed';
 import type { BedPosition } from '../beds/bedMovement';
 import { GRID_SIZE_CM, snapToGridCm } from '../garden/garden';
 import type { GardenDimensions } from '../garden/garden';
+import type { GardenDocument } from '../gardens/gardenDocument';
 
 export type ComposterShape =
   | { shape: 'cube'; sideCm: number }
@@ -56,6 +57,21 @@ export function validComposterShape(shape: ComposterShape) {
   return Number.isSafeInteger(size) && size >= GRID_SIZE_CM && size % GRID_SIZE_CM === 0
     && (shape.shape === 'cube' ? typeof shape.sideCm === 'number'
       : typeof shape.radiusCm === 'number' && Number.isSafeInteger(shape.heightCm) && shape.heightCm >= 1);
+}
+
+export function saveComposterInLayout(
+  { dimensions, beds, composters = [] }: GardenDocument, details: ComposterDetails, id: string, editing: boolean, t: Translator,
+): { composters: Composter[]; error?: never } | { error: string; composters?: never } {
+  const name = details.name.trim();
+  if (!name || name.length > 100 || !validComposterShape(details)) return { error: t('composter.invalid') };
+  const occupied = [...beds, ...composters.map(composterBounds)];
+  const existing = composters.find(bin => bin.id === id);
+  if (editing && !existing) return { error: t('composter.unavailable') };
+  const position = existing ?? findComposterPosition(footprintSize(details), dimensions, occupied);
+  if (!position) return { error: t('composter.noSpace') };
+  const bin = { ...details, name, id, xCm: position.xCm, yCm: position.yCm };
+  if (!getComposterMovePosition(composterBounds(bin), position, occupied)) return { error: t('composter.overlap') };
+  return { composters: existing ? composters.map(item => item.id === id ? bin : item) : [...composters, bin] };
 }
 
 function capacityCm3(shape: ComposterShape) {

@@ -27,7 +27,7 @@ export function CatalogueLanguageDialog({entity,current,field,sourceValue,readOn
   useEffect(()=>{alive.current=true;if(current)void reload();else setReady(true);return()=>{alive.current=false;};},[entity,current?.id]);
   const entry=state.data.entries.find(row=>row.entity===entity&&row.entry_id===current?.id);
   const sourceChanged=entry&&current&&((entry.source[field]??'').trim()!==sourceValue.trim());
-  return <Sheet title={t('language.dialog')} dismissible={!pending} onClose={()=>bridge.current?bridge.current.close():onClose()}>
+  return <Sheet phoneFull onNavigateAway={onClose} title={t('language.dialog')} dismissible={!pending} onClose={()=>bridge.current?bridge.current.close():onClose()}>
     {!current?<p>{t('language.saveFirst')}</p>:state.error?<div className="space-y-3"><p role="alert">{state.error.translationKey?t(state.error.translationKey):state.error.message}</p><Button variant="secondary" disabled={state.loading} onClick={()=>void reload()}>{t('translation.refresh')}</Button></div>:
       ready&&!entry?<p role="alert">{t('translation.unavailable')}</p>:
       ready&&entry?<LanguageForm key={`${entry.entry_id}:${revision}`} entry={entry} initialField={field} readOnly={readOnly||!!sourceChanged} sourceChanged={!!sourceChanged} bridge={bridge} onClose={onClose} onReload={reload} onPending={setPending}/>:null}
@@ -75,7 +75,7 @@ function LanguageForm({entry,initialField,readOnly,sourceChanged,bridge,onClose,
         {error&&<p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
         {!state.data.isAdmin&&<p className="text-sm">{t('translation.readOnly')}</p>}
         {conflict&&<Button type="button" variant="secondary" disabled={pending} onClick={()=>void onReload()}>{t('language.reloadDiscard')}</Button>}
-        {!readOnly&&state.data.isAdmin&&<Button type="submit" disabled={pending||!dirty}>{t('translation.save')}</Button>}
+        {!readOnly&&state.data.isAdmin&&<div data-phone-form-actions><Button type="submit" disabled={pending||!dirty}>{t('translation.save')}</Button></div>}
         <Button type="button" variant="secondary" disabled={pending} onClick={()=>dirty?setConfirm(true):onClose()}>{t('language.close')}</Button>
       </form>
     </div>

@@ -1,15 +1,27 @@
 import type { ReactNode, Ref } from 'react';
 import { BackButton } from './BackButton';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
 
 type Props = { title: string; subtitle?: ReactNode; status?: ReactNode; actions?: ReactNode;
   back?: { label: string; onClick: () => void; disabled?: boolean }; headingRef?: Ref<HTMLHeadingElement>;
   stackActions?: boolean; headingId?: string; headingAs?: 'h1' | 'h2'; tone?: 'default' | 'draft'; inert?: boolean };
 
 export function PageHeader({ title, subtitle, status, actions, back, headingRef, headingId, headingAs: Heading = 'h1', tone = 'default', inert, stackActions = false }: Props) {
+  const phone = usePhoneLayout();
+  const surface = tone === 'draft' ? 'border-b border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950' : 'border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900';
+  if (phone) return <header data-page-header data-editor-mode={tone === 'draft' ? 'correction' : undefined} inert={inert} className={`shrink-0 ${surface}`}>
+    <div data-phone-top-row className="phone-top-row">
+      {back ? <BackButton {...back} /> : <div aria-hidden="true" className="w-[44px] shrink-0" />}
+      <Heading ref={headingRef} id={headingId} tabIndex={-1} title={title}
+        className="min-w-0 flex-1 truncate text-lg leading-6 font-semibold focus:outline-none">{title}</Heading>
+      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+    </div>
+  </header>;
+
   const layout = stackActions
     ? 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 px-2 pb-1 sm:flex sm:h-18 sm:gap-2 sm:px-4 sm:pb-0'
     : 'flex h-18 items-center gap-2 px-2 sm:px-4';
-  return <header data-page-header inert={inert} className={`${layout} shrink-0 text-left ${tone === 'draft' ? 'border-b border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950' : 'border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900'}`}>
+  return <header data-page-header inert={inert} className={`${layout} shrink-0 text-left ${surface}`}>
     {back ? <BackButton {...back} /> : <div aria-hidden="true" className="h-11 w-11 shrink-0" />}
     <div className="min-w-0 flex-1">
       <Heading ref={headingRef} id={headingId} tabIndex={-1} title={title} className="truncate text-base leading-6 font-semibold focus:outline-none">{title}</Heading>

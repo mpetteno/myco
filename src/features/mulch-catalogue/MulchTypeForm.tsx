@@ -66,6 +66,6 @@ export function MulchTypeForm({ catalogue, current, onSave, onCancel, readOnly =
     <CatalogueLanguageField entity={'mulch_types'} current={current} field="notes" label={t('translation.notesOptional')} sourceValue={notes} disabled={pending} readOnly={readOnly}><TextField id="mulch-type-notes" label={t('translation.notesOptional')} maxLength={2000} value={readOnly && current ? display.field('mulch_types', current.id, 'notes', notes) : notes} disabled={pending || readOnly} onChange={(event) => setNotes(event.target.value)} /></CatalogueLanguageField>
     <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>
-    {!readOnly && <Button type="submit" disabled={pending || readOnly}>{pending ? t('translation.savingEntry') : t('translation.saveMaterial')}</Button>}
+    {!readOnly && <div data-phone-form-actions><Button type="submit" disabled={pending || readOnly}>{pending ? t('translation.savingEntry') : t('translation.saveMaterial')}</Button></div>}
   </form>;
 }

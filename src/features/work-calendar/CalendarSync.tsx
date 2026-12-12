@@ -90,7 +90,7 @@ export function CalendarSync({ gardenId, gardenName, onClose }: { gardenId: stri
     }
   }
 
-  return <Sheet title={t('calendarSync.title')} onClose={onClose} dismissible={!pending || subscription === undefined}>
+  return <Sheet phoneFull title={t('calendarSync.title')} onClose={onClose} dismissible={!pending || subscription === undefined}>
     <div className="space-y-4 pb-4 text-sm">
       {error && <div className="space-y-2" role="alert">
         <p>{t('calendarSync.error')}</p>
@@ -126,9 +126,9 @@ export function CalendarSync({ gardenId, gardenName, onClose }: { gardenId: stri
               {t(`timeline.${type}`)}
             </label>)}
           </fieldset>
-          <Button type="submit" disabled={pending || !!confirm || !filters.statuses.length || !filters.activityTypes.length}>
+          <div data-phone-form-actions><Button type="submit" disabled={pending || !!confirm || !filters.statuses.length || !filters.activityTypes.length}>
             {t(subscription ? 'calendarSync.save' : 'calendarSync.enable')}
-          </Button>
+          </Button></div>
         </form>
         {notice && <p role="status">{t(notice)}</p>}
         {subscription && <>

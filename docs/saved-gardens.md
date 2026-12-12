@@ -45,18 +45,19 @@ A retry after a successful deletion is safe.
 ## Composters
 
 Composters have independent positions and bin definitions. They can extend
-outside the garden rectangle when they fit without overlaps. In Actual state,
-select a recorded bin to see its details and fill history. Fill readings are
+outside the garden rectangle when they fit without overlaps. Open the garden
+map in Actual State to add a composter. Select a bin to edit or remove it and
+to see its details and fill history. Fill readings are
 separate dated observations written through `record_garden_composter_fill`.
 Migrations 051–052 introduce the geometry and readings, and 059 keeps
 composters independent of ordinary draft-work changes. Direct draft recording
 carries forward the recorded bins for the selected date and can fail if the
 draft layout collides with them.
 
-Migration 059 defines `save_actual_garden_composters`. The current frontend
-does not call that RPC. When working on bin management, trace the draft and
-correction controls in `src/features/garden/GardenPage.tsx` and verify the actual
-layout path separately from draft editing and fill readings.
+Adding, editing, moving, or removing a bin records a dated layout through
+`save_actual_garden_composters`. Additions, edits and removals appear in
+Activities with the bin name and any changes to its name, shape or dimensions.
+Moving a bin only updates the recorded layout.
 
 ## Garden Notes
 
@@ -76,6 +77,5 @@ Use the notebook filters to find observations even after an item was removed.
 
 The browser stages uploads before attaching them to a saved note. Access ends
 when the note no longer refers to the image. Unattached and retired uploads are
-collected asynchronously. See [deployment](deployment.md#deploy-photo-cleanup)
-for the shared cleanup job and [catalogue photos](catalogues.md#cultivar-and-product-photos)
-for the other consumer of that bucket.
+collected asynchronously. The same [cleanup job](deployment.md#deploy-photo-cleanup)
+also handles photos in the separate catalogue bucket.

@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { Button } from '../../shared/ui/Button';
+import { Sheet } from '../../shared/ui/Sheet';
+import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
+import { usePageBackAction } from '../../shared/navigation/PageBackNavigation';
 import { TextField } from '../../shared/ui/TextField';
 import { GardenDimensionsForm } from '../garden/GardenDimensionsForm';
 import { gardenSettingsButtonId, gardenSettingsPanelId } from '../garden/GardenSettingsAction';
@@ -26,10 +29,12 @@ type Props = {
   size?: { dimensions: GardenDimensions; onApply: (dimensions: GardenDimensions) => string | null };
   onClose: () => void;
   onPendingChange: (pending: boolean) => void;
+  phone?: boolean;
 };
 
-export function GardenSettingsPanel({ settings, size, onClose, onPendingChange }: Props) {
+export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, phone }: Props) {
   const { t } = useI18n();
+  const phoneLayout = usePhoneLayout();
   const [section, setSection] = useState<'menu' | 'size' | 'name' | 'location' | 'share' | 'delete'>('menu');
   const [name, setName] = useState(settings?.garden.name ?? '');
   const [pending, setPending] = useState(false);
@@ -64,8 +69,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange }
 
   const garden = settings?.garden;
   const isOwner = !!garden && garden.ownerId === settings.userId;
-  return <EditorSidebar open title={t('workspace.settings')} id={gardenSettingsPanelId}
-    focusTarget={gardenSettingsButtonId} onClose={close} closeDisabled={pending}>
+  const content = <>
     {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
     {section === 'menu' ? <div className="space-y-3">
       {size && <Button variant="secondary" onClick={() => setSection('size')}>{t('editor.gardenSize')}</Button>}
@@ -76,7 +80,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange }
         {isOwner && settings.onDelete && <Button variant="danger" onClick={() => setSection('delete')}>{t('editor.deleteGarden')}</Button>}
       </>}
     </div> : <>
-      <Button variant="secondary" disabled={pending} onClick={() => { setError(''); setSection('menu'); }}>{t('workspace.backGardenSettings')}</Button>
+      <SettingsBack disabled={pending} onBack={() => { setError(''); setSection('menu'); }} />
       {section === 'size' && size && <GardenDimensionsForm dimensions={size.dimensions} onApply={dimensions => {
         const problem = size.onApply(dimensions);
         if (!problem) onClose();
@@ -88,7 +92,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange }
       }}>
         <TextField id="garden-identity-name" label={t('workspace.identityName')} required maxLength={100}
           value={name} disabled={pending} onChange={event => setName(event.target.value)} />
-        <Button disabled={pending}>{t('catalogue.save')}</Button>
+        <div data-phone-form-actions><Button disabled={pending}>{t('catalogue.save')}</Button></div>
       </form>}
       {section === 'location' && garden && <div inert={pending}>
         <GardenLocationForm initial={garden.location} onSave={location => void save(() => saveGardenLocation(garden, location))} />
@@ -104,5 +108,21 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange }
           if (mounted.current) onClose();
         }} />}
     </>}
-  </EditorSidebar>;
+  </>;
+  if (phone || phoneLayout) {
+    const titles = { menu: 'workspace.settings', size: 'editor.gardenSize', name: 'editor.renameGarden', location: 'location.title',
+      share: 'editor.shareGarden', delete: 'editor.deleteGarden' } as const;
+    return <Sheet title={t(titles[section])} phoneFull={section !== 'name' && section !== 'delete'}
+      phoneBackLabel={t(phone ? 'phone.backToRecap' : size ? 'workspace.backDraft' : 'editor.close')}
+      onClose={close} dismissible={!pending} focusKey={section}>{content}</Sheet>;
+  }
+  return <EditorSidebar open title={t('workspace.settings')} id={gardenSettingsPanelId}
+    focusTarget={gardenSettingsButtonId} onClose={close} closeDisabled={pending}>{content}</EditorSidebar>;
+}
+
+function SettingsBack({ onBack, disabled }: { onBack: () => void; disabled: boolean }) {
+  const { t } = useI18n();
+  const label = t('workspace.backGardenSettings');
+  const inHeader = usePageBackAction({ label, onClick: onBack, disabled });
+  return inHeader ? null : <Button variant="secondary" disabled={disabled} onClick={onBack}>{label}</Button>;
 }

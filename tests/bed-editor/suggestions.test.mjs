@@ -159,15 +159,34 @@ test('mixtures evaluate every component and preserve all predecessors observed t
   assert.equal(precedingCrops(observations, bounds).crops.length, 2);
 });
 
-test('companions include broadcast crops, mixtures and living mulch; current area is excluded', () => {
+test('companion advice uses the last recorded broadcast neighbors and excludes the crop on the target ground', () => {
   const catalogue = input().catalogue; catalogue.plants.push(crop('other'));
   catalogue.rules = [{ id: 'caution', version: 1, first: { kind: 'plant', id: 'crop' }, second: { kind: 'plant', id: 'other' }, relationship: 'caution', notes: 'Rule' }];
-  const neighbor = area({ id: 'neighbor', xCm: 100, kind: 'broadcast', sowing: { kind: 'crop', plant: plant('other') }, mulch: [] });
-  const result = suggest(input({ catalogue, plan: plan(area(), neighbor) }));
-  assert.ok(codes(result.current).includes('suggestions.companionCaution'));
-  assert.ok(!codes(suggest(input({ catalogue })).current).includes('suggestions.companionCaution'));
-  const mulch = area({ id: 'neighbor', xCm: 100, plant: plant(), mulch: [{ id: 'layer', material: { plantTypeId: 'other' } }] });
-  assert.ok(codes(suggest(input({ catalogue, plan: plan(area(), mulch) })).current).includes('suggestions.companionCaution'));
+  const wideBed = bed({ widthCm: 200 });
+  const neighbor = area({ id: 'neighbor', xCm: 100, kind: 'broadcast', density: 10, densityUnit: 'g_m2',
+    sowing: { kind: 'crop', plant: plant('other') } });
+  const mixture = { ...neighbor, purpose: 'green_manure', sowing: { kind: 'mixture', mixture: {
+    id: 'mix', name: 'Mix', version: 1, components: [{ plant: plant('other'), percentage: 50 }, { plant: plant('third'), percentage: 50 }],
+  } } };
+  const draftWithNeighbor = plan(area(), neighbor);
+  const draftWithoutNeighbor = plan(area());
+  const recordedTarget = area({ plant: plant('other') });
+  const record = (id, date, layout) => event(id, date, [{ ...wideBed, areaPlan: layout }]);
+
+  for (const recordedNeighbor of [neighbor, mixture]) {
+    const recorded = record('1', '2026-01-01', plan(recordedTarget, recordedNeighbor));
+    const history = groundHistory([recorded], '2026-11-18');
+    const before = suggest(input({ catalogue, bed: wideBed, plan: draftWithNeighbor, history }));
+    const after = suggest(input({ catalogue, bed: wideBed, plan: draftWithoutNeighbor, history }));
+    assert.deepEqual(after.candidates, before.candidates);
+    assert.deepEqual(after.candidates[0].reasons.filter(reason => reason.code === 'suggestions.companionCaution')
+      .map(reason => reason.values.plant), ['other']);
+
+    const newer = record('2', '2026-10-01', plan(recordedTarget));
+    const updatedHistory = groundHistory([recorded, newer], '2026-11-18');
+    const updated = suggest(input({ catalogue, bed: wideBed, plan: draftWithNeighbor, history: updatedHistory }));
+    assert.ok(!codes(updated.candidates[0]).includes('suggestions.companionCaution'));
+  }
 });
 
 test('row fit, missing spacing, missing region and failed history remain explicit', () => {
@@ -209,14 +228,16 @@ test('broadcast choices do not turn transplant-only windows into direct-sowing a
   assert.ok(!codes(result.candidates[0]).includes('suggestions.inSeason'));
 });
 
-test('retained living mulch and mixture components participate in companion checks', () => {
+test('draft living mulch does not add companion warnings, but proposed mixture components are checked together', () => {
   const catalogue = input().catalogue; catalogue.plants.push(crop('other'));
   catalogue.rules = [{ id: 'caution', version: 1, first: { kind: 'plant', id: 'crop' }, second: { kind: 'plant', id: 'other' }, relationship: 'caution', notes: 'Rule' }];
   const selected = area({ mulch: [{ id: 'layer', material: { plantTypeId: 'other' } }] });
-  assert.ok(codes(suggest(input({ catalogue, plan: plan(selected) })).current).includes('suggestions.companionCaution'));
   const mixtures = [{ id: 'mix', name: 'Mix', version: 1, notes: '', components: [{ plantTypeId: 'crop', cultivarId: null, percentage: 50 }, { plantTypeId: 'other', cultivarId: null, percentage: 50 }] }];
-  const result = suggest(input({ catalogue, mixtures }));
-  assert.ok(codes(result.candidates.find((c) => c.category === 'green_manure')).includes('suggestions.companionCaution'));
+  const before = suggest(input({ catalogue, mixtures }));
+  const after = suggest(input({ catalogue, mixtures, plan: plan(selected) }));
+  assert.deepEqual(after.candidates, before.candidates);
+  assert.ok(!codes(after.current).includes('suggestions.companionCaution'));
+  assert.ok(codes(after.candidates.find(candidate => candidate.category === 'green_manure')).includes('suggestions.companionCaution'));
 });
 
 test('same-family rotation is an automatic fallback for crops and cultivars, with no stored-rule mutation', () => {
@@ -309,13 +330,27 @@ test('mixed suggestions target one stable entry and retain all configuration and
   }
 });
 
-test('targeted advice checks companions retained inside the pattern and excludes green manure replacements',()=>{
-  const options=mixedInput(),remaining=options.plan.areas[0].pattern.entries[0];options.componentId='b';
-  options.catalogue.rules=[{id:'inside-pattern',version:1,first:{kind:'plant',id:'new'},second:{kind:'plant',id:remaining.plant.id},relationship:'caution',notes:'Retained neighbor'}];
-  options.mixtures=[{id:'mix',name:'Mix',notes:'',version:1,components:[{plantTypeId:'new',cultivarId:null,percentage:100}]}];
-  const result=suggest(options),candidate=result.candidates[0];
-  assert.ok(candidate.action);assert.ok(codes(candidate).includes('suggestions.companionCaution'));assert.equal(result.candidates.some(candidate=>candidate.category==='green_manure'),false);
-  assert.deepEqual(candidate.reasons.find(reason=>reason.code==='suggestions.companionCaution').sourceIds,['inside-pattern']);
+test('mixed replacements use recorded companions outside the selected entry as draft crops change', () => {
+  const options = mixedInput();
+  options.componentId = 'b';
+  const recordedPlan = structuredClone(options.plan);
+  const recordedNeighbor = recordedPlan.areas[0].pattern.entries[0].plant;
+  options.catalogue.rules = [{ id: 'recorded-neighbor', version: 1, first: { kind: 'plant', id: 'new' },
+    second: { kind: 'plant', id: recordedNeighbor.id }, relationship: 'caution', notes: 'Recorded neighbor' }];
+  options.mixtures = [{ id: 'mix', name: 'Mix', version: 1, components: [{ plantTypeId: 'new', cultivarId: null, percentage: 100 }] }];
+  const history = groundHistory([event('1', '2026-01-01', [{ ...options.bed, areaPlan: recordedPlan }])], options.date);
+  assert.ok(!codes(suggest(options).candidates[0]).includes('suggestions.companionCaution'));
+
+  const before = suggest({ ...options, history });
+  const editedPlan = structuredClone(options.plan);
+  editedPlan.areas[0].pattern.entries[0].plant = plant('draft-only', recordedNeighbor.familyId);
+  const after = suggest({ ...options, history, plan: editedPlan });
+  for (const result of [before, after]) {
+    assert.equal(result.candidates[0].action.componentId, 'b');
+    assert.ok(result.candidates.every(candidate => candidate.category !== 'green_manure'));
+    assert.deepEqual(result.candidates[0].reasons.find(reason => reason.code === 'suggestions.companionCaution').sourceIds, ['recorded-neighbor']);
+  }
+  assert.deepEqual(after.candidates[0].reasons, before.candidates[0].reasons);
 });
 
 test('rotation advice and evidence percentages use only the selected section, in either orientation',()=>{

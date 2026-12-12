@@ -19,7 +19,7 @@ import type { GardenLocation } from '../gardens/gardenLocation';
 import type { SeedMixture } from '../seed-mixtures/seedMixture';
 import { snapshotSeedMixture } from '../seed-mixtures/seedMixture';
 import type { GroundObservation } from './groundHistory';
-import { areaPlants, groundArea, intersection, precedingCrops } from './groundHistory';
+import { areaPlants, groundArea, intersection, precedingCrops, subtract } from './groundHistory';
 import type { suggestionMessages } from './suggestionMessages';
 
 export type SuggestionReason = { code: keyof typeof suggestionMessages; values?: Record<string, string | number>; sourceIds?: string[]; caution?: boolean; plant?: PlantSnapshot; family?: PlantSnapshot };
@@ -67,6 +67,10 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       percent: Math.round(overlap / targetSurface * 100) }, sourceIds: [observation.eventId] });
     if (!observation.endedAt) notices.push({ code: 'suggestions.ongoing', plant: observation.plant, values: { plant: plantLabel(observation.plant) }, sourceIds: [observation.eventId] });
   }
+  const neighboringGround = target.reduce<BedBounds[]>((parts, region) => parts.flatMap(part => subtract(part, region)), [bed]);
+  const recordedNeighbors = (history ?? []).filter(observation => !observation.endedAt
+    && neighboringGround.some(region => intersection(observation, region))).map(observation => observation.plant);
+
   function evaluate(plants: PlantSnapshot[], mixture = false) {
     const reasons: SuggestionReason[] = [];
     const seasons: PlantingSuggestion['season'][] = [];
@@ -102,21 +106,11 @@ export function suggest(input: SuggestionInput): SuggestionResult {
             caution: result.relationship === 'avoid_after', sourceIds: [...result.rules.map((rule) => rule.id), observation.eventId] });
         }
       }
-      for (const area of plan.areas) {
-        const neighbors = area.id === selected?.id
-          ? mixed && component ? mixedPattern!.entries.filter(entry=>entry.id!==component.id).map(entry=>entry.plant).filter(plant=>plant.id) : []
-          : [...areaPlants(area)];
-        for (const layer of area.mulch) {
-          const crop = catalogue.plants.find((p) => p.id === layer.material.plantTypeId);
-          const cultivar = catalogue.cultivars?.find((c) => c.id === layer.material.cultivarId);
-          if (crop) neighbors.push(snapshotPlant(crop, catalogue, cultivar));
-        }
-        for (const other of neighbors) {
-          const result = companionAdvice(plant, other, catalogue.rules);
-          if (result.relationship !== 'unknown') reasons.push({ code: result.relationship === 'caution' ? 'suggestions.companionCaution' : 'suggestions.companionGood',
-            plant: other, values: { plant: plantLabel(other), notes: result.rules.map((r) => r.notes).filter(Boolean).join(' ') },
-            caution: result.relationship === 'caution', sourceIds: result.rules.map((r) => r.id) });
-        }
+      for (const other of recordedNeighbors) {
+        const result = companionAdvice(plant, other, catalogue.rules);
+        if (result.relationship !== 'unknown') reasons.push({ code: result.relationship === 'caution' ? 'suggestions.companionCaution' : 'suggestions.companionGood',
+          plant: other, values: { plant: plantLabel(other), notes: result.rules.map((r) => r.notes).filter(Boolean).join(' ') },
+          caution: result.relationship === 'caution', sourceIds: result.rules.map((r) => r.id) });
       }
       for (const other of plants.filter((p) => p !== plant)) {
         const result = companionAdvice(plant, other, catalogue.rules);
@@ -180,7 +174,8 @@ export function suggest(input: SuggestionInput): SuggestionResult {
   };
   candidates.sort((a, b) => { const first = rank(a), second = rank(b); return first.map((n, i) => n - second[i]).find((n) => n !== 0) || a.label.localeCompare(b.label, 'en') || a.id.localeCompare(b.id); });
   const selectedPlants = mixed ? component?.plant.id ? [component.plant] : [] : selected ? areaPlants(selected) : plan.areas.flatMap(areaPlants);
-  const care = references ? [...new Map(selectedPlants.map((p) => [`${p.id}:${p.cultivarId ?? ''}`, p])).values()].map((plant) => {
+  const carePlants = selected ? areaPlants(selected) : selectedPlants;
+  const care = references ? [...new Map(carePlants.map((p) => [`${p.id}:${p.cultivarId ?? ''}`, p])).values()].map((plant) => {
     const entries = profile ? effectiveCalendar(references, plant.id, profile.id, plant.cultivarId) : [];
     const reasons: SuggestionReason[] = [];
     if (entries.some((e) => e.activity === 'harvest' && references.calendar_windows.some((w) => w.calendar_entry_id === e.id && monthInWindow(month, w.start_month, w.end_month)))) reasons.push({ code: 'suggestions.harvest' });

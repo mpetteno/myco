@@ -66,8 +66,10 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         value={width} onChange={(event) => setWidth(event.target.value)} aria-describedby={`${helpId} ${errorId}`} />
       <NumberField id="bed-length" label={t('editor.length')} min={GRID_SIZE_CM} step={GRID_SIZE_CM} required
         value={length} onChange={(event) => setLength(event.target.value)} aria-describedby={`${helpId} ${errorId}`} />
-      <p id={errorId} role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-      <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
+      <div data-phone-form-actions className="space-y-2">
+        <p id={errorId} role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
+        <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
+      </div>
     </form>
   );
 }

@@ -32,7 +32,7 @@ export function GardenSummaryPanel({ garden, bed, onClose }: {
 }) {
   const { t } = useI18n();
   return <BedInspectorPanel title={bed ? t('editor.namedSummary', { name: bed.name }) : t('editor.gardenSummary')}
-    open focusTarget={buttonId} onClose={onClose}>
+    open phoneFull focusTarget={buttonId} onClose={onClose}>
     <GardenRecap scope={bed ? 'bed' : 'garden'}
       garden={bed ? { ...garden, name: bed.name, dimensions: bed, beds: [bed] } : garden} />
   </BedInspectorPanel>;

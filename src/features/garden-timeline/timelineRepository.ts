@@ -27,6 +27,8 @@ export function timelineError(problem: unknown): GardenStorageError {
   if (code === 'P4518') return new GardenStorageError('The linked green manure or sowing record has changed.', false, 'greenManure.cutUnavailable');
   if (code === 'P4519') return new GardenStorageError('Choose a cutting date on or after the sowing date.', false, 'greenManure.cutDateOrder');
   if (code === 'P4522') return new GardenStorageError('Choose today or an earlier date to record this draft.', false, 'timeline.recordFutureDate');
+  if (code === 'P4523') return new GardenStorageError('Complete the draft activities before closing.', false, 'workspace.draftClosePending');
+  if (code === 'P4524') return new GardenStorageError('Reopen this draft before using it.', false, 'workspace.draftReopenRequired');
   if (code === 'P4501') return new GardenStorageError('This change exceeds the recorded seedbed balance on that date or a later date.', false, 'seedbed.balanceExceeded');
   if (code === 'P4502') return new GardenStorageError('Review the seedbed quantities before saving.', false, 'seedbed.checkQuantities');
   if (code === '40001') return new GardenStorageError('This version changed. Reload it and review your changes before trying again.', true, 'timeline.conflict');
@@ -39,7 +41,11 @@ export function timelineError(problem: unknown): GardenStorageError {
 const summary = (row: Row): GardenDraftSummary => ({
   id: String(row.id), gardenId: String(row.garden_id), title: String(row.title), version: Number(row.version),
   createdAt: String(row.created_at), updatedAt: String(row.updated_at), createdBy: typeof row.created_by === 'string' ? row.created_by : undefined,
+  closedAt: typeof row.closed_at === 'string' ? row.closed_at : undefined,
 });
+const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_by';
+const draftColumnsWithStatus = draftColumns + ',closed_at';
+const missingColumn = (code: string) => ['42703', 'PGRST204'].includes(code);
 const draft = (row: Row): GardenDraft => ({ ...summary(row), document: row.document as GardenDocument });
 const task = (row: Row): PlannedTask => ({ ...taskFromRow(row), hasSnapshot: row.planned_snapshot != null, plannedSnapshot: (row.planned_snapshot ?? undefined) as GardenDocument | undefined,
   seedbedPlan: (row.seedbed_plan ?? undefined) as SeedbedPlanLine[] | undefined,
@@ -50,10 +56,17 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
   const client = getSupabaseClient();
   const labelsRequest = client.rpc('list_garden_draft_creators', { p_garden_id: gardenId });
   const rows: GardenDraftSummary[] = [];
+  let columns = draftColumnsWithStatus;
   for (let offset = 0; ; offset += 200) {
-    const { data, error } = await client.from('garden_drafts').select('id,garden_id,title,version,created_at,updated_at,created_by').eq('garden_id', gardenId).order('created_at').order('id').range(offset, offset + 199);
+    const readPage = () => client.from('garden_drafts').select(columns).eq('garden_id', gardenId).order('created_at').order('id').range(offset, offset + 199);
+    let result = await readPage();
+    if (columns === draftColumnsWithStatus && result.error && missingColumn(result.error.code)) {
+      columns = draftColumns;
+      result = await readPage();
+    }
+    const { data, error } = result;
     if (error) throw timelineError(error);
-    rows.push(...(data as Row[]).map(summary));
+    rows.push(...(data as unknown as Row[]).map(summary));
     if (data.length < 200) break;
   }
   const { data } = await labelsRequest;
@@ -62,9 +75,12 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
   return rows.map(row => ({ ...row, creatorLabel: row.createdBy ? labels.get(row.createdBy) : undefined }));
 }
 export async function loadDraft(id: string): Promise<GardenDraft> {
-  const { data, error } = await getSupabaseClient().from('garden_drafts').select('id,garden_id,title,version,created_at,updated_at,created_by,document').eq('id',id).maybeSingle();
+  const client = getSupabaseClient();
+  const read = (columns: string) => client.from('garden_drafts').select(`${columns},document`).eq('id', id).maybeSingle();
+  const result = await read(draftColumnsWithStatus);
+  const { data, error } = result.error && missingColumn(result.error.code) ? await read(draftColumns) : result;
   if (error || !data) throw timelineError(error ?? {code:'42501'});
-  return draft(data as Row);
+  return draft(data as unknown as Row);
 }
 export async function saveDraft(gardenId: string, id: string, currentVersion: number | undefined, title: string, document: GardenDocument, requestId: string): Promise<GardenDraft> {
   const problem = validateGarden(document); if (problem) throw new GardenStorageError(problem);
@@ -75,11 +91,18 @@ export async function removeDraft(current: GardenDraftSummary) {
   const { error } = await getSupabaseClient().rpc('delete_garden_draft',{p_garden_id:current.gardenId,p_draft_id:current.id,p_expected_version:current.version});
   if (error) throw timelineError(error);
 }
+export async function setDraftClosed(current: GardenDraftSummary, closed: boolean): Promise<GardenDraftSummary> {
+  const { data, error } = await getSupabaseClient().rpc('set_garden_draft_closed', {
+    p_garden_id: current.gardenId, p_draft_id: current.id, p_expected_updated_at: current.updatedAt, p_closed: closed,
+  }).single();
+  if (error) throw timelineError(error);
+  return summary(data as Row);
+}
 export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   const columns = 'id,garden_id,task_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_event_id,work_recap,work_items,planned_snapshot,source_draft_id,planned_source_kind,planned_source_version';
   const client = getSupabaseClient();
   const result = await client.from('garden_tasks').select(columns + ',area_id,area_number,activity_changes').eq('id',id).maybeSingle();
-  const { data, error } = result.error && ['42703', 'PGRST204'].includes(result.error.code)
+  const { data, error } = result.error && missingColumn(result.error.code)
     ? await client.from('garden_tasks').select(columns).eq('id',id).maybeSingle() : result;
   if (error || !data) throw timelineError(error ?? {code:'42501'});
   const row = data as unknown as Row;

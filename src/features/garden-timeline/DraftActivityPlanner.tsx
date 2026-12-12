@@ -755,7 +755,7 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
     <DraftActivityGroups items={planItems} activityFor={item => item.kind === 'draft' ? rowActivity(item.row) : item.row}
       garden={garden} base={review.base} initiallyOpenBed={initiallyOpenBed} render={renderPlanItem} />
     {error && !hasRemovals && !refreshContext && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
-    <div className="flex flex-wrap gap-2">
+    <div data-phone-form-actions className="flex flex-wrap gap-2">
       {!activityFocus && <Button type="button" variant="secondary" disabled={disabled} onClick={() => {
         setSaved(false);
         const row = newRow({ type: 'other', bedId }, false);

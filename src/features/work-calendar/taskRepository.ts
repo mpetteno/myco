@@ -56,7 +56,14 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
     try { return await pages('garden_tasks', workColumns, 'task_order'); }
     catch (problem) { if (!(problem instanceof PlanningUnavailable)) throw problem; checklistAvailable = false; return await pages('garden_tasks', taskColumns, 'task_order'); }
   };
-  const results = await Promise.allSettled([tasksWithWork(), pages('garden_work_events', eventColumns, 'event_order')]);
+  const eventsWithLayoutOnly = async () => {
+    try { return await pages('garden_work_events', eventColumns + ',layout_only', 'event_order'); }
+    catch (problem) {
+      if (!(problem instanceof PlanningUnavailable)) throw problem;
+      return await pages('garden_work_events', eventColumns, 'event_order');
+    }
+  };
+  const results = await Promise.allSettled([tasksWithWork(), eventsWithLayoutOnly()]);
   for (const result of results) if (result.status === 'rejected' && !(result.reason instanceof PlanningUnavailable)) throw result.reason;
   const planningAvailable = results.every(result => result.status === 'fulfilled');
   const tasks = results[0].status === 'fulfilled' ? results[0].value : [];
@@ -65,7 +72,7 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
   return { tasks: tasks.map(taskFromRow), planningAvailable, checklistAvailable: planningAvailable && checklistAvailable, events: events.map(row => ({ id: String(row.id), gardenId: String(row.garden_id), order: Number(row.event_order), date: String(row.event_date),
     title: String(row.title), notes: String(row.notes), sourceVersion: Number(row.source_version), recordedAt: String(row.recorded_at), actorId: optional(row.actor_id) ?? null,
     eventVersion: Number(row.version), updatedAt: String(row.updated_at), kind: row.event_kind as WorkEvent['kind'], status: 'completed', bedId: optional(row.bed_id), bedName: optional(row.bed_name),
-    plannedDate: optional(row.planned_date), deleted: !!row.deleted_at })) };
+    plannedDate: optional(row.planned_date), deleted: !!row.deleted_at, ...(row.layout_only === true ? { layoutOnly: true } : {}) })) };
 }
 
 export async function saveTask(details: TaskDetails, current: GardenTask | undefined, id: string, requestId: string, cancel = false) {

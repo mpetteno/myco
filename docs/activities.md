@@ -60,6 +60,12 @@ Review the actual completion date and notes and explicitly confirm. The task's
 title and checked state are retained. Completion uses the frozen snapshot,
 independently of further source-draft edits. The named draft remains available.
 
+After recording the last pending activity, open the draft picker and select
+**Close draft**. A draft can be closed once it has completed work and no pending
+scheduled activities. Closed drafts are kept under **Closed drafts**. Select
+**Reopen draft** to return one to the active list and resume editing or planning.
+The calendar keeps the draft's completed work.
+
 Completion applies the scheduled change only. A layout activity can prepare
 a bare area, planting adds the crop, and mulch applies its own layers. Care
 and harvest record the work without changing the layout. Seedbed sowing and

@@ -5,9 +5,13 @@ import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 const api=await loadModule('tests/history/work-modules.ts','work-repository');after(cleanupModules);
 const row={id:'task',garden_id:'garden',task_order:1,bed_id:'bed',bed_name:'Herbs',activity_type:'care',planned_date:'2026-11-24',title:'Water',notes:'',status:'planned',version:2};
 function fixture(handler){const requests=[];globalThis.__mycoAuthClient=createClient('https://fixture.supabase.co','sb_publishable_fixture',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:async(input,init={})=>{const request={url:new URL(input),body:init.body?JSON.parse(init.body):null,accept:new Headers(init.headers).get('Accept')};requests.push(request);const {data,status=200}=handler(request);return new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});}}});return requests;}
-test('work reads are permission-checked and paginated independently, retaining deleted event metadata for linked tasks',async()=>{
-  const requests=fixture(({url})=>({data:url.pathname.endsWith('gardens')?[{id:'garden'}]:url.pathname.endsWith('garden_tasks')?(url.searchParams.get('task_order')==='gt.0'?Array.from({length:200},(_,i)=>({...row,id:`task-${i}`,task_order:i+1})):[{...row,task_order:201}]):[{id:'event',garden_id:'garden',event_order:1,event_date:'2026-11-25',title:'Removed',notes:'',deleted_at:'2026-11-26'}]}));
+test('work reads are permission-checked and paginated independently, retaining deleted and layout-only events',async()=>{
+  const requests=fixture(({url})=>({data:url.pathname.endsWith('gardens')?[{id:'garden'}]:url.pathname.endsWith('garden_tasks')?(url.searchParams.get('task_order')==='gt.0'?Array.from({length:200},(_,i)=>({...row,id:`task-${i}`,task_order:i+1})):[{...row,task_order:201}]):[
+    {id:'event',garden_id:'garden',event_order:1,event_date:'2026-11-25',title:'Removed',notes:'',deleted_at:'2026-11-26'},
+    {id:'move',garden_id:'garden',event_order:2,event_date:'2026-11-25',title:'Moved',notes:'',layout_only:true},
+  ]}));
   const result=await api.loadWork(['garden']);assert.equal(result.tasks.length,201);assert.equal(result.events[0].deleted,true);
+  assert.equal(result.events[1].layoutOnly,true);
   assert.ok(requests.some(r=>r.url.searchParams.get('task_order')==='gt.200'));
   assert.ok(requests.filter(r=>!r.url.pathname.endsWith('gardens')).every(r=>r.url.searchParams.get('garden_id')==='in.(garden)'));
   assert.equal(requests.find(r=>r.url.pathname.endsWith('garden_work_events')).url.searchParams.get('deleted_at'),null);

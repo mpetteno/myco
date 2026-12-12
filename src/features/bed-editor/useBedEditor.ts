@@ -135,21 +135,23 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
       } else updateArea(selected.id, { plant, plantSpacingCm: plant.plantSpacingCm ?? 0, rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0) });
     }
   }
-  function applySuggestion(suggestion: PlantingSuggestion) {
+  function applySuggestion(suggestion: PlantingSuggestion, areaId = selected?.id, componentId = suggestionComponentId) {
+    const target = plan.areas.find(area => area.id === areaId);
+    if (!target || target.id !== suggestion.areaId) return;
     const action = suggestion.action;
-    if (selected?.kind === 'rows' && rowPattern(selected).kind !== 'single') {
-      if (!action || suggestion.areaId!==selected.id || action.purpose!=='crop' || !action.componentId
-        || action.componentId!==suggestionComponentId || action.planKey!==JSON.stringify(plan)) { setError(t('suggestions.staleComponent')); return; }
+    if (target.kind === 'rows' && rowPattern(target).kind !== 'single') {
+      if (!action || action.purpose!=='crop' || !action.componentId
+        || action.componentId!==componentId || action.planKey!==JSON.stringify(plan)) { setError(t('suggestions.staleComponent')); return; }
       const plant=plantFor(action.selectionKey);
       if(!plant){setError(t('suggestions.staleComponent'));return;}
-      const replacement=replacePatternCrop(plan,bed,selected.id,action.componentId,plant);
+      const replacement=replacePatternCrop(plan,bed,target.id,action.componentId,plant);
       if(replacement.issue){setError(t(replacement.issue));return;}
       setError('');setPlan(replacement.plan);return;
     }
     if(action?.componentId){setError(t('suggestions.staleComponent'));return;}
-    if (!selected || selected.id !== suggestion.areaId || !action) return;
-    const base = { id: selected.id, name: selected.name, xCm: selected.xCm, yCm: selected.yCm,
-      widthCm: selected.widthCm, lengthCm: selected.lengthCm, mulch: selected.mulch };
+    if (!action) return;
+    const base = { id: target.id, name: target.name, xCm: target.xCm, yCm: target.yCm,
+      widthCm: target.widthCm, lengthCm: target.lengthCm, mulch: target.mulch, ...(target.groundWork ? { groundWork: target.groundWork } : {}) };
     let next: PlanArea;
     if (action.purpose === 'green_manure') {
       const mixture = mixtures.find((m) => `mixture:${m.id}` === action.selectionKey);
@@ -160,16 +162,24 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     } else {
       const plant = plantFor(action.selectionKey);
       if (!plant) return;
-      next = selected.kind === 'broadcast'
-        ? { ...base, kind: 'broadcast', purpose: 'crop', sowing: { kind: 'crop', plant }, density: selected.sowing.kind === 'crop' ? selected.density : 0, densityUnit: 'g_m2' }
-        : { ...base, kind: 'rows', purpose: 'crop', plant, plantSpacingCm: plant.plantSpacingCm ?? 0,
-          rowSpacingCm: plant.rowSpacingCm ?? (selected.kind === 'rows' ? selected.rowSpacingCm : 5),
-          rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
-          rowCount: selected.kind === 'rows' ? selected.rowCount : DEFAULT_AREA_ROWS,
-          ...(selected.kind === 'rows' && selected.clearancesCm !== undefined ? { clearancesCm: selected.clearancesCm } : {}) };
+      if (target.kind === 'broadcast') {
+        next = { ...base, kind: 'broadcast', purpose: 'crop', sowing: { kind: 'crop', plant },
+          density: target.sowing.kind === 'crop' ? target.density : 0, densityUnit: 'g_m2' };
+      } else {
+        const row = { ...base, kind: 'rows' as const, purpose: 'crop' as const,
+          rowSpacingCm: plant.rowSpacingCm ?? (target.kind === 'rows' ? target.rowSpacingCm : 5),
+          rowDirection: target.kind === 'rows' ? target.rowDirection : defaultRowDirection(bed),
+          rowCount: target.kind === 'rows' ? target.rowCount : DEFAULT_AREA_ROWS,
+          ...(target.kind === 'rows' && target.clearancesCm !== undefined ? { clearancesCm: target.clearancesCm } : {}) };
+        const plantSpacingCm = plant.plantSpacingCm ?? 0;
+        next = plan.version === 6
+          ? { ...row, rowDirection: row.rowDirection ?? defaultRowDirection(bed), rowCount: row.rowCount ?? null,
+            pattern: { kind: 'single', plant, plantSpacingCm } }
+          : { ...row, plant, plantSpacingCm };
+      }
     }
     setError('');
-    setPlan((current) => ({ ...current, areas: current.areas.map((a) => a.id === selected.id ? next : a) }));
+    setPlan((current) => ({ ...current, areas: current.areas.map((a) => a.id === target.id ? next : a) }));
   }
   function changeKind(kind: AreaKind, purpose: AreaPurpose = selected?.purpose ?? 'crop', retainedId?: string) {
     if (!selected || (selected.kind === kind && selected.purpose === purpose)) return;
@@ -315,7 +325,9 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
       } }, changeKind, changePurpose, addArea, splitSelected, removeSelected },
     resizing, setResizing: (active: boolean) => setResizingId(active ? selectedId : null),
     suggestionComponentId, selectSuggestionComponent: (componentId:string) => { if(selected&&mixedPattern?.entries.some(entry=>entry.id===componentId))setSuggestionTarget({areaId:selected.id,componentId}); },
-    suggestions, suggestionLocation: suggestionContext?.location, applySuggestion, rows, preview, cropColors, advice, validation, dirty, leaving, confirmLeave, setConfirmLeave, mulchCatalogue,
+    suggestions, suggestionLocation: suggestionContext?.location,
+    applySuggestion: (suggestion: PlantingSuggestion) => applySuggestion(suggestion),
+    applyAreaSuggestion: applySuggestion, rows, preview, cropColors, advice, validation, dirty, leaving, confirmLeave, setConfirmLeave, mulchCatalogue,
     addLayer, chooseMaterial, setLayerMeasurement, useCatalogueLayerSettings, removeLayer, reorderLayer, canUndo: edits.canUndo, canRedo: edits.canRedo,
     undo: () => restoreEdit(edits.undo()), redo: () => restoreEdit(edits.redo()),
     back: () => { if (dirty) setConfirmLeave(true); else void returnToGarden(); },

@@ -7,10 +7,12 @@ import { BackButton } from '../ui/BackButton';
 import type { User } from '@supabase/supabase-js';
 import { AccountPanel } from '../../features/auth/AccountPanel';
 import { WorkspaceHelp, useWorkspaceHelp } from './WorkspaceHelp';
+import { ScreenNavigationScope } from './ScreenNavigationScope';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 type Guard = { save: () => Promise<boolean>; discard: () => void; pending: boolean; saveUnavailable?: string; help?: string };
-type Navigation = { destination: Destination; calendarAvailable: boolean; navigate: (destination: Destination) => void; request: (action: () => void) => void;
+type Navigation = { destination: Destination; calendarAvailable: boolean; navigate: (destination: Destination, leaveScreen?: () => void) => void; request: (action: () => void) => void;
   register: (guard: Guard) => () => void; suspended: boolean; user?: User;
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void; beforeSignOut: () => Promise<string | null> };
 const Context = createContext<Navigation | null>(null);
@@ -30,6 +32,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user, c
       .find(element => !element.closest('[hidden], [inert]'));
     heading?.setAttribute('tabindex','-1'); heading?.focus({ preventScroll: true });
   }, [destination]);
+  const applyingIntent = useRef(false);
   const [intent, setIntent] = useState<{ action: () => void }>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -51,7 +54,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user, c
     return null;
   }
   const request = useCallback((action: () => void) => {
-    if (guard.current) { setError(''); setIntent({ action }); } else action();
+    if (guard.current && !applyingIntent.current) { setError(''); setIntent({ action }); } else action();
   }, []);
   async function leave(save: boolean) {
     if (!intent || saving || guard.current?.pending || (save && guard.current?.saveUnavailable)) return;
@@ -59,11 +62,13 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user, c
     try {
       if (save && guard.current && !await guard.current.save()) { setError(t('translation.leaveFailed')); return; }
       if (!save) guard.current?.discard();
-      const action = intent.action; setIntent(undefined); action();
+      const action = intent.action; setIntent(undefined);
+      applyingIntent.current = true;
+      try { action(); } finally { applyingIntent.current = false; }
     } catch { setError(t('translation.saveFailed')); }
     finally { setSaving(false); }
   }
-  return <Context value={{ destination, calendarAvailable, navigate: (next) => request(() => onNavigate(next)), request, register, suspended: !!intent, user, registerBeforeSignOut, beforeSignOut }}>
+  return <Context value={{ destination, calendarAvailable, navigate: (next, leaveScreen) => request(() => { leaveScreen?.(); onNavigate(next); }), request, register, suspended: !!intent, user, registerBeforeSignOut, beforeSignOut }}>
     <WorkspaceHelp>{children}</WorkspaceHelp>
     {intent && <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={() => setIntent(undefined)}>
       <div className="space-y-3"><p>{guard.current?.saveUnavailable ?? guard.current?.help ?? t('translation.leaveHelp')}</p>
@@ -76,50 +81,69 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user, c
   </Context>;
 }
 
-export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGardens, onOpenCalendar, calendarDisabled, compactActions }: {
+export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGardens, onOpenCalendar, calendarDisabled, compactActions, phoneMenu = false, beforeNavigate, disabled, currentPanel }: {
   user?: User; beforeSignOut?: () => Promise<string | null>; onChooseGardens?: () => void; onOpenCalendar?: () => void;
-  calendarDisabled?: boolean; compactActions?: ReactNode;
+  calendarDisabled?: boolean; compactActions?: ReactNode; disabled?: boolean; beforeNavigate?: () => boolean;
+  phoneMenu?: boolean; currentPanel?: 'account' | 'help';
 } = {}) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
+  const phone = usePhoneLayout();
   const help = useWorkspaceHelp();
+  const screen = useContext(ScreenNavigationScope);
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const user = suppliedUser ?? navigation?.user;
-  if (!navigation && !user) return null;
+  if (!navigation && !user && !(phone && help)) return null;
+  const menuLabel = t(phone ? 'phone.more' : 'workspace.menu');
   return <>
-    <button ref={menu} type="button" aria-label={t('language.menu')} aria-haspopup="dialog" aria-expanded={open}
-      className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 dark:hover:bg-stone-800"
-      onClick={() => setOpen(true)}>{compactActions ? <>
+    <button ref={menu} type="button" aria-label={phone ? menuLabel : t('language.menu')} aria-haspopup="dialog" aria-expanded={open} disabled={disabled}
+      className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 in-data-phone-top-row:min-h-[44px] in-data-phone-top-row:min-w-[44px] disabled:opacity-40 dark:hover:bg-stone-800"
+      onClick={() => setOpen(true)}>{phone ? <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
+      </svg> : compactActions ? <>
         <svg aria-hidden="true" className="mx-auto md:hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
         </svg>
         <span className="hidden md:inline">{t('workspace.menu')}</span>
-      </> : t('workspace.menu')}</button>
-    {open && <Sheet title={t('workspace.menu')} onClose={() => setOpen(false)}>
+    </> : menuLabel}</button>
+    {open && <Sheet title={menuLabel} onClose={() => setOpen(false)}>
       {compactActions && <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-stone-200 pb-3 md:hidden dark:border-stone-700">{compactActions}</div>}
-      <nav aria-label={t('workspace.appNavigation')} className="space-y-2">
+      <nav aria-label={t('workspace.appNavigation')} className={phone ? 'grid gap-2 [&>button]:text-left' : 'space-y-2'}>
         {navigation && (['gardens', 'catalogue'] as const).map((destination) => <Button key={destination} variant="secondary"
           aria-current={navigation.destination === destination ? 'page' : undefined}
-          onClick={() => { setOpen(false); if (navigation.destination !== destination) navigation.navigate(destination); }}>
+          onClick={() => {
+            setOpen(false);
+            if (navigation.destination !== destination) {
+              if (beforeNavigate?.() !== false) navigation.navigate(destination, screen?.leave);
+            } else if (phoneMenu && destination === 'gardens' && onChooseGardens && beforeNavigate?.() !== false) {
+              navigation.request(() => { screen?.leave(); onChooseGardens(); });
+            } else if (screen) navigation.request(screen.leave);
+          }}>
           {destination === 'gardens' ? t('workspace.gardens') : t('catalogue.title')}
         </Button>)}
-        {!navigation && onChooseGardens && <Button variant="secondary" onClick={() => { setOpen(false); onChooseGardens(); }}>{t('workspace.yourGardens')}</Button>}
+        {!navigation && onChooseGardens && <Button variant="secondary" onClick={() => { setOpen(false); if (beforeNavigate?.() !== false) onChooseGardens(); }}>{t('workspace.yourGardens')}</Button>}
         {(onOpenCalendar || navigation?.calendarAvailable) && <Button variant="secondary" disabled={calendarDisabled}
           aria-current={navigation?.destination === 'calendar' ? 'page' : undefined}
           onClick={() => {
             setOpen(false);
-            if (navigation?.destination === 'calendar') return;
-            if (!onOpenCalendar) navigation?.navigate('calendar');
-            else if (navigation) navigation.request(onOpenCalendar);
+            if (beforeNavigate?.() === false) return;
+            if (navigation?.destination === 'calendar') {
+              if (screen) navigation.request(screen.leave);
+              return;
+            }
+            if (!onOpenCalendar) navigation?.navigate('calendar', screen?.leave);
+            else if (navigation) navigation.request(() => { screen?.leave(); onOpenCalendar(); });
             else onOpenCalendar();
           }}>{t('editor.calendar')}</Button>}
-        {help && <Button variant="secondary" onClick={() => { setOpen(false); if (menu.current) help.openFrom(menu.current); }}>{t('language.helpAction')}</Button>}
-        {user && <Button variant="secondary" onClick={() => { setOpen(false); setAccountOpen(true); }}>{t('language.account')}</Button>}
+        {help && <Button variant="secondary" aria-current={currentPanel === 'help' ? 'page' : undefined}
+          onClick={() => { setOpen(false); if (menu.current && currentPanel !== 'help') help.openFrom(menu.current, screen); }}>{t('language.helpAction')}</Button>}
+        {user && <Button variant="secondary" aria-current={currentPanel === 'account' ? 'page' : undefined}
+          onClick={() => { setOpen(false); if (currentPanel !== 'account') setAccountOpen(true); }}>{t('language.account')}</Button>}
       </nav>
     </Sheet>}
-    {accountOpen && user && <Sheet title={t('language.account')} onClose={() => setAccountOpen(false)}>
+    {accountOpen && user && <Sheet phoneFull currentPanel="account" title={t('language.account')} onClose={() => setAccountOpen(false)}>
       <AccountPanel user={user} beforeSignOut={beforeSignOut ?? navigation?.beforeSignOut} />
     </Sheet>}
   </>;

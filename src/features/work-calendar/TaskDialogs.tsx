@@ -81,7 +81,7 @@ export function TaskForm({ garden, task, initialDate, initialTitle = '', initial
     } catch (problem) { setError(storageErrorText(taskError(problem), t)); }
     finally { busy.current = false; setPending(false); setOperation(undefined); }
   }
-  return <Sheet title={task ? t('calendar.editTask') : t('calendar.plan')} dismissible={!pending} onClose={close}>
+  return <Sheet phoneFull title={task ? t('calendar.editTask') : t('calendar.plan')} dismissible={!pending} onClose={close}>
     <form ref={form} onSubmit={submit} className="space-y-3">
       <p className="break-words text-sm font-medium">{review.garden.name}</p>
       <p className="text-xs text-stone-600 dark:text-stone-400">{t('calendar.taskHelp')}</p>
@@ -105,10 +105,14 @@ export function TaskForm({ garden, task, initialDate, initialTitle = '', initial
         </section>}
       </> : <p role="status" className="text-xs text-stone-600 dark:text-stone-400">{t('calendar.noChecklist')}</p>}
       <TextAreaField id="task-notes" label={t('timeline.notes')} rows={2} maxLength={2000} value={details.notes} disabled={pending} onChange={e => change({ notes: e.target.value })} />
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
-      {conflict && task && <Button type="button" variant="secondary" disabled={pending} onClick={() => void reload()}>{t('calendar.reloadDiscard')}</Button>}
-      <Button type="submit" disabled={pending || conflict || !!candidate}>{pending ? operation==='generate'?t('calendar.generating'):operation==='reload'?t('calendar.reloading'):t('editor.saving') : t('calendar.saveTask')}</Button>
-      <Button type="button" variant="secondary" disabled={pending} onClick={close}>{t('calendar.back')}</Button>
+      <div data-phone-form-actions className="space-y-2">
+        {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
+        {conflict && task && <Button type="button" variant="secondary" disabled={pending} onClick={() => void reload()}>{t('calendar.reloadDiscard')}</Button>}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button type="submit" disabled={pending || conflict || !!candidate}>{pending ? operation==='generate'?t('calendar.generating'):operation==='reload'?t('calendar.reloading'):t('editor.saving') : t('calendar.saveTask')}</Button>
+          <Button type="button" variant="secondary" disabled={pending} onClick={close}>{t('calendar.back')}</Button>
+        </div>
+      </div>
     </form>
   </Sheet>;
 }
@@ -138,7 +142,7 @@ export function CompleteTaskDialog({ task, initialGarden, onReload, onSaved, onC
     catch (problem) { setError(storageErrorText(taskError(problem), t)); }
     finally { busy.current = false; setPending(false); }
   }
-  return <Sheet title={t('calendar.recordTaskCompletion')} dismissible={!pending} onClose={close}>
+  return <Sheet phoneFull title={t('calendar.recordTaskCompletion')} dismissible={!pending} onClose={close}>
     <form ref={form} onSubmit={submit} className="space-y-3">
       <p className="break-words text-sm font-medium">{review.task.title}</p>
       <p className="break-words text-sm">{review.garden.name} · {bed ? `${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm` : t('timeline.whole')}</p>
@@ -149,7 +153,7 @@ export function CompleteTaskDialog({ task, initialGarden, onReload, onSaved, onC
       <label className="flex min-h-12 items-center gap-3 text-sm"><input id="task-confirm" type="checkbox" checked={confirmed} disabled={pending} onChange={e => setConfirmed(e.target.checked)} />{t(bed ? 'calendar.confirmBed' : 'calendar.confirmGarden')}</label>
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {conflict && <Button type="button" variant="secondary" disabled={pending} onClick={() => void reload()}>{t('calendar.reloadTaskPlan')}</Button>}
-      <Button type="submit" disabled={pending || conflict || !confirmed}>{pending ? t('record.recording') : t('calendar.recordCompletion')}</Button>
+      <div data-phone-form-actions><Button type="submit" disabled={pending || conflict || !confirmed}>{pending ? t('record.recording') : t('calendar.recordCompletion')}</Button></div>
       <Button type="button" variant="secondary" disabled={pending} onClick={close}>{t('calendar.keepPlanned')}</Button>
     </form>
   </Sheet>;

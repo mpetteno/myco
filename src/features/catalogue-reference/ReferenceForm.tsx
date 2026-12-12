@@ -102,6 +102,6 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
     </fieldset>}
     <p role="alert">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>
-    <Button type="submit" disabled={pending || photo.blocked}>{t('catalogue.save')}</Button>
+    <div data-phone-form-actions><Button type="submit" disabled={pending || photo.blocked}>{t('catalogue.save')}</Button></div>
   </form>;
 }

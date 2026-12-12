@@ -24,9 +24,10 @@ type GardenToolbarProps = {
   onGardenSettings?: () => void;
   calendarOpen?: boolean; readOnly?: boolean; disabled?: boolean;
   showMore?: boolean;
+  onEditSelection?: () => void;
 };
 
-export function GardenToolbar({ dimensions, hasSelection, onOpen, onCalendar, onHistory, historyOpen = false, summaryOpen = false, advice = false, adviceOpen = false, settingsOpen = false, onGardenSettings, readOnly = false, disabled = false, showMore = true, calendarOpen = false, workflowAction, secondaryAction }: GardenToolbarProps) {
+export function GardenToolbar({ dimensions, hasSelection, onOpen, onCalendar, onHistory, historyOpen = false, summaryOpen = false, advice = false, adviceOpen = false, settingsOpen = false, onGardenSettings, readOnly = false, disabled = false, showMore = true, calendarOpen = false, workflowAction, secondaryAction, onEditSelection }: GardenToolbarProps) {
   const { t } = useI18n();
   const adviceButtonId = useScopedId(gardenAdviceButton);
   const advicePanelId = useScopedId(gardenAdvicePanel);
@@ -36,6 +37,7 @@ export function GardenToolbar({ dimensions, hasSelection, onOpen, onCalendar, on
       {workflowAction && <div className="grid gap-1 grid-cols-2 sm:gap-2">{workflowAction}{secondaryAction}</div>}
       <nav aria-label={t('editor.gardenTools')}
         className="grid auto-cols-fr grid-flow-col gap-1 [&_button]:h-full [&_button]:px-1 [&_button]:py-1 [&_button]:text-xs [&_button]:leading-tight [&_button]:wrap-anywhere max-[379px]:[&_button]:text-[11px] sm:flex sm:gap-2 sm:[&_button]:px-3 sm:[&_button]:text-sm">
+        {onEditSelection && <div className="min-w-0 flex-1"><Button variant="secondary" onClick={onEditSelection}>{t('editor.editBed')}</Button></div>}
         <div className="min-w-0 flex-1"><GardenSummaryButton bedSelected={hasSelection} disabled={!hasGarden}
           open={summaryOpen} onToggle={() => onOpen(hasSelection ? 'bed-recap' : 'recap')} /></div>
         {advice && <div className="min-w-0 flex-1"><Button id={adviceButtonId} variant="secondary" disabled={readOnly}

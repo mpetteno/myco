@@ -63,7 +63,7 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
         </li>)}
       </ul>
     </div>
-    {editing && <Sheet title={editing.group ? display.plant(editing.group.plant) : t('seedbed.addManual')} onClose={() => setEditing(undefined)}>
+    {editing && <Sheet phoneFull title={editing.group ? display.plant(editing.group.plant) : t('seedbed.addManual')} onClose={() => setEditing(undefined)}>
       <ManualSowingForm userId={userId} group={editing.group} groups={groups} disabled={disabled}
         onCancel={() => setEditing(undefined)} onSave={(plant, count) => { onSave(plant, count); setEditing(undefined); }} />
     </Sheet>}

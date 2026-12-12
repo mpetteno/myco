@@ -890,7 +890,90 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   assert.equal(globalThis.__editorFixture.suggestionReads, reads, 'plan edits recompute locally');
   assert.equal(globalThis.__editorFixture.eventWrites, undefined);
   await click('Focus area');
-  assert.ok(suggestionsPanel()); assert.match(suggestionsPanel().textContent, /Your current selection · Type B/);
+  assert.ok(suggestionsPanel()); assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
+});
+
+test('whole-bed crop actions update the target draft area while advice keeps its recorded crop evidence', async () => {
+  const first = rows({ id: 'target' });
+  const neighbor = rows({ id: 'neighbor', xCm: 100 });
+  const currentBed = { ...bed, widthCm: 200, areaPlan: areaPlan(first, neighbor) };
+  const options = suggestionOptions();
+  options.catalogue.rules = [{ id: 'recorded-neighbor', first: { kind: 'plant', id: 'type-b' },
+    second: { kind: 'plant', id: 'recorded-neighbor' }, relationship: 'caution', notes: 'Recorded companion caution' }];
+  const recorded = areaPlan(
+    { ...first, plant: { ...first.plant, name: 'Recorded lettuce' } },
+    { ...neighbor, plant: { ...neighbor.plant, id: 'recorded-neighbor', name: 'Recorded fennel' } },
+  );
+  await openBed(currentBed, { ...options, selectArea: false, historyEvents: [{ id: 'recorded', date: '2020-01-01', order: 1,
+    status: 'completed', document: { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [{ ...currentBed, areaPlan: recorded }] } }] });
+  await click('Suggestions');
+  const preview = [...suggestionsPanel().querySelectorAll('details')].find(item => item.querySelector('summary').textContent.startsWith('Area 1'));
+  await act(async () => {
+    preview.querySelector('summary').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  const card = () => preview.querySelector('article[aria-label="Type B"]');
+  assert.match(card().textContent, /Recorded lettuce/);
+  assert.match(card().textContent, /Recorded fennel/);
+  const recommendation = card().textContent;
+  assert.equal(card().querySelector('button').textContent, 'Use this crop');
+  await act(async () => card().querySelector('button').click());
+  const fixture = globalThis.__editorFixture;
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].plant.id, 'type-b');
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].plant.id, neighbor.plant.id);
+  assert.equal(card().textContent, recommendation);
+  assert.match(preview.textContent, /Last recorded crops · Recorded lettuce/);
+  assert.equal(fixture.eventWrites, undefined);
+
+  await selectArea(neighbor.id); await click('Edit area'); await choose('planting-crop', 'type-b');
+  await click('Suggestions'); await choose('bed-advice-area', '');
+  const reopened = [...suggestionsPanel().querySelectorAll('details')].find(item => item.querySelector('summary').textContent.startsWith('Area 1'));
+  await act(async () => {
+    reopened.querySelector('summary').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  assert.equal(reopened.querySelector('article[aria-label="Type B"]').textContent, recommendation);
+});
+
+test('Use this crop preserves a single-row pattern in a format-6 plan', async () => {
+  const area = patternArea('single', { lengthCm: 100 });
+  await openBed({ ...bed, areaPlan: patternPlan(area) }, suggestionOptions());
+  await click('Suggestions');
+  await useSuggested('Type B');
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+  assert.equal(saved.version, 6);
+  assert.equal(saved.areas[0].pattern.plant.id, 'type-b');
+  assert.equal(saved.areas[0].rowCount, area.rowCount);
+});
+
+test('Italian care guidance groups advice for all crops in a mixed area before the crop suggestions', async () => {
+  const options = suggestionOptions();
+  const area = patternArea('alternating', { lengthCm: 100, rowCount: 2 });
+  area.pattern.entries[0].plant = { ...snapshot, id: 'type-a', name: 'Type A' };
+  area.pattern.entries[1].plant = { ...snapshot, id: 'type-b', name: 'Type B' };
+  options.references.plant_guidance = [
+    { id: 'care-a', plant_type_id: 'type-a', sun_requirement: 'full_sun', monthly_feed: false, watering_notes: 'Annaffiare al mattino.\nControllare il terreno.',
+      seedbed_transplant_min_days: 20, seedbed_transplant_max_days: 35 },
+    { id: 'care-b', plant_type_id: 'type-b', organic_feed_level: 'medium' },
+  ];
+  await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...options, locale: 'it' });
+  await click('Suggerimenti');
+  const panel = document.querySelector('#bed-inspector');
+  const disclosure = label => [...panel.querySelectorAll('details')].find(item => item.querySelector('summary').textContent.startsWith(label));
+  const care = disclosure('Indicazioni per la cura');
+  const ground = disclosure('Terreno e cronologia delle rotazioni');
+  assert.match(care.querySelector('summary').textContent, /2 colture/);
+  assert.equal(ground.nextElementSibling, care);
+  assert.ok(care.compareDocumentPosition(panel.querySelector('article')) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  const crops = [...care.querySelectorAll('details')];
+  assert.deepEqual(crops.map(item => item.querySelector('summary').textContent), ['Type A', 'Type B']);
+  assert.match(crops[0].textContent, /Irrigazione.*Annaffiare al mattino.*Controllare il terreno/s);
+  assert.match(crops[0].textContent, /Dalla semina al trapianto20–35 giorni/);
+  assert.match(crops[0].textContent, /Concimazione.*Concimazione mensileNo/s);
+  assert.doesNotMatch(crops[1].textContent, /Irrigazione/);
+  await choose('bed-advice-area', '');
+  const bedGround = disclosure('Terreno e cronologia delle rotazioni');
+  assert.equal(bedGround.nextElementSibling, disclosure('Indicazioni per la cura'));
 });
 
 test('advice date changes update seasonal results without saving or fetching and Today restores the local date', async () => {
@@ -918,7 +1001,7 @@ test('green-manure suggestions require an explicit density before autosave', asy
   assert.equal(globalThis.__editorCanvas.plan.areas[0].kind, 'broadcast');
   assert.equal(globalThis.__editorFixture.saves.length, 0);
   assert.match(document.body.textContent, /sowing density/);
-  await selectArea(); await type('broadcast-density', '10');
+  await click('Edit area'); await type('broadcast-density', '10');
   assert.equal(globalThis.__editorFixture.saves.length, 1);
   const saved = globalThis.__editorFixture.saves[0].beds[0].areaPlan.areas[0];
   assert.equal(saved.sowing.mixture.id, 'default-mix'); assert.equal(saved.density, 10);
@@ -932,7 +1015,7 @@ test('suggestion failures retry independently without blocking editing or claimi
   assert.match(suggestionsPanel().textContent, /Reference guidance could not be loaded/);
   assert.match(suggestionsPanel().textContent, /Rotation advice is unavailable/);
   assert.ok(!suggestionsPanel().textContent.includes('Some of this ground has no recorded'));
-  await selectArea(); await type('planting-row-count', '3'); await click('Suggestions'); assert.equal(globalThis.__editorFixture.saves.length, 1);
+  await click('Edit area'); await type('planting-row-count', '3'); await click('Suggestions'); assert.equal(globalThis.__editorFixture.saves.length, 1);
   delete globalThis.__editorFixture.referenceLoad; delete globalThis.__editorFixture.suggestionHistoryLoad;
   await click('Retry suggestions');
   assert.ok(!suggestionsPanel().textContent.includes('could not be loaded'));
@@ -946,13 +1029,13 @@ test('returning from history refreshes suggestions, including corrected and dele
   fixture.historyEvents = [{ id: 'past', date: '2020-01-01', order: 1, title: 'Recorded crop', notes: '', status: 'completed', kind: 'layout',
     document: { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [{ ...bed, areaPlan: areaPlan(rows({ plant: { ...snapshot, name: 'Old crop' } })) }] } }];
   await click('Calendar'); await click('Calendar');
-  assert.match(suggestionsPanel().textContent, /Old crop recorded on 2020-01-01/);
+  assert.match(suggestionsPanel().textContent, /Old cropRecorded Jan 1, 2020.*100% of the ground/s);
   fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].plant.name = 'Corrected crop';
   await act(async () => window.dispatchEvent(new window.Event('focus')));
-  assert.match(suggestionsPanel().textContent, /Corrected crop recorded/);
+  assert.match(suggestionsPanel().textContent, /Corrected cropRecorded/);
   fixture.historyEvents = [];
   await act(async () => window.dispatchEvent(new window.Event('focus')));
-  assert.ok(!suggestionsPanel().textContent.includes('Corrected crop recorded'));
+  assert.ok(!suggestionsPanel().textContent.includes('Corrected cropRecorded'));
   assert.equal(fixture.saves.length, 0);
 });
 
@@ -1235,11 +1318,22 @@ test('advice is separate from editable settings and retains the planning date ac
   assert.ok(suggestionsPanel()); assert.equal(document.getElementById('planting-crop'), null);
   await type(suggestionsPanel().querySelector('input[type="date"]').id, '2027-04-01');
   await selectArea(second.id);
-  assert.equal(suggestionsPanel(), null);
-  await click('Suggestions');
+  assert.ok(button('Edit area').classList.contains('w-auto'));
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
-  await selectArea();
+  assert.equal(document.getElementById('bed-advice-area').value, second.id);
+  assert.equal(document.getElementById('planting-crop'), null);
   await act(async () => globalThis.__editorCanvas.onSelect(null));
+  assert.equal(document.getElementById('bed-advice-area').value, '');
+  assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
+  const firstPreview = [...suggestionsPanel().querySelectorAll('details')].find(item => item.querySelector('summary').textContent.startsWith('Area 1'));
+  assert.equal(firstPreview.open, false);
+  assert.equal(firstPreview.querySelector('article'), null);
+  await act(async () => {
+    firstPreview.querySelector('summary').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  assert.equal(firstPreview.open, true);
+  assert.ok(firstPreview.querySelector('article'));
   assert.equal(button('Resize area'), resize); assert.equal(resize.disabled, true);
   assert.equal(button('Focus area'), focus); assert.equal(focus.disabled, true);
   await act(async () => globalThis.__editorCanvas.onSelect(first.id));
@@ -1632,7 +1726,7 @@ test('Suggestions replaces only the chosen section snapshot and preserves spacin
   await openBed({...bed,areaPlan:patternPlan(area)},replacementOptions());await click('Suggestions');
   assert.equal(document.getElementById('suggestion-component').value,'a');
   await choose('suggestion-component','b');assert.equal(globalThis.__editorFixture.saves.length,0,'selecting the advice target is write-free');
-  assert.match(document.querySelector('section[aria-label="Suggestions"]').textContent,/Your current selection · Type B/);
+  assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
   await replaceWith('Type C');
   const updated=structuredClone(latestPlan()),expected=structuredClone(patternPlan(area));
   expected.areas[0].pattern.entries[1].plant={id:'type-c',name:'Type C',familyId:'family-a',familyName:'Family A',typeVersion:1,familyVersion:1,borderDistanceCm:15,plantSpacingCm:50,rowSpacingCm:60};
@@ -1649,7 +1743,7 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
   const area=replacementArea('alternating');area.rowCount=3;
   area.pattern.entries=[area.pattern.entries[0],{...structuredClone(area.pattern.entries[0]),id:'second-a'},area.pattern.entries[1]];
   await openBed({...bed,areaPlan:patternPlan(area)},replacementOptions());await click('Suggestions');
-  await choose('suggestion-component','second-a');await selectArea();await click('Move entry 2 earlier');await click('Suggestions');
+  await choose('suggestion-component','second-a');await click('Edit area');await click('Move entry 2 earlier');await click('Suggestions');
   assert.equal(document.getElementById('suggestion-component').value,'second-a');
   const original=structuredClone(currentArea());await replaceWith('Type C · Compact C');
   const updated=currentArea();assert.deepEqual(updated.pattern.entries[1],original.pattern.entries[1]);assert.deepEqual(updated.pattern.entries[2],original.pattern.entries[2]);

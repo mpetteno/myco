@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 import { Button } from '../ui/Button';
 
-export function PhotoCamera({ onPhoto, onClose }: { onPhoto: (file: File) => void; onClose: () => void }) {
+export function PhotoCamera({ onPhoto, onClose, onChoose }: {
+  onPhoto: (file: File) => void; onClose: () => void; onChoose?: () => void;
+}) {
   const { t } = useI18n();
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
@@ -54,6 +56,7 @@ export function PhotoCamera({ onPhoto, onClose }: { onPhoto: (file: File) => voi
       : !ready && <p role="status" className="text-sm">{t('notes.cameraOpening')}</p>}
     <div className="grid gap-2 sm:grid-cols-2">
       {!failed && <Button type="button" onClick={capture} disabled={!ready || capturing}>{t('notes.capture')}</Button>}
+      {failed && onChoose && <Button type="button" onClick={onChoose}>{t('notes.choosePhoto')}</Button>}
       <Button type="button" variant="secondary" onClick={onClose} disabled={capturing}>{t('notes.closeCamera')}</Button>
     </div>
   </div>;

@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { EditorScreen } from '../../shared/ui/EditorScreen';
 import { useWideLayout } from '../../shared/hooks/useWideLayout';
+import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
 import type { Bed, BedDetails, BedPlans } from '../beds/bed';
 import { MAX_AREAS } from '../area-editor/areaPlan';
 import { resizeBedContents } from '../beds/resizeBedContents';
@@ -29,17 +30,22 @@ import type { SavedGarden } from '../gardens/gardenDocument';
 import { BedHistoryCanvas } from './BedHistoryCanvas';
 import { GardenHistoryInspector } from '../history/GardenHistoryInspector';
 
+import type { DraftHistoryScope } from '../garden-timeline/draftHistory';
+import type { DraftSource } from '../garden-timeline/gardenTimeline';
+import type { GardenAdviceSession } from '../garden/GardenAdvice';
 import type { EditorHeaderRenderer } from '../garden-timeline/WorkspaceHeader';
-type BedPageProps = { initialAdvice?: { areaId?: string; date: string }; renderHeader?: EditorHeaderRenderer; workflowActions?: ReactNode; active?: boolean; isolated?: boolean; draftHistory?: { open: boolean; panel: ReactNode; onToggle: () => void; onClose: () => void }; workflowBusy?: boolean; historyRevision?: string; areaClipboard: AreaClipboard; bed: Bed; userId: string; status: GardenSaveStatus; feedback: ReactNode;
+export type BedAdvicePlanning = { session: GardenAdviceSession; source?: DraftSource; saving: boolean };
+
+type BedPageProps = { initialAdvice?: { areaId?: string; date: string }; renderHeader?: EditorHeaderRenderer; workflowActions?: ReactNode; active?: boolean; isolated?: boolean; planning?: BedAdvicePlanning; draftHistory?: { open: boolean; render: (scope: DraftHistoryScope, onSelectArea: (id: string | null) => void) => ReactNode; onToggle: () => void; onClose: () => void }; workflowBusy?: boolean; historyRevision?: string; areaClipboard: AreaClipboard; bed: Bed; userId: string; status: GardenSaveStatus; feedback: ReactNode;
   onSaveDetails: (details: BedDetails) => string | null; onSavePlan: (plans: BedPlans) => string | null;
   onPosition?: (position: { xCm: number; yCm: number }) => string | null;
-  beforeLeaving: () => Promise<string | null>; onBack: () => void; onDelete: () => void;
+  beforeLeaving: () => Promise<string | null>; onBack: () => void; onDelete: () => void; returnToBedRecap?: boolean;
   onCopy: () => void; copyMessage: string; gardenId: string; getCurrent: () => SavedGarden; onReload: () => Promise<void>;
   onEditorContextChange?: (context: 'garden' | 'bed' | 'area') => void;
   onOpenCalendar?: () => void; calendarVisible?: boolean;
   user?: import('@supabase/supabase-js').User; historyDraft?: boolean; onValidityChange?: (valid: boolean) => void };
 
-export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, feedback, onSaveDetails, onSavePlan, onPosition, beforeLeaving, onBack, onDelete, onCopy, copyMessage, gardenId,getCurrent,onReload,historyDraft=false,onValidityChange,user,onEditorContextChange,onOpenCalendar,calendarVisible=true, active=true, isolated=false, draftHistory, workflowBusy = false, historyRevision, renderHeader, workflowActions }: BedPageProps) {
+export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, feedback, onSaveDetails, onSavePlan, onPosition, beforeLeaving, onBack, onDelete, onCopy, copyMessage, gardenId,getCurrent,onReload,historyDraft=false,onValidityChange,user,onEditorContextChange,onOpenCalendar,calendarVisible=true, active=true, isolated=false, planning, draftHistory, workflowBusy = false, historyRevision, renderHeader, workflowActions, returnToBedRecap }: BedPageProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
@@ -57,9 +63,13 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
   useEffect(() => () => onValidityChange?.(true), [onValidityChange]);
   const [selectedTool, setTool] = useState<BedEditorTool>(initialAdvice ? 'suggestions' : 'recap');
   const tool = selectedTool === 'area' && !draft.selected ? 'recap' : selectedTool;
+  const [adviceView, setAdviceView] = useState<'upcoming' | 'cropIdeas'>(initialAdvice ? 'cropIdeas' : 'upcoming');
   const [controlsOpen, setControlsOpen] = useState<boolean | undefined>(initialAdvice ? true : undefined);
   const wide = useWideLayout();
+  const phone = usePhoneLayout();
   const inspectorOpen = controlsOpen ?? wide;
+  const adviceOpen = inspectorOpen && tool === 'suggestions' && !calendarOpen && !recapOpen;
+  const editingArea = phone && inspectorOpen && tool === 'area' && !calendarOpen && !recapOpen;
   const toolDisabled = editor.leaving || history.saving || workflowBusy;
   const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
   const [panning, setPanning] = useState(false);
@@ -110,10 +120,14 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
       setControlsOpen(undefined);
     }
     if (!id || !activate || readOnly) return;
-    if (recapOpen) draftHistory?.onClose();
+    if (phone || recapOpen || adviceOpen) return;
     if (calendarOpen) history.close();
     setTool('area');
     setControlsOpen(true);
+  }
+
+  function selectPanelArea(id: string | null) {
+    selectArea(id, false);
   }
 
   function saveDetails(details: BedDetails) {
@@ -129,14 +143,24 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
     }
     return error;
   }
+  function backToBed() {
+    editor.setResizing(false);
+    setTool('recap');
+    setControlsOpen(false);
+  }
   if (history.editingHistory && user) return <CropColorContext value={editor.cropColors}><HistoryEditPage key={`${history.editingHistory.event?.id ?? 'new'}:${history.editingHistory.event?.eventVersion ?? 0}`} onReload={history.reloadHistoryEdit} draft={history.editingHistory} current={getCurrent()} user={user} onBack={history.closeHistoryEdit} onSaved={history.historyEdited} /></CropColorContext>;
   return <CropColorContext value={editor.cropColors}><EditorScreen
-    header={<BedEditorHeader renderHeader={renderHeader} gardenName={getCurrent().name} bed={bed} count={preview.points.length} dirty={editor.dirty} status={status} leaving={editor.leaving || history.saving} readOnly={!history.current} historyDraft={historyDraft} onBack={editor.back} user={user} onOpenCalendar={onOpenCalendar}
+    header={<BedEditorHeader renderHeader={renderHeader} gardenName={getCurrent().name} bed={bed} count={preview.points.length} dirty={editor.dirty} status={status} leaving={editor.leaving || history.saving} readOnly={!history.current} historyDraft={historyDraft}
+      onBack={editingArea ? backToBed : editor.back} backLabel={editingArea ? t('editor.backBed') : returnToBedRecap ? t('phone.backToBedRecap') : undefined}
+      user={user} onOpenCalendar={onOpenCalendar}
       canUndo={editor.canUndo && !status.conflict && !readOnly} onUndo={editor.undo} canRedo={editor.canRedo && !status.conflict && !readOnly} onRedo={editor.redo} />}
     toolbar={<BedEditorToolbar tool={tool} controlsOpen={inspectorOpen} disabled={toolDisabled} readOnly={readOnly}
       onCalendar={isolated || historyDraft ? undefined : () => { if (history.open) history.close(); else void history.show(); }} calendarOpen={calendarOpen}
       onHistory={draftHistory?.onToggle} historyOpen={recapOpen}
-      onTool={openTool} workflowActions={workflowActions} />}>
+      onTool={openTool} workflowActions={workflowActions} onEditArea={draft.selected && ((phone && !editingArea) || adviceOpen || recapOpen) ? () => {
+        editor.setResizing(false);
+        openTool('area');
+      } : undefined} />}>
     <div className="relative flex min-h-0 flex-1 flex-col">
     <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] space-y-2 overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
     {feedback}
@@ -161,12 +185,13 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
         </div>
       </div>
       {!history.current && <BedHistoryCanvas bed={bed} history={history} />}
-      {draftHistory?.panel}
+      {recapOpen && draftHistory?.render({ kind: 'bed', bed, plan: draft.plan, areaId: draft.selected?.id }, selectPanelArea)}
       {history.open && <GardenHistoryInspector showClose={false} history={history} onReload={onReload} visible={calendarVisible} onFullCalendar={onOpenCalendar} />}
       <div hidden={calendarOpen || recapOpen} inert={calendarOpen || recapOpen} className={calendarOpen || recapOpen ? 'hidden' : 'contents'}><BedEditorInspector bed={bed} tool={tool} open={controlsOpen} editor={editor}
-        onPosition={onPosition}
+        onPosition={onPosition} onSelectArea={selectPanelArea} planning={planning}
+        adviceView={adviceView} onAdviceView={setAdviceView} historyRevision={historyRevision}
         onCopyArea={draft.selected&&!status.conflict&&!readOnly?copyArea:undefined} onPasteArea={areaClipboard.hasCopy()&&!status.conflict&&!readOnly?pasteArea:undefined}
-        onClose={() => setControlsOpen(false)}
+        onClose={phone && tool === 'area' ? backToBed : () => setControlsOpen(false)}
         onSaveDetails={saveDetails} onDelete={onDelete} onCopy={onCopy} copyMessage={copyMessage} historyDraft={historyDraft} /></div>
     </div>
     </div>

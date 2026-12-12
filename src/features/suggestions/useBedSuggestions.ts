@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GardenLocation } from '../gardens/gardenLocation';
 import { loadReferenceData } from '../catalogue-reference/referenceRepository';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
@@ -49,13 +49,16 @@ export function useBedSuggestions(userId: string, context: SuggestionContext | u
     try { return { observations: groundHistory(validState.events, date), failed: false }; }
     catch { return { observations: null, failed: true }; }
   }, [validState?.events, date]);
-  const result = useMemo(() => enabled && input.catalogue ? suggest({ ...input, catalogue: input.catalogue,
-    date, location: context?.location, references: validState?.references ?? null, history: normalized.observations }) : null,
-  [enabled, input.bed, input.plan, input.selectedId, input.componentId, input.catalogue, input.mixtures, date, context?.location, validState?.references, normalized.observations]);
-  const summary = useMemo(() => enabled && input.catalogue ? suggest({ ...input, selectedId: null, componentId: null, catalogue: input.catalogue,
-    date, location: context?.location, references: validState?.references ?? null, history: normalized.observations }) : null,
-  [enabled, input.bed, input.plan, input.catalogue, input.mixtures, date, context?.location, validState?.references, normalized.observations]);
+  const { bed, plan, catalogue, mixtures, selectedId, componentId } = input;
+  const references = validState?.references ?? null;
+  const history = normalized.observations;
+  const location = context?.location;
+  const forArea = useCallback((areaId: string | null, componentId?: string | null) =>
+    enabled && catalogue ? suggest({ bed, plan, selectedId: areaId, componentId, catalogue, mixtures,
+      date, location, references, history }) : null,
+  [enabled, bed, plan, catalogue, mixtures, date, location, references, history]);
+  const result = useMemo(() => forArea(selectedId, componentId), [forArea, selectedId, componentId]);
   return { enabled, date, setDate: (value: string) => { if (parseDay(value)) setOverride(value); }, today: () => { setToday(dayKey()); setOverride(null); },
-    result, summary, references: validState?.references ?? null, loading: enabled && (!validState || validState.loading), referenceError: validState?.referenceError ?? false,
+    result, forArea, references, loading: enabled && (!validState || validState.loading), referenceError: validState?.referenceError ?? false,
     historyError: (validState?.historyError ?? false) || normalized.failed, retry: () => setAttempt((n) => n + 1) };
 }

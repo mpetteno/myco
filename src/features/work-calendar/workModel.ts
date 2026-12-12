@@ -43,7 +43,7 @@ export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = da
       historyRemoved: completed && !isSeedbedOnlyActivity(task.activityType) && !isWorkOnlyCompletion(task) && (!event || event.deleted),
       plannedDate: task.activityType === 'seedbed_loss' || task.activityType === 'seedbed_discard' ? undefined : task.plannedDate };
   });
-  for (const event of events) if (!event.deleted && !linked.has(event.id)) result.push({ id: `event:${event.id}`, gardenId: event.gardenId,
+  for (const event of events) if (!event.deleted && !event.layoutOnly && !linked.has(event.id)) result.push({ id: `event:${event.id}`, gardenId: event.gardenId,
     bedId: event.bedId, bedName: event.bedName, title: event.title, notes: event.notes, date: event.date, status: 'completed',
     activityType: event.kind === 'mulch' ? 'mulch' : event.kind === 'planting' ? 'planting' : 'other', event, plannedDate: event.plannedDate });
   return result.sort((a, b) => a.date.localeCompare(b.date) || (a.event?.order ?? a.task?.order ?? 0) - (b.event?.order ?? b.task?.order ?? 0) || a.id.localeCompare(b.id));

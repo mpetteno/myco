@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { Disclosure } from '../../shared/ui/Disclosure';
 import { Button } from '../../shared/ui/Button';
 import { useCatalogueText, useCatalogueTranslations } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { referenceText } from '../catalogue-reference/referenceText';
-import { referenceSections } from '../catalogue-reference/referenceModel';
+import { referenceSections, seedbedGrowingDayKeys } from '../catalogue-reference/referenceModel';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
 import type { GardenLocation } from '../gardens/gardenLocation';
 import { formatPlanningRange, regionalGrowingWindow } from './activityTiming';
@@ -60,7 +61,7 @@ export function AdviceReasons({ items }: { items: SuggestionReason[] }) {
     <li key={index} className={item.caution ? 'text-amber-800 dark:text-amber-300' : ''}>{reason(item)}</li>)}</ul>;
 }
 
-type WindowContext = { references: ReferenceData | null; location?: GardenLocation; date: string; broadcast?: boolean };
+export type WindowContext = { references: ReferenceData | null; location?: GardenLocation; date: string; broadcast?: boolean };
 
 export function CropWindows({ candidate, references, location, date, broadcast }: WindowContext & { candidate: PlantingSuggestion }) {
   const { t, locale } = useI18n();
@@ -95,39 +96,88 @@ export function CropChoices({ candidates, mixed, apply, disabled, ...windowConte
       {candidate.category === 'green_manure' && <p className="text-xs">{t('suggestions.greenManure')}</p>}
       <CropWindows candidate={candidate} {...windowContext} />
       <AdviceReasons items={candidate.reasons.filter(reason => reason.caution)} />
-      {candidate.reasons.some(reason => !reason.caution) && <details className="text-sm">
-        <summary className="min-h-11 cursor-pointer content-center">{t('planning.why')}</summary>
+      {candidate.reasons.some(reason => !reason.caution) && <Disclosure inline title={t('planning.why')}>
         <AdviceReasons items={candidate.reasons.filter(reason => !reason.caution)} />
-      </details>}
+      </Disclosure>}
       {apply && candidate.action && <Button variant="secondary" disabled={disabled} onClick={() => apply(candidate)}>
-        {t(mixed ? 'suggestions.replaceComponent' : 'suggestions.use')}
+        {t(mixed ? 'suggestions.replaceComponent' : candidate.category === 'green_manure' ? 'suggestions.useMixture' : 'suggestions.use')}
       </Button>}
     </article>)}
     {!expanded && candidates.length > 5 && <Button variant="secondary" onClick={() => setExpanded(true)}>{t('suggestions.more')}</Button>}
   </div>;
 }
 
+const careFields = new Map(referenceSections.plant_guidance.fields.map(field => [field.key, field.label]));
+const careGroups = [
+  { title: 'planning.careGrowingConditions', keys: ['sun_requirement', 'tolerates_shade'] },
+  { title: 'planning.careWatering', keys: ['reduce_water_before_harvest', 'stop_water_before_harvest', 'watering_notes'] },
+  { title: 'planning.careFeeding', keys: ['organic_feed_level', 'feed_in_planting_hole', 'monthly_feed'] },
+  { title: 'planning.carePlantingHarvest', keys: [...seedbedGrowingDayKeys, 'rotation_years'] },
+] as const;
+
+function hasCareValue(value: unknown): boolean {
+  return typeof value === 'string' ? value.trim().length > 0 : value != null;
+}
+
+function CropCareDetails({ plant, guidance, reasons }: CareReference) {
+  const { t, locale } = useI18n();
+  const display = useCatalogueText();
+  const translations = useCatalogueTranslations();
+  const number = new Intl.NumberFormat(locale);
+  const [minKey, maxKey] = seedbedGrowingDayKeys;
+  const min = guidance[minKey], max = guidance[maxKey];
+  const hasRange = typeof min === 'number' && typeof max === 'number' && min <= max;
+  const groups = careGroups.map(({ title, keys }) => ({
+    title,
+    keys: keys.filter(key => hasCareValue(guidance[key]) && !(hasRange && key === maxKey)),
+  }));
+  function renderValue(key: string) {
+    const value = guidance[key];
+    if (key === minKey && hasRange) return min === max ? t('planning.careDays', { days: number.format(min) })
+      : t('planning.careDayRange', { min: number.format(min), max: number.format(max) });
+    if (typeof value === 'number') return number.format(value);
+    if (typeof value === 'string' && key === 'watering_notes') {
+      const entries = translations.data.entries.filter(entry => entry.entity === 'plant_guidance'
+        && entry.context.plant_type_id === plant.id && entry.source.watering_notes === value);
+      const entry = entries.find(entry => plant.cultivarId && entry.context.cultivar_id === plant.cultivarId)
+        ?? entries.find(entry => !entry.context.cultivar_id);
+      return entry ? display.field('plant_guidance', entry.entry_id, key, value, entry.source_version) : value;
+    }
+    return referenceText(t, typeof value === 'boolean' ? value ? 'Yes' : 'No' : String(value));
+  }
+
+  return <div className="space-y-3">
+    {groups.map(({ title, keys }) => {
+      const seasonal = title === 'planning.carePlantingHarvest' ? reasons : [];
+      if (!keys.length && !seasonal.length) return null;
+      return <section key={title} className="space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-800/60">
+        <h4 className="text-sm font-semibold">{t(title)}</h4>
+        {keys.length > 0 && <dl className="space-y-1.5 text-sm">{keys.map(key => <div key={key}
+          className={key === 'watering_notes' ? 'space-y-1' : 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2'}>
+          <dt className={key === 'watering_notes' ? 'sr-only' : 'text-stone-600 dark:text-stone-300'}>
+            {key === minKey && hasRange ? t('planning.careTransplantTiming') : referenceText(t, careFields.get(key) ?? key)}
+          </dt>
+          <dd className={key === 'watering_notes' ? 'whitespace-pre-line [overflow-wrap:anywhere]' : 'text-right font-medium tabular-nums'}>{renderValue(key)}</dd>
+        </div>)}</dl>}
+        <AdviceReasons items={seasonal} />
+      </section>;
+    })}
+  </div>;
+}
+
 export function CropCare({ care }: { care: CareReference[] }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const translations = useCatalogueTranslations();
-  const text = (value: unknown) => referenceText(t, String(value));
-  if (!care.length) return null;
-  return <details className="space-y-3">
-    <summary className="min-h-11 cursor-pointer content-center font-medium">{t('planning.careDetails')}</summary>
-    {care.map(({ plant, guidance, reasons }) => <div key={`${plant.id}:${plant.cultivarId ?? ''}`} className="space-y-2">
-      <h4 className="font-medium">{t('suggestions.care', { plant: display.plant(plant) })}</h4>
-      <dl className="space-y-1 text-xs">{referenceSections.plant_guidance.fields.filter(field => !field.reference && guidance[field.key] != null).map(field => {
-        const value = guidance[field.key];
-        const notes = field.key === 'watering_notes' ? translations.data.entries.filter(entry => entry.entity === 'plant_guidance'
-          && entry.context.plant_type_id === plant.id && entry.source.watering_notes != null) : [];
-        const entry = notes.find(entry => plant.cultivarId && entry.context.cultivar_id === plant.cultivarId)
-          ?? notes.find(entry => !entry.context.cultivar_id);
-        return <div key={field.key}><dt className="font-medium">{text(field.label)}</dt>
-          <dd>{entry ? display.field('plant_guidance', entry.entry_id, field.key, String(value))
-            : text(typeof value === 'boolean' ? value ? 'Yes' : 'No' : value)}</dd></div>;
-      })}</dl>
-      <AdviceReasons items={reasons} />
-    </div>)}
-  </details>;
+  const entries = care.filter(({ guidance, reasons }) => reasons.length
+    || careGroups.some(({ keys }) => keys.some(key => hasCareValue(guidance[key]))));
+  const firstCrop = entries[0];
+  if (!firstCrop) return null;
+  const names = entries.map(({ plant }) => display.plant(plant));
+  return <Disclosure title={t('planning.careDetails')} description={entries.length === 1 ? names[0] : t('planning.careCropCount', { count: entries.length })}>
+    {entries.length === 1 ? <CropCareDetails {...firstCrop} /> : entries.map((entry, index) =>
+      <Disclosure key={`${entry.plant.id}:${entry.plant.cultivarId ?? ''}`} inline title={names[index]}
+        className="border-b border-stone-200 last:border-b-0 dark:border-stone-700">
+        <CropCareDetails {...entry} />
+      </Disclosure>)}
+  </Disclosure>;
 }

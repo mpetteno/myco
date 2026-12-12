@@ -36,12 +36,14 @@ type GardenCanvasProps = {
   onEditBed: (id: string) => void;
   onSetup: () => void;
   allowReadOnlyOpen?: boolean;
+  allowReadOnlyComposterMove?: boolean;
   readOnly?: boolean; editableBedId?: string;
   cameraCommand?: CameraCommand; panning?: boolean;
 };
 
 export function GardenCanvas({ dimensions, beds, composters = noComposters, onMoveComposter, onMoveBed, onResizeBed, onResizeBlocked,
-  selectedId, onSelect, onEditBed, onSetup, editableBedId, resizing = false, readOnly = false, cameraCommand, panning = false, allowReadOnlyOpen = false }: GardenCanvasProps) {
+  selectedId, onSelect, onEditBed, onSetup, editableBedId, resizing = false, readOnly = false, cameraCommand, panning = false,
+  allowReadOnlyOpen = false, allowReadOnlyComposterMove = false }: GardenCanvasProps) {
   const { t } = useI18n();
   const cropColors = useGardenCropColors(beds);
   const { ref, sizePx } = useElementSize();
@@ -59,6 +61,7 @@ export function GardenCanvas({ dimensions, beds, composters = noComposters, onMo
   const selected = beds.find((bed) => bed.id === selectedId);
   const bin = composters.find(item => item.id === selectedId);
   const locked = readOnly || panning || camera.gesturing;
+  const canMoveComposter = !!onMoveComposter && !editableBedId && !panning && !camera.gesturing && (!readOnly || allowReadOnlyComposterMove);
   const description = dimensions ? t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
     width: dimensions.widthCm, length: dimensions.lengthCm, count: beds.length,
     beds: t(beds.length === 1 ? 'editor.bedSingular' : 'editor.bedPlural'),
@@ -100,9 +103,9 @@ export function GardenCanvas({ dimensions, beds, composters = noComposters, onMo
                 onMoveBed={(id, position) => { if (!readOnly && !panning && !camera.blocked.current) onMoveBed(id, position); }}
                 onResizeBed={(id, bounds) => { if (!readOnly && !panning && !camera.blocked.current) onResizeBed(id, bounds); }} onResizeBlocked={onResizeBlocked} />
               {composters.map(item => <ComposterDrawing key={`${item.id}:${camera.gesturing}`} bin={item} occupied={occupied}
-                dark={dark} view={view} canvasWidthPx={sizePx.width} selected={item.id === selectedId} movable={!locked && !editableBedId && !!onMoveComposter}
+                dark={dark} view={view} canvasWidthPx={sizePx.width} selected={item.id === selectedId} movable={canMoveComposter}
                 onSelect={activate => select(item.id, activate)}
-                onMove={position => { if (!locked && !camera.blocked.current) onMoveComposter?.(item.id, position); }} />)}
+                onMove={position => { if (canMoveComposter && !camera.blocked.current) onMoveComposter?.(item.id, position); }} />)}
             </Layer>
           </Stage>
         ) : !dimensions ? (
