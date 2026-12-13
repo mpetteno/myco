@@ -1,19 +1,18 @@
+// The area plan of a bed: its areas and what each holds. A row area always holds a pattern,
+// and the stored format number is 6, as in the database. See docs/areas.md.
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { Bed, BedBounds } from '../beds/bed';
-import { bedsOverlap } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
 import type { GroundWork } from '../ground-work/groundWork';
 import type { BedMulchPlan, MulchLayer } from '../mulch/mulchPlan';
-import { validateMulchPlan } from '../mulch/mulchPlan';
-import { validateAreaPlanV6 } from '../planting/patternGeometry';
-import { previewPlainRows } from '../planting/plantingGeometry';
-import type { BedPlantingPlan, PlantingArea, PlantSnapshot } from '../planting/plantingPlan';
-import { plantLabel, validatePlantingPlan } from '../planting/plantingPlan';
-import { plantedPatternComponents } from '../planting/rowPattern';
+import type { RowLayoutArea } from '../planting/balancedAreaLayout';
+import type { ClearanceArea, PlantClearances } from '../planting/plantClearances';
+import type { PlantSnapshot, RowDirection } from '../planting/plantingPlan';
+import { plantLabel } from '../planting/plantingPlan';
+import { patternComponents, plantedPatternComponents } from '../planting/rowPattern';
+import type { RowPattern } from '../planting/rowPattern';
 import type { SeedMixtureSnapshot } from '../seed-mixtures/seedMixture';
-import type { PatternRowArea } from './areaPlanV6';
-import { resizeAreas } from './resizeAreas';
 
 export const MAX_AREAS = 12;
 export type AreaKind = 'rows' | 'broadcast';
@@ -26,9 +25,16 @@ type AreaBase = BedBounds & {
   mulch: MulchLayer[];
   groundWork?: GroundWork[];
 };
-// A row with its crop fields beside it instead of in a pattern. No plan holds one:
-// it is the normal form the shared validator works on.
-export type PlainRowArea = AreaBase & PlantingArea & { kind: 'rows' };
+export type PatternRowArea = AreaBase & {
+  kind: 'rows';
+  rowDirection: RowDirection;
+  rowCount: number | null;
+  rowSpacingCm: number;
+  pattern: RowPattern;
+  clearancesCm?: PlantClearances;
+  pendingTransplantCropKeys?: string[];
+  occupiedPlantPositions?: string[];
+};
 export type BroadcastArea = AreaBase & {
   kind: 'broadcast';
   sowing: SeedSelection;
@@ -37,8 +43,6 @@ export type BroadcastArea = AreaBase & {
 };
 // Left where a draft removed the planting; the editor cannot create this kind.
 export type UnplantedArea = AreaBase & { kind: 'unplanted'; prepared: true };
-export type PlainPlanArea = PlainRowArea | BroadcastArea | UnplantedArea;
-type PlainAreaPlan = { version: 5; respectAreaSpacing: false; areas: PlainPlanArea[] };
 export type PlanArea = PatternRowArea | BroadcastArea | UnplantedArea;
 export type BedAreaPlan = { version: 6; respectAreaSpacing: false; areas: PlanArea[]; groundWork?: GroundWork[] };
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: 6, respectAreaSpacing: false, areas: [] });
@@ -72,16 +76,23 @@ export const emptyMixtureSelection = (): SeedSelection => ({
 export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
   return plan?.areas.filter((area): area is PatternRowArea => area.kind === 'rows') ?? [];
 }
-function plainRowPlan(plan: PlainAreaPlan): BedPlantingPlan {
-  return {
-    version: plan.version,
-    respectAreaSpacing: false,
-    advice: [],
-    areas: plan.areas
-      .filter((area): area is PlainRowArea => area.kind === 'rows')
-      .map(({ kind, purpose, mulch, name, ...row }) => row),
-  };
+/** The smallest distance from the border that every crop of a row allows. */
+export function patternMinimum(area: PatternRowArea): number {
+  return Math.max(...patternComponents(area.pattern).map((entry) => entry.plant.borderDistanceCm ?? 15));
 }
+/** The clearances a row asks for and the smallest its crops allow. */
+export const rowClearances = (area: PatternRowArea): ClearanceArea => ({
+  clearancesCm: area.clearancesCm,
+  minimumClearanceCm: patternMinimum(area),
+});
+export type SingleCrop = Extract<RowPattern, { kind: 'single' }>;
+/** How a row of one crop is laid out, from its own settings alone. */
+export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayoutArea => ({
+  ...area,
+  plantSpacingCm: crop.plantSpacingCm,
+  minimumClearanceCm: patternMinimum(area),
+  cropName: crop.plant.name,
+});
 export function areaMulchPlan(plan: BedAreaPlan, label: (area: PlanArea) => string = areaLabel): BedMulchPlan {
   return {
     version: 1,
@@ -104,7 +115,7 @@ export function areaPlanFromBed(bed: Bed): BedAreaPlan {
 export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string) {
   return bed.areaPlan ? areaMulchPlan(bed.areaPlan, label) : undefined;
 }
-export function areasFit(plan: BedAreaPlan | PlainAreaPlan | undefined, bed: GardenDimensions) {
+export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions) {
   return (
     !plan ||
     plan.areas.every(
@@ -115,160 +126,6 @@ export function areasFit(plan: BedAreaPlan | PlainAreaPlan | undefined, bed: Gar
         area.yCm + area.lengthCm <= bed.lengthCm,
     )
   );
-}
-function validPlant(plant: PlantSnapshot, bed: GardenDimensions) {
-  if (!plant || typeof plant !== 'object') return false;
-  const area: PlantingArea = {
-    id: 'reference',
-    xCm: 0,
-    yCm: 0,
-    widthCm: Math.max(5, bed.widthCm),
-    lengthCm: Math.max(5, bed.lengthCm),
-    plant,
-    plantSpacingCm: 5,
-    rowSpacingCm: 5,
-    rowDirection: 'length',
-    rowCount: 1,
-  };
-  return !validatePlantingPlan({ version: 5, respectAreaSpacing: true, areas: [area], advice: [] }, bed);
-}
-export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): string | null {
-  if (!value || typeof value !== 'object') return t('planting.validation.invalidPlan');
-  const plan = value as BedAreaPlan | PlainAreaPlan;
-  if (plan.version === 6) return validateAreaPlanV6(value, bed, t);
-  if (
-    plan.version !== 5 ||
-    typeof plan.respectAreaSpacing !== 'boolean' ||
-    !Array.isArray(plan.areas) ||
-    plan.areas.length > MAX_AREAS
-  )
-    return t('planting.validation.areaLimit');
-  if (plan.respectAreaSpacing !== false) return t('planting.validation.ownSpacing');
-  const ids = new Set<string>(),
-    layerIds = new Set<string>();
-  for (const area of plan.areas) {
-    if (area && 'pattern' in area) return t('planting.validation.format6Required');
-    if (
-      !area ||
-      typeof area.id !== 'string' ||
-      !area.id.trim() ||
-      area.id.length > 128 ||
-      ids.has(area.id) ||
-      typeof area.name !== 'string' ||
-      area.name.length > 100 ||
-      !['crop', 'green_manure'].includes(area.purpose) ||
-      !['rows', 'broadcast', 'unplanted'].includes(area.kind) ||
-      ![area.xCm, area.yCm, area.widthCm, area.lengthCm].every((n) => Number.isSafeInteger(n) && n % 5 === 0) ||
-      area.xCm < 0 ||
-      area.yCm < 0 ||
-      area.widthCm < 5 ||
-      area.lengthCm < 5
-    )
-      return t('planting.validation.areaFields');
-    if (area.kind === 'unplanted' && (area.prepared !== true || area.purpose !== 'crop'))
-      return t('planting.validation.chooseMethod');
-    if (area.kind === 'rows' && area.purpose !== 'crop') return t('planting.validation.rowsPurpose');
-    if ('clearancesCm' in area && area.clearancesCm !== undefined && area.kind !== 'rows')
-      return t('planting.validation.clearanceFormat');
-    if (
-      area.purpose === 'green_manure' &&
-      (area.kind !== 'broadcast' || area.sowing?.kind !== 'mixture' || !area.sowing.mixture.id)
-    )
-      return t('planting.validation.greenMixture');
-    if (area.kind === 'broadcast') {
-      if (area.purpose === 'crop' && (area.sowing?.kind !== 'crop' || !area.sowing.plant?.id))
-        return t('planting.validation.harvestCrop');
-      if (area.densityUnit !== 'g_m2') return t('planting.validation.broadcastUnit');
-    }
-    if (plan.areas.some((other) => other && ids.has(other.id) && bedsOverlap(area, other)))
-      return t('planting.validation.areaOverlap');
-    if (!Array.isArray(area.mulch) || area.mulch.length > 8) return t('planting.validation.layerLimit');
-    if (area.mulch.length) {
-      const error = validateMulchPlan(
-        {
-          version: 1,
-          areas: [
-            {
-              id: area.id,
-              name: area.name.trim() || 'Area',
-              xCm: area.xCm,
-              yCm: area.yCm,
-              widthCm: area.widthCm,
-              lengthCm: area.lengthCm,
-              layers: area.mulch,
-            },
-          ],
-        },
-        bed,
-        t,
-      );
-      if (error) return error;
-      for (const layer of area.mulch) {
-        if (layerIds.has(layer.id)) return t('planting.validation.layerIds');
-        layerIds.add(layer.id);
-      }
-    }
-    if (area.kind === 'broadcast') {
-      if (!Number.isFinite(area.density) || area.density <= 0 || area.density > 1000000)
-        return t('planting.validation.density');
-      if (area.sowing?.kind === 'crop') {
-        if (!validPlant(area.sowing.plant, bed)) return t('planting.validation.broadcastCrop');
-      } else if (area.sowing?.kind === 'mixture') {
-        const mixture = area.sowing.mixture;
-        if (
-          !mixture ||
-          typeof mixture.id !== 'string' ||
-          !mixture.id.trim() ||
-          mixture.id.length > 128 ||
-          typeof mixture.name !== 'string' ||
-          !mixture.name.trim() ||
-          mixture.name.length > 100 ||
-          typeof mixture.notes !== 'string' ||
-          mixture.notes.length > 2000 ||
-          !Number.isSafeInteger(mixture.version) ||
-          mixture.version < 1 ||
-          !Array.isArray(mixture.components) ||
-          !mixture.components.length ||
-          mixture.components.length > 50
-        )
-          return t('planting.validation.invalidMixture');
-        const components = new Set<string>();
-        for (const component of mixture.components) {
-          if (
-            !component ||
-            !validPlant(component.plant, bed) ||
-            !Number.isFinite(component.percentage) ||
-            component.percentage <= 0 ||
-            component.percentage > 100
-          )
-            return t('planting.validation.invalidComponent');
-          const key = `${component.plant.id}:${component.plant.cultivarId ?? ''}`;
-          if (components.has(key)) return t('planting.validation.uniqueComponents');
-          components.add(key);
-        }
-        if (Math.abs(mixture.components.reduce((sum, item) => sum + item.percentage, 0) - 100) > 0.000001)
-          return t('planting.validation.percentages');
-      } else return t('planting.validation.cropOrMixture');
-    }
-    ids.add(area.id);
-  }
-  if (!areasFit(plan, bed)) return t('planting.validation.areaInside');
-  const rows = plainRowPlan(plan);
-  if (rows.areas.length) {
-    const preview = previewPlainRows(rows, bed, t);
-    if (preview.error) return preview.error;
-    if (!preview.plants) {
-      const hadPositions =
-        rows.areas.some((area) => area.occupiedPlantPositions !== undefined) &&
-        previewPlainRows(
-          { ...rows, areas: rows.areas.map(({ occupiedPlantPositions: _occupied, ...area }) => area) },
-          bed,
-          t,
-        ).plants > 0;
-      if (!hadPositions) return t('planting.validation.noRowPlants');
-    }
-  }
-  return null;
 }
 export function sowingQuantity(area: BroadcastArea) {
   const total = (area.density * area.widthCm * area.lengthCm) / 10000;
@@ -282,11 +139,6 @@ export function sowingQuantity(area: BroadcastArea) {
           }))
         : [],
   };
-}
-export function resizePlanAreas(plan: BedAreaPlan, id: string, bounds: BedBounds, bed: GardenDimensions) {
-  const areas = resizeAreas(plan.areas, id, bounds, bed);
-  if (!areas) return null;
-  return validateAreaPlan({ ...plan, areas }, bed) ? null : areas;
 }
 export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
   const copy = structuredClone(plan);

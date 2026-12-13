@@ -1,6 +1,6 @@
 import type { BedAreaPlan } from '../area-editor/areaPlan';
 import type { GardenDimensions } from '../garden/garden';
-import { previewAreaPlanV6 } from '../planting/patternGeometry';
+import { previewAreaPlan } from '../planting/patternGeometry';
 import type { PatternPreview } from '../planting/patternGeometry';
 import type { PlantSnapshot } from '../planting/plantingPlan';
 import type { RowComponent } from '../planting/rowPattern';
@@ -22,7 +22,7 @@ export function replacePatternCrop(
   areaId: string,
   componentId: string,
   plant: PlantSnapshot,
-  before = previewAreaPlanV6(plan, bed),
+  before = previewAreaPlan(plan, bed),
 ): PatternReplacement {
   const area = plan.areas.find((area) => area.id === areaId);
   if (
@@ -50,7 +50,7 @@ export function replacePatternCrop(
         : candidate,
     ),
   };
-  const preview = previewAreaPlanV6(next, bed);
+  const preview = previewAreaPlan(next, bed);
   if (preview.error) return { issue: 'suggestions.patternInvalid' };
   // Snapshot changes must preserve the complete point layout, including the
   // target's count, so advice and rotation footprints stay tied to the same ground.

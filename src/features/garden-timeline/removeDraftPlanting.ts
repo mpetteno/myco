@@ -1,7 +1,6 @@
 import type { Translator } from '../../shared/i18n/i18n';
 import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { PlanArea } from '../area-editor/areaPlan';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import type { PlanArea, PatternRowArea } from '../area-editor/areaPlan';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { plantSelectionKey } from '../planting/plantingPlan';

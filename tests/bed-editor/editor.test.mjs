@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 
 import { straw, chips } from '../mulch/fixtures.mjs';
 import { broadcast, areaPlan, rows } from '../planting/area-fixtures.mjs';
-import { bed, areaV2, snapshot } from '../planting/fixtures.mjs';
+import { bed, snapshot } from '../planting/fixtures.mjs';
 import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 import { loadEditor, cleanupEditor } from './helpers.mjs';
 
@@ -400,8 +400,7 @@ test('area resize commits balance borders, compress rows, reject cropping and ke
 });
 
 test('drag handles restore the last fitting geometry instead of letting rows lose their margins', async () => {
-  const area = areaV2({ rowCount: 3 });
-  const rectangle = { ...area, name: 'Area fixture' };
+  const rectangle = { ...rows({ rowCount: 3 }), name: 'Area fixture' };
   const previews = [],
     commits = [];
   globalThis.__resizeHandles = [];
@@ -1431,7 +1430,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   assert.equal(reopened.querySelector('article[aria-label="Type B"]').textContent, recommendation);
 });
 
-test('Use this crop preserves a single-row pattern in a format-6 plan', async () => {
+test('Use this crop preserves a single-row pattern', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   await openBed({ ...bed, areaPlan: patternPlan(area) }, suggestionOptions());
   await click('Suggestions');
@@ -2616,7 +2615,7 @@ async function makeMixed(kind = 'alternating') {
   await choose(`pattern-${second.id}-crop`, 'type-b');
 }
 
-test('mixed controls retain incomplete drafts, autosave complete choices and Undo/Redo never downgrade format 6', async () => {
+test('mixed controls retain incomplete drafts, autosave complete choices and Undo/Redo keep the plan format', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
   assert.equal(globalThis.__editorFixture.saves.length, 0);
   await choose('row-pattern', 'alternating');

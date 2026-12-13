@@ -25,12 +25,12 @@ import { PlantingMarks } from '../planting/PlantingMarks';
 import { plantAtPointer } from '../planting/plantSelection';
 import type { PlantCanvasSelection } from '../planting/plantSelection';
 import { handleAreaCanvasKey } from './areaCanvasKeyboard';
-import { areaMulchPlan, rowAreas, resizePlanAreas } from './areaPlan';
-import type { BedAreaPlan } from './areaPlan';
-import type { PatternRowArea } from './areaPlanV6';
+import { areaMulchPlan, rowAreas } from './areaPlan';
+import type { BedAreaPlan, PatternRowArea } from './areaPlan';
 import { AreaSurfaceMarks } from './AreaSurfaceMarks';
 import { getAreaViewport } from './areaViewport';
 import type { AreaFocus } from './areaViewport';
+import { resizePlanAreas } from './resizeAreas';
 
 type Props = {
   bed: Bed;

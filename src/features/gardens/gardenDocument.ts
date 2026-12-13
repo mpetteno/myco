@@ -1,6 +1,6 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
-import { validateAreaPlan } from '../area-editor/areaPlan';
+import { validateAreaPlan } from '../area-editor/areaPlanValidation';
 import type { Bed } from '../beds/bed';
 import { bedsOverlap, isInsideGarden } from '../beds/bed';
 import { validateComposters } from '../composters/composter';

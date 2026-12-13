@@ -1,6 +1,6 @@
 import { useUndoState } from '../../shared/hooks/useUndoState';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { validateAreaPlan } from '../area-editor/areaPlan';
+import { validateAreaPlan } from '../area-editor/areaPlanValidation';
 import { bedsOverlap, findFreePosition, isInsideGarden } from '../beds/bed';
 import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '../beds/bed';
 import { getBedMovePosition } from '../beds/bedMovement';

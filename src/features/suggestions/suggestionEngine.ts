@@ -1,6 +1,6 @@
 import { monthInWindow } from '../catalogue-reference/calendarMonths';
 import type { PatternPreview } from '../planting/patternGeometry';
-import { previewAreaPlanV6 } from '../planting/patternGeometry';
+import { previewAreaPlan } from '../planting/patternGeometry';
 import { replacePatternCrop } from './patternReplacement';
 export { monthInWindow } from '../catalogue-reference/calendarMonths';
 import { plantingWindow, regionalCalendar } from '../catalogue-reference/plantingCalendar';
@@ -10,8 +10,8 @@ import { companionAdvice } from '../catalogue/catalogue';
 import type { Catalogue } from '../catalogue/catalogue';
 import { rotationAdvice } from '../catalogue/rotationRules';
 export { rotationAdvice } from '../catalogue/rotationRules';
+import { patternMinimum } from '../area-editor/areaPlan';
 import type { BedAreaPlan } from '../area-editor/areaPlan';
-import { patternMinimum } from '../area-editor/areaPlanV6';
 import type { Bed, BedBounds } from '../beds/bed';
 import type { GardenLocation } from '../gardens/gardenLocation';
 import { balancedAreaLayout } from '../planting/balancedAreaLayout';
@@ -72,7 +72,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       ? mixedPattern.entries.find((entry) => entry.id === input.componentId)
       : mixedPattern.entries[0]
     : undefined;
-  const patternPreview = mixed ? previewAreaPlanV6(plan, bed) : undefined;
+  const patternPreview = mixed ? previewAreaPlan(plan, bed) : undefined;
   const planKey = mixed ? JSON.stringify(plan) : undefined;
   const month = Number(date.slice(5, 7));
   const profile = regionalCalendar(references, location);

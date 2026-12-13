@@ -1,16 +1,14 @@
+// The plants of a plan's rows: every point, row guide, crop region and spacing warning,
+// built from the row layouts of a plan that passed its checks. See docs/areas.md.
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
-import { patternMinimum, validateAreaPlanV6Structure } from '../area-editor/areaPlanV6';
+import { checkAreaPlan } from '../area-editor/areaPlanValidation';
 import type { BedBounds } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
-import { balancedAreaLayout } from './balancedAreaLayout';
-import { effectiveClearances } from './plantClearances';
+import type { Band } from './patternLayout';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey } from './plantingPlan';
-import { gridDistance, inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
-import type { RowComponent } from './rowPattern';
+import { inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
 
 export type PatternPoint = {
   xCm: number;
@@ -53,92 +51,19 @@ export type PatternPreview = {
   error: string | null;
 };
 
-type Band = {
-  entry: RowComponent;
-  start: number;
-  end: number;
-  step: number;
-  count: number;
-  intervalStart: number;
-  intervalEnd: number;
-};
-function band(entry: RowComponent, near: number, far: number, intervalStart: number, intervalEnd: number): Band {
-  const step = gridDistance(entry.plantSpacingCm),
-    count = Math.max(0, Math.floor((far - near) / step) + 1);
-  const start = near + Math.round((far - near - (count - 1) * step) / 10) * 5;
-  return { entry, start, end: start + (count - 1) * step, step, count, intervalStart, intervalEnd };
-}
-
-function layout(area: PatternRowArea, t: Translator) {
-  const entries = patternComponents(area.pattern),
-    first = entries[0];
-  const proxy = {
-    ...area,
-    plantSpacingCm: area.pattern.kind === 'single' ? first.plantSpacingCm : 5,
-    minimumClearanceCm: patternMinimum(area),
-    cropName: first.plant.name,
-  };
-  const rows = balancedAreaLayout(proxy, t),
-    margins = effectiveClearances(proxy);
-  const alongOrigin = rows.alongWidth ? area.xCm : area.yCm,
-    alongSize = rows.alongWidth ? area.widthCm : area.lengthCm;
-  const near = rows.alongWidth ? margins.left : margins.top,
-    far = rows.alongWidth ? margins.right : margins.bottom;
-  const bands = entries.map((entry) =>
-    band(entry, alongOrigin + near, alongOrigin + alongSize - far, alongOrigin, alongOrigin + alongSize),
-  );
-  const alternating = area.pattern.kind === 'alternating';
-  const inRowBand =
-    area.pattern.kind === 'in-row'
-      ? band(
-          { ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) },
-          alongOrigin + near,
-          alongOrigin + alongSize - far,
-          alongOrigin,
-          alongOrigin + alongSize,
-        )
-      : null;
-  const candidates = inRowBand
-    ? rows.rows * inRowBand.count
-    : alternating
-      ? bands.reduce((sum, b, i) => sum + Math.max(0, Math.floor((rows.rows - 1 - i) / bands.length) + 1) * b.count, 0)
-      : rows.rows * bands.reduce((sum, b) => sum + b.count, 0);
-  const mixedError =
-    area.pattern.kind !== 'single' &&
-    (!rows.rows ||
-      (inRowBand
-        ? inRowBand.count < entries.length
-        : bands.some((b) => !b.count || b.intervalEnd <= b.intervalStart)) ||
-      (alternating && rows.rows < entries.length))
-      ? t('planting.validation.componentFit')
-      : null;
-  return { ...rows, bands, inRowBand, candidates, error: rows.error ?? mixedError };
-}
-
-/** Validates and bounds all candidates before allocating any point arrays. */
-export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Translator = english): PatternPreview {
-  const fail = (error: string): PatternPreview => ({
+/** Draws the rows of a plan. A plan that cannot be saved has no plants, only the reason. */
+export function previewAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): PatternPreview {
+  const checked = checkAreaPlan(value, bed, t);
+  const result: PatternPreview = {
     points: [],
     rowGuides: [],
     regions: [],
     warnings: [],
     counts: [],
-    error,
-  });
-  const invalid = validateAreaPlanV6Structure(value, bed, t);
-  if (invalid) return fail(invalid);
-  const plan = value as BedAreaPlan;
-  const areas = plan.areas.filter((area): area is PatternRowArea => area.kind === 'rows');
-  const layouts = areas.map((area) => layout(area, t));
-  let candidates = 0;
-  for (const item of layouts) {
-    if (item.error) return fail(item.error);
-    if (item.rows > 20000) return fail(t('planting.validation.tooManyRows'));
-    candidates += item.candidates;
-    if (!Number.isSafeInteger(candidates) || candidates > 20000) return fail(t('planting.validation.tooManyPlants'));
-  }
-  if (areas.length && !candidates) return fail(t('planting.validation.noPlants'));
-  const result: PatternPreview = { points: [], rowGuides: [], regions: [], warnings: [], counts: [], error: null };
+    error: checked.error,
+  };
+  if (checked.error !== null) return result;
+  const { rows: areas, layouts } = checked;
   for (const [index, area] of areas.entries()) {
     const item = layouts[index],
       entries = patternComponents(area.pattern);
@@ -394,8 +319,4 @@ export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Tran
       return { ...count, components, plants: components.reduce((total, component) => total + component.plants, 0) };
     }),
   };
-}
-
-export function validateAreaPlanV6(value: unknown, bed: GardenDimensions, t: Translator = english): string | null {
-  return previewAreaPlanV6(value, bed, t).error;
 }

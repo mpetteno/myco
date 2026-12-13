@@ -5,7 +5,7 @@ import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { patternArea, patternPlan, component, bed } from './pattern-fixtures.mjs';
 const model = await loadModule('tests/planting/pattern-modules.ts', 'pattern-geometry');
 after(cleanupModules);
-const preview = (area, size = area) => model.previewAreaPlanV6(patternPlan(area), size);
+const preview = (area, size = area) => model.previewAreaPlan(patternPlan(area), size);
 
 test('partially transplanted crops show only completed slots without shifting the pattern', () => {
   for (const kind of ['alternating', 'in-row']) {
@@ -176,13 +176,13 @@ test('copying creates fresh IDs and the preview draws the pattern geometry', () 
   assert.notEqual(copy.areas[0].id, plan.areas[0].id);
   assert.notEqual(copy.areas[0].pattern.entries[0].id, plan.areas[0].pattern.entries[0].id);
   assert.deepEqual(plan, original);
-  assert.equal(model.validateAreaPlanV6(copy, bed), null);
+  assert.equal(model.validateAreaPlan(copy, bed), null);
   assert.deepEqual(model.areaPlanFromBed({ ...bed, areaPlan: plan }), plan);
   const preview = model.previewPlanting(plan, bed);
   assert.equal(preview.error, null);
   assert.deepEqual(
     preview.points.map(({ xCm, yCm, componentId }) => ({ xCm, yCm, componentId })),
-    model.previewAreaPlanV6(plan, bed).points.map(({ xCm, yCm, componentId }) => ({ xCm, yCm, componentId })),
+    model.previewAreaPlan(plan, bed).points.map(({ xCm, yCm, componentId }) => ({ xCm, yCm, componentId })),
   );
 });
 

@@ -2,6 +2,8 @@ import type { BedBounds } from '../beds/bed';
 import { bedsOverlap } from '../beds/bed';
 import { canResizeBed } from '../beds/bedResize';
 import type { GardenDimensions } from '../garden/garden';
+import type { BedAreaPlan, PlanArea } from './areaPlan';
+import { validateAreaPlan } from './areaPlanValidation';
 
 type Area = BedBounds & { id: string };
 
@@ -44,4 +46,16 @@ export function resizeAreas<T extends Area>(
     result.push(smaller);
   }
   return result;
+}
+
+/** The areas of a plan after one is resized, or null when the result could not be saved. */
+export function resizePlanAreas(
+  plan: BedAreaPlan,
+  id: string,
+  bounds: BedBounds,
+  bed: GardenDimensions,
+): PlanArea[] | null {
+  const areas = resizeAreas(plan.areas, id, bounds, bed);
+  if (!areas) return null;
+  return validateAreaPlan({ ...plan, areas }, bed) ? null : areas;
 }

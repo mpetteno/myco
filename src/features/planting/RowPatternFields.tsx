@@ -6,7 +6,7 @@ import { Button } from '../../shared/ui/Button';
 import { NumberField } from '../../shared/ui/NumberField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { Sheet } from '../../shared/ui/Sheet';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import type { PatternRowArea } from '../area-editor/areaPlan';
 import { addRowComponent, removeRowComponent, reorderRowComponent } from '../area-editor/rowPatternEdits';
 import type { useBedEditor } from '../bed-editor/useBedEditor';
 import type { Bed } from '../beds/bed';

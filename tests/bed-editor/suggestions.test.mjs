@@ -5,7 +5,7 @@ import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 const {
   replacePatternCrop,
-  previewAreaPlanV6,
+  previewAreaPlan,
   suggest,
   monthInWindow,
   rotationAdvice,
@@ -245,7 +245,7 @@ test('draft seedbeds sum marked row counts by cultivar and keep manual seeds whe
   const state = setManualSowing(setSeedbedLink({ links: [cultivarLink], manual: [] }, link, true), first.plant, 4);
   assert.equal(setSeedbedLink(state, link, true), state);
   const results = summarizeSeedbed([chosen, { ...chosen, id: 'other' }], state);
-  const points = previewAreaPlanV6(chosen.areaPlan, chosen).points;
+  const points = previewAreaPlan(chosen.areaPlan, chosen).points;
   assert.ok(points.length > 0);
   assert.equal(results.length, 2);
   assert.ok(results.every((item) => item.sources.length === 1 && item.sources[0].areaNumber === 2));
@@ -798,7 +798,7 @@ test('mixed suggestions target one stable entry and retain all configuration and
     assert.deepEqual(options.plan, original);
     const coordinates = (preview) =>
       preview.points.map(({ xCm, yCm, rowIndex, componentId }) => ({ xCm, yCm, rowIndex, componentId }));
-    assert.deepEqual(coordinates(result.preview), coordinates(previewAreaPlanV6(original, options.bed)));
+    assert.deepEqual(coordinates(result.preview), coordinates(previewAreaPlan(original, options.bed)));
     assert.equal(result.plan.areas[0].pattern.entries[1].plantSpacingCm, component.plantSpacingCm);
   }
 });
@@ -849,7 +849,7 @@ test('rotation advice and evidence percentages use only the ground of the select
       options.plan.areas[0].lengthCm = 100;
       options.bed = { ...options.bed, widthCm: 200, lengthCm: 100 };
     }
-    const regions = previewAreaPlanV6(options.plan, options.bed).regions;
+    const regions = previewAreaPlan(options.plan, options.bed).regions;
     options.history = regions.map((region) => ({
       ...region,
       plant: plant(region.componentId === 'a' ? 'outside' : 'inside', 'family-a'),
@@ -882,7 +882,7 @@ test('repeated alternating entries use disjoint strips and affect only the selec
     area.pattern.entries[1],
   ];
   options.componentId = 'second-a';
-  const regions = previewAreaPlanV6(options.plan, options.bed).regions;
+  const regions = previewAreaPlan(options.plan, options.bed).regions;
   options.history = regions.map((region) => ({
     ...region,
     plant: plant(region.componentId, 'family-a'),
@@ -987,7 +987,7 @@ test('all within-row arrangements allow targeted replacement without moving or r
     const options = mixedInput('in-row');
     options.plan.areas[0].pattern.sequence = sequence;
     options.componentId = 'b';
-    const before = previewAreaPlanV6(options.plan, options.bed),
+    const before = previewAreaPlan(options.plan, options.bed),
       original = structuredClone(options.plan);
     const candidate = suggest(options).candidates.find((candidate) => candidate.id === 'new');
     assert.ok(candidate.action);

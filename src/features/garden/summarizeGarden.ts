@@ -1,5 +1,6 @@
+import { rowAreas, savedMulchPlan, sowingQuantity, seedLabel } from '../area-editor/areaPlan';
 import type { PlanArea, SeedSelection } from '../area-editor/areaPlan';
-import { rowAreas, savedMulchPlan, validateAreaPlan, sowingQuantity, seedLabel } from '../area-editor/areaPlan';
+import { validateAreaPlan } from '../area-editor/areaPlanValidation';
 import type { Bed } from '../beds/bed';
 import type { MulchArea } from '../mulch/mulchPlan';
 import { previewPlanting, areaPlantCounts } from '../planting/plantingGeometry';

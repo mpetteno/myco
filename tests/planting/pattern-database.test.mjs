@@ -64,7 +64,7 @@ test('client and database agree on capacity across patterns, directions, row cou
               clearancesCm: { left: 20, bottom: 25 },
             });
             const document = { ...bed, widthCm, lengthCm, areaPlan: patternPlan(area) },
-              preview = model.previewAreaPlanV6(document.areaPlan, document);
+              preview = model.previewAreaPlan(document.areaPlan, document);
             assert.equal(
               await serverValid(document),
               preview.error === null,
@@ -121,7 +121,7 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     const area = patternArea();
     change(area);
     const document = { ...bed, areaPlan: patternPlan(area) };
-    assert.ok(model.validateAreaPlanV6(document.areaPlan, bed), JSON.stringify(area));
+    assert.ok(model.validateAreaPlan(document.areaPlan, bed), JSON.stringify(area));
     assert.equal(await serverValid(document), false, JSON.stringify(area));
   }
   // The retired `sections` pattern, in the shape it used to be saved in.
@@ -130,7 +130,7 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     kind: 'sections',
     entries: retired.pattern.entries.map((entry) => ({ ...entry, lengthWeight: 1 })),
   };
-  assert.ok(model.validateAreaPlanV6(patternPlan(retired), bed));
+  assert.ok(model.validateAreaPlan(patternPlan(retired), bed));
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(retired) }), false);
   const area = patternArea('alternating', { widthCm: 1000, lengthCm: 1000, rowSpacingCm: 5, rowCount: null });
   area.pattern.entries.forEach((e) => (e.plantSpacingCm = 5));
@@ -151,7 +151,7 @@ test('pattern rows sit beside broadcast areas; legacy fields and overlapping bou
     widthCm: 200,
     areaPlan: patternPlan(patternArea('alternating'), broadcast({ id: 'seed', xCm: 100, widthCm: 100 })),
   };
-  assert.equal(model.validateAreaPlanV6(document.areaPlan, document), null);
+  assert.equal(model.validateAreaPlan(document.areaPlan, document), null);
   assert.equal(await serverValid(document), true);
   assert.equal(await serverValid({ ...document, plantingPlan: {} }), false);
   // Plans saved before patterns existed describe a row with plain crop fields.
@@ -175,7 +175,7 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
         if (kind === 'single') area.pattern.plantSpacingCm = plantSpacingCm;
         else for (const entry of area.pattern.entries) entry.plantSpacingCm = plantSpacingCm;
         const document = { ...bed, areaPlan: patternPlan(area) },
-          result = model.previewAreaPlanV6(document.areaPlan, bed);
+          result = model.previewAreaPlan(document.areaPlan, bed);
         assert.equal(await serverValid(document), !result.error);
         if (!result.error) {
           assert.equal(await candidates(area), result.points.length);
@@ -193,13 +193,13 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
     rowSpacingCm: null,
   };
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(area) }), true);
-  assert.equal(model.validateAreaPlanV6(patternPlan(area), bed), null);
+  assert.equal(model.validateAreaPlan(patternPlan(area), bed), null);
   for (const lengthCm of [50025, 50030]) {
     const large = patternArea('alternating', { lengthCm });
     large.pattern.entries.forEach((e) => (e.plantSpacingCm = 5));
     const document = { ...bed, lengthCm, areaPlan: patternPlan(large) };
     assert.equal(await serverValid(document), lengthCm === 50025);
-    assert.equal(!model.validateAreaPlanV6(document.areaPlan, document), lengthCm === 50025);
+    assert.equal(!model.validateAreaPlan(document.areaPlan, document), lengthCm === 50025);
   }
 });
 
@@ -298,7 +298,7 @@ test('within-row sequence schemas, chosen gaps, partial cycles and candidate cou
           area.pattern.entries.push(component('c'));
           area.pattern.entries[0].plantSpacingCm = plantSpacingCm;
           const document = { ...bed, widthCm: 155, lengthCm, areaPlan: patternPlan(area) },
-            preview = model.previewAreaPlanV6(document.areaPlan, document);
+            preview = model.previewAreaPlan(document.areaPlan, document);
           assert.equal(
             await serverValid(document),
             !preview.error,

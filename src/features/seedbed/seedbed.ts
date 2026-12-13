@@ -1,5 +1,5 @@
 import { rowAreas } from '../area-editor/areaPlan';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import type { PatternRowArea } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
 import { seedbedSurvivalPercent } from '../catalogue-reference/referenceModel';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';

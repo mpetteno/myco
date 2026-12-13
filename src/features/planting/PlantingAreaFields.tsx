@@ -1,9 +1,8 @@
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { NumberField } from '../../shared/ui/NumberField';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import { singleRowLayout } from '../area-editor/areaPlanV6';
-import type { PatternRowArea, SingleCrop } from '../area-editor/areaPlanV6';
+import { singleRowLayout } from '../area-editor/areaPlan';
+import type { BedAreaPlan, PatternRowArea, SingleCrop } from '../area-editor/areaPlan';
 import type { Catalogue } from '../catalogue/catalogue';
 import type { GardenDimensions } from '../garden/garden';
 import { balancedAreaLayout } from './balancedAreaLayout';

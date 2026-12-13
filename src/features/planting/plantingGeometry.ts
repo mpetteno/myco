@@ -1,17 +1,14 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import type { BedAreaPlan, PatternRowArea } from '../area-editor/areaPlan';
 import type { GardenDimensions } from '../garden/garden';
-import { balancedAreaLayout } from './balancedAreaLayout';
 import { patternComponentColors, plantingPlanColors } from './patternColors';
 import type { CropColorMap } from './patternColors';
-import { previewAreaPlanV6 } from './patternGeometry';
+import { previewAreaPlan } from './patternGeometry';
 import type { PatternPreview } from './patternGeometry';
-import type { PlantSnapshot, BedPlantingPlan, PlantPoint } from './plantingPlan';
-import { MAX_PREVIEW_PLANTS, validatePlantingPlan } from './plantingPlan';
-import { patternComponents, plantPositionId } from './rowPattern';
+import type { PlantSnapshot, PlantPoint } from './plantingPlan';
+import { patternComponents } from './rowPattern';
 
 export type PlantRowGuide = {
   areaIndex: number;
@@ -45,7 +42,7 @@ export function previewPlanting(
   t: Translator = english,
 ): PlantingPreview {
   const rows = rowAreas(plan);
-  const patterns = previewAreaPlanV6(
+  const patterns = previewAreaPlan(
     {
       version: 6,
       respectAreaSpacing: false,
@@ -88,38 +85,6 @@ export function previewPlanting(
       warning: warned.has(JSON.stringify([guide.areaId, guide.rowIndex, guide.componentId])),
     })),
   };
-}
-
-/** The validator's older pass over rows with plain crop fields: whether they fit, and how many plants. */
-export function previewPlainRows(
-  plan: BedPlantingPlan,
-  bed: GardenDimensions,
-  t: Translator = english,
-): { error: string | null; plants: number } {
-  const error = validatePlantingPlan(plan, bed, t);
-  if (error) return { error, plants: 0 };
-  const layouts = plan.areas.map((area) =>
-    balancedAreaLayout(
-      { ...area, minimumClearanceCm: area.plant.borderDistanceCm ?? 15, cropName: area.plant.name },
-      t,
-    ),
-  );
-  let candidates = 0;
-  for (const layout of layouts) {
-    if (layout.error) return { error: layout.error, plants: 0 };
-    candidates += layout.columns * layout.rows;
-    if (!Number.isSafeInteger(candidates) || candidates > MAX_PREVIEW_PLANTS)
-      return { error: t('planting.validation.tooManyPlants'), plants: 0 };
-  }
-  let plants = 0;
-  for (const [areaIndex, { columns, rows }] of layouts.entries()) {
-    const saved = plan.areas[areaIndex].occupiedPlantPositions;
-    const occupied = saved && new Set(saved);
-    for (let rowIndex = 0; rowIndex < rows && columns > 0; rowIndex++)
-      for (let column = 0; column < columns; column++)
-        if (!occupied || occupied.has(plantPositionId(rowIndex, 0, column))) plants++;
-  }
-  return { error: null, plants };
 }
 
 /** The plants of one row area by crop. `index` is the area's place among the plan's row areas. */

@@ -1,6 +1,6 @@
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import type { PatternRowArea } from '../area-editor/areaPlan';
 import type { GardenDocument } from '../gardens/gardenDocument';
-import { previewAreaPlanV6 } from '../planting/patternGeometry';
+import { previewAreaPlan } from '../planting/patternGeometry';
 import type { PatternPoint } from '../planting/patternGeometry';
 import { plantSelectionKey } from '../planting/plantingPlan';
 import { validPlantPositionId } from '../planting/rowPattern';
@@ -54,7 +54,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
   if (!saved || saved.kind !== 'rows') return;
   const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = saved;
-  const preview = previewAreaPlanV6({ version: 6, respectAreaSpacing: false, areas: [template] }, bed);
+  const preview = previewAreaPlan({ version: 6, respectAreaSpacing: false, areas: [template] }, bed);
   if (!preview.error) return { area: saved, points: preview.points };
 }
 

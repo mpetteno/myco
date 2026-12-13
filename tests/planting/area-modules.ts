@@ -1,4 +1,6 @@
 export * from '../../src/features/area-editor/areaPlan';
+export { validateAreaPlan } from '../../src/features/area-editor/areaPlanValidation';
+export { resizePlanAreas } from '../../src/features/area-editor/resizeAreas';
 export * from '../../src/features/seed-mixtures/seedMixture';
 export { validateGarden } from '../../src/features/gardens/gardenDocument';
 export { getPastedBed } from '../../src/features/beds/bedOperations';

@@ -163,5 +163,5 @@ test('area spacing is independent and preserves border distances', () => {
   );
   assert.equal(model.validateAreaPlan(plan, bed), null);
   assert.ok(preview.points.every((point) => point.xCm === 25 || point.xCm === 75));
-  assert.equal(model.validateAreaPlan({ ...plan, respectAreaSpacing: true }, bed), 'Invalid format-6 area plan.');
+  assert.equal(model.validateAreaPlan({ ...plan, respectAreaSpacing: true }, bed), 'Invalid area plan.');
 });

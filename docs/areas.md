@@ -28,13 +28,24 @@ splitting, Copy/Paste and Undo/Redo retain component snapshots and proportions.
 Area actions offers Copy area and Paste area on all devices. Splitting restarts
 the complete pattern independently in each half and requires both halves to fit.
 
-`previewAreaPlanV6` returns plant identity, component counts, guides, warnings and
-occupancy regions. `validateAreaPlanV6` validates a complete document.
-`previewPlanting` lays out the rows of a plan for the canvas and the summaries.
-It looks at the rows only, so a problem in a broadcast area, in the mulch or in
-the plan's own fields does not hide the plants; `validateAreaPlan` decides
-whether the plan can be saved. Its counts, and `areaIndex` on points and guides,
-follow `rowAreas(plan)`, the plan's row areas in order.
+A plan is checked and drawn along one path, in three files:
+
+- `area-editor/areaPlan.ts` is the model: the plan, its areas and what each
+  holds.
+- `planting/patternLayout.ts` lays out the rows of an area and counts its
+  plants before any point is built.
+- `area-editor/areaPlanValidation.ts` holds `validateAreaPlan`, the one check
+  a plan passes to be saved. It checks the plan's fields, each area and what it
+  holds, then asks the layout whether the rows fit. Every crop a plan holds, in
+  a row pattern or in a sowing, passes the same `validPlantSnapshot`.
+
+`previewAreaPlan` (`planting/patternGeometry.ts`) runs the same check and then
+builds plant identity, component counts, guides, warnings and occupancy regions
+from the same layouts, so a plan that can be saved can always be drawn.
+`previewPlanting` wraps it for the canvas and the summaries. It looks at the
+rows only, so a problem in a broadcast area, in the mulch or in the plan's own
+fields does not hide the plants. Its counts, and `areaIndex` on points and
+guides, follow `rowAreas(plan)`, the plan's row areas in order.
 
 A bed has one `areaPlan` document. The editor always saves format 6, and the
 database accepts no other version:
@@ -44,9 +55,7 @@ database accepts no other version:
 ```
 
 A row always holds a `pattern`, in the editor as in the saved plan; a row of
-one crop holds a `single` pattern. Only the validator still rewrites a
-single-crop row with plain `plant` and `plantSpacingCm` fields (`PlainRowArea`)
-to run its older checks; see [Follow-ups](follow-ups.md).
+one crop holds a `single` pattern.
 
 Every area has a stable ID, rectangle in bed coordinates, purpose
 (`crop` or `green_manure`) and an ordered `mulch` array. Its planting `kind` is:

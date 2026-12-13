@@ -3,12 +3,12 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 import { areaPlan, rows } from '../planting/area-fixtures.mjs';
-import { bed, areaV2, snapshot } from '../planting/fixtures.mjs';
+import { bed, snapshot } from '../planting/fixtures.mjs';
 
 const { getGardenRecap } = await loadModule('src/features/garden/summarizeGarden.ts', 'garden-recap');
 after(cleanupModules);
-const first = areaV2({ lengthCm: 100, rowCount: 2 });
-const second = areaV2({ id: 'area-b', yCm: 100, lengthCm: 100, rowCount: 2 });
+const first = { lengthCm: 100 };
+const second = { id: 'area-b', yCm: 100, lengthCm: 100 };
 
 test('garden recap groups the same type across beds and areas, and includes unplanted beds in the footprint', () => {
   const beds = [

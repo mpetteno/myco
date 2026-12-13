@@ -1,6 +1,5 @@
 import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import type { BedAreaPlan, PatternRowArea } from '../area-editor/areaPlan';
 import type { BedBounds } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
 import type { AreaMeasurement } from './areaMeasurements';

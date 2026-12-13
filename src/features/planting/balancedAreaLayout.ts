@@ -8,8 +8,9 @@ import type { RowDirection } from './plantingPlan';
 /** What laying out the rows of an area depends on. */
 export type RowLayoutArea = BedBounds &
   ClearanceArea & {
-    rowDirection?: RowDirection;
-    rowCount?: number | null;
+    rowDirection: RowDirection;
+    /** How many rows to place, or null to place as many as the row spacing allows. */
+    rowCount: number | null;
     rowSpacingCm: number;
     plantSpacingCm: number;
     /** Named in the message when the rows do not fit. */
@@ -33,7 +34,7 @@ export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english)
     acrossSpan = acrossSize - acrossNear - acrossFar;
   const columns = Math.max(0, Math.floor(alongSpan / plantStep) + 1);
   const maxRows = Math.max(0, Math.floor(acrossSpan / 5) + 1);
-  const requested = area.rowCount ?? null;
+  const requested = area.rowCount;
   const rows = requested ?? Math.max(0, Math.floor(acrossSpan / targetRowStep) + 1);
   // Keep the chosen spacing until a border reaches the saved plant minimum.
   const rowSpan = rows > 1 ? Math.min((rows - 1) * targetRowStep, acrossSpan) : 0;

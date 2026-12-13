@@ -1,7 +1,7 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { PlantSnapshot } from './plantingPlan';
-import { plantSelectionKey, validatePlantingPlan } from './plantingPlan';
+import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
 export type RowComponent = { id: string; plant: PlantSnapshot; plantSpacingCm: number };
 export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
@@ -32,34 +32,6 @@ export function inRowComponentIndex(sequence: InRowSequence, row: number, column
   if (sequence === 'shifted') return (column + row) % entries;
   if (sequence === 'mirrored' && row % 2) return entries - 1 - (column % entries);
   return column % entries;
-}
-
-export function validPlantSnapshot(plant: unknown): plant is PlantSnapshot {
-  // Reuse snapshot validation, independently of whether this crop fits a rectangle.
-  return (
-    validatePlantingPlan(
-      {
-        version: 5,
-        respectAreaSpacing: false,
-        advice: [],
-        areas: [
-          {
-            id: 'reference',
-            xCm: 0,
-            yCm: 0,
-            widthCm: 5,
-            lengthCm: 5,
-            plant,
-            plantSpacingCm: 5,
-            rowSpacingCm: 5,
-            rowDirection: 'length',
-            rowCount: 1,
-          },
-        ],
-      },
-      { widthCm: 5, lengthCm: 5 },
-    ) === null
-  );
 }
 
 const object = (value: unknown): value is Record<string, unknown> =>

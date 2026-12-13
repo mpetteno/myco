@@ -3,9 +3,9 @@ import type { Translator } from '../../shared/i18n/i18n';
 import type { GardenDimensions } from '../garden/garden';
 import type { RowPattern, RowComponent } from '../planting/rowPattern';
 import { patternComponents } from '../planting/rowPattern';
-import type { BedAreaPlan, PlanArea } from './areaPlan';
-import { copyAreaPlan, validateAreaPlan } from './areaPlan';
-import type { PatternRowArea } from './areaPlanV6';
+import { copyAreaPlan } from './areaPlan';
+import type { BedAreaPlan, PlanArea, PatternRowArea } from './areaPlan';
+import { validateAreaPlan } from './areaPlanValidation';
 
 const blank = (first: RowComponent): RowComponent => ({
   id: crypto.randomUUID(),

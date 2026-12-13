@@ -3,7 +3,7 @@ import type { PlanArea } from '../area-editor/areaPlan';
 import type { BedBounds } from '../beds/bed';
 import type { GardenEventSnapshot } from '../history/gardenHistory';
 import { compareEvents } from '../history/gardenHistory';
-import { previewAreaPlanV6 } from '../planting/patternGeometry';
+import { previewAreaPlan } from '../planting/patternGeometry';
 import type { PlantSnapshot } from '../planting/plantingPlan';
 import { plantedPatternComponents } from '../planting/rowPattern';
 
@@ -62,7 +62,7 @@ export function groundHistory(events: GardenEventSnapshot[], date: string): Grou
     const next = new Map<string, GroundObservation>();
     for (const bed of event.document.beds) {
       const plan = areaPlanFromBed(bed);
-      const regions = previewAreaPlanV6(plan, bed).regions;
+      const regions = previewAreaPlan(plan, bed).regions;
       for (const area of plan.areas) {
         const bounds = {
           xCm: bed.xCm + area.xCm,

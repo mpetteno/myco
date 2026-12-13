@@ -1,14 +1,15 @@
 export * from '../../src/features/planting/rowPattern';
 export * from '../../src/features/planting/patternGeometry';
-export * from '../../src/features/area-editor/areaPlanV6';
-export { areaPlanFromBed, copyAreaPlan, rowAreas } from '../../src/features/area-editor/areaPlan';
+export * from '../../src/features/planting/patternLayout';
+export * from '../../src/features/area-editor/areaPlan';
+export { validateAreaPlan } from '../../src/features/area-editor/areaPlanValidation';
 export { previewPlanting } from '../../src/features/planting/plantingGeometry';
 export { getGardenRecap } from '../../src/features/garden/summarizeGarden';
 export { generateTaskWork } from '../../src/features/work-calendar/taskWork';
 export { groundHistory } from '../../src/features/suggestions/groundHistory';
 export { planAdvice } from '../../src/features/planting/plantingAdvice';
 export { getPastedArea } from '../../src/features/area-editor/areaClipboard';
-export { resizePlanAreas } from '../../src/features/area-editor/areaPlan';
+export { resizePlanAreas } from '../../src/features/area-editor/resizeAreas';
 export { splitPlanArea } from '../../src/features/area-editor/rowPatternEdits';
 export { resizeBedContents } from '../../src/features/beds/resizeBedContents';
 export { getAreaMeasurements } from '../../src/features/planting/areaMeasurements';

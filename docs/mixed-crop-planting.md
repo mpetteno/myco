@@ -12,9 +12,10 @@ area, autosave and history flows as other row areas.
 
 ## Implementation status
 
-Format 6 is implemented in `areaPlanV6.ts`, `rowPattern.ts` and
-`patternGeometry.ts`. They cover snapshot-preserving copies, per-component
-counts, spacing warnings and crop occupancy regions.
+Row patterns are implemented in `rowPattern.ts`, `patternLayout.ts` and
+`patternGeometry.ts`, on the plan model in `areaPlan.ts`. They cover
+snapshot-preserving copies, per-component counts, spacing warnings and crop
+occupancy regions.
 The database runs matching validation on every saved layout; see
 [Database](database.md#layout-documents).
 

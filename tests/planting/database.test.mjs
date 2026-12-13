@@ -64,12 +64,12 @@ const candidates = async (value) =>
   Number((await db.query('select private.pattern_row_candidates($1) as count', [JSON.stringify(value)])).rows[0].count);
 // The client and the database must accept the same plans and count the same plants.
 async function agree(value, size = bed, label = '') {
-  const valid = !model.validateAreaPlanV6(value, { ...bed, ...size });
+  const valid = !model.validateAreaPlan(value, { ...bed, ...size });
   assert.equal(await serverValid(value, size), valid, label);
   if (valid && value.areas.length)
     assert.equal(
       await candidates(value.areas[0]),
-      model.previewAreaPlanV6(value, { ...bed, ...size }).points.length,
+      model.previewAreaPlan(value, { ...bed, ...size }).points.length,
       label,
     );
   return valid;
@@ -82,7 +82,7 @@ test('owners and shared editors save a bed with its plan in one step; a stale sa
   assert.deepEqual(first.document.beds[0].areaPlan, cropPlan());
   await asUser(editor);
   const loaded = (await stored()).document.beds[0];
-  assert.equal(model.previewAreaPlanV6(loaded.areaPlan, loaded).points.length, 12);
+  assert.equal(model.previewAreaPlan(loaded.areaPlan, loaded).points.length, 12);
   const custom = cropPlan(area({ plantSpacingCm: 10, rowSpacingCm: 15 }));
   const updated = await saveBeds([{ ...bed, xCm: 20, areaPlan: custom }], 1);
   assert.equal(updated.version, 2);
@@ -126,7 +126,7 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
     ),
   ];
   for (const value of invalid) {
-    assert.ok(model.validateAreaPlanV6(value, bed), JSON.stringify(value));
+    assert.ok(model.validateAreaPlan(value, bed), JSON.stringify(value));
     assert.equal(await serverValid(value), false, JSON.stringify(value));
   }
   assert.equal(await agree(patternPlan()), true, 'a plan may have no areas');
@@ -179,11 +179,11 @@ test('database accepts independent directions and custom row counts, rejecting i
     area({ widthCm: 50, rowCount: 3 }),
     area({ id: 'area-b', xCm: 50, widthCm: 50, rowDirection: 'width', rowCount: 2 }),
   );
-  assert.equal(model.validateAreaPlanV6(draft, bed), null);
+  assert.equal(model.validateAreaPlan(draft, bed), null);
   assert.equal(await serverValid(draft), true);
   for (const rowCount of [0, -1, 1.5, 16, 20001, '3', undefined]) {
     const value = cropPlan(area({ rowCount }));
-    assert.ok(model.validateAreaPlanV6(value, bed), String(rowCount));
+    assert.ok(model.validateAreaPlan(value, bed), String(rowCount));
     assert.equal(await serverValid(value), false, String(rowCount));
   }
   for (let index = 0; index < 20; index++) {
@@ -250,12 +250,12 @@ test('client and database agree on per-plant border distances, the 15 cm default
             .every((item) => item.distanceCm >= borderDistanceCm),
         );
       }
-  const points = (value) => model.previewAreaPlanV6(value, bed).points.map(({ xCm, yCm }) => ({ xCm, yCm }));
+  const points = (value) => model.previewAreaPlan(value, bed).points.map(({ xCm, yCm }) => ({ xCm, yCm }));
   assert.deepEqual(points(cropPlan()), points(cropPlan(area({ plant: { ...snapshot, borderDistanceCm: 15 } }))));
   // oxlint-disable-next-line no-loss-of-precision -- deliberately past the largest safe integer
   for (const borderDistanceCm of [null, 0, -5, 12, 12.5, '15', 9007199254740995]) {
     const value = cropPlan(area({ plant: { ...snapshot, borderDistanceCm } }));
-    assert.ok(model.validateAreaPlanV6(value, bed), String(borderDistanceCm));
+    assert.ok(model.validateAreaPlan(value, bed), String(borderDistanceCm));
     assert.equal(await serverValid(value), false, String(borderDistanceCm));
   }
 });

@@ -1,7 +1,5 @@
-import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import { rowClearances } from '../area-editor/areaPlanV6';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import { rowAreas, rowClearances } from '../area-editor/areaPlan';
+import type { BedAreaPlan, PatternRowArea } from '../area-editor/areaPlan';
 import type { GardenDimensions } from '../garden/garden';
 import { balancedAreaLayout } from './balancedAreaLayout';
 import type { RowLayoutArea } from './balancedAreaLayout';
@@ -148,7 +146,7 @@ export function layoutClearances(area: RowLayoutArea): Partial<Record<ClearanceS
     : { left: rowStart, right: rowEnd, top: plantStart, bottom: plantEnd };
 }
 
-export function actualClearances(measurements: AreaMeasurement[], area: { rowDirection?: RowDirection }) {
+export function actualClearances(measurements: AreaMeasurement[], area: { rowDirection: RowDirection }) {
   const sides = area.rowDirection === 'width' ? ['top', 'bottom', 'left', 'right'] : ['left', 'right', 'top', 'bottom'];
   return Object.fromEntries(
     ['row-start', 'row-end', 'plant-start', 'plant-end'].map((id, index) => [

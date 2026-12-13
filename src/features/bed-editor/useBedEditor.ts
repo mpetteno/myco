@@ -2,15 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useUndoState } from '../../shared/hooks/useUndoState';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import {
-  MAX_AREAS,
-  emptyMixtureSelection,
-  areaPlanFromBed,
-  rowAreas,
-  resizePlanAreas,
-  validateAreaPlan,
-} from '../area-editor/areaPlan';
+import { MAX_AREAS, emptyMixtureSelection, areaPlanFromBed, rowAreas } from '../area-editor/areaPlan';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '../area-editor/areaPlan';
+import { validateAreaPlan } from '../area-editor/areaPlanValidation';
+import { resizePlanAreas } from '../area-editor/resizeAreas';
 import { changeRowPattern, splitPlanArea } from '../area-editor/rowPatternEdits';
 import type { Bed, BedBounds, BedPlans } from '../beds/bed';
 import type { Catalogue } from '../catalogue/catalogue';

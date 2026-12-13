@@ -3,7 +3,7 @@ import { Button } from '../../shared/ui/Button';
 import { NumberField } from '../../shared/ui/NumberField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { TextField } from '../../shared/ui/TextField';
-import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import type { PatternRowArea } from '../area-editor/areaPlan';
 import { DEFAULT_AREA_ROWS } from './plantingPlan';
 import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';

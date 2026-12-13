@@ -66,16 +66,6 @@ schema did.
 
 ## Dead or legacy client code
 
-- **Version 5 plans inside the validator.** Every plan the app holds is version
-  6 and every row holds a pattern. The validator still copies a plan to the
-  version 5 shape, with plain crop fields on a single-crop row, to run its
-  older checks. That shape survives in:
-  - `PlainRowArea` and the version 5 branch of `validateAreaPlan` in
-    `area-editor/areaPlan.ts`, which still accepts a version 5 plan passed to
-    it directly;
-  - `PlantingArea`, `BedPlantingPlan` and `validatePlantingPlan` in
-    `planting/plantingPlan.ts`, and `previewPlainRows` in
-    `planting/plantingGeometry.ts`. Nothing outside the validator uses them.
 - **Transplants without chosen positions.** A transplant is normally scheduled
   with the positions it fills (`transplantBatch`). The older form, one
   transplant for a whole area or for one crop of it, is still accepted by
