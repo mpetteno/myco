@@ -1,0 +1,88 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "react", "import", "unicorn", "oxc"],
+  "jsPlugins": ["./scripts/lint-react-budgets.mjs"],
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "ignorePatterns": ["/dist/", "/db/", "/docs/"],
+  // Errors fail the lint job. Warnings are counted per rule against
+  // lint-baseline.json by scripts/lint-baseline.mjs: a count may only go down.
+  "categories": { "correctness": "error" },
+  "rules": {
+    // Guardrails: none of these has a violation, so each is an error.
+    "react/rules-of-hooks": "error",
+    "react/no-unstable-nested-components": "error",
+    "typescript/no-explicit-any": "error",
+    // An async handler on a JSX attribute (onClick, onSubmit) is the React norm.
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": { "attributes": false } }],
+    "typescript/consistent-type-imports": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/no-unnecessary-type-assertion": "error",
+    "import/no-duplicates": "error",
+    "no-empty": "error",
+    // `const { removed, ...kept } = value` is how a field is dropped.
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
+
+    // Budgets, shrinking through the baseline.
+    "max-lines": ["warn", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+    "max-lines-per-function": ["warn", { "max": 50, "skipBlankLines": true, "skipComments": true }],
+    "max-params": ["warn", { "max": 4 }],
+    "max-depth": ["warn", { "max": 3 }],
+    "no-nested-ternary": "warn",
+    "react/no-multi-comp": "warn",
+    "react-budgets/max-props": ["warn", { "max": 8 }],
+    "react-budgets/max-use-state": ["warn", { "max": 6 }],
+
+    // Correctness rules that still have violations. Each becomes an error when its count reaches zero.
+    "react/exhaustive-deps": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/refs": "warn",
+    "react/immutability": "warn",
+    "react/preserve-manual-memoization": "warn",
+    "react/no-array-index-key": "warn",
+    "import/no-cycle": "warn",
+    "typescript/no-base-to-string": "warn",
+    "typescript/restrict-template-expressions": "warn",
+    "typescript/switch-exhaustiveness-check": ["warn", { "considerDefaultExhaustiveForUnions": true }]
+  },
+  "overrides": [
+    {
+      // The app: no default exports, no barrel files, no console output.
+      "files": ["src/**"],
+      "rules": { "import/no-default-export": "error", "oxc/no-barrel-file": "error", "no-console": "error" }
+    },
+    {
+      // A component may be longer than a plain function.
+      "files": ["**/*.tsx"],
+      "rules": { "max-lines-per-function": ["warn", { "max": 150, "skipBlankLines": true, "skipComments": true }] }
+    },
+    {
+      // Message catalogs and guide text are long lists, not logic.
+      "files": ["src/**/*Messages.ts", "src/features/guide/guideContent.*.ts"],
+      "rules": { "max-lines": "off" }
+    },
+    {
+      // Declaration merging needs `interface`.
+      "files": ["**/*.d.ts"],
+      "rules": { "typescript/consistent-type-definitions": "off" }
+    },
+    {
+      // Tests are plain JavaScript driving the app from outside: no size budgets,
+      // no rules that need types, and no React Compiler rules for the harness code.
+      "files": ["tests/**"],
+      "rules": {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off",
+        "max-depth": "off",
+        "no-nested-ternary": "off",
+        "typescript/no-floating-promises": "off",
+        "typescript/unbound-method": "off",
+        "typescript/require-array-sort-compare": "off",
+        "typescript/no-base-to-string": "off",
+        "typescript/restrict-template-expressions": "off",
+        "react/immutability": "off",
+        "react/globals": "off"
+      }
+    }
+  ]
+}
