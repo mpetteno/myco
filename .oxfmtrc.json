@@ -16,6 +16,7 @@
     "!/supabase/functions/",
     "/index.html",
     "*.md",
-    "moonPhases.json"
+    "moonPhases.json",
+    "plan-corpus.*.json"
   ]
 }

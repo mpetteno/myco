@@ -30,7 +30,13 @@ schema did.
   - `save_garden_record` does not compare the actor.
 - **Validation gaps:**
   - `private.valid_draft_seedbed` checks only the shape of a draft's seedbed data;
-  - `private.valid_mulch_layer` does not check `weightPerUnit` (the client does).
+  - `private.valid_mulch_layer` does not check `weightPerUnit` (the client does);
+  - `private.valid_area_plans` does not check the shape of
+    `occupiedPlantPositions` (the client does).
+
+  The last two are the only plans on which the client and the database
+  disagree in the plan corpus; `tests/planting/plan-corpus.database.json`
+  lists them.
 - **Future dates.** `complete_garden_activity` and
   `record_garden_seedbed_adjustment` accept dates in the future.
 - **Plan removal.** A draft can clear a bed's plan once it has a version 6
