@@ -21,7 +21,7 @@ import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from './se
 import { validateSeedMixture } from './seedMixture';
 
 export function SeedMixturePanel({ userId, onEditingChange }: { userId: string; onEditingChange?: (editing: boolean) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [removing, setRemoving] = useState<SeedMixture>();
   const [message, setMessage] = useState('');
@@ -47,7 +47,9 @@ export function SeedMixturePanel({ userId, onEditingChange }: { userId: string; 
         setData({ catalogue, mixtures }); setEditing({ current: saved });
       };
     }} />;
-  const matches = mixtures.filter((mixture) => `${mixture.name} ${display.name('seed_mixtures', mixture)} ${display.field('seed_mixtures', mixture.id, 'notes', mixture.notes)}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const name = (mixture: SeedMixture) => display.name('seed_mixtures', mixture);
+  const matches = mixtures.filter((mixture) => `${mixture.name} ${name(mixture)} ${display.field('seed_mixtures', mixture.id, 'notes', mixture.notes)}`.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)))
+    .sort((a, b) => name(a).localeCompare(name(b), locale));
   return <div className="space-y-4">
     {catalogue.isAdmin && removing && <CatalogueRemovalDialog name={removing.name} onCancel={() => setRemoving(undefined)}
       onRemove={() => removeCatalogueEntry('seed_mixture', removing)} onRemoved={() => {

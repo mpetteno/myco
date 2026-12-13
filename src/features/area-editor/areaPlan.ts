@@ -13,7 +13,7 @@ import type { SeedMixtureSnapshot } from '../seed-mixtures/seedMixture';
 import { resizeAreas } from './resizeAreas';
 import type { PatternRowArea } from './areaPlanV6';
 import { validateAreaPlanV6 } from '../planting/patternGeometry';
-import { patternComponents } from '../planting/rowPattern';
+import { patternComponents, plantedPatternComponents } from '../planting/rowPattern';
 
 export const MAX_AREAS = 12;
 export type AreaKind = 'rows' | 'broadcast';
@@ -34,7 +34,9 @@ export const emptyAreaPlan = (): BedAreaPlan => ({ version: 5, respectAreaSpacin
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
     if ('pattern' in area) {
-      const names = patternComponents(area.pattern).map(entry => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'));
+      const names = plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
+        .map(entry => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'));
+      if (!names.length) return t('editor.unplanted');
       return area.pattern.kind === 'single' ? names[0] : `${t(area.pattern.kind === 'alternating' ? 'editor.alternatingRows' : area.pattern.kind === 'in-row' ? 'editor.alternatingPlants' : 'editor.savedSections')} · ${names.join(' → ')}`;
     }
     return area.plant.cultivarName || area.plant.name;

@@ -5,6 +5,7 @@ import type { WorkItem } from './taskWork';
 import { dayKey, parseDay } from '../history/gardenHistory';
 import type { GardenEvent } from '../history/gardenHistory';
 import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
+import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 
 export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'other'] as const;
 export const plannedActivityTypes = [...layoutActivityTypes, 'seedbed_sowing', 'transplant'] as const;
@@ -13,7 +14,8 @@ export type ActivityType = typeof activityTypes[number];
 export const activityLabels: Record<ActivityType, string> = { layout: 'Layout work', planting: 'Planting', mulch: 'Mulch', care: 'Care', harvest: 'Harvest', other: 'Other',
   seedbed_sowing: 'Seedbed sowing', transplant: 'Transplant', seedbed_loss: 'Seedbed loss', seedbed_discard: 'Seedbed discard', prepare_ground: 'Prepare ground', apply_product: 'Apply product' };
 export type TaskDetails = { gardenId: string; bedId: string; activityType: ActivityType; plannedDate: string; title: string; notes: string; workRecap?: string; workItems?: WorkItem[] };
-export type GardenTask = TaskDetails & { id: string; order: number; version: number; bedName?: string; areaId?: string; areaNumber?: number; draftActivity?: boolean; recordsLayout?: boolean; status: 'planned' | 'completed' | 'cancelled'; completedDate?: string; completedNotes?: string; completionEventId?: string; greenManureCut?: GreenManureCut };
+export type GardenTask = TaskDetails & { id: string; order: number; version: number; bedName?: string; areaId?: string; areaNumber?: number; draftActivity?: boolean; recordsLayout?: boolean; status: 'planned' | 'completed' | 'cancelled'; completedDate?: string; completedNotes?: string; completionEventId?: string; greenManureCut?: GreenManureCut;
+  seedbedPlan?: SeedbedPlanLine[]; greenManureSowing?: boolean };
 export type WorkEvent = GardenEvent & { bedName?: string; deleted: boolean };
 export type WorkEntry = { id: string; gardenId: string; bedId?: string; bedName?: string; title: string; notes: string; date: string;
   status: 'planned' | 'overdue' | 'completed' | 'cancelled'; activityType: ActivityType; task?: GardenTask; event?: WorkEvent; historyRemoved?: boolean; plannedDate?: string };
@@ -29,14 +31,16 @@ export function validateTask(details: TaskDetails, t: Translator = english) {
 }
 export const isWorkOnlyCompletion = (task: GardenTask) => !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
-export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = dayKey()): WorkEntry[] {
+export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = dayKey(),
+  titleFor?: (task: GardenTask, stored: string) => string): WorkEntry[] {
   const byId = new Map(events.map(event => [event.id, event]));
   const linked = new Set(tasks.map(task => task.completionEventId).filter(Boolean));
   const result: WorkEntry[] = tasks.map(task => {
     const event = task.completionEventId ? byId.get(task.completionEventId) : undefined;
     const completed = task.status === 'completed';
+    const storedTitle = event?.title ?? task.title;
     return { id: `task:${task.id}`, gardenId: task.gardenId, bedId: task.bedId || undefined, bedName: event?.bedName ?? task.bedName,
-      title: event?.title ?? task.title, notes: event?.notes ?? (completed ? task.completedNotes ?? '' : task.notes),
+      title: titleFor?.(task, storedTitle) ?? storedTitle, notes: event?.notes ?? (completed ? task.completedNotes ?? '' : task.notes),
       date: completed ? event?.date ?? task.completedDate! : task.plannedDate,
       status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,
       activityType: task.activityType, task, event: event?.deleted ? undefined : event,

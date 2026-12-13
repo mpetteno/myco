@@ -61,6 +61,7 @@ export const en = {
   'catalogue.noRelatedCultivars': 'No cultivars of this crop yet.',
   'catalogue.entryUnavailable': 'This entry is no longer available. Return to the catalogue and refresh.',
   'planting.filterFamily': 'Filter by family',
+  'planting.searchCropsCultivars': 'Search crops and cultivars',
   'planting.allFamilies': 'All families',
   'planting.chooseFilteredCrop': 'Choose a crop in this family',
   'planting.noCrops': 'No crops are available in the catalogue.',

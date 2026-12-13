@@ -5,11 +5,8 @@ import { Select } from '../../shared/ui/SelectField';
 import { sowingQuantity } from '../area-editor/areaPlan';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { formatPlanningDay, formatPlanningRange } from '../suggestions/activityTiming';
-import { ActivityDateAdvice } from './ActivityTimingAdvice';
 import { greenManureCutWindow, isGreenManureProfile } from './greenManurePlan';
 import type { greenManureArea, GreenManureDraft, GreenManureProfile } from './greenManurePlan';
-
-const field = 'block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';
 
 export function GreenManureSowing({ area, plan, hasRegionalWindow, onProfile }: {
   area: NonNullable<ReturnType<typeof greenManureArea>>;
@@ -60,22 +57,5 @@ export function GreenManureCutAdvice({ profile, sowingDate, cutDate, nextCropDat
     {cutDate && nextCropDate && nextCropDate < cutDate && <p role="status" className="text-amber-800 dark:text-amber-300">
       {t('greenManure.nextCropConflict')}
     </p>}
-  </div>;
-}
-
-export function GreenManureCutFields({ plan, sowingDate, today, missingDate, onChange }: {
-  plan: GreenManureDraft; sowingDate: string; today: string; missingDate: boolean; onChange: (plan: GreenManureDraft) => void;
-}) {
-  const { t } = useI18n();
-  return <div className="space-y-2 border-t border-stone-200 pt-3 text-sm dark:border-stone-700">
-    <h4 className="font-semibold">{t('greenManure.cut')}</h4>
-    <GreenManureCutAdvice profile={plan.profile} sowingDate={sowingDate} cutDate={plan.cutDate}
-      nextCropDate={plan.nextCropDate} onUseDate={cutDate => onChange({ ...plan, cutDate })} />
-    <ActivityDateAdvice label={t('greenManure.cutDate')} date={plan.cutDate} today={today} minDay={sowingDate}
-      missingDate={missingDate} onDate={cutDate => onChange({ ...plan, cutDate })} />
-    <label className="block">{t('greenManure.nextCrop')}
-      <input type="date" min="0001-01-01" max="9999-12-31" className={field}
-        value={plan.nextCropDate ?? ''} onChange={event => onChange({ ...plan, nextCropDate: event.target.value || undefined })} />
-    </label>
   </div>;
 }

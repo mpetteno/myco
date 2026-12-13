@@ -51,6 +51,16 @@ export const revisePlan=async(current,details,request,cancel=false)=>{
   const saved={...clone(current),...clone(details),version:current.version+1,status:cancel?'cancelled':'planned'};
   f().tasks=f().tasks.map(value=>value.id===saved.id?saved:value);return clone(saved);
 };
+export async function reviseTransplantBatch(current, batch, date, request) {
+  const task = f().tasks.find(value => value.id === current.id);
+  if (task?.status !== 'planned' || task.version !== current.version) throw Error('Plan changed');
+  const saved = { ...task, transplantBatch: clone(batch), plannedDate: date, version: task.version + 1,
+    activityChanges: task.activityChanges.map(change => ({ ...change, transplantBatch: clone(batch) })) };
+  f().reviseWrites ??= [];
+  f().reviseWrites.push({ current, batch, date, request });
+  f().tasks = f().tasks.map(value => value.id === saved.id ? saved : value);
+  return clone(saved);
+}
 function addSeedbedEvent(event) {
   f().seedbedEvents ??= [];
   f().seedbedEvents.push({ ...event, order: f().seedbedEvents.length + 1 });
@@ -60,14 +70,24 @@ export const completePlan=async(current,details,request,actual)=>{
   const seedbed = isSeedbedPlanType(current.activityType);
   const sowing = current.activityType === 'seedbed_sowing';
   const event={id:request,gardenId:current.gardenId,kind:current.bedId?'bed':'layout',bedId:current.bedId||undefined,status:'completed',order:(f().historyEvents?.length??0)+1,sourceVersion:1,eventVersion:1,recordedAt:'2026-11-24',...details,title:current.title,document:clone(current.plannedSnapshot)};
+  const completedPositions = current.transplantBatch ? actual[0].positions : undefined;
+  if (completedPositions) {
+    const previous = recordedLayout(current.gardenId, details.date)?.document;
+    const currentArea = previous?.beds.find(bed => bed.id === current.bedId)?.areaPlan?.areas.find(area => area.id === current.areaId);
+    const area = event.document.beds.find(bed => bed.id === current.bedId).areaPlan.areas.find(area => area.id === current.areaId);
+    area.occupiedPlantPositions = [...(currentArea?.occupiedPlantPositions ?? []), ...completedPositions].sort();
+  }
   const changesLayout = !sowing && (!current.draftActivity || current.recordsLayout);
   if (changesLayout) f().historyEvents = [...(f().historyEvents ?? []), event];
-  if (seedbed) addSeedbedEvent({ id: request, taskId: current.id, layoutEventId: sowing ? undefined : event.id,
+  const usesStock = actual?.[0]?.seedbedCount === undefined
+    ? current.transplantBatch?.source !== 'external' : actual[0].seedbedCount > 0 || actual[0].lost > 0 || actual[0].discarded > 0;
+  if (seedbed && usesStock) addSeedbedEvent({ id: request, taskId: current.id, layoutEventId: sowing ? undefined : event.id,
     date: details.date, notes: details.notes, kind: current.activityType, changes: current.seedbedPlan.map((line, index) => ({
       plant: line.plant, area: sowing ? undefined : line.sources[0], sown: sowing ? actual[index].actual : 0,
-      transplanted: sowing ? 0 : actual[index].actual, lost: actual[index].lost, discarded: actual[index].discarded,
+      transplanted: sowing ? 0 : actual[index].seedbedCount ?? actual[index].actual, lost: actual[index].lost, discarded: actual[index].discarded,
     })) });
-  const saved = { ...current, status: 'completed', completionEventId: changesLayout ? event.id : undefined, completedDate: details.date, version: current.version+1 };
+  const saved = { ...current, status: 'completed', completionEventId: changesLayout ? event.id : undefined, completedDate: details.date, version: current.version+1,
+    ...(completedPositions ? { completedTransplantPositions: completedPositions, completedTransplantSeedbedCount: actual[0].seedbedCount } : {}) };
   f().tasks = f().tasks.map(value => value.id === saved.id ? saved : value);
   return clone(saved);
 };
@@ -145,12 +165,19 @@ export const reviewDraftActivities = async (source, today) => {
     }];
   });
   const related = f().tasks.filter(task => task.sourceDraftId === source.draftId && (task.status === 'planned' ||
-    (task.status === 'completed' && (task.greenManureSowing || task.greenManureCut))))
+    task.plannedSourceVersion === source.version || task.greenManureSowing || task.greenManureCut))
     .map(task => ({ id: task.id, title: task.title, date: task.plannedDate, type: task.activityType,
       bedId: task.bedId, areaId: task.areaId, status: task.status, changes: task.activityChanges, seedbedPlan: task.seedbedPlan,
-      greenManureCut: task.greenManureCut, sourceVersion: task.plannedSourceVersion, completedDate: task.completedDate }));
+      greenManureCut: task.greenManureCut, sourceVersion: task.plannedSourceVersion, completedDate: task.completedDate,
+      transplantCropKey: task.transplantCropKey, transplantBatch: task.transplantBatch, sowingBatchId: task.sowingBatchId,
+      completedTransplantPositions: task.completedTransplantPositions, completedTransplantSeedbedCount: task.completedTransplantSeedbedCount }));
   return clone({ base, baseId: latest?.id ?? null, baseVersion: latest?.eventVersion ?? 1, proposals, related,
-    recorded: await isDraftVersionRecorded(source), greenManurePlanning: f().greenManurePlanning });
+    recorded: await isDraftVersionRecorded(source), greenManurePlanning: f().greenManurePlanning,
+    independentTransplantCrops: f().independentTransplantCrops ?? true, transplantPositions: f().transplantPositions,
+    multiDateTransplants: f().multiDateTransplants,
+    multiDateSowing: f().multiDateSowing,
+    transplantReservations: f().transplantPositions ? f().tasks.filter(task => task.activityType === 'transplant' && task.status === 'planned')
+      .map(task => ({ id: task.id, bedId: task.bedId, areaId: task.areaId, changes: task.activityChanges })) : undefined });
 };
 export const scheduleDraftActivities = async (source, today, review, rows, request) => {
   await f().planSave?.();
@@ -173,9 +200,26 @@ export const scheduleDraftActivities = async (source, today, review, rows, reque
       plannedSnapshot: clone({ name, dimensions, beds }), sourceDraftId: source.draftId, plannedSourceVersion: source.version,
       activityChanges: review.proposals.filter(candidate => (candidate.type === row.activityType ||
         (candidate.type === 'planting' && row.activityType === 'transplant')) && candidate.bedId === row.bedId &&
-        candidate.areaId === row.areaId).flatMap(candidate => candidate.changes ?? []),
+        candidate.areaId === row.areaId).flatMap(candidate => (candidate.changes ?? []).map(change =>
+          row.transplantBatch && change.facet === 'crop'
+            ? { ...change, facet: 'transplant-positions', cropKey: row.transplantBatch.cropKey, transplantBatch: row.transplantBatch }
+            : row.transplantCropKey && change.facet === 'crop'
+            ? { ...change, facet: 'transplant-crop', cropKey: row.transplantCropKey } : change)),
     };
   });
   f().tasks.push(...scheduled);
   return clone(scheduled);
 };
+
+export async function recordDraftActivity(source, today, review, row, details, request, actual) {
+  const tasks = [...f().tasks];
+  const planWrites = [...(f().planWrites ?? [])];
+  try {
+    const [task] = await scheduleDraftActivities(source, today, review, [{ ...row, plannedDate: details.date }], request);
+    return await completePlan(task, details, request, actual);
+  } catch (problem) {
+    f().tasks = tasks;
+    f().planWrites = planWrites;
+    throw problem;
+  }
+}

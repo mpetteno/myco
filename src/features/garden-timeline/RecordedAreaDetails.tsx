@@ -3,7 +3,7 @@ import { useCatalogueText } from '../catalogue-localization/CatalogueTranslation
 import { sowingQuantity } from '../area-editor/areaPlan';
 import type { PlanArea } from '../area-editor/areaPlan';
 import type { PlantingPreview } from '../planting/plantingGeometry';
-import { patternComponents } from '../planting/rowPattern';
+import { plantedPatternComponents } from '../planting/rowPattern';
 import type { RowPattern } from '../planting/rowPattern';
 import { formatArea } from '../../shared/units/area';
 import { formatGrams } from '../../shared/units/mass';
@@ -46,7 +46,7 @@ export function RecordedAreaDetails({ area, counts, transplants, showName = true
         {pattern.kind === 'in-row' && <div><dt>{t('editor.arrangement')}</dt><dd>{t(`editor.${pattern.sequence}`)}</dd></div>}
         <div><dt>{t('workspace.rowDirection')}</dt><dd>{t(area.rowDirection === 'width' ? 'editor.alongWidth' : 'editor.alongLength')}</dd></div>
         <div><dt>{t('workspace.savedRowSpacing')}</dt><dd>{format(area.rowSpacingCm)} cm</dd></div>
-        {counts && <div><dt>{t(transplants ? 'seedbed.plannedQuantities' : 'editor.summary')}</dt>
+        {counts && <div><dt>{t(transplants && !('occupiedPlantPositions' in area) ? 'seedbed.plannedQuantities' : 'editor.summary')}</dt>
           <dd>{t('editor.areaPlantCount', { plants: counts.plants, rows: counts.rows })}</dd></div>}
         {!!transplants?.length && <div><dt>{t('seedbed.actualTransplanted')}</dt>
           <dd><ul>{transplants.map((change, index) => <li key={index}>
@@ -62,7 +62,8 @@ export function RecordedAreaDetails({ area, counts, transplants, showName = true
     {pattern && <section>
       <h4 className="font-semibold">{t('workspace.savedPlantSpacing')}</h4>
       <ol className="mt-1 space-y-1">
-        {patternComponents(pattern).map(item => <li key={item.id} className="flex items-start justify-between gap-2">
+        {plantedPatternComponents(pattern, 'pendingTransplantCropKeys' in area ? area.pendingTransplantCropKeys : undefined,
+          'occupiedPlantPositions' in area ? area.occupiedPlantPositions : undefined).map(item => <li key={item.id} className="flex items-start justify-between gap-2">
           <span className="min-w-0 break-words">{display.plant(item.plant)}</span>
           <span className="shrink-0">{format(item.plantSpacingCm)} cm</span>
         </li>)}

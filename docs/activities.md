@@ -16,12 +16,35 @@ calendar. Recording writes completed work and any dated changes. See
 
 Choose a named draft and select **Plan draft** in the header. The planner compares
 the saved draft with today's recorded garden and suggests layout, planting,
-mulch, and seedbed work. Choose a separate date for each activity. Review its
-instructions, remove work you want to defer, or add an activity manually for
-the whole garden, a bed, or an area. **Save draft changes** keeps your unscheduled
-dates, notes, and manual activities in this browser and applies confirmed editor
-removals to the saved draft. **Save and leave** does the same. Use **Schedule
-activities** when you are ready to add those activities to the calendar.
+mulch, and seedbed work. The draft calendar sits beside the bed groups on desktop
+and above them on phones. It shows chosen, suggested, scheduled, and recorded dates
+and lists work with no date under **Undated**. The month grid uses short activity
+names or counts on narrow screens. Select a day for full details. A bed’s header
+shows how many activities still need planning out of its total and turns green
+when all its activities are planned.
+
+Choose a date and use **Schedule** to save one activity, or **Schedule activities**
+to save the draft’s activities together. **Record done** confirms one finished
+activity directly from the draft, including any actual seedbed quantities. Review
+its instructions, remove work you want to defer, or add an activity for the whole
+garden, a bed, or an area. **Save draft changes** and **Save and leave** keep
+unscheduled dates, notes, and manual activities in this browser and apply confirmed
+editor removals to the saved draft.
+
+Open an activity card to see its dates and controls. For a row-area transplant,
+open the crop’s card, choose a day on its calendar, and select positions on the
+map. Enter the home-grown count and the app shows how many are purchased.
+Schedule the date or select another day in the same card. You can return later
+to schedule the remaining positions or edit a scheduled batch in place.
+
+Each home-grown transplant date shows its own suggested sowing date. Use **Plan
+sowing** to add a batch in the crop’s **Seedbed sowing** card. Choose its date
+on the shared calendar or link an existing sowing that will supply this
+transplant. **Seedbed planning** in **Plan draft** manages extra seeds and sowings
+without a destination.
+In **Record done**, confirm the positions actually transplanted and the actual
+home-grown count. Missed positions become available again. **Actual state** shows
+the confirmed plants, and the seedbed balance reflects home-grown seedlings only.
 
 Already scheduled work appears in Plan when reopened. **Unplan** takes an
 activity off the calendar and returns it to the editable list with its previous
@@ -40,7 +63,9 @@ what a scheduled draft activity applies, use **Unplan** in the draft's Plan.
 ## Green manure
 
 On a green manure sowing row in **Plan draft**, choose **Autumn green manure**
-or **Spring green manure** to schedule sowing and cutting together. The planner
+or **Spring green manure** to add a separate cutting activity. Choose its date
+and schedule it after scheduling or recording the sowing. **Schedule activities**
+can schedule both together. The planner
 uses the area's mixture and sowing density for the seed amounts. Autumn plans
 suggest checking the plants in April–May. Spring plans suggest checking six to
 nine weeks after sowing for fast-growing mixtures. Use the seed packet and the
@@ -77,8 +102,8 @@ The calendar keeps the draft's completed work.
 
 Completion applies the scheduled change only. A layout activity can prepare
 a bare area, planting adds the crop, and mulch applies its own layers. Care
-and harvest record the work without changing the layout. Seedbed sowing and
-transplanting use recorded quantities. If prerequisites are missing or the
+and harvest record the work without changing the layout. Seedbed sowing uses
+the recorded quantity, and transplanting uses confirmed positions. If prerequisites are missing or the
 result would be invalid, the activity stays pending. A layout-changing
 completion also stays pending if its actual date precedes a later recorded
 garden snapshot.
@@ -122,6 +147,11 @@ Bed and area plans can include ground preparation, planting removal and product
 applications. The planner distinguishes layout-changing work from product,
 care and harvest records. Date suggestions use the relevant planting or removal
 activity where a preparation or maintenance rule has a timing relationship.
+In Plan draft, one bed preparation date covers the whole bed. The preparation
+activity suggests a date 10–15 days before the earliest transplant batch
+with plants assigned, or before the earliest chosen direct-sowing date for a
+bed without transplants. Open the preparation activity to see the suggestion
+and choose the date to put on the draft calendar.
 Review the scope, product, dose and timing before scheduling. Preparation that
 changes the layout uses the frozen area change reviewed in Plan. The catalogue
 provides [product and preparation references](catalogues.md#products-and-preparation).

@@ -96,6 +96,7 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
     onPaste: areaClipboard.hasCopy() ? pasteArea : undefined,
     onUndo: editor.canUndo ? editor.undo : undefined,
     onRedo: editor.canRedo ? editor.redo : undefined,
+    onRemove: draft.selected && !calendarOpen && !recapOpen && !workflowBusy ? draft.removeSelected : undefined,
   });
   useEffect(() => { if (!active || calendarOpen || recapOpen || history.editingHistory || (navigation && navigation.destination !== 'gardens')) editor.setResizing(false); }, [active, calendarOpen, recapOpen, history.editingHistory, navigation?.destination]);
   function openTool(next: BedEditorTool) {
@@ -189,6 +190,7 @@ export function BedPage({ initialAdvice, areaClipboard, bed, userId, status, fee
       {history.open && <GardenHistoryInspector showClose={false} history={history} onReload={onReload} visible={calendarVisible} onFullCalendar={onOpenCalendar} />}
       <div hidden={calendarOpen || recapOpen} inert={calendarOpen || recapOpen} className={calendarOpen || recapOpen ? 'hidden' : 'contents'}><BedEditorInspector bed={bed} tool={tool} open={controlsOpen} editor={editor}
         onPosition={onPosition} onSelectArea={selectPanelArea} planning={planning}
+        areaDeletionDisabled={!!status.conflict || toolDisabled || readOnly}
         adviceView={adviceView} onAdviceView={setAdviceView} historyRevision={historyRevision}
         onCopyArea={draft.selected&&!status.conflict&&!readOnly?copyArea:undefined} onPasteArea={areaClipboard.hasCopy()&&!status.conflict&&!readOnly?pasteArea:undefined}
         onClose={phone && tool === 'area' ? backToBed : () => setControlsOpen(false)}

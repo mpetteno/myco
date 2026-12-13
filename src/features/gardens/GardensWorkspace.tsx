@@ -2,7 +2,7 @@ import { FieldScope } from '../../shared/ui/FieldScope';
 import type { SavedGarden } from './gardenDocument';
 import { WorkspaceNavigation, WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
 import type { Destination } from '../../shared/navigation/WorkspaceNavigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
@@ -13,6 +13,7 @@ import { useGardens } from './useGardens';
 import { CataloguePage } from '../catalogue/CataloguePage';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
+import { readDestination, writeDestination } from './workspaceSession';
 
 export function GardensWorkspace({ user }: { user: User }) {
   const { t } = useI18n();
@@ -25,15 +26,23 @@ export function GardensWorkspace({ user }: { user: User }) {
   const rememberCurrentState = useCallback((garden:SavedGarden) => setLatestGarden(garden), []);
   const calendarGarden = latestGarden?.id === store.active?.id ? latestGarden : store.active ? {...store.active,beds:[]} : undefined;
   const [changing, setChanging] = useState(false);
-  const [destination, setDestination] = useState<Destination>('gardens');
+  const [requestedDestination, setDestination] = useState<Destination>(() => readDestination(user.id));
+  const calendarUnavailable = requestedDestination === 'calendar' && !store.active;
+  const destination = calendarUnavailable ? 'gardens' : requestedDestination;
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
-  const [catalogueVisited, setCatalogueVisited] = useState(false);
+  const [catalogueVisited, setCatalogueVisited] = useState(catalogueOpen);
   const [trail, setTrail] = useState<{ destination: Destination; picking: boolean }[]>([]);
   const previous = trail.at(-1);
   const backLabel = previous?.destination === 'calendar' ? t('calendar.back')
     : previous?.destination === 'catalogue' ? t('catalogue.cancel')
     : store.active && !previous?.picking ? t(editorContext === 'garden' ? 'workspace.backGarden' : editorContext === 'bed' ? 'workspace.backBed' : 'workspace.backArea') : t('catalogue.backToGardens');
+
+  useLayoutEffect(() => {
+    if (calendarUnavailable && (store.loading || store.error)) return;
+    if (calendarUnavailable) setDestination('gardens');
+    writeDestination(user.id, destination);
+  }, [user.id, destination, calendarUnavailable, store.loading, store.error]);
 
   function navigate(next: Destination) {
     if (next === destination) return;

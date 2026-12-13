@@ -17,7 +17,7 @@ export function PlantingAreaFields({ area, plan, bed, catalogue, onPlant, onChan
   const layout = area.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? areaRowLayout(plan, area, bed) : null;
   return <fieldset className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
     <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
-    <CropCultivarFields catalogue={catalogue} plant={area.plant} onPlant={onPlant} />
+    <CropCultivarFields searchable catalogue={catalogue} plant={area.plant} onPlant={onPlant} />
     {showRowLayout && <RowLayoutFields area={area} onChange={onChange} />}
     <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><NumberField id="planting-plant-spacing" label={t('editor.betweenPlants')} min={0} step="any" required
       value={area.plantSpacingCm > 0 ? area.plantSpacingCm : ''} onChange={(event) => onChange({ plantSpacingCm: Number(event.target.value) })} /></div>

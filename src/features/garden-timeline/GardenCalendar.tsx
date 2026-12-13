@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
 import { SelectField } from '../../shared/ui/SelectField';
 import { EditorSidebar } from '../../shared/ui/EditorSidebar';
@@ -11,6 +12,7 @@ import { HarvestAgenda } from '../work-calendar/HarvestAgenda';
 import { useCalendarToday, useHarvestCalendar } from '../work-calendar/useHarvestCalendar';
 import { TaskWorkPreview } from '../work-calendar/TaskWorkFields';
 import { activityTypes } from '../work-calendar/workModel';
+import { calendarActivityTitle } from '../work-calendar/activityTitle';
 import type { WorkEntry, WorkEvent } from '../work-calendar/workModel';
 import type { GardenSummary } from '../gardens/gardenDocument';
 import { compareEvents, parseDay } from '../history/gardenHistory';
@@ -49,6 +51,7 @@ type Props = {
 export function GardenCalendar({ inspection, entries, events, garden, userId, visible, busy, refreshing, historyReady, onDay, onToday, onBackToDay, onRefresh, onEntry, onRecord, onClose,
   onFullCalendar, selectionActions, form, reading = false, bedId }: Props) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const phone = usePhoneLayout();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
@@ -91,6 +94,7 @@ export function GardenCalendar({ inspection, entries, events, garden, userId, vi
   const next = records.find(event => record ? compareEvents(event, record) > 0 : event.date > day);
   const task = inspection.kind === 'empty' ? undefined : inspection.task;
   const selectedEntry = daily.find(entry => record ? entry.event?.id === record.id : task && entry.task?.id === task.id);
+  const selectionTitle = selectedEntry?.title ?? calendarActivityTitle(task, record?.title ?? task?.title ?? '', t, display.plant);
   const versionLabel = record ? t('workspace.effective', { date: record.date })
     : inspection.kind === 'seedbed' ? t('draftHistory.seedbedWork')
     : task?.status === 'planned' ? t('timeline.planned', { date: inspection.date })
@@ -129,7 +133,7 @@ export function GardenCalendar({ inspection, entries, events, garden, userId, vi
           <h3 ref={versionHeading} tabIndex={-1} className="text-xs font-semibold text-green-900 dark:text-green-200">{t('workspace.versionActions')}</h3>
           <div aria-live="polite" className="space-y-1">
             {reading ? <p className="text-sm">{t('workspace.readingVersion')}</p> : (record || task) ? <>
-              <p className="break-words text-sm font-semibold">{record?.layoutOnly ? t('workspace.layoutCheckpoint') : record?.title ?? task?.title}</p>
+              <p className="break-words text-sm font-semibold">{record?.layoutOnly ? t('workspace.layoutCheckpoint') : selectionTitle}</p>
               <p className="text-xs">{versionLabel}
                 {inspection.kind === 'planned' && ` · ${t('workspace.versionScope', { name: inspection.task.bedName ?? t('timeline.whole') })}`}
                 {inspection.kind === 'planned' && inspection.task.areaNumber && ` · ${t('editor.areaNumber', { number: inspection.task.areaNumber })}`}

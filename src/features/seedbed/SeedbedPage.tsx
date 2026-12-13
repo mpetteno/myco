@@ -16,7 +16,7 @@ type Props = {
   location?: GardenLocation;
   userId: string;
   disabled: boolean;
-  onSave: (plant: SeedbedPlant, seeds: number) => void;
+  onSave: (plant: SeedbedPlant, seeds: number) => void | Promise<boolean>;
 };
 
 export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props) {
@@ -65,7 +65,9 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
     </div>
     {editing && <Sheet phoneFull title={editing.group ? display.plant(editing.group.plant) : t('seedbed.addManual')} onClose={() => setEditing(undefined)}>
       <ManualSowingForm userId={userId} group={editing.group} groups={groups} disabled={disabled}
-        onCancel={() => setEditing(undefined)} onSave={(plant, count) => { onSave(plant, count); setEditing(undefined); }} />
+        onCancel={() => setEditing(undefined)} onSave={async (plant, count) => {
+          if (await onSave(plant, count) !== false) setEditing(undefined);
+        }} />
     </Sheet>}
   </section>;
 }

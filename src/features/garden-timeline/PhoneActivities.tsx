@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { calendarActivityTitle } from '../work-calendar/activityTitle';
 import type { TranslationKey } from '../../shared/i18n/i18n';
 import { Button } from '../../shared/ui/Button';
 import { parseDay } from '../history/gardenHistory';
@@ -65,6 +67,7 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
   onRecord: (inspection: GardenInspection) => void; recordPending: boolean; seedbedEvents?: SeedbedEvent[];
 }) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const [detail, setDetail] = useState<{ entry: WorkEntry; value?: GardenInspection }>();
   const [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState(false);
@@ -92,7 +95,9 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
   return <div className="space-y-5">
     <div className="space-y-2">
       <p className="text-sm font-semibold text-green-800 dark:text-green-400">{t(status)} · {t(`timeline.${entry.activityType}`)}</p>
-      <h2 className="break-words text-2xl leading-tight font-semibold">{task?.title ?? entry.title}</h2>
+      <h2 className="break-words text-2xl leading-tight font-semibold">
+        {task && task.title !== entry.task?.title ? calendarActivityTitle(task, task.title, t, display.plant) : entry.title}
+      </h2>
       <p className="break-words text-sm text-stone-700 dark:text-stone-300">
         {phoneDate(inspection?.date ?? entry.date, locale)} · {work?.bedName ?? entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
         {work?.areaNumber && ` · ${t('editor.areaNumber', { number: work.areaNumber })}`}

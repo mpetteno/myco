@@ -10,6 +10,7 @@ class PlanningUnavailable extends GardenStorageError {}
 const taskColumns = 'id,garden_id,task_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_event_id';
 const workColumns = taskColumns + ',work_recap,work_items';
 const plannerColumns = workColumns + ',area_id,area_number,activity_changes';
+const calendarColumns = plannerColumns + ',seedbed_plan,green_manure_sowing,green_manure_cut';
 const eventColumns = 'id,garden_id,event_order,event_date,title,notes,source_version,recorded_at,actor_id,event_kind,bed_id,bed_name,planned_date,version,updated_at,deleted_at';
 const optional = (value: unknown) => value == null ? undefined : String(value);
 export function taskFromRow(row: Row): GardenTask {
@@ -17,6 +18,8 @@ export function taskFromRow(row: Row): GardenTask {
     ...(row.activity_changes != null ? { draftActivity: true, recordsLayout: (row.activity_changes as unknown[]).length > 0 || !!row.green_manure_cut,
       areaId: optional(row.area_id), areaNumber: row.area_number == null ? undefined : Number(row.area_number) } : {}),
     ...(row.green_manure_cut ? { greenManureCut: row.green_manure_cut as GardenTask['greenManureCut'] } : {}),
+    ...(Array.isArray(row.seedbed_plan) ? { seedbedPlan: row.seedbed_plan as GardenTask['seedbedPlan'] } : {}),
+    ...(row.green_manure_sowing === true ? { greenManureSowing: true } : {}),
     activityType: row.activity_type as GardenTask['activityType'], plannedDate: String(row.planned_date), title: String(row.title), notes: String(row.notes),
     ...(row.work_items !== undefined ? { workRecap: String(row.work_recap ?? ''), workItems: row.work_items as GardenTask['workItems'] } : {}),
     status: row.status as GardenTask['status'], version: Number(row.version), completedDate: optional(row.completed_date), completedNotes: optional(row.completed_notes), completionEventId: optional(row.completion_event_id) };
@@ -51,6 +54,8 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
   // Missing dated-task storage must not hide existing completed history.
   let checklistAvailable = true;
   const tasksWithWork = async () => {
+    try { return await pages('garden_tasks', calendarColumns, 'task_order'); }
+    catch (problem) { if (!(problem instanceof PlanningUnavailable)) throw problem; }
     try { return await pages('garden_tasks', plannerColumns, 'task_order'); }
     catch (problem) { if (!(problem instanceof PlanningUnavailable)) throw problem; }
     try { return await pages('garden_tasks', workColumns, 'task_order'); }

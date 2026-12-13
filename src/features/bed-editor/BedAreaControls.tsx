@@ -10,7 +10,7 @@ export function BedAreaControls({editor, onCopyArea, onPasteArea}: {
 }) {
     const {t} = useI18n();
     const {draft} = editor;
-    return <details className="space-y-3">
+    return <details open className="space-y-3">
         <summary
             className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t('editor.areaActions')}</summary>
         {draft.selected?.kind === 'rows' && 'pattern' in draft.selected && draft.selected.pattern.kind !== 'single' &&

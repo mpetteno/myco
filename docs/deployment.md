@@ -123,7 +123,7 @@ migration is unnecessary.
 The tracked [migration directory](../supabase/migrations/) defines the schema
 and supported upgrades. For a fresh Supabase project, apply each complete file
 once in filename order, through
-[070](../supabase/migrations/202611240070_close_garden_drafts.sql)
+[075](../supabase/migrations/202611240075_seedbed_sowing_dates.sql)
 for this checkout. Use a database administrator and a method that respects the
 transactions in the files. The browser app and the Cloudflare build do not apply
 them. For an existing environment, inspect its applied migration history and
@@ -143,6 +143,11 @@ contains targeted SQL for specific earlier changes.
 | 068 | Separate private bucket for cultivar and product photos |
 | 069 | Named composter activities with change details and position-only layout updates |
 | 070 | Closed drafts and completion checks for closing them |
+| 071 | Direct recording of one draft activity and completed activities in the draft planner |
+| 072 | Independent transplant activities and recorded crop positions in mixed areas |
+| 073 | Position-based transplant batches, partial completion, and seedling sources |
+| 074 | Mixed seedling sources and in-place changes to scheduled transplant dates |
+| 075 | Dated seedbed batches and saved sowing links for transplants |
 
 Historical live checks in feature docs describe dated rollouts. Verify the
 target database and deployed frontend before relying on any migration being

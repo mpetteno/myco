@@ -13,7 +13,7 @@ import { DeleteGardenDialog } from '../gardens/DeleteGardenDialog';
 export type GardenPanel = 'garden' | 'edit-garden' | 'settings' | 'recap' | 'bed-recap' | 'advice' | 'add' | 'add-composter' | 'composter' | 'actions' | 'rename' | 'sharing' | 'delete';
 
 type GardenPanelsProps = {
-  draftActionsLabel?: string;onDraftActions?: () => void;
+  onReloadVersion?: () => void;
   panel: GardenPanel | null;
   onPanelChange: (panel: GardenPanel | null) => void;
   layout: ReturnType<typeof useGardenLayout>;
@@ -30,7 +30,7 @@ type GardenPanelsProps = {
   isolated?: boolean; readOnly?: boolean; historyDraft?: boolean; bedScope?: string;
 };
 
-export function GardenPanels({ draftActionsLabel, onDraftActions, panel, onPanelChange, layout, selectedBedId, clipboard, onDelete, user, gardenId, ownerId, onEditBed, onLocation, onDeleteGarden, onReload, historyDraft = false, isolated = false, bedScope, readOnly = false }: GardenPanelsProps) {
+export function GardenPanels({ onReloadVersion, panel, onPanelChange, layout, selectedBedId, clipboard, onDelete, user, gardenId, ownerId, onEditBed, onLocation, onDeleteGarden, onReload, historyDraft = false, isolated = false, bedScope, readOnly = false }: GardenPanelsProps) {
   const { t } = useI18n();
   if (!panel || panel === 'recap' || panel === 'bed-recap' || panel === 'advice' || panel === 'settings' || panel === 'add'
     || panel === 'add-composter' || panel === 'composter') return null;
@@ -48,7 +48,8 @@ export function GardenPanels({ draftActionsLabel, onDraftActions, panel, onPanel
         return error;
       }} />}
       {panel === 'actions' && (
-        <div className="space-y-5">{onDraftActions&&<Button variant="secondary" onClick={()=>{close();onDraftActions();}}>{draftActionsLabel??t('workspace.draftActions')}</Button>}
+        <div className="space-y-5">
+          {onReloadVersion && <Button variant="secondary" onClick={() => { close(); onReloadVersion(); }}>{t('timeline.reload')}</Button>}
           {selected ? !readOnly && !bedScope ? <section aria-label={t('editor.bedActions')} className="space-y-2">
             <BedTouchActions hideEdit bed={selected} clipboard={clipboard}
               hidePaste onEdit={() => onEditBed(selected.id)} onDelete={onDelete} onClose={close} />

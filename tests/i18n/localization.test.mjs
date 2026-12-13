@@ -23,7 +23,7 @@ afterEach(async()=>{if(root)await act(async()=>root.unmount());root=null;});
 after(()=>{dom.window.close();rmSync(directory,{recursive:true,force:true});});
 // Fixture translations exercise the extension API alongside shipped suggestion messages.
 const messages={...module.catalogues,it:{
-  'record.garden':'Registra modifiche al giardino','record.bed':'Registra modifiche all’aiuola',
+  'record.garden':'Registra modifiche al giardino','record.bed':'Registra modifiche alla proda',
   'record.recording':'Registrazione…','record.confirmBedRequired':'Conferma il lavoro completato.',
   'record.reload':'Ricarica il piano','history.conflict':'Il piano è cambiato. Ricaricalo.',
   'history.connection':'Connessione non disponibile.','validation.eventTitle':'Inserisci un titolo.',

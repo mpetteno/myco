@@ -103,10 +103,12 @@ local unscheduled planner review for that draft.
 
 ## Seedbed
 
-While editing a garden area, select **Start in seedbed** for a crop or cultivar.
-Its calculated plant count contributes to one rectangle for that crop or
-cultivar in the draft's **Seedbed** view. Each square represents one seed.
-Resize or edit the garden area to change its contribution.
+In **Plan draft**, choose **Transplant** for the row area and allocate home-grown
+seedlings to a date. Choose **Plan sowing** if you still need to sow them.
+Set the sowing date in the crop’s **Seedbed sowing** card. The same card can hold
+several dates. To share a batch across transplant dates, choose **Use existing
+sowing** on each transplant date. The **Seedbed planning** grid uses one square
+per seed.
 
 Use **Add manual sowing** to plan seeds for a crop without a destination. Extra
 seeds for a crop already linked to garden areas appear as a buffer in the same
@@ -114,18 +116,17 @@ rectangle. Open **Garden areas** for the contributing counts or **Suggestions**
 for regional seedbed-sowing advice.
 
 Draft seedbed edits save the area links and manual sowing counts with the named
-draft and use the garden's sharing permissions. The linked demand is calculated
-from the draft’s area counts. Regional sowing suggestions are calculated for the
+draft and use the garden's sharing permissions. Linked sowings use the reviewed
+seed quantities. Regional sowing suggestions are calculated for the
 selected date. The Actual state balance is calculated from recorded events.
 Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you
 actually sowed and adds those quantities to **Actual state → Seedbed**.
 
-Choose **Transplant** in **Plan draft** to schedule the garden destinations
-marked for seedbed sowing. At completion, enter how many plants you moved to each
-area and any extra losses or discards. Myco saves the garden record and deducts
-those quantities together. Area details include the recorded transplant count
-alongside the planned arrangement.
+Choose **Transplant** in **Plan draft** to schedule selected positions within an
+area. At completion, confirm which positions you transplanted. For home-grown
+seedlings, enter any losses or discards. Myco saves the garden record and deducts
+those quantities together. Area details show the plants recorded as of that day.
 
 In **Actual state → Seedbed**, **Record loss or discard** adjusts the balance for a
 crop or cultivar on the selected date. Use the calendar to see what remained on

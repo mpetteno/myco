@@ -3,7 +3,7 @@ import type { MulchType } from '../mulch-catalogue/mulchCatalogue';
 import type { PlanArea, SeedSelection } from '../area-editor/areaPlan';
 import type { Translator } from '../../shared/i18n/i18n';
 import { english } from '../../shared/i18n/i18n';
-import { patternComponents } from '../planting/rowPattern';
+import { plantedPatternComponents } from '../planting/rowPattern';
 
 export const catalogueEntities = ['plant_families', 'plant_types', 'plant_cultivars', 'seed_mixtures', 'mulch_types', 'mulch_categories', 'calendar_profiles', 'plant_guidance', 'plant_depths', 'plant_calendar_entries', 'companion_rules', 'rotation_rules', 'products', 'product_categories'] as const;
 export type CatalogueEntity = typeof catalogueEntities[number];
@@ -53,8 +53,9 @@ export function catalogueText(data: TranslationData, locale: string) {
   const area = (value: PlanArea, t: Translator = english) => {
     if (value.kind === 'rows') {
       if ('pattern' in value) {
-        const names = patternComponents(value.pattern).map(entry => !entry.plant.id ? t('editor.chooseCrop') : entry.plant.cultivarId && entry.plant.cultivarName
+        const names = plantedPatternComponents(value.pattern, value.pendingTransplantCropKeys, value.occupiedPlantPositions).map(entry => !entry.plant.id ? t('editor.chooseCrop') : entry.plant.cultivarId && entry.plant.cultivarName
           ? field('plant_cultivars', entry.plant.cultivarId, 'name', entry.plant.cultivarName, entry.plant.cultivarVersion) : field('plant_types', entry.plant.id, 'name', entry.plant.name, entry.plant.typeVersion));
+        if (!names.length) return t('editor.unplanted');
         return value.pattern.kind === 'single' ? names[0] : `${t(value.pattern.kind === 'alternating' ? 'editor.alternatingRows' : value.pattern.kind === 'in-row' ? 'editor.alternatingPlants' : 'editor.savedSections')} · ${names.join(' → ')}`;
       }
       return value.plant.cultivarId && value.plant.cultivarName ? field('plant_cultivars', value.plant.cultivarId, 'name', value.plant.cultivarName, value.plant.cultivarVersion) : field('plant_types', value.plant.id, 'name', value.plant.name, value.plant.typeVersion);

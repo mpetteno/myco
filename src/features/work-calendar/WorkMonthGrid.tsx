@@ -7,7 +7,7 @@ import type { WorkEntry } from './workModel';
 
 export function WorkMonthGrid({ month, day, entries, onMonth, onDay, onToday, disabled = false, compact = false, showToday = true, decorateDay, renderDayContent, legend, harvestCounts, minDay, dayMarker, recordNavigation }: { month: string; day: string; entries: WorkEntry[];
   recordNavigation?: { previous?: () => void; next?: () => void };
-  decorateDay?: (day: string) => { label: string; tone?: 'recommended' | 'regional'; possible?: boolean; badge?: string };
+  decorateDay?: (day: string) => { label: string; tone?: 'suggested' | 'recommended' | 'regional'; possible?: boolean; badge?: string };
   dayMarker?: { date: string; label: string; symbol: string };
   renderDayContent?: (day: string) => ReactNode;
   harvestCounts?: ReadonlyMap<string, number>;
@@ -58,11 +58,13 @@ export function WorkMonthGrid({ month, day, entries, onMonth, onDay, onToday, di
       const activityLabel = decoration?.label ?? t('timeline.activities', { date: key, count: items.length });
       const harvestLabel = harvestCount ? t(harvestCount === 1 ? 'harvest.countOne' : 'harvest.countMany', { count: harvestCount }) : undefined;
       const label = [activityLabel, marker?.label, harvestLabel].filter(Boolean).join(', ');
-      const fill = decoration?.tone === 'recommended' ? 'bg-green-100 dark:bg-green-900'
-        : decoration?.possible ? 'bg-blue-100 dark:bg-blue-950' : '';
-      const ring = decoration?.possible ? 'ring-1 ring-inset ring-blue-500 dark:ring-blue-400'
-        : decoration?.tone === 'recommended' ? 'ring-1 ring-inset ring-green-500 dark:ring-green-400'
-          : decoration?.tone === 'regional' ? 'ring-1 ring-inset ring-stone-400 dark:ring-stone-500' : '';
+      const fill = decoration?.tone === 'suggested' ? 'bg-amber-100 dark:bg-amber-950'
+        : decoration?.tone === 'recommended' ? 'bg-green-100 dark:bg-green-900'
+          : decoration?.possible ? 'bg-blue-100 dark:bg-blue-950' : '';
+      const ring = decoration?.tone === 'suggested' ? 'ring-2 ring-inset ring-amber-600 dark:ring-amber-400'
+        : decoration?.possible ? 'ring-1 ring-inset ring-blue-500 dark:ring-blue-400'
+          : decoration?.tone === 'recommended' ? 'ring-1 ring-inset ring-green-500 dark:ring-green-400'
+            : decoration?.tone === 'regional' ? 'ring-1 ring-inset ring-stone-400 dark:ring-stone-500' : '';
       return <button type="button" key={key} disabled={disabled || !parseDay(key) || (!!minDay && key < minDay)} aria-label={label} aria-pressed={key === day} aria-current={key === dayKey() ? 'date' : undefined}
         data-month-day={keyboardGrid ? index : undefined} tabIndex={keyboardGrid ? key === focusDay ? 0 : -1 : undefined}
         onFocus={keyboardGrid ? () => setFocus({ month, day: key }) : undefined}

@@ -28,6 +28,8 @@ import { SeedbedEventDetails } from '../seedbed/RecordedSeedbedView';
 import { loadRecordedSeedbed } from '../seedbed/recordedSeedbedRepository';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
 import { BedInspectorPanel } from '../bed-editor/BedInspectorPanel';
+import { TransplantPositionPicker } from './TransplantPositionPicker';
+import { transplantArea, transplantSourceCounts } from './transplantPositions';
 
 type BedWorkspaceInspector = {
   summary: ReactNode;
@@ -159,12 +161,25 @@ export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
   const title = inspection.kind === 'recorded' ? inspection.event.title : inspection.kind !== 'empty' ? inspection.task.title : undefined;
   const sowing = inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
   const transplant = inspection.kind === 'recorded' ? seedbedEvents?.find(event => event.layoutEventId === inspection.event.id) : undefined;
+  const transplantPlan = inspection.kind === 'planned' ? inspection.task.transplantBatch : undefined;
+  const positionLayout = useMemo(() => transplantPlan && document && activity ? transplantArea(document, activity) : undefined,
+    [transplantPlan, document, activity]);
   return <section aria-label={t('workspace.preview')} className="flex min-h-0 min-w-0 flex-1 flex-col">
     <p className="shrink-0 truncate border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs dark:border-amber-900 dark:bg-amber-950" title={title}>
       {t('workspace.preview')} · {inspection.date}{title && ` · ${title}`}
     </p>
     <CropColorContext value={colors}>
-      {bed && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} transplant={transplant} areaId={activity?.areaId} />}
+      {positionLayout && transplantPlan && <div className="min-h-0 overflow-y-auto p-4">
+        <p className="mb-2 text-sm">{t('timeline.transplantSourceSplit', transplantSourceCounts(transplantPlan))}</p>
+        <TransplantPositionPicker layout={positionLayout} selected={transplantPlan.positions} />
+      </div>}
+      {inspection.kind === 'recorded' && activity?.completedTransplantPositions &&
+        <div className="shrink-0 px-3 py-2 text-sm">
+          <p>{t('timeline.actualPositionCount', { count: activity.completedTransplantPositions.length })}</p>
+          {activity.transplantBatch && <p>{t('timeline.transplantSourceSplit', transplantSourceCounts(
+            activity.transplantBatch, activity.completedTransplantPositions.length, activity.completedTransplantSeedbedCount))}</p>}
+        </div>}
+      {bed && !positionLayout && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} transplant={transplant} areaId={activity?.areaId} />}
       {document && !scopedBedId && <PreviewGarden key={inspectionKey(inspection)} document={document}
         day={inspection.date} gardenId={inspection.kind === 'recorded' ? inspection.event.gardenId : undefined} />}
       {sowing && <div className="min-h-0 overflow-y-auto p-4"><SeedbedPlanPreview lines={sowing.seedbedPlan ?? []} type="seedbed_sowing" /></div>}

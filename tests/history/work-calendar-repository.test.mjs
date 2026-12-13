@@ -63,6 +63,24 @@ test('before migration 035, dated planning and history remain available through 
     return {data:[]};
   });
   const result=await api.loadWork(['garden']);assert.equal(result.planningAvailable,true);assert.equal(result.checklistAvailable,false);assert.equal(result.tasks[0].workItems,undefined);
-  assert.equal(requests.filter(r=>r.url.pathname.endsWith('garden_tasks')).length,3);
+  assert.equal(requests.filter(r=>r.url.pathname.endsWith('garden_tasks')).length,4);
   fixture(({url})=>url.searchParams.get('select')?.includes('work_items')?{data:{code:'42703'},status:400}:{data:row});assert.equal((await api.loadTask('task')).title,'Water');
+});
+
+test('calendar task reads retain title metadata and fall back to area metadata on older schemas', async () => {
+  const scoped = { ...row, area_id: 'area', area_number: 1, activity_changes: [] };
+  const plan = [{ plant: { id: 'tomato', name: 'Tomato' }, planned: 1, buffer: 0, sources: [] }];
+  const read = newer => fixture(({ url }) => {
+    if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+    if (!url.pathname.endsWith('garden_tasks')) return { data: [] };
+    const extended = url.searchParams.get('select').includes('seedbed_plan');
+    if (extended && !newer) return { data: { code: '42703' }, status: 400 };
+    return { data: [extended ? { ...scoped, seedbed_plan: plan, green_manure_sowing: true } : scoped] };
+  });
+  read(true);
+  const current = (await api.loadWork(['garden'])).tasks[0];
+  assert.deepEqual(current.seedbedPlan, plan);
+  assert.equal(current.greenManureSowing, true);
+  read(false);
+  assert.equal((await api.loadWork(['garden'])).tasks[0].areaNumber, 1);
 });

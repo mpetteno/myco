@@ -2,7 +2,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { NumberField } from '../../shared/ui/NumberField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { MAX_MANUAL_SEEDS } from './seedbed';
-import type { SeedbedActual, SeedbedPlanLine, SeedbedPlanType } from './recordedSeedbed';
+import type { SeedbedPlanLine, SeedbedPlanType } from './recordedSeedbed';
 
 export function SeedbedPlanPreview({ lines, type }: { lines: SeedbedPlanLine[]; type: SeedbedPlanType }) {
   const { t } = useI18n();
@@ -22,26 +22,27 @@ export function SeedbedPlanPreview({ lines, type }: { lines: SeedbedPlanLine[]; 
   </section>;
 }
 
-export type ActualFields = Record<keyof SeedbedActual, string>;
+export type ActualFields = Record<'actual' | 'lost' | 'discarded', string>;
 
-export function SeedbedCompletionFields({ lines, type, fields, onChange }: {
+export function SeedbedCompletionFields({ lines, type, fields, onChange, positions = false }: {
   lines: SeedbedPlanLine[]; type: SeedbedPlanType; fields: ActualFields[];
-  onChange: (index: number, field: keyof SeedbedActual, value: string) => void;
+  onChange: (index: number, field: keyof ActualFields, value: string) => void;
+  positions?: boolean;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   return <div className="space-y-4">
-    <p className="text-sm">{t(type === 'transplant' ? 'seedbed.recordTransplantHelp' : 'seedbed.recordSowingHelp')}</p>
+    {!positions && <p className="text-sm">{t(type === 'transplant' ? 'seedbed.recordTransplantHelp' : 'seedbed.recordSowingHelp')}</p>}
     {lines.map((line, index) => {
       const area = type === 'transplant' ? line.sources[0] : undefined;
       const name = display.plant(line.plant);
       return <fieldset key={index} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
         <legend className="px-1 text-sm font-semibold">{name}</legend>
-        <p className="text-sm">{area ? t('seedbed.sourceArea', { bed: area.bedName, area: area.areaNumber, count: area.count })
-          : t('seedbed.plannedSeeds', { count: line.planned })}</p>
-        <NumberField id={`seedbed-actual-${index}`} label={t(type === 'transplant' ? 'seedbed.actualTransplanted' : 'seedbed.actualSown')}
+        {!positions && <p className="text-sm">{area ? t('seedbed.sourceArea', { bed: area.bedName, area: area.areaNumber, count: area.count })
+          : t('seedbed.plannedSeeds', { count: line.planned })}</p>}
+        {!positions && <NumberField id={`seedbed-actual-${index}`} label={t(type === 'transplant' ? 'seedbed.actualTransplanted' : 'seedbed.actualSown')}
           unit="" inputMode="numeric" min={0} step={1} max={MAX_MANUAL_SEEDS} required
-          value={fields[index]?.actual ?? ''} onChange={event => onChange(index, 'actual', event.target.value)} />
+          value={fields[index]?.actual ?? ''} onChange={event => onChange(index, 'actual', event.target.value)} />}
         {type === 'transplant' && <div className="grid grid-cols-2 gap-3">
           <NumberField id={`seedbed-lost-${index}`} label={t('seedbed.lost')} unit="" inputMode="numeric" min={0} step={1} max={MAX_MANUAL_SEEDS}
             value={fields[index]?.lost ?? ''} onChange={event => onChange(index, 'lost', event.target.value)} />

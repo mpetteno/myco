@@ -71,7 +71,7 @@ export function RowPatternFields({ area, bed, editor }: { area: EditableRow; bed
       <ol className="space-y-3">{pattern.entries.map((entry,index) => <li key={entry.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
         <p className="flex items-center gap-2 text-sm font-semibold"><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{backgroundColor:colorFor(entry.id)}} />
           {pattern.kind === 'sections' ? t('editor.section') : pattern.kind === 'in-row' ? t('editor.sequenceEntry') : t('editor.rowEntry')} {index+1}{totals?.components ? ` · ${t('editor.plants', { count: totals.components.find(component=>component.componentId===entry.id)?.plants ?? 0 })}` : ''}</p>
-        {draft.catalogue && <CropCultivarFields catalogue={draft.catalogue} idPrefix={`pattern-${entry.id}`} plant={entry.plant.id?entry.plant:undefined} onPlant={key => {
+        {draft.catalogue && <CropCultivarFields searchable catalogue={draft.catalogue} idPrefix={`pattern-${entry.id}`} plant={entry.plant.id?entry.plant:undefined} onPlant={key => {
           const plant=draft.plantFor(key);if(!plant)return;
           const entries=pattern.entries.map(item=>item.id===entry.id?{...item,plant,plantSpacingCm:plant.plantSpacingCm??0}:item);
           const next=pattern.kind==='sections'?{...pattern,entries:entries as RowSection[]}:{...pattern,entries};

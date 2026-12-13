@@ -100,12 +100,11 @@ export const englishGuide = {
     },
     seedbed: {
       title: 'Sow and transplant from the seedbed',
-      summary: 'The draft Seedbed helps you plan batches for garden areas and extra seedlings. Actual state → Seedbed shows what remains from recorded work.',
+      summary: 'Seedbed planning in Plan draft helps you plan seedlings for garden areas. Actual state → Seedbed shows what remains from recorded work.',
       details: [
-        'In a row planting area, choose Start in seedbed for the crop or cultivar. Its plant count contributes to the draft Seedbed.',
-        'In Seedbed, use Add manual sowing for a batch without a garden destination or add a buffer of extra seeds to a linked batch. Garden areas shows which destinations contribute to the quantity.',
-        'Use Plan draft to schedule sowing and transplanting. Pick the supplying batch if several match. If you already have seedlings, you can remove the draft sowing from the schedule and keep the crop for transplanting.',
-        'At Record done, enter the actual sown or transplanted counts. You can record losses or discards at transplanting or use Record loss or discard in the recorded Seedbed on the relevant date.',
+        'In Plan draft, choose Transplant for a row area. Pick each date in the same card, select its positions, and enter how many seedlings come from the seedbed.',
+        'Use Plan sowing if you still need to sow the home-grown seedlings. In Seedbed planning, add a manual sowing for a crop without a destination or add extra seeds as a buffer.',
+        'In Record done, confirm which positions you transplanted and how many seedlings came from the seedbed. Use Record loss or discard in Actual state → Seedbed for separate stock adjustments.',
       ],
       keywords: 'nursery seedlings tray propagation germination start indoors balance inventory buffer surplus seeding',
     },

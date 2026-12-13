@@ -1,8 +1,9 @@
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from './gardenRepository';
 import { storageErrorText, gardenStorageError } from './gardenErrors';
+import { readActiveGarden, writeActiveGarden } from './workspaceSession';
 
 export function useGardens(ownerId: string) {
   const { t } = useI18n();
@@ -26,14 +27,30 @@ export function useGardens(ownerId: string) {
     setLoading(true); setFailure(undefined);
     void (async () => {
       try {
-        const list = await listGardens();
-        const garden = list.length ? await loadGarden(list[0].id) : null;
+        let list = (await listGardens()).filter((item) => !deleted.current.has(item.id));
+        const rememberedId = readActiveGarden(ownerId);
+        const remembered = list.find((item) => item.id === rememberedId);
+        let garden: SavedGarden | null = null;
+        if (remembered) {
+          try { garden = await loadGarden(remembered.id); }
+          catch (problem) {
+            const { translationKey } = gardenStorageError(problem);
+            if (translationKey !== 'editor.gardenGone' && translationKey !== 'editor.permission') throw problem;
+            list = list.filter((item) => item.id !== remembered.id);
+          }
+        }
+        const first = list[0];
+        if (!garden && first) garden = await loadGarden(first.id);
         if (alive) { setGardens(list.filter((item) => !deleted.current.has(item.id))); setActive(garden && !deleted.current.has(garden.id) ? garden : null); }
       } catch (problem) { if (alive) setFailure(gardenStorageError(problem)); }
       finally { if (alive) setLoading(false); }
     })();
     return () => { alive = false; };
   }, [ownerId, attempt]);
+
+  useLayoutEffect(() => {
+    if (!loading && !failure) writeActiveGarden(ownerId, active?.id ?? null);
+  }, [ownerId, active?.id, loading, failure]);
 
   async function choose(id: string) {
     const garden = await loadGarden(id);

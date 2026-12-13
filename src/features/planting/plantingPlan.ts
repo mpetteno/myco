@@ -19,7 +19,8 @@ export type PlantSnapshot = { id: string; name: string; familyId: string; family
 // pattern is used only by the transient format-6 row projection; saved unified rows
 // keep crop selections inside their pattern, without duplicate plant fields.
 export type PlantingArea = BedBounds & { id: string; plant: PlantSnapshot; plantSpacingCm: number;
-  pattern?: RowPattern; rowSpacingCm: number; rowDirection?: RowDirection; rowCount?: number | null; clearancesCm?: PlantClearances };
+  pattern?: RowPattern; pendingTransplantCropKeys?: string[]; occupiedPlantPositions?: string[];
+  rowSpacingCm: number; rowDirection?: RowDirection; rowCount?: number | null; clearancesCm?: PlantClearances };
 export type PlantingAdvice = { firstAreaId: string; secondAreaId: string;
   relationship: 'companion' | 'caution' | 'unknown'; notes: string; firstPlant?: PlantSnapshot; secondPlant?: PlantSnapshot };
 export type BedPlantingPlan = { version: 1 | 2 | 3 | 4 | 5 | 6; rowDirection?: RowDirection; respectAreaSpacing: boolean;

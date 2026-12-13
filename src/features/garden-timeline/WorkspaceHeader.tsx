@@ -34,7 +34,6 @@ type Props = {
   view: GardenWorkspaceView;
   onView: (view: GardenWorkspaceView) => void;
   onName?: () => void;
-  chooserOpen?: boolean;
   onBack: () => void;
   onOpenCalendar: () => void;
   onChooseGardens?: () => void;
@@ -43,6 +42,8 @@ type Props = {
   actions?: ReactNode;
   onPlan?: () => void;
   planDisabled?: boolean;
+  onDraftActions?: () => void;
+  onChooseDraft?: () => void;
   user: User;
   busy?: boolean;
   viewBusy?: boolean;
@@ -59,12 +60,13 @@ function Chevron() {
     strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m4 6 4 4 4-4" /></svg>;
 }
 
-export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, onView, onName, chooserOpen, onBack, onOpenCalendar, onChooseGardens, onNotes, notesDisabled, actions, onPlan, planDisabled, user,
+export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, onView, onName, onBack, onOpenCalendar, onChooseGardens, onNotes, notesDisabled, actions, onPlan, planDisabled, onDraftActions, onChooseDraft, user,
   busy = false, viewBusy = false, correction = false, bed = false, focusKey, backLabel, phone, draftPicker = false }: Props) {
   const { t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const showTools = !draftPicker && (!correction || !!actions);
+  const placeStateBesideTitle = page === 'drafts' && !correction;
   useEffect(() => {
     if (focusKey && !heading.current?.closest('[hidden], [inert]')) heading.current?.focus({ preventScroll: true });
   }, [focusKey]);
@@ -73,6 +75,15 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
     className="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-green-800 px-2 text-sm font-medium text-white hover:bg-green-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50 sm:px-3 dark:bg-green-500 dark:text-green-950 dark:hover:bg-green-400">
     {t('timeline.plan')}
   </button>;
+  const draftControls = [
+    { label: 'workspace.draftActions', onClick: onDraftActions },
+    { label: 'workspace.chooseDraft', onClick: onChooseDraft },
+  ] as const;
+  const draftButtons = draftControls.map(({ label, onClick }) => onClick && <button key={label} type="button"
+    disabled={busy || planDisabled} onClick={onClick} aria-haspopup={label === 'workspace.chooseDraft' ? undefined : 'dialog'}
+    className="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-stone-200 px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50 sm:px-3 dark:border-stone-700 dark:hover:bg-stone-800">
+    {t(label)}
+  </button>);
   const actualState = t('workspace.actualState');
   const drafts = t('workspace.drafts');
   const stateSelector = <label className="relative inline-flex min-h-11 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg border border-stone-200 bg-stone-50 px-1.5 text-xs font-medium text-stone-800 hover:border-stone-400 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-green-600 has-disabled:opacity-50 max-[359px]:px-1 max-[359px]:text-[11px] sm:gap-1 sm:px-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:hover:border-stone-500">
@@ -89,7 +100,7 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
     onClick={() => { setToolsOpen(false); onNotes(); }} className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-stone-200 px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800">
     {t('notes.title')}
   </button>;
-  const viewSelector = !correction && <div role="group" aria-label={t('seedbed.views')}
+  const viewSelector = !correction && page === 'inspect' && <div role="group" aria-label={t('seedbed.views')}
     className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-50 p-0.5 max-[359px]:p-px dark:border-stone-700 dark:bg-stone-950">
     {(['layout', 'seedbed'] as const).map(value => <button key={value} type="button" disabled={busy || viewBusy}
       aria-pressed={view === value} onClick={() => { setToolsOpen(false); onView(value); }}
@@ -103,11 +114,12 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
   </span>;
 
   if (phone) return <>
-    <PageHeader title={title} headingRef={heading}
+    <PageHeader title={title} headingRef={heading} titleControl={placeStateBesideTitle ? stateSelector : undefined}
       tone={correction ? 'draft' : 'default'} back={{ label: backLabel ?? t('editor.backGarden'), onClick: onBack, disabled: busy }}
       actions={<><ThemeToggle /><WorkspaceNav user={user} phoneMenu onChooseGardens={onChooseGardens} onOpenCalendar={onOpenCalendar} calendarDisabled={busy} /></>} />
     <div className="phone-editor-controls">
       {planAction ?? notesAction}
+      {draftButtons}
       {showTools && <Button variant="secondary" width="auto" disabled={busy} aria-haspopup="dialog"
         onClick={() => setToolsOpen(true)}>{t('phone.tools')}</Button>}
       {status && <div className="min-w-0 text-sm">{status}</div>}
@@ -115,10 +127,10 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
     {showTools && toolsOpen && <Sheet title={t('phone.tools')} onClose={() => setToolsOpen(false)}>
       <div className="grid justify-items-start gap-3">
         {subtitle && <p className="break-words text-sm text-stone-600 dark:text-stone-300">{subtitle}</p>}
-        {onName && <Button variant="secondary" width="auto" disabled={busy} aria-expanded={chooserOpen}
-          onClick={() => { setToolsOpen(false); onName(); }}>{t(page === 'drafts' ? 'workspace.chooseDraft' : 'editor.chooseGardenTitle')}</Button>}
+        {onName && <Button variant="secondary" width="auto" disabled={busy}
+          onClick={() => { setToolsOpen(false); onName(); }}>{t('editor.chooseGardenTitle')}</Button>}
         {!bed && viewSelector}
-        {!correction && stateSelector}
+        {!correction && !placeStateBesideTitle && stateSelector}
         {planAction && notesAction}
         {actions}
       </div>
@@ -131,9 +143,10 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
     <WorkspaceNav user={user} compactActions={headerActions} onOpenCalendar={onOpenCalendar} calendarDisabled={busy} />
   </>;
 
-  if (bed) return <PageHeader title={title} subtitle={subtitle} status={status} stackActions headingRef={heading}
+  if (bed) return <PageHeader title={title} subtitle={subtitle} status={status} stackActions={onChooseDraft ? 'xl' : 'sm'} headingRef={heading}
+    titleControl={placeStateBesideTitle ? stateSelector : undefined}
     tone={correction ? 'draft' : 'default'} back={{ label: backLabel ?? t('editor.backGarden'), onClick: onBack, disabled: busy }}
-    actions={correction ? <>{headerActions}<WorkspaceNav user={user} onOpenCalendar={onOpenCalendar} calendarDisabled={busy} /></> : <>{stateSelector}{planAction}{notesAction}{compactActions}</>} />;
+    actions={correction ? <>{headerActions}<WorkspaceNav user={user} onOpenCalendar={onOpenCalendar} calendarDisabled={busy} /></> : <>{!placeStateBesideTitle && stateSelector}{planAction}{draftButtons}{notesAction}{compactActions}</>} />;
 
   return <header data-editor-mode={correction ? 'correction' : undefined} data-page-header
     className="grid min-h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-1 border-b border-stone-200 bg-white px-2 py-1.5 max-[359px]:gap-0.5 max-[359px]:px-1 sm:gap-2 sm:px-4 dark:border-stone-800 dark:bg-stone-900">
@@ -141,8 +154,7 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
       <span className="hidden shrink-0 text-base font-semibold text-green-800 lg:block dark:text-green-400">Myco</span>
       <h1 ref={heading} tabIndex={-1} className="min-w-0 text-left font-normal focus:outline-none">
         {onName ? <button type="button" disabled={busy} onClick={onName} title={title}
-          aria-label={page === 'drafts' ? t('workspace.chooseDraft') : t('editor.chooseGarden', { name: title })}
-          aria-expanded={page === 'drafts' ? chooserOpen : undefined} aria-haspopup={page === 'inspect' ? 'dialog' : undefined}
+          aria-label={t('editor.chooseGarden', { name: title })} aria-haspopup="dialog"
           className="flex min-h-11 max-w-full cursor-pointer items-center gap-1 rounded-lg px-1 text-left hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 max-[359px]:min-w-11 max-[359px]:justify-center max-[359px]:px-0 dark:hover:bg-stone-800">
           <span className="min-w-0 max-[359px]:hidden">{name}</span>
           <svg aria-hidden="true" className="hidden shrink-0 max-[359px]:block" width="18" height="18" viewBox="0 0 24 24"
@@ -152,11 +164,15 @@ export function WorkspaceHeader({ title, subtitle, status, page, onPage, view, o
           <Chevron />
         </button> : name}
       </h1>
+      {placeStateBesideTitle && stateSelector}
       {viewSelector}
     </div>
-    <div className={`flex items-center justify-self-end gap-1 sm:gap-2 ${onPlan || onNotes ? 'col-span-2 sm:col-span-1' : ''}`}>
-      {stateSelector}
+    <div className={`flex items-center justify-self-end gap-1 sm:gap-2 ${onChooseDraft
+      ? 'col-span-2 min-w-0 flex-wrap justify-end xl:col-span-1'
+      : onPlan || onNotes ? 'col-span-2 sm:col-span-1' : ''}`}>
+      {!placeStateBesideTitle && stateSelector}
       {planAction}
+      {draftButtons}
       {notesAction}
       {compactActions}
     </div>

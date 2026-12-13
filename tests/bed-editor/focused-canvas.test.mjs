@@ -24,6 +24,7 @@ writeFileSync(stub,`import {createElement,forwardRef,useImperativeHandle,useRef}
     return createElement('div',null,props.children);
   };
   export const Text=({text})=>createElement('span',null,text);
+  export const Line=()=>null;
   export const Rect=props=>{if(props.fill)globalThis.__focusRect=props;return null};export const Shape=()=>null;
   export const Circle=(props)=>{globalThis.__focusHandles.push(props);return null};
   export const BedShape=(props)=>{const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
@@ -394,6 +395,27 @@ test('garden keyboard selection replaces the removed bed list and respects read-
   await key('Enter');assert.equal(opened.length,3);
   await key('Escape'); assert.equal(selected.at(-1), null);
   const count = selected.length; await key('ArrowRight', { altKey: true }); assert.equal(selected.length, count);
+  await act(async () => root.unmount());
+});
+
+test('garden dimensions match the displayed axes and update with the layout', async () => {
+  const container = document.getElementById('root');
+  const root = createRoot(container);
+  const props = { dimensions: { widthCm: 900, lengthCm: 350 }, beds: [], selectedId: null,
+    showDimensions: true, onSelect() {}, onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} };
+  const render = overrides => act(async () => root.render(createElement(GardenCanvas, { ...props, ...overrides })));
+  const labels = () => [...container.querySelectorAll('span')].map(label => label.textContent);
+
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  await render();
+  assert.deepEqual(labels(), ['900 cm', '350 cm']);
+
+  globalThis.__focusSize = { width: 320, height: 600 };
+  await render({ dimensions: { widthCm: 900, lengthCm: 400 } });
+  assert.deepEqual(labels(), ['400 cm', '900 cm']);
+
+  await render({ dimensions: null });
+  assert.deepEqual(labels(), []);
   await act(async () => root.unmount());
 });
 

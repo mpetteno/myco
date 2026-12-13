@@ -9,8 +9,9 @@ import { formatArea } from '../../shared/units/area';
 import { formatGrams } from '../../shared/units/mass';
 import { areaMulchPlan, sowingQuantity } from '../area-editor/areaPlan';
 import { MulchEstimateSummary } from '../mulch/MulchEstimateSummary';
+import { DeleteAllAreas } from './DeleteAllAreas';
 
-export function BedRecap({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
+export function BedRecap({ bed, editor, areaDeletionDisabled }: { bed: Bed; editor: ReturnType<typeof useBedEditor>; areaDeletionDisabled: boolean }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const { draft, rows, preview, advice } = editor;
@@ -46,5 +47,6 @@ export function BedRecap({ bed, editor }: { bed: Bed; editor: ReturnType<typeof 
     </div>)}
     <p className="text-stone-600 dark:text-stone-400">{t('editor.mulchRecap', { areas: draft.plan.areas.filter((area) => area.mulch.length).length, layers: draft.plan.areas.reduce((total, area) => total + area.mulch.length, 0) })}</p>
     <MulchEstimateSummary areas={areaMulchPlan(draft.plan, (area) => display.area(area, t)).areas} showLayers />
+    {!draft.selected && draft.plan.areas.length > 0 && <DeleteAllAreas bedName={bed.name} disabled={areaDeletionDisabled} onDelete={editor.removeAllAreas} />}
   </div>;
 }

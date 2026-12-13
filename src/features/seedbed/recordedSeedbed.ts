@@ -1,4 +1,5 @@
 import type { GardenDocument } from '../gardens/gardenDocument';
+import type { Bed } from '../beds/bed';
 import { plantSelectionKey } from '../planting/plantingPlan';
 import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
 import type { SeedbedGroup, SeedbedPlant } from './seedbed';
@@ -7,7 +8,7 @@ export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
 export type SeedbedAdjustment = 'loss' | 'discard';
 type AreaContribution = SeedbedGroup['sources'][number];
 export type SeedbedPlanLine = { plant: SeedbedPlant; planned: number; buffer: number; sources: AreaContribution[] };
-export type SeedbedActual = { actual: number; lost: number; discarded: number };
+export type SeedbedActual = { actual: number; lost: number; discarded: number; positions?: string[]; seedbedCount?: number };
 export type SeedbedChange = { plant: SeedbedPlant; sown: number; transplanted: number; lost: number; discarded: number; area?: AreaContribution };
 export type SeedbedEvent = {
   id: string; taskId: string; layoutEventId?: string; order: number; date: string; notes: string;
@@ -17,13 +18,20 @@ export type SeedbedEvent = {
 export const isSeedbedPlanType = (type: string): type is SeedbedPlanType => type === 'seedbed_sowing' || type === 'transplant';
 export const isSeedbedOnlyActivity = (type: string) => type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
 
+function transplantLines(groups: SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
+  return groups.flatMap(({ plant, sources }) => sources.filter(source => !bedId || source.bedId === bedId)
+    .map(source => ({ plant: seedbedPlant(plant), planned: source.count, buffer: 0, sources: [source] })));
+}
+
+export function transplantCandidates(beds: Bed[]) {
+  return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
+}
+
 export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, bedId = ''): SeedbedPlanLine[] {
-  return summarizeSeedbed(draft.beds, draft.seedbed, type === 'transplant').flatMap(group => {
-    const plant = seedbedPlant(group.plant);
-    if (type === 'seedbed_sowing') return [{ plant, planned: group.linked + group.manual, buffer: group.manual, sources: group.sources }];
-    return group.sources.filter(source => !bedId || source.bedId === bedId)
-      .map(source => ({ plant, planned: source.count, buffer: 0, sources: [source] }));
-  });
+  if (type === 'transplant') return transplantLines(summarizeSeedbed(draft.beds, draft.seedbed, 'linked'), bedId);
+  return summarizeSeedbed(draft.beds, draft.seedbed).map(group => ({
+    plant: seedbedPlant(group.plant), planned: group.linked + group.manual, buffer: group.manual, sources: group.sources,
+  }));
 }
 
 export function remainingInSeedbed(events: SeedbedEvent[], date: string) {

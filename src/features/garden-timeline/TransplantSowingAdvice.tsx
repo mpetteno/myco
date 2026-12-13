@@ -5,9 +5,10 @@ import { useCatalogueText } from '../catalogue-localization/CatalogueTranslation
 import { formatPlanningDay, formatPlanningRange } from '../suggestions/activityTiming';
 import type { transplantBatches } from './transplantReadiness';
 
-export function TransplantSowingAdvice({ batches, onSelect }: {
+export function TransplantSowingAdvice({ batches, onSelect, disabled = false }: {
   batches: ReturnType<typeof transplantBatches>;
   onSelect: (key: string, batchId: string) => void;
+  disabled?: boolean;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -20,7 +21,7 @@ export function TransplantSowingAdvice({ batches, onSelect }: {
       const showPicker = requiresSelection || !options.some(option => option.destinations.length);
       return <div key={key} className="space-y-1">
         {showPicker ? <SelectField id={`${id}-${index}`} label={t('planning.seedbedBatchFor', { crop: label })}
-          value={selected?.id ?? ''} onChange={event => onSelect(key, event.target.value)}>
+          value={selected?.id ?? ''} disabled={disabled} onChange={event => onSelect(key, event.target.value)}>
           <option value="">{t(requiresSelection ? 'planning.chooseSowingBatch' : 'planning.noLinkedSowing')}</option>
           {options.map(option => <option key={option.id} value={option.id}>{[
             option.title, option.date ? formatPlanningDay(locale, option.date) : t('planning.sowingDateUnset'),

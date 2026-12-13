@@ -78,7 +78,7 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
   ] }, language.locale);
 
   const planting = model.generateTaskWork(garden, '', 'planting', undefined, { ...language, display });
-  assert.match(planting.workRecap, /^My garden · 1 aiuola/m);
+  assert.match(planting.workRecap, /^My garden · 1 proda/m);
   assert.match(planting.workItems[0].text, /^Pianta \d+ piante di Basilico in My bed · Area 1/);
   const sow = model.generateTaskWork(garden, bed.id, 'planting', sowing.id, { ...language, display });
   assert.deepEqual(sow.workItems.map(item => item.text), ['Semina 6 g di Miscela da sovescio in My bed · Area 2 (0,5 m²).']);

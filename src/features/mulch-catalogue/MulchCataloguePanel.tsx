@@ -19,7 +19,7 @@ import { mulchCatalogueError } from './mulchCatalogueErrors';
 import { MulchTypeForm } from './MulchTypeForm';
 
 export function MulchCataloguePanel({ userId, onEditingChange }: { userId: string; onEditingChange?: (editing: boolean) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
   const detailContainer = useRef<HTMLDivElement>(null);
@@ -90,8 +90,10 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
     return item.cultivarId ? { kind: 'cultivar', id: item.cultivarId, cropId: item.plantTypeId, name: item.name }
       : { kind: 'crop', id: item.plantTypeId, name: item.name };
   }
-  const query = search.trim().toLocaleLowerCase();
-  const matches = data.types.filter((item) => item.available !== false && `${item.name} ${display.material(item, false)} ${display.field('mulch_types', item.id, 'notes', item.notes)}`.toLocaleLowerCase().includes(query));
+  const query = search.trim().toLocaleLowerCase(locale);
+  const name = (item: MulchType) => display.material(item, false);
+  const matches = data.types.filter((item) => item.available !== false && `${item.name} ${name(item)} ${display.field('mulch_types', item.id, 'notes', item.notes)}`.toLocaleLowerCase(locale).includes(query))
+    .sort((a, b) => name(a).localeCompare(name(b), locale));
   const categories = data.categories ?? [];
   const groups = [...categories.map((category) => ({ id: category.id, name: display.name('mulch_categories', category), living: category.code === 'living', items: matches.filter((item) => item.categoryId === category.id) })),
     { id: 'unclassified', name: t('catalogue.unclassified'), living: false, items: matches.filter((item) => !categories.some((category) => category.id === item.categoryId)) }];

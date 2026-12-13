@@ -3,7 +3,7 @@ import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
 import { wholeGarden } from '../garden-notes/noteModel';
 import type { NoteTarget, OpenItemNotes } from '../garden-notes/noteModel';
 import { PhoneNoteActions } from '../garden-notes/PhoneNoteActions';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useWideLayout } from '../../shared/hooks/useWideLayout';
 import { useScopedId } from '../../shared/ui/FieldScope';
@@ -40,6 +40,8 @@ import { RecordedSeedbed } from '../seedbed/RecordedSeedbedView';
 import type { SaveSeedbedAdjustment } from '../seedbed/RecordedSeedbedView';
 import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
+import { TransplantPositionPicker } from './TransplantPositionPicker';
+import { transplantArea, transplantSourceCounts } from './transplantPositions';
 
 type Props = {
   renderHeader: EditorHeaderRenderer;
@@ -106,6 +108,9 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   const seedbedSelection = inspection.kind === 'seedbed' ? inspection.task : undefined;
   const showingSeedbed = view === 'seedbed';
   const transplant = inspection.kind === 'recorded' ? seedbedEvents?.find(event => event.layoutEventId === inspection.event.id) : undefined;
+  const transplantPlan = inspection.kind === 'planned' ? task?.transplantBatch : undefined;
+  const transplantLayout = useMemo(() => transplantPlan && document && task ? transplantArea(document, task) : undefined,
+    [transplantPlan, document, task]);
   useEffect(() => {
     setSeedbedCrop(undefined); setSelected(directComposterId ?? null); setPanning(false); setCommand(undefined);
     setPanel(directComposterId ? 'composter' : undefined); setRemoveError(null);
@@ -234,8 +239,15 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
         </div>
         : inspection.kind === 'work' ? <CompletedWork task={inspection.task} date={inspection.date} />
         : <CropColorContext value={colors}>
-          {transplant && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>}
-          {bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
+          {task?.completedTransplantPositions ? <div className="shrink-0 p-2 text-sm">
+            <p>{t('timeline.actualPositionCount', { count: task.completedTransplantPositions.length })}</p>
+            {task.transplantBatch && <p>{t('timeline.transplantSourceSplit', transplantSourceCounts(
+              task.transplantBatch, task.completedTransplantPositions.length, task.completedTransplantSeedbedCount))}</p>}
+          </div> : transplant && <p className="shrink-0 p-2 text-sm">{t('seedbed.plannedPositions')}</p>}
+          {transplantPlan && transplantLayout ? <div className="min-h-0 overflow-y-auto p-4">
+            <p className="mb-2 text-sm">{t('timeline.transplantSourceSplit', transplantSourceCounts(transplantPlan))}</p>
+            <TransplantPositionPicker layout={transplantLayout} selected={transplantPlan.positions} />
+          </div> : bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
             inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
               onAreaNotes: openNotes && ((target, mode) => {
                 if (phone) setBedTool({ key: bedKey, tool, open: false });
@@ -250,7 +262,7 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
               onCamera={action => setCommand(previous => ({ action, targetId: selected ?? undefined, revision: (previous?.revision ?? 0) + 1 }))} />
             <div className="min-w-0 flex-1">
               <GardenCanvas key={key} dimensions={document.dimensions} beds={document.beds} composters={document.composters}
-                readOnly allowReadOnlyOpen allowReadOnlyComposterMove selectedId={selected} onSelect={selectGardenObject}
+                showDimensions readOnly allowReadOnlyOpen allowReadOnlyComposterMove selectedId={selected} onSelect={selectGardenObject}
                 onMoveComposter={saveComposters && !busy && !settingsPending && !composterFormOpen ? moveComposter : undefined}
                 onEditBed={inspectBed} onMoveBed={() => {}} onResizeBed={() => {}} onSetup={() => {}}
                 cameraCommand={command} panning={panning} />

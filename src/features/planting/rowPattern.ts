@@ -1,7 +1,7 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { PlantSnapshot } from './plantingPlan';
-import { validatePlantingPlan } from './plantingPlan';
+import { plantSelectionKey, validatePlantingPlan } from './plantingPlan';
 
 export type RowComponent = { id: string; plant: PlantSnapshot; plantSpacingCm: number };
 export type RowSection = RowComponent & { lengthWeight: number };
@@ -17,6 +17,15 @@ export const MAX_ROW_COMPONENTS = 8;
 export const gridDistance = (cm: number) => Math.ceil(cm / 5) * 5;
 export const patternComponents = (pattern: RowPattern): RowComponent[] => pattern.kind === 'single'
   ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }] : pattern.entries;
+export const plantPositionId = (row: number, component: number, column: number) => `${row}:${component}:${column}`;
+export const validPlantPositionId = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{1,5}:[0-7]:\d{1,5}$/.test(value);
+
+export function plantedPatternComponents(pattern: RowPattern, pending?: string[], positions?: string[]) {
+  const occupied = positions && new Set(positions.map(position => Number(position.split(':')[1])));
+  return patternComponents(pattern).filter(({ plant }, index) =>
+    (!occupied || occupied.has(index)) && !pending?.includes(plantSelectionKey(plant)));
+}
 
 export function inRowComponentIndex(sequence: InRowSequence, row: number, column: number, entries: number): number {
   if (sequence === 'shifted') return (column + row) % entries;

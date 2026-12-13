@@ -5,6 +5,7 @@ import { FilterSheet } from '../../shared/ui/FilterSheet';
 import { Sheet } from '../../shared/ui/Sheet';
 import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { SelectField } from '../../shared/ui/SelectField';
 import { listGardens, loadGarden } from '../gardens/gardenRepository';
 import type { GardenSummary, SavedGarden } from '../gardens/gardenDocument';
@@ -12,6 +13,7 @@ import type { useGardenHistory } from '../history/useGardenHistory';
 import { TaskWorkPreview } from './TaskWorkFields';
 import { dayKey, parseDay } from '../history/gardenHistory';
 import { combineWork, filterWork, activityTypes } from './workModel';
+import { calendarActivityTitle } from './activityTitle';
 import type { GardenTask, WorkEntry, WorkEvent } from './workModel';
 import { loadTask, loadWork, taskError } from './taskRepository';
 import { WorkMonthGrid } from './WorkMonthGrid';
@@ -43,12 +45,13 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHisto
   timeline?: TimelineWorkCalendar;
 }) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const phone = usePhoneLayout();
   const statusLabel = (status: WorkEntry['status']) => t(status === 'planned' ? 'calendar.statusPlanned' : `timeline.${status}`);
   const [scope, setScope] = useState('current'), [selected, setSelected] = useState<string[]>([garden.id]);
   const [gardens, setGardens] = useState<GardenSummary[]>([garden]), [newGardenId, setNewGardenId] = useState(garden.id);
   const [bed, setBed] = useState(''), [status, setStatus] = useState(''), [activity, setActivity] = useState('');
-  const [month, setMonth] = useState(() => (timeline?.initialDay ?? dayKey()).slice(0, 7)), [day, setDay] = useState(timeline?.initialDay ?? ''), [allDates, setAllDates] = useState(false);
+  const [month, setMonth] = useState(() => (timeline?.initialDay ?? dayKey()).slice(0, 7)), [day, setDay] = useState(''), [allDates, setAllDates] = useState(!editor);
   const today = useCalendarToday(visible);
   const [refresh, setRefresh] = useState(0), [data, setData] = useState<Data>({ tasks: [], events: [] });
   const [loading, setLoading] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
@@ -95,7 +98,8 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHisto
     return { ...event, deleted: false, layoutOnly: metadata?.layoutOnly ?? event.layoutOnly,
       bedName: metadata?.bedName ?? garden.beds.find(bed => bed.id === event.bedId)?.name };
   })] : data.events;
-  const entries = combineWork(data.tasks, events, today).filter(entry => !editor?.bedId || !entry.bedId || entry.bedId === editor.bedId);
+  const entries = combineWork(data.tasks, events, today, (task, stored) => calendarActivityTitle(task, stored, t, display.plant))
+    .filter(entry => !editor?.bedId || !entry.bedId || entry.bedId === editor.bedId);
   const baseFilters = { gardenIds: ids, bed, status, activity, month, day: '', allDates: true };
   const filtered = filterWork(entries, { ...baseFilters, day, allDates });
   const calendarEntries = filterWork(entries, baseFilters);

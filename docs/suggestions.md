@@ -69,27 +69,24 @@ several batches match, select the one supplying the transplant. When there’s
 no destination match, any unassigned batch of the same crop or cultivar can be
 linked explicitly.
 
-Both calendars show **Possible days** in blue using the next regional window
-and the activity’s own moon preference. Green **Suggested days** also fit the
-estimated seedling readiness or sowing window. Days in both sets have green
-fill and a blue outline. Changing the linked activity’s date updates the green
-suggestions and flags a previously selected day outside the recommendation.
-If the date or growing range is missing, the batch choice is unresolved, or
-the windows do not overlap, the blue days remain available for manual selection.
+Plan uses chosen, scheduled, or recorded transplant dates to suggest dates for
+the seedbed batches supplying those transplants. In the transplant calendar,
+assign plants to a date to make it part of the plan. The seedbed calendar
+highlights the selected batch’s suggested sowing date in amber.
+A sowing date can trigger a readiness warning for transplanting. Changing the
+outdoor date updates linked calendars and flags dates that fall outside the
+new recommendation. You can still choose a date manually.
 
-After choosing a sowing date, **Add transplant** adds the matching activity for
-the destination with its suggested date. If that activity is already in Plan
-with a blank date, **Use suggested transplant date** fills it in.
-
-Choosing a transplant date also shows the estimated seedbed sowing window for
-each crop or cultivar. Plan counts back from the transplant date using the
+Plan estimates the seedbed sowing window for each crop or cultivar by counting
+back from the transplant date using the
 maximum and minimum growing times. When a sowing batch supplies multiple
-dated transplants in the draft, its calendar looks for days that fit all of
-them. The suggestion uses the regional sowing window and the same moon and
-weekend preferences. From the transplant, **Add seedbed sowing** adds the
-matching batch to Plan with its suggested date. If the batch is already in
-Plan with a blank date, **Use suggested sowing date** fills it in. Confirm
-the remaining activities with **Schedule**.
+transplants in the draft, its calendar looks for days that fit the transplant
+dates you’ve chosen. The suggestion uses the regional sowing window and the
+same moon and weekend preferences. From a transplant that uses the draft’s seedbed,
+**Open seedbed sowing** takes you to its matching batch. **Add seedbed sowing**
+brings the batch into a focused planner view. The shortcut fills a blank date
+when a suggestion is available. You can also choose the date manually.
+Confirm activities separately with **Schedule** or together with **Schedule activities**.
 
 Plan adds activities automatically from draft editor changes. Use **Add
 activity** to enter work manually. **Remove from schedule** stages an activity
@@ -101,10 +98,8 @@ planting and mulch revert to the corresponding recorded values.
 Removing a sowing updates its draft seedbed quantities. The crop can still be
 transplanted using available seedlings.
 
-Removing a transplant stages removal of its crop from the draft area. When you
-save, Plan deletes the area if it has no crops or mulch left. A pending sowing
-keeps its date and seeds, and the seeds for the removed destination become
-unassigned. Already scheduled sowings retain their saved plan.
+Removing a transplant batch returns its positions to the pool you can schedule.
+To change the crops planned for the area, edit the draft layout.
 
 To edit the planting itself, open **Title, notes and instructions** on an
 unscheduled sowing and choose **Remove crops from draft**. Plan lists the crops,

@@ -88,7 +88,7 @@ function rangeDays(range: DateRange) {
   return Array.from({ length: 1 + (last - first) / millisPerDay }, (_, index) => new Date(first + index * millisPerDay));
 }
 
-function suggestedDay(range: DateRange) {
+export function suggestedDay(range: DateRange) {
   const days = rangeDays(range);
   const middle = (days.length - 1) / 2;
   const weekend = days.reduce<number | undefined>((nearest, day, index) => {

@@ -36,7 +36,7 @@ async function change(id,value){await act(async()=>{const field=document.getElem
 test('Account offers English, Italian and browser language and saves a per-user metadata key without remounting drafts',async()=>{
  setup();await render();assert.equal(document.getElementById('account-interface-language').value,'en');
  await change('editor-field','Open draft');await change('account-interface-language','it');
- assert.equal(document.documentElement.lang,'it');assert.equal(document.getElementById('translated-label').textContent,'Aggiungi aiuola');
+ assert.equal(document.documentElement.lang,'it');assert.equal(document.getElementById('translated-label').textContent,'Aggiungi proda');
  assert.equal(document.getElementById('editor-field').value,'Open draft');assert.equal(fixture.mounts,1);
  assert.deepEqual(fixture.updates,[{data:{ui_language:'it'}}]);assert.equal(fixture.user.user_metadata.display_name,'Existing name');
  await click('Undo fixture');assert.equal(document.getElementById('editor-field').value,'Initial');

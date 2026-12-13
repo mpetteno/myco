@@ -40,6 +40,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     catch (problem) { return { plan: emptyAreaPlan(), warning: (problem as Error).message }; }
   };
   const [initial] = useState(() => readPlan(bed));
+  const [legacyRecovery, setLegacyRecovery] = useState(!!initial.warning);
   const format6 = useRef(initial.plan.version === 6);
   const edits = useUndoState<BedAreaPlan>(initial.plan, next => {
     if (next.version === 6 || next.areas.some(area => area.kind === 'rows' && 'pattern' in area)) format6.current = true;
@@ -97,7 +98,10 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     lastAutoAttempt.current = draftKey;
     const problem = onSavePlan({ areaPlan: plan });
     setError(problem ?? '');
-    if (!problem) setSavedKey(draftKey);
+    if (!problem) {
+      setSavedKey(draftKey);
+      setLegacyRecovery(false);
+    }
   });
   function updateArea(id: string, values: Partial<PlanArea>) {
     setPlan((current) => ({ ...current, areas: current.areas.map((area) => area.id === id ? { ...area, ...values } as PlanArea : area) }));
@@ -246,6 +250,14 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     const areas = plan.areas.filter((area) => area.id !== selectedId);
     setPlan({ ...plan, areas }); setSelectedId(null); setError('');
   }
+  function removeAllAreas() {
+    setResizingId(null);
+    lastAutoAttempt.current = null;
+    setPlan((current) => ({ ...current, areas: [] }));
+    setSelectedId(null);
+    setError('');
+    if (legacyRecovery) setSavedKey('');
+  }
   function addLayer() {
     const material = mulchCatalogue?.types.find((item) => item.available !== false);
     if (selected && material && selected.mulch.length < 8) updateArea(selected.id, { mulch: [...selected.mulch, { id: crypto.randomUUID(), material: snapshotMulchMaterial(material) }] });
@@ -292,6 +304,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   function resetFromBed(next: Bed) {
     setResizingId(null);
     const loaded = readPlan(next), value = loaded.plan;
+    setLegacyRecovery(!!loaded.warning);
     format6.current = value.version === 6;
     edits.reset(value); setSelectedId(null); setSavedKey(JSON.stringify(value)); lastAutoAttempt.current = null; setError(loaded.warning);
   }
@@ -332,5 +345,5 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     undo: () => restoreEdit(edits.undo()), redo: () => restoreEdit(edits.redo()),
     back: () => { if (dirty) setConfirmLeave(true); else void returnToGarden(); },
     discardAndBack: () => { discardDraft(); setConfirmLeave(false); void returnToGarden(); },
-    discardDraft, resetFromBed, clearPlan: () => { setResizingId(null); lastAutoAttempt.current = null; setPlan(emptyAreaPlan()); setSavedKey(''); setSelectedId(null); setError(''); } };
+    discardDraft, resetFromBed, legacyRecovery, removeAllAreas };
 }

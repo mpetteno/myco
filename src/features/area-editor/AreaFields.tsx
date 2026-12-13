@@ -15,12 +15,11 @@ import type { Bed } from '../beds/bed';
 import type { useBedEditor } from '../bed-editor/useBedEditor';
 import { sowingQuantity } from './areaPlan';
 import type { AreaKind, AreaPurpose } from './areaPlan';
-import { SeedbedAreaControls } from '../seedbed/SeedbedAreaControls';
 import { defaultMulchWeightPerUnit, estimateMulchLayer, formatMulchEstimate, mulchEstimateSettings } from '../mulch/mulchEstimate';
 import { validMulchMeasurement } from '../mulch-catalogue/mulchCatalogue';
 
 export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const { draft } = editor, area = draft.selected;
   const [conversion,setConversion] = useState<'broadcast'|'green_manure'|null>(null), [retained,setRetained]=useState('');
@@ -39,13 +38,14 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
       <option value="rows">{t('editor.plantRows')}</option><option value="broadcast">{t('editor.broadcast')}</option>
     </SelectField>}
     {area.kind === 'rows' && draft.catalogue && <RowPatternFields key={`pattern:${area.id}`} area={area} bed={bed} editor={editor} />}
-    <SeedbedAreaControls bedId={bed.id} editor={editor} />
     {area.kind === 'broadcast' && <>
-      {area.purpose === 'crop' && draft.catalogue && <CropCultivarFields idPrefix="broadcast" catalogue={draft.catalogue} plant={area.sowing.kind === 'crop' ? area.sowing.plant : undefined} onPlant={draft.choosePlant} />}
+      {area.purpose === 'crop' && draft.catalogue && <CropCultivarFields key={area.id} searchable idPrefix="broadcast" catalogue={draft.catalogue} plant={area.sowing.kind === 'crop' ? area.sowing.plant : undefined} onPlant={draft.choosePlant} />}
       {savedMixture && <SelectField id="seed-mixture" label={t('editor.seedMixture')} value={savedMixture.id} onChange={(event) => draft.choosePlant(`mixture:${event.target.value}`)}>
         {!savedMixture.id && <option value="" disabled>{t('editor.chooseMixture')}</option>}
         {savedMixture.id && !draft.mixtures.some((mixture) => mixture.id === savedMixture.id) && <option value={savedMixture.id}>{t('editor.savedReference', { name: display.field('seed_mixtures', savedMixture.id, 'name', savedMixture.name, savedMixture.version) })}</option>}
-        {draft.mixtures.map((mixture) => <option key={mixture.id} value={mixture.id}>{display.name('seed_mixtures', mixture)}</option>)}
+        {draft.mixtures.map((mixture) => ({ id: mixture.id, name: display.name('seed_mixtures', mixture) }))
+          .sort((a, b) => a.name.localeCompare(b.name, locale))
+          .map((mixture) => <option key={mixture.id} value={mixture.id}>{mixture.name}</option>)}
       </SelectField>}
       {savedMixture && !savedMixture.id && !draft.loading && !draft.mixtures.length && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t('editor.noMixtures')}</p>}
       <NumberField id="broadcast-density" label={t('editor.sowingDensity')} unit="g/m²" min={0.000001} max={1000000} step="any" required value={area.density || ''} onChange={(event) => draft.updateArea(area.id, { density: Number(event.target.value) })} />
@@ -72,6 +72,9 @@ function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }
   const controlsId=useScopedId('area-mulch-controls');
   const area = editor.draft.selected, catalogue = editor.mulchCatalogue;
   if (!area) return null;
+  const materials = catalogue?.types.filter((type) => type.available !== false)
+    .map((type) => ({ id: type.id, name: display.material(type, false) }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
   return <details id={controlsId} aria-label={t('editor.mulchArea')} className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">
     <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t(area.mulch.length === 1 ? 'editor.mulchLayerOne' : 'editor.mulchLayers', { count: area.mulch.length })}</summary>
     <ol className="space-y-3">{area.mulch.map((layer, index) => {
@@ -87,7 +90,7 @@ function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }
       return <li key={layer.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
         <SelectField id={`mulch-layer-${layer.id}`} label={t(index === area.mulch.length - 1 ? 'editor.topLayer' : 'editor.layer', { number: index + 1 })} value={layer.material.id} onChange={(event) => editor.chooseMaterial(layer.id, event.target.value)}>
           {!catalogue?.types.some((type) => type.id === layer.material.id && type.available !== false) && <option value={layer.material.id}>{t('editor.savedReference', { name: display.material(layer.material) })}</option>}
-          {catalogue?.types.filter((type) => type.available !== false).map((type) => <option key={type.id} value={type.id}>{display.material(type, false)}</option>)}
+          {materials?.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
         </SelectField>
         {settings?.estimateMode === 'bulk' && <>
           <NumberField id={`mulch-depth-${layer.id}`} label={t('mulch.layerDepth')} step="any"

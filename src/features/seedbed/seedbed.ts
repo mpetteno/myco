@@ -6,7 +6,7 @@ import { plantSelectionKey } from '../planting/plantingPlan';
 import type { BedPlantingPlan, PlantSnapshot } from '../planting/plantingPlan';
 
 export type SeedbedPlant = Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
-export type SeedbedLink = { bedId: string; areaId: string; cropKey: string; transplantOnly?: true };
+export type SeedbedLink = { bedId: string; areaId: string; cropKey: string; transplantOnly?: true; sowingManagedInPlanner?: true; sowCount?: number };
 export type ManualSowing = { plant: SeedbedPlant; seeds: number };
 export const establishmentMethods = ['direct', 'seedbed', 'transplant'] as const;
 export type EstablishmentMethod = typeof establishmentMethods[number];
@@ -65,25 +65,28 @@ export function seedbedAreaCrops(rows: BedPlantingPlan, preview: PlantingPreview
   return counts;
 }
 
-export function summarizeSeedbed(beds: Bed[], seedbed: DraftSeedbed = emptySeedbed, includeTransplantOnly = false): SeedbedGroup[] {
+export function summarizeSeedbed(beds: Bed[], seedbed: DraftSeedbed = emptySeedbed,
+  scope: 'sowing' | 'linked' | 'all' = 'sowing'): SeedbedGroup[] {
   const groups = new Map<string, SeedbedGroup>();
   for (const { plant, seeds } of seedbed.manual) {
     const key = plantSelectionKey(plant);
     groups.set(key, { key, plant, manual: seeds, linked: 0, sources: [] });
   }
-  const included = seedbed.links.filter(link => includeTransplantOnly || !link.transplantOnly);
+  const included = seedbed.links.filter(link => scope !== 'sowing' || !link.transplantOnly);
   const linkedBeds = new Set(included.map(link => link.bedId));
   const links = new Set(included.map(seedbedLinkKey));
   for (const bed of beds) {
-    if (!linkedBeds.has(bed.id)) continue;
+    if (scope !== 'all' && !linkedBeds.has(bed.id)) continue;
     const rows = savedRowPlan(bed);
     if (!rows?.areas.length) continue;
     const preview = previewPlanting(rows, bed);
     if (preview.error) continue;
     const areas = bed.areaPlan?.areas ?? rows.areas;
     for (const [index, area] of rows.areas.entries()) {
-      for (const [key, { plant, count }] of seedbedAreaCrops(rows, preview, index)) {
-        if (!count || !links.has(seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key }))) continue;
+      for (const [key, { plant, count: areaCount }] of seedbedAreaCrops(rows, preview, index)) {
+        const destination = seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key });
+        const count = scope === 'sowing' ? included.find(link => seedbedLinkKey(link) === destination)?.sowCount ?? areaCount : areaCount;
+        if (!count || (scope !== 'all' && !links.has(destination))) continue;
         const group = groups.get(key) ?? { key, plant, manual: 0, linked: 0, sources: [] };
         group.linked += count;
         group.sources.push({ bedId: bed.id, bedName: bed.name, areaId: area.id,
@@ -100,7 +103,9 @@ export function validDraftSeedbed(value: DraftSeedbed) {
   const validVersion = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
   if (!value || !Array.isArray(value.links) || !Array.isArray(value.manual)) return false;
   if (!value.links.every(link => link && [link.bedId, link.areaId, link.cropKey].every(validText) &&
-    (link.transplantOnly === undefined || link.transplantOnly === true))) return false;
+    (link.transplantOnly === undefined || link.transplantOnly === true) &&
+    (link.sowingManagedInPlanner === undefined || link.sowingManagedInPlanner === true) &&
+    (link.sowCount === undefined || (Number.isSafeInteger(link.sowCount) && link.sowCount >= 1 && link.sowCount <= 20000)))) return false;
   if (!value.manual.every(entry => {
     const plant = entry?.plant;
     return plant && validText(plant.id) && validText(plant.name) && validVersion(plant.typeVersion)

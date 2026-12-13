@@ -5,7 +5,7 @@ import { Button } from '../../shared/ui/Button';
 import { SelectField } from '../../shared/ui/SelectField';
 import { FieldScope } from '../../shared/ui/FieldScope';
 import { formatDraftDate } from './gardenTimeline';
-import type { GardenDraftSummary, PlannedTask, GardenCorrection } from './gardenTimeline';
+import type { GardenDraftSummary, GardenCorrection } from './gardenTimeline';
 
 type PickerProps = {
   userId: string;
@@ -15,32 +15,26 @@ type PickerProps = {
   loaded: boolean;
   listError: string;
   onRetryList: () => void;
-  plans: PlannedTask[];
   closableDraftIds: ReadonlySet<string>;
   form?: ReactNode;
   onChoose: (id: string) => void;
   onNew: () => void;
   newLabel?: string;
   selectionError?: string;
-  onDuplicate: () => void;
-  onRename: () => void;
-  onRemove: () => void;
-  onRecord: () => void;
   onSetClosed: (draft: GardenDraftSummary, closed: boolean) => void;
-  onInspect: (task: PlannedTask) => void;
 };
 
 type Props = PickerProps & {
   active: boolean;
-  chooserMode: false | 'choose' | 'manage';
+  chooserOpen: boolean;
   header: ReactNode;
   correction?: GardenCorrection;
   editor: ReactNode;
   correctionEditor?: ReactNode;
 };
 
-function DraftPicker({ userId, drafts, selectedId, busy, loaded, listError, onRetryList, plans, closableDraftIds, form, initializeSelection, newLabel, selectionError,
-  onChoose, onNew, onDuplicate, onRename, onRemove, onRecord, onSetClosed, onInspect }: PickerProps & { initializeSelection: boolean }) {
+function DraftPicker({ userId, drafts, busy, loaded, listError, onRetryList, closableDraftIds, form, newLabel, selectionError,
+  onChoose, onNew, onSetClosed }: PickerProps) {
   const { t, locale } = useI18n();
   const [activeAuthor, setActiveAuthor] = useState(userId);
   const [closedAuthor, setClosedAuthor] = useState('all');
@@ -59,17 +53,9 @@ function DraftPicker({ userId, drafts, selectedId, busy, loaded, listError, onRe
   const creators = new Map(shown.map(draft => [draft.createdBy ?? '', authorLabel(draft)]));
   const options = shown.filter(draft => author === 'all' || (draft.createdBy ?? '') === author)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id));
-  const managed = initializeSelection ? options.find(draft => draft.id === selectedId) : undefined;
-  const defaultDraft = author === userId || closed ? managed ?? options[0] : undefined;
+  const defaultDraft = author === userId || closed ? options[0] : undefined;
   const chosen = options.find(draft => draft.id === choice) ?? defaultDraft;
-  const managing = !closed && !!chosen && chosen.id === selectedId;
   const canClose = !closed && !!chosen && closableDraftIds.has(chosen.id);
-  const actions = [
-    { label: 'workspace.duplicate', run: onDuplicate },
-    { label: 'workspace.rename', run: onRename },
-    { label: 'workspace.recordUnplanned', run: onRecord },
-    { label: 'timeline.remove', run: onRemove, danger: true },
-  ] as const;
 
   return <section className="mx-auto max-w-xl space-y-4" aria-labelledby="garden-draft-heading">
     <h2 id="garden-draft-heading" tabIndex={-1} className="text-lg font-semibold focus:outline-none">{t('workspace.chooseDraft')}</h2>
@@ -109,26 +95,16 @@ function DraftPicker({ userId, drafts, selectedId, busy, loaded, listError, onRe
           <Button type="button" disabled={busy || !chosen} onClick={() => { if (chosen) onChoose(chosen.id); }}>{t('workspace.returnDraft')}</Button>}
       </div> : <p className="text-sm">{t(hasClosedDrafts ? 'workspace.noActiveDrafts' : 'workspace.noDrafts')}</p>}
       {!closed && <Button variant={options.length ? 'secondary' : 'primary'} disabled={busy} onClick={onNew}>{newLabel ?? t('workspace.newDraft')}</Button>}
-      {(managing || canClose) && <section aria-label={t('workspace.draftActions')} className="grid gap-2 sm:grid-cols-2">
-        {canClose && <Button variant="secondary" disabled={busy} onClick={() => {
-          setShowClosed(false);
-          onSetClosed(chosen, true);
-        }}>{t('workspace.closeDraft')}</Button>}
-        {managing && actions.map(action => <Button key={action.label} variant={'danger' in action ? 'danger' : 'secondary'}
-          disabled={busy} onClick={action.run}>{t(action.label)}</Button>)}
-      </section>}
-      {managing && !!plans.length && <section className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-700">
-        <h3 className="font-semibold">{t('workspace.relatedPlans')}</h3>
-        {plans.map(task => <Button key={task.id} variant="secondary" disabled={busy} onClick={() => onInspect(task)}>
-          {task.plannedDate} · {task.title}
-        </Button>)}
-      </section>}
+      {canClose && <Button variant="secondary" disabled={busy} onClick={() => {
+        setShowClosed(false);
+        onSetClosed(chosen, true);
+      }}>{t('workspace.closeDraft')}</Button>}
     </> : !listError && <p role="status">{t('workspace.loadingDrafts')}</p>)}
   </section>;
 }
 
-export function GardenDraftPage({ active, chooserMode, header, correction, editor, correctionEditor, ...picker }: Props) {
-  const choosing = !correction && (!!chooserMode || !picker.selectedId);
+export function GardenDraftPage({ active, chooserOpen, header, correction, editor, correctionEditor, selectedId, ...picker }: Props) {
+  const choosing = !correction && (chooserOpen || !selectedId);
   const hidden = choosing || !!correction;
   const screen = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -143,7 +119,7 @@ export function GardenDraftPage({ active, chooserMode, header, correction, edito
     {choosing && <>
       {header}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <DraftPicker key={String(chooserMode)} initializeSelection={chooserMode === 'manage'} {...picker} />
+        <DraftPicker {...picker} />
       </div>
     </>}
     <FieldScope prefix={hidden ? 'hidden-named-draft-' : ''}>

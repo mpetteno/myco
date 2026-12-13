@@ -10,6 +10,7 @@ import type { GardenEventDetails } from '../history/gardenHistory';
 import { isSeedbedPlanType, seedbedPlanLines } from '../seedbed/recordedSeedbed';
 import type { SeedbedActual, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 import type { ActivityReview, ScheduleRow } from './draftActivityPlan';
+import type { TransplantBatch } from './transplantPositions';
 
 type Row = Record<string, unknown>;
 export function timelineError(problem: unknown): GardenStorageError {
@@ -26,9 +27,12 @@ export function timelineError(problem: unknown): GardenStorageError {
   if (code === 'P4517') return new GardenStorageError('Make room for another mulch layer.', false, 'greenManure.layerLimit');
   if (code === 'P4518') return new GardenStorageError('The linked green manure or sowing record has changed.', false, 'greenManure.cutUnavailable');
   if (code === 'P4519') return new GardenStorageError('Choose a cutting date on or after the sowing date.', false, 'greenManure.cutDateOrder');
+  if (code === 'P4521') return new GardenStorageError('The scheduled footprint has changed.', false, 'ground.footprintChanged');
   if (code === 'P4522') return new GardenStorageError('Choose today or an earlier date to record this draft.', false, 'timeline.recordFutureDate');
   if (code === 'P4523') return new GardenStorageError('Complete the draft activities before closing.', false, 'workspace.draftClosePending');
   if (code === 'P4524') return new GardenStorageError('Reopen this draft before using it.', false, 'workspace.draftReopenRequired');
+  if (code === 'P4525') return new GardenStorageError('Review the transplant positions for this activity.', false, 'timeline.invalidTransplantPositions');
+  if (code === 'P4526') return new GardenStorageError('Edit the transplant already scheduled for this date.', false, 'timeline.transplantDateAlreadyScheduled');
   if (code === 'P4501') return new GardenStorageError('This change exceeds the recorded seedbed balance on that date or a later date.', false, 'seedbed.balanceExceeded');
   if (code === 'P4502') return new GardenStorageError('Review the seedbed quantities before saving.', false, 'seedbed.checkQuantities');
   if (code === '40001') return new GardenStorageError('This version changed. Reload it and review your changes before trying again.', true, 'timeline.conflict');
@@ -48,7 +52,13 @@ const draftColumnsWithStatus = draftColumns + ',closed_at';
 const missingColumn = (code: string) => ['42703', 'PGRST204'].includes(code);
 const draft = (row: Row): GardenDraft => ({ ...summary(row), document: row.document as GardenDocument });
 const task = (row: Row): PlannedTask => ({ ...taskFromRow(row), hasSnapshot: row.planned_snapshot != null, plannedSnapshot: (row.planned_snapshot ?? undefined) as GardenDocument | undefined,
-  seedbedPlan: (row.seedbed_plan ?? undefined) as SeedbedPlanLine[] | undefined,
+  activityChanges: (row.activity_changes ?? undefined) as PlannedTask['activityChanges'],
+  transplantBatch: (row.activity_changes as PlannedTask['activityChanges'])?.find(change => change.transplantBatch)?.transplantBatch,
+  completedTransplantPositions: (row.completed_transplant_positions ?? undefined) as string[] | undefined,
+  completedTransplantSeedbedCount: (row.completed_transplant_seedbed_count ?? undefined) as number | undefined,
+  sowingBatchId: (row.sowing_batch_id ?? undefined) as string | undefined,
+  groundWork: (row.ground_work ?? undefined) as PlannedTask['groundWork'],
+  actualProductAmount: row.actual_product_amount == null ? undefined : Number(row.actual_product_amount),
   sourceDraftId: row.source_draft_id ? String(row.source_draft_id) : undefined, plannedSourceVersion: row.planned_source_version ? Number(row.planned_source_version) : undefined,
   plannedSourceKind: row.planned_source_kind as PlannedTask['plannedSourceKind'] });
 
@@ -118,9 +128,18 @@ export async function loadPlannedTask(id: string): Promise<PlannedTask> {
     selected.greenManureSownOn = sowing.data?.completed_date ?? sowing.data?.planned_date;
   }
   if (isSeedbedPlanType(selected.activityType)) {
-    const plan = await getSupabaseClient().from('garden_tasks').select('seedbed_plan').eq('id',id).eq('version',selected.version).maybeSingle();
+    const readPlan = (columns: string) => client.from('garden_tasks').select(columns).eq('id',id).eq('version',selected.version).maybeSingle();
+    const columns = selected.transplantBatch ? 'seedbed_plan,completed_transplant_positions' : 'seedbed_plan';
+    const mixed = selected.transplantBatch && selected.status === 'completed';
+    const additional = mixed ? ',completed_transplant_seedbed_count' : selected.activityType === 'seedbed_sowing' ? ',sowing_batch_id' : '';
+    const result = await readPlan(columns + additional);
+    const plan = additional && result.error && missingColumn(result.error.code) ? await readPlan(columns) : result;
     if (plan.error || !plan.data) throw timelineError(plan.error ?? { code: '40001' });
-    selected.seedbedPlan = plan.data.seedbed_plan as SeedbedPlanLine[];
+    const quantities = plan.data as unknown as Row;
+    selected.seedbedPlan = quantities.seedbed_plan as SeedbedPlanLine[];
+    selected.completedTransplantPositions = (quantities.completed_transplant_positions ?? undefined) as string[] | undefined;
+    selected.completedTransplantSeedbedCount = (quantities.completed_transplant_seedbed_count ?? undefined) as number | undefined;
+    selected.sowingBatchId = (quantities.sowing_batch_id ?? undefined) as string | undefined;
   }
   return selected;
 }
@@ -150,11 +169,24 @@ export async function revisePlan(current: PlannedTask, details: TaskDetails, req
   const { data, error } = await getSupabaseClient().rpc('revise_garden_draft_task',{p_garden_id:current.gardenId,p_task_id:current.id,p_expected_version:current.version,p_request_id:requestId,p_planned_date:details.plannedDate,p_title:details.title,p_notes:details.notes,p_activity_type:details.activityType,p_work_recap:details.workRecap??'',p_work_items:details.workItems??[],p_cancel:cancel}).single();
   if(error)throw timelineError(error);return task(data as Row);
 }
-export async function completePlan(current: PlannedTask, details: GardenEventDetails, requestId: string, actual?: SeedbedActual[]): Promise<PlannedTask> {
+export async function reviseTransplantBatch(current: PlannedTask, batch: TransplantBatch, date: string, requestId: string) {
+  const { data, error } = await getSupabaseClient().rpc('revise_garden_transplant_batch', {
+    p_garden_id: current.gardenId, p_task_id: current.id, p_expected_version: current.version,
+    p_request_id: requestId, p_planned_date: date, p_batch: batch,
+  }).single();
+  if (error) throw timelineError(error);
+  return task(data as Row);
+}
+export async function completePlan(current: PlannedTask, details: GardenEventDetails, requestId: string, actual?: SeedbedActual[],
+  actualProductAmount?: number): Promise<PlannedTask> {
   const seedbed = isSeedbedPlanType(current.activityType);
-  const { data, error } = await getSupabaseClient().rpc(seedbed ? 'complete_garden_seedbed_task' : current.draftActivity ? 'complete_garden_draft_activity' : 'complete_garden_draft_task', {
+  const ground = !!current.groundWork && !current.recordsLayout;
+  const operation = seedbed ? 'complete_garden_seedbed_task' : ground ? 'complete_garden_ground_work'
+    : current.draftActivity ? 'complete_garden_draft_activity' : 'complete_garden_draft_task';
+  const { data, error } = await getSupabaseClient().rpc(operation, {
     p_garden_id:current.gardenId,p_task_id:current.id,p_expected_version:current.version,p_request_id:requestId,
-    p_completed_date:details.date,p_notes:details.notes,p_confirmed:true, ...(seedbed ? { p_actual: actual ?? [] } : {}),
+    p_completed_date:details.date,p_notes:details.notes,p_confirmed:true,
+    ...(seedbed ? { p_actual: actual ?? [] } : ground ? { p_actual: actualProductAmount ?? null } : {}),
   }).single();
   if(error)throw timelineError(error);return task(data as Row);
 }
@@ -192,6 +224,18 @@ export async function scheduleDraftActivities(source: DraftSource, today: string
   });
   if (error) throw timelineError(error);
   return (data as Row[]).map(task);
+}
+
+export async function recordDraftActivity(source: DraftSource, today: string, review: ActivityReview,
+  row: ScheduleRow, details: GardenEventDetails, requestId: string, actual?: SeedbedActual[]) {
+  const { data, error } = await getSupabaseClient().rpc('record_garden_draft_activity', {
+    p_garden_id: source.garden.id, p_draft_id: source.draftId, p_version: source.version, p_today: today,
+    p_base_id: review.baseId, p_base_version: review.baseVersion, p_request_id: requestId, p_row: row,
+    p_completed_date: details.date, p_notes: details.notes, p_confirmed: true, p_actual: actual ?? null,
+    p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  }).single();
+  if (error) throw timelineError(error);
+  return task(data as Row);
 }
 
 export async function unplanDraftActivity(source: DraftSource, current: PlannedTask) {

@@ -21,11 +21,16 @@ import { isSeedbedPlanType, seedbedPlanLines, validActual } from '../seedbed/rec
 import type { SeedbedActual } from '../seedbed/recordedSeedbed';
 import { GreenManureCutAdvice } from './GreenManureAdvice';
 import { greenManureCutWork } from './greenManurePlan';
+import { groundApplication, validAmount } from '../ground-work/groundWork';
+import { GroundWorkPreview } from '../ground-work/GroundWorkPreview';
+import { TransplantPositionPicker } from './TransplantPositionPicker';
+import { homeGrownCount, transplantArea } from './transplantPositions';
 
 export type TimelineAction = 'copy' | 'rename' | 'plan' | 'done' | 'correct' | 'revise' | 'cancel' | 'remove' | 'deleteRecord';
-export function TimelineDialog({ action, garden, date, title, notes = '', task, inline = false, bedId = '', onClose, onSubmit }: {
+export function TimelineDialog({ action, garden, date, title, notes = '', task, inline = false, bedId = '', pastCompletion = false, onClose, onSubmit }: {
   action: TimelineAction; garden: SavedGarden; date: string; title: string; notes?: string; task?: PlannedTask; inline?: boolean; bedId?: string;
-  onClose: () => void; onSubmit: (details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[]) => Promise<void>;
+  pastCompletion?: boolean; onClose: () => void;
+  onSubmit: (details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[], actualProductAmount?: number) => Promise<void>;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -37,9 +42,20 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
   const plan = action==='plan'||action==='revise';
   const recordDraft = action === 'done' && !task;
   const cut = task?.greenManureCut;
+  const application = action === 'done' && task?.groundWork?.product ? groundApplication(task.groundWork.work) : undefined;
+  const [productAmount, setProductAmount] = useState('');
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = useMemo(() => seedbedType && action === 'plan' ? seedbedPlanLines(garden, seedbedType, details.bedId)
     : task?.seedbedPlan ?? [], [seedbedType, action, garden, details.bedId, task]);
+  const transplant = action === 'done' ? task?.transplantBatch : undefined;
+  const transplantLayout = useMemo(() => transplant && task
+    ? transplantArea(task.plannedSnapshot ?? garden, task) : undefined, [transplant, task, garden]);
+  const [positions, setPositions] = useState(() => transplant?.positions ?? []);
+  const sourceSplit = transplant?.seedbedCount !== undefined;
+  const plannedHomeGrown = transplant ? homeGrownCount(transplant) : 0;
+  const [actualHomeGrown, setActualHomeGrown] = useState(String(plannedHomeGrown));
+  const [sourcesConfirmed, setSourcesConfirmed] = useState(false);
+  const homeGrown = actualHomeGrown === '' ? NaN : Number(actualHomeGrown);
   const [actualFields, setActualFields] = useState<ActualFields[]>(() =>
     (task?.seedbedPlan ?? []).map(line => ({ actual: String(line.planned), lost: '', discarded: '' })));
   const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
@@ -51,24 +67,44 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
     const missingBed = action === 'plan' && seedbedType !== 'seedbed_sowing' && details.bedId && !garden.beds.some(bed => bed.id === details.bedId);
     const problem=missingBed?t('workspace.choosePlanScope'):plan?validateTask(details, t):(action==='copy'||action==='rename')?(!details.title.trim()||details.title.length>120?t('timeline.invalid'):null):['done','correct'].includes(action)?validateEventDetails(record, t):null;
     if(problem || (action==='done'&&!confirmed)){setError(problem??t(cut ? 'greenManure.confirmCut' : 'timeline.doneHelp'));return false;}
-    if (recordDraft && record.date > dayKey()) {
+    if ((recordDraft || pastCompletion || transplant) && record.date > dayKey()) {
       setError(t('timeline.recordFutureDate')); return false;
     }
     if (action === 'plan' && seedbedType && !seedbedLines.length) {
       setError(t(seedbedType === 'transplant' ? 'seedbed.noTransplantPlan' : 'seedbed.empty')); return false;
     }
-    const actual = action === 'done' && seedbedType ? actualFields.map(field => ({
+    if (transplant && (!transplantLayout || !positions.length)) {
+      setError(t('timeline.invalidTransplantPositions')); return false;
+    }
+    if (sourceSplit && (!validActual(homeGrown) || homeGrown > positions.length ||
+      (!sourcesConfirmed && plannedHomeGrown > 0 && plannedHomeGrown < transplant.positions.length &&
+        positions.length !== transplant.positions.length))) {
+      setError(t('timeline.confirmTransplantSources')); return false;
+    }
+    const selectedPositions = new Set(positions);
+    const actual: SeedbedActual[] | undefined = transplant ? [{
+      positions: transplant.positions.filter(position => selectedPositions.has(position)),
+      actual: positions.length, lost: Number(actualFields[0]?.lost ?? ''), discarded: Number(actualFields[0]?.discarded ?? ''),
+      ...(sourceSplit ? { seedbedCount: homeGrown } : {}),
+    }] : action === 'done' && seedbedType ? actualFields.map(field => ({
       actual: field.actual.trim() ? Number(field.actual) : NaN, lost: Number(field.lost), discarded: Number(field.discarded),
     })) : undefined;
-    if (actual && (actual.some(field => !Object.values(field).every(validActual)) || !actual.some(field => field.actual > 0))) {
+    if (actual && (actual.some(({ actual, lost, discarded }) => ![actual, lost, discarded].every(validActual)) ||
+      !actual.some(field => field.actual > 0))) {
       setError(t('seedbed.checkQuantities')); return false;
     }
+    const actualProductAmount = application ? Number(productAmount) : undefined;
+    if (actualProductAmount !== undefined && !validAmount(actualProductAmount)) {
+      setError(t('ground.invalid')); return false;
+    }
     submitting.current=true;setPending(true);setError('');
-    try { await onSubmit(details,record,task,actual); return true; }
+    try { await onSubmit(details,record,task,actual,actualProductAmount); return true; }
     catch(problem){const failure=timelineError(problem);setError(failure.translationKey?t(failure.translationKey):failure.message);return false;}
     finally{submitting.current=false;setPending(false);}
   }
-  const dirty = JSON.stringify(details) !== JSON.stringify(initialDetails.current) || confirmed
+  const dirty = JSON.stringify(details) !== JSON.stringify(initialDetails.current) || confirmed || !!productAmount
+    || positions.length !== (transplant?.positions.length ?? 0)
+    || actualHomeGrown !== String(plannedHomeGrown)
     || actualFields.some((field, index) => field.actual !== String(task?.seedbedPlan?.[index]?.planned) || field.lost || field.discarded);
   const form = useFormLeave(dirty || pending, pending, submit, onClose);
   const field='block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';
@@ -80,7 +116,7 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
       {action==='plan'&&task&&<p className="text-sm">{t('workspace.replacement')}</p>}
       {!['cancel','remove','deleteRecord'].includes(action)&&<label className="block text-sm">{t(action==='copy'||action==='rename'?'timeline.name':'timeline.title')}<input className={field} readOnly={action==='done'&&!!task} required maxLength={120} value={details.title} onChange={e=>setDetails({...details,title:e.target.value})}/></label>}
       {!['copy','rename','cancel','remove','deleteRecord'].includes(action)&&<>
-        <label className="block text-sm">{t('timeline.date')}<input type="date" required min="0001-01-01" max={recordDraft ? dayKey() : '9999-12-31'} className={field} value={details.plannedDate} onChange={e=>setDetails({...details,plannedDate:e.target.value})}/></label>
+        <label className="block text-sm">{t('timeline.date')}<input type="date" required min="0001-01-01" max={recordDraft || pastCompletion || transplant ? dayKey() : '9999-12-31'} className={field} value={details.plannedDate} onChange={e=>setDetails({...details,plannedDate:e.target.value})}/></label>
         <label className="block text-sm">{t('timeline.notes')}<textarea className={field} maxLength={2000} rows={3} value={details.notes} onChange={e=>setDetails({...details,notes:e.target.value})}/></label>
       </>}
       {(action==='plan'||recordDraft)&&seedbedType!=='seedbed_sowing'&&<label className="block text-sm">{t('timeline.scope')}<Select className="mt-1 block w-full" value={details.bedId} onChange={e=>setDetails({...details,bedId:e.target.value})}>
@@ -106,8 +142,37 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
             onChange={work => setDetails({ ...details, ...work })} onGenerate={() => setDetails({ ...details,
               ...(cut ? greenManureCutWork(cut.profile, t) : generateTaskWork(garden, details.bedId, details.activityType, task?.areaId, { t, locale, display })) })} />}
       </>}
-      {action === 'done' && seedbedType && <SeedbedCompletionFields lines={seedbedLines} type={seedbedType} fields={actualFields}
+      {transplant && transplantLayout && <>
+        <p className="text-sm">{t('timeline.transplantRemainingHelp')}</p>
+        <TransplantPositionPicker layout={transplantLayout} selected={positions} selectable={transplant.positions} onChange={next => {
+          setPositions(next);
+          if (!sourceSplit) return;
+          if (next.length === transplant.positions.length) setActualHomeGrown(String(plannedHomeGrown));
+          else if (plannedHomeGrown === 0 || plannedHomeGrown === transplant.positions.length)
+            setActualHomeGrown(String(plannedHomeGrown ? next.length : 0));
+          else setActualHomeGrown('');
+          setSourcesConfirmed(false);
+        }} recording />
+        {sourceSplit && <div className="space-y-2">
+          <label className="block text-sm">{t('timeline.actualHomeGrown')}
+            <input type="number" inputMode="numeric" min={0} step={1} max={positions.length} required className={field}
+              value={actualHomeGrown} onChange={event => {
+                setActualHomeGrown(event.target.value);
+                setSourcesConfirmed(true);
+              }} />
+          </label>
+          {validActual(homeGrown) && homeGrown <= positions.length &&
+            <p className="text-sm">{t('timeline.actualPurchasedCount', { count: positions.length - homeGrown })}</p>}
+        </div>}
+      </>}
+      {action === 'done' && seedbedType && (!transplant || plannedHomeGrown > 0 || (sourceSplit && homeGrown > 0)) && <SeedbedCompletionFields
+        lines={seedbedLines} type={seedbedType} fields={actualFields} positions={!!transplant}
         onChange={(index, field, value) => setActualFields(previous => previous.map((entry, row) => row === index ? { ...entry, [field]: value } : entry))} />}
+      {action === 'done' && task?.groundWork && <GroundWorkPreview task={task} />}
+      {application && <label className="block text-sm">{t('ground.actual')} ({application.dose.unit})
+        <input type="number" step="any" min="0" required className={field} value={productAmount}
+          onChange={event => setProductAmount(event.target.value)} />
+      </label>}
       {action==='done'&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="h-5 w-5"/>{t(cut ? 'greenManure.confirmCut' : 'timeline.confirm')}</label>}
     </fieldset>
     <div data-phone-form-actions className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"><Button type="submit" variant={action==='cancel'||action==='remove'||action==='deleteRecord'?'danger':'primary'} disabled={pending}>{label}</Button>

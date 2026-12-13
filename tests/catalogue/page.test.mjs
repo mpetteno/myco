@@ -136,9 +136,9 @@ const built = await build({ configFile: false, envFile: false, logLevel: 'silent
 const output = (Array.isArray(built) ? built[0] : built).output;
 const file = join(directory, 'ui.mjs');
 await writeFile(file, output.find((item) => item.type === 'chunk').code);
-const { CataloguePage, GardensWorkspace, LegacyCalendarWorkspace, GrowingCalendar } = await import(pathToFileURL(file).href);
+const { CataloguePage, GardensWorkspace, LegacyCalendarWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = await import(pathToFileURL(file).href);
 let root;
-afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; });
+afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; window.sessionStorage.clear(); });
 after(async () => { dom.window.close(); await rm(directory, { recursive: true, force: true }); });
 const button = (text) => [...document.querySelectorAll('button')].find((item) => (item.textContent.trim() === text || item.getAttribute('aria-label') === text) && !item.closest('[hidden]'));
 async function click(text) { if (!button(text) && ['Gardens','Catalogue','Calendar'].includes(text) && button('Menu')) await act(async()=>button('Menu').click()); assert.ok(button(text), 'Missing ' + text); await act(async () => button(text).click()); }
@@ -249,6 +249,18 @@ test('catalogue is available before creating a garden', async () => {
   await click('Catalogue'); assert.ok(document.querySelector('[aria-label="Catalogue groups"]'));
   await click('Back to gardens'); assert.ok(button('Create a garden'));
   assert.equal(document.querySelector('dialog'), null);
+});
+
+test('reload reopens Catalogue and Back returns to the garden', async () => {
+  const active = { beds: [], id: 'garden', name: 'Kitchen garden', ownerId: 'admin', dimensions: { widthCm: 500, lengthCm: 500 } };
+  const props = { user: { id: 'admin' } };
+  await open(GardensWorkspace, props, withStore(active));
+  await click('Catalogue');
+  await act(async () => root.unmount());
+  await open(GardensWorkspace, props, withStore(active));
+  assert.equal(document.querySelector('h1').textContent, 'Catalogue');
+  await click('Back to garden');
+  assert.equal(document.querySelector('[data-testid="garden"]').closest('[hidden]'), null);
 });
 
 test('Help is available without a garden and its search and index find and focus topics', async () => {
@@ -618,15 +630,40 @@ test('Previous and Next follow the filtered crop sequence and restore list searc
   await open(CataloguePage, { userId: 'admin', onBack() {} }, navigationFixture());
   await change('catalogue-section', 'plants'); await change('catalogue-search', 'melon');
   const scroller = document.querySelector('[data-page-scroll]'); scroller.scrollTop = 315;
-  button('Edit Watermelon').focus(); await click('Edit Watermelon');
+  button('Edit Melon').focus(); await click('Edit Melon');
   assert.equal(button('Previous').disabled, true); assert.equal(button('Next').disabled, false);
-  await click('Next'); assert.equal(document.getElementById('details-name').value, 'Melon');
+  await click('Next'); assert.equal(document.getElementById('details-name').value, 'Watermelon');
   assert.equal(button('Next').disabled, true);
-  await click('Previous'); assert.equal(document.getElementById('details-name').value, 'Watermelon');
+  await click('Previous'); assert.equal(document.getElementById('details-name').value, 'Melon');
   await click('Back to catalogue');
   assert.equal(document.getElementById('catalogue-search').value, 'melon');
-  assert.equal(scroller.scrollTop, 315); assert.ok(document.activeElement === button('Edit Watermelon'), 'focus returns to the originating crop action');
+  assert.equal(scroller.scrollTop, 315); assert.ok(document.activeElement === button('Edit Melon'), 'focus returns to the originating crop action');
   assert.equal(button('Edit Tomato'), undefined);
+});
+
+test('translated catalogue order and detail navigation use the displayed names', async () => {
+  const data = navigationFixture(false);
+  const translations = { entries: [], isAdmin: false, translations: [
+    { entity: 'plant_types', entry_id: 'crop', locale: 'it', source_version: 1, version: 1, fields: { name: 'Anguria' } },
+    { entity: 'plant_types', entry_id: 'melon', locale: 'it', source_version: 1, version: 1, fields: { name: 'Zucchetta' } },
+  ] };
+  function LocalizedCatalogue({ locale }) {
+    return createElement(I18nProvider, { locale }, createElement(CatalogueTranslationsProvider, { userId: 'reader', initial: translations },
+      createElement(CataloguePage, { userId: 'reader', onBack() {} })));
+  }
+  await open(LocalizedCatalogue, { locale: 'en' }, data);
+  await change('catalogue-section', 'plants');
+  const order = () => [...document.querySelectorAll('[data-detail-entry]')]
+    .filter((item) => !item.closest('[hidden]')).map((item) => item.dataset.detailEntry);
+  assert.deepEqual(order(), ['melon', 'tomato', 'crop']);
+  await act(async () => root.render(createElement(LocalizedCatalogue, { locale: 'it' })));
+  assert.deepEqual(order(), ['crop', 'tomato', 'melon']);
+  await act(async () => document.querySelector('[data-detail-entry="crop"]').click());
+  assert.equal(document.getElementById('details-name').value, 'Anguria');
+  await click('Successiva');
+  assert.equal(document.getElementById('details-name').value, 'Tomato');
+  await click('Successiva');
+  assert.equal(document.getElementById('details-name').value, 'Zucchetta');
 });
 
 test('detail navigation guards dirty forms and saves or discards before changing entries', async () => {
@@ -679,19 +716,19 @@ test('mulch detail navigation follows the filtered category and restores search,
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
   await change('catalogue-section', 'materials'); await change('mulch-catalogue-search', 'a');
   const scroller = document.querySelector('[data-page-scroll]'); scroller.scrollTop = 260;
-  button('Edit Straw').focus(); await click('Edit Straw');
+  button('Edit Hay').focus(); await click('Edit Hay');
   assert.equal(button('Previous').disabled, true); assert.equal(button('Next').disabled, false);
   await change('mulch-type-notes', 'Saved before navigation'); await click('Next'); await click('Stay');
   assert.equal(document.getElementById('mulch-type-notes').value, 'Saved before navigation');
   data.saveError = true; await click('Next'); await click('Save and leave');
-  assert.equal(document.getElementById('mulch-type-name').value, 'Straw'); await click('Stay');
+  assert.equal(document.getElementById('mulch-type-name').value, 'Hay'); await click('Stay');
   data.saveError = false; await click('Next'); await click('Save and leave');
-  assert.equal(document.getElementById('mulch-type-name').value, 'Hay'); assert.equal(button('Next').disabled, true);
+  assert.equal(document.getElementById('mulch-type-name').value, 'Straw'); assert.equal(button('Next').disabled, true);
   await click('Previous'); assert.equal(document.getElementById('mulch-type-notes').value, 'Saved before navigation');
   await click('Back to catalogue');
   assert.equal(document.getElementById('mulch-catalogue-search').value, 'a'); assert.equal(scroller.scrollTop, 260);
-  assert.ok(document.activeElement === button('Edit Straw'), 'focus returns to the material action');
-  assert.equal(data.writes.at(-1).current.id, 'straw');
+  assert.ok(document.activeElement === button('Edit Hay'), 'focus returns to the material action');
+  assert.equal(data.writes.at(-1).current.id, 'hay');
   assert.equal(document.querySelector('section[aria-label="Living mulch"] button[aria-label^="Remove"]'), null);
   assert.equal(document.querySelector('section[aria-label="Living mulch"] button[aria-label^="Edit"]'), null);
 });
@@ -699,8 +736,8 @@ test('mulch detail navigation follows the filtered category and restores search,
 test('read-only mulch details share plant navigation without editing or living-material management actions', async () => {
   const data = mulchNavigationFixture(false);
   await open(CataloguePage, { userId: 'reader', onBack() {} }, data);
-  await change('catalogue-section', 'materials'); await click('View Straw'); await click('Next');
-  assert.equal(document.getElementById('mulch-type-name').value, 'Hay');
+  await change('catalogue-section', 'materials'); await click('View Hay'); await click('Next');
+  assert.equal(document.getElementById('mulch-type-name').value, 'Straw');
   assert.equal(document.querySelector('button[type="submit"]'), null);
   await click('Back to catalogue');
   assert.equal(document.querySelector('section[aria-label="Living mulch"] button[aria-label^="Remove"]'), null);
@@ -710,14 +747,14 @@ test('read-only mulch details share plant navigation without editing or living-m
 
 test('mulch sibling controls are disabled during save and Discard navigation resets the form', async () => {
   const data = mulchNavigationFixture(); await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'materials'); await click('Edit Straw');
+  await change('catalogue-section', 'materials'); await click('Edit Hay');
   await change('mulch-type-name', 'Unsaved name'); await click('Next'); await click('Discard and leave');
-  assert.equal(document.getElementById('mulch-type-name').value, 'Hay');
+  assert.equal(document.getElementById('mulch-type-name').value, 'Straw');
   await change('mulch-type-notes', 'Pending note');
   let release; data.saveWait = new Promise(resolve => { release = resolve; }); await click('Save mulch type');
   assert.equal(button('Previous').matches(':disabled'), true);
   await act(async () => release()); await click('Previous');
-  assert.equal(document.getElementById('mulch-type-name').value, 'Straw');
+  assert.equal(document.getElementById('mulch-type-name').value, 'Hay');
 });
 
 test('families offer confirmed removal beside Edit and preserve entries on dependency failures', async () => {
@@ -942,7 +979,7 @@ test('crop and cultivar exceptions retain inherited precedence alongside the aut
 
 test('automatic family follows draft selection, Discard and saved family changes without generating rotation writes', async () => {
   const data = navigationFixture(); data.references.rotation_rules = [];
-  await open(CataloguePage, { userId: 'admin', onBack() {} }, data); await change('catalogue-section', 'plants'); await click('Edit');
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data); await change('catalogue-section', 'plants'); await click('Edit Watermelon');
   await change('details-family_id', 'family-other'); assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
   assert.ok([...rotationGroup('avoid_after').querySelectorAll('li')].every(item => !item.textContent.includes('Cucurbitaceae')));
   await click('Discard changes'); assert.match(rotationGroup('avoid_after').textContent, /Cucurbitaceae.*Automatic/); assert.equal(button('Save').disabled, true);
