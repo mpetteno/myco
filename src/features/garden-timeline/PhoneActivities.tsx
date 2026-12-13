@@ -86,7 +86,7 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
   const task = inspection && inspection.kind !== 'empty' ? inspection.task : undefined;
   const work = task ?? entry.task;
   const outcome = inspection?.kind === 'recorded' ? inspection.event.plantOutcome : entry.event?.plantOutcome;
-  const canRecord = inspection?.kind === 'planned' && task?.status === 'planned' && task.hasSnapshot && !entry.historyRemoved;
+  const canRecord = inspection?.kind === 'planned' && task?.status === 'planned' && !entry.historyRemoved;
   const seedbedPlan = inspection?.kind === 'planned' && task?.seedbedPlan?.length &&
     (task.activityType === 'seedbed_sowing' || task.activityType === 'transplant') ? { lines: task.seedbedPlan, type: task.activityType } as const : undefined;
   const canPreview = !!inspection && (inspection.kind === 'seedbed' || !!inspectionDocument(inspection));
@@ -125,7 +125,6 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
         <Button type="button" variant="secondary" onClick={() => { setDetail(undefined); setRetry(value => value + 1); }}>{t('translation.retry')}</Button>
       </div> : null}
     {canRecord && <Button disabled={recordPending} onClick={() => onRecord(inspection)}>{t('timeline.done')}</Button>}
-    {inspection?.kind === 'planned' && task?.status === 'planned' && !task.hasSnapshot && <p className="text-sm">{t('workspace.planSourceMissing')}</p>}
     {canPreview && <>
       <Button variant="secondary" aria-expanded={preview} onClick={() => setPreview(!preview)}>{t('workspace.preview')}</Button>
       {preview && <div className="flex h-96 min-w-0 overflow-hidden rounded-xl border border-stone-200 dark:border-stone-700">

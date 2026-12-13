@@ -58,27 +58,27 @@ test('catalogue settings round-trip and changing to sheet clears a previously sa
   assert.equal(sheet.defaultDepthCm, undefined);
 });
 
-test('validates before writing and reports duplicates, revoked access, conflicts and missing migrations', async () => {
+test('validates before writing and reports duplicates, revoked access and conflicts', async () => {
   const requests = fixture(() => ({ data: row }));
   for (const details of [{ name: '  ', notes: '' }, { name: 'x'.repeat(101), notes: '' }, { name: 'Straw', notes: 'x'.repeat(2001) }])
     await assert.rejects(repository.saveMulchType(details), /name|notes/);
   assert.equal(requests.length, 0);
-  for (const [code, message] of [['23505', /already exists/], ['42501', /Only catalogue administrators/], ['PGRST205', /not available yet/]]) {
+  for (const [code, message] of [['23505', /already exists/], ['42501', /Only catalogue administrators/]]) {
     fixture(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repository.saveMulchType(row), message);
   }
   fixture(() => ({ data: [] }));
   await assert.rejects(repository.saveMulchType(row, row), /entry changed/);
   fixture(() => ({ data: { code: 'PGRST205' }, status: 404 }));
-  await assert.rejects(repository.loadMulchCatalogue('admin-a'), /mulch catalogue is not available/);
+  await assert.rejects(repository.loadMulchCatalogue('admin-a'), /Could not reach the mulch catalogue/);
 });
 
 test('removes mulch through the admin RPC with the loaded revision and reports failures',async()=>{
   const requests=fixture(()=>({data:null}));
   await repository.removeMulchType(row);
-  assert.equal(requests[0].url.pathname,'/rest/v1/rpc/myco_remove_mulch_type');
-  assert.deepEqual(requests[0].body,{entry_id:row.id,expected_version:row.version});
-  for(const [code,message] of [['42501',/Only catalogue administrators/],['40001',/changed or was already removed/],['PGRST202',/not available yet/],['unknown',/Could not remove/]]){
+  assert.equal(requests[0].url.pathname,'/rest/v1/rpc/remove_mulch_type');
+  assert.deepEqual(requests[0].body,{p_entry_id:row.id,p_expected_version:row.version});
+  for(const [code,message] of [['42501',/Only catalogue administrators/],['40001',/changed or was already removed/],['unknown',/Could not remove/]]){
     fixture(()=>({data:{code},status:400}));await assert.rejects(repository.removeMulchType(row),message);
   }
 });

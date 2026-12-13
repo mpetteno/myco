@@ -1,5 +1,4 @@
 import type { FrozenGroundWork, GroundWork, ProductUnit } from '../ground-work/groundWork';
-import type { WorkItem } from '../work-calendar/taskWork';
 import { areaPlanFromBed, savedRowPlan } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
 import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
@@ -31,13 +30,6 @@ export type ActivityReview = {
   proposals: Suggestion[];
   related: RelatedActivity[];
   recorded?: boolean;
-  greenManurePlanning?: boolean;
-  bedPreparationAreaChanges?: boolean;
-  replacementAreaPreparation?: boolean;
-  independentTransplantCrops?: boolean;
-  transplantPositions?: boolean;
-  multiDateTransplants?: boolean;
-  multiDateSowing?: boolean;
   transplantReservations?: (Scope & { id: string; changes?: ActivityChange[] })[];
 };
 export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & { areaId?: string; seedbedPlan?: SeedbedPlanLine[]; sowingBatchId?: string;
@@ -178,7 +170,7 @@ export function activitySuggestions(garden: SavedGarden, review: ActivityReview)
     const pending = (change?.before as { pendingTransplantCropKeys?: string[] } | null)?.pendingTransplantCropKeys;
     const pattern = (change?.after as { pattern?: RowPattern } | null)?.pattern;
     const mixed = pattern && new Set(patternComponents(pattern).map(({ plant }) => plantSelectionKey(plant))).size > 1;
-    const layout = review.transplantPositions && transplantArea(garden, row);
+    const layout = transplantArea(garden, row);
     if (layout) {
       const { positions, legacy } = positionReservations(review, row);
       if (legacy) return [];
@@ -190,7 +182,7 @@ export function activitySuggestions(garden: SavedGarden, review: ActivityReview)
           changes: row.changes?.map(change => change.facet === 'crop' ? { ...change, facet: 'transplant-positions', cropKey } : change) }];
       });
     }
-    if (!review.independentTransplantCrops || (seedbedPlan.length === 1 && !pending && !mixed)) return [{ ...row, type: 'transplant', seedbedPlan }];
+    if (seedbedPlan.length === 1 && !pending && !mixed) return [{ ...row, type: 'transplant', seedbedPlan }];
     return seedbedPlan.flatMap(line => {
       const cropKey = plantSelectionKey(line.plant);
       if (pending && !pending.includes(cropKey)) return [];
@@ -252,20 +244,4 @@ export function suggestionInstructions(row: Suggestion, garden: GardenDocument, 
     return t('timeline.clearMulch');
   }
   return undefined;
-}
-
-const preparationItemPrefix = 'area-preparation:';
-
-export function areaPreparationItem(item: WorkItem) {
-  return item.id.startsWith(preparationItemPrefix);
-}
-
-export function preparationAreaWork(row: Suggestion, garden: GardenDocument, base: GardenDocument, t: Translator): WorkItem[] {
-  return (row.changes ?? []).flatMap((change, index) => {
-    const removesArea = change.facet === 'area' && change.after === null;
-    if (!removesArea && change.facet !== 'prepare-area') return [];
-    const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
-    return [{ id: `${preparationItemPrefix}${index}:${workKey(change)}`.slice(0, 128),
-      text: t(removesArea ? 'timeline.layoutRemove' : 'timeline.layoutClear', { scope }), done: false }];
-  });
 }

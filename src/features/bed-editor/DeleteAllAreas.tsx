@@ -3,11 +3,10 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 
-export function DeleteAllAreas({ bedName, onDelete, disabled, legacyRecovery = false }: {
+export function DeleteAllAreas({ bedName, onDelete, disabled }: {
   bedName: string;
   onDelete: () => void;
   disabled: boolean;
-  legacyRecovery?: boolean;
 }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
@@ -16,7 +15,7 @@ export function DeleteAllAreas({ bedName, onDelete, disabled, legacyRecovery = f
     <Button variant="danger" disabled={disabled} onClick={() => setConfirm(true)}>{label}</Button>
     {confirm && <Sheet title={t('editor.deleteAllAreasTitle')} onClose={() => setConfirm(false)}>
       <div className="space-y-4">
-        <p className="text-sm">{t(legacyRecovery ? 'editor.deleteLegacyAreasHelp' : 'editor.deleteAllAreasHelp', { name: bedName })}</p>
+        <p className="text-sm">{t('editor.deleteAllAreasHelp', { name: bedName })}</p>
         <Button variant="danger" disabled={disabled} onClick={() => { onDelete(); setConfirm(false); }}>{label}</Button>
         <Button variant="secondary" onClick={() => setConfirm(false)}>{t('editor.keepAreas')}</Button>
       </div>

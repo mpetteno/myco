@@ -5,28 +5,25 @@ import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocumen
 import { validateGarden } from './gardenDocument';
 import { GardenStorageError, gardenStorageError } from './gardenErrors';
 
-const summaryColumns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
-const columns = `${summaryColumns},beds`;
+const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 type Row = { id: string; owner_id: string; name: string; width_cm: number; length_cm: number;
-  version: number; updated_at: string; location?: GardenLocation | null; beds?: SavedGarden['beds'] };
+  version: number; updated_at: string; location?: GardenLocation | null };
 const summary = (row: Row): GardenSummary => ({ id: row.id, ownerId: row.owner_id, name: row.name,
   dimensions: { widthCm: row.width_cm, lengthCm: row.length_cm }, version: row.version, updatedAt: row.updated_at, ...(row.location ? { location: row.location } : {}) });
 
 function saved(row: Row): SavedGarden {
-  const garden = { ...summary(row), beds: row.beds ?? [] };
-  if (validateGarden(garden)) throw new GardenStorageError('This saved garden contains an invalid layout.', false, 'editor.invalidSaved');
-  return garden;
+  return { ...summary(row), beds: [] };
 }
 
 function payload(document: GardenDocument) {
   const error = validateGarden(document);
   if (error) throw new GardenStorageError(error);
   return { name: document.name.trim(), width_cm: document.dimensions.widthCm,
-    length_cm: document.dimensions.lengthCm, beds: document.beds };
+    length_cm: document.dimensions.lengthCm };
 }
 
 export async function listGardens(): Promise<GardenSummary[]> {
-  const { data, error } = await getSupabaseClient().from('gardens').select(summaryColumns)
+  const { data, error } = await getSupabaseClient().from('gardens').select(columns)
     .order('updated_at', { ascending: false });
   if (error) throw gardenStorageError(error);
   return (data as Row[]).map(summary);
@@ -45,14 +42,6 @@ export async function createGarden(ownerId: string, document: GardenDocument): P
   const { data, error } = await getSupabaseClient().from('gardens')
     .insert({ ...body, owner_id: ownerId, location: document.location }).select(columns).single();
   if (error) throw gardenStorageError(error);
-  return saved(data as Row);
-}
-
-export async function saveGarden(current: SavedGarden, document: GardenDocument): Promise<SavedGarden> {
-  const { data, error } = await getSupabaseClient().from('gardens').update(payload(document))
-    .eq('id', current.id).eq('version', current.version).select(columns).maybeSingle();
-  if (error) throw gardenStorageError(error);
-  if (!data) throw new GardenStorageError('This garden changed in another session, or your access was removed. Reload the saved version or discard changes and reload your gardens.', true, 'editor.gardenConflict');
   return saved(data as Row);
 }
 

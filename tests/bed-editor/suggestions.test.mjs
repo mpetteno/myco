@@ -22,7 +22,7 @@ const references = (values = {}) => ({ plant_cultivars: [], plant_guidance: [], 
 const input = (values = {}) => ({ bed: bed(), plan: plan(area()), selectedId: 'area', date: '2026-11-18', location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
   catalogue: { isAdmin: false, families: [{ ...crop('family'), id: 'family' }], plants: [crop()], cultivars: [], rules: [] }, references: references(), mixtures: [], history: [], ...values });
 const codes = (item) => item.reasons.map((r) => r.code);
-const rotation = (values = {}) => ({ id: 'rotation', version: 1, current_family_id: 'family', current_plant_id: null, previous_family_id: 'old-family', previous_plant_id: null, relationship: 'avoid_after', notes: '', ...values });
+const rotation = (values = {}) => ({ id: 'rotation', version: 1, current_family_id: 'family', current_plant_type_id: null, previous_family_id: 'old-family', previous_plant_type_id: null, relationship: 'avoid_after', notes: '', ...values });
 
 test('month windows include boundaries, December wrap and disjoint periods', () => {
   for (const month of [10, 11, 12, 1, 2]) assert.equal(monthInWindow(month, 10, 2), true);
@@ -122,9 +122,8 @@ test('splits and partial overlap retain the latest predecessor on each ground po
   assert.equal(subtract(bounds, { ...bounds, xCm: 25, yCm: 25, widthCm: 50, lengthCm: 50 }).reduce((s, r) => s + r.widthCm * r.lengthCm, 0), 7500);
 });
 
-test('same-day event ordering, planned exclusion and legacy plans retain saved crop identity', () => {
-  const legacy = { ...bed(), areaPlan: undefined, plantingPlan: { version: 1, rowDirection: 'length', respectAreaSpacing: true, areas: [{ ...bounds, id: 'legacy', plant: plant(), plantSpacingCm: 20, rowSpacingCm: 30 }], advice: [] } };
-  const observations = groundHistory([event('2', '2025-01-01', [bed({ areaPlan: plan(area({ plant: plant('new') })) })]), event('1', '2025-01-01', [legacy]), event('3', '2025-02-01', [], { status: 'planned' })], '2026-11-18');
+test('same-day event ordering and planned exclusion retain saved crop identity', () => {
+  const observations = groundHistory([event('2', '2025-01-01', [bed({ areaPlan: plan(area({ plant: plant('new') })) })]), event('1', '2025-01-01', [bed()]), event('3', '2025-02-01', [], { status: 'planned' })], '2026-11-18');
   assert.equal(precedingCrops(observations, bounds).crops[0].observation.plant.id, 'new');
   assert.equal(observations.find((o) => o.plant.id === 'crop').endedAt, '2025-01-01');
 });
@@ -203,7 +202,7 @@ test('row fit, missing spacing, missing region and failed history remain explici
 
 test('ranking puts supported choices first, remains deterministic and cites matched rules', () => {
   const catalogue = input().catalogue; catalogue.plants.push(crop('better'));
-  const data = references({ plant_calendar_entries: [entry(), entry({ id: 'better-entry', plant_type_id: 'better' })], calendar_windows: [window(), window({ calendar_entry_id: 'better-entry' })], rotation_rules: [rotation({ current_family_id: null, current_plant_id: 'crop' })] });
+  const data = references({ plant_calendar_entries: [entry(), entry({ id: 'better-entry', plant_type_id: 'better' })], calendar_windows: [window(), window({ calendar_entry_id: 'better-entry' })], rotation_rules: [rotation({ current_family_id: null, current_plant_type_id: 'crop' })] });
   const history = groundHistory([event('1', '2025-01-01', [bed({ areaPlan: plan(area({ plant: plant('old', 'old-family') })) })])], '2026-11-18');
   const result = suggest(input({ catalogue, references: data, history }));
   assert.equal(result.candidates[0].id, 'better');
@@ -254,8 +253,8 @@ test('explicit family, crop and cultivar exceptions override the automatic fallb
   const broad = rotation({ previous_family_id: 'family', relationship: 'favourable_after' });
   assert.equal(rotationAdvice(current, previous, [broad]).relationship, 'favourable_after');
   assert.equal(rotationAdvice(current, previous, [broad]).automatic, false);
-  const cropRule = rotation({ id: 'crop-exception', current_family_id: null, current_plant_id: 'crop', previous_family_id: null, previous_plant_id: 'old', relationship: 'favourable_after' });
-  const cultivarRule = { ...cropRule, id: 'cultivar-exception', current_plant_id: null, current_cultivar_id: 'current-variety', previous_plant_id: null, previous_cultivar_id: 'old-variety' };
+  const cropRule = rotation({ id: 'crop-exception', current_family_id: null, current_plant_type_id: 'crop', previous_family_id: null, previous_plant_type_id: 'old', relationship: 'favourable_after' });
+  const cultivarRule = { ...cropRule, id: 'cultivar-exception', current_plant_type_id: null, current_cultivar_id: 'current-variety', previous_plant_type_id: null, previous_cultivar_id: 'old-variety' };
   const avoid = rotation({ previous_family_id: 'family' });
   for (const exception of [cropRule, cultivarRule]) {
     const result = rotationAdvice(current, previous, [avoid, exception]);
@@ -288,7 +287,7 @@ test('interval warnings replace duplicate automatic warnings, while explicit exc
   assert.ok(!codes(candidate).includes('suggestions.rotationFamily'));
   const interval = candidate.reasons.find(r => r.code === 'suggestions.rotationInterval');
   assert.equal(interval.values.years, 3); assert.deepEqual(interval.sourceIds, ['1']);
-  data.rotation_rules = [rotation({ current_family_id: null, current_plant_id: 'crop', previous_family_id: null, previous_plant_id: 'old', relationship: 'favourable_after', notes: 'Explicit exception' })];
+  data.rotation_rules = [rotation({ current_family_id: null, current_plant_type_id: 'crop', previous_family_id: null, previous_plant_type_id: 'old', relationship: 'favourable_after', notes: 'Explicit exception' })];
   const exception = suggest(input({ history, references: data })).candidates[0];
   assert.ok(codes(exception).includes('suggestions.rotationGood')); assert.ok(codes(exception).includes('suggestions.rotationInterval'));
   assert.ok(!codes(exception).includes('suggestions.rotationFamily')); assert.ok(!codes(exception).includes('suggestions.rotationAvoid'));

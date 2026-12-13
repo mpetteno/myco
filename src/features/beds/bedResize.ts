@@ -4,8 +4,6 @@ import type { GardenDimensions } from '../garden/garden';
 import { bedsOverlap, isInsideGarden } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
 import type { BedPosition } from './bedMovement';
-import { plantingAreasFit } from '../planting/plantingPlan';
-import { mulchAreasFit } from '../mulch/mulchPlan';
 import { resizeBedContents } from './resizeBedContents';
 
 export const RESIZE_HANDLES = [
@@ -31,7 +29,7 @@ export function bedResizeError(bed: Bed, garden: GardenDimensions, beds: readonl
   if (!values.every((value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0)) return 'Bed bounds must use the 5 cm grid.';
   if (bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'Beds must be at least 5 cm wide and long.';
   if (!isInsideGarden(bed, garden)) return 'Keep the bed inside the garden.';
-  if (!areasFit(bed.areaPlan, bed) || !plantingAreasFit(bed.plantingPlan, bed) || !mulchAreasFit(bed.mulchPlan, bed)) return 'The resized areas must stay inside the bed.';
+  if (!areasFit(bed.areaPlan, bed)) return 'The resized areas must stay inside the bed.';
   if (beds.some((other) => other.id !== bed.id && bedsOverlap(bed, other))) return 'This size would overlap another bed.';
   return null;
 }

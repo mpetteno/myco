@@ -1,7 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { areaV2, bed, planV4, planV5 } from './fixtures.mjs';
+import { areaV2, bed, planV5 } from './fixtures.mjs';
 
 const model = await loadModule('tests/planting/modules.ts', 'balanced-rows');
 after(cleanupModules);
@@ -31,8 +31,6 @@ test('resizing keeps spacing as a target and restores it when the area grows aga
   const wider = model.areaRowLayout(draft, { ...area, widthCm: 140 }, { ...bed, widthCm: 140 });
   assert.deepEqual([0, 1, 2].map(wider.rowPosition), [30, 70, 110]);
   assert.equal(area.rowSpacingCm, 40);
-  assert.equal(model.canResizePlantingArea(draft, area, { ...area, widthCm: 40 }, bed), true);
-  assert.equal(model.canResizePlantingArea(draft, area, { ...area, widthCm: 35 }, bed), false);
 });
 
 test('both orientations and shifted areas stay on the grid with centred row-distance guides', () => {
@@ -67,14 +65,4 @@ test('automatic counts, single rows, fractional spacing and explicit overrides r
     const layout = model.areaRowLayout(draft, area, bed);
     assert.deepEqual(Array.from({ length: layout.rows }, (_, index) => layout.rowPosition(index)), expected);
   }
-});
-
-test('older saved layouts keep their geometry until reapplied and preserve the chosen row count', () => {
-  const saved = planV4();
-  const before = model.previewPlanting(saved, bed).rowGuides.map((row) => row.x1Cm);
-  assert.deepEqual(before, [20, 80]);
-  const draft = model.editablePlantingPlan(bed, saved);
-  assert.equal(draft.version, 5); assert.equal(draft.areas[0].rowCount, 2);
-  assert.deepEqual(model.previewPlanting(draft, bed).rowGuides.map((row) => row.x1Cm), [30, 70]);
-  assert.deepEqual(model.previewPlanting(saved, bed).rowGuides.map((row) => row.x1Cm), before);
 });

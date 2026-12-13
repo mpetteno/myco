@@ -2,7 +2,7 @@
 
 The app requires a Supabase account before opening the garden editor. Sign-in,
 sign-up, session restoration and sign-out are implemented. Set up the database
-with the [deployment migration chain](deployment.md#apply-the-sql-schema). Owners can also
+with the [deployment migration chain](deployment.md#migrations). Owners can also
 [share gardens](sharing.md) with existing users by confirmed email address.
 
 ## Using an account
@@ -26,19 +26,39 @@ selection and the copied-bed buffer and loads the new account's gardens.
 Token refreshes for the same user preserve the current editor.
 Passwords are submitted to Supabase and are not stored by the app.
 
+## Code
+
+The app reaches auth only through `AuthPort` (`src/features/auth/authPort.ts`):
+sign-in, sign-up, sign-out, session observation and the interface-language
+update. Components read it with `useAuthService()` and receive Myco's `AppUser`
+(`id`, `email`, `language`), never Supabase's user type. `supabaseAuth` in
+`authRepository.ts` is the implementation and the only code that maps Supabase
+accounts and their `ui_language` metadata. `AuthServiceProvider` supplies a
+different implementation, as `tests/auth/port-ui.test.mjs` does with a fake.
+See [backend boundary](architecture.md#backend-boundary).
+
+An account whose metadata has `must_change_password: true` sees **Choose a new
+password** after sign-in instead of the app, until `changePassword` saves a new
+password and clears the flag. The local seed script sets it when it uses the
+built-in default password. This is an app gate, not a server rule: it keeps
+people off a known password, not a determined account holder.
+
 ## Supabase configuration
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in an ignored
-`.env.development.local` file using `.env.example` as a template. Missing
-configuration displays the account-service error screen.
-Restart Vite after changing environment values.
+`.env.development.local` file for the local stack, or `.env.remote.local` for
+`myco-dev`, using `.env.example` as a template. Missing configuration displays
+the account-service error screen. Restart Vite after changing environment values.
 
-In Supabase Authentication's URL Configuration:
+The local stack's Auth settings live in `supabase/config.jsonc`: Site URL
+`http://localhost:5173`, sign-up open, email confirmation off, and Auth email
+delivered to the local mail inbox at http://127.0.0.1:54324. Hosted projects
+are configured in Supabase Authentication's URL Configuration:
 
 1. In `myco-dev`, set the Site URL to `http://localhost:5173/` and add it as an
    allowed redirect.
 2. Add any deliberately used phone or LAN URLs to the dev project.
-3. Set the production Site URL in the production Supabase project.
+3. Set the production Site URL in `myco-prod`.
 
 Sign-up requests use the current app origin and pathname as the email-confirmation
 redirect. Supabase must allow that redirect. Configure email delivery before
@@ -51,8 +71,9 @@ would be part of a future Capacitor setup.
 
 ## Validation
 
-Run `npm test` for isolated authentication tests using the real Supabase client
-with mocked HTTP responses and in-memory storage. Tests cover both sign-up
+Run `npm test` for isolated authentication tests. The `supabaseAuth` tests use
+the real Supabase client with mocked HTTP responses and in-memory storage; the
+screen tests use a fake `AuthPort`. Tests cover both sign-up
 confirmation modes, sign-in errors, session restoration, sign-out, late responses,
 subscription cleanup and password/email input types. They send no live email.
 

@@ -8,10 +8,10 @@ export const automaticFamilyPredecessor = (familyId: string | undefined) => fami
 // Preserve the existing specificity weights and caution-first tie breaking.
 export function rotationAdvice(current: RotationPlant, previous: RotationPlant, rules: RotationRule[]) {
   const matches = (rule: RotationRule, prefix: 'current' | 'previous', plant: RotationPlant) => rule[`${prefix}_cultivar_id`]
-    ? rule[`${prefix}_cultivar_id`] === plant.cultivarId : rule[`${prefix}_plant_id`]
-      ? rule[`${prefix}_plant_id`] === plant.id : rule[`${prefix}_family_id`] === plant.familyId;
-  const score = (rule: RotationRule) => (rule.current_cultivar_id ? 3 : rule.current_plant_id ? 1 : 0)
-    + (rule.previous_cultivar_id ? 3 : rule.previous_plant_id ? 1 : 0);
+    ? rule[`${prefix}_cultivar_id`] === plant.cultivarId : rule[`${prefix}_plant_type_id`]
+      ? rule[`${prefix}_plant_type_id`] === plant.id : rule[`${prefix}_family_id`] === plant.familyId;
+  const score = (rule: RotationRule) => (rule.current_cultivar_id ? 3 : rule.current_plant_type_id ? 1 : 0)
+    + (rule.previous_cultivar_id ? 3 : rule.previous_plant_type_id ? 1 : 0);
   const matching = rules.filter((rule) => matches(rule, 'current', current) && matches(rule, 'previous', previous));
   const priority = Math.max(-1, ...matching.map(score));
   const applicable = matching.filter((rule) => score(rule) === priority);

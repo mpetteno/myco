@@ -39,11 +39,7 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
   const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 20 });
   const plant = display?.plant ?? plantLabel;
   const seed = (area: BroadcastArea) => display?.seed(area.sowing) || seedLabel(area.sowing, t);
-  const seedQuantity = (area: BroadcastArea) => {
-    const { total } = sowingQuantity(area);
-    return area.densityUnit === 'g_m2' ? formatGrams(total, locale)
-      : t(total === 1 ? 'work.seedCount' : 'work.seedsCount', { count: number(total) });
-  };
+  const seedQuantity = (area: BroadcastArea) => formatGrams(sowingQuantity(area).total, locale);
   const beds = bedId ? garden.beds.filter(bed => bed.id === bedId) : garden.beds;
   if (bedId && !beds.length) return { workRecap: t('work.missingBed'), workItems: [] };
   const lines: string[] = [], instructions: string[] = [];

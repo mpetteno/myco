@@ -7,6 +7,7 @@ export function authErrorMessage(error: unknown, t: Translator = english): strin
     case 'invalid_credentials': return t('auth.credentials');
     case 'email_not_confirmed': return t('auth.unconfirmed');
     case 'user_already_exists': return t('auth.existingUser');
+    case 'same_password': return t('auth.samePassword');
     case 'weak_password':
       return t('auth.weakPassword');
     case 'over_email_send_rate_limit':

@@ -293,7 +293,5 @@ test('garden area outlines merge shared and partial edges and retain the bed ext
   assert.deepEqual(model.bedAreaBoundaries({...current,areaPlan:patternPlan({...first,widthCm:200})}),[]);
   const moved={...second,xCm:110,widthCm:90};
   assert.ok(model.bedAreaBoundaries({...current,areaPlan:patternPlan(first,moved)}).some(segment=>segment.join(',')==='110,0,110,100'));
-  const legacy={...current,areaPlan:undefined,plantingPlan:model.rowPlan(current.areaPlan)};
-  assert.deepEqual(model.bedAreaBoundaries(legacy),model.bedAreaBoundaries(current));
   assert.deepEqual(current.areaPlan,patternPlan(first,second,third));
 });

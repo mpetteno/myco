@@ -1,39 +1,28 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { PGlite } from '@electric-sql/pglite';
+import { actAs, createDatabase } from '../support/database.mjs';
+import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 
-const db = new PGlite();
 const owner = '11111111-1111-4111-8111-111111111111';
 const editor = '22222222-2222-4222-8222-222222222222';
 const outsider = '33333333-3333-4333-8333-333333333333';
 const unconfirmed = '44444444-4444-4444-8444-444444444444';
-let gardenId, privateId;
+const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
+let db, gardenId, privateId;
+const asUser = (id) => actAs(db, id);
 before(async () => {
-  await db.exec(`create role anon; create role authenticated;
-    create schema auth;
-    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
-    create function auth.uid() returns uuid language sql stable as
-      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated;
-    grant execute on function auth.uid() to authenticated;
-    insert into auth.users values
-      ('${owner}', 'owner@example.test', now()), ('${editor}', 'Editor@example.test', now()),
-      ('${outsider}', 'outsider@example.test', now()), ('${unconfirmed}', 'unconfirmed@example.test', null);`);
-  for (const file of ['202611160001_saved_gardens.sql', '202611160002_garden_sharing.sql']) {
-    const sql = await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8');
-    // The IDE applies each migration as one atomic DO statement.
-    await db.exec(`do $migration$ begin\n${sql.replace(/^begin;\s*/, '').replace(/\s*commit;\s*$/, '')}\nend; $migration$;`);
-  }
+  db = await createDatabase({
+    users: { [owner]: 'owner@example.test', [editor]: 'Editor@example.test', [outsider]: 'outsider@example.test' },
+    unconfirmedUsers: { [unconfirmed]: 'unconfirmed@example.test' },
+  });
+  await seedCatalogue(db);
   await asUser(owner);
-  gardenId = (await db.query("insert into public.gardens(owner_id,name,width_cm,length_cm) values ($1,'Shared garden',500,300) returning id", [owner])).rows[0].id;
-  privateId = (await db.query("insert into public.gardens(owner_id,name,width_cm,length_cm) values ($1,'Private garden',500,300) returning id", [owner])).rows[0].id;
+  const create = async (name) => (await db.query(
+    'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values ($1,$2,500,300,$3) returning id', [owner, name, location])).rows[0].id;
+  gardenId = await create('Shared garden');
+  privateId = await create('Private garden');
 });
 after(() => db.close());
-async function asUser(id) {
-  await db.exec('reset role; set role authenticated;');
-  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
-}
 const share = (id, email) => db.query('select public.share_garden($1,$2)', [id, email]);
 const unshare = (id, userId) => db.query('select public.unshare_garden($1,$2)', [id, userId]);
 const members = (id) => db.query('select * from public.list_garden_members($1)', [id]);
@@ -52,19 +41,26 @@ test('owner shares by exact, case-insensitive confirmed email and duplicate shar
   await assert.rejects(share(gardenId, null), (error) => error.code === '22023');
 });
 
-test('editor sees the shared garden and can change its name, dimensions and beds with version protection', async () => {
+test('editor sees the shared garden and can change its name, region and drafts with version protection', async () => {
   await asUser(editor);
   assert.deepEqual((await db.query('select id from public.gardens')).rows, [{ id: gardenId }]);
   assert.deepEqual((await db.query('select user_id from public.garden_members')).rows, [{ user_id: editor }]);
-  const bed = { id: 'herbs', name: 'Herbs', xCm: 5, yCm: 10, widthCm: 100, lengthCm: 50 };
-  const saved = await db.query("update public.gardens set name='Edited', width_cm=600, beds=$1 where id=$2 and version=1 returning name,width_cm,beds,version", [JSON.stringify([bed]), gardenId]);
+  const saved = await db.query("update public.gardens set name='Edited', location=$1 where id=$2 and version=1 returning name,location,version",
+    [{ ...location, regionCode: 'IT-21', displayName: 'Piemonte' }, gardenId]);
   assert.equal(saved.rows[0].name, 'Edited');
-  assert.equal(Number(saved.rows[0].width_cm), 600);
-  assert.deepEqual(saved.rows[0].beds, [bed]);
+  assert.equal(saved.rows[0].location.regionCode, 'IT-21');
   assert.equal(saved.rows[0].version, 2);
-  await assert.rejects(db.query('update public.gardens set width_cm=12 where id=$1', [gardenId]), (error) => error.code === '23514');
+  await denied(db.query('update public.gardens set width_cm=600 where id=$1', [gardenId]));
+  const bed = { id: 'herbs', name: 'Herbs', xCm: 5, yCm: 10, widthCm: 100, lengthCm: 50 };
+  const draft = (await db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)',
+    [gardenId, crypto.randomUUID(), crypto.randomUUID(), 'Plan', { name: 'Edited', dimensions: { widthCm: 600, lengthCm: 300 }, beds: [bed] }])).rows[0];
+  assert.deepEqual(draft.document.beds, [bed]);
+  assert.equal(draft.created_by, editor);
+  await denied(db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)',
+    [privateId, crypto.randomUUID(), crypto.randomUUID(), 'Plan', draft.document]));
   await asUser(owner);
   assert.equal((await db.query("update public.gardens set name='Stale owner edit' where id=$1 and version=1 returning id", [gardenId])).rows.length, 0);
+  assert.equal((await db.query('select id from public.garden_drafts where garden_id=$1', [gardenId])).rows.length, 1);
 });
 
 test('editors cannot manage sharing, enumerate users, transfer ownership or change revisions', async () => {
@@ -85,12 +81,13 @@ test('outsiders and anonymous clients cannot view or edit shared gardens or use 
   await asUser(outsider);
   assert.equal((await db.query('select id from public.gardens')).rows.length, 0);
   assert.equal((await db.query('select user_id from public.garden_members')).rows.length, 0);
+  assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 0);
   assert.equal((await db.query("update public.gardens set name='Stolen' where id=$1 returning id", [gardenId])).rows.length, 0);
   await denied(share(privateId, 'editor@example.test'));
   await denied(share(gardenId, 'missing@example.test'));
   await denied(unshare(gardenId, editor));
   await denied(members(gardenId));
-  await db.exec('reset role; set role anon;');
+  await actAs(db, null, 'anon');
   await denied(share(gardenId, 'outsider@example.test'));
   await denied(members(gardenId));
   await denied(unshare(gardenId, editor));
@@ -104,6 +101,7 @@ test('owner can revoke access immediately and later share again while retaining 
   await asUser(editor);
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
   assert.equal((await db.query("update public.gardens set name='Revoked edit' where id=$1 and version=2 returning id", [gardenId])).rows.length, 0);
+  assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 0);
   assert.equal((await db.query('select user_id from public.garden_members')).rows.length, 0);
   await asUser(owner);
   assert.equal((await db.query('select owner_id from public.gardens where id=$1', [gardenId])).rows[0].owner_id, owner);

@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { AppUser, AuthPort } from '../../features/auth/authPort';
+import { useAuthService } from '../../features/auth/AuthServiceContext';
 import { I18nProvider } from './I18nProvider';
-import { parseInterfaceLanguage, saveUserLanguage } from './userLanguage';
 import type { InterfaceLanguage } from './userLanguage';
 
 type LanguagePreference = { preference: InterfaceLanguage; pending: boolean; failed: boolean; change: (value: InterfaceLanguage) => Promise<void> };
@@ -10,10 +10,11 @@ const Context = createContext<LanguagePreference | null>(null);
 export const useUserLanguage = () => useContext(Context);
 
 // Keep the authenticated workspace mounted across preference/auth metadata updates.
-export function UserLanguageProvider({ user, children, save = saveUserLanguage }: {
-  user: User; children: ReactNode; save?: typeof saveUserLanguage;
+export function UserLanguageProvider({ user, children, save }: {
+  user: AppUser; children: ReactNode; save?: AuthPort['updateLanguage'];
 }) {
-  const stored = parseInterfaceLanguage(user.user_metadata?.ui_language);
+  const auth = useAuthService();
+  const stored = user.language;
   const [preference, setPreference] = useState<InterfaceLanguage>(stored);
   const [pending, setPending] = useState(false), [failed, setFailed] = useState(false);
   const [browserLanguage, setBrowserLanguage] = useState(() => typeof navigator === 'undefined' ? 'en' : navigator.language);
@@ -28,7 +29,7 @@ export function UserLanguageProvider({ user, children, save = saveUserLanguage }
   async function change(value: InterfaceLanguage) {
     if (busy.current || value === preference) return;
     busy.current = true; setPending(true); setFailed(false);
-    try { await save(user.id, value); if (alive.current) setPreference(value); }
+    try { await (save ?? auth.updateLanguage)(user.id, value); if (alive.current) setPreference(value); }
     catch { if (alive.current) setFailed(true); }
     finally { busy.current = false; if (alive.current) setPending(false); }
   }

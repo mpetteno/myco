@@ -4,10 +4,11 @@ import { catalogueError } from './catalogueErrors';
 import { cropChanges, cropDetailsPayload } from './cropEditor';
 import type { CropDraft } from './cropEditor';
 export async function saveCropEditor(cropId: string, cultivarId: string | undefined, version: number, cropVersion: number, draft: CropDraft, initial: CropDraft, photoPath?: string | null) {
-  const { error } = await getSupabaseClient().rpc(photoPath === undefined ? 'myco_save_crop_editor' : 'myco_save_cultivar_editor_photo', {
-    crop_id: cropId, cultivar_id: cultivarId ?? null, expected_version: version, expected_crop_version: cropVersion,
-    details: cropDetailsPayload(draft), changes: cropChanges(draft, initial, cropId, cultivarId),
-    ...(photoPath === undefined ? {} : { p_photo_path: photoPath }),
+  // An undefined photo path leaves the cultivar's photo as it is; null removes it.
+  const { error } = await getSupabaseClient().rpc('save_crop', {
+    p_plant_type_id: cropId, p_cultivar_id: cultivarId ?? null, p_expected_version: version, p_expected_plant_type_version: cropVersion,
+    p_details: cropDetailsPayload(draft), p_changes: cropChanges(draft, initial, cropId, cultivarId),
+    ...(photoPath === undefined ? {} : { p_photo_path: photoPath, p_set_photo: true }),
   });
   if (error) throw photoError(error) ? error : catalogueError(error);
 }

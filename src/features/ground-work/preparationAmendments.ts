@@ -107,7 +107,7 @@ export function amendmentHistory(events: GardenEventSnapshot[], through: string)
   const latest = recorded.at(-1);
   const organicCover = (latest?.document.beds ?? []).flatMap(bed => (savedMulchPlan(bed)?.areas ?? [])
     .filter(area => area.layers.some(({ material }) =>
-      material.id === '0aa4fce9-5b3e-45c1-8a4c-a38636dde995'
+      material.role === 'green_manure_cuttings'
       || ['compost', 'green manure cuttings'].includes(material.name.trim().toLowerCase())))
     .map(area => absoluteFootprint(bed, area)));
   return { crops: groundHistory(recorded, through), organicCover };
@@ -125,7 +125,7 @@ export function amendmentAdvice(targets: AmendmentTarget[], catalogue: GroundCat
       const care = references && effectiveGuidance(references, plant.id, plant.cultivarId);
       return {
         care,
-        categories: new Set(catalogue.rates.filter(rate => rate.category_id && rate.crop_id === plant.id
+        categories: new Set(catalogue.rates.filter(rate => rate.category_id && rate.plant_type_id === plant.id
           && (rate.cultivar_id === null || rate.cultivar_id === plant.cultivarId)).map(rate => rate.category_id)),
       };
     });

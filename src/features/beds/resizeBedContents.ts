@@ -5,7 +5,7 @@ import type { GardenDimensions } from '../garden/garden';
 import { snapToGridCm } from '../garden/garden';
 import { rowPlan, validateAreaPlan } from '../area-editor/areaPlan';
 import { previewPlanting } from '../planting/plantingGeometry';
-import { validateMulchPlan } from '../mulch/mulchPlan';
+import type { BedPlantingPlan } from '../planting/plantingPlan';
 
 // Map shared edges once, rather than rounding area widths independently.
 // This preserves adjacency, gaps and IDs through both expansion and shrinking.
@@ -26,18 +26,10 @@ export function resizeBedContents(original: Bed, bounds: BedBounds, t: Translato
     const rows = error ? null : rowPlan(bed.areaPlan);
     if (!error && rows?.areas.length) error = plantingFit(rows, bed, t);
   }
-  if (!error && original.plantingPlan) {
-    bed.plantingPlan = { ...original.plantingPlan, areas: original.plantingPlan.areas.map(scale) };
-    if (bed.plantingPlan.areas.length) error = plantingFit(bed.plantingPlan, bed, t);
-  }
-  if (!error && original.mulchPlan) {
-    bed.mulchPlan = { ...original.mulchPlan, areas: original.mulchPlan.areas.map(scale) };
-    error = validateMulchPlan(bed.mulchPlan, bed, t);
-  }
   return { bed, error: error ? t('planting.validation.resizeFit', { error }) : null };
 }
 
-function plantingFit(plan: NonNullable<Bed['plantingPlan']>, size: GardenDimensions, t: Translator) {
+function plantingFit(plan: BedPlantingPlan, size: GardenDimensions, t: Translator) {
   const preview = previewPlanting(plan, size, undefined, t);
   return preview.error ?? (preview.counts.some((area) => !area.plants) ? t('planting.validation.eachFit') : null);
 }

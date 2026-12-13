@@ -112,16 +112,13 @@ sowing to transplanting. Cultivars inherit both values unless they specify their
 own range. The starter ranges come from the growing-time estimates in
 [Rutgers Cooperative Extension FS787, Table 3](https://extension.rutgers.edu/fs787).
 Adjust the ranges for local conditions and check seedling readiness before
-transplanting. Apply migration `202611240048_seedbed_transplant_growing_time.sql`
-before deploying the updated planner.
+transplanting.
 
 The calendar includes [U.S. Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases)
 for 2025–2035. The app maps primary phases to the garden’s day in Europe/Rome
 and determines waxing or waning at local noon. Run
 `node scripts/import-moon-phases.mjs 2025 2035` to refresh the bundled data,
 or pass a new inclusive year range to extend coverage.
-Apply migration `202611240047_planting_moon_preferences.sql` before deploying
-the updated app.
 
 ## Choosing plants and green manure
 
@@ -203,7 +200,7 @@ not overlap. Partial overlaps are shown as a percentage of the target area.
 Each seed-mixture component contributes to crop history.
 
 Only completed, nondeleted records on or before the advice date participate.
-Frozen display snapshots and legacy bed-scoping rules are respected. Unchanged
+Each record supplies its saved scene of the whole garden. Unchanged
 checkpoints extend one crop observation rather than creating new sowing events.
 The latest preceding crop is resolved independently for overlapping portions.
 
@@ -251,5 +248,5 @@ Snapshots and reference data are paginated. Late responses are discarded after
 leaving or switching gardens. A history or reference failure has its own retry
 and does not block plan editing or turn missing evidence into favourable advice.
 
-Suggestions and date overrides are not persisted. Saved plan and history formats
-remain unchanged. Advice is available in English and Italian.
+Suggestions and date overrides are not persisted. Advice is available in
+English and Italian.

@@ -1,0 +1,214 @@
+# Database
+
+The schema is defined by the files in [`db/migrations/`](../db/migrations/), one
+per domain, applied in order. This guide is the map: what each schema and table
+is for, which functions the app calls, how layouts are stored and the rules new
+changes follow. For running migrations and rebuilding a database, see
+[deployment](deployment.md).
+
+## Schemas and privileges
+
+| Schema | Holds | Who can reach it |
+| --- | --- | --- |
+| `public` | Tables, two views and the functions the app calls | The API. This is everything PostgREST exposes. |
+| `private` | Validators, helpers and trigger functions | Not exposed by the API. |
+| `myco_meta` | Migration history and environment settings | The migration runner only. |
+
+The first migration revokes the default privileges Supabase grants, so a new
+table or function is closed until a migration grants it. The rules:
+
+- Nothing is granted to `anon`. Every read and write needs a signed-in user.
+- Every table in `public` has row level security. Users read through policies.
+- Users write through `security definer` functions in `public`, which check
+  access themselves. The exceptions are creating and renaming a garden and
+  editing catalogue tables, which use column grants and policies.
+- A function in `private` is granted to `authenticated` only when a policy runs
+  it under the caller's rights (`is_catalogue_admin`, `can_upload_note_photo`,
+  `can_upload_catalogue_photo`).
+- Every function pins an empty `search_path` and names schemas explicitly.
+
+[`tests/architecture/database-surface.test.mjs`](../tests/architecture/database-surface.test.mjs)
+enforces these rules, and also that every function in `public` is called by a
+repository or an Edge Function. A helper belongs in `private`.
+
+## Names
+
+- Tables a garden owns start with `garden_`.
+- Functions the app calls are `verb_noun` with `p_` parameters:
+  `save_garden_draft(p_garden_id, …)`.
+- An **activity** is planned or completed work. A **record** is the state of the
+  garden on a date. A **scene** is the whole garden document a record holds.
+- A crop reference is always named `plant_type_id` (with a prefix or suffix when
+  a table has two: `plant_type_a_id`, `current_plant_type_id`).
+
+## Migration files
+
+| File | Contents |
+| --- | --- |
+| `…0001_foundation` | Schemas, closed default privileges, settings, request hashing |
+| `…0002_photos` | `photo_uploads` and the staging, attaching and cleanup of photos |
+| `…0003_catalogue` | Catalogue tables, translations, administrator functions |
+| `…0004_catalogue_transfer` | Catalogue export and import |
+| `…0005_gardens` | Gardens, members, sharing |
+| `…0006_layout_document` | Validators and readers for the layout JSON, and the change model |
+| `…0007_drafts` | Named drafts |
+| `…0008_records` | Dated records, corrections, plant outcomes, composters |
+| `…0009_activities` | Draft review, scheduling, revising and unplanning activities |
+| `…0010_seedbed` | Seedbed events and balance |
+| `…0011_completion` | Completing and directly recording activities |
+| `…0012_notes` | Notes and their photos |
+| `…0013_calendar_sync` | Calendar subscriptions and the feed |
+
+## Tables
+
+### Gardens
+
+| Table | Purpose |
+| --- | --- |
+| `gardens` | Name, owner, location and the size a garden starts with. The layout is not stored here. |
+| `garden_members` | Editors the owner shared the garden with. |
+
+### Planning and history
+
+A garden moves through three kinds of rows. A **draft** is an editable plan. An
+**activity** is one piece of work scheduled from a draft, with the changes it
+will make frozen at scheduling time. A **record** is what the garden looked
+like after work was done on a date.
+
+| Table | Purpose |
+| --- | --- |
+| `garden_drafts` | Named, versioned plans. `document` is the layout JSON. |
+| `garden_activities` | Planned, completed and cancelled work. `activity_changes` holds the frozen changes; `planned_snapshot` the draft they came from. |
+| `garden_activity_receipts` | One row per scheduling request, so a retry returns the same activities. |
+| `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. |
+| `garden_record_revisions` | The previous version of a record that was corrected or deleted. |
+| `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
+| `garden_composter_readings` | Fill levels recorded for a composter. |
+| `garden_notes` | Dated notes on the garden, a bed, an area, a composter, the seedbed or one of its crops. |
+| `garden_calendar_subscriptions` | The owner's calendar feed settings for a garden. |
+| view `garden_record_summaries` | Records without their scene, for lists and the calendar. |
+
+Two links on `garden_activities` are real columns so they can be indexed and
+enforced: `green_manure_sowing_id` ties a cut to the sowing it ends, and
+`ground_work_id` (generated from `ground_work`) ties an application to the work
+item it was scheduled from.
+
+### Catalogue
+
+| Table | Purpose |
+| --- | --- |
+| `plant_families`, `plant_types`, `plant_cultivars` | Families, crops and cultivars with spacing defaults. |
+| `plant_guidance`, `plant_depths` | Care and sowing depth, per crop or cultivar. |
+| `companion_rules`, `rotation_rules` | Relationships between families, crops and cultivars. |
+| `calendar_profiles`, `calendar_coverage`, `plant_calendar_entries`, `calendar_windows` | Growing calendars and the regions each one covers. |
+| `seed_mixtures`, `seed_mixture_components` | Seed mixes for broadcast sowing. |
+| `mulch_categories`, `mulch_types` | Mulch materials. `mulch_types.role` marks the one material the app places itself: `green_manure_cuttings`. |
+| `product_categories`, `products`, `preparation_rates` | Products and default application rates. |
+| `catalogue_translations` | Translated text for any catalogue entry, keyed by `(entity, entry_id, locale)`. `entity` is the entry's table name. |
+| `catalogue_administrators` | Users who may edit the catalogue. |
+| view `catalogue_translation_entries` | Every translatable entry with its source text. |
+
+Migrations leave the catalogue empty. Content comes from an import or from
+administrators; see [catalogue transfer](deployment.md#catalogue-transfer).
+
+### Photos
+
+`photo_uploads` tracks every uploaded photo, for notes and for the catalogue. A
+photo is staged before upload, attached when the note or entry is saved, and
+retired when it is replaced or its owner is deleted. The `cleanup-photos` Edge
+Function removes staged photos that were never attached and retired ones.
+
+## Functions the app calls
+
+Every one checks that the caller may act on the garden or the catalogue.
+
+| Area | Functions |
+| --- | --- |
+| Gardens | `delete_garden`, `share_garden`, `unshare_garden`, `list_garden_members` |
+| Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators` |
+| Planning | `review_garden_draft`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
+| Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
+| Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_fill`, `record_garden_seedbed_adjustment` |
+| Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
+| Calendar feed | `manage_garden_calendar_subscription`, `read_garden_calendar_subscription` (service role) |
+| Catalogue | `save_crop`, `save_calendar_entry`, `save_seed_mixture`, `save_catalogue_translations`, `remove_cultivar`, `remove_plant_type`, `remove_plant_family`, `remove_seed_mixture`, `remove_mulch_type`, `remove_mulch_category`, `remove_product_category`, `stage_catalogue_photo` |
+| Catalogue transfer | `export_catalogue`, `import_catalogue`, `catalogue_import_enabled` |
+| Photo cleanup | `claim_expired_photos`, `finish_photo_cleanup` (service role) |
+
+`complete_garden_activity` completes every kind of activity. `p_actual` carries
+what was actually done: seedbed counts for sowing and transplant activities, the
+amount applied for a product application, and nothing otherwise.
+
+### Safe retries and conflicts
+
+Writes that the app may send twice carry a request id. The row keeps the id and
+a hash of the request, so sending the same request again returns the first
+result, and reusing the id for a different request is refused. Writes to an
+existing row also carry the version the user saw; a stale version fails with
+`40001` and the app asks the user to review.
+
+## Layout documents
+
+Drafts and records store the garden as one JSON document:
+
+```
+{ name, dimensions: { widthCm, lengthCm },
+  beds: [{ id, name, xCm, yCm, widthCm, lengthCm,
+           areaPlan: { version: 6, respectAreaSpacing: false, areas: [...] } }],
+  composters: [...],          // changed only through save_garden_composters
+  seedbed: {...} }            // drafts only
+```
+
+An area is `rows`, `broadcast` or `unplanted`, and carries its own mulch layers
+and, in a draft, its ground work. Crops, mixtures and mulch materials are saved
+as snapshots of the catalogue entry, so later catalogue edits do not rewrite
+history. [Unified areas](areas.md) and [mixed crop planting](mixed-crop-planting.md)
+describe the fields.
+
+The database accepts only `areaPlan` version 6. `private.valid_scene` and
+`private.valid_area_plans` check a document; table CHECK constraints call them,
+so no write can store an invalid one.
+
+A draft becomes history through **changes**. `private.scene_changes` compares
+two scenes and returns a list of changes, each with a facet (`garden`, `bed`,
+`area`, `prepare-area`, `crop`, `mulch`, `transplant-crop`,
+`transplant-positions`, `green-manure-cut`). Scheduling freezes the changes an
+activity will make; completing it applies them to the latest record with
+`private.apply_changes` and stores the result as a new record.
+
+## Error codes
+
+Functions raise standard codes for common cases and `P45xx`/`P46xx` for cases
+the app explains with a specific message.
+
+| Code | Meaning |
+| --- | --- |
+| `42501` | Not signed in, not a member, or not an administrator |
+| `40001` | The row changed since the user loaded it |
+| `22023`, `23514` | Invalid input or document |
+| `P0002` | The row no longer exists |
+| `P0001` | A bed record conflicts with the recorded garden on that date |
+| `P4501`, `P4502` | Seedbed balance exceeded; seedbed quantities invalid |
+| `P4510`–`P4513` | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned |
+| `P4514` | This draft version has already been recorded |
+| `P4515`–`P4519` | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
+| `P4520`, `P4521` | Product archived or missing; the footprint an application was dosed for has changed |
+| `P4522` | A record date in the future |
+| `P4523`, `P4524` | Draft has open activities; draft is closed |
+| `P4525`, `P4526` | Transplant positions or counts invalid; a transplant is already scheduled for that date |
+| `P4630`, `P4631` | Note target unavailable; photo upload expired |
+
+The repositories in `src/features/**/*Repository.ts` map these codes to
+translated messages.
+
+## Changing the schema
+
+1. Add a migration with `npm run db:new <name>`. Never edit an applied file.
+2. Put new helpers in `private`. Add a function to `public` only when the app
+   calls it, and grant it explicitly.
+3. Give every new table row level security and a read policy in the same file.
+4. Use only the platform objects in [`db/platform/postgres.sql`](../db/platform/postgres.sql),
+   so the migrations keep running on plain PostgreSQL.
+5. Add or update tests. Database tests build their database with
+   [`tests/support/database.mjs`](../tests/support/database.mjs), which applies
+   the platform contract and every migration.

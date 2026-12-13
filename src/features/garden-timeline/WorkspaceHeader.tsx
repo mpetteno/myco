@@ -1,7 +1,7 @@
 import type { NoteTarget } from '../garden-notes/noteModel';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { AppUser } from '../auth/authPort';
 import { ThemeToggle } from '../appearance/ThemeToggle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
@@ -44,7 +44,7 @@ type Props = {
   planDisabled?: boolean;
   onDraftActions?: () => void;
   onChooseDraft?: () => void;
-  user: User;
+  user: AppUser;
   busy?: boolean;
   viewBusy?: boolean;
   correction?: boolean;

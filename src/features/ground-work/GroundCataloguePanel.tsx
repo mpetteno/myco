@@ -1,12 +1,13 @@
 import { PhotoField } from '../../shared/photos/PhotoField';
 import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
-import { downloadPhoto, photoError } from '../../shared/photos/photoStorage';
+import { downloadPhoto } from '../../shared/photos/photoRepository';
+import { photoError } from '../../shared/photos/photoStorage';
 import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
 import { useEffect, useRef, useState } from 'react';
 import { CatalogueBack } from '../catalogue/CatalogueBack';
 import { CatalogueDescription } from '../catalogue/CatalogueDescription';
 import { CatalogueRemovalDialog } from '../catalogue/CatalogueRemovalDialog';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
+import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
 import { CatalogueEntryRow } from '../catalogue/CatalogueEntryRow';
 import { CatalogueSiblingNavigation } from '../catalogue/CatalogueSiblingNavigation';
 import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
@@ -228,7 +229,7 @@ export function PreparationRatesPanel({ userId, cropId, cultivarId }: { userId: 
   const catalogue = useGroundCatalogue(userId, open);
   const [editing, setEditing] = useState<PreparationRate | 'new'>();
   const data = catalogue.data;
-  const rows = data?.rates.filter(rate => rate.crop_id === cropId && (!rate.cultivar_id || rate.cultivar_id === cultivarId)) ?? [];
+  const rows = data?.rates.filter(rate => rate.plant_type_id === cropId && (!rate.cultivar_id || rate.cultivar_id === cultivarId)) ?? [];
   const name = (rate: PreparationRate) => {
     const category = data?.categories.find(item => item.id === rate.category_id);
     const product = data?.products.find(item => item.id === rate.product_id);
@@ -238,9 +239,8 @@ export function PreparationRatesPanel({ userId, cropId, cultivarId }: { userId: 
     <summary className="min-h-11 cursor-pointer py-3 font-semibold">{t('phase.preparationRates')}</summary>
     {catalogue.error && <p role="status">{t('ground.unavailable')} <Button type="button" variant="secondary" onClick={catalogue.retry}>{t('catalogue.refresh')}</Button></p>}
     {catalogue.loading && <p role="status">{t('catalogue.loadingReference')}</p>}
-    {data && !data.preparationAvailable && <p role="status">{t('phase.storageUnavailable')}</p>}
-    {data?.preparationAvailable && !rows.length && <p className="text-sm">{t('phase.noRates')}</p>}
-    {data?.isAdmin && data.preparationAvailable && <Button type="button" onClick={() => setEditing('new')}>{t('ground.addEntry')}</Button>}
+    {data && !rows.length && <p className="text-sm">{t('phase.noRates')}</p>}
+    {data?.isAdmin && <Button type="button" onClick={() => setEditing('new')}>{t('ground.addEntry')}</Button>}
     <ul className="space-y-2">{rows.map(rate => <li key={rate.id} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
       <p>{name(rate)} · {formatAmount(rate.rate_amount, rate.rate_unit, locale)}/m²
         {cultivarId && !rate.cultivar_id && ` · ${t('catalogue.inherited')}`}</p>
@@ -280,7 +280,7 @@ function PreparationRateForm({ data, cropId, cultivarId, current, onClose, onSav
         const [kind, id] = target.split(':');
         const values = { category_id: kind === 'category' ? id : null, product_id: kind === 'product' ? id : null,
           rate_amount: Number(amount), rate_unit: unit };
-        await saveGroundCatalogue('preparation_rates', current ? values : { ...values, crop_id: cropId, cultivar_id: cultivarId ?? null }, current);
+        await saveGroundCatalogue('preparation_rates', current ? values : { ...values, plant_type_id: cropId, cultivar_id: cultivarId ?? null }, current);
       }
       onSaved();
       return true;

@@ -7,7 +7,7 @@ import type { GardenInspection } from './gardenTimeline';
 import type { TimelineAction } from './TimelineDialog';
 import { GreenManureCutAdvice } from './GreenManureAdvice';
 
-export type SelectionAction = TimelineAction | 'attach' | 'startCorrection';
+export type SelectionAction = TimelineAction | 'startCorrection';
 
 export function TimelineSelectionActions({ inspection, busy, onAction, summary = 'full', manageLayout = true, compact = false }: {
   inspection: GardenInspection;
@@ -27,10 +27,10 @@ export function TimelineSelectionActions({ inspection, busy, onAction, summary =
     {summary !== 'none' && !compact && task && <p className="break-words text-sm">{calendarActivityTitle(task, task.title, t, display.plant)} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}{task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}</p>}
     {!compact && task?.status === 'planned' && task.greenManureCut && <GreenManureCutAdvice profile={task.greenManureCut.profile}
       sowingDate={task.greenManureSownOn ?? ''} cutDate={task.plannedDate} nextCropDate={task.greenManureCut.nextCropDate} />}
-    {task?.status === 'planned' && (task.hasSnapshot
-      ? <>{!compact && <Button disabled={busy} onClick={() => onAction('done', inspection)}>{t('timeline.done')}</Button>}
-        <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', inspection)}>{t('timeline.reschedule')}</Button></>
-      : manageLayout && <Button disabled={busy} onClick={() => onAction('attach', inspection)}>{t('workspace.attachAction')}</Button>)}
+    {task?.status === 'planned' && <>
+      {!compact && <Button disabled={busy} onClick={() => onAction('done', inspection)}>{t('timeline.done')}</Button>}
+      <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', inspection)}>{t('timeline.reschedule')}</Button>
+    </>}
     {manageLayout && inspectionDocument(inspection) && <Button variant="secondary" disabled={busy} onClick={() => onAction('copy', inspection)}>
       {t(task ? 'workspace.copyPlan' : 'workspace.fromVersion')}
     </Button>}

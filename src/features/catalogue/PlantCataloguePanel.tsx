@@ -1,6 +1,6 @@
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueDescription } from './CatalogueDescription';
-import { removeCatalogueEntry } from './catalogueRemoval';
+import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { CatalogueRemovalDialog } from './CatalogueRemovalDialog';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useDetailScroll } from '../../shared/hooks/useDetailScroll';

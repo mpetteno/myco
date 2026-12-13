@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { observeAuthSession } from './authSession';
+import type { AppSession } from './authPort';
+import { useAuthService } from './AuthServiceContext';
 
-type AuthState = { session: Session | null; loading: boolean; error: boolean };
+type AuthState = { session: AppSession | null; loading: boolean; error: boolean };
 
 export function useAuthSession() {
+  const auth = useAuthService();
   const [state, setState] = useState<AuthState>({ session: null, loading: true, error: false });
   const [attempt, setAttempt] = useState(0);
 
@@ -12,11 +13,11 @@ export function useAuthSession() {
     setState({ session: null, loading: true, error: false });
     const fail = () => setState({ session: null, loading: false, error: true });
     try {
-      return observeAuthSession((session) => setState({ session, loading: false, error: false }), fail);
+      return auth.observeSession((session) => setState({ session, loading: false, error: false }), fail);
     } catch {
       fail();
     }
-  }, [attempt]);
+  }, [auth, attempt]);
 
   return { ...state, retry: () => setAttempt((value) => value + 1) };
 }

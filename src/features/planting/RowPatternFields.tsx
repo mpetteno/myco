@@ -37,12 +37,10 @@ export function RowPatternFields({ area, bed, editor }: { area: EditableRow; bed
       if (kind === 'single' && pattern.kind !== 'single') { setRetained(components[0].id); setConfirmSingle(true); }
       else draft.changePattern(kind);
     }}>
-      <option value="single">{t('editor.singleCrop')}</option><option value="alternating" disabled={!draft.patternAvailable}>{t('editor.alternatingRows')}</option>
-      <option value="in-row" disabled={!draft.patternAvailable || !draft.inRowAvailable}>{t('editor.inRow')}</option>
+      <option value="single">{t('editor.singleCrop')}</option><option value="alternating">{t('editor.alternatingRows')}</option>
+      <option value="in-row">{t('editor.inRow')}</option>
       {pattern.kind === 'sections' && <option value="sections" disabled>{t('editor.savedSections')}</option>}
     </SelectField>
-    {!draft.patternAvailable&&<p role="status" className="text-sm text-stone-600 dark:text-stone-400">{t('editor.mixedUnavailable')}</p>}
-    {draft.patternAvailable&&!draft.inRowAvailable&&<p role="status" className="text-sm text-stone-600 dark:text-stone-400">{t('editor.inRowUnavailable')}</p>}
     {pattern.kind === 'sections' && <p className="text-sm text-stone-600 dark:text-stone-400">{t('editor.savedSectionsHelp')}</p>}
     {pattern.kind === 'in-row' && <>
       <SelectField id="in-row-sequence" label={t('editor.arrangement')} value={pattern.sequence} onChange={event => update({ ...pattern, sequence: event.target.value as InRowSequence })}>

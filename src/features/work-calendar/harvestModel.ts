@@ -69,8 +69,7 @@ export function harvestMatches(garden: GardenSummary, snapshot: GardenEventSnaps
 
   for (const bed of snapshot.document.beds) {
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
-    const plants = bed.areaPlan ? bed.areaPlan.areas.filter(area => area.purpose === 'crop').flatMap(areaPlants)
-      : bed.plantingPlan?.areas.filter(area => area.occupiedPlantPositions?.length !== 0).map(area => area.plant) ?? [];
+    const plants = bed.areaPlan?.areas.filter(area => area.purpose === 'crop').flatMap(areaPlants) ?? [];
     for (const plant of plants) add({ role: 'crop', plant }, plant.id, plant.cultivarId, location);
     for (const area of savedMulchPlan(bed)?.areas ?? []) {
       for (const { material } of area.layers) {

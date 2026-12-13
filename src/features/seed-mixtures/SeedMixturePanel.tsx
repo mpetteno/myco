@@ -3,7 +3,7 @@ import { useCatalogueText } from '../catalogue-localization/CatalogueTranslation
 import { CatalogueDescription } from '../catalogue/CatalogueDescription';
 import { CatalogueEntryRow } from '../catalogue/CatalogueEntryRow';
 import { CatalogueRemovalDialog } from '../catalogue/CatalogueRemovalDialog';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
+import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { CatalogueBack } from '../catalogue/CatalogueBack';
 import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';

@@ -1,0 +1,13 @@
+// The production frontend Worker. GitHub Actions deploys it with `wrangler deploy`
+// after the database migrations (.github/workflows/deploy.yml).
+// Keep these values in step with the existing Worker in the Cloudflare dashboard
+// (Worker → Settings, and Domains & Routes) so a deploy updates it instead of
+// changing its name, domain or workers.dev setting.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "myco",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist"
+  }
+}

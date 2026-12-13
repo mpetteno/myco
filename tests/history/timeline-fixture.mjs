@@ -35,16 +35,6 @@ export const unplanDraftActivity = async (source, current) => {
   f().tasks = f().tasks.filter(task => task.id !== current.id);
   await f().unplanResponse?.();
 };
-export const planDraft=async(source,details,current,id,request,seedbedPlan)=>{
-  await f().planSave?.();f().planWrites??=[];f().planWrites.push(clone({source,details,current,id,request}));
-  const garden=source.draftId?f().drafts.find(value=>value.id===source.draftId).document:f().currentGarden??source.garden;
-  const saved={...clone(details),id,version:(current?.version??0)+1,order:1,status:'planned',hasSnapshot:true,plannedSnapshot:clone({name:garden.name,dimensions:garden.dimensions,beds:garden.beds}),sourceDraftId:source.draftId,plannedSourceVersion:source.version};
-  if (isSeedbedPlanType(details.activityType)) {
-    saved.bedId = details.activityType === 'seedbed_sowing' ? '' : details.bedId;
-    saved.seedbedPlan = clone(seedbedPlan ?? seedbedPlanLines(garden, details.activityType, saved.bedId));
-  }
-  f().tasks=[...(f().tasks??[]).filter(value=>value.id!==id),saved];return clone(saved);
-};
 export const revisePlan=async(current,details,request,cancel=false)=>{
   const task=f().tasks.find(value=>value.id===current.id);
   if(task?.status!=='planned'||task.version!==current.version)throw Error('Plan changed');
@@ -121,7 +111,7 @@ export async function recordPlantOutcome(layout, bedId, outcome, id, title) {
   const selected = new Set(outcome.groups.flatMap(group => group.positions));
   const groups = outcome.groups.map(group => ({ plant: points.find(point => group.positions.includes(point.positionId)).plant,
     count: group.positions.length, weightGrams: group.weightGrams }));
-  const area = (bed.areaPlan ?? bed.plantingPlan).areas.find(area => area.id === outcome.areaId);
+  const area = bed.areaPlan.areas.find(area => area.id === outcome.areaId);
   if (outcome.kind !== 'picked') area.occupiedPlantPositions = points.filter(point => !selected.has(point.positionId)).map(point => point.positionId);
   const date = new Date().toLocaleDateString('sv-SE');
   const event = { id, title, document, date, bedId, notes: outcome.notes, gardenId: layout.gardenId, kind: 'bed', status: 'completed',
@@ -191,12 +181,9 @@ export const reviewDraftActivities = async (source, today) => {
       transplantCropKey: task.transplantCropKey, transplantBatch: task.transplantBatch, sowingBatchId: task.sowingBatchId,
       completedTransplantPositions: task.completedTransplantPositions, completedTransplantSeedbedCount: task.completedTransplantSeedbedCount }));
   return clone({ base, baseId: latest?.id ?? null, baseVersion: latest?.eventVersion ?? 1, proposals, related,
-    recorded: await isDraftVersionRecorded(source), greenManurePlanning: f().greenManurePlanning,
-    independentTransplantCrops: f().independentTransplantCrops ?? true, transplantPositions: f().transplantPositions,
-    multiDateTransplants: f().multiDateTransplants,
-    multiDateSowing: f().multiDateSowing,
-    transplantReservations: f().transplantPositions ? f().tasks.filter(task => task.activityType === 'transplant' && task.status === 'planned')
-      .map(task => ({ id: task.id, bedId: task.bedId, areaId: task.areaId, changes: task.activityChanges })) : undefined });
+    recorded: await isDraftVersionRecorded(source),
+    transplantReservations: f().tasks.filter(task => task.activityType === 'transplant' && task.status === 'planned')
+      .map(task => ({ id: task.id, bedId: task.bedId, areaId: task.areaId, changes: task.activityChanges })) });
 };
 export const scheduleDraftActivities = async (source, today, review, rows, request) => {
   await f().planSave?.();
@@ -213,7 +200,7 @@ export const scheduleDraftActivities = async (source, today, review, rows, reque
     const greenManureCut = row.greenManureCut && {
       ...row.greenManureCut, sowingId: row.greenManureCut.sowingId ?? manureSowings.get(scope),
     };
-    return { ...clone(row), ...(greenManureCut ? { greenManureCut } : {}), id, gardenId: source.garden.id, version: 1, order: 1, status: 'planned', hasSnapshot: true,
+    return { ...clone(row), ...(greenManureCut ? { greenManureCut } : {}), id, gardenId: source.garden.id, version: 1, order: 1, status: 'planned',
       draftActivity: true, recordsLayout: ['layout', 'planting', 'mulch', 'transplant'].includes(row.activityType),
       bedName: bed?.name, areaNumber: row.areaId ? bed.areaPlan.areas.findIndex(area => area.id === row.areaId) + 1 : undefined,
       plannedSnapshot: clone({ name, dimensions, beds }), sourceDraftId: source.draftId, plannedSourceVersion: source.version,

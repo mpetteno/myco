@@ -32,8 +32,8 @@ test('ordinary entry edits condition on revision and calendar edits send all win
   assert.equal(requests[0].method,'PATCH');assert.equal(requests[0].url.searchParams.get('version'),'eq.3');assert.deepEqual(requests[0].body,{name:'Crimson Sweet'});
   const windows=[{start_month:2,end_month:3},{start_month:10,end_month:1}];
   await repo.saveReference('plant_calendar_entries',{activity:'harvest'},{id:'entry',version:4},windows);
-  assert.equal(requests[1].url.pathname,'/rest/v1/rpc/myco_save_calendar_entry');
-  assert.deepEqual(requests[1].body,{entry_id:'entry',expected_version:4,details:{activity:'harvest'},windows});
+  assert.equal(requests[1].url.pathname,'/rest/v1/rpc/save_calendar_entry');
+  assert.deepEqual(requests[1].body,{p_entry_id:'entry',p_expected_version:4,p_details:{activity:'harvest'},p_windows:windows});
   fixture(()=>({data:[]}));await assert.rejects(repo.saveReference('plant_guidance',{monthly_feed:false},{id:'entry',version:4}),/changed|access/);
   fixture(()=>({data:{code:'42501'},status:403}));await assert.rejects(repo.saveReference('plant_depths',{}),/Only catalogue administrators/);
   fixture(()=>({data:{code:'40001'},status:409}));await assert.rejects(repo.saveReference('plant_calendar_entries',{}),/changed/);
@@ -41,8 +41,8 @@ test('ordinary entry edits condition on revision and calendar edits send all win
 test('cultivar removal passes the selected ID and revision and explains dependency and permission errors',async()=>{
   const requests=fixture(()=>({data:null}));
   await repo.removeCultivar({id:'datterini',version:4});
-  assert.equal(requests[0].url.pathname,'/rest/v1/rpc/myco_remove_cultivar');
-  assert.deepEqual(requests[0].body,{entry_id:'datterini',expected_version:4});
+  assert.equal(requests[0].url.pathname,'/rest/v1/rpc/remove_cultivar');
+  assert.deepEqual(requests[0].body,{p_entry_id:'datterini',p_expected_version:4});
   for(const [code,message] of [['23503',/living mulch type/],['42501',/Only catalogue administrators/],['40001',/changed or was already removed/]]){
     fixture(()=>({data:{code},status:400}));await assert.rejects(repo.removeCultivar({id:'datterini',version:4}),message);
   }
@@ -53,11 +53,12 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   const draft=structuredClone(initial);draft.details.name='Renamed';
   const requests=fixture(()=>({data:null}));
   await repo.saveCropEditor('crop',undefined,4,4,draft,initial);
-  assert.equal(requests.length,1);assert.equal(requests[0].url.pathname,'/rest/v1/rpc/myco_save_crop_editor');
-  assert.equal(requests[0].body.expected_version,4);assert.equal(requests[0].body.expected_crop_version,4);
-  assert.equal(requests[0].body.details.name,'Renamed');assert.equal(requests[0].body.details.plant_spacing_cm,null);
-  assert.equal(requests[0].body.details.living_mulch_enabled,false);
-  assert.deepEqual(requests[0].body.changes,[]);
+  assert.equal(requests.length,1);assert.equal(requests[0].url.pathname,'/rest/v1/rpc/save_crop');
+  assert.equal(requests[0].body.p_expected_version,4);assert.equal(requests[0].body.p_expected_plant_type_version,4);
+  assert.equal(requests[0].body.p_details.name,'Renamed');assert.equal(requests[0].body.p_details.plant_spacing_cm,null);
+  assert.equal(requests[0].body.p_details.living_mulch_enabled,false);
+  assert.deepEqual(requests[0].body.p_changes,[]);
+  assert.equal('p_set_photo' in requests[0].body,false,'saving without a photo choice leaves the stored photo alone');
   fixture(()=>({data:{code:'40001'},status:409}));await assert.rejects(repo.saveCropEditor('crop',undefined,4,4,draft,initial),/changed/);
   fixture(()=>({data:{code:'42501'},status:403}));await assert.rejects(repo.saveCropEditor('crop',undefined,4,4,draft,initial),/Only catalogue administrators/);
 });

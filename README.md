@@ -7,20 +7,23 @@ composters and shared observation notes.
 
 ## Run locally
 
-Use Node.js 26. Install the locked dependencies and configure a Supabase project.
+Use Node.js 26 and Docker Desktop. The backend is the Supabase stack in Docker.
 
 ```sh
 npm ci
-cp -n .env.example .env.development.local
-npm run dev -- --host localhost --strictPort
+npm run db:start                  # Supabase in Docker
+npx supabase status               # API URL and publishable key
+cp -n .env.example .env.development.local   # paste those two values in, and optionally MYCO_ADMIN_EMAIL/PASSWORD
+npm run db:reset                  # empty database, every migration, a local catalogue administrator
+npm run dev
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.development.local`
-before signing in. Use the project's public browser key. A fresh backend needs
-the numbered migrations and email/password Auth setup described in
-[deployment](docs/deployment.md). Frontend development uses Vite hot reload.
-Open the URL Vite prints. The command above binds to localhost. Run
-`npm run dev` without `--host localhost` for LAN testing.
+Open http://localhost:5173 and sign in as the administrator (by default
+`admin@myco.local` / `myco-local-admin`, which you replace at first sign-in). Import a catalogue exported from
+production, then create a garden. [Local development](docs/deployment.md#local-development) covers each
+step, new migrations, Edge Functions and running against `myco-dev`.
+`npm run dev` also listens on the LAN for phone testing; add `-- --host localhost` to bind
+locally only.
 
 ```sh
 npm test
@@ -30,7 +33,7 @@ npm run preview
 ```
 
 Tests use isolated fixtures, including an in-memory PostgreSQL-compatible
-database. They can run without a configured Supabase project. Preview serves
+database. They need neither Docker nor a Supabase project. Preview serves
 the existing production build from `dist/`.
 
 ## How the app works
@@ -63,7 +66,7 @@ the existing production build from `dist/`.
 | --- | --- |
 | [What Myco calculates and saves](docs/data-lifecycle.md) | Live advice, browser-local state, autosave, scheduling and dated records |
 | [Architecture and handoff](docs/architecture.md) | Code entry points, data flow, invariants and verification |
-| [Deployment](docs/deployment.md) | Environment setup, migration order, Cloudflare Workers Builds and Edge Functions |
+| [Deployment](docs/deployment.md) | Local stack, migrations, catalogue transfer, GitHub Actions deploys (migrations, Edge Functions, Cloudflare frontend) |
 | [Actual state and Drafts](docs/history.md) | Phone navigation, named drafts, seedbed and historical corrections |
 | [Work planning](docs/activities.md) | Scheduling, completion, preparation, maintenance and plant outcomes |
 | [Planting and geometry](docs/planting.md) | Garden and bed controls, layout rules and persistence |
@@ -73,4 +76,5 @@ the existing production build from `dist/`.
 The frontend is a Vite, React and TypeScript app with Konva canvases and
 Tailwind CSS. Supabase supplies Auth, PostgreSQL, Storage and the Edge Functions
 for calendar sync and photo cleanup. Application code lives in `src/`, SQL in
-`supabase/migrations/`, and test suites in `tests/`.
+`db/migrations/` (applied by `scripts/db/migrate.mjs`), Edge Functions in
+`supabase/functions/`, and test suites in `tests/`.

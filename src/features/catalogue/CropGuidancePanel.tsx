@@ -1,6 +1,7 @@
 import { PhotoField } from '../../shared/photos/PhotoField';
 import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
-import { downloadPhoto, photoError } from '../../shared/photos/photoStorage';
+import { downloadPhoto } from '../../shared/photos/photoRepository';
+import { photoError } from '../../shared/photos/photoStorage';
 import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
 import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
 import { isTranslatableCatalogueField } from '../catalogue-localization/catalogueTranslation';

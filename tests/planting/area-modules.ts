@@ -10,3 +10,4 @@ export { resizeBedContents } from '../../src/features/beds/resizeBedContents';
 export { getResizedBed } from '../../src/features/beds/bedResize';
 export { actualClearances, getAreaMeasurements } from '../../src/features/planting/areaMeasurements';
 export { getPastedArea } from '../../src/features/area-editor/areaClipboard';
+export { patternDraft } from '../../src/features/area-editor/areaPlanV6';

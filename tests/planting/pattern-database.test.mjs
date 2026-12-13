@@ -1,43 +1,30 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
-import { PGlite } from '@electric-sql/pglite';
+import { actAs, createDatabase } from '../support/database.mjs';
+import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { patternArea, patternPlan, component, bed } from './pattern-fixtures.mjs';
 import { areaPlan, rows, broadcast } from './area-fixtures.mjs';
 const model = await loadModule('tests/planting/pattern-modules.ts', 'pattern-db');
-const db = new PGlite(), owner='11111111-1111-4111-8111-111111111111', editor='22222222-2222-4222-8222-222222222222', outsider='33333333-3333-4333-8333-333333333333';
-let garden, originalGarden, originalHistory;
-const migration='202611240037_in_row_crop_patterns.sql';
-async function asUser(id) { await db.exec('reset role;set role authenticated;');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]); }
-async function migrate(file) {
-  const sql=await readFile('supabase/migrations/'+file,'utf8');
-  await db.exec(file.includes('021_')?`do $migration$ begin\n${sql.replace(/^begin;\s*/,'').replace(/\s*commit;\s*$/,'')}\nend; $migration$;`:sql);
-}
-const save=(beds,version)=>db.query('update public.gardens set beds=$1 where id=$2 and version=$3 returning beds,version',[beds,garden,version]);
-const serverValid=async(document)=>(await db.query('select public.myco_valid_planting_plans($1) as valid',[[document]])).rows[0].valid;
+const owner='11111111-1111-4111-8111-111111111111', editor='22222222-2222-4222-8222-222222222222', outsider='33333333-3333-4333-8333-333333333333';
+const draftId=crypto.randomUUID();
+let db, garden;
+const asUser=(id)=>actAs(db,id);
+const scene=(beds)=>({name:'Pattern test',dimensions:{widthCm:500,lengthCm:500},beds});
+const save=async(beds,version)=>(await db.query('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)',[garden,draftId,version,crypto.randomUUID(),'Plan',scene(beds)])).rows[0];
+// The validators are internal, so these checks run as the superuser.
+const serverValid=async(document)=>(await db.query('select private.valid_area_plans($1) as valid',[JSON.stringify([document])])).rows[0].valid;
+const candidates=async(area)=>Number((await db.query('select private.pattern_row_candidates($1) as count',[JSON.stringify(area)])).rows[0].count);
 before(async()=>{
-  await db.exec(`create role anon;create role authenticated;create schema auth;
-    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
-    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-    grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
-    insert into auth.users values('${owner}','owner@example.test',now()),('${editor}','editor@example.test',now()),('${outsider}','other@example.test',now());`);
-  for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&f<migration).sort()) await migrate(file);
+  db=await createDatabase({users:{[owner]:'owner@example.test',[editor]:'editor@example.test',[outsider]:'other@example.test'}});
+  await seedCatalogue(db);
   await asUser(owner);
-  garden=(await db.query('insert into public.gardens(owner_id,name,width_cm,length_cm,beds,location) values($1,$2,500,500,$3,$4) returning id',
-    [owner,'Pattern test',[{...bed,areaPlan:areaPlan(rows())},{...bed,id:'old-sections',xCm:150,areaPlan:patternPlan(patternArea('sections'))}],{countryCode:'IT',regionCode:'IT-25',displayName:'Lombardia'}])).rows[0].id;
+  garden=(await db.query('insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
+    [owner,'Pattern test',{countryCode:'IT',regionCode:'IT-25',displayName:'Lombardia'}])).rows[0].id;
   await db.query('select public.share_garden($1,$2)',[garden,'editor@example.test']);
-  originalGarden=(await db.query('select * from public.gardens where id=$1',[garden])).rows[0];
-  originalHistory=(await db.query('select * from public.record_garden_layout_event($1,1,$2,$3,$4,$5)',[garden,crypto.randomUUID(),'2026-11-24','Before patterns',''])).rows[0];
-  await db.exec('reset role');await migrate(migration);await asUser(owner);
+  await actAs(db);
 });
 after(async()=>{await db.close();cleanupModules();});
-
-test('migration preserves stored gardens, revisions and old history',async()=>{
-  assert.deepEqual((await db.query('select * from public.gardens where id=$1',[garden])).rows[0],originalGarden);
-  assert.deepEqual((await db.query('select * from public.garden_layout_events where id=$1',[originalHistory.id])).rows[0],originalHistory);
-  assert.equal(await serverValid({...bed,areaPlan:areaPlan(rows())}),true);
-});
 
 test('client and database agree on capacity across patterns, directions, row counts, grid sizes and clearances',async()=>{
   for(const kind of ['single','alternating','sections','in-row']) for(const rowDirection of ['width','length']) for(const rowCount of [null,1,2,3,8])
@@ -47,8 +34,7 @@ test('client and database agree on capacity across patterns, directions, row cou
       const document={...bed,widthCm,lengthCm,areaPlan:patternPlan(area)}, preview=model.previewAreaPlanV6(document.areaPlan,document);
       assert.equal(await serverValid(document),preview.error===null,JSON.stringify({kind,rowDirection,rowCount,widthCm,lengthCm,error:preview.error}));
       if(!preview.error) {
-        const count=(await db.query('select public.myco_pattern_row_candidates($1) as count',[area])).rows[0].count;
-        assert.equal(Number(count),preview.points.length);
+        assert.equal(await candidates(area),preview.points.length);
       }
     }
 });
@@ -59,7 +45,7 @@ test('exact section allocation and repeated selections agree at odd boundaries a
       const area=patternArea('sections',{lengthCm});area.pattern.entries.forEach((e,i)=>e.lengthWeight=weights[i]);
       const document={...bed,lengthCm,areaPlan:patternPlan(area)}, preview=model.previewAreaPlanV6(document.areaPlan,document);
       assert.equal(await serverValid(document),!preview.error,JSON.stringify({weights,lengthCm}));
-      if(!preview.error) assert.equal(Number((await db.query('select public.myco_pattern_row_candidates($1) as count',[area])).rows[0].count),preview.points.length);
+      if(!preview.error) assert.equal(await candidates(area),preview.points.length);
     }
   const a=component('a'), duplicate={...structuredClone(a),id:'second-a'};
   const area=patternArea('alternating',{widthCm:200,rowCount:5,pattern:{kind:'alternating',entries:[a,duplicate,component('b')]}});
@@ -95,10 +81,15 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
   assert.equal(await serverValid({...bed,widthCm:1000,lengthCm:1000,areaPlan:patternPlan(first,second)}),false);
 });
 
-test('mixed plans retain broadcast compatibility and reject conflicting legacy fields and overlapping bounds',async()=>{
+test('pattern rows sit beside broadcast areas; legacy fields and overlapping bounds are rejected',async()=>{
   const document={...bed,widthCm:200,areaPlan:patternPlan(patternArea('sections'),broadcast({id:'seed',xCm:100,widthCm:100}))};
   assert.equal(model.validateAreaPlanV6(document.areaPlan,document),null);assert.equal(await serverValid(document),true);
   assert.equal(await serverValid({...document,plantingPlan:{}}),false);
+  // Plans saved before patterns existed describe a row with plain crop fields.
+  assert.equal(await serverValid({...bed,areaPlan:areaPlan(rows())}),false);
+  assert.equal(await serverValid({...bed,areaPlan:{...areaPlan(rows()),version:6}}),false);
+  assert.equal(await serverValid({...bed,areaPlan:{...patternPlan(patternArea('single')),version:5}}),false);
+  assert.equal(await serverValid({...bed,areaPlan:patternPlan(patternArea('single'))}),true);
   const overlap=structuredClone(document);overlap.areaPlan.areas[1].xCm=95;assert.equal(await serverValid(overlap),false);
   const extra=structuredClone(document);extra.areaPlan.areas[1].pattern={kind:'single'};assert.equal(await serverValid(extra),false);
 });
@@ -111,7 +102,7 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
     const document={...bed,areaPlan:patternPlan(area)},result=model.previewAreaPlanV6(document.areaPlan,bed);
     assert.equal(await serverValid(document),!result.error);
     if(!result.error) {
-      assert.equal(Number((await db.query('select public.myco_pattern_row_candidates($1) as count',[area])).rows[0].count),result.points.length);
+      assert.equal(await candidates(area),result.points.length);
       const keys=result.points.map(p=>`${p.xCm},${p.yCm}`);assert.equal(new Set(keys).size,keys.length);
     }
   }
@@ -127,33 +118,39 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
   }
 });
 
-test('owner/editor saves and history round-trip format 6; stale, outsider, anonymous and downgrade writes fail',async()=>{
+test('owners and editors save and record pattern plans; invalid, stale, outsider and anonymous writes fail',async()=>{
+  const rejected=(promise,code)=>assert.rejects(promise,e=>e.code===code);
   await asUser(owner);
   const beds=[{...bed,areaPlan:patternPlan(patternArea('in-row'))}];
-  assert.deepEqual((await save(beds,1)).rows[0],{beds,version:2});
+  const first=await save(beds,null);
+  assert.equal(first.version,1);assert.deepEqual(first.document.beds,beds);
   const invalid=structuredClone(beds);invalid[0].areaPlan.areas[0].pattern.entries[0].lengthWeight=0;
-  await assert.rejects(save(invalid,2),e=>e.code==='23514');
-  assert.equal((await db.query('select version from public.gardens where id=$1',[garden])).rows[0].version,2);
+  await rejected(save(invalid,1),'22023');
+  await rejected(save([{...bed,areaPlan:areaPlan(rows())}],1),'22023');
+  assert.equal((await db.query('select version from public.garden_drafts where id=$1',[draftId])).rows[0].version,1);
   await asUser(editor);const changed=structuredClone(beds);changed[0].areaPlan.areas[0].rowCount=3;
-  assert.deepEqual((await save(changed,2)).rows[0],{beds:changed,version:3});assert.equal((await save(beds,2)).rows.length,0);
-  const record=(await db.query('select * from public.record_garden_layout_event($1,3,$2,$3,$4,$5)',[garden,crypto.randomUUID(),'2026-11-24','Mixed planting',''])).rows[0];
-  assert.deepEqual(record.snapshot.beds,changed);
-  const historical=structuredClone(record.snapshot);historical.beds[0].areaPlan.areas[0].rowCount=2;
-  const correct=(document,version,request=crypto.randomUUID())=>db.query('select * from public.save_garden_history_event($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
-    [garden,record.id,version,request,'2026-11-24','Corrected mixed planting','',document,record.event_kind,record.bed_id]);
+  const second=await save(changed,1);
+  assert.equal(second.version,2);assert.deepEqual(second.document.beds,changed);
+  await rejected(save(beds,1),'40001');
+  const record=(await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)',[garden,draftId,2,crypto.randomUUID(),crypto.randomUUID(),'2026-11-24','Mixed planting','',null])).rows[0];
+  assert.deepEqual(record.scene.beds,changed);
+  const historical=structuredClone(record.scene);historical.beds[0].areaPlan.areas[0].rowCount=2;
+  const correct=(document,version,request=crypto.randomUUID())=>db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    [garden,record.id,version,request,'2026-11-24','Corrected mixed planting','',document,record.kind,record.bed_id]);
   const request=crypto.randomUUID(), corrected=(await correct(historical,record.version,request)).rows[0];
-  assert.deepEqual(corrected.snapshot,historical);assert.equal(corrected.version,record.version+1);
-  assert.deepEqual((await correct(historical,record.version,request)).rows[0],corrected,'history retries do not duplicate revisions');
-  const badHistory=structuredClone(historical);badHistory.beds[0].areaPlan.areas[0].pattern.entries[0].lengthWeight=0;
-  await assert.rejects(correct(badHistory,corrected.version),e=>e.code==='22023');
-  assert.deepEqual((await db.query('select beds from public.gardens where id=$1',[garden])).rows[0].beds,changed,'history correction does not replace the working plan');
-  assert.deepEqual((await db.query('select * from public.garden_layout_events where id=$1',[originalHistory.id])).rows[0],originalHistory);
-  await assert.rejects(save([{...bed,areaPlan:areaPlan(rows())}],3),e=>e.code==='23514');
-  await assert.rejects(save([bed],3),e=>e.code==='23514');
-  await asUser(outsider);assert.equal((await save(beds,3)).rows.length,0);
-  await db.exec('reset role;set role anon;');await assert.rejects(save(beds,3),e=>e.code==='42501');
-  await assert.rejects(db.query('select public.myco_pattern_row_candidates($1)',[patternArea()]),e=>e.code==='42501');
-  await asUser(owner);assert.equal((await save([],3)).rows[0].version,4,'deleting a bed remains possible');
+  assert.deepEqual(corrected.scene,historical);assert.equal(corrected.version,record.version+1);
+  assert.deepEqual((await correct(historical,record.version,request)).rows[0],corrected,'record retries do not duplicate revisions');
+  assert.equal((await db.query('select count(*)::int as count from public.garden_record_revisions where record_id=$1',[record.id])).rows[0].count,1);
+  const badRecord=structuredClone(historical);badRecord.beds[0].areaPlan.areas[0].pattern.entries[0].lengthWeight=0;
+  await rejected(correct(badRecord,corrected.version),'22023');
+  assert.deepEqual((await db.query('select document from public.garden_drafts where id=$1',[draftId])).rows[0].document.beds,changed,'correcting a record does not replace the draft');
+  await asUser(outsider);await rejected(save(beds,2),'42501');
+  assert.equal((await db.query('select id from public.garden_drafts where id=$1',[draftId])).rows.length,0);
+  await rejected(db.query('select private.pattern_row_candidates($1)',[JSON.stringify(patternArea())]),'42501');
+  await actAs(db,null,'anon');await rejected(save(beds,2),'42501');
+  await rejected(db.query('select private.pattern_row_candidates($1)',[JSON.stringify(patternArea())]),'42501');
+  await asUser(owner);assert.equal((await save([],2)).version,3,'deleting a bed remains possible');
+  await actAs(db);
 });
 
 test('within-row sequence schemas, chosen gaps, partial cycles and candidate counts agree with PostgreSQL',async()=>{
@@ -162,13 +159,9 @@ test('within-row sequence schemas, chosen gaps, partial cycles and candidate cou
     area.pattern.sequence=sequence;area.pattern.entries.push(component('c'));area.pattern.entries[0].plantSpacingCm=plantSpacingCm;
     const document={...bed,widthCm:155,lengthCm,areaPlan:patternPlan(area)},preview=model.previewAreaPlanV6(document.areaPlan,document);
     assert.equal(await serverValid(document),!preview.error,JSON.stringify({sequence,rowCount,plantSpacingCm,lengthCm,error:preview.error}));
-    if(!preview.error) assert.equal(Number((await db.query('select public.myco_pattern_row_candidates($1) as count',[area])).rows[0].count),preview.points.length);
+    if(!preview.error) assert.equal(await candidates(area),preview.points.length);
   }
   for(const mutation of [a=>delete a.pattern.sequence,a=>a.pattern.sequence='unknown',a=>a.pattern.sequence=['repeat'],a=>a.pattern.extra=true,a=>a.pattern.entries[0].lengthWeight=1]) {
     const area=patternArea('in-row');mutation(area);assert.equal(await serverValid({...bed,areaPlan:patternPlan(area)}),false);
   }
-  assert.equal((await db.query('select public.myco_in_row_pattern_support() as supported')).rows[0].supported,true);
-  await db.exec('reset role; set role anon;');
-  await assert.rejects(db.query('select public.myco_in_row_pattern_support()'),/permission denied/);
-  await asUser(owner);
 });

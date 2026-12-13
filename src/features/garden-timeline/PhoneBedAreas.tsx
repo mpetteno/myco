@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { savedRowPlan } from '../area-editor/areaPlan';
-import { recordedBedAreas } from '../area-editor/recordedAreas';
 import type { Bed } from '../beds/bed';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { PhoneNoteActions } from '../garden-notes/PhoneNoteActions';
@@ -14,7 +13,7 @@ export function PhoneBedAreas({ bed, onNotes, areaStatistics }: {
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const areas = useMemo(() => recordedBedAreas(bed), [bed]);
+  const areas = bed.areaPlan?.areas ?? [];
   const rowCounts = useMemo(() => {
     const rows = savedRowPlan(bed);
     if (!rows?.areas.length) return undefined;

@@ -46,8 +46,9 @@ const distance = (value: unknown) => typeof value === 'number' && Number.isFinit
 export function validateRowPattern(value: unknown, t: Translator = english): string | null {
   if (!object(value) || typeof value.kind !== 'string' || !['single', 'alternating', 'in-row', 'sections'].includes(value.kind)) return t('planting.validation.choosePattern');
   if (value.kind === 'single') {
-    return Object.keys(value).some(key => !['kind', 'plant', 'plantSpacingCm'].includes(key))
-      || !validPlantSnapshot(value.plant) || !distance(value.plantSpacingCm) ? t('planting.validation.invalidSingle') : null;
+    if (Object.keys(value).some(key => !['kind', 'plant', 'plantSpacingCm'].includes(key)) || !validPlantSnapshot(value.plant)) return t('planting.validation.invalidSingle');
+    // The spacing is an editable field: an empty value is an ordinary correction, not a broken pattern.
+    return distance(value.plantSpacingCm) ? null : t('planting.validation.plantingFields');
   }
   if (value.kind === 'in-row' && !IN_ROW_SEQUENCES.includes(value.sequence as InRowSequence)) return t('planting.validation.chooseArrangement');
   if (Object.keys(value).some(key => !['kind', 'entries', ...(value.kind === 'in-row' ? ['sequence'] : [])].includes(key)) || !Array.isArray(value.entries)

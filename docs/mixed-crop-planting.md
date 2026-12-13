@@ -1,29 +1,23 @@
 # Mixed crop planting specification
 
-This guide covers current row-pattern behavior and format-6 compatibility.
-Historical verification results below refer to the November 2026 rollout.
+This guide covers row-pattern behavior and the format-6 fields that store it.
 
 Row areas support a single crop, alternating whole rows, or alternating plants
 within each row. Use separate areas for spatial crop blocks. Row sections are
-removed from new pattern choices; saved section plans retain their original
-geometry, editing and history compatibility. Family-only planting stays deferred.
+not offered for new patterns; a saved section plan keeps its geometry and stays
+editable. Family-only planting stays deferred.
 
-Within-row planting includes Repeat (default), Shifted and Mirrored, confirmed by
-the user on 24 November 2026. All use the requested number of rows independently
-of the number of crops and retain the existing area, autosave and history flows.
+Within-row planting includes Repeat (default), Shifted and Mirrored. All use the
+requested number of rows independently of the number of crops, and use the same
+area, autosave and history flows as other row areas.
 
 ## Implementation status
 
-The format-6 foundation is implemented in `areaPlanV6.ts`, `rowPattern.ts` and
-`patternGeometry.ts`. It includes explicit format-5 upgrades, snapshot-preserving
-copies, exact section allocation, per-component counts, spacing warnings and
-crop occupancy regions. Migration `202611240036_mixed_crop_row_patterns.sql`
-provides matching PostgreSQL validation and downgrade protection without
-rewriting stored gardens or history. It is applied and verified on live Supabase
-as of 24 November 2026: 103 client-derived cases and 22 fixture scenarios passed,
-with all fixture writes rolled back. Existing gardens passed an isolated
-preservation check; concurrent editor saves accounted for the changing garden
-fingerprint. The other 27 table fingerprints matched the initial baseline.
+Format 6 is implemented in `areaPlanV6.ts`, `rowPattern.ts` and
+`patternGeometry.ts`. They cover snapshot-preserving copies, exact section
+allocation, per-component counts, spacing warnings and crop occupancy regions.
+The database runs matching validation on every saved layout; see
+[Database](database.md#layout-documents).
 
 The editor supports pattern selection, component crops/cultivars, spacing,
 section lengths, entry ordering, conversions and outside clearances. Canvas
@@ -34,11 +28,9 @@ direction arrows. Area and bed resizing, neighbour adjustment, splitting,
 Copy/Paste and Undo/Redo preserve pattern configuration. Copy/Paste is also
 available under Area actions on touch devices.
 
-Existing single-crop edits remain in format 5 until a pattern edit upgrades the
-plan. Undo retains format 6 after an upgrade so saving cannot downgrade a stored
-plan. Discarding an incomplete first pattern restores the saved format-5 plan
-without a write. New mixed-pattern choices are disabled when a read-only schema
-probe cannot confirm database support; Refresh area references checks again.
+Every saved plan is format 6, and a single-crop row area is saved as a `single`
+pattern. Discarding an incomplete pattern restores the saved plan without a
+write.
 
 Bed/garden summaries, occupied regions in history, companion guidance, seasonal
 crop filtering and generated task quantities enumerate every crop component.
@@ -52,20 +44,8 @@ the bed for companion checks. Bed summary checks companions in the current
 row plan. Applying a replacement uses normal autosave and Undo/Redo. Stale
 target or layout actions are rejected. See [Advice](suggestions.md#replacing-one-crop-in-a-mixed-pattern).
 
-Migration `202611240037_in_row_crop_patterns.sql` extends format 6 with
+A within-row pattern is stored as
 `{ kind: 'in-row', sequence: 'repeat' | 'shifted' | 'mirrored', entries }`.
-It replaces only the pure candidate validator and adds an authenticated support
-probe; no stored documents, access rules or format-6 downgrade protections change.
-It is applied and verified on live Supabase as of 24 November 2026: 163
-client-derived validation cases and 37 rolled-back fixture checks passed, including
-owner/shared-editor saves and history for Repeat, Shifted and Mirrored. All 28
-table fingerprints matched before/after migration. Between separate verification
-reads the garden revision advanced from 327 to 330; the other 27 fingerprints
-matched, and an isolated existing-garden check passed. RLS, constraints, existing
-function grants and unrelated functions are unchanged; no fixtures remain.
-PostgREST has reloaded the authenticated support probe. Refresh area references
-or reload to enable the new mode. Older clients reject the unrecognised pattern
-instead of saving it.
 
 ## Scope
 
@@ -129,7 +109,7 @@ outline. Forest, teal, plum, olive, slate and earth tones replace the bright
 palette; light/dark variants keep the markers visible over soil and mulch.
 Additional garden crops use muted generated shades without cycling the palette. Crop occupancy remains available for history/advice calculations but is
 not shaded on the canvas. Labels and sequence letters remain visible alongside
-colour. Colour assignments are never stored in the plan and require no migration.
+colour. Colour assignments are never stored in the plan.
 
 ## Spacing and clearances
 
@@ -244,7 +224,7 @@ all crop border minimums are 15 cm and the chosen row target is 40 cm.
 
 | Case | Placement | Expected count |
 | --- | --- | --- |
-| Existing single crop, 30 cm plant distance, two rows | x = 30, 70; y = 25, 55, 85, 115, 145, 175 | 12 plants |
+| Single crop, 30 cm plant distance, two rows | x = 30, 70; y = 25, 55, 85, 115, 145, 175 | 12 plants |
 | Alternating A at 20 cm, B at 30 cm, two rows | A at x = 30 with y = 20…180 in 20 cm steps; B at x = 70 with y = 25…175 in 30 cm steps | A 9, B 6; total 15 |
 | Same alternating sequence, three rows | A, B, A at x = 15, 50, 85 | A 18, B 6; total 24; 35 cm row-gap warnings if both references are 40 cm |
 | Sections A at 20 cm, B at 30 cm; 100 cm each; two rows | Boundary y = 100; reserve 15 cm each side. A at y = 20, 40, 60, 80; B at y = 120, 150, 180; x = 30, 70 | A 8, B 6; total 14; actual transition gap 40 cm |
@@ -299,7 +279,7 @@ Pattern changes and component edits never record completed history implicitly.
 The garden overview also draws the bed's internal area separation lines above
 mulch and beneath plant markers. Shared and partially shared rectangle edges
 are merged into one line; the bed retains its own exterior outline. Bed editors
-and legacy history previews use the same boundary layer so mulch cannot hide it.
+and history previews use the same boundary layer so mulch cannot hide it.
 
 ## Resizing and copying
 
@@ -371,39 +351,35 @@ corrections never regenerate it automatically.
 
 ## Persistence and compatibility
 
-Introduce unified area-plan format 6. Keep `kind: rows` and add a discriminated
-pattern: single, alternating, in-row, or sections for saved-plan compatibility. Common row settings belong to the
+Area-plan format 6 stores a row area as `kind: rows` with a discriminated
+`pattern`: `single`, `alternating`, `in-row`, or `sections` for saved-plan
+compatibility. Common row settings belong to the
 area; mixed entries hold their IDs, plant snapshots and chosen plant distances.
 Within-row patterns additionally store their sequence. Saved sections hold integer
-length weights. Persist configuration rather
-than generated points, counts, occupancy regions or duplicate legacy row plans.
+length weights. The plan persists configuration, not generated points, counts
+or occupancy regions.
 
-Formats 1–5 retain their existing readers and geometry. Existing format-5 single
-areas use the current balanced layout without changes to counts or rounding.
-Opening a plan does not save an upgrade. The first mixed edit upgrades the
-document to format 6 and represents its other row areas as single patterns while
-preserving their snapshots and layout. Broadcast areas remain equivalent.
+Format 6 is the only saved format, and the database rejects any other version.
+A single-crop row area is saved as a `single` pattern and uses the balanced
+layout described in [row geometry](planting.md). Converting mixed planting back
+to Single crop saves a `single` pattern. Broadcast areas have no pattern.
 
-Replace assumptions that one row area has one `plant`, especially `rowPlan`,
-`areaPlanFromBed`, summaries, ground history and task generation. Never flatten
-mixed entries into persisted overlapping areas or change their stable identity
-just to reuse the old renderer.
+Code must not assume that one row area has one `plant`; this applies to
+`rowPlan`, `areaPlanFromBed`, summaries, ground history and task generation.
+Never flatten mixed entries into persisted overlapping areas or change their
+stable identity.
 
-A migration must validate snapshots, entry uniqueness, pattern sizes, lengths,
-geometry and limits in both garden and history writes. Retain the limit of
+The database validates snapshots, entry uniqueness, pattern sizes, lengths,
+geometry and limits in both draft and record writes. The limit is
 12 areas and 20,000 candidate points per bed; pattern entries do not consume
-extra area slots. Reject malformed or oversized configurations without partial
-saves. Owners and shared editors retain their current access and revision rules.
-
-The database must reject downgrading a saved format-6 plan to an earlier format
-through ordinary garden saves. Converting mixed planting back to Single crop
-keeps format 6. This prevents older clients from silently losing mixed settings.
-The migration passed local validation before its approved live rollout on 24 November 2026.
+extra area slots. Malformed or oversized configurations are rejected without
+partial saves. Owners and shared editors have the same access and revision
+rules as for any other layout change.
 
 ## Implementation and acceptance
 
 1. Implement format-6 types and a deterministic mixed preview with the examples
-   above, then add matching PostgreSQL validation and backward-compatibility fixtures.
+   above, then add matching PostgreSQL validation.
 2. Offer alternating rows and within-row patterns with Repeat, Shifted and Mirrored.
    Preserve saved sections without offering them for new arrangements.
 3. Verify counts and positions for both directions, odd grid dimensions,
@@ -412,7 +388,7 @@ The migration passed local validation before its approved live rollout on 24 Nov
 4. Verify resize reversibility, neighbour and bed resize rejection, split,
    copy/paste, Undo/Redo, save/reload, failures, conflicts and shared editing.
 5. Verify spatial rotation evidence, internal companion advice, summaries and
-   regenerated task quantities against the generated points. Preserve older
-   historical counts and existing saved task text.
+   regenerated task quantities against the generated points. Preserve
+   existing saved task text.
 6. Run the full test suite and production build, then check desktop and phone
    browser controls, rotated canvas orientation and keyboard navigation.

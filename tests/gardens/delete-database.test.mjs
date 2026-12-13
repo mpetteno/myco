@@ -1,50 +1,94 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
-import { PGlite } from '@electric-sql/pglite';
-const db = new PGlite();
-const owner='11111111-1111-4111-8111-111111111111', editor='22222222-2222-4222-8222-222222222222', outsider='33333333-3333-4333-8333-333333333333';
-let garden, other, activity, event;
-before(async()=>{
-  await db.exec(`create role anon;create role authenticated;create schema auth;
-    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
-    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-    grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
-    insert into auth.users values('${owner}','owner@example.test',now()),('${editor}','editor@example.test',now()),('${outsider}','other@example.test',now());`);
-  const directory=new URL('../../supabase/migrations/',import.meta.url);
-  for(const file of (await readdir(directory)).filter(f=>f.endsWith('.sql')&&f<'202611160016').sort()) await db.exec(await readFile(new URL(file,directory),'utf8'));
-  const snapshot=JSON.stringify({name:'Delete target',dimensions:{widthCm:500,lengthCm:500},beds:[{id:'bed-a',name:'Herbs',xCm:0,yCm:0,widthCm:100,lengthCm:100}]});
-  const migration=await readFile(new URL('202611240032_delete_garden.sql',directory),'utf8');
-  await db.exec(migration);
-  garden=(await db.query('insert into public.gardens(owner_id,name,width_cm,length_cm) values($1,$2,500,500) returning id',[owner,'Delete target'])).rows[0].id;
-  other=(await db.query('insert into public.gardens(owner_id,name,width_cm,length_cm) values($1,$2,500,500) returning id',[owner,'Keep this garden'])).rows[0].id;
-  await db.query('insert into public.garden_members(garden_id,user_id) values($1,$2)',[garden,editor]);
-  activity=crypto.randomUUID();event=crypto.randomUUID();
-  await db.query(`insert into public.bed_activities(id,garden_id,bed_id,kind,planned_date,title,planned_snapshot,source_version) values($1,$2,'bed-a','planting','2026-11-24','Planned',$3,1)`,[activity,garden,snapshot]);
-  await db.query(`insert into public.garden_layout_events(id,garden_id,event_date,title,source_version,snapshot,activity_id) values($1,$2,'2026-11-24','Completed',1,$4,$3)`,[event,garden,activity,snapshot]);
-  await db.query('update public.bed_activities set completion_event_id=$1 where id=$2',[event,activity]);
-  await db.query(`insert into public.garden_layout_event_revisions(event_id,garden_id,version,previous_record) values($1,$2,1,'{}')`,[event,garden]);
-});
-after(()=>db.close());
-async function asUser(id){await db.exec('reset role;set role authenticated;');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);}
-const remove=(version=1)=>db.query('select public.delete_garden($1,$2)',[garden,version]);
+import { actAs, createDatabase } from '../support/database.mjs';
+import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
+import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 
-test('only the owner can delete; direct writes and anonymous calls remain blocked',async()=>{
-  for(const user of [editor,outsider]){await asUser(user);await assert.rejects(remove(),e=>e.code==='42501');}
-  await asUser(owner);await assert.rejects(db.query('delete from public.gardens where id=$1',[garden]),e=>e.code==='42501');
-  await db.exec('reset role;set role anon;');await assert.rejects(remove(),e=>e.code==='42501');
-  await asUser('');await assert.rejects(remove(),e=>e.code==='42501');
+const owner = '11111111-1111-4111-8111-111111111111', editor = '22222222-2222-4222-8222-222222222222', outsider = '33333333-3333-4333-8333-333333333333';
+const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
+const area = patternArea('single'), plant = area.pattern.plant;
+const scene = { name: 'Delete target', dimensions: { widthCm: 500, lengthCm: 500 },
+  beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200, areaPlan: patternPlan(area) }],
+  seedbed: { links: [], manual: [{ plant, seeds: 6 }] } };
+const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
+// Every table that holds rows of one garden.
+const owned = ['garden_members', 'garden_drafts', 'garden_records', 'garden_record_revisions', 'garden_composter_readings',
+  'garden_activities', 'garden_activity_receipts', 'garden_seedbed_events', 'garden_notes', 'garden_calendar_subscriptions'];
+let db, garden, other;
+const asUser = (id) => actAs(db, id);
+const one = async (sql, args) => (await db.query(sql, args)).rows[0];
+const count = async (table, id = garden) => Number((await one(`select count(*) from public.${table} where garden_id=$1`, [id])).count);
+const remove = (version = 1) => db.query('select public.delete_garden($1,$2)', [garden, version]);
+
+// Puts at least one row of the garden in every table it owns.
+async function fill(id) {
+  await db.query('select public.share_garden($1,$2)', [id, 'editor@example.test']);
+  const draft = await one('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [id, crypto.randomUUID(), crypto.randomUUID(), 'Plan', scene]);
+  const today = (await one("select (now() at time zone 'UTC')::date::text as day")).day;
+  const recorded = await one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+    [id, draft.id, draft.version, crypto.randomUUID(), crypto.randomUUID(), today, 'Recorded', '', null]);
+  const corrected = await one('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    [id, recorded.id, recorded.version, crypto.randomUUID(), today, 'Corrected', '', recorded.scene, 'layout', null]);
+  const withBin = await one('select * from public.save_garden_composters($1,$2,$3,$4,$5,$6,$7)',
+    [id, corrected.id, corrected.version, crypto.randomUUID(), today, 'Composter', JSON.stringify([bin])]);
+  await db.query('select public.record_garden_composter_fill($1,$2,$3,$4,null,$5,40,$6,$7)',
+    [id, bin.id, withBin.id, withBin.version, crypto.randomUUID(), today, 'UTC']);
+  const { info } = await one('select public.review_garden_draft($1,$2,$3,$4) as info', [id, draft.id, draft.version, today]);
+  const sowing = (await db.query('select * from public.schedule_garden_activities($1,$2,$3,$4,$5,$6,$7,$8)',
+    [id, draft.id, draft.version, today, info.baseId, info.baseVersion, crypto.randomUUID(), JSON.stringify([
+      { activityType: 'care', plannedDate: today, title: 'Water' },
+      { activityType: 'seedbed_sowing', plannedDate: today, title: 'Sow', seedbedPlan: [{ plant, planned: 6, buffer: 6, sources: [] }] },
+    ])])).rows[1];
+  await db.query('select public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)',
+    [id, sowing.id, sowing.version, crypto.randomUUID(), today, '', JSON.stringify([{ actual: 6, lost: 0, discarded: 0 }])]);
+  await db.query('select public.record_garden_seedbed_adjustment($1,$2,$3,$4,$5,$6,$7,$8)',
+    [id, crypto.randomUUID(), 'discard', today, plant.id, 1, 'Discard a weak seedling', '']);
+  await db.query('select * from public.save_garden_note($1,$2,null,$3,$4,$5,$6,$7,$8,$9,$10,$11,null)',
+    [id, crypto.randomUUID(), crypto.randomUUID(), 'garden', null, null, null, today, 'UTC', 'A note', 'observation']);
+  await db.query("select public.manage_garden_calendar_subscription($1,'save',null,array['planned'],array['care'])", [id]);
+}
+
+before(async () => {
+  db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' } });
+  await seedCatalogue(db);
+  await asUser(owner);
+  const create = async (name) => (await one(
+    'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id', [owner, name, location])).id;
+  garden = await create('Delete target'); other = await create('Keep this garden');
+  await fill(garden); await fill(other);
 });
-test('stale revisions preserve all garden data and invalid revision inputs are rejected',async()=>{
-  await asUser(owner);await db.query('update public.gardens set name=$1 where id=$2',['Latest name',garden]);
-  await assert.rejects(remove(1),e=>e.code==='40001');await assert.rejects(remove(null),e=>e.code==='22023');
-  assert.equal((await db.query('select count(*) from public.gardens where id=$1',[garden])).rows[0].count,1);
-  assert.equal((await db.query('select count(*) from public.garden_layout_events where garden_id=$1',[garden])).rows[0].count,1);
+after(() => db.close());
+
+test('only the owner can delete; direct writes and anonymous calls remain blocked', async () => {
+  for (const user of [editor, outsider]) { await asUser(user); await assert.rejects(remove(), (e) => e.code === '42501'); }
+  await asUser(owner); await assert.rejects(db.query('delete from public.gardens where id=$1', [garden]), (e) => e.code === '42501');
+  await actAs(db, null, 'anon'); await assert.rejects(remove(), (e) => e.code === '42501');
+  // Without a signed-in user the function itself refuses, whoever calls it.
+  await actAs(db, null); await assert.rejects(remove(), (e) => e.code === '42501');
 });
-test('confirmed owner deletion cascades history, activities, revisions and sharing, preserving other gardens and allowing retries',async()=>{
-  await asUser(owner);await remove(2);await remove(2);
-  await db.exec('reset role;');
-  for(const table of ['garden_members','garden_layout_events','bed_activities','garden_layout_event_revisions']) assert.equal((await db.query(`select count(*) from public.${table} where garden_id=$1`,[garden])).rows[0].count,0,table);
-  assert.equal((await db.query('select count(*) from public.gardens where id=$1',[garden])).rows[0].count,0);
-  assert.equal((await db.query('select name from public.gardens where id=$1',[other])).rows[0].name,'Keep this garden');
+
+test('stale revisions preserve all garden data and invalid revision inputs are rejected', async () => {
+  await asUser(owner); await db.query('update public.gardens set name=$1 where id=$2', ['Latest name', garden]);
+  await assert.rejects(remove(1), (e) => e.code === '40001'); await assert.rejects(remove(null), (e) => e.code === '22023');
+  assert.equal(Number((await one('select count(*) from public.gardens where id=$1', [garden])).count), 1);
+  await actAs(db, null);
+  for (const table of owned) assert.ok(await count(table) > 0, table);
+});
+
+test('confirmed owner deletion cascades everything the garden owns, preserving other gardens and allowing retries', async () => {
+  await asUser(owner); await remove(2); await remove(2);
+  await actAs(db, null);
+  for (const table of owned) assert.equal(await count(table), 0, table);
+  assert.equal(Number((await one('select count(*) from public.gardens where id=$1', [garden])).count), 0);
+  assert.equal((await one('select name from public.gardens where id=$1', [other])).name, 'Keep this garden');
+  for (const table of owned) assert.ok(await count(table, other) > 0, table);
+});
+
+test('every table with a garden_id belongs to the list this test checks', async () => {
+  await actAs(db, null);
+  const tables = (await db.query(`select table_name from information_schema.columns
+    where table_schema='public' and column_name='garden_id' and table_name in (select tablename from pg_tables where schemaname='public')
+    order by table_name`)).rows.map((row) => row.table_name);
+  // photo_uploads keeps its rows on purpose: the cleanup job needs them to remove the files.
+  assert.deepEqual(tables.filter((name) => name !== 'photo_uploads'), [...owned].sort());
 });

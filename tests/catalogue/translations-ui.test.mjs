@@ -74,7 +74,7 @@ test('field language dialogs save both languages atomically, preserve unrelated 
  assert.equal(element('translation-name').value,'Carrot');await type('translation-name','Custom English');
  await choose('translation-language','it');assert.equal(element('translation-name').value,'Carota <$&>');
  await click('Salva traduzioni');assert.equal(fixture.calls.length,1);assert.equal(document.querySelector('dialog'),null);
- assert.equal(fixture.calls[0].name,'myco_save_catalogue_translations');
+ assert.equal(fixture.calls[0].name,'save_catalogue_translations');
  assert.deepEqual(fixture.calls[0].args.p_translations.map(row=>[row.locale,row.expected_version,row.fields.name]),[['en',1,'Custom English'],['it',1,'Carota <$&>']]);
  assert.equal(fixture.calls[0].args.p_translations[1].fields.notes,'Nota italiana');
  assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent,'Carota <$&>');
@@ -108,11 +108,11 @@ test('closing language drafts protects changes and restores the original form na
  assert.equal(document.getElementById('catalogue-entry-notes').value,'Unapplied original note');
 });
 
-test('readers can view field languages without write controls; unavailable storage leaves original fields intact',async()=>{
+test('readers can view field languages without write controls; a failed load leaves original fields intact',async()=>{
  setup(false);await render();await openName();assert.equal(element('translation-name').disabled,true);assert.equal(button('Salva traduzioni'),undefined);
  await act(async()=>root.unmount());root=null;
  setup();fixture.loadError={code:'PGRST205'};await render('it',{provider:{initial:undefined}});await openName();
- assert.match(document.querySelector('dialog').textContent,/Le traduzioni del catalogo non sono ancora disponibili/);
+ assert.match(document.querySelector('dialog').textContent,/Impossibile caricare o salvare le traduzioni del catalogo/);
  assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent,'Carrot');assert.equal(fixture.calls.length,0);
 });
 

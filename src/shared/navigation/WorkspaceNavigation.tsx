@@ -4,7 +4,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { Sheet } from '../ui/Sheet';
 import { Button } from '../ui/Button';
 import { BackButton } from '../ui/BackButton';
-import type { User } from '@supabase/supabase-js';
+import type { AppUser } from '../../features/auth/authPort';
 import { AccountPanel } from '../../features/auth/AccountPanel';
 import { WorkspaceHelp, useWorkspaceHelp } from './WorkspaceHelp';
 import { ScreenNavigationScope } from './ScreenNavigationScope';
@@ -13,13 +13,13 @@ import { usePhoneLayout } from '../hooks/usePhoneLayout';
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 type Guard = { save: () => Promise<boolean>; discard: () => void; pending: boolean; saveUnavailable?: string; help?: string };
 type Navigation = { destination: Destination; calendarAvailable: boolean; navigate: (destination: Destination, leaveScreen?: () => void) => void; request: (action: () => void) => void;
-  register: (guard: Guard) => () => void; suspended: boolean; user?: User;
+  register: (guard: Guard) => () => void; suspended: boolean; user?: AppUser;
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void; beforeSignOut: () => Promise<string | null> };
 const Context = createContext<Navigation | null>(null);
 export const useWorkspaceNavigation = () => useContext(Context);
 
 export function WorkspaceNavigation({ destination, onNavigate, children, user, calendarAvailable = false }: {
-  destination: Destination; onNavigate: (next: Destination) => void; children: ReactNode; user?: User; calendarAvailable?: boolean;
+  destination: Destination; onNavigate: (next: Destination) => void; children: ReactNode; user?: AppUser; calendarAvailable?: boolean;
 }) {
   const { t } = useI18n();
   const guard = useRef<Guard | null>(null);
@@ -82,7 +82,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, user, c
 }
 
 export function WorkspaceNav({ user: suppliedUser, beforeSignOut, onChooseGardens, onOpenCalendar, calendarDisabled, compactActions, phoneMenu = false, beforeNavigate, disabled, currentPanel }: {
-  user?: User; beforeSignOut?: () => Promise<string | null>; onChooseGardens?: () => void; onOpenCalendar?: () => void;
+  user?: AppUser; beforeSignOut?: () => Promise<string | null>; onChooseGardens?: () => void; onOpenCalendar?: () => void;
   calendarDisabled?: boolean; compactActions?: ReactNode; disabled?: boolean; beforeNavigate?: () => boolean;
   phoneMenu?: boolean; currentPanel?: 'account' | 'help';
 } = {}) {

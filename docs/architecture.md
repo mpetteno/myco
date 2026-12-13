@@ -2,8 +2,10 @@
 
 The garden has three independent kinds of state. **Drafts** are editable
 arrangements, **scheduled activities** are reviewed changes frozen against a
-draft revision, and **recorded events** describe actual work and arrangements
-on specific dates. Keep these boundaries when changing persistence or navigation.
+draft revision, and **records** store the actual arrangement of the garden
+after work on specific dates. Keep these boundaries when changing persistence
+or navigation. [Database](database.md) lists the tables and functions behind
+each kind.
 
 ## Follow the code
 
@@ -15,8 +17,8 @@ Paths below are relative to the repository root.
 | Garden selection and navigation | `features/gardens/GardensWorkspace.tsx`, `useGardens.ts` | The workspace holds the active garden and navigation trail. `shared/navigation` provides the menu and contextual Back behavior. |
 | Actual state and Drafts | `features/garden-timeline/GardenTimelinePage.tsx` | `GardenInspectionPage.tsx` displays recorded or frozen snapshots. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. `GardenDraftPage.tsx` manages the picker and editable layout. `timelineRepository.ts` calls the draft and activity RPCs. |
 | Layout editing | `features/garden/GardenPage.tsx`, `features/bed-editor/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `beds`, `area-editor`, `planting` and `mulch` hold geometry and model rules. `plan-camera` holds view transforms. |
-| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `ground-work/preparationAmendments.ts` derives preparation suggestions. `work-calendar` builds the full work and harvest views. `history` handles recorded events and corrections. |
-| Plant outcomes | `features/garden-timeline/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome_batch` validates the current scene and records the outcome. |
+| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `ground-work/preparationAmendments.ts` derives preparation suggestions. `work-calendar` builds the full work and harvest views. `history` handles records and their corrections. |
+| Plant outcomes | `features/garden-timeline/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome` validates the current scene and records the outcome. |
 | Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx` | `seedbed` links destinations and records quantities. `suggestions` computes contextual advice using catalogue, location, date and history. |
 | Catalogue | `features/catalogue/CataloguePage.tsx` | `catalogue-reference`, `seed-mixtures`, `mulch-catalogue` and `ground-work` manage specialist references. `catalogue-localization` and `catalogue-photos` layer on translated content and photos. |
 | Observations | `features/garden-notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | Notes and fill readings use their own repositories. `shared/photos` handles browser image preparation and display. |
@@ -31,20 +33,47 @@ must release shortcut handling and avoid competing for focus or field IDs.
 
 | Data | Authority and lifecycle |
 | --- | --- |
-| Garden identity and access | `gardens` holds name, location, owner, initial dimensions, version and legacy layout fields. `garden_members` grants editor access. Normal draft layout changes go through `garden_drafts`. |
-| Editable layout | `garden_drafts` stores a versioned JSON document with dimensions, beds, areas, mulch, ground work and draft seedbed data. New drafts can start from recorded state. Existing legacy working layouts were imported once by migration 041. |
+| Garden identity and access | `gardens` holds name, location, owner, initial dimensions and version. It stores no layout. `garden_members` grants editor access. Layout changes go through `garden_drafts`. |
+| Editable layout | `garden_drafts` stores a versioned JSON document with dimensions, beds, areas, mulch, ground work and draft seedbed data. `save_garden_draft` writes it. New drafts can start from recorded state. |
 | Crop ideas | `useBedSuggestions` loads reference data and recorded history. `suggest` evaluates the current draft and advice date in the browser. The ranked shortlist, reasons and advice date are temporary. Applying a suggestion uses the normal draft save path. |
-| Scheduling review | `review_garden_draft_activities` compares the saved draft revision with recorded state. The browser builds proposals and timing guidance from that review. Saved unscheduled dates, instructions and planner rows use browser local storage scoped to user, garden and draft. Scheduling persists the reviewed activities and frozen arrangement. Unplanning can return work to the local review. |
-| Scheduled and recorded work | Planned tasks and their snapshots live in `garden_tasks`. Completion and direct recording create or update records through transactional RPCs. `garden_layout_events` stores dated snapshots, including scoped bed records. Inspection uses the effective scene at the selected date. |
-| Plant outcomes | `garden_layout_events.plant_outcome` holds the occurrence date and crop-grouped positions, counts and optional weights. Removal snapshots apply at the current layout date. Activity lists use the occurrence date. Statistics combine active outcome records, completed transplants and seedbed events. |
+| Scheduling review | `review_garden_draft` compares the saved draft revision with recorded state. The browser builds proposals and timing guidance from that review. Saved unscheduled dates, instructions and planner rows use browser local storage scoped to user, garden and draft. Scheduling persists the reviewed activities and frozen arrangement. Unplanning can return work to the local review. |
+| Scheduled and recorded work | Planned activities and their frozen snapshots live in `garden_activities`. Completion and direct recording create records through transactional RPCs. `garden_records` stores dated scenes, including bed-scoped records. A scene is the whole garden document a record holds. Inspection uses the effective scene at the selected date. |
+| Plant outcomes | `garden_records.plant_outcome` holds the occurrence date and crop-grouped positions, counts and optional weights. Removal snapshots apply at the current layout date. Activity lists use the occurrence date. Statistics combine active outcome records, completed transplants and seedbed events. |
 | Seedbed | Draft demand is derived from linked areas plus manual sowing. Actual balances follow dated sowing, transplant, loss and discard events. Completion of a transplant records both the garden change and seedbed deductions. |
-| Calendar views and sync | Work reads saved tasks and recorded events. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and subscription identity. The Edge Function generates the feed when requested. |
-| Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, theme is per device. |
+| Calendar views and sync | Work reads saved activities and records. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and subscription identity. The Edge Function generates the feed when requested. |
+| Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, exposed to the app as `AppUser.language`; theme is per device. |
 | Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos use the private `garden-note-images` bucket. Catalogue photos use the private `catalogue-images` bucket. Both use the same cleanup job. |
 | Editor presentation | Camera, selection, clipboard, invalid form text and bounded Undo/Redo are editor state. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
 
 For the actions that trigger each save, see
 [What Myco calculates and saves](data-lifecycle.md).
+
+## Backend boundary
+
+Supabase is confined to a known set of files, so a provider change rewrites
+those and nothing else:
+
+- **Repositories.** Every `*Repository.ts` file takes and returns Myco types,
+  such as `SavedGarden` or `CatalogueExport`, and is the only place that builds
+  queries, calls RPCs, Storage or Edge Functions. Their exported signatures are
+  the contract: a rewrite for another provider must keep them, and the type
+  checker enforces that on every caller. Repositories have no separate
+  interfaces because most behaviour lives in the database. The PGlite tests
+  check that behaviour against the real SQL.
+- **`src/shared/supabase/`** holds the client.
+- **Auth** has an explicit interface, `AuthPort` in
+  `features/auth/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`)
+  and `AppSession`. The UI never sees the provider's user type. `supabaseAuth`
+  in `authRepository.ts` implements it, and `AuthServiceProvider` lets tests or
+  another provider supply a different one. Changing only the auth provider means
+  writing a new `AuthPort`.
+
+`tests/architecture/backend-boundary.test.mjs` fails when any other file
+imports `@supabase/*` or the client. Outside the frontend, a provider change also
+touches the SQL contract in `db/platform/postgres.sql` (`auth.uid()`,
+`auth.users`, `storage.*`, roles) and the Edge Function entry points
+`supabase/functions/*/index.ts`. Their logic, such as `ical.ts` and `token.ts`,
+is already provider-free.
 
 ## Invariants when making changes
 
@@ -52,7 +81,8 @@ For the actions that trigger each save, see
   the canvas boundary. Keep 5 cm alignment, containment, no-overlap checks,
   per-edge clearances and valid crop/row capacity across move, resize, split,
   copy and save. Update client and PostgreSQL validation together when changing a
-  saved format. Keep older plans and history readable.
+  saved format. Saved layouts use `areaPlan` version 6 only, so a format change
+  must keep stored drafts and records valid.
 - Keep catalogues separate from garden ownership. Owners and added editors can
   work in a shared garden. Owners control membership and deletion. Catalogue
   writes require separate administrator rights. Preserve RLS and RPC checks
@@ -78,27 +108,27 @@ Run `npm test`, `npm run typecheck` and `npm run build` from the repository root
 domain, use `node --test tests/history/draft-activity-planner-database.test.mjs`
 or choose another suite in `tests/`. Tests import TypeScript through fixtures.
 They cover model geometry, jsdom interactions, mocked Supabase requests and real
-migration SQL exercised in PGlite. Inspect which migration range each database
-fixture loads when adding a dependency. TypeScript and bundling are separate
-checks from the tests.
+migration SQL exercised in PGlite. Database tests build their database with
+`tests/support/database.mjs`, which applies the platform contract and every
+migration. TypeScript and bundling are separate checks from the tests.
 
 For interaction changes, exercise a desktop and narrow browser view with an
 isolated garden. Follow Drafts → bed → area → Actual state → Drafts, including
 an unfinished field, Undo, and a failed save or conflict. For schema changes,
-exercise a fresh migration chain and representative existing documents. Use
-a test Supabase project to verify Auth, roles, Storage, and deployed RPCs where
-those services are affected. See [deployment](deployment.md) for release smoke checks.
+exercise a fresh migration chain and representative saved documents. Use
+the local Supabase stack (`npm run db:start`), then `myco-dev`, to verify Auth,
+roles, Storage and RPCs where those services are affected. Migrations may only
+depend on the portable contract in `db/platform/postgres.sql`; CI checks this
+against plain Postgres. See [deployment](deployment.md) for release smoke checks.
 
 ## Carrying work to another harness
 
-A clean clone contains the app, migrations, tests and these guides. The previous
-checkout kept private working notes, validation reports and the source CSVs for
-the sowing calendar and companion-care imports in `local/`, excluded through
-Git's local exclude file. The committed SQL contains the imported changes.
-Those source files and previous reports require a separate transfer if needed.
+A clean clone contains the app, migrations, tests and these guides. Migrations
+leave the catalogue empty. Its content is imported from a production export,
+as described in [catalogue transfer](deployment.md#catalogue-transfer).
 Use `.env.example` to recreate browser configuration for the appropriate
-project. Confirm its deployment and migration state independently.
+project, and `npm run db:status` with that project's `MYCO_DATABASE_URL` and
+`MYCO_PLATFORM` to confirm its migration state.
 
-See the [dev backend setup](deployment.md#run-myco-locally-with-supabase-dev)
-for isolated testing and the [UI/UX archive](ui-ux-review.md) for historical
+See [local development](deployment.md#local-development) for isolated testing and the [UI/UX archive](ui-ux-review.md) for historical
 design and browser checks.

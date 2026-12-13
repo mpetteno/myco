@@ -141,7 +141,7 @@ export const englishGuide = {
         'Choose Save draft changes to keep unscheduled planner entries in this browser. Choose Schedule activities to add reviewed work to Calendar.',
         'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Unplan, then review and schedule it again.',
         'Checking off instructions saves progress. Once the work is finished, choose Record done, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
-        'For older activities without a saved arrangement, use Attach draft to activity before recording. Use the draft picker to record an entire draft without scheduling.',
+        'Use the draft picker to record an entire draft without scheduling.',
       ],
       keywords: 'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
     },

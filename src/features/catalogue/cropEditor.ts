@@ -11,7 +11,7 @@ export type CropChange = { table: EditorTable; id: string | null; version: numbe
   source_id?: string; source_version?: number; windows: EditorRow['windows'] };
 const strings = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value == null ? '' : String(value)]));
 const endpoint = (row: ReferenceRow, prefix: 'current' | 'previous') => row[`${prefix}_cultivar_id`] ? `cultivar:${row[`${prefix}_cultivar_id`]}`
-  : row[`${prefix}_plant_id`] ? `plant:${row[`${prefix}_plant_id`]}` : `family:${row[`${prefix}_family_id`]}`;
+  : row[`${prefix}_plant_type_id`] ? `plant:${row[`${prefix}_plant_type_id`]}` : `family:${row[`${prefix}_family_id`]}`;
 export const editorOwner = (cropId: string, cultivarId?: string): CompanionTarget => ({ kind: cultivarId ? 'cultivar' : 'plant', id: cultivarId ?? cropId });
 
 function uniqueRelationships(rows: EditorRow[]): EditorRow[] {
@@ -23,8 +23,8 @@ function uniqueRelationships(rows: EditorRow[]): EditorRow[] {
       const first = source.first as CompanionTarget, second = source.second as CompanionTarget;
       return weights[first.kind] + weights[second.kind];
     }
-    return (source.current_cultivar_id ? 3 : source.current_plant_id ? 1 : 0)
-      + (source.previous_cultivar_id ? 3 : source.previous_plant_id ? 1 : 0);
+    return (source.current_cultivar_id ? 3 : source.current_plant_type_id ? 1 : 0)
+      + (source.previous_cultivar_id ? 3 : source.previous_plant_type_id ? 1 : 0);
   };
   const selected = new Map<string, EditorRow>();
   for (const row of rows) {
@@ -57,7 +57,7 @@ export function createCropDraft(data: ReferenceData, catalogue: Catalogue, cropI
     return row('companion_rules', `companion-${rule.id}`, { target: targetKey(other), relationship: rule.relationship, notes: rule.notes }, own ? raw : undefined, own ? undefined : raw);
   });
   rows.push(...uniqueRelationships(companions));
-  const rotations = data.rotation_rules.filter((item) => matches({ kind: item.current_cultivar_id ? 'cultivar' : item.current_plant_id ? 'plant' : 'family', id: String(item.current_cultivar_id ?? item.current_plant_id ?? item.current_family_id) })).map((item) => {
+  const rotations = data.rotation_rules.filter((item) => matches({ kind: item.current_cultivar_id ? 'cultivar' : item.current_plant_type_id ? 'plant' : 'family', id: String(item.current_cultivar_id ?? item.current_plant_type_id ?? item.current_family_id) })).map((item) => {
     const own = endpoint(item, 'current') === ownerKey;
     return row('rotation_rules', `rotation-${item.id}`, { target: endpoint(item, 'previous'), relationship: item.relationship, notes: item.notes }, own ? item : undefined, own ? undefined : item);
   });
@@ -99,7 +99,7 @@ export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string
       const targets = row.table === 'companion_rules' ? orderedTargets(owner, other) : [owner, other];
       details = { relationship: row.values.relationship, notes: row.values.notes };
       targets.forEach((target, index) => {
-        const keys = row.table === 'companion_rules' ? [`family_${index ? 'b' : 'a'}_id`, `plant_${index ? 'b' : 'a'}_id`, `cultivar_${index ? 'b' : 'a'}_id`] : [`${index ? 'previous' : 'current'}_family_id`, `${index ? 'previous' : 'current'}_plant_id`, `${index ? 'previous' : 'current'}_cultivar_id`];
+        const keys = row.table === 'companion_rules' ? [`family_${index ? 'b' : 'a'}_id`, `plant_type_${index ? 'b' : 'a'}_id`, `cultivar_${index ? 'b' : 'a'}_id`] : [`${index ? 'previous' : 'current'}_family_id`, `${index ? 'previous' : 'current'}_plant_type_id`, `${index ? 'previous' : 'current'}_cultivar_id`];
         ['family', 'plant', 'cultivar'].forEach((type, i) => { details[keys[i]] = target.kind === type ? target.id : null; });
       });
     }

@@ -1,6 +1,7 @@
 import { PhotoField } from '../../shared/photos/PhotoField';
 import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
-import { downloadPhoto, photoError } from '../../shared/photos/photoStorage';
+import { downloadPhoto } from '../../shared/photos/photoRepository';
+import { photoError } from '../../shared/photos/photoStorage';
 import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
 import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
@@ -30,7 +31,7 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
     if (field.key.endsWith('_target') && (current || initial) && !(field.key in fixedValues)) {
       const prefix = field.key.startsWith('current') ? 'current' : 'previous';
       const source = (current ?? initial)!;
-      value = source[`${prefix}_cultivar_id`] ? `cultivar:${source[`${prefix}_cultivar_id`]}` : source[`${prefix}_family_id`] ? `family:${source[`${prefix}_family_id`]}` : `plant:${source[`${prefix}_plant_id`]}`;
+      value = source[`${prefix}_cultivar_id`] ? `cultivar:${source[`${prefix}_cultivar_id`]}` : source[`${prefix}_family_id`] ? `family:${source[`${prefix}_family_id`]}` : `plant:${source[`${prefix}_plant_type_id`]}`;
     }
     return [field.key, value == null ? (field.required && field.choices?.length === 1 ? field.choices[0] : '') : String(value)];
   })));
@@ -56,7 +57,7 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
           const prefix = field.key.startsWith('current') ? 'current' : 'previous';
           const [kind, id] = value.split(':');
           payload[`${prefix}_family_id`] = kind === 'family' ? id : null;
-          payload[`${prefix}_plant_id`] = kind === 'plant' ? id : null;
+          payload[`${prefix}_plant_type_id`] = kind === 'plant' ? id : null;
           payload[`${prefix}_cultivar_id`] = kind === 'cultivar' ? id : null;
         } else payload[field.key] = value === '' ? (['notes', 'name'].includes(field.key) ? '' : null)
           : field.type === 'number' ? Number(value) : field.type === 'boolean' ? value === 'true' : value;

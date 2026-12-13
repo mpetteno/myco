@@ -2,11 +2,12 @@ import { getSupabaseClient } from '../../shared/supabase/client';
 import type { TranslationKey } from '../../shared/i18n/i18n';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from './noteModel';
 
-import { downloadPhoto, photoError, uploadStagedPhoto } from '../../shared/photos/photoStorage';
+import { downloadPhoto, uploadStagedPhoto } from '../../shared/photos/photoRepository';
+import { photoError } from '../../shared/photos/photoStorage';
 const pageSize = 20;
 type NoteRow = {
   id: string; revision: number; target_kind: NoteTargetKind; target_id: string | null; bed_id: string | null;
-  target_label: string | null; observed_on: string; created_at: string; body: string; category: NoteCategory | null; image_path: string | null;
+  target_label: string | null; observed_on: string; created_at: string; body: string; category: NoteCategory | null; photo_path: string | null;
 };
 type Filters = { target?: NoteTarget; kind: NoteTargetKind | ''; category: NoteCategory | 'uncategorized' | '' };
 type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
@@ -16,12 +17,12 @@ function fromRow(row: NoteRow): Note {
     : row.target_kind === 'area' ? { kind: 'area', id: row.target_id!, bedId: row.bed_id!, label: row.target_label! }
     : { kind: row.target_kind, id: row.target_id!, label: row.target_label! };
   return { id: row.id, revision: row.revision, target, date: row.observed_on, createdAt: row.created_at,
-    body: row.body, category: row.category, imagePath: row.image_path };
+    body: row.body, category: row.category, imagePath: row.photo_path };
 }
 
 export async function listNotes(gardenId: string, { target, kind, category }: Filters, before?: NoteCursor) {
   let query = getSupabaseClient().from('garden_notes')
-    .select('id,revision,target_kind,target_id,bed_id,target_label,observed_on,created_at,body,category,image_path')
+    .select('id,revision,target_kind,target_id,bed_id,target_label,observed_on,created_at,body,category,photo_path')
     .eq('garden_id', gardenId);
   if (target?.kind === 'seedbed') query = query.in('target_kind', ['seedbed', 'seedbed_crop']);
   else if (target) {
@@ -44,7 +45,7 @@ export async function listNotes(gardenId: string, { target, kind, category }: Fi
 
 export function stageNoteImage(gardenId: string, imageId: string, file: File) {
   return uploadStagedPhoto(`${gardenId}/${imageId}`, file, async () => {
-    const { data, error } = await getSupabaseClient().rpc('stage_garden_note_image', { p_garden_id: gardenId, p_image_id: imageId });
+    const { data, error } = await getSupabaseClient().rpc('stage_note_photo', { p_garden_id: gardenId, p_photo_id: imageId });
     if (error) throw error;
     return data === true;
   });
@@ -60,7 +61,7 @@ export async function saveNote(gardenId: string, note: NoteContent, expectedRevi
     p_target_kind: target.kind, p_target_id: 'id' in target ? target.id : null,
     p_bed_id: target.kind === 'area' ? target.bedId : null, p_target_label: 'label' in target ? target.label.slice(0, 300) : null,
     p_observed_on: note.date, p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    p_body: note.body, p_category: note.category, p_image_path: note.imagePath,
+    p_body: note.body, p_category: note.category, p_photo_path: note.imagePath,
   });
   if (error) throw error;
 }
