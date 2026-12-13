@@ -209,15 +209,18 @@ into `dev`, and `dev` merges into `main`.
 
 | Trigger | Jobs | Touches |
 | --- | --- | --- |
-| Pull request into `dev` or `main` | `validate` | Nothing hosted |
-| Push to `dev` | `validate`, then `deploy` with Environment `dev` | `myco-dev` |
-| Push to `main` | `validate`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
+| Pull request into `dev` or `main` | `validate` and `lint` | Nothing hosted |
+| Push to `dev` | `validate` and `lint`, then `deploy` with Environment `dev` | `myco-dev` |
+| Push to `main` | `validate` and `lint`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
 | Manual run on `dev` or `main` | The same as a push | The same as a push |
 
 `validate` runs on a GitHub-hosted runner without Supabase: `npm ci`,
 `npm test`, `npm run typecheck`, `npm run build`, then every migration against a
 Postgres 17 service container with the platform shim, and `db:status --strict`
 to prove a second run has nothing to do.
+
+`lint` runs `npm run format:check`. It never rewrites code: run
+`npm run format` locally and commit the result. `deploy` waits for both jobs.
 
 `deploy` runs these steps in order and stops at the first failure:
 
@@ -251,8 +254,8 @@ different values:
 The deploy job stops at its first step until the environment has all of them.
 On `prod`, add yourself under **Required reviewers**. Every merge to `main`
 then waits in the Actions tab until you approve it, including frontend-only
-changes. Review the merged migration files before approving. Optionally require the `validate` check in the branch
-rules for `dev` and `main`.
+changes. Review the merged migration files before approving. Require the `validate` and `lint` checks in the branch
+rules for `dev` and `main`: without that rule a failing pull request can still be merged, and only the deploy stops.
 
 CI does not set Edge Function secrets, Auth URLs, the photo-cleanup cron job or
 its Vault secret, catalogue administrators or catalogue import. Those are
