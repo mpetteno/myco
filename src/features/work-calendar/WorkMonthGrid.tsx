@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import type { WorkEntry } from '@/domain/activities/workModel';
+import { monthGridDates } from '@/domain/calendar/calendarMonth';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-
-import { monthGridDates } from './calendarMonth';
-import type { WorkEntry } from './workModel';
 
 export function WorkMonthGrid({
   month,

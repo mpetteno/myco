@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { regionalCalendar } from '@/features/catalogue-reference/plantingCalendar';
-import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { WorkEvent } from '@/domain/activities/workModel';
+import { monthGridDates } from '@/domain/calendar/calendarMonth';
+import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from '@/domain/calendar/harvestModel';
+import type { HarvestBed, HarvestMatch } from '@/domain/calendar/harvestModel';
+import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { GardenSummary } from '@/domain/gardens/gardenDocument';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
-import type { GardenSummary } from '@/features/gardens/gardenDocument';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
-import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
 import { loadGardenEvent } from '@/features/history/historyRepository';
-
-import { monthGridDates } from './calendarMonth';
-import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from './harvestModel';
-import type { HarvestBed, HarvestMatch } from './harvestModel';
-import type { WorkEvent } from './workModel';
 
 export function useCalendarToday(visible: boolean) {
   const [today, setToday] = useState(dayKey);

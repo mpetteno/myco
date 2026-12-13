@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { NoteTarget } from '@/features/garden-notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
@@ -10,7 +10,7 @@ import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import type { GardenWorkspacePage, GardenWorkspaceView } from './gardenTimeline';
+import type { GardenWorkspacePage, GardenWorkspaceView } from './gardenInspection';
 
 export type EditorHeaderContext = {
   title?: string;

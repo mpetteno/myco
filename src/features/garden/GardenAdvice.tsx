@@ -1,27 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
-import type { BedAreaPlan, PlanArea } from '@/features/area-editor/areaPlan';
-import type { Bed } from '@/features/beds/bed';
-import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import type { Catalogue } from '@/features/catalogue/catalogue';
-import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
-import { ActivityReadiness, ActivityWindow } from '@/features/garden-timeline/ActivityTimingAdvice';
 import {
   activityKey,
   activitySuggestions,
   orderSeedbedBeforeTransplants,
   scopeLabel,
-} from '@/features/garden-timeline/draftActivityPlan';
-import type { ActivityReview, Scope, Suggestion } from '@/features/garden-timeline/draftActivityPlan';
-import { activityPlants, draftActivityTiming, plantingActivity } from '@/features/garden-timeline/draftActivityTiming';
-import type { DraftSource } from '@/features/garden-timeline/gardenTimeline';
+} from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview, Scope, Suggestion } from '@/domain/activities/draftActivityPlan';
+import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
+import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { SeedMixture } from '@/domain/catalogue/seedMixture';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { areaPlanFromBed } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
+import { ActivityReadiness, ActivityWindow } from '@/features/garden-timeline/ActivityTimingAdvice';
 import { reviewDraftActivities } from '@/features/garden-timeline/timelineRepository';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
-import type { SeedMixture } from '@/features/seed-mixtures/seedMixture';
 import { loadSeedMixtures } from '@/features/seed-mixtures/seedMixtureRepository';
-import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
 import { AdviceDate, AdviceReasons, CropChoices } from '@/features/suggestions/CropAdvice';
 import { useBedSuggestions } from '@/features/suggestions/useBedSuggestions';
 import { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';

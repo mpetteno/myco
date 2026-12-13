@@ -1,6 +1,5 @@
+import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import type { CanvasPoint, PlanCamera } from '@/features/plan-camera/planCamera';
-
-import type { PlantPoint } from './plantingPlan';
 
 export type PlantCanvasSelection = {
   areaId?: string;

@@ -1,10 +1,9 @@
+import type { SowingWindow } from '@/domain/activities/transplantReadiness';
+import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import { formatPlanningDay, formatPlanningRange } from '@/features/suggestions/activityTiming';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-
-import type { SowingWindow } from './transplantReadiness';
 
 type Shortcut = { id: string; kind: 'add' | 'open'; suggestedDay?: string; onUse: () => void };
 export type SowingWindowPreview = Omit<SowingWindow, 'transplantDate'> & {

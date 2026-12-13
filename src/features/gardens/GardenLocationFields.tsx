@@ -1,11 +1,10 @@
 import { useState } from 'react';
 
+import { createRegionLocation, supportedRegions } from '@/domain/gardens/gardenLocation';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
-
-import { createRegionLocation, supportedRegions } from './gardenLocation';
-import type { GardenLocation } from './gardenLocation';
 
 export function GardenLocationFields({
   value,

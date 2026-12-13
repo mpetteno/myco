@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { MAX_AREAS } from '@/features/area-editor/areaPlan';
+import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { MAX_AREAS } from '@/domain/layout/areaPlan';
+import type { Bed, BedDetails, BedPlans } from '@/domain/layout/bed';
+import { resizeBedContents } from '@/domain/layout/resizeBedContents';
 import { AreaPlanCanvas } from '@/features/area-editor/AreaPlanCanvas';
 import type { AreaFocus } from '@/features/area-editor/areaViewport';
 import type { AreaClipboard } from '@/features/area-editor/useAreaClipboard';
-import type { Bed, BedDetails, BedPlans } from '@/features/beds/bed';
-import { resizeBedContents } from '@/features/beds/resizeBedContents';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import type { DraftHistoryScope } from '@/features/garden-timeline/draftHistory';
-import type { DraftSource } from '@/features/garden-timeline/gardenTimeline';
 import type { EditorHeaderRenderer } from '@/features/garden-timeline/WorkspaceHeader';
 import type { GardenAdviceSession } from '@/features/garden/GardenAdvice';
-import type { SavedGarden } from '@/features/gardens/gardenDocument';
 import type { GardenSaveStatus } from '@/features/gardens/GardenSaveQueue';
 import type { CameraCommand } from '@/features/plan-camera/planCamera';
 import { CropColorContext } from '@/features/planting/CropColorContext';

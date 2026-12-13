@@ -1,13 +1,12 @@
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { getSupabaseClient } from '@/shared/supabase/client';
-
 import type {
   CatalogueTranslation,
   ContentLanguage,
   TranslatedFields,
   TranslationData,
   TranslationEntry,
-} from './catalogueTranslation';
+} from '@/domain/catalogue/catalogueTranslation';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { getSupabaseClient } from '@/shared/supabase/client';
 
 export function translationError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import type { Bed } from '@/features/beds/bed';
+import type { Bed } from '@/domain/layout/bed';
 import type { EditorHeaderRenderer } from '@/features/garden-timeline/WorkspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/GardenSaveQueue';
 import type { AppUser } from '@/shared/account/appUser';

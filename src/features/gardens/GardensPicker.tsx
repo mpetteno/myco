@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/PageBackNavigation';
@@ -7,7 +8,6 @@ import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 
 import { GardenCreateForm } from './GardenCreateForm';
-import type { GardenDocument, GardenSummary } from './gardenDocument';
 
 type GardensPickerProps = {
   gardens: GardenSummary[];

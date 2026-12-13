@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
+import type { NoteTarget } from '@/domain/notes/noteModel';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import { remainingInSeedbed, validActual } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import type { NoteTarget } from '@/features/garden-notes/noteModel';
 import { timelineError } from '@/features/garden-timeline/timelineRepository';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -14,9 +17,6 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { remainingInSeedbed, validActual } from './recordedSeedbed';
-import type { SeedbedAdjustment, SeedbedEvent } from './recordedSeedbed';
-import { MAX_MANUAL_SEEDS } from './seedbed';
 import { SeedbedGrid } from './SeedbedGrid';
 
 export type SeedbedAdjustmentDetails = {

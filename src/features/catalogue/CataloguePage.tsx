@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { ReferenceCataloguePanel } from '@/features/catalogue-reference/ReferenceCataloguePanel';
 import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
 import { GroundCataloguePanel } from '@/features/ground-work/GroundCataloguePanel';
 import { MulchCataloguePanel } from '@/features/mulch-catalogue/MulchCataloguePanel';
 import { SeedMixturePanel } from '@/features/seed-mixtures/SeedMixturePanel';

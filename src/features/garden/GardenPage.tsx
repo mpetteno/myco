@@ -1,6 +1,7 @@
 import { useCallback, useImperativeHandle, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 
+import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { useAreaClipboard } from '@/features/area-editor/useAreaClipboard';
 import { BedPage } from '@/features/bed-editor/BedPage';
 import { BedForm } from '@/features/beds/BedForm';
@@ -12,7 +13,6 @@ import type { DraftHistoryScope } from '@/features/garden-timeline/draftHistory'
 import { GardenSettingsPanel } from '@/features/garden-timeline/GardenSettingsPanel';
 import type { GardenSettingsOptions } from '@/features/garden-timeline/GardenSettingsPanel';
 import type { EditorHeaderRenderer } from '@/features/garden-timeline/WorkspaceHeader';
-import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
 import { GardenLocationForm } from '@/features/gardens/GardenLocationForm';
 import { saveGardenLocation } from '@/features/gardens/gardenRepository';
 import { GardenSaveFeedback } from '@/features/gardens/GardenSaveFeedback';

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
+import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import type { Catalogue } from '@/features/catalogue/catalogue';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/CatalogueEntryRow';
@@ -18,8 +20,6 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from './seedMixture';
-import { validateSeedMixture } from './seedMixture';
 import { loadSeedMixtures, saveSeedMixture } from './seedMixtureRepository';
 
 export function SeedMixturePanel({

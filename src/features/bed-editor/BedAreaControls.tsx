@@ -1,4 +1,4 @@
-import { MAX_AREAS } from '@/features/area-editor/areaPlan';
+import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

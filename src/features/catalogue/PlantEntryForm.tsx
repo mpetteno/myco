@@ -1,6 +1,14 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
+import {
+  DEFAULT_BORDER_DISTANCE_CM,
+  moonPreferences,
+  parseSpacingCm,
+  validateDetails,
+  validatePlantDetails,
+} from '@/domain/catalogue/catalogue';
+import type { FamilyDetails, MoonPreference, PlantDetails, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
 import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -10,14 +18,6 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import {
-  DEFAULT_BORDER_DISTANCE_CM,
-  moonPreferences,
-  parseSpacingCm,
-  validateDetails,
-  validatePlantDetails,
-} from './catalogue';
-import type { FamilyDetails, MoonPreference, PlantDetails, PlantFamily, PlantType } from './catalogue';
 import { CatalogueBack } from './CatalogueBack';
 import { catalogueErrorMessage } from './catalogueErrors';
 import { SpacingFields } from './SpacingFields';

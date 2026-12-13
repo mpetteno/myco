@@ -1,4 +1,4 @@
-import type { BedBounds } from '@/features/beds/bed';
+import type { BedBounds } from '@/domain/layout/bed';
 
 export type CanvasSize = { width: number; height: number };
 export type CanvasPoint = { x: number; y: number };

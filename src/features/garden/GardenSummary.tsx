@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { Bed } from '@/domain/layout/bed';
 import { BedInspectorPanel } from '@/features/bed-editor/BedInspectorPanel';
-import type { Bed } from '@/features/beds/bed';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';

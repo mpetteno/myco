@@ -1,9 +1,8 @@
-import { plantOutcomeFromRecord } from '@/features/garden-timeline/plantOutcomes';
+import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
+import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
 import { historyError } from '@/features/history/historyRepository';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
-
-import type { GardenTask, WorkEvent } from './workModel';
 
 type Row = Record<string, unknown>;
 const activityColumns =

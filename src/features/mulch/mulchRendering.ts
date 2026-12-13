@@ -1,9 +1,8 @@
-import type { BedBounds } from '@/features/beds/bed';
-import type { GardenDimensions } from '@/features/garden/garden';
-import type { PlantPoint } from '@/features/planting/plantingPlan';
-
-import type { BedMulchPlan, MulchArea } from './mulchPlan';
-import { PLANT_CLEARANCE_RADIUS_CM } from './mulchPlan';
+import type { BedBounds } from '@/domain/layout/bed';
+import type { GardenDimensions } from '@/domain/layout/garden';
+import type { BedMulchPlan, MulchArea } from '@/domain/layout/mulchPlan';
+import { PLANT_CLEARANCE_RADIUS_CM } from '@/domain/layout/mulchPlan';
+import type { PlantPoint } from '@/domain/layout/plantingPlan';
 
 export type MulchLayerPreview = { areaId: string; layerId: string } | null;
 const colors = ['#d6b66c', '#9f8158', '#c29267', '#758b59', '#b7a079', '#b68e56'];

@@ -1,18 +1,17 @@
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import { validateGarden } from '@/features/gardens/gardenDocument';
-import type { GardenEventDetails, GardenEventSnapshot } from '@/features/history/gardenHistory';
+import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
+import type { GardenDraft, GardenDraftSummary, DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { TransplantBatch } from '@/domain/activities/transplantPositions';
+import type { TaskDetails } from '@/domain/activities/workModel';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { validateGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
+import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { parseHistorySnapshot } from '@/features/history/historyRepository';
-import { isSeedbedPlanType } from '@/features/seedbed/recordedSeedbed';
-import type { SeedbedActual } from '@/features/seedbed/recordedSeedbed';
 import { taskFromRow, loadWork } from '@/features/work-calendar/taskRepository';
-import type { TaskDetails } from '@/features/work-calendar/workModel';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
-
-import type { ActivityReview, ScheduleRow } from './draftActivityPlan';
-import type { GardenDraft, GardenDraftSummary, DraftSource, PlannedTask } from './gardenTimeline';
-import type { PlantOutcomeInput } from './plantOutcomes';
-import type { TransplantBatch } from './transplantPositions';
 
 type Row = Record<string, unknown>;
 export function timelineError(problem: unknown): GardenStorageError {

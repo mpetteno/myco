@@ -28,18 +28,18 @@ splitting, Copy/Paste and Undo/Redo retain component snapshots and proportions.
 Area actions offers Copy area and Paste area on all devices. Splitting restarts
 the complete pattern independently in each half and requires both halves to fit.
 
-A plan is checked and drawn along one path, in three files:
+A plan is checked and drawn along one path, in three files of `src/domain/layout`:
 
-- `area-editor/areaPlan.ts` is the model: the plan, its areas and what each
+- `areaPlan.ts` is the model: the plan, its areas and what each
   holds.
-- `planting/patternLayout.ts` lays out the rows of an area and counts its
+- `patternLayout.ts` lays out the rows of an area and counts its
   plants before any point is built.
-- `area-editor/areaPlanValidation.ts` holds `validateAreaPlan`, the one check
+- `areaPlanValidation.ts` holds `validateAreaPlan`, the one check
   a plan passes to be saved. It checks the plan's fields, each area and what it
   holds, then asks the layout whether the rows fit. Every crop a plan holds, in
   a row pattern or in a sowing, passes the same `validPlantSnapshot`.
 
-`previewAreaPlan` (`planting/patternGeometry.ts`) runs the same check and then
+`previewAreaPlan` (`patternGeometry.ts`) runs the same check and then
 builds plant identity, component counts, guides, warnings and occupancy regions
 from the same layouts, so a plan that can be saved can always be drawn.
 `previewPlanting` wraps it for the canvas and the summaries. It looks at the

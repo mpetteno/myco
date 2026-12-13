@@ -1,14 +1,13 @@
-import { rowClearances, singleRowLayout } from '@/features/area-editor/areaPlan';
-import type { BedAreaPlan, PatternRowArea } from '@/features/area-editor/areaPlan';
-import type { GardenDimensions } from '@/features/garden/garden';
+import { actualClearances, getAreaMeasurements, layoutClearances } from '@/domain/layout/areaMeasurements';
+import { rowClearances, singleRowLayout } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
+import type { GardenDimensions } from '@/domain/layout/garden';
+import { clearanceSides, effectiveClearances, validateClearances } from '@/domain/layout/plantClearances';
+import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
-
-import { actualClearances, getAreaMeasurements, layoutClearances } from './areaMeasurements';
-import { clearanceSides, effectiveClearances, validateClearances } from './plantClearances';
-import type { PlantClearances } from './plantClearances';
 
 export function PlantClearanceFields({
   area,

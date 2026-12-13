@@ -1,6 +1,6 @@
 import { Rect } from 'react-konva';
 
-import type { BedAreaPlan } from './areaPlan';
+import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 
 export function AreaSurfaceMarks({
   plan,

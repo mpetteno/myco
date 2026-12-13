@@ -1,9 +1,8 @@
-import type { PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
+import type { PatternRowArea } from '@/domain/layout/areaPlan';
+import { patternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-
-import type { AreaMeasurement } from './areaMeasurements';
-import { patternComponents } from './rowPattern';
 
 export function AreaCanvasInfo({
   area,

@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { catalogueText, emptyTranslations } from '@/domain/catalogue/catalogueTranslation';
+import type { CatalogueTranslation, TranslationData } from '@/domain/catalogue/catalogueTranslation';
 import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { catalogueText, emptyTranslations } from './catalogueTranslation';
-import type { CatalogueTranslation, TranslationData } from './catalogueTranslation';
 import { loadTranslations, translationError } from './translationRepository';
 
 type State = {

@@ -1,4 +1,4 @@
-import { targetKey } from '@/features/garden-notes/noteModel';
+import { targetKey } from '@/domain/notes/noteModel';
 
 export async function listNotes(gardenId, filters) {
   const fixture = globalThis.__editorFixture;

@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 
+import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { regionalCalendar, seedbedWindow } from '@/features/catalogue-reference/plantingCalendar';
-import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
 import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
-import type { GardenLocation } from '@/features/gardens/gardenLocation';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
-
-import type { SeedbedPlant } from './seedbed';
 
 export function SeedbedAdvice({
   userId,

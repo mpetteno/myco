@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
+import type { Bed, BedCopy } from '@/domain/layout/bed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
-
-import type { Bed, BedCopy } from './bed';
 
 type BedClipboardOptions = {
   selectedBed?: Bed;

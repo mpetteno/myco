@@ -1,11 +1,10 @@
+import { referenceTables } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTable, ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { catalogueError } from '@/features/catalogue/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
-
-import { referenceTables } from './referenceModel';
-import type { ReferenceTable, ReferenceRow, ReferenceData } from './referenceModel';
 
 export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
 

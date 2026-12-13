@@ -1,24 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { emptyAreaPlan, rowAreas } from '@/features/area-editor/areaPlan';
+import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { emptyAreaPlan, rowAreas } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { NoteTarget, OpenItemNotes } from '@/domain/notes/noteModel';
+import { dayKey } from '@/domain/records/gardenHistory';
+import { outcomeLayout } from '@/domain/records/plantOutcomes';
+import type { PlantOutcomeKind, SavePlantOutcome } from '@/domain/records/plantOutcomes';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { AreaPlanCanvas } from '@/features/area-editor/AreaPlanCanvas';
 import { BedInspectorPanel } from '@/features/bed-editor/BedInspectorPanel';
-import type { Bed } from '@/features/beds/bed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { ComposterDetails } from '@/features/composters/ComposterDetails';
 import { ComposterFill } from '@/features/composters/ComposterFill';
-import type { NoteTarget, OpenItemNotes } from '@/features/garden-notes/noteModel';
 import { GardenCanvas, gardenCanvasId } from '@/features/garden/GardenCanvas';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import { dayKey } from '@/features/history/gardenHistory';
 import { CanvasControl, CanvasNavigation } from '@/features/plan-camera/CanvasNavigation';
 import type { CameraCommand } from '@/features/plan-camera/planCamera';
 import { CropColorContext, useGardenCropColors } from '@/features/planting/CropColorContext';
-import { previewPlanting } from '@/features/planting/plantingGeometry';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import type { PlantSnapshot } from '@/features/planting/plantingPlan';
-import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
 import { loadRecordedSeedbed } from '@/features/seedbed/recordedSeedbedRepository';
 import { SeedbedEventDetails } from '@/features/seedbed/RecordedSeedbedView';
 import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
@@ -30,16 +33,13 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import { inspectionDocument, inspectionKey } from './gardenTimeline';
-import type { GardenInspection } from './gardenTimeline';
+import { inspectionDocument, inspectionKey } from './gardenInspection';
+import type { GardenInspection } from './gardenInspection';
 import { outcomeActionLabels, PlantOutcomeForm } from './PlantOutcomeActions';
 import type { OutcomeFields } from './PlantOutcomeActions';
-import { outcomeLayout } from './plantOutcomes';
-import type { PlantOutcomeKind, SavePlantOutcome } from './plantOutcomes';
 import { PlantOutcomeDetails } from './PlantStatistics';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
-import { transplantArea, transplantSourceCounts } from './transplantPositions';
 
 type BedWorkspaceInspector = {
   summary: ReactNode;

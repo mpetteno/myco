@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import type { GardenSummary, SavedGarden } from '@/features/gardens/gardenDocument';
+import { combineWork, filterWork, activityTypes } from '@/domain/activities/workModel';
+import type { GardenTask, WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { listGardens } from '@/features/gardens/gardenRepository';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -15,8 +17,6 @@ import { HarvestAgenda } from './HarvestAgenda';
 import { taskError } from './taskRepository';
 import { TaskWorkPreview } from './TaskWorkFields';
 import { useCalendarToday, useHarvestCalendar } from './useHarvestCalendar';
-import { combineWork, filterWork, activityTypes } from './workModel';
-import type { GardenTask, WorkEntry, WorkEvent } from './workModel';
 import { WorkMonthGrid } from './WorkMonthGrid';
 
 type CalendarFilters = { scope: string; selected: string[]; bed: string; status: string; activity: string };

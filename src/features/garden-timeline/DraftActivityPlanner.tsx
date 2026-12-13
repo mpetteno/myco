@@ -1,46 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { validateGarden } from '@/features/gardens/gardenDocument';
-import { useGroundCatalogue } from '@/features/ground-work/groundRepository';
-import { PreparationAmendments, useAmendmentHistory } from '@/features/ground-work/PreparationAmendmentFields';
-import { preparationAmendmentScope, retainAmendmentTodos } from '@/features/ground-work/preparationAmendments';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
-import type { GardenEventDetails } from '@/features/history/gardenHistory';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import {
-  bufferedSowingPlan,
-  isSeedbedPlanType,
-  transplantCandidates,
-  validActual,
-} from '@/features/seedbed/recordedSeedbed';
-import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
-import {
-  emptySeedbed,
-  MAX_DESTINATION_SEEDS,
-  seedbedLinkKey,
-  seedbedRecommendation,
-  setEstablishment,
-  setManualSowing,
-} from '@/features/seedbed/seedbed';
-import type { DraftSeedbed, SeedbedLink } from '@/features/seedbed/seedbed';
-import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
-import { SeedbedPage } from '@/features/seedbed/SeedbedPage';
-import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '@/features/suggestions/activityTiming';
-import { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';
-import { activityTitle, isPreparationActivity } from '@/features/work-calendar/activityTitle';
-import { generateTaskWork } from '@/features/work-calendar/taskWork';
-import { TaskWorkFields } from '@/features/work-calendar/TaskWorkFields';
-import { plannedActivityTypes, validateTask } from '@/features/work-calendar/workModel';
-import type { ActivityType } from '@/features/work-calendar/workModel';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
-import { Button } from '@/shared/ui/Button';
-import { Select } from '@/shared/ui/SelectField';
-
-import { ActivityDateAdvice, ActivityReadiness } from './ActivityTimingAdvice';
-import { DraftActivityDisclosure, DraftActivityGroups, focusDraftActivity } from './DraftActivityGroups';
+import { activityTitle, isPreparationActivity } from '@/domain/activities/activityTitle';
 import {
   activityAreaLabel,
   activityKey,
@@ -54,8 +14,8 @@ import {
   scopeLabel,
   scopedSeedbed,
   suggestionInstructions,
-} from './draftActivityPlan';
-import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
+} from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from '@/domain/activities/draftActivityPlan';
 import {
   activityPlants,
   draftActivityTiming,
@@ -63,18 +23,80 @@ import {
   preparationTiming,
   seedbedTiming,
   windowTiming,
-} from './draftActivityTiming';
+} from '@/domain/activities/draftActivityTiming';
+import { documentOf, sameDocument } from '@/domain/activities/gardenTimeline';
+import type { DraftSource, GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
+import {
+  greenManureArea,
+  greenManureCutWindow,
+  greenManureCutWork,
+  greenManureMonths,
+} from '@/domain/activities/greenManurePlan';
+import type { GreenManureDraft } from '@/domain/activities/greenManurePlan';
+import { preparationAmendmentScope, retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
+import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
+import { generateTaskWork } from '@/domain/activities/taskWork';
+import {
+  defaultTransplantSource,
+  homeGrownCount,
+  plantedPositions,
+  positionsForCrop,
+  transplantArea,
+  transplantBatchLines,
+} from '@/domain/activities/transplantPositions';
+import type { TransplantBatch } from '@/domain/activities/transplantPositions';
+import {
+  combineReadiness,
+  sowingWindowsForTransplant,
+  transplantBatches,
+  transplantReadiness,
+} from '@/domain/activities/transplantReadiness';
+import type { SowingWindow } from '@/domain/activities/transplantReadiness';
+import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
+import { plannedActivityTypes, validateTask } from '@/domain/activities/workModel';
+import type { ActivityType } from '@/domain/activities/workModel';
+import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '@/domain/advice/activityTiming';
+import { validateGarden } from '@/domain/gardens/gardenDocument';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import {
+  bufferedSowingPlan,
+  isSeedbedPlanType,
+  transplantCandidates,
+  validActual,
+} from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import {
+  emptySeedbed,
+  MAX_DESTINATION_SEEDS,
+  seedbedLinkKey,
+  seedbedRecommendation,
+  setEstablishment,
+  setManualSowing,
+} from '@/domain/seedbed/seedbed';
+import type { DraftSeedbed, SeedbedLink } from '@/domain/seedbed/seedbed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { useGroundCatalogue } from '@/features/ground-work/groundRepository';
+import { PreparationAmendments, useAmendmentHistory } from '@/features/ground-work/PreparationAmendmentFields';
+import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
+import { SeedbedPage } from '@/features/seedbed/SeedbedPage';
+import { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';
+import { TaskWorkFields } from '@/features/work-calendar/TaskWorkFields';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { Select } from '@/shared/ui/SelectField';
+
+import { ActivityDateAdvice, ActivityReadiness } from './ActivityTimingAdvice';
+import { DraftActivityDisclosure, DraftActivityGroups, focusDraftActivity } from './DraftActivityGroups';
 import { DraftCalendar } from './DraftCalendar';
 import type { DraftCalendarEntry } from './DraftCalendar';
 import { readDraftPlan, writeDraftPlan } from './draftPlanStorage';
 import type { SavedPlanRow } from './draftPlanStorage';
-import { documentOf, sameDocument } from './gardenTimeline';
-import type { DraftSource, GardenDraft, PlannedTask } from './gardenTimeline';
 import { GreenManureCutAdvice, GreenManureSowing } from './GreenManureAdvice';
-import { greenManureArea, greenManureCutWindow, greenManureCutWork, greenManureMonths } from './greenManurePlan';
-import type { GreenManureDraft } from './greenManurePlan';
 import { PlantingRemovalReview } from './PlantingRemovalReview';
-import { removeDraftPlanting } from './removeDraftPlanting';
 import { SowingDateCard } from './SowingDateCard';
 import type { SowingDate } from './SowingDateCard';
 import { SowingWindowAdvice } from './SowingWindowAdvice';
@@ -93,24 +115,7 @@ import {
 } from './timelineRepository';
 import { TransplantDateCard } from './TransplantDateCard';
 import type { TransplantDay } from './TransplantDateCard';
-import {
-  defaultTransplantSource,
-  homeGrownCount,
-  plantedPositions,
-  positionsForCrop,
-  transplantArea,
-  transplantBatchLines,
-} from './transplantPositions';
-import type { TransplantBatch } from './transplantPositions';
-import {
-  combineReadiness,
-  sowingWindowsForTransplant,
-  transplantBatches,
-  transplantReadiness,
-} from './transplantReadiness';
-import type { SowingWindow } from './transplantReadiness';
 import { TransplantSowingAdvice } from './TransplantSowingAdvice';
-import { undoDraftActivityChanges } from './undoDraftActivityChanges';
 
 type Props = {
   source: DraftSource;

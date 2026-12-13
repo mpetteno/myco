@@ -1,10 +1,9 @@
 import { Group, Line } from 'react-konva';
 
-import type { GardenDimensions } from '@/features/garden/garden';
+import type { Bed } from '@/domain/layout/bed';
+import { getBedAlignments } from '@/domain/layout/bedAlignments';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
-
-import type { Bed } from './bed';
-import { getBedAlignments } from './bedAlignments';
 
 type BedAlignmentGuidesProps = {
   bed: Bed;

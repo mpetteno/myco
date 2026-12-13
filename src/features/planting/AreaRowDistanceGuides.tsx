@@ -1,10 +1,9 @@
 import { Group, Label, Line, Tag, Text } from 'react-konva';
 
-import type { GardenDimensions } from '@/features/garden/garden';
+import { visibleAreaMeasurements } from '@/domain/layout/areaMeasurements';
+import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
-
-import { visibleAreaMeasurements } from './areaMeasurements';
-import type { AreaMeasurement } from './areaMeasurements';
 
 type AreaRowDistanceGuidesProps = {
   measurements: AreaMeasurement[];

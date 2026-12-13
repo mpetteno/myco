@@ -1,18 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
-import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { effectiveGuidance } from '@/features/catalogue-reference/referenceModel';
-import type { Suggestion } from '@/features/garden-timeline/draftActivityPlan';
-import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
-import { loadSuggestionHistory } from '@/features/history/historyRepository';
-import type { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';
-import type { WorkItem } from '@/features/work-calendar/taskWork';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
-import { Select } from '@/shared/ui/SelectField';
-
-import type { useGroundCatalogue } from './groundRepository';
+import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import {
   addAmendmentTodo,
   amendmentAdvice,
@@ -25,10 +14,21 @@ import {
   estimatedAmendmentGrams,
   hasAmendmentAdvice,
   priorAmendmentCrops,
-} from './preparationAmendments';
-import type { AmendmentAdvice, AmendmentScope, AmendmentTarget } from './preparationAmendments';
-import { formatAmount, validAmount } from './productCatalogue';
-import type { ProductCategory } from './productCatalogue';
+} from '@/domain/activities/preparationAmendments';
+import type { AmendmentAdvice, AmendmentScope, AmendmentTarget } from '@/domain/activities/preparationAmendments';
+import type { WorkItem } from '@/domain/activities/taskWork';
+import { formatAmount, validAmount } from '@/domain/catalogue/productCatalogue';
+import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
+import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
+import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { loadSuggestionHistory } from '@/features/history/historyRepository';
+import type { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Select } from '@/shared/ui/SelectField';
+
+import type { useGroundCatalogue } from './groundRepository';
 
 export function useAmendmentHistory(gardenId: string, revision: string, enabled: boolean) {
   const [attempt, setAttempt] = useState(0);

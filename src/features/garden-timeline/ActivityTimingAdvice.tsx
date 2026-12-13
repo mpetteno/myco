@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import type { SeedbedEvent, SeedbedPlanType } from '@/features/seedbed/recordedSeedbed';
+import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
+import { needsGroundPreparation, plantingActivity, seedbedShortages } from '@/domain/activities/draftActivityTiming';
 import {
   formatPlanningDay,
   formatPlanningRange,
   isRecommendedDay,
   isRegionalDay,
-} from '@/features/suggestions/activityTiming';
-import type { ActivityTiming } from '@/features/suggestions/activityTiming';
-import { moonPhaseForDay, moonPhaseOn } from '@/features/suggestions/moonCalendar';
-import type { PrimaryMoonPhase } from '@/features/suggestions/moonCalendar';
+} from '@/domain/advice/activityTiming';
+import type { ActivityTiming } from '@/domain/advice/activityTiming';
+import { moonPhaseForDay, moonPhaseOn } from '@/domain/advice/moonCalendar';
+import type { PrimaryMoonPhase } from '@/domain/advice/moonCalendar';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import type { SeedbedEvent, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-
-import type { ActivityReview, Suggestion } from './draftActivityPlan';
-import { needsGroundPreparation, plantingActivity, seedbedShortages } from './draftActivityTiming';
 
 export function ActivityWindow({ timing, details = false }: { timing: ActivityTiming; details?: boolean }) {
   const { t, locale } = useI18n();

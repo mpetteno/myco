@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import { areaPlants } from '@/domain/advice/groundHistory';
+import { formatWindows, monthInWindow, monthName } from '@/domain/catalogue/calendarMonths';
+import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
+import type { CalendarActivity, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { CropGuidancePanel } from '@/features/catalogue/CropGuidancePanel';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import type { GardenLocation } from '@/features/gardens/gardenLocation';
-import { areaPlants } from '@/features/suggestions/groundHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PageBackLabel, usePageBackAction } from '@/shared/navigation/PageBackNavigation';
 import { useGuardedBack } from '@/shared/navigation/WorkspaceNavigation';
@@ -14,11 +17,8 @@ import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { formatWindows, monthInWindow, monthName } from './calendarMonths';
 import { MonthField } from './MonthField';
 import { ReferenceCataloguePanel } from './ReferenceCataloguePanel';
-import { effectiveCalendar } from './referenceModel';
-import type { CalendarActivity, ReferenceData, ReferenceRow } from './referenceModel';
 import { loadReferenceData } from './referenceRepository';
 import { referenceText } from './referenceText';
 

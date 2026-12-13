@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { WorkEntry } from '@/domain/activities/workModel';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { parseDay } from '@/domain/records/gardenHistory';
+import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { BedAreaScopeField } from '@/features/bed-editor/BedAreaScopeField';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { parseDay } from '@/features/history/gardenHistory';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import { remainingInSeedbed } from '@/features/seedbed/recordedSeedbed';
-import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
 import { SeedbedEventDetails } from '@/features/seedbed/RecordedSeedbedView';
-import type { WorkEntry } from '@/features/work-calendar/workModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';

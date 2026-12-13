@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 
-import { rowAreas, savedMulchPlan } from '@/features/area-editor/areaPlan';
+import { rowAreas, savedMulchPlan } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import { AreaSurfaceMarks } from '@/features/area-editor/AreaSurfaceMarks';
-import type { Bed } from '@/features/beds/bed';
 import { MulchMarks } from '@/features/mulch/MulchMarks';
 
 import { BedAreaBoundaryMarks } from './BedAreaBoundaryMarks';
 import { useGardenCropColors } from './CropColorContext';
-import { previewPlanting } from './plantingGeometry';
 import { PlantingMarks } from './PlantingMarks';
 
 export function BedPlantingMarks({ bed, pixelsPerCm, dark }: { bed: Bed; pixelsPerCm: number; dark: boolean }) {

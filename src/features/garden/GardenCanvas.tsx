@@ -2,11 +2,12 @@ import type Konva from 'konva';
 import { useRef } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
-import type { Bed, BedBounds } from '@/features/beds/bed';
+import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { BedPosition } from '@/domain/layout/bedMovement';
+import { composterBounds } from '@/domain/layout/composter';
+import type { Composter } from '@/domain/layout/composter';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { BedDrawing } from '@/features/beds/BedDrawing';
-import type { BedPosition } from '@/features/beds/bedMovement';
-import { composterBounds } from '@/features/composters/composter';
-import type { Composter } from '@/features/composters/composter';
 import { ComposterDrawing } from '@/features/composters/ComposterDrawing';
 import type { CameraCommand } from '@/features/plan-camera/planCamera';
 import { usePlanCamera } from '@/features/plan-camera/usePlanCamera';
@@ -17,7 +18,6 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
-import type { GardenDimensions } from './garden';
 import { GardenDimensionGuides } from './GardenDimensionGuides';
 import { GardenGrid } from './GardenGrid';
 import { getLayoutBounds } from './gardenViewport';

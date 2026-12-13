@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-import type { BedBounds } from '@/features/beds/bed';
+import type { BedBounds } from '@/domain/layout/bed';
+import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import type { PatternPoint } from '@/features/planting/patternGeometry';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

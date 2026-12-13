@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { GrowingCalendar } from '@/features/catalogue-reference/GrowingCalendar';
-import type { SavedGarden } from '@/features/gardens/gardenDocument';
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -1,11 +1,11 @@
-import { sowingQuantity } from '@/features/area-editor/areaPlan';
-import type { PlanArea } from '@/features/area-editor/areaPlan';
+import { sowingQuantity } from '@/domain/layout/areaPlan';
+import type { PlanArea } from '@/domain/layout/areaPlan';
+import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import { plantedPatternComponents } from '@/domain/layout/rowPattern';
+import type { RowPattern } from '@/domain/layout/rowPattern';
+import type { SeedbedChange } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { MulchLayerAmount } from '@/features/mulch/MulchEstimateSummary';
-import type { PlantingPreview } from '@/features/planting/plantingGeometry';
-import { plantedPatternComponents } from '@/features/planting/rowPattern';
-import type { RowPattern } from '@/features/planting/rowPattern';
-import type { SeedbedChange } from '@/features/seedbed/recordedSeedbed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';

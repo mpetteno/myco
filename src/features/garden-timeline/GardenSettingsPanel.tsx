@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { GardenDimensions } from '@/features/garden/garden';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { GardenDimensionsForm } from '@/features/garden/GardenDimensionsForm';
 import { gardenSettingsButtonId, gardenSettingsPanelId } from '@/features/garden/GardenSettingsAction';
 import { DeleteGardenDialog } from '@/features/gardens/DeleteGardenDialog';
-import type { SavedGarden } from '@/features/gardens/gardenDocument';
 import { GardenLocationForm } from '@/features/gardens/GardenLocationForm';
 import { saveGardenLocation, saveGardenName } from '@/features/gardens/gardenRepository';
 import { GardenSharingPanel } from '@/features/sharing/GardenSharingPanel';

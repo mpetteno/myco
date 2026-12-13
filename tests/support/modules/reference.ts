@@ -1,11 +1,11 @@
-export * from '@/features/catalogue-reference/referenceModel';
+export * from '@/domain/catalogue/referenceModel';
 export * from '@/features/catalogue-reference/referenceRepository';
-export * from '@/features/catalogue/catalogue';
-export * from '@/features/planting/plantingPlan';
-export * from '@/features/mulch-catalogue/mulchCatalogue';
-export * from '@/features/gardens/gardenLocation';
+export * from '@/domain/catalogue/catalogue';
+export * from '@/domain/layout/plantingPlan';
+export * from '@/domain/catalogue/mulchCatalogue';
+export * from '@/domain/gardens/gardenLocation';
 
 export * from '@/features/catalogue/cropEditor';
 export * from '@/features/catalogue/cropEditorRepository';
 
-export * from '@/features/catalogue-reference/calendarMonths';
+export * from '@/domain/catalogue/calendarMonths';

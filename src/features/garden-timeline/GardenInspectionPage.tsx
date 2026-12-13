@@ -1,28 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
-import type { BedPosition } from '@/features/beds/bedMovement';
+import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { BedPosition } from '@/domain/layout/bedMovement';
+import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
+import type { Composter, ComposterDetails as BinDetails } from '@/domain/layout/composter';
+import { wholeGarden } from '@/domain/notes/noteModel';
+import type { NoteTarget, OpenItemNotes } from '@/domain/notes/noteModel';
+import { dayKey } from '@/domain/records/gardenHistory';
+import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
+import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/features/composters/composter';
-import type { Composter, ComposterDetails as BinDetails } from '@/features/composters/composter';
 import type { ComposterChange } from '@/features/composters/composterActivity';
 import { ComposterDetails } from '@/features/composters/ComposterDetails';
 import { ComposterFill } from '@/features/composters/ComposterFill';
 import { ComposterForm } from '@/features/composters/ComposterForm';
-import { wholeGarden } from '@/features/garden-notes/noteModel';
-import type { NoteTarget, OpenItemNotes } from '@/features/garden-notes/noteModel';
 import { PhoneNoteActions } from '@/features/garden-notes/PhoneNoteActions';
 import { GardenCanvas, gardenCanvasId } from '@/features/garden/GardenCanvas';
 import { GardenRecap } from '@/features/garden/GardenRecap';
 import { GardenSettingsAction } from '@/features/garden/GardenSettingsAction';
 import { GardenSummaryButton, GardenSummaryPanel } from '@/features/garden/GardenSummary';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import { dayKey } from '@/features/history/gardenHistory';
 import { CanvasControl, CanvasNavigation } from '@/features/plan-camera/CanvasNavigation';
 import type { CameraCommand } from '@/features/plan-camera/planCamera';
 import { CropColorContext, useGardenCropColors } from '@/features/planting/CropColorContext';
-import { remainingInSeedbed } from '@/features/seedbed/recordedSeedbed';
-import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
 import { RecordedSeedbed } from '@/features/seedbed/RecordedSeedbedView';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/RecordedSeedbedView';
 import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
@@ -34,16 +36,14 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { calendarButtonId, calendarPanelId } from './GardenCalendar';
+import { inspectionDocument, inspectionKey } from './gardenInspection';
+import type { BedFocus, GardenInspection, GardenWorkspaceView } from './gardenInspection';
 import { GardenSettingsPanel } from './GardenSettingsPanel';
 import type { GardenSettingsOptions } from './GardenSettingsPanel';
-import { inspectionDocument, inspectionKey } from './gardenTimeline';
-import type { BedFocus, GardenInspection, GardenWorkspaceView } from './gardenTimeline';
-import type { SavePlantOutcome } from './plantOutcomes';
 import { CompletedWork, ReadOnlyBed } from './TimelinePreview';
 import { TimelineSelectionActions } from './TimelineSelectionActions';
 import type { SelectionAction } from './TimelineSelectionActions';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
-import { transplantArea, transplantSourceCounts } from './transplantPositions';
 import type { EditorHeaderRenderer } from './WorkspaceHeader';
 
 type Props = {

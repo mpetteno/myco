@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import { Shape } from 'react-konva';
 
+import { GRID_SIZE_CM } from '@/domain/layout/garden';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
-
-import { GRID_SIZE_CM } from './garden';
-import type { GardenDimensions } from './garden';
 
 type GardenGridProps = GardenDimensions & {
   pixelsPerCm: number;

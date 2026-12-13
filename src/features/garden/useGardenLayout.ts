@@ -1,20 +1,19 @@
-import { validateAreaPlan } from '@/features/area-editor/areaPlanValidation';
-import { bedsOverlap, findFreePosition, isInsideGarden } from '@/features/beds/bed';
-import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '@/features/beds/bed';
-import { getBedMovePosition } from '@/features/beds/bedMovement';
-import type { BedPosition } from '@/features/beds/bedMovement';
-import { getPastedBed } from '@/features/beds/bedOperations';
-import { canResizeBed } from '@/features/beds/bedResize';
-import { resizeBedContents } from '@/features/beds/resizeBedContents';
-import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/features/composters/composter';
-import type { ComposterDetails } from '@/features/composters/composter';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import { emptySeedbed } from '@/features/seedbed/seedbed';
-import type { DraftSeedbed } from '@/features/seedbed/seedbed';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
+import { bedsOverlap, findFreePosition, isInsideGarden } from '@/domain/layout/bed';
+import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '@/domain/layout/bed';
+import { getBedMovePosition } from '@/domain/layout/bedMovement';
+import type { BedPosition } from '@/domain/layout/bedMovement';
+import { getPastedBed } from '@/domain/layout/bedOperations';
+import { canResizeBed } from '@/domain/layout/bedResize';
+import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
+import type { ComposterDetails } from '@/domain/layout/composter';
+import type { GardenDimensions } from '@/domain/layout/garden';
+import { resizeBedContents } from '@/domain/layout/resizeBedContents';
+import { emptySeedbed } from '@/domain/seedbed/seedbed';
+import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-
-import type { GardenDimensions } from './garden';
 
 function obstacles({ beds, composters }: GardenDocument) {
   return [...beds, ...(composters ?? []).map(composterBounds)];

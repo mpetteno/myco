@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { referenceSections, validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
 import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { stageCataloguePhoto } from '@/features/catalogue-photos/cataloguePhotoRepository';
@@ -18,8 +20,6 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { MonthField } from './MonthField';
-import { referenceSections, validSeedbedGrowingDays, validSeedbedSurvival } from './referenceModel';
-import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './referenceModel';
 import { saveReference } from './referenceRepository';
 import { referenceText } from './referenceText';
 

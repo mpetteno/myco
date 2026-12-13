@@ -1,32 +1,32 @@
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
+import { generateTaskWork } from '@/domain/activities/taskWork';
+import { homeGrownCount, transplantArea } from '@/domain/activities/transplantPositions';
+import { layoutActivityTypes, validateTask } from '@/domain/activities/workModel';
+import type { TaskDetails } from '@/domain/activities/workModel';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { groundApplication, validAmount } from '@/domain/layout/groundWork';
+import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import { dayKey, validateEventDetails } from '@/domain/records/gardenHistory';
+import { isSeedbedPlanType, validActual } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import type { SavedGarden } from '@/features/gardens/gardenDocument';
-import { groundApplication, validAmount } from '@/features/ground-work/groundWork';
 import { GroundWorkPreview } from '@/features/ground-work/GroundWorkPreview';
-import type { GardenEventDetails } from '@/features/history/gardenHistory';
-import { dayKey, validateEventDetails } from '@/features/history/gardenHistory';
-import { isSeedbedPlanType, validActual } from '@/features/seedbed/recordedSeedbed';
-import type { SeedbedActual } from '@/features/seedbed/recordedSeedbed';
 import { SeedbedCompletionFields, SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
 import type { ActualFields } from '@/features/seedbed/SeedbedActivityFields';
-import { generateTaskWork } from '@/features/work-calendar/taskWork';
 import { TaskWorkFields } from '@/features/work-calendar/TaskWorkFields';
-import { layoutActivityTypes, validateTask } from '@/features/work-calendar/workModel';
-import type { TaskDetails } from '@/features/work-calendar/workModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
 import { Select } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import type { PlannedTask } from './gardenTimeline';
 import { GreenManureCutAdvice } from './GreenManureAdvice';
-import { greenManureCutWork } from './greenManurePlan';
 import { timelineError } from './timelineRepository';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
-import { homeGrownCount, transplantArea } from './transplantPositions';
 
 export type TimelineAction =
   | 'copy'

@@ -1,10 +1,10 @@
-import { validateGarden } from '@/features/gardens/gardenDocument';
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { validateGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { validateEventDetails } from '@/domain/records/gardenHistory';
+import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
-import { validateEventDetails } from './gardenHistory';
-import type { GardenEventDetails } from './gardenHistory';
 import type { HistoryDraft } from './historyDraft';
 import { historyError, parseHistorySnapshot } from './historyRepository';
 

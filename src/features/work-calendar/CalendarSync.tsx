@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { activityTypes } from '@/domain/activities/workModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { calendarFeedUrl, subscriptionRequest } from './calendarSyncRepository';
 import type { Action, Filters, Subscription } from './calendarSyncRepository';
-import { activityTypes } from './workModel';
 
 const statuses = ['planned', 'completed'] as const;
 const defaults: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };

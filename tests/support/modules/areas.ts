@@ -1,14 +1,14 @@
-export * from '@/features/area-editor/areaPlan';
-export { validateAreaPlan } from '@/features/area-editor/areaPlanValidation';
-export { resizePlanAreas } from '@/features/area-editor/resizeAreas';
-export * from '@/features/seed-mixtures/seedMixture';
-export { validateGarden } from '@/features/gardens/gardenDocument';
-export { getPastedBed } from '@/features/beds/bedOperations';
-export { getGardenRecap } from '@/features/garden/summarizeGarden';
+export * from '@/domain/layout/areaPlan';
+export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
+export { resizePlanAreas } from '@/domain/layout/resizeAreas';
+export * from '@/domain/catalogue/seedMixture';
+export { validateGarden } from '@/domain/gardens/gardenDocument';
+export { getPastedBed } from '@/domain/layout/bedOperations';
+export { getGardenRecap } from '@/domain/layout/summarizeGarden';
 
-export { previewPlanting } from '@/features/planting/plantingGeometry';
+export { previewPlanting } from '@/domain/layout/plantingGeometry';
 
-export { resizeBedContents } from '@/features/beds/resizeBedContents';
-export { getResizedBed } from '@/features/beds/bedResize';
-export { actualClearances, getAreaMeasurements } from '@/features/planting/areaMeasurements';
-export { getPastedArea } from '@/features/area-editor/areaClipboard';
+export { resizeBedContents } from '@/domain/layout/resizeBedContents';
+export { getResizedBed } from '@/domain/layout/bedResize';
+export { actualClearances, getAreaMeasurements } from '@/domain/layout/areaMeasurements';
+export { getPastedArea } from '@/domain/layout/areaClipboard';

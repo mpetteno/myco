@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { formatPlanningDay, isRecommendedDay } from '@/features/suggestions/activityTiming';
-import type { ActivityTiming } from '@/features/suggestions/activityTiming';
+import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
+import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

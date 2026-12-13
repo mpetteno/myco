@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { MAX_AREAS } from '@/features/area-editor/areaPlan';
-import type { PlanArea } from '@/features/area-editor/areaPlan';
+import type { PlantingSuggestion, SuggestionResult } from '@/domain/advice/suggestionEngine';
+import { MAX_AREAS } from '@/domain/layout/areaPlan';
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { useBedEditor } from '@/features/bed-editor/useBedEditor';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -13,7 +14,6 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { AdviceDate, AdviceReasons, CropCare, CropChoices, CropName, CropWindows } from './CropAdvice';
 import type { WindowContext } from './CropAdvice';
 import { GroundRotationHistory, isGroundNotice } from './GroundRotationHistory';
-import type { PlantingSuggestion, SuggestionResult } from './suggestionEngine';
 
 function mixedPattern(area?: PlanArea) {
   const pattern = area?.kind === 'rows' ? area.pattern : undefined;

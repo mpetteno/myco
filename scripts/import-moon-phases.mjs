@@ -60,6 +60,6 @@ const rows = phases.filter(
   ([timestamp]) => timestamp >= `${firstYear - 1}-12-01` && timestamp < `${lastYear + 1}-02-01`,
 );
 await writeFile(
-  new URL('../src/features/suggestions/moonPhases.json', import.meta.url),
+  new URL('../src/domain/advice/moonPhases.json', import.meta.url),
   `{\n  "start": "${start}",\n  "end": "${end}",\n  "phases": [\n${rows.map((row) => '    ' + JSON.stringify(row)).join(',\n')}\n  ]\n}\n`,
 );

@@ -1,20 +1,19 @@
 import { useId, useState } from 'react';
 
+import { formatPlanningRange, regionalGrowingWindow } from '@/domain/advice/activityTiming';
+import type { PlantingActivity } from '@/domain/advice/activityTiming';
+import type { CareReference, PlantingSuggestion, SuggestionReason } from '@/domain/advice/suggestionEngine';
+import { referenceSections, seedbedGrowingDayKeys } from '@/domain/catalogue/referenceModel';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import {
   useCatalogueText,
   useCatalogueTranslations,
 } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { referenceSections, seedbedGrowingDayKeys } from '@/features/catalogue-reference/referenceModel';
-import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
 import { referenceText } from '@/features/catalogue-reference/referenceText';
-import type { GardenLocation } from '@/features/gardens/gardenLocation';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
-
-import { formatPlanningRange, regionalGrowingWindow } from './activityTiming';
-import type { PlantingActivity } from './activityTiming';
-import type { CareReference, PlantingSuggestion, SuggestionReason } from './suggestionEngine';
 
 export function AdviceDate({
   date,

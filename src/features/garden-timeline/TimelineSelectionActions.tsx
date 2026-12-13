@@ -1,8 +1,8 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
-import { inspectionDocument } from './gardenTimeline';
-import type { GardenInspection } from './gardenTimeline';
+import { inspectionDocument } from './gardenInspection';
+import type { GardenInspection } from './gardenInspection';
 import { GreenManureCutAdvice } from './GreenManureAdvice';
 import type { TimelineAction } from './TimelineDialog';
 

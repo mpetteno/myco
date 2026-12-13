@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import type { Bed } from '@/features/beds/bed';
+import type { Bed } from '@/domain/layout/bed';
+import { validComposterShape } from '@/domain/layout/composter';
+import type { Composter, ComposterDetails, ComposterShape } from '@/domain/layout/composter';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -10,8 +12,6 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { validComposterShape } from './composter';
-import type { Composter, ComposterDetails, ComposterShape } from './composter';
 import { Capacity, ComposterCoverage } from './ComposterCapacity';
 
 export function ComposterForm({

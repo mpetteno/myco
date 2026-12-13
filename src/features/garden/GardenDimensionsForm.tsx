@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
-
-import { GRID_SIZE_CM, parseDimensionCm } from './garden';
-import type { GardenDimensions } from './garden';
 
 type GardenDimensionsFormProps = {
   onApply: (dimensions: GardenDimensions) => string | null;

@@ -5,7 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { getGardenRecap } = await loadModule('src/features/garden/summarizeGarden.ts', 'garden-recap');
+const { getGardenRecap } = await loadModule('src/domain/layout/summarizeGarden.ts', 'garden-recap');
 after(cleanupModules);
 const first = { lengthCm: 100 };
 const second = { id: 'area-b', yCm: 100, lengthCm: 100 };

@@ -1,20 +1,20 @@
 import { useRef, useState } from 'react';
 
-import type { Bed } from '@/features/beds/bed';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
-import { useScopedId } from '@/shared/ui/FieldScope';
-import { NumberField } from '@/shared/ui/NumberField';
-import { SelectField } from '@/shared/ui/SelectField';
-
+import type { Bed } from '@/domain/layout/bed';
 import {
   capacityLitres,
   compostWeightReference,
   coverageCapacityFraction,
   defaultCompostDepthCm,
   estimateBedCoverage,
-} from './composter';
-import type { ComposterShape } from './composter';
+} from '@/domain/layout/composter';
+import type { ComposterShape } from '@/domain/layout/composter';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useScopedId } from '@/shared/ui/FieldScope';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import { CompostWeightBasis, createCompostQuantityFormatter } from './CompostQuantity';
 
 export function Capacity({ shape }: { shape: ComposterShape }) {

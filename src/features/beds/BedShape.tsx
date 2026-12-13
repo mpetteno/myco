@@ -2,13 +2,12 @@ import type Konva from 'konva';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Group, Rect } from 'react-konva';
 
-import type { GardenDimensions } from '@/features/garden/garden';
+import type { Bed, LayoutFootprint } from '@/domain/layout/bed';
+import { getBedMovePosition } from '@/domain/layout/bedMovement';
+import type { BedPosition } from '@/domain/layout/bedMovement';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { BedPlantingMarks } from '@/features/planting/BedPlantingMarks';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
-
-import type { Bed, LayoutFootprint } from './bed';
-import { getBedMovePosition } from './bedMovement';
-import type { BedPosition } from './bedMovement';
 
 type BedShapeProps = {
   bed: Bed;

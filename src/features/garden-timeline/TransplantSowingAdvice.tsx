@@ -1,11 +1,10 @@
 import { useId } from 'react';
 
+import type { transplantBatches } from '@/domain/activities/transplantReadiness';
+import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { formatPlanningDay, formatPlanningRange } from '@/features/suggestions/activityTiming';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
-
-import type { transplantBatches } from './transplantReadiness';
 
 export function TransplantSowingAdvice({
   batches,

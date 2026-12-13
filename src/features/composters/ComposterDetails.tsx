@@ -1,7 +1,7 @@
-import type { Bed } from '@/features/beds/bed';
+import type { Bed } from '@/domain/layout/bed';
+import type { Composter } from '@/domain/layout/composter';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import type { Composter } from './composter';
 import { Capacity, ComposterCoverage } from './ComposterCapacity';
 
 export function ComposterDetails({ bin, beds }: { bin: Composter; beds: readonly Bed[] }) {

@@ -1,11 +1,11 @@
+import type { SuggestionReason } from '@/domain/advice/suggestionEngine';
+import { parseDay } from '@/domain/records/gardenHistory';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { parseDay } from '@/features/history/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
 
 import { AdviceReasons } from './CropAdvice';
-import type { SuggestionReason } from './suggestionEngine';
 
 function isObservation({ code }: SuggestionReason) {
   return code === 'suggestions.componentHistoryEvidence' || code === 'suggestions.historyEvidence';

@@ -5,7 +5,7 @@ import { chips, mulchArea, straw } from '../../support/fixtures/mulch.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulchEstimates } = await loadModule(
-  'src/features/mulch/mulchEstimate.ts',
+  'src/domain/layout/mulchEstimate.ts',
   'mulch-estimates',
 );
 after(cleanupModules);

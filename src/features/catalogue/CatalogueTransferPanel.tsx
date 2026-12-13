@@ -1,12 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
+import {
+  catalogueFileName,
+  importedRows,
+  parseCatalogueFile,
+  summarizeCatalogue,
+} from '@/domain/catalogue/catalogueTransfer';
+import type { CatalogueExport, CatalogueFileSummary } from '@/domain/catalogue/catalogueTransfer';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import { catalogueFileName, importedRows, parseCatalogueFile, summarizeCatalogue } from './catalogueTransfer';
-import type { CatalogueExport, CatalogueFileSummary } from './catalogueTransfer';
 import {
   catalogueImportEnabled,
   catalogueTransferError,

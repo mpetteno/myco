@@ -2,13 +2,12 @@ import type Konva from 'konva';
 import { useLayoutEffect, useRef } from 'react';
 import { Circle, Group, Rect, Text } from 'react-konva';
 
-import type { LayoutFootprint } from '@/features/beds/bed';
-import type { BedPosition } from '@/features/beds/bedMovement';
+import type { LayoutFootprint } from '@/domain/layout/bed';
+import type { BedPosition } from '@/domain/layout/bedMovement';
+import { composterBounds, getComposterMovePosition } from '@/domain/layout/composter';
+import type { Composter } from '@/domain/layout/composter';
 import type { PlanCamera } from '@/features/plan-camera/planCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
-
-import { composterBounds, getComposterMovePosition } from './composter';
-import type { Composter } from './composter';
 
 export function ComposterDrawing({
   bin,

@@ -1,4 +1,4 @@
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/features/garden-timeline/gardenTimeline';
+import type { GardenWorkspacePage, GardenWorkspaceView } from '@/features/garden-timeline/gardenInspection';
 import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
 
 type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };

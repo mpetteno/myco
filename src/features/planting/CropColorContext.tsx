@@ -1,9 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
 
-import type { Bed } from '@/features/beds/bed';
-
-import { createCropColorMap, cropColorKey, gardenCropIdentities } from './patternColors';
-import type { CropColorMap } from './patternColors';
+import type { Bed } from '@/domain/layout/bed';
+import { createCropColorMap, cropColorKey, gardenCropIdentities } from '@/domain/layout/cropColors';
+import type { CropColorMap } from '@/domain/layout/cropColors';
 
 export const CropColorContext = createContext<CropColorMap | undefined>(undefined);
 

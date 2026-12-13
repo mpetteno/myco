@@ -1,11 +1,10 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { draftActivityBed, orderDraftActivities, scopeLabel } from '@/domain/activities/draftActivityPlan';
+import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-
-import { draftActivityBed, orderDraftActivities, scopeLabel } from './draftActivityPlan';
-import type { Suggestion } from './draftActivityPlan';
 
 const groupStyles = {
   completed: {

@@ -1,10 +1,9 @@
+import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-
-import type { Suggestion } from './draftActivityPlan';
 
 type Removal = {
   id: string;

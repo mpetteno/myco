@@ -1,10 +1,10 @@
+import { automaticFamilyPredecessor } from '@/domain/catalogue/rotationRules';
 import { CatalogueLanguageButton } from '@/features/catalogue-localization/CatalogueLanguageField';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { linkCropRelationship, removeCropRelationship } from './cropEditor';
 import type { CropDraft, EditorTable } from './cropEditor';
-import { automaticFamilyPredecessor } from './rotationRules';
 
 type Props = {
   table: Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;

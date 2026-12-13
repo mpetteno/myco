@@ -1,5 +1,5 @@
+import type { Bed, BedDetails } from '@/domain/layout/bed';
 import { AreaFields } from '@/features/area-editor/AreaFields';
-import type { Bed, BedDetails } from '@/features/beds/bed';
 import { BedForm } from '@/features/beds/BedForm';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { AdviceTabs, UpcomingWork } from '@/features/garden/GardenAdvice';

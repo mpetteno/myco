@@ -1,4 +1,4 @@
-export * from '@/features/mulch-catalogue/mulchCatalogue';
+export * from '@/domain/catalogue/mulchCatalogue';
 export * from '@/features/mulch-catalogue/mulchCatalogueRepository';
-export * from '@/features/mulch/mulchPlan';
+export * from '@/domain/layout/mulchPlan';
 export * from '@/features/mulch/mulchRendering';

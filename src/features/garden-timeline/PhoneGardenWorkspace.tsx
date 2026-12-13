@@ -1,15 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { WorkEntry } from '@/domain/activities/workModel';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { wholeGarden } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { GardenNotes } from '@/features/garden-notes/GardenNotes';
-import { wholeGarden } from '@/features/garden-notes/noteModel';
-import type { NoteTarget } from '@/features/garden-notes/noteModel';
 import { PhoneNoteActions } from '@/features/garden-notes/PhoneNoteActions';
 import type { PhoneNoteMode } from '@/features/garden-notes/PhoneNoteActions';
 import { GardenRecap } from '@/features/garden/GardenRecap';
-import type { SavedGarden } from '@/features/gardens/gardenDocument';
-import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
-import type { WorkEntry } from '@/features/work-calendar/workModel';
 import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
@@ -19,9 +19,9 @@ import { FieldScope } from '@/shared/ui/FieldScope';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import type { BedFocus, GardenInspection, GardenWorkspaceView } from './gardenInspection';
 import { GardenSettingsPanel } from './GardenSettingsPanel';
 import type { GardenSettingsOptions } from './GardenSettingsPanel';
-import type { BedFocus, GardenInspection, GardenWorkspaceView } from './gardenTimeline';
 import { phoneDate, PhoneActivityDetail, PhoneActivityList, PhoneAgenda } from './PhoneActivities';
 import { PhoneBedAreas } from './PhoneBedAreas';
 

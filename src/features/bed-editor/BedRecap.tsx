@@ -1,9 +1,9 @@
-import { areaMulchPlan, sowingQuantity } from '@/features/area-editor/areaPlan';
-import type { Bed } from '@/features/beds/bed';
+import { areaMulchPlan, sowingQuantity } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { MulchEstimateSummary } from '@/features/mulch/MulchEstimateSummary';
-import { areaPlantCounts } from '@/features/planting/plantingGeometry';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
 import { PlantingSummary } from '@/features/planting/PlantingSummary';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatArea } from '@/shared/units/area';

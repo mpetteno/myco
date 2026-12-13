@@ -1,9 +1,8 @@
+import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { NumberField } from '@/shared/ui/NumberField';
-
-import type { SeedbedPlanLine, SeedbedPlanType } from './recordedSeedbed';
-import { MAX_MANUAL_SEEDS } from './seedbed';
 
 export function SeedbedPlanPreview({ lines, type }: { lines: SeedbedPlanLine[]; type: SeedbedPlanType }) {
   const { t } = useI18n();

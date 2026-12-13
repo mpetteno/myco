@@ -1,8 +1,7 @@
+import { transferError } from '@/domain/catalogue/catalogueTransfer';
+import type { CatalogueExport, CatalogueImportResult } from '@/domain/catalogue/catalogueTransfer';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
-
-import { transferError } from './catalogueTransfer';
-import type { CatalogueExport, CatalogueImportResult } from './catalogueTransfer';
 
 export function catalogueTransferError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { formatPlanningDay } from '@/features/suggestions/activityTiming';
-import type { ActivityType } from '@/features/work-calendar/workModel';
+import { dayInMonth } from '@/domain/activities/gardenTimeline';
+import type { ActivityType } from '@/domain/activities/workModel';
+import { formatPlanningDay } from '@/domain/advice/activityTiming';
 import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { focusDraftActivity } from './DraftActivityGroups';
-import { dayInMonth } from './gardenTimeline';
 
 const statusLabels = {
   draft: 'timeline.calendarDraftSelection',

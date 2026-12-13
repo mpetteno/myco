@@ -1,6 +1,14 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { FormEvent, Ref } from 'react';
 
+import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
+import type {
+  CatalogueEntity,
+  CatalogueTranslation,
+  ContentLanguage,
+  TranslatedFields,
+  TranslationEntry,
+} from '@/domain/catalogue/catalogueTranslation';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -10,14 +18,6 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { contentLanguages } from './catalogueTranslation';
-import type {
-  CatalogueEntity,
-  CatalogueTranslation,
-  ContentLanguage,
-  TranslatedFields,
-  TranslationEntry,
-} from './catalogueTranslation';
 import { useCatalogueTranslations } from './CatalogueTranslationsProvider';
 import { saveEntryTranslations, translationError } from './translationRepository';
 

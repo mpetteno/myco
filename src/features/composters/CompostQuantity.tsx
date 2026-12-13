@@ -1,6 +1,5 @@
+import { compostWeightReference } from '@/domain/layout/composter';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-
-import { compostWeightReference } from './composter';
 
 // Each centimetre of depth over one square metre uses ten litres.
 const kilogramsPerLitre = compostWeightReference.kilogramsPerSquareMetre / (compostWeightReference.depthCm * 10);

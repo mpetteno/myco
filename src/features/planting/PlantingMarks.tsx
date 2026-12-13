@@ -1,10 +1,10 @@
 import { Shape } from 'react-konva';
 
+import type { PlantRowGuide } from '@/domain/layout/plantingGeometry';
+import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 import { mixedCropColor } from './patternColors';
-import type { PlantRowGuide } from './plantingGeometry';
-import type { PlantPoint } from './plantingPlan';
 
 export const areaColor = (index: number, dark = false) => {
   const colors = canvasPalette(dark).plants;

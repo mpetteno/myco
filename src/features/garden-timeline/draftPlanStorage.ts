@@ -1,12 +1,11 @@
-import { parseDay } from '@/features/history/gardenHistory';
-import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
-import { activityTypes } from '@/features/work-calendar/workModel';
-
-import type { ScheduleRow } from './draftActivityPlan';
-import type { DraftSource } from './gardenTimeline';
-import { isGreenManureProfile } from './greenManurePlan';
-import type { GreenManureDraft } from './greenManurePlan';
-import { isTransplantBatch } from './transplantPositions';
+import type { ScheduleRow } from '@/domain/activities/draftActivityPlan';
+import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import { isGreenManureProfile } from '@/domain/activities/greenManurePlan';
+import type { GreenManureDraft } from '@/domain/activities/greenManurePlan';
+import { isTransplantBatch } from '@/domain/activities/transplantPositions';
+import { activityTypes } from '@/domain/activities/workModel';
+import { parseDay } from '@/domain/records/gardenHistory';
+import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
 export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
   id: string;

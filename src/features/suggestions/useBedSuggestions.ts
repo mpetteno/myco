@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import { groundHistory } from '@/domain/advice/groundHistory';
+import { suggest } from '@/domain/advice/suggestionEngine';
+import type { SuggestionInput } from '@/domain/advice/suggestionEngine';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
-import type { GardenLocation } from '@/features/gardens/gardenLocation';
-import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
 import { loadSuggestionHistory } from '@/features/history/historyRepository';
-
-import { groundHistory } from './groundHistory';
-import { suggest } from './suggestionEngine';
-import type { SuggestionInput } from './suggestionEngine';
 
 export type SuggestionContext = {
   gardenId: string;

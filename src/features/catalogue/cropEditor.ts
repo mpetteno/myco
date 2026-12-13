@@ -1,14 +1,13 @@
+import type { Catalogue, CompanionTarget } from '@/domain/catalogue/catalogue';
+import { orderedTargets, targetKey } from '@/domain/catalogue/catalogue';
 import {
   effectiveCalendar,
   plantingMethods,
   referenceSections,
   seedbedGrowingDayKeys,
   seedbedSurvivalKey,
-} from '@/features/catalogue-reference/referenceModel';
-import type { ReferenceData, ReferenceRow } from '@/features/catalogue-reference/referenceModel';
-
-import type { Catalogue, CompanionTarget } from './catalogue';
-import { orderedTargets, targetKey } from './catalogue';
+} from '@/domain/catalogue/referenceModel';
+import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 
 export type EditorTable =
   | 'plant_guidance'

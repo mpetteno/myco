@@ -1,6 +1,15 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { targetKey } from '@/domain/catalogue/catalogue';
+import type {
+  CompanionRule,
+  CompanionTarget,
+  PlantFamily,
+  PlantType,
+  PlantCultivar,
+  RuleDetails,
+} from '@/domain/catalogue/catalogue';
 import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -9,8 +18,6 @@ import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { targetKey } from './catalogue';
-import type { CompanionRule, CompanionTarget, PlantFamily, PlantType, PlantCultivar, RuleDetails } from './catalogue';
 import { CatalogueBack } from './CatalogueBack';
 import { catalogueErrorMessage } from './catalogueErrors';
 

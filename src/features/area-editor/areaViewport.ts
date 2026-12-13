@@ -1,4 +1,4 @@
-import type { BedBounds } from '@/features/beds/bed';
+import type { BedBounds } from '@/domain/layout/bed';
 import { getGardenViewport } from '@/features/garden/gardenViewport';
 
 export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };

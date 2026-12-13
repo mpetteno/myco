@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenSummary } from '@/features/gardens/gardenDocument';
-import { compareEvents, parseDay } from '@/features/history/gardenHistory';
-import { isSeedbedOnlyActivity } from '@/features/seedbed/recordedSeedbed';
+import { activityTypes } from '@/domain/activities/workModel';
+import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { GardenSummary } from '@/domain/gardens/gardenDocument';
+import { compareEvents, parseDay } from '@/domain/records/gardenHistory';
+import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { HarvestAgenda } from '@/features/work-calendar/HarvestAgenda';
 import { TaskWorkPreview } from '@/features/work-calendar/TaskWorkFields';
 import { useCalendarToday, useHarvestCalendar } from '@/features/work-calendar/useHarvestCalendar';
-import { activityTypes } from '@/features/work-calendar/workModel';
-import type { WorkEntry, WorkEvent } from '@/features/work-calendar/workModel';
 import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -17,8 +17,8 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { inspectionDocument } from './gardenTimeline';
-import type { GardenInspection } from './gardenTimeline';
+import { inspectionDocument } from './gardenInspection';
+import type { GardenInspection } from './gardenInspection';
 import { PlantOutcomeDetails } from './PlantStatistics';
 
 export const calendarPanelId = 'timeline-calendar';

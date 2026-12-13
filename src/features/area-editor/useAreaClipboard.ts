@@ -1,9 +1,8 @@
 import { useRef } from 'react';
 
-import type { Bed } from '@/features/beds/bed';
-
-import { getPastedArea } from './areaClipboard';
-import type { BedAreaPlan, PlanArea } from './areaPlan';
+import { getPastedArea } from '@/domain/layout/areaClipboard';
+import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
 
 // Lives with the garden so areas can be copied between its bed editors.
 export function useAreaClipboard() {

@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import type { Catalogue } from '@/features/catalogue/catalogue';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { plantSelectionKey, snapshotPlant } from '@/domain/layout/plantingPlan';
+import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
+import type { SeedbedGroup, SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
 import { CropCultivarFields } from '@/features/planting/CropCultivarFields';
-import { plantSelectionKey, snapshotPlant } from '@/features/planting/plantingPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
-
-import { MAX_MANUAL_SEEDS } from './seedbed';
-import type { SeedbedGroup, SeedbedPlant } from './seedbed';
 
 type Props = {
   userId: string;

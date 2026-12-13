@@ -1,9 +1,8 @@
+import { estimateMulchLayer, formatMulchEstimate, totalMulchEstimates } from '@/domain/layout/mulchEstimate';
+import type { MulchArea, MulchLayer } from '@/domain/layout/mulchPlan';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatArea } from '@/shared/units/area';
-
-import { estimateMulchLayer, formatMulchEstimate, totalMulchEstimates } from './mulchEstimate';
-import type { MulchArea, MulchLayer } from './mulchPlan';
 
 export function MulchLayerAmount({
   area,

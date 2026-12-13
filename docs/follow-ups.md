@@ -19,7 +19,7 @@ an item when it is fixed or decided.
 
 - **A tight gap flags only the first of its two rows.** When two rows are
   closer than the crop recommends, the preview marks the row guide of the first
-  one (`row-spacing` warnings in `planting/patternGeometry.ts` carry the earlier
+  one (`row-spacing` warnings in `domain/layout/patternGeometry.ts` carry the earlier
   row's index). The last row of an area is therefore never drawn as tight. The
   row-gap measurement between the two is marked correctly.
 - **A single-crop row shows the general tight-spacing wording.** The area
@@ -29,7 +29,7 @@ an item when it is fixed or decided.
   reached and was removed; bring it back there if it is wanted.
 - **Suggestions judge the fit with the current crop's border distance.** For
   a row that already holds a crop, `suggest` in
-  `suggestions/suggestionEngine.ts` lays out a candidate crop with the border
+  `domain/advice/suggestionEngine.ts` lays out a candidate crop with the border
   distance of the crop in the row, not the candidate's. A candidate with a
   larger border distance can be offered although it will not fit.
 - **Two ways to work out the actual clearances.** The clearance fields of a
@@ -75,7 +75,7 @@ schema did.
   - `renderTransplantSowing`, `TransplantSowingAdvice`, `SowingWindowAdvice`;
   - transplant removal through `stageRemoval` and `Removal.positionsOnly`;
   - the `legacy` flag of `positionReservations` in
-    `garden-timeline/draftActivityPlan.ts`, which marks an area as fully
+    `domain/activities/draftActivityPlan.ts`, which marks an area as fully
     reserved by such a transplant;
   - unplanning a transplant that covers several crops.
 

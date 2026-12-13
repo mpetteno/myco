@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
+import type { SavedGarden, GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import type { SavedGarden, GardenDocument } from './gardenDocument';
 import { GardenSaveQueue } from './GardenSaveQueue';
 
 export function useGardenPersistence(

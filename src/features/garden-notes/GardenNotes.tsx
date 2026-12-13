@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { parseDay } from '@/features/history/gardenHistory';
+import { noteCategories, noteTargetKinds, targetKey, wholeGarden } from '@/domain/notes/noteModel';
+import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
+import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav, useWorkspaceBeforeSignOut } from '@/shared/navigation/WorkspaceNavigation';
@@ -13,8 +15,6 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 import { NoteForm } from './NoteForm';
 import { NoteLocationField } from './NoteLocationField';
-import { noteCategories, noteTargetKinds, targetKey, wholeGarden } from './noteModel';
-import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from './noteModel';
 import { NotePhoto } from './NotePhoto';
 import { deleteNote, listNotes, noteError } from './noteRepository';
 import { useNoteBrowserBack } from './useNoteBrowserBack';

@@ -1,15 +1,15 @@
-import { singleRowLayout } from '@/features/area-editor/areaPlan';
-import type { BedAreaPlan, PatternRowArea, SingleCrop } from '@/features/area-editor/areaPlan';
-import type { Catalogue } from '@/features/catalogue/catalogue';
-import type { GardenDimensions } from '@/features/garden/garden';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { singleRowLayout } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan, PatternRowArea, SingleCrop } from '@/domain/layout/areaPlan';
+import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
+import type { GardenDimensions } from '@/domain/layout/garden';
+import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
 
-import { balancedAreaLayout } from './balancedAreaLayout';
 import { CropCultivarFields } from './CropCultivarFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
-import type { PlantClearances } from './plantClearances';
 
 /** The crop, plant spacing and clearances of a row of one crop. */
 type PlantingAreaFieldsProps = {

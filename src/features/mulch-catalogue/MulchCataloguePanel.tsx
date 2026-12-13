@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/CatalogueEntryRow';
@@ -14,8 +16,6 @@ import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation'
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
 
-import { isLivingMulch } from './mulchCatalogue';
-import type { MulchCatalogue, MulchType } from './mulchCatalogue';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 import { loadMulchCatalogue, saveMulchType, removeMulchType } from './mulchCatalogueRepository';
 import { MulchTypeForm } from './MulchTypeForm';

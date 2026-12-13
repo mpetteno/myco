@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/auth/AuthShell';
 import { CataloguePage } from '@/features/catalogue/CataloguePage';
 import { GardenTimelinePage } from '@/features/garden-timeline/GardenTimelinePage';
@@ -12,7 +13,6 @@ import { Button } from '@/shared/ui/Button';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import type { SavedGarden } from './gardenDocument';
 import { GardensPicker } from './GardensPicker';
 import { useGardens } from './useGardens';
 import { readDestination, writeDestination } from './workspaceSession';

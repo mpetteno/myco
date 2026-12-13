@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
+import { formatAmount, productUnits, validAmount } from '@/domain/catalogue/productCatalogue';
+import type {
+  GroundCatalogue,
+  PreparationRate,
+  Product,
+  ProductCategory,
+  ProductUnit,
+} from '@/domain/catalogue/productCatalogue';
 import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { stageCataloguePhoto } from '@/features/catalogue-photos/cataloguePhotoRepository';
@@ -25,9 +33,6 @@ import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { removePreparationRate, saveGroundCatalogue, useGroundCatalogue } from './groundRepository';
-import type { GroundCatalogue } from './groundRepository';
-import { formatAmount, productUnits, validAmount } from './productCatalogue';
-import type { PreparationRate, Product, ProductCategory, ProductUnit } from './productCatalogue';
 
 type GroundSection = 'products' | 'product_categories';
 type Entry = Product | ProductCategory;

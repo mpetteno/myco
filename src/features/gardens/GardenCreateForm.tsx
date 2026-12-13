@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { parseDimensionCm } from '@/features/garden/garden';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { validGardenLocation } from '@/domain/gardens/gardenLocation';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import { parseDimensionCm } from '@/domain/layout/garden';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
 import { TextField } from '@/shared/ui/TextField';
 
-import type { GardenDocument } from './gardenDocument';
-import { validGardenLocation } from './gardenLocation';
-import type { GardenLocation } from './gardenLocation';
 import { GardenLocationFields } from './GardenLocationFields';
 
 export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument) => Promise<void> }) {

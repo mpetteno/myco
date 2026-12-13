@@ -1,10 +1,9 @@
+import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
+import { validateGarden } from '@/domain/gardens/gardenDocument';
+import { validGardenLocation } from '@/domain/gardens/gardenLocation';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { GardenStorageError, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
-
-import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
-import { validateGarden } from './gardenDocument';
-import { validGardenLocation } from './gardenLocation';
-import type { GardenLocation } from './gardenLocation';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 type Row = {

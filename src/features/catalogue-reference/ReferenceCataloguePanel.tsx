@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { referenceSections, referenceTables } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/CatalogueEntryRow';
@@ -15,8 +17,6 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { ReferenceForm } from './ReferenceForm';
-import { referenceSections, referenceTables } from './referenceModel';
-import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './referenceModel';
 import { loadReferenceData, removeCultivar } from './referenceRepository';
 import { referenceText } from './referenceText';
 

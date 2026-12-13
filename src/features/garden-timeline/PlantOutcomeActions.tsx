@@ -1,17 +1,22 @@
 import { useId, useRef, useState } from 'react';
 
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import { maxHarvestGrams } from '@/domain/records/plantOutcomes';
+import type {
+  PlantOutcomeGroupInput,
+  PlantOutcomeInput,
+  PlantOutcomeKind,
+  outcomeLayout,
+} from '@/domain/records/plantOutcomes';
+import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import type { SeedbedPlant } from '@/features/seedbed/seedbed';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 
-import { maxHarvestGrams } from './plantOutcomes';
-import type { PlantOutcomeGroupInput, PlantOutcomeInput, PlantOutcomeKind, outcomeLayout } from './plantOutcomes';
 import { timelineError } from './timelineRepository';
 
 export const outcomeActionLabels = {

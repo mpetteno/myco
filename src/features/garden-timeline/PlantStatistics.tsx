@@ -1,12 +1,11 @@
 import { useId } from 'react';
 
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { parseDay } from '@/domain/records/gardenHistory';
+import type { PlantOutcome, ScopedPlantStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { parseDay } from '@/features/history/gardenHistory';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatGrams } from '@/shared/units/mass';
-
-import type { PlantOutcome, ScopedPlantStatistics } from './plantOutcomes';
 const metrics = {
   sown: 'plants.sown',
   transplanted: 'plants.transplanted',

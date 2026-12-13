@@ -1,7 +1,9 @@
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { getSupabaseClient } from '@/shared/supabase/client';
-
-import { DEFAULT_BORDER_DISTANCE_CM, orderedTargets, validateDetails, validatePlantDetails } from './catalogue';
+import {
+  DEFAULT_BORDER_DISTANCE_CM,
+  orderedTargets,
+  validateDetails,
+  validatePlantDetails,
+} from '@/domain/catalogue/catalogue';
 import type {
   Catalogue,
   FamilyDetails,
@@ -11,7 +13,10 @@ import type {
   PlantType,
   CompanionRule,
   MoonPreference,
-} from './catalogue';
+} from '@/domain/catalogue/catalogue';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { catalogueError } from './catalogueErrors';
 
 type FamilyRow = {

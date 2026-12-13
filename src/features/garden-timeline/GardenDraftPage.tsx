@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { formatDraftDate } from '@/domain/activities/gardenTimeline';
+import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { formatDraftDate } from './gardenTimeline';
-import type { GardenDraftSummary, GardenCorrection } from './gardenTimeline';
+import type { GardenCorrection } from './gardenInspection';
 
 type PickerProps = {
   userId: string;

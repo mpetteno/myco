@@ -1,9 +1,8 @@
+import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
+import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
 import { catalogueError } from '@/features/catalogue/catalogueErrors';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
-
-import { validateSeedMixture } from './seedMixture';
-import type { SeedMixture, SeedMixtureDetails } from './seedMixture';
 
 export async function loadSeedMixtures(): Promise<SeedMixture[]> {
   const client = getSupabaseClient();

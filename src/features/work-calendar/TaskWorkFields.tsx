@@ -1,8 +1,7 @@
+import type { TaskWork } from '@/domain/activities/taskWork';
+import { MAX_WORK_ITEMS } from '@/domain/activities/taskWork';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
-
-import type { TaskWork } from './taskWork';
-import { MAX_WORK_ITEMS } from './taskWork';
 
 export function TaskWorkFields({
   work,

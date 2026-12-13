@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { GRID_SIZE_CM, parseDimensionCm } from '@/features/garden/garden';
+import type { Bed, BedDetails } from '@/domain/layout/bed';
+import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
 import { TextField } from '@/shared/ui/TextField';
-
-import type { Bed, BedDetails } from './bed';
 
 type BedFormProps = {
   bed?: Bed;

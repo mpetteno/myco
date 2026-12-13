@@ -1,13 +1,12 @@
-import { sowingQuantity } from '@/features/area-editor/areaPlan';
+import { greenManureCutWindow, isGreenManureProfile } from '@/domain/activities/greenManurePlan';
+import type { greenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
+import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
+import { sowingQuantity } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { formatPlanningDay, formatPlanningRange } from '@/features/suggestions/activityTiming';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Select } from '@/shared/ui/SelectField';
 import { formatGrams } from '@/shared/units/mass';
-
-import { greenManureCutWindow, isGreenManureProfile } from './greenManurePlan';
-import type { greenManureArea, GreenManureDraft, GreenManureProfile } from './greenManurePlan';
 
 export function GreenManureSowing({
   area,

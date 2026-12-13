@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
+import { validGardenLocation } from '@/domain/gardens/gardenLocation';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
-import { validGardenLocation } from './gardenLocation';
-import type { GardenLocation } from './gardenLocation';
 import { GardenLocationFields } from './GardenLocationFields';
 
 export function GardenLocationForm({

@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
+import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
+import { validateMulchDetails, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
+import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
 import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
-import { mulchEstimateSettings } from '@/features/mulch/mulchEstimate';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
@@ -13,8 +15,6 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from './mulchCatalogue';
-import { validateMulchDetails, validMulchMeasurement } from './mulchCatalogue';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 
 type MulchTypeFormProps = {

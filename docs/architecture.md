@@ -16,11 +16,11 @@ Paths below are relative to the repository root.
 | Startup and account | `src/main.tsx`, `src/app/App.tsx` | `features/auth` gates the workspace. `shared/supabase/client.ts` creates the authenticated client. |
 | Garden selection and navigation | `features/gardens/GardensWorkspace.tsx`, `useGardens.ts` | The workspace holds the active garden and navigation trail. `shared/navigation` provides the menu and contextual Back behavior. |
 | Actual state and Drafts | `features/garden-timeline/GardenTimelinePage.tsx` | `GardenInspectionPage.tsx` displays recorded or frozen snapshots. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. `GardenDraftPage.tsx` manages the picker and editable layout. `timelineRepository.ts` calls the draft and activity RPCs. |
-| Layout editing | `features/garden/GardenPage.tsx`, `features/bed-editor/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `beds`, `area-editor`, `planting` and `mulch` hold geometry and model rules. `plan-camera` holds view transforms. |
-| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `ground-work/preparationAmendments.ts` derives preparation suggestions. `work-calendar` builds the full work and harvest views. `history` handles records and their corrections. |
-| Plant outcomes | `features/garden-timeline/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome` validates the current scene and records the outcome. |
-| Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx` | `seedbed` links destinations and records quantities. `suggestions` computes contextual advice using catalogue, location, date and history. |
-| Catalogue | `features/catalogue/CataloguePage.tsx` | `catalogue-reference`, `seed-mixtures`, `mulch-catalogue` and `ground-work` manage specialist references. `catalogue-localization` and `catalogue-photos` layer on translated content and photos. |
+| Layout editing | `features/garden/GardenPage.tsx`, `features/bed-editor/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `domain/layout` holds the geometry and model rules of beds, areas, planting and mulch. `plan-camera` holds view transforms. |
+| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `domain/activities/draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `domain/activities/preparationAmendments.ts` derives preparation suggestions. `work-calendar` builds the full work and harvest views from `domain/calendar`. `history` handles records and their corrections. |
+| Plant outcomes | `features/garden-timeline/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `domain/records/plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome` validates the current scene and records the outcome. |
+| Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx` | `domain/seedbed` links destinations and records quantities. `domain/advice` computes contextual advice using catalogue, location, date and history. |
+| Catalogue | `features/catalogue/CataloguePage.tsx` | `catalogue-reference`, `seed-mixtures`, `mulch-catalogue` and `ground-work` manage specialist references; their types and rules are in `domain/catalogue`. `catalogue-localization` and `catalogue-photos` layer on translated content and photos. |
 | Observations | `features/garden-notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | Notes and fill readings use their own repositories. `shared/photos` handles browser image preparation and display. |
 | UI conventions | `src/app/styles.css`, `src/shared/ui` | Shared controls and panels, keyboard utilities, English/Italian interface strings, theme and canvas palettes. The in-app Help content lives in `features/guide`. |
 
@@ -31,16 +31,26 @@ must release shortcut handling and avoid competing for focus or field IDs.
 
 ### Layers
 
-`src` has three layers, and a layer imports only from the layers below it:
+`src` has four layers, and a layer imports only from the layers below it:
 
 1. `app`: the composition root. `App.tsx` chooses the screen for the session,
    and `shell/WorkspaceShell.tsx` wires features into shared slots.
 2. `features`: screens, hooks and repositories, one folder per area. A feature
    never imports `app`.
-3. `shared`: the UI kit, hooks, navigation, messages, theme, error type and
-   backend client. It imports no feature.
+3. `domain`: what Myco saves and the rules about it, in plain TypeScript:
+   types, geometry in centimetres, validation and derived values. No React, no
+   canvas, no backend, so it would survive a rewrite of the screens. Its folders
+   follow the database migrations: `layout` (the garden document: beds, areas,
+   planting, mulch, ground work, composters), `catalogue`, `records`,
+   `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
+4. `shared`: the UI kit, hooks, navigation, messages, theme, error type and
+   backend client. It imports no feature and no domain file.
 
-`tests/architecture/layers.test.mjs` fails on an import that points upward.
+View helpers stay with their feature even when they are plain TypeScript:
+viewport and camera maths, keyboard handling, palette colours, browser storage.
+
+`tests/architecture/layers.test.mjs` fails on an import that points upward and
+on a component or a React, canvas or backend import inside `domain`.
 When shared code has to show something a feature owns, the app passes it in.
 The workspace menu is the example: every screen header draws it, so it lives in
 `shared/navigation`, and `WorkspaceShell` supplies the Account and Help
@@ -49,7 +59,7 @@ shell has a menu without those two entries, so UI tests mount through
 `tests/support/shell.mjs`.
 
 An import inside a folder is relative (`./bed`). An import that leaves its
-folder names the place from `src`: `@/features/garden/garden`. Lint refuses
+folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 `../` in `src`, so moving a folder changes a path prefix and nothing else. The
 `@/` alias is declared in `tsconfig.app.json`, `vite.config.ts` and
 `tests/support/loader.mjs`; keep the three in step.

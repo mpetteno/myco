@@ -1,17 +1,19 @@
 import { useState } from 'react';
 
-import type { useBedEditor } from '@/features/bed-editor/useBedEditor';
-import type { Bed } from '@/features/beds/bed';
-import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { validMulchMeasurement } from '@/features/mulch-catalogue/mulchCatalogue';
+import { validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
+import { sowingQuantity } from '@/domain/layout/areaPlan';
+import type { AreaKind, AreaPurpose } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
 import {
   defaultMulchWeightPerUnit,
   estimateMulchLayer,
   formatMulchEstimate,
   mulchEstimateSettings,
-} from '@/features/mulch/mulchEstimate';
+} from '@/domain/layout/mulchEstimate';
+import { patternComponents } from '@/domain/layout/rowPattern';
+import type { useBedEditor } from '@/features/bed-editor/useBedEditor';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { CropCultivarFields } from '@/features/planting/CropCultivarFields';
-import { patternComponents } from '@/features/planting/rowPattern';
 import { RowPatternFields } from '@/features/planting/RowPatternFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -20,9 +22,6 @@ import { GeometryForm } from '@/shared/ui/GeometryForm';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
-
-import { sowingQuantity } from './areaPlan';
-import type { AreaKind, AreaPurpose } from './areaPlan';
 
 export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
   const { t, locale } = useI18n();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import type { Catalogue, CompanionRule, PlantDetails, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -7,7 +8,6 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
 
-import type { Catalogue, CompanionRule, PlantDetails, PlantFamily, PlantType } from './catalogue';
 import { CatalogueDescription } from './CatalogueDescription';
 import { CatalogueEntries } from './CatalogueEntries';
 import type { CatalogueSection, CatalogueSelection } from './CatalogueEntries';

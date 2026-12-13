@@ -1,7 +1,6 @@
+import type { NoteTarget } from '@/domain/notes/noteModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-
-import type { NoteTarget } from './noteModel';
 
 export type PhoneNoteMode = 'create' | 'view';
 

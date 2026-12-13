@@ -1,5 +1,5 @@
+import { parseDay } from '@/domain/records/gardenHistory';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { parseDay } from '@/features/history/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { useHarvestCalendar } from './useHarvestCalendar';

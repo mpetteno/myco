@@ -1,9 +1,4 @@
-import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
-import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { getSupabaseClient } from '@/shared/supabase/client';
-
-import { livingMulchTypes, isLivingMulch, validateMulchDetails } from './mulchCatalogue';
+import { livingMulchTypes, isLivingMulch, validateMulchDetails } from '@/domain/catalogue/mulchCatalogue';
 import type {
   MulchCatalogue,
   MulchDetails,
@@ -11,7 +6,12 @@ import type {
   MulchRole,
   MulchType,
   MulchCategory,
-} from './mulchCatalogue';
+} from '@/domain/catalogue/mulchCatalogue';
+import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
+import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 
 const columns = 'id,name,notes,version,category_id,plant_type_id,cultivar_id,estimate_mode,default_depth_cm,role';

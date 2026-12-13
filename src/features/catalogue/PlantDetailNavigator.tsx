@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
 
-import type { Catalogue } from './catalogue';
 import { CatalogueBack } from './CatalogueBack';
 import { catalogueErrorMessage } from './catalogueErrors';
 import { loadCatalogue, saveFamily } from './catalogueRepository';

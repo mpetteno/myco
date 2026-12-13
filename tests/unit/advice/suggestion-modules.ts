@@ -1,15 +1,15 @@
-export * from '@/features/suggestions/suggestionEngine';
-export * from '@/features/suggestions/groundHistory';
-export * from '@/features/suggestions/patternReplacement';
-export { previewAreaPlan } from '@/features/planting/patternGeometry';
-export { seedbedWindow } from '@/features/catalogue-reference/plantingCalendar';
-export { summarizeSeedbed, setSeedbedLink, setManualSowing } from '@/features/seedbed/seedbed';
-export * from '@/features/suggestions/activityTiming';
-export * from '@/features/suggestions/moonCalendar';
-export { seedbedGrowingDays } from '@/features/catalogue-reference/referenceModel';
+export * from '@/domain/advice/suggestionEngine';
+export * from '@/domain/advice/groundHistory';
+export * from '@/domain/advice/patternReplacement';
+export { previewAreaPlan } from '@/domain/layout/patternGeometry';
+export { seedbedWindow } from '@/domain/catalogue/plantingCalendar';
+export { summarizeSeedbed, setSeedbedLink, setManualSowing } from '@/domain/seedbed/seedbed';
+export * from '@/domain/advice/activityTiming';
+export * from '@/domain/advice/moonCalendar';
+export { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
 export {
   combineReadiness,
   sowingWindowsForTransplant,
   transplantBatches,
   transplantReadiness,
-} from '@/features/garden-timeline/transplantReadiness';
+} from '@/domain/activities/transplantReadiness';

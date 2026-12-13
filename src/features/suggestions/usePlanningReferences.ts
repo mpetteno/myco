@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
 
 export function usePlanningReferences(userId: string | undefined) {

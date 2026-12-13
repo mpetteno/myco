@@ -1,13 +1,12 @@
-import type { PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { PatternRowArea } from '@/domain/layout/areaPlan';
+import { DEFAULT_AREA_ROWS } from '@/domain/layout/plantingPlan';
+import type { RowDirection } from '@/domain/layout/plantingPlan';
+import { patternComponents } from '@/domain/layout/rowPattern';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
-
-import { DEFAULT_AREA_ROWS } from './plantingPlan';
-import type { RowDirection } from './plantingPlan';
-import { patternComponents } from './rowPattern';
 
 export function RowLayoutFields({
   area,

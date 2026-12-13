@@ -1,10 +1,9 @@
 import { Group, Line, Text } from 'react-konva';
 
+import type { GardenDimensions } from '@/domain/layout/garden';
 import type { PlanCamera } from '@/features/plan-camera/planCamera';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
-
-import type { GardenDimensions } from './garden';
 
 type Props = {
   dimensions: GardenDimensions;

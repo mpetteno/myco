@@ -2,7 +2,12 @@ import type Konva from 'konva';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
-import type { Bed, BedBounds } from '@/features/beds/bed';
+import { getEditorAreaMeasurements } from '@/domain/layout/areaGapMeasurements';
+import { areaMulchPlan, rowAreas } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
+import type { Bed, BedBounds } from '@/domain/layout/bed';
+import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { BedDrawing } from '@/features/beds/BedDrawing';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { GardenGrid } from '@/features/garden/GardenGrid';
@@ -10,11 +15,9 @@ import { MulchMarks } from '@/features/mulch/MulchMarks';
 import type { CameraCommand } from '@/features/plan-camera/planCamera';
 import { usePlanCamera } from '@/features/plan-camera/usePlanCamera';
 import { AreaCanvasInfo } from '@/features/planting/AreaCanvasInfo';
-import { getEditorAreaMeasurements } from '@/features/planting/areaGapMeasurements';
 import { AreaRowDistanceGuides } from '@/features/planting/AreaRowDistanceGuides';
 import { BedAreaBoundaryMarks } from '@/features/planting/BedAreaBoundaryMarks';
 import { useGardenCropColors } from '@/features/planting/CropColorContext';
-import { previewPlanting } from '@/features/planting/plantingGeometry';
 import { PlantingMarks } from '@/features/planting/PlantingMarks';
 import { plantAtPointer } from '@/features/planting/plantSelection';
 import type { PlantCanvasSelection } from '@/features/planting/plantSelection';
@@ -26,12 +29,9 @@ import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { handleAreaCanvasKey } from './areaCanvasKeyboard';
-import { areaMulchPlan, rowAreas } from './areaPlan';
-import type { BedAreaPlan, PatternRowArea } from './areaPlan';
 import { AreaSurfaceMarks } from './AreaSurfaceMarks';
 import { getAreaViewport } from './areaViewport';
 import type { AreaFocus } from './areaViewport';
-import { resizePlanAreas } from './resizeAreas';
 
 type Props = {
   bed: Bed;

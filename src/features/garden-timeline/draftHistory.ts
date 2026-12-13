@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { areaPlanFromBed, savedMulchPlan } from '@/features/area-editor/areaPlan';
-import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
-import type { Bed, BedBounds } from '@/features/beds/bed';
-import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { latestRecorded } from '@/domain/activities/gardenTimeline';
+import type { WorkEntry } from '@/domain/activities/workModel';
+import { groundHistory, intersection, precedingCrops, subtract } from '@/domain/advice/groundHistory';
+import type { GroundObservation } from '@/domain/advice/groundHistory';
+import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan } from '@/domain/layout/areaPlan';
+import type { Bed, BedBounds } from '@/domain/layout/bed';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { loadSuggestionHistory } from '@/features/history/historyRepository';
-import { plantSelectionKey } from '@/features/planting/plantingPlan';
-import { isSeedbedOnlyActivity } from '@/features/seedbed/recordedSeedbed';
-import { groundHistory, intersection, precedingCrops, subtract } from '@/features/suggestions/groundHistory';
-import type { GroundObservation } from '@/features/suggestions/groundHistory';
-import type { WorkEntry } from '@/features/work-calendar/workModel';
-
-import { latestRecorded } from './gardenTimeline';
 
 export type DraftHistoryScope =
   | { kind: 'garden' }

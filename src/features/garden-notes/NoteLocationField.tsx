@@ -1,8 +1,7 @@
+import { targetKey } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/noteModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
-
-import { targetKey } from './noteModel';
-import type { NoteTarget } from './noteModel';
 
 export function NoteLocationField({
   id,

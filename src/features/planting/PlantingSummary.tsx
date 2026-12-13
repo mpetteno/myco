@@ -1,20 +1,21 @@
 import { useContext } from 'react';
 
-import { rowAreas } from '@/features/area-editor/areaPlan';
-import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
+import { actualClearances, getAreaMeasurements } from '@/domain/layout/areaMeasurements';
+import { rowAreas } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan } from '@/domain/layout/areaPlan';
+import { patternComponentColors, plantingPlanColors } from '@/domain/layout/cropColors';
+import type { GardenDimensions } from '@/domain/layout/garden';
+import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
+import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
+import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import type { GardenDimensions } from '@/features/garden/garden';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatArea } from '@/shared/units/area';
 
-import { actualClearances, getAreaMeasurements } from './areaMeasurements';
 import { CropColorContext } from './CropColorContext';
-import { mixedCropColor, patternComponentColors, plantingPlanColors } from './patternColors';
-import { areaPlantCounts } from './plantingGeometry';
-import type { PlantingPreview } from './plantingGeometry';
-import type { PlantingAdvice } from './plantingPlan';
-import { patternComponents, plantedPatternComponents } from './rowPattern';
+import { mixedCropColor } from './patternColors';
 
 export function PlantingSummary({
   plan,

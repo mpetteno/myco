@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from './gardenRepository';
 import { readActiveGarden, writeActiveGarden } from './workspaceSession';
 

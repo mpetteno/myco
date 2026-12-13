@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenDimensions } from '@/features/garden/garden';
+import type { Bed, BedBounds, LayoutFootprint } from '@/domain/layout/bed';
+import type { BedPosition } from '@/domain/layout/bedMovement';
+import type { GardenDimensions } from '@/domain/layout/garden';
 
-import type { Bed, BedBounds, LayoutFootprint } from './bed';
 import { BedAlignmentGuides } from './BedAlignmentGuides';
 import { BedDistanceGuides } from './BedDistanceGuides';
 import { BedLabel } from './BedLabel';
-import type { BedPosition } from './bedMovement';
 import { BedResizeHandles } from './BedResizeHandles';
 import { BedShape } from './BedShape';
 

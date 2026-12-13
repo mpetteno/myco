@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
-import { rowAreas } from '@/features/area-editor/areaPlan';
-import type { Bed } from '@/features/beds/bed';
+import { rowAreas } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { PhoneNoteActions } from '@/features/garden-notes/PhoneNoteActions';
-import { previewPlanting } from '@/features/planting/plantingGeometry';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { RecordedAreaDetails } from './RecordedAreaDetails';

@@ -19,7 +19,7 @@ export {
 } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 
 export { GardenTimelinePage } from '@/features/garden-timeline/GardenTimelinePage';
-export { dayInMonth, shiftDay, latestRecorded } from '@/features/garden-timeline/gardenTimeline';
+export { dayInMonth, shiftDay, latestRecorded } from '@/domain/activities/gardenTimeline';
 
 export { GardensWorkspace } from '@/features/gardens/GardensWorkspace';
 export { WorkspaceShell } from '@/app/shell/WorkspaceShell';

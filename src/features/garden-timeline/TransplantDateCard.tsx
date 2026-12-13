@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { formatPlanningDay, isRecommendedDay } from '@/features/suggestions/activityTiming';
-import type { ActivityTiming } from '@/features/suggestions/activityTiming';
+import type { TransplantArea, TransplantBatch } from '@/domain/activities/transplantPositions';
+import { homeGrownCount, transplantSourceCounts } from '@/domain/activities/transplantPositions';
+import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
+import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
 import { ActivityWindow } from './ActivityTimingAdvice';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
-import type { TransplantArea, TransplantBatch } from './transplantPositions';
-import { homeGrownCount, transplantSourceCounts } from './transplantPositions';
 
 export type TransplantDay = {
   id: string;

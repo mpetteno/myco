@@ -1,9 +1,12 @@
 import { useContext, useState } from 'react';
 
-import type { PatternRowArea } from '@/features/area-editor/areaPlan';
-import { addRowComponent, removeRowComponent, reorderRowComponent } from '@/features/area-editor/rowPatternEdits';
+import type { PatternRowArea } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import { patternComponentColors } from '@/domain/layout/cropColors';
+import { gridDistance, inRowComponentIndex, patternComponents } from '@/domain/layout/rowPattern';
+import type { InRowSequence, RowPattern } from '@/domain/layout/rowPattern';
+import { addRowComponent, removeRowComponent, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
 import type { useBedEditor } from '@/features/bed-editor/useBedEditor';
-import type { Bed } from '@/features/beds/bed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -14,12 +17,10 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 import { CropColorContext } from './CropColorContext';
 import { CropCultivarFields } from './CropCultivarFields';
-import { mixedCropColor, patternComponentColors } from './patternColors';
+import { mixedCropColor } from './patternColors';
 import { PlantClearanceFields } from './PlantClearanceFields';
 import { PlantingAreaFields } from './PlantingAreaFields';
 import { RowLayoutFields } from './RowLayoutFields';
-import { gridDistance, inRowComponentIndex, patternComponents } from './rowPattern';
-import type { InRowSequence, RowPattern } from './rowPattern';
 
 export function RowPatternFields({
   area,

@@ -1,32 +1,36 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 
+import type { GardenDraft, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
+import { documentOf, formatDraftDate, sameDocument, latestRecorded } from '@/domain/activities/gardenTimeline';
+import { combineWork, isWorkOnlyCompletion } from '@/domain/activities/workModel';
+import type { WorkEntry, WorkEvent, TaskDetails } from '@/domain/activities/workModel';
+import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { Composter } from '@/domain/layout/composter';
+import { noteTargets } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
+import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
+import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import type { Composter } from '@/features/composters/composter';
 import { describeComposterChange } from '@/features/composters/composterActivity';
 import type { ComposterChange } from '@/features/composters/composterActivity';
 import { saveActualComposters } from '@/features/composters/composterRepository';
 import { GardenNotes } from '@/features/garden-notes/GardenNotes';
-import { noteTargets } from '@/features/garden-notes/noteModel';
-import type { NoteTarget } from '@/features/garden-notes/noteModel';
 import { GardenPage } from '@/features/garden/GardenPage';
 import type { GardenSession } from '@/features/garden/GardenPage';
-import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
 import { loadGarden } from '@/features/gardens/gardenRepository';
 import { readGardenView, writeGardenView } from '@/features/gardens/workspaceSession';
-import type { GardenEventDetails, GardenEventSnapshot } from '@/features/history/gardenHistory';
-import { dayKey, parseDay } from '@/features/history/gardenHistory';
 import type { HistoryDraftBridge } from '@/features/history/historyDraft';
 import { saveHistoricalEvent, deleteHistoryEntry } from '@/features/history/historyEditingRepository';
 import { loadGardenEvent } from '@/features/history/historyRepository';
-import { isSeedbedOnlyActivity } from '@/features/seedbed/recordedSeedbed';
-import type { SeedbedActual, SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
 import { loadRecordedSeedbed, recordSeedbedAdjustment } from '@/features/seedbed/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/RecordedSeedbedView';
 import { CalendarPage } from '@/features/work-calendar/CalendarPage';
 import { useCalendarToday } from '@/features/work-calendar/useHarvestCalendar';
-import { combineWork, isWorkOnlyCompletion } from '@/features/work-calendar/workModel';
-import type { WorkEntry, WorkEvent, TaskDetails } from '@/features/work-calendar/workModel';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
@@ -50,23 +54,18 @@ import { DraftHistoryPanel } from './DraftHistoryPanel';
 import { clearDraftPlan } from './draftPlanStorage';
 import { GardenCalendar } from './GardenCalendar';
 import { GardenDraftPage } from './GardenDraftPage';
-import { GardenInspectionPage } from './GardenInspectionPage';
-import type { GardenSettingsOptions } from './GardenSettingsPanel';
 import type {
   BedFocus,
-  GardenDraft,
-  GardenDraftSummary,
   GardenCorrection,
   GardenInspection,
   GardenWorkspacePage,
   GardenWorkspaceView,
-  PlannedTask,
-} from './gardenTimeline';
-import { documentOf, formatDraftDate, inspectionDocument, sameDocument, latestRecorded } from './gardenTimeline';
+} from './gardenInspection';
+import { inspectionDocument } from './gardenInspection';
+import { GardenInspectionPage } from './GardenInspectionPage';
+import type { GardenSettingsOptions } from './GardenSettingsPanel';
 import { PhoneActivityDetail } from './PhoneActivities';
 import { PhoneGardenWorkspace } from './PhoneGardenWorkspace';
-import { lifecycleStatistics } from './plantOutcomes';
-import type { PlantOutcomeInput } from './plantOutcomes';
 import { PlantStatistics } from './PlantStatistics';
 import { TimelineDialog } from './TimelineDialog';
 import type { TimelineAction } from './TimelineDialog';

@@ -1,15 +1,8 @@
 import { useEffect, useState } from 'react';
 
+import type { GroundCatalogue, PreparationRate, Product, ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
-import type { PreparationRate, Product, ProductCategory } from './productCatalogue';
-
-export type GroundCatalogue = {
-  products: Product[];
-  categories: ProductCategory[];
-  rates: PreparationRate[];
-  isAdmin: boolean;
-};
 type Tables = { products: Product; product_categories: ProductCategory; preparation_rates: PreparationRate };
 
 export async function loadGroundCatalogue(userId: string): Promise<GroundCatalogue> {
