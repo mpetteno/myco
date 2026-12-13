@@ -1,80 +1,232 @@
-import {test,afterEach,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {JSDOM} from 'jsdom';
-import {loadEditor,cleanupEditor} from '../bed-editor/helpers.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+import { test, afterEach, after } from 'node:test';
+
+import { JSDOM } from 'jsdom';
+
+import { loadEditor, cleanupEditor } from '../bed-editor/helpers.mjs';
 import { mulchArea } from '../mulch/fixtures.mjs';
-const dom=new JSDOM('<!doctype html><div id="root"></div>',{url:'http://localhost/'});
-for(const key of ['window','document','HTMLElement','Element','HTMLInputElement','HTMLTextAreaElement','HTMLSelectElement','Event','MouseEvent','KeyboardEvent'])globalThis[key]=dom.window[key];
-window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
-globalThis.ResizeObserver=class{observe(){}disconnect(){}};
-globalThis.IS_REACT_ACT_ENVIRONMENT=true;
-const{act,createElement:h}=await import('react'),{createRoot}=await import('react-dom/client');
-const{GardenTimelinePage,GardensWorkspace,I18nProvider,WorkspaceNavigation,dayInMonth,shiftDay,latestRecorded}=await loadEditor();
-let root;
-afterEach(async()=>{if(root)await act(async()=>root.unmount());root=null;window.localStorage.clear();window.sessionStorage.clear();});after(()=>{dom.window.close();cleanupEditor();});
-const day=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-const garden={id:'garden-a',ownerId:'owner-a',name:'Garden',dimensions:{widthCm:500,lengthCm:500},beds:[{id:'bed-a',name:'Herbs',xCm:0,yCm:0,widthCm:100,lengthCm:100}],version:1,updatedAt:'2026-11-24'};
-const coverPlan=mulch=>({version:5,respectAreaSpacing:false,areas:[{id:'cover',name:'Cover',kind:'unplanted',purpose:'crop',prepared:true,xCm:0,yCm:0,widthCm:100,lengthCm:100,mulch}]});
-const documentOf=({name,dimensions,beds,composters})=>structuredClone({name,dimensions,beds,...(composters ? {composters} : {})});
-const draft=(id='draft-a',title='Spring',doc=garden)=>({id,title,gardenId:garden.id,createdBy:'owner-a',version:1,createdAt:'2026-11-10T12:00:00Z',updatedAt:'2026-11-24',document:documentOf(doc)});
-const formatDate=(date,locale='en')=>new Date(date).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'});
-const record=(id,date,doc=garden)=>({id,gardenId:garden.id,date,title:`Record ${id}`,notes:'',order:1,status:'completed',kind:'layout',eventVersion:1,sourceVersion:1,recordedAt:date,document:documentOf(doc)});
-const f=()=>globalThis.__editorFixture;
-const visible=selector=>[...document.querySelectorAll(selector)].filter(item=>!item.closest('[hidden]'));
-const button=label=>{
- const dialog=document.querySelector('dialog[open]');
- return visible(dialog?'dialog[open] button':'button').find(item=>item.textContent.trim()===label||item.getAttribute('aria-label')===label);
+import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
+for (const key of [
+  'window',
+  'document',
+  'HTMLElement',
+  'Element',
+  'HTMLInputElement',
+  'HTMLTextAreaElement',
+  'HTMLSelectElement',
+  'Event',
+  'MouseEvent',
+  'KeyboardEvent',
+])
+  globalThis[key] = dom.window[key];
+window.HTMLDialogElement.prototype.showModal = function () {
+  this.setAttribute('open', '');
 };
-async function click(label){const target=button(label);assert.ok(target,'Missing '+label);assert.equal(target.disabled,false,label+' disabled');await act(async()=>target.click());}
-const stateSelector = () => visible('header select[aria-label="Garden state"],header select[aria-label="Stato dell’orto"]')[0];
+window.HTMLDialogElement.prototype.close = function () {
+  this.removeAttribute('open');
+};
+globalThis.ResizeObserver = class {
+  observe() {}
+  disconnect() {}
+};
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const { act, createElement: h } = await import('react'),
+  { createRoot } = await import('react-dom/client');
+const {
+  GardenTimelinePage,
+  GardensWorkspace,
+  I18nProvider,
+  WorkspaceNavigation,
+  dayInMonth,
+  shiftDay,
+  latestRecorded,
+} = await loadEditor();
+let root;
+afterEach(async () => {
+  if (root) await act(async () => root.unmount());
+  root = null;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+});
+after(() => {
+  dom.window.close();
+  cleanupEditor();
+});
+const day = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const garden = {
+  id: 'garden-a',
+  ownerId: 'owner-a',
+  name: 'Garden',
+  dimensions: { widthCm: 500, lengthCm: 500 },
+  beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 }],
+  version: 1,
+  updatedAt: '2026-11-24',
+};
+const coverPlan = (mulch) => ({
+  version: 5,
+  respectAreaSpacing: false,
+  areas: [
+    {
+      id: 'cover',
+      name: 'Cover',
+      kind: 'unplanted',
+      purpose: 'crop',
+      prepared: true,
+      xCm: 0,
+      yCm: 0,
+      widthCm: 100,
+      lengthCm: 100,
+      mulch,
+    },
+  ],
+});
+const documentOf = ({ name, dimensions, beds, composters }) =>
+  structuredClone({ name, dimensions, beds, ...(composters ? { composters } : {}) });
+const draft = (id = 'draft-a', title = 'Spring', doc = garden) => ({
+  id,
+  title,
+  gardenId: garden.id,
+  createdBy: 'owner-a',
+  version: 1,
+  createdAt: '2026-11-10T12:00:00Z',
+  updatedAt: '2026-11-24',
+  document: documentOf(doc),
+});
+const formatDate = (date, locale = 'en') =>
+  new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+const record = (id, date, doc = garden) => ({
+  id,
+  gardenId: garden.id,
+  date,
+  title: `Record ${id}`,
+  notes: '',
+  order: 1,
+  status: 'completed',
+  kind: 'layout',
+  eventVersion: 1,
+  sourceVersion: 1,
+  recordedAt: date,
+  document: documentOf(doc),
+});
+const f = () => globalThis.__editorFixture;
+const visible = (selector) => [...document.querySelectorAll(selector)].filter((item) => !item.closest('[hidden]'));
+const button = (label) => {
+  const dialog = document.querySelector('dialog[open]');
+  return visible(dialog ? 'dialog[open] button' : 'button').find(
+    (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
+  );
+};
+async function click(label) {
+  const target = button(label);
+  assert.ok(target, 'Missing ' + label);
+  assert.equal(target.disabled, false, label + ' disabled');
+  await act(async () => target.click());
+}
+const stateSelector = () =>
+  visible('header select[aria-label="Garden state"],header select[aria-label="Stato dell’orto"]')[0];
 const viewSelector = () => visible('header [aria-label="Garden or seedbed"],header [aria-label="Orto o semenzaio"]')[0];
 const selectedGardenView = () => viewSelector()?.querySelector('button[aria-pressed="true"]')?.textContent;
 async function switchPage(value) {
- const control = stateSelector();
- assert.ok(control, 'The garden state selector must be available');
- assert.equal(control.disabled, false);
- await change(control, value);
+  const control = stateSelector();
+  assert.ok(control, 'The garden state selector must be available');
+  assert.equal(control.disabled, false);
+  await change(control, value);
 }
 async function switchView(value) {
- const control = viewSelector()?.querySelectorAll('button')[value === 'layout' ? 0 : 1];
- assert.ok(control, 'The garden view selector must be available');
- assert.equal(control.disabled, false);
- await act(async () => control.click());
+  const control = viewSelector()?.querySelectorAll('button')[value === 'layout' ? 0 : 1];
+  assert.ok(control, 'The garden view selector must be available');
+  assert.equal(control.disabled, false);
+  await act(async () => control.click());
 }
-async function editDraft(id='draft-a'){
- if(selectedPage()!=='drafts')await switchPage('drafts');
- const choice=visible('#garden-draft-choice')[0];
- if(choice){
-   await change(choice,id);
-   await click(button('Go to draft') ? 'Go to draft' : 'Vai alla bozza');
- }
+async function editDraft(id = 'draft-a') {
+  if (selectedPage() !== 'drafts') await switchPage('drafts');
+  const choice = visible('#garden-draft-choice')[0];
+  if (choice) {
+    await change(choice, id);
+    await click(button('Go to draft') ? 'Go to draft' : 'Vai alla bozza');
+  }
 }
-async function calendar(){if(!visible('aside[aria-label="Calendar"]').length)await click('Calendar');}
-async function chooser(){if(!document.getElementById('garden-draft-choice'))await click(button('Choose draft')?'Choose draft':'Scegli bozza');}
-async function closeCalendar(){if(visible('aside[aria-label="Calendar"]').length)await click('Calendar');}
+async function calendar() {
+  if (!visible('aside[aria-label="Calendar"]').length) await click('Calendar');
+}
+async function chooser() {
+  if (!document.getElementById('garden-draft-choice'))
+    await click(button('Choose draft') ? 'Choose draft' : 'Scegli bozza');
+}
+async function closeCalendar() {
+  if (visible('aside[aria-label="Calendar"]').length) await click('Calendar');
+}
 const historyPanel = () => visible('aside[aria-label="History"]')[0];
-async function closeHistory(){if(historyPanel())await click('History');}
-async function closeDialog(){if(document.querySelector('dialog'))await click(button('Close')?'Close':'Chiudi');}
-async function inspectAction(label){await closeDialog();await click('More');await click(label);}
-async function draftAction(label){await closeDialog();await click('Draft actions');await click(label);}
-async function change(element,value){assert.ok(element);await act(async()=>{Object.getOwnPropertyDescriptor(element.tagName==='SELECT'?window.HTMLSelectElement.prototype:element.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype,'value').set.call(element,value);element.dispatchEvent(new Event(element.tagName==='SELECT'?'change':'input',{bubbles:true}));});}
-const currentForm=()=>document.querySelector('dialog[open] form, [data-notes-page] form')??visible('form[data-timeline-form], #garden-settings-panel form')[0];
-const field=label=>[...(currentForm()?.querySelectorAll('label')??[])].find(item=>item.textContent.startsWith(label))?.querySelector('input,textarea,select');
-const planRows = () => [...currentForm().querySelectorAll('[data-draft-activity-list] > details[data-draft-activity-group] > ul > li fieldset[id]')];
-const activityRow = prefix => planRows().find(row => row.querySelector('legend').textContent.startsWith(prefix));
+async function closeHistory() {
+  if (historyPanel()) await click('History');
+}
+async function closeDialog() {
+  if (document.querySelector('dialog')) await click(button('Close') ? 'Close' : 'Chiudi');
+}
+async function inspectAction(label) {
+  await closeDialog();
+  await click('More');
+  await click(label);
+}
+async function draftAction(label) {
+  await closeDialog();
+  await click('Draft actions');
+  await click(label);
+}
+async function change(element, value) {
+  assert.ok(element);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      element.tagName === 'SELECT'
+        ? window.HTMLSelectElement.prototype
+        : element.tagName === 'TEXTAREA'
+          ? window.HTMLTextAreaElement.prototype
+          : window.HTMLInputElement.prototype,
+      'value',
+    ).set.call(element, value);
+    element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  });
+}
+const currentForm = () =>
+  document.querySelector('dialog[open] form, [data-notes-page] form') ??
+  visible('form[data-timeline-form], #garden-settings-panel form')[0];
+const field = (label) =>
+  [...(currentForm()?.querySelectorAll('label') ?? [])]
+    .find((item) => item.textContent.startsWith(label))
+    ?.querySelector('input,textarea,select');
+const planRows = () => [
+  ...currentForm().querySelectorAll(
+    '[data-draft-activity-list] > details[data-draft-activity-group] > ul > li fieldset[id]',
+  ),
+];
+const activityRow = (prefix) => planRows().find((row) => row.querySelector('legend').textContent.startsWith(prefix));
 const draftCalendar = () => currentForm().querySelector('section[aria-label="Draft calendar"]');
-const planCard = row => row.closest('details[data-draft-activity-card]');
-const planCards = prefix => [...currentForm().querySelectorAll('[data-draft-activity-list] details[data-draft-activity-card]')]
-  .filter(card => card.querySelector(':scope > summary').textContent.startsWith(prefix));
-const planCalendar = row => row.querySelector('section[aria-label="Month calendar"]') ??
+const planCard = (row) => row.closest('details[data-draft-activity-card]');
+const planCards = (prefix) =>
+  [...currentForm().querySelectorAll('[data-draft-activity-list] details[data-draft-activity-card]')].filter((card) =>
+    card.querySelector(':scope > summary').textContent.startsWith(prefix),
+  );
+const planCalendar = (row) =>
+  row.querySelector('section[aria-label="Month calendar"]') ??
   planCard(row)?.querySelector('section[aria-label="Month calendar"]');
 const planDay = (row, date) => {
-  const label = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(date));
-  return [...planCalendar(row).querySelectorAll('button[data-month-day]')].find(item => item.getAttribute('aria-label').startsWith(label));
+  const label = new Intl.DateTimeFormat('en', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(date));
+  return [...planCalendar(row).querySelectorAll('button[data-month-day]')].find((item) =>
+    item.getAttribute('aria-label').startsWith(label),
+  );
 };
-const rowButton = (row, label) => [...row.querySelectorAll('button')].find(item => item.textContent.startsWith(label));
-async function stageSowingCropRemoval(row = planRows().find(item => rowButton(item, 'Remove crops from draft'))) {
+const rowButton = (row, label) =>
+  [...row.querySelectorAll('button')].find((item) => item.textContent.startsWith(label));
+async function stageSowingCropRemoval(row = planRows().find((item) => rowButton(item, 'Remove crops from draft'))) {
   const action = rowButton(row, 'Remove crops from draft');
   const details = action.closest('details');
   if (!details.open) await act(async () => details.querySelector('summary').click());
@@ -97,45 +249,100 @@ async function assignTransplant(card, date) {
   await choosePlanDate(card, date);
   await act(async () => rowButton(card, 'Select all available').click());
 }
-async function submit(){assert.ok(currentForm(),'Missing form');await act(async()=>currentForm().dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));}
-const canvas=()=>visible('button').find(item=>item.textContent==='Select fixture bed')?.fixtureProps;
-const selectedPage=()=>visible('[data-garden-page]')[0].dataset.gardenPage;
-async function open(options={}){
- globalThis.__editorFixture={saves:[],save:async()=>{},drafts:[draft()],tasks:[],historyEvents:[record('existing','2026-01-01')],catalogue:{families:[],plants:[],rules:[],isAdmin:false},...options};
- root=createRoot(document.getElementById('root'));await act(async()=>root.render(h(I18nProvider,{locale:options.locale??'en'},h(WorkspaceNavigation,{destination:'gardens',onNavigate:options.onNavigate??(()=>{}),user:{id:'owner-a'}},h(GardenTimelinePage,{user:{id:'owner-a'},garden:structuredClone(options.garden ?? garden),onSaved:value=>{f().metadata=value;},onChooseGardens:()=>{f().choseGardens=true;},pickerOpen:false,onReload:async()=>{},onDiscardChanges:()=>{},onCurrentState:options.onCurrentState})))));
+async function submit() {
+  assert.ok(currentForm(), 'Missing form');
+  await act(async () => currentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 }
-async function move(x){await act(async()=>canvas().onMoveBed('bed-a',{xCm:x,yCm:0}));}
-async function create(title='New design'){if(!button('New draft'))await chooser();await click('New draft');await change(field('Draft name'),title);await submit();}
-async function plan(){
- await click('Plan draft');
- if (!planRows().length) await click('Add activity');
- for (const row of planRows()) await choosePlanDate(row, day());
- await submit();
+const canvas = () => visible('button').find((item) => item.textContent === 'Select fixture bed')?.fixtureProps;
+const selectedPage = () => visible('[data-garden-page]')[0].dataset.gardenPage;
+async function open(options = {}) {
+  globalThis.__editorFixture = {
+    saves: [],
+    save: async () => {},
+    drafts: [draft()],
+    tasks: [],
+    historyEvents: [record('existing', '2026-01-01')],
+    catalogue: { families: [], plants: [], rules: [], isAdmin: false },
+    ...options,
+  };
+  root = createRoot(document.getElementById('root'));
+  await act(async () =>
+    root.render(
+      h(
+        I18nProvider,
+        { locale: options.locale ?? 'en' },
+        h(
+          WorkspaceNavigation,
+          { destination: 'gardens', onNavigate: options.onNavigate ?? (() => {}), user: { id: 'owner-a' } },
+          h(GardenTimelinePage, {
+            user: { id: 'owner-a' },
+            garden: structuredClone(options.garden ?? garden),
+            onSaved: (value) => {
+              f().metadata = value;
+            },
+            onChooseGardens: () => {
+              f().choseGardens = true;
+            },
+            pickerOpen: false,
+            onReload: async () => {},
+            onDiscardChanges: () => {},
+            onCurrentState: options.onCurrentState,
+          }),
+        ),
+      ),
+    ),
+  );
 }
-async function manualPlan(){
- f().activityProposals = [];
- await click('Plan draft');
- await click('Add activity');
+async function move(x) {
+  await act(async () => canvas().onMoveBed('bed-a', { xCm: x, yCm: 0 }));
 }
-const agenda=()=>visible('aside[aria-label="Calendar"] ol > li button');
+async function create(title = 'New design') {
+  if (!button('New draft')) await chooser();
+  await click('New draft');
+  await change(field('Draft name'), title);
+  await submit();
+}
+async function plan() {
+  await click('Plan draft');
+  if (!planRows().length) await click('Add activity');
+  for (const row of planRows()) await choosePlanDate(row, day());
+  await submit();
+}
+async function manualPlan() {
+  f().activityProposals = [];
+  await click('Plan draft');
+  await click('Add activity');
+}
+const agenda = () => visible('aside[aria-label="Calendar"] ol > li button');
 
 function emulatePhone() {
   const previous = window.matchMedia;
-  window.matchMedia = query => ({
+  window.matchMedia = (query) => ({
     matches: query.startsWith('(max-width: 639px)'),
     addEventListener() {},
     removeEventListener() {},
   });
-  return () => { window.matchMedia = previous; };
+  return () => {
+    window.matchMedia = previous;
+  };
 }
 
 test('phone recap leads to dated work, its instructions, and the existing completion flow', async () => {
   const restore = emulatePhone();
   const task = {
-    id: 'phone-task', gardenId: garden.id, bedId: 'bed-a', bedName: 'Herbs',
-    activityType: 'care', plannedDate: day(), title: 'Water the herbs',
-    notes: 'Bring the watering can', workItems: [{ id: 'water', text: 'Water near the roots', done: false }],
-    status: 'planned', version: 1, order: 1, plannedSnapshot: documentOf(garden),
+    id: 'phone-task',
+    gardenId: garden.id,
+    bedId: 'bed-a',
+    bedName: 'Herbs',
+    activityType: 'care',
+    plannedDate: day(),
+    title: 'Water the herbs',
+    notes: 'Bring the watering can',
+    workItems: [{ id: 'water', text: 'Water near the roots', done: false }],
+    status: 'planned',
+    version: 1,
+    order: 1,
+    plannedSnapshot: documentOf(garden),
   };
   try {
     await open({ tasks: [task, { ...task, id: 'overdue', plannedDate: shiftDay(day(), -1), title: 'Clear weeds' }] });
@@ -143,8 +350,8 @@ test('phone recap leads to dated work, its instructions, and the existing comple
     assert.ok(button('Add note'));
     assert.equal(stateSelector(), undefined);
     await click('Activities');
-    assert.ok(visible('button').some(item => item.textContent.startsWith('Clear weeds')));
-    const activity = visible('button').find(item => item.textContent.startsWith(task.title));
+    assert.ok(visible('button').some((item) => item.textContent.startsWith('Clear weeds')));
+    const activity = visible('button').find((item) => item.textContent.startsWith(task.title));
     activity.focus();
     await act(async () => activity.click());
     assert.match(visible('details[open]')[0].textContent, /Water near the roots/);
@@ -155,45 +362,67 @@ test('phone recap leads to dated work, its instructions, and the existing comple
     assert.equal(f().completionWrites.length, 1);
     assert.equal(button('Record done'), undefined);
     await click('Back to activities');
-    assert.ok(!visible('button').some(item => item.textContent.startsWith(task.title)));
+    assert.ok(!visible('button').some((item) => item.textContent.startsWith(task.title)));
     await click('Completed');
-    assert.ok(visible('button').some(item => item.textContent.startsWith(task.title)));
-  } finally { restore(); }
+    assert.ok(visible('button').some((item) => item.textContent.startsWith(task.title)));
+  } finally {
+    restore();
+  }
 });
 
 test('phone notes remain usable after the activity feed fails to load', async () => {
   const restore = emulatePhone();
   try {
-    await open({ timelineLoad: async () => { throw Error('Could not load work'); } });
+    await open({
+      timelineLoad: async () => {
+        throw Error('Could not load work');
+      },
+    });
     await click('Add note');
     assert.equal(field('Location').selectedOptions[0].textContent, 'Whole garden');
     await change(field('Note'), 'New leaves after rain');
     await submit();
-    assert.match(visible('[role="status"]').map(item => item.textContent).join(' '), /Note saved/);
+    assert.match(
+      visible('[role="status"]')
+        .map((item) => item.textContent)
+        .join(' '),
+      /Note saved/,
+    );
     assert.deepEqual(f().noteWrites[0].note.target, { kind: 'garden' });
     await click('Notes');
     const article = visible('[data-notes-page] article')[0];
-    const edit = [...article.querySelectorAll('button')].find(item => item.textContent === 'Edit note');
+    const edit = [...article.querySelectorAll('button')].find((item) => item.textContent === 'Edit note');
     edit.focus();
     await act(async () => edit.click());
     await click('Back to notes');
     assert.equal(document.activeElement, edit);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone garden and bed notes open the matching scope from paired actions', async () => {
   const restore = emulatePhone();
   const bed = garden.beds[0];
   const saved = (id, target, body) => ({
-    id, target, body, date: day(), createdAt: day(), revision: 1, category: null, imagePath: null,
+    id,
+    target,
+    body,
+    date: day(),
+    createdAt: day(),
+    revision: 1,
+    category: null,
+    imagePath: null,
   });
-  const cards = () => visible('[data-notes-page] article').map(item => item.textContent);
+  const cards = () => visible('[data-notes-page] article').map((item) => item.textContent);
   try {
-    await open({ notes: [
-      saved('garden-note', { kind: 'garden' }, 'Garden observation'),
-      saved('bed-note', { kind: 'bed', id: bed.id, label: bed.name }, 'Bed observation'),
-      saved('area-note', { kind: 'area', id: 'area', bedId: bed.id, label: 'Herbs › Basil' }, 'Area observation'),
-    ] });
+    await open({
+      notes: [
+        saved('garden-note', { kind: 'garden' }, 'Garden observation'),
+        saved('bed-note', { kind: 'bed', id: bed.id, label: bed.name }, 'Bed observation'),
+        saved('area-note', { kind: 'area', id: 'area', bedId: bed.id, label: 'Herbs › Basil' }, 'Area observation'),
+      ],
+    });
     const gardenView = button('View notes');
     assert.equal(gardenView.parentElement, button('Add note').parentElement);
     await click('View notes');
@@ -213,19 +442,39 @@ test('phone garden and bed notes open the matching scope from paired actions', a
     assert.equal(document.activeElement, bedView);
     await click('Add note');
     assert.equal(field('Location').value, JSON.stringify(['bed', null, bed.id]));
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone seedbed can add and view notes even with an empty seedbed and no recorded layout', async () => {
   const restore = emulatePhone();
   const target = { kind: 'seedbed' };
-  const note = { id: 'seedbed-note', target, body: 'Seedbed observation', date: day(), createdAt: day(),
-    revision: 1, category: null, imagePath: null };
+  const note = {
+    id: 'seedbed-note',
+    target,
+    body: 'Seedbed observation',
+    date: day(),
+    createdAt: day(),
+    revision: 1,
+    category: null,
+    imagePath: null,
+  };
   try {
-    await open({ historyEvents: [], seedbedEvents: [], notes: [note,
-      { ...note, id: 'garden-note', target: { kind: 'garden' }, body: 'Garden observation' },
-      { ...note, id: 'crop-note', target: { kind: 'seedbed_crop', id: 'basil', label: 'Basil' }, body: 'Crop observation' },
-    ] });
+    await open({
+      historyEvents: [],
+      seedbedEvents: [],
+      notes: [
+        note,
+        { ...note, id: 'garden-note', target: { kind: 'garden' }, body: 'Garden observation' },
+        {
+          ...note,
+          id: 'crop-note',
+          target: { kind: 'seedbed_crop', id: 'basil', label: 'Basil' },
+          body: 'Crop observation',
+        },
+      ],
+    });
     await click('Seedbed');
     const seedbed = visible('[data-recorded-seedbed]')[0];
     const viewNotes = button('View notes');
@@ -247,18 +496,23 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
     assert.match(visible('[data-notes-page]')[0].textContent, /Seed trays misted/);
     await click('Back to seedbed');
     assert.equal(visible('[data-recorded-seedbed]')[0], seedbed);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone recap sorts beds and keeps the desktop menu items separate from the header theme toggle', async () => {
   const restore = emulatePhone();
-  const layout = { ...garden, beds: [
-    { ...garden.beds[0], name: 'Bed 10' },
-    { ...garden.beds[0], id: 'bed-b', name: 'Bed 2', xCm: 150 },
-  ] };
+  const layout = {
+    ...garden,
+    beds: [
+      { ...garden.beds[0], name: 'Bed 10' },
+      { ...garden.beds[0], id: 'bed-b', name: 'Bed 2', xCm: 150 },
+    ],
+  };
   try {
     await open({ garden: layout, historyEvents: [record('existing', '2026-01-01', layout)] });
-    const buttons = visible('[data-phone-workspace] li button').map(item => item.textContent.trim());
+    const buttons = visible('[data-phone-workspace] li button').map((item) => item.textContent.trim());
     assert.ok(buttons.indexOf('Bed 2') < buttons.indexOf('Bed 10'));
     assert.ok(button('Switch to dark mode').closest('header'));
     const recapHeader = visible('[data-phone-workspace] [data-phone-top-row]')[0];
@@ -268,10 +522,15 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     assert.ok(button('Garden actions'));
     assert.equal(recapHeader.querySelector('h1').textContent, layout.name);
     await click('More');
-    assert.deepEqual(visible('dialog nav button').map(item => item.textContent.trim()), ['Gardens', 'Catalogue', 'Calendar', 'Help', 'Account']);
+    assert.deepEqual(
+      visible('dialog nav button').map((item) => item.textContent.trim()),
+      ['Gardens', 'Catalogue', 'Calendar', 'Help', 'Account'],
+    );
     await click('Close');
-    await click('Activities'); await click('Back to recap');
-    await click('Garden actions'); await click('Drafts');
+    await click('Activities');
+    await click('Back to recap');
+    await click('Garden actions');
+    await click('Drafts');
     assert.equal(button('Draft actions'), undefined);
     await click('Go to draft');
     assert.equal(visible('[data-page-header] h1')[0].nextElementSibling, stateSelector().parentElement);
@@ -290,24 +549,27 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     await click('Back to recap');
     await click('Back to gardens');
     assert.equal(f().choseGardens, true);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone account and help share the main header and can navigate through More', async () => {
   const restore = emulatePhone();
   try {
     const destinations = [];
-    await open({ onNavigate: destination => destinations.push(destination) });
+    await open({ onNavigate: (destination) => destinations.push(destination) });
     await click('More');
     await click('Account');
     const activeDialog = () => [...document.querySelectorAll('dialog[open]')].at(-1);
-    const press = async label => {
-      const control = [...activeDialog().querySelectorAll('button')]
-        .find(item => (item.getAttribute('aria-label') ?? item.textContent.trim()) === label);
+    const press = async (label) => {
+      const control = [...activeDialog().querySelectorAll('button')].find(
+        (item) => (item.getAttribute('aria-label') ?? item.textContent.trim()) === label,
+      );
       assert.ok(control, label);
       await act(async () => control.click());
     };
-    const checkHeader = title => {
+    const checkHeader = (title) => {
       const row = activeDialog().querySelector('[data-phone-top-row]');
       assert.equal(row.querySelector('h2').textContent, title);
       assert.equal(row.querySelectorAll('button').length, 3);
@@ -317,14 +579,18 @@ test('phone account and help share the main header and can navigate through More
     await press('More');
     await press('Help');
     checkHeader('How to use Myco');
-    const topicIndex = [...activeDialog().querySelectorAll('button')].find(item => item.textContent.trim() === 'Topic index');
+    const topicIndex = [...activeDialog().querySelectorAll('button')].find(
+      (item) => item.textContent.trim() === 'Topic index',
+    );
     assert.ok(topicIndex);
     assert.equal(topicIndex.closest('header'), null);
     await press('More');
     await press('Catalogue');
     assert.deepEqual(destinations, ['catalogue']);
     assert.equal(activeDialog(), undefined);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone notes filters apply only when confirmed and clear together', async () => {
@@ -347,20 +613,35 @@ test('phone notes filters apply only when confirmed and clear together', async (
     assert.equal(select().value, '');
     await click('Apply filters');
     assert.ok(button('Filters'));
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone bed recap lists recorded planting and sowing areas', async () => {
   const restore = emulatePhone();
   const row = patternArea('single', { lengthCm: 50 });
   const broadcast = {
-    id: 'sowing', name: '', kind: 'broadcast', purpose: 'crop', xCm: 0, yCm: 50, widthCm: 100, lengthCm: 50,
-    sowing: { kind: 'crop', plant: row.pattern.plant }, density: 14, densityUnit: 'g_m2', mulch: [],
+    id: 'sowing',
+    name: '',
+    kind: 'broadcast',
+    purpose: 'crop',
+    xCm: 0,
+    yCm: 50,
+    widthCm: 100,
+    lengthCm: 50,
+    sowing: { kind: 'crop', plant: row.pattern.plant },
+    density: 14,
+    densityUnit: 'g_m2',
+    mulch: [],
   };
-  const layout = { ...garden, beds: [
-    { ...garden.beds[0], areaPlan: patternPlan(row, broadcast) },
-    { ...garden.beds[0], id: 'empty', name: 'Empty bed', xCm: 300 },
-  ] };
+  const layout = {
+    ...garden,
+    beds: [
+      { ...garden.beds[0], areaPlan: patternPlan(row, broadcast) },
+      { ...garden.beds[0], id: 'empty', name: 'Empty bed', xCm: 300 },
+    ],
+  };
   const areas = () => visible('section[aria-label="Areas"]')[0];
   try {
     await open({ historyEvents: [record('recorded-beds', '2026-01-01', layout)] });
@@ -368,8 +649,8 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
     await click('Herbs');
     assert.ok(button('View bed map'));
     assert.equal(button('View garden map'), undefined);
-    assert.ok(visible('summary').some(summary => summary.textContent === 'Bed details'));
-    assert.ok(!visible('summary').some(summary => summary.textContent === 'Garden details'));
+    assert.ok(visible('summary').some((summary) => summary.textContent === 'Bed details'));
+    assert.ok(!visible('summary').some((summary) => summary.textContent === 'Garden details'));
     const [rows, sowing] = areas().querySelectorAll('details');
     assert.match(rows.querySelector('summary').textContent, /Area 1/);
     await act(async () => rows.querySelector('summary').click());
@@ -390,7 +671,9 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
     await change(field('Note'), 'Seedlings emerging in this area');
     await submit();
     assert.deepEqual(f().noteWrites[0].note.target, {
-      kind: 'area', bedId: garden.beds[0].id, id: broadcast.id,
+      kind: 'area',
+      bedId: garden.beds[0].id,
+      id: broadcast.id,
       label: `Herbs › ${areaLabel}`,
     });
     assert.equal(sowing.open, true);
@@ -401,7 +684,9 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
     assert.match(areas().textContent, /No areas are recorded for this bed/);
     assert.equal(f().saves.length, 0);
     assert.equal(f().draftWrites, undefined);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone area notes show only the selected bed and area and return to the expanded details', async () => {
@@ -411,15 +696,37 @@ test('phone area notes show only the selected bed and area and return to the exp
   const bed = { ...garden.beds[0], areaPlan: patternPlan(row, second) };
   const otherBed = { ...bed, id: 'bed-b', name: 'Greens', xCm: 150 };
   const target = { kind: 'area', bedId: bed.id, id: row.id, label: 'Herbs › Greens' };
-  const savedNote = { id: 'area-note', revision: 1, date: day(), createdAt: day(), target,
-    body: 'Watered this area', category: null, imagePath: null };
-  const renderedNotes = () => visible('[data-notes-page] article').map(item => item.textContent).join(' ');
+  const savedNote = {
+    id: 'area-note',
+    revision: 1,
+    date: day(),
+    createdAt: day(),
+    target,
+    body: 'Watered this area',
+    category: null,
+    imagePath: null,
+  };
+  const renderedNotes = () =>
+    visible('[data-notes-page] article')
+      .map((item) => item.textContent)
+      .join(' ');
   try {
     await open({
       historyEvents: [record('recorded-beds', '2026-01-01', { ...garden, beds: [bed, otherBed] })],
-      notes: [savedNote,
-        { ...savedNote, id: 'other-bed-note', target: { ...target, bedId: otherBed.id }, body: 'Note from another bed' },
-        { ...savedNote, id: 'whole-bed-note', target: { kind: 'bed', id: bed.id, label: bed.name }, body: 'Note for the whole bed' },
+      notes: [
+        savedNote,
+        {
+          ...savedNote,
+          id: 'other-bed-note',
+          target: { ...target, bedId: otherBed.id },
+          body: 'Note from another bed',
+        },
+        {
+          ...savedNote,
+          id: 'whole-bed-note',
+          target: { kind: 'bed', id: bed.id, label: bed.name },
+          body: 'Note for the whole bed',
+        },
       ],
     });
     await click('Herbs');
@@ -450,7 +757,9 @@ test('phone area notes show only the selected bed and area and return to the exp
     await click('View notes · Area 2');
     assert.equal(renderedNotes(), '');
     assert.match(visible('[data-notes-page]')[0].textContent, /No matching notes/);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone bed editing rejects a draft without that bed, then opens and reuses a draft from the recorded layout', async () => {
@@ -458,12 +767,24 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
   const draftWithoutBed = draft('draft-a', 'Different layout', { ...garden, beds: [] });
   const catalogue = {
     families: [{ id: 'herbs', name: 'Herbs', notes: '', version: 1, plantSpacingCm: 20, rowSpacingCm: 25 }],
-    plants: [{ id: 'basil', familyId: 'herbs', name: 'Basil', notes: '', version: 1, plantSpacingCm: null, rowSpacingCm: null }],
-    rules: [], isAdmin: false,
+    plants: [
+      {
+        id: 'basil',
+        familyId: 'herbs',
+        name: 'Basil',
+        notes: '',
+        version: 1,
+        plantSpacingCm: null,
+        rowSpacingCm: null,
+      },
+    ],
+    rules: [],
+    isAdmin: false,
   };
   try {
     await open({ drafts: [draftWithoutBed], catalogue });
-    await click('Herbs'); await click('Edit bed');
+    await click('Herbs');
+    await click('Edit bed');
     assert.equal(button('Tools'), undefined);
     await click('Go to draft');
     assert.match(visible('[role="alert"]')[0].textContent, /does not contain Herbs/);
@@ -496,7 +817,10 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
     await click('Add area');
     assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
     assert.ok(button('Back to bed').closest('[data-phone-top-row]'));
-    assert.equal(visible('footer nav button').some(item => item.textContent === 'Edit area'), false);
+    assert.equal(
+      visible('footer nav button').some((item) => item.textContent === 'Edit area'),
+      false,
+    );
     await click('Back to bed');
     assert.ok(button('Edit area').classList.contains('w-auto'));
     await click('Edit area');
@@ -513,9 +837,11 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
     await click('Edit bed');
     assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
     assert.equal(visible('#garden-draft-choice').length, 0);
-    assert.equal(f().drafts.find(item => item.title === 'Phone layout').document.beds[0].areaPlan.areas.length, 1);
+    assert.equal(f().drafts.find((item) => item.title === 'Phone layout').document.beds[0].areaPlan.areas.length, 1);
     assert.equal(f().historyEvents[0].document.beds[0].areaPlan, undefined);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('composter geometry and fill are saved in Actual State without changing the draft', async () => {
@@ -525,7 +851,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   assert.equal(canvas().onMoveComposter, undefined);
   await switchPage('inspect');
   await click('Add composter');
-  const composterForm = () => visible('aside form').find(form => form.querySelector('#composter-name'));
+  const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
   assert.doesNotMatch(composterForm().textContent, /steps/);
   await change(document.getElementById('composter-side'), '101');
   await act(async () => composterForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
@@ -576,22 +902,29 @@ test('composter geometry and fill are saved in Actual State without changing the
   await act(async () => canvas().onSelect(bin.id, true));
   const level = document.getElementById('composter-fill-level');
   const coverageBeforeFill = document.getElementById('composter-coverage').parentElement.textContent;
-  assert.deepEqual(Array.from(level.options, option => option.value), ['0', '20', '40', '60', '80', '100']);
+  assert.deepEqual(
+    Array.from(level.options, (option) => option.value),
+    ['0', '20', '40', '60', '80', '100'],
+  );
   await change(level, '60');
   await click('Save fill level');
   assert.equal(f().fillWrites[0].percent, 60);
   assert.equal(document.getElementById('composter-coverage').parentElement.textContent, coverageBeforeFill);
   assert.equal(f().historyEvents.length, geometryWrites);
-  assert.match(visible('aside').find(sidebar => sidebar.getAttribute('aria-label') === bin.name).textContent, /Fill history.*60%/s);
+  assert.match(
+    visible('aside').find((sidebar) => sidebar.getAttribute('aria-label') === bin.name).textContent,
+    /Fill history.*60%/s,
+  );
   await click('Edit composter');
   await click('Remove composter');
   assert.deepEqual(actual().composters, []);
   assert.equal(f().historyEvents.at(-1).title, 'Composter removed · Composter');
   assert.equal(f().draftWrites, undefined);
   await calendar();
-  assert.deepEqual(agenda().map(item => item.querySelector('strong').textContent), [
-    'Composter added · Composter', 'Composter edited · Composter', 'Composter removed · Composter',
-  ]);
+  assert.deepEqual(
+    agenda().map((item) => item.querySelector('strong').textContent),
+    ['Composter added · Composter', 'Composter edited · Composter', 'Composter removed · Composter'],
+  );
   await click('Previous record');
   assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter edited/);
   assert.equal(canvas().composters[0].xCm, 100);
@@ -607,7 +940,9 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   const medium = { ...garden.beds[0], id: 'medium', name: 'Beans', yCm: 200, lengthCm: 200 };
   const draftLayout = { ...garden, beds: [large, small, medium], composters: [bin, otherBin] };
   const previous = record('smaller-beds', '2026-01-03', {
-    ...garden, beds: [{ ...small, name: 'Old bed', widthCm: 125, lengthCm: 125 }], composters: [{ ...bin, sideCm: 35 }],
+    ...garden,
+    beds: [{ ...small, name: 'Old bed', widthCm: 125, lengthCm: 125 }],
+    composters: [{ ...bin, sideCm: 35 }],
   });
   const empty = record('before-beds', '2026-01-02', { ...garden, beds: [], composters: [bin] });
   await open({ historyEvents: [previous, empty, { ...record('current-bins', day(), draftLayout), order: 3 }] });
@@ -618,9 +953,10 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   const depth = () => document.getElementById('composter-layer-depth');
   const layerUnit = () => document.getElementById('composter-layer-unit');
   const rows = () => [...coverage().querySelectorAll('li')];
-  const names = () => rows().map(item => item.querySelector('span').textContent);
-  const litres = () => rows().map(item => parseFloat(item.querySelector(':scope > div > span:first-child').textContent));
-  const percentages = () => rows().map(item => item.querySelector(':scope > div > span:last-child').textContent);
+  const names = () => rows().map((item) => item.querySelector('span').textContent);
+  const litres = () =>
+    rows().map((item) => parseFloat(item.querySelector(':scope > div > span:first-child').textContent));
+  const percentages = () => rows().map((item) => item.querySelector(':scope > div > span:last-child').textContent);
   const remaining = () => coverage().textContent.match(/Remaining compost([\d.]+)\s*L/)?.[1];
   const total = () => coverage().textContent.match(/Compost needed for all beds([\d,.]+)\s*L/)?.[1];
   assert.equal(depth().value, '3');
@@ -741,13 +1077,34 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
   const bin = { id: 'orchard-bin', name: 'Orchard bin', shape: 'cube', sideCm: 60, xCm: 120, yCm: 0 };
   const other = { ...bin, id: 'other-bin', name: 'Other bin', xCm: 240 };
   const target = { kind: 'composter', id: bin.id, label: bin.name };
-  const saved = { id: 'bin-note', target, body: 'Added dry leaves', date: day(), createdAt: day(),
-    revision: 1, category: null, imagePath: null };
+  const saved = {
+    id: 'bin-note',
+    target,
+    body: 'Added dry leaves',
+    date: day(),
+    createdAt: day(),
+    revision: 1,
+    category: null,
+    imagePath: null,
+  };
   const details = () => document.querySelector('dialog[open] #garden-composter-inspection');
   try {
-    await open({ historyEvents: [record('with-bins', day(), { ...garden, composters: [other, bin] })],
-      notes: [saved, { ...saved, id: 'other-note', target: { kind: 'composter', id: other.id, label: other.name }, body: 'Other bin only' }] });
-    assert.deepEqual(visible('section[aria-label="Compost bins"] button').map(item => item.textContent), [bin.name, other.name]);
+    await open({
+      historyEvents: [record('with-bins', day(), { ...garden, composters: [other, bin] })],
+      notes: [
+        saved,
+        {
+          ...saved,
+          id: 'other-note',
+          target: { kind: 'composter', id: other.id, label: other.name },
+          body: 'Other bin only',
+        },
+      ],
+    });
+    assert.deepEqual(
+      visible('section[aria-label="Compost bins"] button').map((item) => item.textContent),
+      [bin.name, other.name],
+    );
     const recapButton = button(bin.name);
     await click(bin.name);
     assert.equal(details().getAttribute('aria-label'), bin.name);
@@ -765,7 +1122,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     await change(field('Note'), 'Turned the pile');
     await submit();
     assert.deepEqual(f().noteWrites.at(-1).note.target, target);
-    assert.ok(visible('[data-notes-page] article').some(item => item.textContent.includes('Turned the pile')));
+    assert.ok(visible('[data-notes-page] article').some((item) => item.textContent.includes('Turned the pile')));
     await click('Back to composter');
     assert.equal(details().getAttribute('aria-label'), bin.name);
     await click('Back to recap');
@@ -773,7 +1130,9 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     await click('View garden map');
     await act(async () => canvas().onSelect(bin.id, true));
     assert.equal(details().getAttribute('aria-label'), bin.name);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('phone Activities describe composter changes and skip position-only saves', async () => {
@@ -801,29 +1160,38 @@ test('phone Activities describe composter changes and skip position-only saves',
     await click('Back to recap');
     await click('Activities');
     await click('Completed');
-    assert.deepEqual(visible('button strong').map(title => title.textContent), [
-      'Composter edited · Garden bin', 'Composter added · Orchard bin',
-    ]);
+    assert.deepEqual(
+      visible('button strong').map((title) => title.textContent),
+      ['Composter edited · Garden bin', 'Composter added · Orchard bin'],
+    );
     await act(async () => visible('button strong')[0].closest('button').click());
     const notes = 'Name · Orchard bin → Garden bin\nSide length · 150 cm → 155 cm';
-    assert.ok(visible('p').some(paragraph => paragraph.textContent === notes));
-  } finally { restore(); }
+    assert.ok(visible('p').some((paragraph) => paragraph.textContent === notes));
+  } finally {
+    restore();
+  }
 });
 
 test('a past layout displays only the fill readings through the viewed day', async () => {
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   const past = record('past-bin', '2026-01-03', { ...garden, composters: [bin] });
-  await open({ historyEvents: [past], fillReadings: [
-    { id: 'later', gardenId: garden.id, binId: bin.id, order: 2, percent: 80, recordedAt: '2026-01-04T12:00:00Z' },
-    { id: 'first', gardenId: garden.id, binId: bin.id, order: 1, percent: 20, recordedAt: '2026-01-03T12:00:00Z' },
-  ] });
+  await open({
+    historyEvents: [past],
+    fillReadings: [
+      { id: 'later', gardenId: garden.id, binId: bin.id, order: 2, percent: 80, recordedAt: '2026-01-04T12:00:00Z' },
+      { id: 'first', gardenId: garden.id, binId: bin.id, order: 1, percent: 20, recordedAt: '2026-01-03T12:00:00Z' },
+    ],
+  });
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
   assert.equal(button('Add composter'), undefined);
   await act(async () => canvas().onSelect(bin.id, true));
-  const sidebar = visible('aside').find(item => item.getAttribute('aria-label') === bin.name);
+  const sidebar = visible('aside').find((item) => item.getAttribute('aria-label') === bin.name);
   assert.match(sidebar.textContent, /Fill level · 20%/);
-  assert.deepEqual(Array.from(sidebar.querySelectorAll('time'), item => item.parentElement.querySelector('span').textContent), ['20%']);
+  assert.deepEqual(
+    Array.from(sidebar.querySelectorAll('time'), (item) => item.parentElement.querySelector('span').textContent),
+    ['20%'],
+  );
   assert.equal(document.getElementById('composter-fill-level'), null);
   assert.equal(button('Edit composter'), undefined);
 });
@@ -833,9 +1201,14 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   const second = patternArea('single', { id: 'area-b', yCm: 200, lengthCm: 140 });
   const doc = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 400, areaPlan: patternPlan(first, second) }] };
   const saved = draft('draft-a', 'Spring', doc);
-  saved.document.seedbed = { links: [first, second].map(area => ({
-    bedId: doc.beds[0].id, areaId: area.id, cropKey: area.pattern.plant.id,
-  })), manual: [] };
+  saved.document.seedbed = {
+    links: [first, second].map((area) => ({
+      bedId: doc.beds[0].id,
+      areaId: area.id,
+      cropKey: area.pattern.plant.id,
+    })),
+    manual: [],
+  };
   await open({ drafts: [saved, draft('draft-b', 'Summer')] });
   await editDraft();
   await click('Select fixture bed');
@@ -882,7 +1255,10 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
 test('manual-only seedbed sowings use Italian Plan draft controls and duplicate independently', async () => {
   const family = { id: 'family', name: 'Famiglia', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
   const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Pomodoro' };
-  await open({ locale: 'it', catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false } });
+  await open({
+    locale: 'it',
+    catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false },
+  });
   await editDraft();
   await click('Pianifica bozza');
   await click('Pianificazione del semenzaio');
@@ -903,8 +1279,8 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
   await click('Modifica semina manuale');
   await change(document.getElementById('seedbed-manual-quantity'), '9');
   await submit();
-  assert.equal(f().drafts.find(item => item.id === 'draft-a').document.seedbed.manual[0].seeds, 7);
-  assert.equal(f().drafts.find(item => item.title === 'Altra bozza').document.seedbed.manual[0].seeds, 9);
+  assert.equal(f().drafts.find((item) => item.id === 'draft-a').document.seedbed.manual[0].seeds, 7);
+  assert.equal(f().drafts.find((item) => item.title === 'Altra bozza').document.seedbed.manual[0].seeds, 9);
 });
 
 test('Garden shows recorded seedbed stock by date after sowing, actual transplants, losses and discards', async () => {
@@ -912,19 +1288,26 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
   const plant = row.pattern.plant;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(row) };
   const withSeedbed = draft();
-  withSeedbed.document = { ...withSeedbed.document, beds: [bed], seedbed: {
-    links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id }], manual: [{ plant, seeds: 4 }],
-  } };
+  withSeedbed.document = {
+    ...withSeedbed.document,
+    beds: [bed],
+    seedbed: {
+      links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id }],
+      manual: [{ plant, seeds: 4 }],
+    },
+  };
   await open({ drafts: [withSeedbed], historyEvents: [] });
   const stock = () => document.querySelector('[data-recorded-seedbed]');
-  const setDay = async date => change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);
+  const setDay = async (date) => change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);
   const schedule = async (type, title, date) => {
     await editDraft();
     if (selectedGardenView() === 'Seedbed') await switchView('layout');
     f().activityProposals = plantingProposalsFor;
     if (!visible('#garden-advice').length) await click('Advice');
     const activityLabel = type === 'seedbed_sowing' ? 'Seedbed sowing' : 'Transplanting';
-    const card = visible('#garden-advice article').find(item => item.querySelector('h3')?.textContent.startsWith(activityLabel));
+    const card = visible('#garden-advice article').find((item) =>
+      item.querySelector('h3')?.textContent.startsWith(activityLabel),
+    );
     await act(async () => rowButton(card, 'Plan activity').click());
     if (type === 'seedbed_sowing') {
       await change(field('Title'), title);
@@ -938,7 +1321,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await switchPage('inspect');
     await calendar();
     await setDay(date);
-    const activity = agenda().find(item => item.textContent.includes(title));
+    const activity = agenda().find((item) => item.textContent.includes(title));
     assert.ok(activity);
     await act(async () => activity.click());
   };
@@ -957,7 +1340,11 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
   await click('Back to day view');
   assert.equal(visible('[aria-label="Planned quantities"]').length, 0);
   assert.equal(stock(), null);
-  await act(async () => agenda().find(item => item.textContent.includes('Sow spring crops')).click());
+  await act(async () =>
+    agenda()
+      .find((item) => item.textContent.includes('Sow spring crops'))
+      .click(),
+  );
   await finish('2026-03-01', 'Actually sown', '16');
   assert.match(stock().textContent, /16 remaining/);
   assert.equal(f().historyEvents.length, 0);
@@ -969,7 +1356,8 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await click('Select fixture bed');
     await click('Inspect bed');
   }
-  if (!visible('aside[aria-label="Area details"]').length) await act(async () => globalThis.__areaCanvas.onSelect(row.id));
+  if (!visible('aside[aria-label="Area details"]').length)
+    await act(async () => globalThis.__areaCanvas.onSelect(row.id));
   assert.equal(visible('aside[aria-label="Calendar"]').length, 0);
   assert.match(visible('aside[aria-label="Area details"]')[0].textContent, /10 transplanted/);
   await click('Back to garden');
@@ -987,17 +1375,18 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
   await adjust('loss', '2026-03-14', 'Lost', '2');
   assert.match(stock().textContent, /4 remaining/);
   await calendar();
-  assert.ok(agenda().some(item => item.textContent.includes('Seedbed loss')));
+  assert.ok(agenda().some((item) => item.textContent.includes('Seedbed loss')));
   await adjust('discard', '2026-03-15', 'Discarded', '1');
   assert.match(stock().textContent, /3 remaining/);
-  assert.ok(agenda().some(item => item.textContent.includes('Seedbed discard')));
+  assert.ok(agenda().some((item) => item.textContent.includes('Seedbed discard')));
   await setDay('2026-03-01');
   assert.match(stock().textContent, /16 remaining/);
   await setDay('2026-02-28');
   assert.match(stock().textContent, /no recorded sowings remaining/);
   await click('Today');
   assert.match(stock().textContent, /3 remaining/);
-  await editDraft(); await click('History');
+  await editDraft();
+  await click('History');
   assert.equal(button('Calendar'), undefined);
   assert.match(historyPanel().textContent, /Recorded cropsType A/);
 });
@@ -1013,7 +1402,10 @@ test('garden view controls sit beside the garden selector and draft state contro
   assert.equal(header.firstElementChild.querySelector('h1'), header.querySelector('h1'));
   assert.equal(header.querySelector('h1').nextElementSibling, viewSelector());
   assert.equal(viewSelector().parentElement.nextElementSibling, stateSelector().parentElement.parentElement);
-  assert.deepEqual([...stateSelector().options].map(option => option.textContent), ['Actual state', 'Drafts']);
+  assert.deepEqual(
+    [...stateSelector().options].map((option) => option.textContent),
+    ['Actual state', 'Drafts'],
+  );
   await switchView('seedbed');
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], '2026-01-02');
@@ -1047,12 +1439,24 @@ test('the compact app menu gives drafts access to Undo and Redo', async () => {
   assert.equal(canvas().beds[0].xCm, 75);
 });
 
-test('Garden opens Today as read-only recorded state with no draft selector or editing controls',async()=>{
- await open();assert.equal(selectedPage(),'inspect');assert.equal(stateSelector().selectedOptions[0].textContent,'Actual state');assert.match(visible('[data-inspection-kind]')[0].textContent,/Current state/);assert.equal(canvas().readOnly,true);
- assert.equal(visible('#garden-draft-choice').length,0);assert.equal(button('Undo'),undefined);assert.equal(button('Add bed'),undefined);
- await move(100);assert.equal(f().draftWrites,undefined);assert.equal(f().saves.length,0);assert.equal(f().historyEvents[0].document.beds[0].xCm,0);
- assert.equal(document.querySelector('aside input[type="date"]'),null);assert.equal(visible('[data-page-header]').length,1);await calendar();assert.equal(document.querySelector('aside input[type="date"]').value,day());
- assert.doesNotMatch(document.body.textContent,/Loading history|Saving…|All changes saved/);
+test('Garden opens Today as read-only recorded state with no draft selector or editing controls', async () => {
+  await open();
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(stateSelector().selectedOptions[0].textContent, 'Actual state');
+  assert.match(visible('[data-inspection-kind]')[0].textContent, /Current state/);
+  assert.equal(canvas().readOnly, true);
+  assert.equal(visible('#garden-draft-choice').length, 0);
+  assert.equal(button('Undo'), undefined);
+  assert.equal(button('Add bed'), undefined);
+  await move(100);
+  assert.equal(f().draftWrites, undefined);
+  assert.equal(f().saves.length, 0);
+  assert.equal(f().historyEvents[0].document.beds[0].xCm, 0);
+  assert.equal(document.querySelector('aside input[type="date"]'), null);
+  assert.equal(visible('[data-page-header]').length, 1);
+  await calendar();
+  assert.equal(document.querySelector('aside input[type="date"]').value, day());
+  assert.doesNotMatch(document.body.textContent, /Loading history|Saving…|All changes saved/);
 });
 
 test('reload restores Seedbed, the Drafts chooser, and the latest saved version of an open draft', async () => {
@@ -1100,348 +1504,720 @@ test('reload restores the phone Seedbed page and its path back to the recap', as
     await click('Back to recap');
     assert.equal(visible('[data-recorded-seedbed]').length, 0);
     assert.ok(button('Seedbed'));
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
-test('empty history never shows a draft as actual state, and a fresh garden can create its first named draft',async()=>{
- await open({historyEvents:[],drafts:[]});assert.equal(canvas(),undefined);assert.match(document.body.textContent,/No completed garden state/);
- await switchPage('drafts');await create('First design');assert.equal(selectedPage(),'drafts');assert.equal(f().drafts.length,1);assert.deepEqual(f().drafts[0].document.beds,[]);assert.equal(f().historyEvents.length,0);
+test('empty history never shows a draft as actual state, and a fresh garden can create its first named draft', async () => {
+  await open({ historyEvents: [], drafts: [] });
+  assert.equal(canvas(), undefined);
+  assert.match(document.body.textContent, /No completed garden state/);
+  await switchPage('drafts');
+  await create('First design');
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(f().drafts.length, 1);
+  assert.deepEqual(f().drafts[0].document.beds, []);
+  assert.equal(f().historyEvents.length, 0);
 });
-test('draft edits, incomplete bed fields and Undo survive inspection/calendar browsing without changing draft selection',async()=>{
- await open({historyEvents:[record('early','2026-01-01'),record('late','2026-02-01',{...garden,beds:[{...garden.beds[0],xCm:200}]})]});
- await editDraft();assert.ok(!canvas().readOnly);await move(50);const writes=f().draftWrites.length;
- await switchPage('inspect');await calendar();await change(document.querySelector('aside input[type="date"]'),'2026-01-02');assert.equal(canvas().beds[0].xCm,0);assert.equal(f().draftWrites.length,writes);
- await switchPage('drafts');assert.equal(document.getElementById('garden-draft-choice').value,'draft-a');await editDraft();assert.equal(canvas().beds[0].xCm,50);await click('Undo');assert.equal(canvas().beds[0].xCm,0);
- await click('Select fixture bed');await click('Edit bed');await click('Settings');await change(document.getElementById('bed-name'),'Unapplied name');
- assert.equal(stateSelector().value,'drafts');await click('History');await closeHistory();
- assert.equal(document.getElementById('bed-name').value,'Unapplied name');
- assert.equal(document.querySelector('dialog'),null);
- await click('Back to garden');assert.match(document.querySelector('dialog').textContent,/Save and leave/);await click('Save and leave');assert.equal(f().drafts[0].document.beds[0].name,'Unapplied name');
+test('draft edits, incomplete bed fields and Undo survive inspection/calendar browsing without changing draft selection', async () => {
+  await open({
+    historyEvents: [
+      record('early', '2026-01-01'),
+      record('late', '2026-02-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 200 }] }),
+    ],
+  });
+  await editDraft();
+  assert.ok(!canvas().readOnly);
+  await move(50);
+  const writes = f().draftWrites.length;
+  await switchPage('inspect');
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
+  assert.equal(canvas().beds[0].xCm, 0);
+  assert.equal(f().draftWrites.length, writes);
+  await switchPage('drafts');
+  assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 50);
+  await click('Undo');
+  assert.equal(canvas().beds[0].xCm, 0);
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  await change(document.getElementById('bed-name'), 'Unapplied name');
+  assert.equal(stateSelector().value, 'drafts');
+  await click('History');
+  await closeHistory();
+  assert.equal(document.getElementById('bed-name').value, 'Unapplied name');
+  assert.equal(document.querySelector('dialog'), null);
+  await click('Back to garden');
+  assert.match(document.querySelector('dialog').textContent, /Save and leave/);
+  await click('Save and leave');
+  assert.equal(f().drafts[0].document.beds[0].name, 'Unapplied name');
 });
-test('all draft choices are ordinary named drafts; duplicate and rename preserve contents and future autosave revisions',async()=>{
- await open({drafts:[draft(),draft('draft-b','Summer',{...garden,beds:[{...garden.beds[0],xCm:150}]})]});await switchPage('drafts');
- await chooser();assert.deepEqual([...document.getElementById('garden-draft-choice').options].map(item=>item.textContent),['Choose draft',...f().drafts.map(value=>`${value.title} · You · ${formatDate(value.createdAt)}`)]);
- await editDraft('draft-b');assert.equal(canvas().beds[0].xCm,150);
- await draftAction('Rename draft');await change(field('Draft name'),'Renamed summer');await submit();assert.equal(f().drafts.find(value=>value.id==='draft-b').title,'Renamed summer');
- await move(175);assert.equal(f().drafts.find(value=>value.id==='draft-b').document.beds[0].xCm,175);
- await draftAction('Duplicate draft');await change(field('Draft name'),'Alternative summer');await submit();assert.equal(f().drafts.length,3);assert.equal(f().drafts[2].document.beds[0].xCm,175);assert.equal(f().saves.length,0);
+test('all draft choices are ordinary named drafts; duplicate and rename preserve contents and future autosave revisions', async () => {
+  await open({ drafts: [draft(), draft('draft-b', 'Summer', { ...garden, beds: [{ ...garden.beds[0], xCm: 150 }] })] });
+  await switchPage('drafts');
+  await chooser();
+  assert.deepEqual(
+    [...document.getElementById('garden-draft-choice').options].map((item) => item.textContent),
+    ['Choose draft', ...f().drafts.map((value) => `${value.title} · You · ${formatDate(value.createdAt)}`)],
+  );
+  await editDraft('draft-b');
+  assert.equal(canvas().beds[0].xCm, 150);
+  await draftAction('Rename draft');
+  await change(field('Draft name'), 'Renamed summer');
+  await submit();
+  assert.equal(f().drafts.find((value) => value.id === 'draft-b').title, 'Renamed summer');
+  await move(175);
+  assert.equal(f().drafts.find((value) => value.id === 'draft-b').document.beds[0].xCm, 175);
+  await draftAction('Duplicate draft');
+  await change(field('Draft name'), 'Alternative summer');
+  await submit();
+  assert.equal(f().drafts.length, 3);
+  assert.equal(f().drafts[2].document.beds[0].xCm, 175);
+  assert.equal(f().saves.length, 0);
 });
-test('scheduling stays on Drafts, continuing to edit never changes the frozen plan, and updates are explicit',async()=>{
- await open();await editDraft();await move(50);await plan();assert.equal(selectedPage(),'drafts');const task=f().tasks[0];assert.equal(task.plannedSnapshot.beds[0].xCm,50);
- await move(100);assert.equal(task.plannedSnapshot.beds[0].xCm,50);assert.equal(f().drafts[0].document.beds[0].xCm,100);
- await click('Plan draft');
- assert.match(currentForm().textContent, /Scheduled/);
- assert.equal(planRows().length, 0);
- await click('Add activity');await change(field('Title'),'Independent activity');await choosePlanDate(planRows()[0], day());await submit();
- assert.equal(f().tasks.length,2);assert.equal(f().tasks[0].plannedSnapshot.beds[0].xCm,50);
- assert.equal(f().tasks[1].plannedSnapshot.beds[0].xCm,100);
+test('scheduling stays on Drafts, continuing to edit never changes the frozen plan, and updates are explicit', async () => {
+  await open();
+  await editDraft();
+  await move(50);
+  await plan();
+  assert.equal(selectedPage(), 'drafts');
+  const task = f().tasks[0];
+  assert.equal(task.plannedSnapshot.beds[0].xCm, 50);
+  await move(100);
+  assert.equal(task.plannedSnapshot.beds[0].xCm, 50);
+  assert.equal(f().drafts[0].document.beds[0].xCm, 100);
+  await click('Plan draft');
+  assert.match(currentForm().textContent, /Scheduled/);
+  assert.equal(planRows().length, 0);
+  await click('Add activity');
+  await change(field('Title'), 'Independent activity');
+  await choosePlanDate(planRows()[0], day());
+  await submit();
+  assert.equal(f().tasks.length, 2);
+  assert.equal(f().tasks[0].plannedSnapshot.beds[0].xCm, 50);
+  assert.equal(f().tasks[1].plannedSnapshot.beds[0].xCm, 100);
 });
-test('Garden inspects and completes the chosen planned snapshot while retaining its independently edited source draft',async()=>{
- await open();await editDraft();await move(75);await plan();await move(125);await switchPage('inspect');
- await calendar();await act(async()=>agenda().find(item=>item.querySelector('strong').textContent===f().tasks[0].title).click());assert.equal(canvas().readOnly,true);assert.equal(canvas().beds[0].xCm,75);
- assert.equal(button('Undo'),undefined);await click('Record done');assert.equal(field('Title').readOnly,true);await act(async()=>field('I confirm').click());await submit();
- assert.equal(selectedPage(),'inspect');assert.equal(f().historyEvents.at(-1).document.beds[0].xCm,75);assert.equal(f().drafts[0].document.beds[0].xCm,125);assert.equal(f().tasks[0].status,'completed');
- await editDraft();assert.equal(canvas().beds[0].xCm,125);assert.equal(f().saves.length,0);
+test('Garden inspects and completes the chosen planned snapshot while retaining its independently edited source draft', async () => {
+  await open();
+  await editDraft();
+  await move(75);
+  await plan();
+  await move(125);
+  await switchPage('inspect');
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.querySelector('strong').textContent === f().tasks[0].title)
+      .click(),
+  );
+  assert.equal(canvas().readOnly, true);
+  assert.equal(canvas().beds[0].xCm, 75);
+  assert.equal(button('Undo'), undefined);
+  await click('Record done');
+  assert.equal(field('Title').readOnly, true);
+  await act(async () => field('I confirm').click());
+  await submit();
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(f().historyEvents.at(-1).document.beds[0].xCm, 75);
+  assert.equal(f().drafts[0].document.beds[0].xCm, 125);
+  assert.equal(f().tasks[0].status, 'completed');
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 125);
+  assert.equal(f().saves.length, 0);
 });
 test('a draft can be closed from the picker after its last scheduled activity and reopened with its edits', async () => {
- await open();
- await editDraft();
- await move(75);
- await plan();
- await chooser();
- assert.equal(button('Close draft'), undefined);
- await switchPage('inspect');
- await calendar();
- await act(async () => agenda().find(item => item.querySelector('strong').textContent === f().tasks[0].title).click());
- await click('Record done');
- await act(async () => field('I confirm').click());
- await submit();
- await switchPage('drafts');
- await click('Close draft');
- assert.equal(document.getElementById('garden-draft-choice'), null);
- assert.ok(f().drafts[0].closedAt);
- assert.equal(f().tasks[0].status, 'completed');
- await click('Closed drafts');
- assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
- assert.equal(button('Go to draft'), undefined);
- await click('Reopen draft');
- await click('Go to draft');
- assert.equal(canvas().beds[0].xCm, 75);
- assert.equal(f().drafts[0].closedAt, undefined);
+  await open();
+  await editDraft();
+  await move(75);
+  await plan();
+  await chooser();
+  assert.equal(button('Close draft'), undefined);
+  await switchPage('inspect');
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.querySelector('strong').textContent === f().tasks[0].title)
+      .click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await submit();
+  await switchPage('drafts');
+  await click('Close draft');
+  assert.equal(document.getElementById('garden-draft-choice'), null);
+  assert.ok(f().drafts[0].closedAt);
+  assert.equal(f().tasks[0].status, 'completed');
+  await click('Closed drafts');
+  assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
+  assert.equal(button('Go to draft'), undefined);
+  await click('Reopen draft');
+  await click('Go to draft');
+  assert.equal(canvas().beds[0].xCm, 75);
+  assert.equal(f().drafts[0].closedAt, undefined);
 });
-test('future plans require explicit selection and never become the current garden automatically',async()=>{
- const task={id:'future',gardenId:garden.id,bedId:'',activityType:'care',plannedDate:'2099-01-01',title:'Future plan',notes:'',version:1,order:1,status:'planned',plannedSnapshot:documentOf({...garden,beds:[{...garden.beds[0],xCm:250}]})};
- await open({tasks:[task]});assert.equal(canvas().beds[0].xCm,0);await calendar();await change(document.querySelector('aside input[type="date"]'),'2099-01-01');assert.equal(canvas().beds[0].xCm,0);
- await calendar();await act(async()=>agenda()[0].click());assert.equal(canvas().beds[0].xCm,250);await calendar();await click('Today');assert.equal(canvas().beds[0].xCm,0);
+test('future plans require explicit selection and never become the current garden automatically', async () => {
+  const task = {
+    id: 'future',
+    gardenId: garden.id,
+    bedId: '',
+    activityType: 'care',
+    plannedDate: '2099-01-01',
+    title: 'Future plan',
+    notes: '',
+    version: 1,
+    order: 1,
+    status: 'planned',
+    plannedSnapshot: documentOf({ ...garden, beds: [{ ...garden.beds[0], xCm: 250 }] }),
+  };
+  await open({ tasks: [task] });
+  assert.equal(canvas().beds[0].xCm, 0);
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2099-01-01');
+  assert.equal(canvas().beds[0].xCm, 0);
+  await calendar();
+  await act(async () => agenda()[0].click());
+  assert.equal(canvas().beds[0].xCm, 250);
+  await calendar();
+  await click('Today');
+  assert.equal(canvas().beds[0].xCm, 0);
 });
-test('corrections use explicit editor mode, preserve normal draft Undo, and change only the selected record',async()=>{
- const early=record('early','2026-01-01'),later=record('later','2026-02-01');await open({historyEvents:[early,later]});
- await editDraft();await move(50);await switchPage('inspect');await calendar();await change(document.querySelector('aside input[type="date"]'),'2026-01-02');await inspectAction('Correct record');
- assert.equal(selectedPage(),'drafts');assert.ok(visible('[data-editor-mode="correction"]')[0]);assert.equal(visible('#garden-draft-choice').length,0);assert.equal(button('Draft actions'),undefined);
- await move(125);await switchPage('inspect');assert.match(document.querySelector('dialog').textContent,/Discard/);await click('Keep editing');await click('Save correction');await submit();
- assert.equal(selectedPage(),'inspect');assert.equal(f().historyEvents.find(value=>value.id==='early').document.beds[0].xCm,125);assert.deepEqual(f().historyEvents.find(value=>value.id==='later'),later);assert.equal(f().drafts[0].document.beds[0].xCm,50);
- await editDraft();assert.equal(canvas().beds[0].xCm,50);await click('Undo');assert.equal(canvas().beds[0].xCm,0);
+test('corrections use explicit editor mode, preserve normal draft Undo, and change only the selected record', async () => {
+  const early = record('early', '2026-01-01'),
+    later = record('later', '2026-02-01');
+  await open({ historyEvents: [early, later] });
+  await editDraft();
+  await move(50);
+  await switchPage('inspect');
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
+  await inspectAction('Correct record');
+  assert.equal(selectedPage(), 'drafts');
+  assert.ok(visible('[data-editor-mode="correction"]')[0]);
+  assert.equal(visible('#garden-draft-choice').length, 0);
+  assert.equal(button('Draft actions'), undefined);
+  await move(125);
+  await switchPage('inspect');
+  assert.match(document.querySelector('dialog').textContent, /Discard/);
+  await click('Keep editing');
+  await click('Save correction');
+  await submit();
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(f().historyEvents.find((value) => value.id === 'early').document.beds[0].xCm, 125);
+  assert.deepEqual(
+    f().historyEvents.find((value) => value.id === 'later'),
+    later,
+  );
+  assert.equal(f().drafts[0].document.beds[0].xCm, 50);
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 50);
+  await click('Undo');
+  assert.equal(canvas().beds[0].xCm, 0);
 });
-test('creating a draft from history preserves the exact inspected arrangement and all existing versions',async()=>{
- const old=record('old','2026-01-01',{...garden,beds:[{...garden.beds[0],xCm:225}]});await open({historyEvents:[old]});await inspectAction('New draft from this version');await change(field('Draft name'),'From history');await submit();assert.equal(selectedPage(),'drafts');assert.equal(f().drafts.at(-1).document.beds[0].xCm,225);assert.deepEqual(f().historyEvents,[old]);assert.equal(f().drafts[0].title,'Spring');
+test('creating a draft from history preserves the exact inspected arrangement and all existing versions', async () => {
+  const old = record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] });
+  await open({ historyEvents: [old] });
+  await inspectAction('New draft from this version');
+  await change(field('Draft name'), 'From history');
+  await submit();
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(f().drafts.at(-1).document.beds[0].xCm, 225);
+  assert.deepEqual(f().historyEvents, [old]);
+  assert.equal(f().drafts[0].title, 'Spring');
 });
-test('failed saves preserve fields and save failures remain visible when switching to inspection',async()=>{
- await open();await editDraft();f().draftSave=async()=>{throw Error('Connection failed');};await move(75);await switchPage('inspect');assert.match(visible('[role="alert"]')[0].textContent,/Could not reach garden storage/);
- await editDraft();assert.equal(canvas().beds[0].xCm,75);f().draftSave=async()=>{};await click('Retry save');assert.equal(f().drafts[0].document.beds[0].xCm,75);
+test('failed saves preserve fields and save failures remain visible when switching to inspection', async () => {
+  await open();
+  await editDraft();
+  f().draftSave = async () => {
+    throw Error('Connection failed');
+  };
+  await move(75);
+  await switchPage('inspect');
+  assert.match(visible('[role="alert"]')[0].textContent, /Could not reach garden storage/);
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 75);
+  f().draftSave = async () => {};
+  await click('Retry save');
+  assert.equal(f().drafts[0].document.beds[0].xCm, 75);
 });
-test('deleting a draft never deletes a plan snapshot, and deleting a history record preserves later states',async()=>{
- const old=record('old','2026-01-01'),later=record('later','2026-02-01');await open({historyEvents:[old,later]});await editDraft();await plan();await draftAction('Delete draft');await submit();assert.equal(f().drafts.length,0);assert.ok(f().tasks[0].plannedSnapshot);
- await switchPage('inspect');await calendar();await change(document.querySelector('aside input[type="date"]'),'2026-01-01');await inspectAction('Delete history record');await submit();assert.deepEqual(f().historyEvents,[later]);
+test('deleting a draft never deletes a plan snapshot, and deleting a history record preserves later states', async () => {
+  const old = record('old', '2026-01-01'),
+    later = record('later', '2026-02-01');
+  await open({ historyEvents: [old, later] });
+  await editDraft();
+  await plan();
+  await draftAction('Delete draft');
+  await submit();
+  assert.equal(f().drafts.length, 0);
+  assert.ok(f().tasks[0].plannedSnapshot);
+  await switchPage('inspect');
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2026-01-01');
+  await inspectAction('Delete history record');
+  await submit();
+  assert.deepEqual(f().historyEvents, [later]);
 });
-test('read errors preserve the selected draft and late inspection responses cannot switch the editing page',async()=>{
- const old=record('old','2026-01-01');await open();await editDraft();await move(100);await switchPage('inspect');let release;f().historyLoad=()=>new Promise(resolve=>{release=resolve;});await calendar();await change(document.querySelector('aside input[type="date"]'),'2026-01-02');await editDraft();await act(async()=>release(old));assert.equal(selectedPage(),'drafts');assert.equal(canvas().beds[0].xCm,100);
+test('read errors preserve the selected draft and late inspection responses cannot switch the editing page', async () => {
+  const old = record('old', '2026-01-01');
+  await open();
+  await editDraft();
+  await move(100);
+  await switchPage('inspect');
+  let release;
+  f().historyLoad = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
+  await editDraft();
+  await act(async () => release(old));
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(canvas().beds[0].xCm, 100);
 });
-test('Italian page labels, named drafts and date arithmetic preserve canonical saved contents',async()=>{
- await open({locale:'it'});assert.deepEqual([...stateSelector().options].map(option=>option.textContent),['Stato attuale','Bozze']);assert.equal(stateSelector().selectedOptions[0].textContent,'Stato attuale');await switchPage('drafts');assert.equal(document.getElementById('garden-draft-choice').value,'draft-a');await editDraft();assert.equal(f().draftWrites,undefined);
- assert.equal(dayInMonth('2026-01-31','2026-02'),'2026-02-28');assert.equal(dayInMonth('2028-01-31','2028-02'),'2028-02-29');assert.equal(shiftDay('0001-01-01',-1),null);assert.equal(shiftDay('9999-12-31',1),null);assert.equal(latestRecorded([record('past','2026-01-01'),record('future','2099-01-01')],'2026-11-24').id,'past');
+test('Italian page labels, named drafts and date arithmetic preserve canonical saved contents', async () => {
+  await open({ locale: 'it' });
+  assert.deepEqual(
+    [...stateSelector().options].map((option) => option.textContent),
+    ['Stato attuale', 'Bozze'],
+  );
+  assert.equal(stateSelector().selectedOptions[0].textContent, 'Stato attuale');
+  await switchPage('drafts');
+  assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
+  await editDraft();
+  assert.equal(f().draftWrites, undefined);
+  assert.equal(dayInMonth('2026-01-31', '2026-02'), '2026-02-28');
+  assert.equal(dayInMonth('2028-01-31', '2028-02'), '2028-02-29');
+  assert.equal(shiftDay('0001-01-01', -1), null);
+  assert.equal(shiftDay('9999-12-31', 1), null);
+  assert.equal(latestRecorded([record('past', '2026-01-01'), record('future', '2099-01-01')], '2026-11-24').id, 'past');
 });
 
-test('inspection bed and area canvases remain read-only and cannot save or expose editor actions',async()=>{
- const doc={...garden,beds:[{...garden.beds[0],areaPlan:{version:6,respectAreaSpacing:true,areas:[]}}]};await open({historyEvents:[record('existing','2026-01-01',doc)]});
- await click('Select fixture bed');await click('Inspect bed');assert.equal(globalThis.__areaCanvas.readOnly,true);await act(async()=>globalThis.__areaCanvas.onBounds('missing',{xCm:50}));assert.equal(f().draftWrites,undefined);assert.equal(f().saves.length,0);assert.equal(button('Add area'),undefined);assert.equal(button('Undo'),undefined);
+test('inspection bed and area canvases remain read-only and cannot save or expose editor actions', async () => {
+  const doc = {
+    ...garden,
+    beds: [{ ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: true, areas: [] } }],
+  };
+  await open({ historyEvents: [record('existing', '2026-01-01', doc)] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  assert.equal(globalThis.__areaCanvas.readOnly, true);
+  await act(async () => globalThis.__areaCanvas.onBounds('missing', { xCm: 50 }));
+  assert.equal(f().draftWrites, undefined);
+  assert.equal(f().saves.length, 0);
+  assert.equal(button('Add area'), undefined);
+  assert.equal(button('Undo'), undefined);
 });
-test('cancelling a local correction discards only that correction and restores the unchanged named draft',async()=>{
- await open();const before=structuredClone(f().historyEvents);await editDraft();await move(50);await switchPage('inspect');await inspectAction('Correct record');await move(125);await click('Cancel correction');assert.match(document.querySelector('dialog').textContent,/Discard/);await click('Discard changes');assert.equal(selectedPage(),'inspect');assert.deepEqual(f().historyEvents,before);await editDraft();assert.equal(canvas().beds[0].xCm,50);
+test('cancelling a local correction discards only that correction and restores the unchanged named draft', async () => {
+  await open();
+  const before = structuredClone(f().historyEvents);
+  await editDraft();
+  await move(50);
+  await switchPage('inspect');
+  await inspectAction('Correct record');
+  await move(125);
+  await click('Cancel correction');
+  assert.match(document.querySelector('dialog').textContent, /Discard/);
+  await click('Discard changes');
+  assert.equal(selectedPage(), 'inspect');
+  assert.deepEqual(f().historyEvents, before);
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 50);
 });
-test('a conflicted correction keeps local edits until an explicit reload and never overwrites a newer record',async()=>{
- await open();await inspectAction('Correct record');await move(125);f().historyEvents[0].eventVersion=2;f().historyEvents[0].document.beds[0].xCm=225;await click('Save correction');await submit();assert.match(document.querySelector('dialog').textContent,/History record changed/);await click('Cancel');assert.equal(canvas().beds[0].xCm,125);await click('More');await click('Reload version');await click('Discard changes');assert.equal(canvas().beds[0].xCm,225);assert.equal(f().historyEvents[0].eventVersion,2);
+test('a conflicted correction keeps local edits until an explicit reload and never overwrites a newer record', async () => {
+  await open();
+  await inspectAction('Correct record');
+  await move(125);
+  f().historyEvents[0].eventVersion = 2;
+  f().historyEvents[0].document.beds[0].xCm = 225;
+  await click('Save correction');
+  await submit();
+  assert.match(document.querySelector('dialog').textContent, /History record changed/);
+  await click('Cancel');
+  assert.equal(canvas().beds[0].xCm, 125);
+  await click('More');
+  await click('Reload version');
+  await click('Discard changes');
+  assert.equal(canvas().beds[0].xCm, 225);
+  assert.equal(f().historyEvents[0].eventVersion, 2);
 });
-test('failed planning keeps reviewed fields and blocks duplicate submissions while a retry is pending',async()=>{
- await open();await editDraft();await manualPlan();await choosePlanDate(planRows()[0], day());await change(field('Title'),'Reviewed plan');f().planSave=async()=>{throw Error('Planning unavailable');};await submit();assert.match(currentForm().textContent,/Planning unavailable/);assert.equal(field('Title').value,'Reviewed plan');let release;f().planSave=()=>new Promise(resolve=>{release=resolve;});await act(async()=>{currentForm().dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));currentForm().dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));});assert.equal(button('Schedule activities').disabled,true);await act(async()=>release());assert.equal(f().tasks.length,1);assert.equal(f().tasks[0].title,'Reviewed plan');assert.equal(selectedPage(),'drafts');
+test('failed planning keeps reviewed fields and blocks duplicate submissions while a retry is pending', async () => {
+  await open();
+  await editDraft();
+  await manualPlan();
+  await choosePlanDate(planRows()[0], day());
+  await change(field('Title'), 'Reviewed plan');
+  f().planSave = async () => {
+    throw Error('Planning unavailable');
+  };
+  await submit();
+  assert.match(currentForm().textContent, /Planning unavailable/);
+  assert.equal(field('Title').value, 'Reviewed plan');
+  let release;
+  f().planSave = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  await act(async () => {
+    currentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    currentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  assert.equal(button('Schedule activities').disabled, true);
+  await act(async () => release());
+  assert.equal(f().tasks.length, 1);
+  assert.equal(f().tasks[0].title, 'Reviewed plan');
+  assert.equal(selectedPage(), 'drafts');
 });
-test('hidden draft shortcuts cannot mutate the draft during inspection and Undo remains available on return',async()=>{
- await open();await editDraft();await move(75);await switchPage('inspect');await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true})));await editDraft();assert.equal(canvas().beds[0].xCm,75);await click('Undo');assert.equal(canvas().beds[0].xCm,0);
+test('hidden draft shortcuts cannot mutate the draft during inspection and Undo remains available on return', async () => {
+  await open();
+  await editDraft();
+  await move(75);
+  await switchPage('inspect');
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })));
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 75);
+  await click('Undo');
+  assert.equal(canvas().beds[0].xCm, 0);
 });
-test('garden identity settings preserve draft layout, title and Undo and current-state context ignores drafts',async()=>{
- await open({onCurrentState:value=>{f().actual=value;}});await editDraft();await move(75);await click('Garden settings');await click('Rename garden');await change(document.getElementById('garden-identity-name'),'Renamed garden');await submit();assert.equal(f().metadata.name,'Renamed garden');assert.equal(f().drafts[0].title,'Spring');assert.equal(canvas().beds[0].xCm,75);await click('Undo');assert.equal(canvas().beds[0].xCm,0);assert.equal(f().actual.name,'Renamed garden');assert.equal(f().actual.beds[0].xCm,0);
+test('garden identity settings preserve draft layout, title and Undo and current-state context ignores drafts', async () => {
+  await open({
+    onCurrentState: (value) => {
+      f().actual = value;
+    },
+  });
+  await editDraft();
+  await move(75);
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(document.getElementById('garden-identity-name'), 'Renamed garden');
+  await submit();
+  assert.equal(f().metadata.name, 'Renamed garden');
+  assert.equal(f().drafts[0].title, 'Spring');
+  assert.equal(canvas().beds[0].xCm, 75);
+  await click('Undo');
+  assert.equal(canvas().beds[0].xCm, 0);
+  assert.equal(f().actual.name, 'Renamed garden');
+  assert.equal(f().actual.beds[0].xCm, 0);
 });
 
-test('canvas-first chrome uses one header and opens Calendar and draft management only on demand',async()=>{
- await open();assert.equal(visible('[data-page-header]').length,1);assert.equal(document.querySelector('dialog'),null);assert.equal(visible('aside[aria-label="Calendar"]').length,0);
- assert.equal(button('Plan draft'), undefined);
- const before=structuredClone(f().historyEvents);await calendar();assert.equal(visible('aside[aria-label="Calendar"]').length,1);await closeCalendar();assert.deepEqual(f().historyEvents,before);assert.equal(f().saves.length,0);
- await switchPage('drafts');
- assert.equal(visible('[data-page-header]').length,1);
- assert.equal(visible('#garden-draft-choice')[0].value,'draft-a');
- assert.equal(button('Plan draft').disabled, true);
- assert.equal(canvas(),undefined);
- assert.equal(document.querySelector('dialog'),null);
- await editDraft();assert.equal(document.getElementById('garden-draft-choice'),null);
- assert.ok(button('Plan draft').closest('[data-page-header]'));
- await click('Plan draft');
- const planner = visible('[data-workspace-screen="draft-planner"]')[0];
- assert.ok(planner.contains(currentForm()));
- assert.equal(document.querySelector('dialog'), null);
- assert.equal(visible('[data-page-header]').length, 1);
- assert.equal(document.activeElement, planner.querySelector('h1'));
- assert.equal(planner.querySelector('h1').textContent, 'Plan draft');
- assert.equal(visible('aside[aria-label="Calendar"]').length, 0);
- const header = planner.querySelector('header');
- assert.ok(header.contains(button('App menu')));
- const theme = button('Switch to dark mode') ? 'Switch to dark mode' : 'Switch to light mode';
- assert.ok(header.contains(button(theme)));
- await click(theme);
- await click(theme === 'Switch to dark mode' ? 'Switch to light mode' : 'Switch to dark mode');
- await click('App menu');
- assert.ok(visible('dialog[open] [aria-label="App navigation"]')[0]);
- await click('Close');
- await click('Back to draft');
- assert.equal(visible('[data-workspace-screen="draft-planner"]').length, 0);
- await click('History');
- assert.ok(button('Plan draft').closest('[data-page-header]'));
- assert.ok(historyPanel());
- assert.equal(button('Calendar'), undefined);
- assert.equal(document.querySelector('dialog'),null);
- await closeHistory();await chooser();assert.ok(document.getElementById('garden-draft-choice'));
- await click('Go to draft');assert.equal(document.getElementById('garden-draft-choice'),null);assert.equal(f().draftWrites,undefined);
+test('canvas-first chrome uses one header and opens Calendar and draft management only on demand', async () => {
+  await open();
+  assert.equal(visible('[data-page-header]').length, 1);
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(visible('aside[aria-label="Calendar"]').length, 0);
+  assert.equal(button('Plan draft'), undefined);
+  const before = structuredClone(f().historyEvents);
+  await calendar();
+  assert.equal(visible('aside[aria-label="Calendar"]').length, 1);
+  await closeCalendar();
+  assert.deepEqual(f().historyEvents, before);
+  assert.equal(f().saves.length, 0);
+  await switchPage('drafts');
+  assert.equal(visible('[data-page-header]').length, 1);
+  assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');
+  assert.equal(button('Plan draft').disabled, true);
+  assert.equal(canvas(), undefined);
+  assert.equal(document.querySelector('dialog'), null);
+  await editDraft();
+  assert.equal(document.getElementById('garden-draft-choice'), null);
+  assert.ok(button('Plan draft').closest('[data-page-header]'));
+  await click('Plan draft');
+  const planner = visible('[data-workspace-screen="draft-planner"]')[0];
+  assert.ok(planner.contains(currentForm()));
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(visible('[data-page-header]').length, 1);
+  assert.equal(document.activeElement, planner.querySelector('h1'));
+  assert.equal(planner.querySelector('h1').textContent, 'Plan draft');
+  assert.equal(visible('aside[aria-label="Calendar"]').length, 0);
+  const header = planner.querySelector('header');
+  assert.ok(header.contains(button('App menu')));
+  const theme = button('Switch to dark mode') ? 'Switch to dark mode' : 'Switch to light mode';
+  assert.ok(header.contains(button(theme)));
+  await click(theme);
+  await click(theme === 'Switch to dark mode' ? 'Switch to light mode' : 'Switch to dark mode');
+  await click('App menu');
+  assert.ok(visible('dialog[open] [aria-label="App navigation"]')[0]);
+  await click('Close');
+  await click('Back to draft');
+  assert.equal(visible('[data-workspace-screen="draft-planner"]').length, 0);
+  await click('History');
+  assert.ok(button('Plan draft').closest('[data-page-header]'));
+  assert.ok(historyPanel());
+  assert.equal(button('Calendar'), undefined);
+  assert.equal(document.querySelector('dialog'), null);
+  await closeHistory();
+  await chooser();
+  assert.ok(document.getElementById('garden-draft-choice'));
+  await click('Go to draft');
+  assert.equal(document.getElementById('garden-draft-choice'), null);
+  assert.equal(f().draftWrites, undefined);
 });
-test('bed tools start with a desktop sidebar and preserve fields when it closes',async()=>{
- await open();await editDraft();await click('Select fixture bed');await click('Edit bed');assert.equal(visible('[data-page-header]').length,1);assert.equal(document.getElementById('bed-inspector').hidden,false);assert.match(document.getElementById('bed-inspector').className,/lg:static lg:flex/);
- await click('Settings');assert.equal(document.getElementById('bed-inspector').hidden,false);await change(document.getElementById('bed-name'),'Pending bed name');await click('Hide controls');assert.equal(document.getElementById('bed-inspector').hidden,true);assert.equal(document.activeElement,button('Settings'));await click('Settings');assert.equal(document.getElementById('bed-name').value,'Pending bed name');assert.equal(f().draftWrites,undefined);
+test('bed tools start with a desktop sidebar and preserve fields when it closes', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  assert.equal(visible('[data-page-header]').length, 1);
+  assert.equal(document.getElementById('bed-inspector').hidden, false);
+  assert.match(document.getElementById('bed-inspector').className, /lg:static lg:flex/);
+  await click('Settings');
+  assert.equal(document.getElementById('bed-inspector').hidden, false);
+  await change(document.getElementById('bed-name'), 'Pending bed name');
+  await click('Hide controls');
+  assert.equal(document.getElementById('bed-inspector').hidden, true);
+  assert.equal(document.activeElement, button('Settings'));
+  await click('Settings');
+  assert.equal(document.getElementById('bed-name').value, 'Pending bed name');
+  assert.equal(f().draftWrites, undefined);
 });
 
-test('bed headers retain measurements and focus, and History preserves the mounted editor',async()=>{
- await open();await editDraft();await move(50);await click('Select fixture bed');await click('Edit bed');
- const header=visible('[data-page-header]')[0];assert.match(header.textContent,/100 × 100 cm/);assert.match(header.textContent,/0 plants/);assert.equal(document.activeElement,header.querySelector('h1'));
- assert.equal(visible('[data-page-header] h1')[0].nextElementSibling, stateSelector().parentElement);assert.equal(button('Garden settings'),undefined);
- await click('History');assert.equal(selectedPage(),'drafts');assert.ok(historyPanel());assert.equal(document.querySelector('dialog'),null);await closeHistory();assert.ok(button('Back to garden'));await click('Back to garden');assert.equal(canvas().beds[0].xCm,50);await click('Undo');assert.equal(canvas().beds[0].xCm,0);
- await switchPage('inspect');assert.equal(document.querySelector('dialog'),null,'closing History must persist across view changes');
+test('bed headers retain measurements and focus, and History preserves the mounted editor', async () => {
+  await open();
+  await editDraft();
+  await move(50);
+  await click('Select fixture bed');
+  await click('Edit bed');
+  const header = visible('[data-page-header]')[0];
+  assert.match(header.textContent, /100 × 100 cm/);
+  assert.match(header.textContent, /0 plants/);
+  assert.equal(document.activeElement, header.querySelector('h1'));
+  assert.equal(visible('[data-page-header] h1')[0].nextElementSibling, stateSelector().parentElement);
+  assert.equal(button('Garden settings'), undefined);
+  await click('History');
+  assert.equal(selectedPage(), 'drafts');
+  assert.ok(historyPanel());
+  assert.equal(document.querySelector('dialog'), null);
+  await closeHistory();
+  assert.ok(button('Back to garden'));
+  await click('Back to garden');
+  assert.equal(canvas().beds[0].xCm, 50);
+  await click('Undo');
+  assert.equal(canvas().beds[0].xCm, 0);
+  await switchPage('inspect');
+  assert.equal(document.querySelector('dialog'), null, 'closing History must persist across view changes');
 });
 
 test('switching garden state in a bed keeps the bed open and preserves draft fields', async () => {
- const updatedBed = { ...garden.beds[0], name: 'Draft herbs' };
- await open({ drafts: [draft('draft-a', 'Spring', { ...garden, beds: [updatedBed] })] });
- await editDraft(); await click('Select fixture bed'); await click('Edit bed'); await click('Settings');
- const header = () => visible('[data-page-header] h1')[0].textContent;
- assert.equal(header(), 'Draft herbs');
- await change(document.getElementById('bed-name'), 'Unapplied name');
- await switchPage('inspect');
- assert.equal(selectedPage(), 'inspect');
- assert.equal(header(), 'Herbs');
- assert.equal(visible('aside[aria-label="Bed summary"]').length, 1);
- assert.equal(button('Add area'), undefined);
- await switchPage('drafts');
- assert.equal(selectedPage(), 'drafts');
- assert.equal(header(), 'Draft herbs');
- assert.equal(document.getElementById('bed-name').value, 'Unapplied name');
- assert.equal(visible('#garden-draft-choice').length, 0);
+  const updatedBed = { ...garden.beds[0], name: 'Draft herbs' };
+  await open({ drafts: [draft('draft-a', 'Spring', { ...garden, beds: [updatedBed] })] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  const header = () => visible('[data-page-header] h1')[0].textContent;
+  assert.equal(header(), 'Draft herbs');
+  await change(document.getElementById('bed-name'), 'Unapplied name');
+  await switchPage('inspect');
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(header(), 'Herbs');
+  assert.equal(visible('aside[aria-label="Bed summary"]').length, 1);
+  assert.equal(button('Add area'), undefined);
+  await switchPage('drafts');
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(header(), 'Draft herbs');
+  assert.equal(document.getElementById('bed-name').value, 'Unapplied name');
+  assert.equal(visible('#garden-draft-choice').length, 0);
 });
 
 test('a bed without a recorded counterpart stays in context and can return directly to its draft', async () => {
- const newBed = { ...garden.beds[0], id: 'draft-only', name: 'New bed' };
- await open({ drafts: [draft('draft-a', 'Spring', { ...garden, beds: [newBed] })] });
- await editDraft(); await click('Select fixture bed'); await click('Edit bed');
- await switchPage('inspect');
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'New bed');
- assert.match(visible('[data-garden-page="inspect"]')[0].textContent, /not present in this recorded layout/);
- await switchPage('drafts');
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'New bed');
- assert.ok(button('Plan draft'));
+  const newBed = { ...garden.beds[0], id: 'draft-only', name: 'New bed' };
+  await open({ drafts: [draft('draft-a', 'Spring', { ...garden, beds: [newBed] })] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await switchPage('inspect');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'New bed');
+  assert.match(visible('[data-garden-page="inspect"]')[0].textContent, /not present in this recorded layout/);
+  await switchPage('drafts');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'New bed');
+  assert.ok(button('Plan draft'));
 });
 
 test('choosing a draft from a recorded bed opens that bed in the selected draft', async () => {
- await open(); await click('Select fixture bed'); await click('Inspect bed');
- await switchPage('drafts');
- assert.ok(visible('#garden-draft-choice')[0]);
- await click('Go to draft');
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
- assert.ok(button('Add area'));
- assert.equal(visible('[data-page-header] h1')[0].nextElementSibling, stateSelector().parentElement);
+  await open();
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  await switchPage('drafts');
+  assert.ok(visible('#garden-draft-choice')[0]);
+  await click('Go to draft');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  assert.ok(button('Add area'));
+  assert.equal(visible('[data-page-header] h1')[0].nextElementSibling, stateSelector().parentElement);
 });
 
 test('opening a different draft bed from Actual state protects unapplied edits in the previous bed', async () => {
- const other = { ...garden.beds[0], id: 'bed-b', name: 'Flowers', xCm: 150 };
- const documentWithBeds = { ...garden, beds: [...garden.beds, other] };
- await open({ drafts: [draft('draft-a', 'Spring', documentWithBeds)], historyEvents: [record('existing', '2026-01-01', documentWithBeds)] });
- await editDraft(); await click('Select fixture bed'); await click('Edit bed'); await click('Settings');
- await change(document.getElementById('bed-name'), 'New herb bed');
- await switchPage('inspect'); await click('Back to garden');
- await act(async () => canvas().onSelect(other.id));
- await click('Inspect bed');
- await switchPage('drafts');
- assert.equal(selectedPage(), 'inspect');
- await click('Save and leave');
- assert.equal(visible('[data-page-header] h1')[0].textContent, other.name);
- assert.equal(f().drafts[0].document.beds[0].name, 'New herb bed');
+  const other = { ...garden.beds[0], id: 'bed-b', name: 'Flowers', xCm: 150 };
+  const documentWithBeds = { ...garden, beds: [...garden.beds, other] };
+  await open({
+    drafts: [draft('draft-a', 'Spring', documentWithBeds)],
+    historyEvents: [record('existing', '2026-01-01', documentWithBeds)],
+  });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  await change(document.getElementById('bed-name'), 'New herb bed');
+  await switchPage('inspect');
+  await click('Back to garden');
+  await act(async () => canvas().onSelect(other.id));
+  await click('Inspect bed');
+  await switchPage('drafts');
+  assert.equal(selectedPage(), 'inspect');
+  await click('Save and leave');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, other.name);
+  assert.equal(f().drafts[0].document.beds[0].name, 'New herb bed');
 });
-test('switching inspection ends garden resize mode without changing the saved layout',async()=>{
- await open();await editDraft();await click('Select fixture bed');await click('Resize bed');assert.equal(canvas().resizing,true);await switchPage('inspect');await editDraft();assert.equal(canvas().resizing,false);assert.equal(f().draftWrites,undefined);
+test('switching inspection ends garden resize mode without changing the saved layout', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Resize bed');
+  assert.equal(canvas().resizing, true);
+  await switchPage('inspect');
+  await editDraft();
+  assert.equal(canvas().resizing, false);
+  assert.equal(f().draftWrites, undefined);
 });
-test('preserved draft and correction panels have distinct IDs, help references and focus targets',async()=>{
- await open();await editDraft();await click('Select fixture bed');await click('Edit bed');await click('Settings');await click('Back to garden');await switchPage('inspect');await inspectAction('Correct record');await click('Select fixture bed');await click('Edit bed');await click('Settings');
- const ids=[...document.querySelectorAll('[id]')].map(element=>element.id);assert.equal(new Set(ids).size,ids.length,'hidden editors must not duplicate control IDs');
- const active=visible('[data-garden-page="drafts"]')[0];const panel=active.querySelector('#bed-inspector');assert.ok(panel);assert.equal(document.getElementById(button('Settings').getAttribute('aria-controls')),panel);
- for(const field of panel.querySelectorAll('[aria-describedby]'))for(const id of field.getAttribute('aria-describedby').split(' '))assert.ok(panel.contains(document.getElementById(id)),`Missing local help ${id}`);
+test('preserved draft and correction panels have distinct IDs, help references and focus targets', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  await click('Back to garden');
+  await switchPage('inspect');
+  await inspectAction('Correct record');
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
+  assert.equal(new Set(ids).size, ids.length, 'hidden editors must not duplicate control IDs');
+  const active = visible('[data-garden-page="drafts"]')[0];
+  const panel = active.querySelector('#bed-inspector');
+  assert.ok(panel);
+  assert.equal(document.getElementById(button('Settings').getAttribute('aria-controls')), panel);
+  for (const field of panel.querySelectorAll('[aria-describedby]'))
+    for (const id of field.getAttribute('aria-describedby').split(' '))
+      assert.ok(panel.contains(document.getElementById(id)), `Missing local help ${id}`);
 });
 test('Garden settings changes draft size with existing validation and Undo', async () => {
- await open(); await click('Garden settings');
- assert.equal(button('Garden size'), undefined);
- await click('Hide controls'); await editDraft(); await move(150);
- assert.equal(button('More garden actions'), undefined);
- await click('Select fixture bed');
- assert.ok(button('Garden settings').closest('footer'));
- await click('Garden settings');
- assert.ok(button('Rename garden'));
- await click('Garden size');
- const width = document.getElementById('garden-width');
- assert.equal(width.value, '500');
- await change(width, '200'); await click('Update garden');
- assert.ok(document.querySelector('#garden-settings-panel [role="alert"]').textContent);
- assert.equal(canvas().dimensions.widthCm, 500);
- await change(width, '620'); await click('Update garden');
- assert.equal(document.querySelector('dialog'), null);
- assert.equal(canvas().dimensions.widthCm, 620);
- assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
- assert.equal(f().historyEvents[0].document.dimensions.widthCm, 500);
- await click('Undo');
- assert.equal(canvas().dimensions.widthCm, 500);
+  await open();
+  await click('Garden settings');
+  assert.equal(button('Garden size'), undefined);
+  await click('Hide controls');
+  await editDraft();
+  await move(150);
+  assert.equal(button('More garden actions'), undefined);
+  await click('Select fixture bed');
+  assert.ok(button('Garden settings').closest('footer'));
+  await click('Garden settings');
+  assert.ok(button('Rename garden'));
+  await click('Garden size');
+  const width = document.getElementById('garden-width');
+  assert.equal(width.value, '500');
+  await change(width, '200');
+  await click('Update garden');
+  assert.ok(document.querySelector('#garden-settings-panel [role="alert"]').textContent);
+  assert.equal(canvas().dimensions.widthCm, 500);
+  await change(width, '620');
+  await click('Update garden');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(canvas().dimensions.widthCm, 620);
+  assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
+  assert.equal(f().historyEvents[0].document.dimensions.widthCm, 500);
+  await click('Undo');
+  assert.equal(canvas().dimensions.widthCm, 500);
 });
 
 test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
- await open();
- for (const activityTool of ['Calendar', 'History']) {
-   if (activityTool === 'History') await editDraft();
-   await click(activityTool);
-   const activityButton = button(activityTool);
-   const activityPanel = document.getElementById(activityButton.getAttribute('aria-controls'));
-   assert.equal(activityPanel.getAttribute('aria-label'), activityTool);
-   assert.equal(document.querySelector('dialog'), null);
-   await click('Hide controls');
-   assert.equal(document.activeElement, activityButton);
-   assert.equal(activityButton.getAttribute('aria-pressed'), 'false');
-   await click(activityTool);
-   await click('Garden settings');
-   const settingsButton = button('Garden settings');
-   const settingsPanel = document.getElementById(settingsButton.getAttribute('aria-controls'));
-   assert.equal(settingsPanel.getAttribute('aria-label'), 'Garden settings');
-   assert.equal(visible(`aside[aria-label="${activityTool}"]`).length, 0);
-   assert.equal(document.querySelector('dialog'), null);
-   assert.ok(canvas());
-   await click('Rename garden');
-   assert.ok(settingsPanel.querySelector('#garden-identity-name'));
-   await click('Back to garden settings');
-   await click('Garden settings');
-   assert.equal(visible('#garden-settings-panel').length, 0);
-   await click('Garden settings'); await click('Hide controls');
-   assert.equal(document.activeElement, settingsButton);
-   await click('Garden settings'); await click('Summary');
-   assert.equal(visible('#garden-settings-panel').length, 0);
-   if (activityTool === 'History') await click('Select fixture bed');
-   await click(activityTool === 'History' ? 'More bed actions' : 'More');
-   assert.ok(document.querySelector('dialog[open]'));
-   assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
-   await closeDialog();
-   if (activityTool === 'History') await act(async () => canvas().onSelect(null));
- }
- await click('Add bed');
- assert.equal(document.querySelector('dialog'), null);
- assert.ok(visible('#garden-add-bed form')[0]);
- await click('Hide controls');
- assert.equal(document.activeElement, button('Add bed'));
- assert.equal(f().draftWrites, undefined);
+  await open();
+  for (const activityTool of ['Calendar', 'History']) {
+    if (activityTool === 'History') await editDraft();
+    await click(activityTool);
+    const activityButton = button(activityTool);
+    const activityPanel = document.getElementById(activityButton.getAttribute('aria-controls'));
+    assert.equal(activityPanel.getAttribute('aria-label'), activityTool);
+    assert.equal(document.querySelector('dialog'), null);
+    await click('Hide controls');
+    assert.equal(document.activeElement, activityButton);
+    assert.equal(activityButton.getAttribute('aria-pressed'), 'false');
+    await click(activityTool);
+    await click('Garden settings');
+    const settingsButton = button('Garden settings');
+    const settingsPanel = document.getElementById(settingsButton.getAttribute('aria-controls'));
+    assert.equal(settingsPanel.getAttribute('aria-label'), 'Garden settings');
+    assert.equal(visible(`aside[aria-label="${activityTool}"]`).length, 0);
+    assert.equal(document.querySelector('dialog'), null);
+    assert.ok(canvas());
+    await click('Rename garden');
+    assert.ok(settingsPanel.querySelector('#garden-identity-name'));
+    await click('Back to garden settings');
+    await click('Garden settings');
+    assert.equal(visible('#garden-settings-panel').length, 0);
+    await click('Garden settings');
+    await click('Hide controls');
+    assert.equal(document.activeElement, settingsButton);
+    await click('Garden settings');
+    await click('Summary');
+    assert.equal(visible('#garden-settings-panel').length, 0);
+    if (activityTool === 'History') await click('Select fixture bed');
+    await click(activityTool === 'History' ? 'More bed actions' : 'More');
+    assert.ok(document.querySelector('dialog[open]'));
+    assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
+    await closeDialog();
+    if (activityTool === 'History') await act(async () => canvas().onSelect(null));
+  }
+  await click('Add bed');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(visible('#garden-add-bed form')[0]);
+  await click('Hide controls');
+  assert.equal(document.activeElement, button('Add bed'));
+  assert.equal(f().draftWrites, undefined);
 });
 
 test('Garden and bed summaries open beside their drawings', async () => {
- const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
- const mulched = patternArea('single', { lengthCm: 100, mulch: [{ id: 'layer', material }] });
- const planned = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(mulched) }] };
- await open({ drafts: [draft('draft-a', 'Spring', planned)] }); await editDraft(); await click('Summary');
- const summary = button('Summary');
- const gardenRecap = document.getElementById(summary.getAttribute('aria-controls'));
- assert.equal(gardenRecap.getAttribute('aria-label'), 'Garden summary');
- assert.match(gardenRecap.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw50 L · 2 kg/);
- assert.equal(summary.getAttribute('aria-pressed'), 'true');
- assert.equal(document.querySelector('dialog'), null);
- assert.ok(canvas());
- await click('Summary');
- assert.equal(document.getElementById(gardenRecap.id), null);
- await click('Summary'); await click('Select fixture bed');
- assert.equal(document.getElementById(gardenRecap.id), null);
- await click('Bed summary');
- let toggle = button('Bed summary');
- let panel = document.getElementById(toggle.getAttribute('aria-controls'));
- assert.equal(panel.tagName, 'ASIDE');
- assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 50 L · 2 kg/);
- assert.ok(panel.classList.contains('editor-calendar-panel'));
- assert.equal(toggle.getAttribute('aria-pressed'), 'true');
- assert.equal(document.querySelector('dialog'), null);
- assert.ok(canvas());
- await click('Bed summary');
- assert.equal(document.getElementById(panel.id), null);
- await click('Edit bed'); await click('Summary');
- toggle = button('Summary');
- panel = document.getElementById(toggle.getAttribute('aria-controls'));
- assert.equal(panel.tagName, 'ASIDE');
- assert.ok(panel.classList.contains('editor-calendar-panel'));
- assert.ok(!panel.classList.contains('absolute'));
- assert.equal(toggle.getAttribute('aria-pressed'), 'true');
- assert.equal(document.querySelector('dialog'), null);
- assert.ok(visible('[data-testid="bed-canvas"]')[0]);
- assert.equal(f().draftWrites, undefined);
+  const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
+  const mulched = patternArea('single', { lengthCm: 100, mulch: [{ id: 'layer', material }] });
+  const planned = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(mulched) }] };
+  await open({ drafts: [draft('draft-a', 'Spring', planned)] });
+  await editDraft();
+  await click('Summary');
+  const summary = button('Summary');
+  const gardenRecap = document.getElementById(summary.getAttribute('aria-controls'));
+  assert.equal(gardenRecap.getAttribute('aria-label'), 'Garden summary');
+  assert.match(gardenRecap.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw50 L · 2 kg/);
+  assert.equal(summary.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(canvas());
+  await click('Summary');
+  assert.equal(document.getElementById(gardenRecap.id), null);
+  await click('Summary');
+  await click('Select fixture bed');
+  assert.equal(document.getElementById(gardenRecap.id), null);
+  await click('Bed summary');
+  let toggle = button('Bed summary');
+  let panel = document.getElementById(toggle.getAttribute('aria-controls'));
+  assert.equal(panel.tagName, 'ASIDE');
+  assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 50 L · 2 kg/);
+  assert.ok(panel.classList.contains('editor-calendar-panel'));
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(canvas());
+  await click('Bed summary');
+  assert.equal(document.getElementById(panel.id), null);
+  await click('Edit bed');
+  await click('Summary');
+  toggle = button('Summary');
+  panel = document.getElementById(toggle.getAttribute('aria-controls'));
+  assert.equal(panel.tagName, 'ASIDE');
+  assert.ok(panel.classList.contains('editor-calendar-panel'));
+  assert.ok(!panel.classList.contains('absolute'));
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(visible('[data-testid="bed-canvas"]')[0]);
+  assert.equal(f().draftWrites, undefined);
 });
 
 test('garden Summary estimates compost needs and bin output for the displayed layout', async () => {
@@ -1449,12 +2225,25 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   const second = { ...first, id: 'bed-b', name: 'Beans', xCm: 200 };
   const beds = [first, second];
   const cube = { id: crypto.randomUUID(), name: 'Cube bin', shape: 'cube', sideCm: 40, xCm: -40, yCm: 0 };
-  const cylinder = { id: crypto.randomUUID(), name: 'Round bin', shape: 'cylinder', radiusCm: 25, heightCm: 20, xCm: 500, yCm: 0 };
+  const cylinder = {
+    id: crypto.randomUUID(),
+    name: 'Round bin',
+    shape: 'cylinder',
+    radiusCm: 25,
+    heightCm: 20,
+    xCm: 500,
+    yCm: 0,
+  };
   const fullBin = { ...cube, sideCm: 50, xCm: -50 };
-  const fullBins = [fullBin, ...[50, 100].map(yCm => ({ ...fullBin, id: crypto.randomUUID(), yCm }))];
+  const fullBins = [fullBin, ...[50, 100].map((yCm) => ({ ...fullBin, id: crypto.randomUUID(), yCm }))];
   const layouts = [
     { date: '2026-03-01', beds, composters: fullBins, values: ['300 L (40 kg)', '300 L (40 kg)', '0 L (0 kg)'] },
-    { date: '2026-03-02', beds: [first], composters: fullBins.slice(0, 2), values: ['150 L (20 kg)', '200 L (27 kg)', '0 L (0 kg)'] },
+    {
+      date: '2026-03-02',
+      beds: [first],
+      composters: fullBins.slice(0, 2),
+      values: ['150 L (20 kg)', '200 L (27 kg)', '0 L (0 kg)'],
+    },
     { date: '2026-03-03', beds, values: ['300 L (40 kg)', '0 L (0 kg)', '300 L (40 kg)'] },
     { date: '2026-03-04', beds: [], composters: [fullBin], values: ['0 L (0 kg)', '100 L (13 kg)', '0 L (0 kg)'] },
   ];
@@ -1466,9 +2255,14 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   function expectTotals(values) {
     const section = visible('aside[aria-label="Garden summary"] section[aria-label="Compost"]')[0];
     assert.ok(section);
-    assert.deepEqual([...section.querySelectorAll('dt')].map(item => item.textContent),
-      ['Needed for a 3 cm layer', 'Estimated compost from bins', 'Additional compost needed']);
-    assert.deepEqual([...section.querySelectorAll('dd')].map(item => item.textContent), values);
+    assert.deepEqual(
+      [...section.querySelectorAll('dt')].map((item) => item.textContent),
+      ['Needed for a 3 cm layer', 'Estimated compost from bins', 'Additional compost needed'],
+    );
+    assert.deepEqual(
+      [...section.querySelectorAll('dd')].map((item) => item.textContent),
+      values,
+    );
     assert.match(section.textContent, /One batch per bin at 80% of maximum capacity/);
     assert.match(section.textContent, /Weight estimate based on 4 kg\/m² for a 3 cm layer/);
   }
@@ -1491,176 +2285,292 @@ test('garden Summary estimates compost needs and bin output for the displayed la
 });
 
 test('Actual state uses the same summary sidebar and keeps the selected record', async () => {
- const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
- const documentaryBed = { ...garden.beds[0], areaPlan: coverPlan([{ id: 'layer', material, depthCm: 2.5 }]) };
- const past = record('past', '2026-01-01', { ...garden, beds: [documentaryBed], dimensions: { widthCm: 400, lengthCm: 500 } });
- await open({ historyEvents: [past, record('later', '2026-01-02')] });
- await calendar();
- await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
- await click('Summary');
- const summary = button('Summary');
- const panel = document.getElementById(summary.getAttribute('aria-controls'));
- assert.equal(panel.getAttribute('aria-label'), 'Garden summary');
- assert.ok(panel.classList.contains('editor-calendar-panel'));
- assert.equal(summary.getAttribute('aria-pressed'), 'true');
- assert.equal(document.querySelector('dialog'), null);
- assert.match(panel.textContent, /400 × 500 cm/);
- assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw25 L · 1 kg/);
- assert.equal(canvas().readOnly, true);
- assert.equal(canvas().dimensions.widthCm, 400);
- assert.equal(button('Calendar').getAttribute('aria-pressed'), 'false');
- await click('Hide controls');
- assert.equal(document.activeElement, summary);
- assert.equal(document.getElementById(panel.id), null);
- await click('Summary'); await calendar();
- assert.equal(document.getElementById(panel.id), null);
- assert.equal(visible('aside[aria-label="Calendar"] input[type="date"]')[0].value, past.date);
- await click('Summary'); await click('Select fixture bed');
- assert.equal(document.getElementById(panel.id), null);
- await click('Bed summary');
- const bedPanel = document.getElementById(button('Bed summary').getAttribute('aria-controls'));
- assert.match(bedPanel.textContent, /Herbs/);
- assert.match(bedPanel.textContent, /Bed surface/);
- assert.match(bedPanel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 25 L · 1 kg/);
- assert.equal(document.querySelector('dialog'), null);
- await click('Inspect bed'); await click('Summary');
- assert.ok(document.getElementById(button('Summary').getAttribute('aria-controls')).classList.contains('editor-calendar-panel'));
- assert.equal(f().draftWrites, undefined);
- assert.equal(f().saves.length, 0);
+  const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
+  const documentaryBed = { ...garden.beds[0], areaPlan: coverPlan([{ id: 'layer', material, depthCm: 2.5 }]) };
+  const past = record('past', '2026-01-01', {
+    ...garden,
+    beds: [documentaryBed],
+    dimensions: { widthCm: 400, lengthCm: 500 },
+  });
+  await open({ historyEvents: [past, record('later', '2026-01-02')] });
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
+  await click('Summary');
+  const summary = button('Summary');
+  const panel = document.getElementById(summary.getAttribute('aria-controls'));
+  assert.equal(panel.getAttribute('aria-label'), 'Garden summary');
+  assert.ok(panel.classList.contains('editor-calendar-panel'));
+  assert.equal(summary.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.match(panel.textContent, /400 × 500 cm/);
+  assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw25 L · 1 kg/);
+  assert.equal(canvas().readOnly, true);
+  assert.equal(canvas().dimensions.widthCm, 400);
+  assert.equal(button('Calendar').getAttribute('aria-pressed'), 'false');
+  await click('Hide controls');
+  assert.equal(document.activeElement, summary);
+  assert.equal(document.getElementById(panel.id), null);
+  await click('Summary');
+  await calendar();
+  assert.equal(document.getElementById(panel.id), null);
+  assert.equal(visible('aside[aria-label="Calendar"] input[type="date"]')[0].value, past.date);
+  await click('Summary');
+  await click('Select fixture bed');
+  assert.equal(document.getElementById(panel.id), null);
+  await click('Bed summary');
+  const bedPanel = document.getElementById(button('Bed summary').getAttribute('aria-controls'));
+  assert.match(bedPanel.textContent, /Herbs/);
+  assert.match(bedPanel.textContent, /Bed surface/);
+  assert.match(bedPanel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 25 L · 1 kg/);
+  assert.equal(document.querySelector('dialog'), null);
+  await click('Inspect bed');
+  await click('Summary');
+  assert.ok(
+    document
+      .getElementById(button('Summary').getAttribute('aria-controls'))
+      .classList.contains('editor-calendar-panel'),
+  );
+  assert.equal(f().draftWrites, undefined);
+  assert.equal(f().saves.length, 0);
 });
 
-test('area focus, selection and edits survive opening History while area resize mode ends',async()=>{
- const doc={...garden,beds:[{...garden.beds[0],areaPlan:{version:5,respectAreaSpacing:false,areas:[{id:'area-a',name:'Lettuce',kind:'rows',purpose:'crop',xCm:0,yCm:0,widthCm:100,lengthCm:100,mulch:[],rowDirection:'length',rowCount:2,rowSpacingCm:40,plantSpacingCm:30,plant:{id:'type-a',name:'Lettuce',familyId:'family-a',familyName:'Vegetables',typeVersion:1,familyVersion:1,plantSpacingCm:30,rowSpacingCm:40}}]}}]};
- await open({drafts:[draft('draft-a','Spring',doc)]});await editDraft();await click('Select fixture bed');await click('Edit bed');await act(async()=>globalThis.__areaCanvas.onSelect('area-a'));await click('Resize area');assert.equal(globalThis.__areaCanvas.resizing,true);
- await click('History');await closeHistory();assert.equal(globalThis.__areaCanvas.resizing,false);assert.equal(globalThis.__areaCanvas.selectedId,'area-a');
- await act(async()=>globalThis.__areaCanvas.onOpenArea({kind:'planting',id:'area-a'}));assert.equal(globalThis.__areaCanvas.cameraCommand.action,'focus');assert.equal(globalThis.__areaCanvas.cameraCommand.targetId,'area-a');assert.equal(f().draftWrites,undefined);
+test('area focus, selection and edits survive opening History while area resize mode ends', async () => {
+  const doc = {
+    ...garden,
+    beds: [
+      {
+        ...garden.beds[0],
+        areaPlan: {
+          version: 5,
+          respectAreaSpacing: false,
+          areas: [
+            {
+              id: 'area-a',
+              name: 'Lettuce',
+              kind: 'rows',
+              purpose: 'crop',
+              xCm: 0,
+              yCm: 0,
+              widthCm: 100,
+              lengthCm: 100,
+              mulch: [],
+              rowDirection: 'length',
+              rowCount: 2,
+              rowSpacingCm: 40,
+              plantSpacingCm: 30,
+              plant: {
+                id: 'type-a',
+                name: 'Lettuce',
+                familyId: 'family-a',
+                familyName: 'Vegetables',
+                typeVersion: 1,
+                familyVersion: 1,
+                plantSpacingCm: 30,
+                rowSpacingCm: 40,
+              },
+            },
+          ],
+        },
+      },
+    ],
+  };
+  await open({ drafts: [draft('draft-a', 'Spring', doc)] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await act(async () => globalThis.__areaCanvas.onSelect('area-a'));
+  await click('Resize area');
+  assert.equal(globalThis.__areaCanvas.resizing, true);
+  await click('History');
+  await closeHistory();
+  assert.equal(globalThis.__areaCanvas.resizing, false);
+  assert.equal(globalThis.__areaCanvas.selectedId, 'area-a');
+  await act(async () => globalThis.__areaCanvas.onOpenArea({ kind: 'planting', id: 'area-a' }));
+  assert.equal(globalThis.__areaCanvas.cameraCommand.action, 'focus');
+  assert.equal(globalThis.__areaCanvas.cameraCommand.targetId, 'area-a');
+  assert.equal(f().draftWrites, undefined);
 });
 
 test('bed History follows the selected area and leaves the draft canvas editable', async () => {
- const first = patternArea('single', { id: 'first', lengthCm: 100 });
- const second = patternArea('single', { id: 'second', yCm: 100, lengthCm: 100 });
- const layout = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(first, second) }] };
- first.pattern.plant = { ...first.pattern.plant, id: 'carrot', name: 'Carrot' };
- second.pattern.plant = { ...second.pattern.plant, id: 'pea', name: 'Pea' };
- const work = { bedId: layout.beds[0].id, gardenId: garden.id, draftActivity: true, recordsLayout: false,
-   activityType: 'harvest', status: 'completed', completedDate: '2026-03-05', plannedDate: '2026-03-04', version: 1 };
- await open({ drafts: [draft('draft-a', 'Spring', layout)], historyEvents: [record('layout', '2026-01-01', layout)], tasks: [
-   { ...work, id: 'first-work', order: 1, title: 'Carrot harvest', areaId: first.id },
-   { ...work, id: 'second-work', order: 2, title: 'Pea harvest', areaId: second.id },
- ] });
- await editDraft(); await click('Select fixture bed'); await click('Edit bed'); await click('History');
- assert.ok(!globalThis.__areaCanvas.readOnly);
- const groundRows = [...historyPanel().querySelectorAll('details')];
- assert.match(groundRows[0].querySelector('summary').textContent, /Area 1.*Carrot/);
- assert.match(groundRows[1].querySelector('summary').textContent, /Area 2.*Pea/);
- assert.equal(groundRows[0].open, false);
- await act(async () => groundRows[0].querySelector('summary').click());
- assert.equal(groundRows[0].open, true);
- assert.match(groundRows[0].textContent, /Previous crops.*Recorded mulch/s);
- assert.match(historyPanel().textContent, /Carrot harvest/);
- assert.match(historyPanel().textContent, /Pea harvest/);
- await act(async () => globalThis.__areaCanvas.onSelect(first.id));
- const scope = document.getElementById('bed-history-area');
- assert.equal(scope.value, first.id);
- assert.match(historyPanel().textContent, /Carrot harvest/);
- assert.doesNotMatch(historyPanel().querySelector('section').textContent, /Pea|Area 2/);
- await change(scope, second.id);
- assert.equal(globalThis.__areaCanvas.selectedId, second.id);
- assert.match(historyPanel().textContent, /Pea harvest/);
- assert.doesNotMatch(historyPanel().textContent, /Carrot harvest/);
- await change(scope, '');
- assert.match(historyPanel().textContent, /Carrot harvest/);
- assert.equal(f().draftWrites, undefined);
+  const first = patternArea('single', { id: 'first', lengthCm: 100 });
+  const second = patternArea('single', { id: 'second', yCm: 100, lengthCm: 100 });
+  const layout = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(first, second) }] };
+  first.pattern.plant = { ...first.pattern.plant, id: 'carrot', name: 'Carrot' };
+  second.pattern.plant = { ...second.pattern.plant, id: 'pea', name: 'Pea' };
+  const work = {
+    bedId: layout.beds[0].id,
+    gardenId: garden.id,
+    draftActivity: true,
+    recordsLayout: false,
+    activityType: 'harvest',
+    status: 'completed',
+    completedDate: '2026-03-05',
+    plannedDate: '2026-03-04',
+    version: 1,
+  };
+  await open({
+    drafts: [draft('draft-a', 'Spring', layout)],
+    historyEvents: [record('layout', '2026-01-01', layout)],
+    tasks: [
+      { ...work, id: 'first-work', order: 1, title: 'Carrot harvest', areaId: first.id },
+      { ...work, id: 'second-work', order: 2, title: 'Pea harvest', areaId: second.id },
+    ],
+  });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('History');
+  assert.ok(!globalThis.__areaCanvas.readOnly);
+  const groundRows = [...historyPanel().querySelectorAll('details')];
+  assert.match(groundRows[0].querySelector('summary').textContent, /Area 1.*Carrot/);
+  assert.match(groundRows[1].querySelector('summary').textContent, /Area 2.*Pea/);
+  assert.equal(groundRows[0].open, false);
+  await act(async () => groundRows[0].querySelector('summary').click());
+  assert.equal(groundRows[0].open, true);
+  assert.match(groundRows[0].textContent, /Previous crops.*Recorded mulch/s);
+  assert.match(historyPanel().textContent, /Carrot harvest/);
+  assert.match(historyPanel().textContent, /Pea harvest/);
+  await act(async () => globalThis.__areaCanvas.onSelect(first.id));
+  const scope = document.getElementById('bed-history-area');
+  assert.equal(scope.value, first.id);
+  assert.match(historyPanel().textContent, /Carrot harvest/);
+  assert.doesNotMatch(historyPanel().querySelector('section').textContent, /Pea|Area 2/);
+  await change(scope, second.id);
+  assert.equal(globalThis.__areaCanvas.selectedId, second.id);
+  assert.match(historyPanel().textContent, /Pea harvest/);
+  assert.doesNotMatch(historyPanel().textContent, /Carrot harvest/);
+  await change(scope, '');
+  assert.match(historyPanel().textContent, /Carrot harvest/);
+  assert.equal(f().draftWrites, undefined);
 });
 
 test('garden History follows selection and preserves draft camera and Undo', async () => {
- await open(); await editDraft(); await move(150);
- const writes = f().draftWrites.length;
- await click('History');
- assert.equal(document.getElementById(button('History').getAttribute('aria-controls')), historyPanel());
- assert.equal(button('History').getAttribute('aria-pressed'), 'true');
- assert.ok(button('History').classList.contains('aria-pressed:bg-green-50'));
- assert.ok(button('History').classList.contains('dark:aria-pressed:bg-green-950'));
- assert.match(historyPanel().textContent, /Whole garden/);
- assert.equal(button('Calendar'), undefined);
- await click('Select fixture bed'); await click('Focus bed');
- const command = canvas().cameraCommand;
- assert.match(historyPanel().textContent, /Ground under this draft bed/);
- assert.ok(!canvas().readOnly);
- assert.equal(canvas().beds[0].xCm, 150);
- await act(async () => canvas().onSelect(null));
- assert.match(historyPanel().textContent, /Whole garden/);
- await closeHistory();
- assert.equal(button('History').getAttribute('aria-pressed'), 'false');
- assert.deepEqual(canvas().cameraCommand, command);
- assert.equal(f().draftWrites.length, writes);
- await click('Undo');
- assert.equal(canvas().beds[0].xCm, 0);
+  await open();
+  await editDraft();
+  await move(150);
+  const writes = f().draftWrites.length;
+  await click('History');
+  assert.equal(document.getElementById(button('History').getAttribute('aria-controls')), historyPanel());
+  assert.equal(button('History').getAttribute('aria-pressed'), 'true');
+  assert.ok(button('History').classList.contains('aria-pressed:bg-green-50'));
+  assert.ok(button('History').classList.contains('dark:aria-pressed:bg-green-950'));
+  assert.match(historyPanel().textContent, /Whole garden/);
+  assert.equal(button('Calendar'), undefined);
+  await click('Select fixture bed');
+  await click('Focus bed');
+  const command = canvas().cameraCommand;
+  assert.match(historyPanel().textContent, /Ground under this draft bed/);
+  assert.ok(!canvas().readOnly);
+  assert.equal(canvas().beds[0].xCm, 150);
+  await act(async () => canvas().onSelect(null));
+  assert.match(historyPanel().textContent, /Whole garden/);
+  await closeHistory();
+  assert.equal(button('History').getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(canvas().cameraCommand, command);
+  assert.equal(f().draftWrites.length, writes);
+  await click('Undo');
+  assert.equal(canvas().beds[0].xCm, 0);
 });
 
 test('draft bed crop history follows the proposed ground while completed work follows bed identity', async () => {
- const [herbs] = garden.beds;
- const east = { ...herbs, id: 'east', name: 'East bed', xCm: 150 };
- const layout = (left, right, mulch = []) => {
-   const planted = (bed, name, layers) => {
-     const area = patternArea('single', { lengthCm: 100, mulch: layers });
-     area.pattern.plant = { ...area.pattern.plant, id: name, name, familyName: name === 'Pea' ? 'Legumes' : 'Vegetables' };
-     if (name === 'Bean') Object.assign(area.pattern.plant, { cultivarId: 'runner', cultivarName: 'Runner', cultivarVersion: 1 });
-     return { ...bed, areaPlan: patternPlan(area) };
-   };
-   return { ...garden, beds: [planted(herbs, left, []), planted(east, right, mulch)] };
- };
- const harvest = { id: 'harvest', title: 'Herb harvest', completedNotes: 'Left the roots in place', bedId: herbs.id,
-   gardenId: garden.id, draftActivity: true, recordsLayout: false, activityType: 'harvest', status: 'completed',
-   completedDate: '2026-03-05', plannedDate: '2026-03-04', version: 1, order: 2 };
- const first = record('early', '2026-01-01', layout('Carrot', 'Pea'));
- const latest = record('latest', '2026-03-01', layout('Rosemary', 'Bean', mulchArea().layers));
- await open({ historyEvents: [first, latest], tasks: [harvest,
-   { ...harvest, id: 'east-work', title: 'East harvest', bedId: east.id },
-   { ...harvest, id: 'pending', title: 'Future care', status: 'planned' },
-   { ...harvest, id: 'cancelled', title: 'Cancelled work', status: 'cancelled' },
-   { ...harvest, id: 'removed', title: 'Removed record', recordsLayout: true, completionEventId: 'missing' },
-   { ...harvest, id: 'linked', title: 'Linked completion', recordsLayout: true, completionEventId: latest.id },
- ] });
- await editDraft(); await click('Select fixture bed'); await click('History');
- assert.match(historyPanel().textContent, /Rosemary.*Carrot/s);
- await move(150);
- const text = historyPanel().textContent;
- assert.match(text, /Bean · Runner.*Pea · Legumes.*Last recorded Jan 1, 2026.*Straw → Wood chips/s);
- assert.match(text, /Herb harvest.*Mar 5, 2026 · Harvest.*Left the roots in place/s);
- assert.doesNotMatch(text, /Rosemary|Carrot|East harvest|Future care|Cancelled work|Removed record/);
- assert.equal(text.match(/Record latest/g)?.length, 1);
+  const [herbs] = garden.beds;
+  const east = { ...herbs, id: 'east', name: 'East bed', xCm: 150 };
+  const layout = (left, right, mulch = []) => {
+    const planted = (bed, name, layers) => {
+      const area = patternArea('single', { lengthCm: 100, mulch: layers });
+      area.pattern.plant = {
+        ...area.pattern.plant,
+        id: name,
+        name,
+        familyName: name === 'Pea' ? 'Legumes' : 'Vegetables',
+      };
+      if (name === 'Bean')
+        Object.assign(area.pattern.plant, { cultivarId: 'runner', cultivarName: 'Runner', cultivarVersion: 1 });
+      return { ...bed, areaPlan: patternPlan(area) };
+    };
+    return { ...garden, beds: [planted(herbs, left, []), planted(east, right, mulch)] };
+  };
+  const harvest = {
+    id: 'harvest',
+    title: 'Herb harvest',
+    completedNotes: 'Left the roots in place',
+    bedId: herbs.id,
+    gardenId: garden.id,
+    draftActivity: true,
+    recordsLayout: false,
+    activityType: 'harvest',
+    status: 'completed',
+    completedDate: '2026-03-05',
+    plannedDate: '2026-03-04',
+    version: 1,
+    order: 2,
+  };
+  const first = record('early', '2026-01-01', layout('Carrot', 'Pea'));
+  const latest = record('latest', '2026-03-01', layout('Rosemary', 'Bean', mulchArea().layers));
+  await open({
+    historyEvents: [first, latest],
+    tasks: [
+      harvest,
+      { ...harvest, id: 'east-work', title: 'East harvest', bedId: east.id },
+      { ...harvest, id: 'pending', title: 'Future care', status: 'planned' },
+      { ...harvest, id: 'cancelled', title: 'Cancelled work', status: 'cancelled' },
+      { ...harvest, id: 'removed', title: 'Removed record', recordsLayout: true, completionEventId: 'missing' },
+      { ...harvest, id: 'linked', title: 'Linked completion', recordsLayout: true, completionEventId: latest.id },
+    ],
+  });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('History');
+  assert.match(historyPanel().textContent, /Rosemary.*Carrot/s);
+  await move(150);
+  const text = historyPanel().textContent;
+  assert.match(text, /Bean · Runner.*Pea · Legumes.*Last recorded Jan 1, 2026.*Straw → Wood chips/s);
+  assert.match(text, /Herb harvest.*Mar 5, 2026 · Harvest.*Left the roots in place/s);
+  assert.doesNotMatch(text, /Rosemary|Carrot|East harvest|Future care|Cancelled work|Removed record/);
+  assert.equal(text.match(/Record latest/g)?.length, 1);
 });
 
 test('History retries failed snapshots and refreshes after corrections and deletion', async () => {
- await open();
- f().suggestionHistoryLoad = async () => { throw Error('Unavailable'); };
- await editDraft(); await click('History');
- assert.match(historyPanel().textContent, /Could not load recorded layouts/);
- assert.doesNotMatch(historyPanel().textContent, /No garden layout/);
- f().suggestionHistoryLoad = undefined;
- await click('Try again');
- assert.match(historyPanel().textContent, /Record existing/);
- await switchPage('inspect'); await inspectAction('Correct record');
- await click('Save correction'); await change(field('Title'), 'Corrected layout'); await submit();
- await editDraft();
- assert.match(historyPanel().textContent, /Corrected layout/);
- await switchPage('inspect'); await inspectAction('Delete history record'); await submit();
- await editDraft();
- assert.match(historyPanel().textContent, /No garden layout has been recorded yet/);
- assert.doesNotMatch(historyPanel().textContent, /Corrected layout/);
- assert.equal(f().suggestionReads, 4);
+  await open();
+  f().suggestionHistoryLoad = async () => {
+    throw Error('Unavailable');
+  };
+  await editDraft();
+  await click('History');
+  assert.match(historyPanel().textContent, /Could not load recorded layouts/);
+  assert.doesNotMatch(historyPanel().textContent, /No garden layout/);
+  f().suggestionHistoryLoad = undefined;
+  await click('Try again');
+  assert.match(historyPanel().textContent, /Record existing/);
+  await switchPage('inspect');
+  await inspectAction('Correct record');
+  await click('Save correction');
+  await change(field('Title'), 'Corrected layout');
+  await submit();
+  await editDraft();
+  assert.match(historyPanel().textContent, /Corrected layout/);
+  await switchPage('inspect');
+  await inspectAction('Delete history record');
+  await submit();
+  await editDraft();
+  assert.match(historyPanel().textContent, /No garden layout has been recorded yet/);
+  assert.doesNotMatch(historyPanel().textContent, /Corrected layout/);
+  assert.equal(f().suggestionReads, 4);
 });
 
 test('bed History swaps the inspector without a leave prompt and retains incomplete fields', async () => {
- await open(); await editDraft(); await click('Select fixture bed'); await click('Edit bed'); await click('Settings');
- await change(document.getElementById('bed-name'), 'Pending');
- await click('History');
- assert.equal(document.querySelector('dialog'), null);
- assert.equal(visible('#bed-inspector').length, 0);
- await closeHistory();
- assert.equal(document.getElementById('bed-name').value, 'Pending');
- assert.equal(f().draftWrites, undefined);
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  await change(document.getElementById('bed-name'), 'Pending');
+  await click('History');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(visible('#bed-inspector').length, 0);
+  await closeHistory();
+  assert.equal(document.getElementById('bed-name').value, 'Pending');
+  assert.equal(f().draftWrites, undefined);
 });
 
 test('reload restores Calendar and Back returns to the named draft underneath it', async () => {
@@ -1670,7 +2580,9 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   const mountWorkspace = async () => {
     await act(async () => root.unmount());
     root = createRoot(document.getElementById('root'));
-    await act(async () => root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))));
+    await act(async () =>
+      root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
+    );
   };
   await mountWorkspace();
   await editDraft();
@@ -1689,121 +2601,182 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   assert.ok(button('Create a garden'));
 });
 
-test('the signed-in workspace opens recorded Garden and lets the user choose a named draft',async()=>{
- await open();await act(async()=>root.unmount());
- globalThis.__page={store:{gardens:[garden]}};
- f().currentGarden=garden;
- root=createRoot(document.getElementById('root'));
- try {
-   await act(async()=>root.render(h(I18nProvider,{locale:'en'},h(GardensWorkspace,{user:{id:'owner-a'}}))));
-   assert.equal(selectedPage(),'inspect');assert.equal(canvas().readOnly,true);
-   await switchPage('drafts');assert.equal(visible('#garden-draft-choice')[0].value,'draft-a');
-   await editDraft();assert.ok(!canvas().readOnly);
-   await click('History');
-   const draftHistory = historyPanel();
-   await click('App menu'); await click('Help'); await click('Back to previous screen');
-   assert.equal(historyPanel(), draftHistory);
-   await click('App menu'); await click('Calendar');
-   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-   await click('Seasonal guidance');
-   const calendarScreen = visible('[data-workspace-screen="calendar"]')[0];
-   await click('App menu'); await click('Help'); await click('Back to previous screen');
-   assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
-   assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
-   await click('Work');
-   await click('Plan activity');
-   assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
-   assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
-   assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
-   await click('Back to work calendar');
-   await click('Back to garden'); assert.equal(selectedPage(), 'drafts');
-   assert.ok(historyPanel());
-   await closeHistory(); await click('Select fixture bed'); await click('Edit bed');
-   await click('App menu'); await click('Calendar');
-   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-   await click('Back to bed');
-   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-   assert.equal(f().draftWrites,undefined);
- } finally {delete globalThis.__page;}
+test('the signed-in workspace opens recorded Garden and lets the user choose a named draft', async () => {
+  await open();
+  await act(async () => root.unmount());
+  globalThis.__page = { store: { gardens: [garden] } };
+  f().currentGarden = garden;
+  root = createRoot(document.getElementById('root'));
+  try {
+    await act(async () =>
+      root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
+    );
+    assert.equal(selectedPage(), 'inspect');
+    assert.equal(canvas().readOnly, true);
+    await switchPage('drafts');
+    assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');
+    await editDraft();
+    assert.ok(!canvas().readOnly);
+    await click('History');
+    const draftHistory = historyPanel();
+    await click('App menu');
+    await click('Help');
+    await click('Back to previous screen');
+    assert.equal(historyPanel(), draftHistory);
+    await click('App menu');
+    await click('Calendar');
+    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+    await click('Seasonal guidance');
+    const calendarScreen = visible('[data-workspace-screen="calendar"]')[0];
+    await click('App menu');
+    await click('Help');
+    await click('Back to previous screen');
+    assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
+    assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
+    await click('Work');
+    await click('Plan activity');
+    assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
+    assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
+    assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
+    await click('Back to work calendar');
+    await click('Back to garden');
+    assert.equal(selectedPage(), 'drafts');
+    assert.ok(historyPanel());
+    await closeHistory();
+    await click('Select fixture bed');
+    await click('Edit bed');
+    await click('App menu');
+    await click('Calendar');
+    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+    await click('Back to bed');
+    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+    assert.equal(f().draftWrites, undefined);
+  } finally {
+    delete globalThis.__page;
+  }
 });
 
 test('the Italian guide finds translated details and keywords without accents', async () => {
- await open({ locale: 'it' });
- await click('Menu dell’app'); await click('Guida');
- const guide = document.querySelector('[data-workspace-screen="help"]');
- assert.equal(document.activeElement.textContent, 'Come usare Myco');
- assert.match(guide.querySelector('section').textContent, /diario dei lavori/);
- await change(document.getElementById('guide-search'), 'PROFONDITA botanica');
- assert.equal(guide.querySelector('[role="status"]').textContent, '1 argomento trovato');
- assert.equal(guide.querySelector('nav button').textContent, 'Consultare e gestire il catalogo');
- await click('Torna alla schermata precedente');
- assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu dell’app');
+  await open({ locale: 'it' });
+  await click('Menu dell’app');
+  await click('Guida');
+  const guide = document.querySelector('[data-workspace-screen="help"]');
+  assert.equal(document.activeElement.textContent, 'Come usare Myco');
+  assert.match(guide.querySelector('section').textContent, /diario dei lavori/);
+  await change(document.getElementById('guide-search'), 'PROFONDITA botanica');
+  assert.equal(guide.querySelector('[role="status"]').textContent, '1 argomento trovato');
+  assert.equal(guide.querySelector('nav button').textContent, 'Consultare e gestire il catalogo');
+  await click('Torna alla schermata precedente');
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu dell’app');
 });
 
 test('bed History scopes completed work and Plan draft defaults new work to that bed', async () => {
- const activity = (id, bedId) => ({ id, gardenId: garden.id, bedId, title: id, notes: '', activityType: 'care',
-   plannedDate: day(), completedDate: day(), status: 'completed', draftActivity: true, recordsLayout: false, version: 1, order: 1 });
- await open({ tasks: [activity('This bed', 'bed-a'), activity('Other bed', 'bed-b'), activity('Whole garden', '')] });
- await editDraft(); await click('Select fixture bed'); await click('Edit bed'); await click('History');
- assert.match(historyPanel().textContent, /This bed.*Whole garden/s);
- assert.doesNotMatch(historyPanel().textContent, /Other bed/);
- assert.ok(button('Plan draft').closest('[data-page-header]'));
- await click('Plan draft'); await click('Add activity'); assert.equal(field('Scope').value, 'bed-a');
- assert.match(visible('[data-page-header]')[0].textContent, /Spring · Herbs/);
- assert.equal(Number(!!historyPanel()), 0);
- await change(field('Title'), 'Unsaved activity');
- await click('Back to draft');
- assert.match(document.querySelector('dialog').textContent, /Unsaved changes/);
- await click('Stay');
- assert.equal(field('Title').value, 'Unsaved activity');
- await click('Back to draft');
- await click('Discard and leave');
- assert.equal(!!document.querySelector('dialog'), false);
- assert.equal(visible('form[data-timeline-form]').length, 0);
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
- assert.equal(f().planWrites, undefined);
- assert.ok(historyPanel());
- await closeHistory();
- await click('Plan draft'); await click('Add activity'); assert.equal(field('Scope').value, 'bed-a');
- await choosePlanDate(planRows()[0], day()); await submit();
- assert.equal(visible('[data-workspace-screen="draft-planner"]').length, 0);
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
- assert.equal(Number(!!historyPanel()), 0);
- assert.equal(f().planWrites[0].details.bedId, 'bed-a');
+  const activity = (id, bedId) => ({
+    id,
+    gardenId: garden.id,
+    bedId,
+    title: id,
+    notes: '',
+    activityType: 'care',
+    plannedDate: day(),
+    completedDate: day(),
+    status: 'completed',
+    draftActivity: true,
+    recordsLayout: false,
+    version: 1,
+    order: 1,
+  });
+  await open({ tasks: [activity('This bed', 'bed-a'), activity('Other bed', 'bed-b'), activity('Whole garden', '')] });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('History');
+  assert.match(historyPanel().textContent, /This bed.*Whole garden/s);
+  assert.doesNotMatch(historyPanel().textContent, /Other bed/);
+  assert.ok(button('Plan draft').closest('[data-page-header]'));
+  await click('Plan draft');
+  await click('Add activity');
+  assert.equal(field('Scope').value, 'bed-a');
+  assert.match(visible('[data-page-header]')[0].textContent, /Spring · Herbs/);
+  assert.equal(Number(!!historyPanel()), 0);
+  await change(field('Title'), 'Unsaved activity');
+  await click('Back to draft');
+  assert.match(document.querySelector('dialog').textContent, /Unsaved changes/);
+  await click('Stay');
+  assert.equal(field('Title').value, 'Unsaved activity');
+  await click('Back to draft');
+  await click('Discard and leave');
+  assert.equal(!!document.querySelector('dialog'), false);
+  assert.equal(visible('form[data-timeline-form]').length, 0);
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  assert.equal(f().planWrites, undefined);
+  assert.ok(historyPanel());
+  await closeHistory();
+  await click('Plan draft');
+  await click('Add activity');
+  assert.equal(field('Scope').value, 'bed-a');
+  await choosePlanDate(planRows()[0], day());
+  await submit();
+  assert.equal(visible('[data-workspace-screen="draft-planner"]').length, 0);
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  assert.equal(Number(!!historyPanel()), 0);
+  assert.equal(f().planWrites[0].details.bedId, 'bed-a');
 });
 
 test('Actual state bed Calendar scopes the agenda and month grid to the bed and whole garden', async () => {
- const [herbs] = garden.beds;
- const flowers = { ...herbs, id: 'bed-b', name: 'Flowers', xCm: 150 };
- const layout = { ...garden, beds: [herbs, flowers] };
- const today = day();
- const activity = (title, bed) => ({
-   id: title, gardenId: garden.id, bedId: bed?.id ?? '', bedName: bed?.name,
-   activityType: 'care', plannedDate: today, title, notes: '', status: 'planned', version: 1, order: 1,
- });
- await open({
-   tasks: [activity('Herb bed', herbs), { ...activity('Herb area', herbs), areaId: 'area-a' },
-     activity('Flower bed', flowers), activity('Whole garden')],
-   historyEvents: [{ ...record('herbs', today, layout), kind: 'bed', bedId: herbs.id },
-     { ...record('flowers', today, layout), kind: 'bed', bedId: flowers.id }],
- });
- const titles = () => agenda().map(item => item.querySelector('strong').textContent).sort();
- const monthCount = () => visible('[aria-label="Month calendar"] button[aria-current="date"]')[0]
-   .getAttribute('aria-label').split(', ', 2).join(', ');
- await calendar();
- assert.equal(monthCount(), `${today}, 6 activities`);
- await click('Filters');
- await change(visible('#timeline-bed')[0], flowers.id);
- assert.deepEqual(titles(), ['Flower bed', 'Record flowers']);
- await click('Select fixture bed'); await click('Inspect bed');
- assert.deepEqual(titles(), ['Herb area', 'Herb bed', 'Record herbs', 'Whole garden']);
- assert.equal(monthCount(), `${today}, 4 activities`);
- assert.equal(visible('#timeline-bed').length, 0);
- await click('Back to garden');
- assert.equal(visible('#timeline-bed')[0].value, flowers.id);
- assert.deepEqual(titles(), ['Flower bed', 'Record flowers']);
- await change(visible('#timeline-bed')[0], '');
- assert.equal(monthCount(), `${today}, 6 activities`);
+  const [herbs] = garden.beds;
+  const flowers = { ...herbs, id: 'bed-b', name: 'Flowers', xCm: 150 };
+  const layout = { ...garden, beds: [herbs, flowers] };
+  const today = day();
+  const activity = (title, bed) => ({
+    id: title,
+    gardenId: garden.id,
+    bedId: bed?.id ?? '',
+    bedName: bed?.name,
+    activityType: 'care',
+    plannedDate: today,
+    title,
+    notes: '',
+    status: 'planned',
+    version: 1,
+    order: 1,
+  });
+  await open({
+    tasks: [
+      activity('Herb bed', herbs),
+      { ...activity('Herb area', herbs), areaId: 'area-a' },
+      activity('Flower bed', flowers),
+      activity('Whole garden'),
+    ],
+    historyEvents: [
+      { ...record('herbs', today, layout), kind: 'bed', bedId: herbs.id },
+      { ...record('flowers', today, layout), kind: 'bed', bedId: flowers.id },
+    ],
+  });
+  const titles = () =>
+    agenda()
+      .map((item) => item.querySelector('strong').textContent)
+      .sort();
+  const monthCount = () =>
+    visible('[aria-label="Month calendar"] button[aria-current="date"]')[0]
+      .getAttribute('aria-label')
+      .split(', ', 2)
+      .join(', ');
+  await calendar();
+  assert.equal(monthCount(), `${today}, 6 activities`);
+  await click('Filters');
+  await change(visible('#timeline-bed')[0], flowers.id);
+  assert.deepEqual(titles(), ['Flower bed', 'Record flowers']);
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  assert.deepEqual(titles(), ['Herb area', 'Herb bed', 'Record herbs', 'Whole garden']);
+  assert.equal(monthCount(), `${today}, 4 activities`);
+  assert.equal(visible('#timeline-bed').length, 0);
+  await click('Back to garden');
+  assert.equal(visible('#timeline-bed')[0].value, flowers.id);
+  assert.deepEqual(titles(), ['Flower bed', 'Record flowers']);
+  await change(visible('#timeline-bed')[0], '');
+  assert.equal(monthCount(), `${today}, 6 activities`);
 });
 
 function harvestFixture() {
@@ -1814,29 +2787,79 @@ function harvestFixture() {
   const plant = area.pattern.plant;
   Object.assign(plant, { cultivarId: 'winter', cultivarName: 'Winter', cultivarVersion: 1 });
   const rows = { ...garden.beds[0], name: 'Crop bed', areaPlan: patternPlan(area) };
-  const cover = { ...garden.beds[0], id: 'cover-bed', name: 'Cover bed', xCm: 150,
-    areaPlan: coverPlan([{ id: 'living-layer', material: { id: 'living:cultivar:winter', name: 'Type A · Winter',
-      plantTypeId: plant.id, cultivarId: plant.cultivarId, categoryCode: 'living', notes: '', version: 1 } }]) };
-  const saved = { ...garden, beds: [rows, cover], location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' } };
-  return { saved, references, rows, historyEvents: [record('before', '2026-12-01', garden), record('installed', '2026-12-05', saved)] };
+  const cover = {
+    ...garden.beds[0],
+    id: 'cover-bed',
+    name: 'Cover bed',
+    xCm: 150,
+    areaPlan: coverPlan([
+      {
+        id: 'living-layer',
+        material: {
+          id: 'living:cultivar:winter',
+          name: 'Type A · Winter',
+          plantTypeId: plant.id,
+          cultivarId: plant.cultivarId,
+          categoryCode: 'living',
+          notes: '',
+          version: 1,
+        },
+      },
+    ]),
+  };
+  const saved = {
+    ...garden,
+    beds: [rows, cover],
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+  };
+  return {
+    saved,
+    references,
+    rows,
+    historyEvents: [record('before', '2026-12-01', garden), record('installed', '2026-12-05', saved)],
+  };
 }
 
-test('both calendars show daily harvest guidance with bed scope and future record context', async t => {
+test('both calendars show daily harvest guidance with bed scope and future record context', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
   const { saved, references, rows, historyEvents } = harvestFixture();
-  const uncovered = { ...saved, id: 'other-garden', name: 'Other garden', location: { countryCode: 'IT', regionCode: 'IT-62', displayName: 'Lazio' } };
+  const uncovered = {
+    ...saved,
+    id: 'other-garden',
+    name: 'Other garden',
+    location: { countryCode: 'IT', regionCode: 'IT-62', displayName: 'Lazio' },
+  };
   const snapshotReads = [];
   globalThis.__page = { store: { gardens: [saved, uncovered] } };
   try {
-    await open({ garden: saved, references, historyEvents,
-      historyLoad: id => { snapshotReads.push(id); return structuredClone(f().historyEvents.find(event => event.id === id)); },
-      tasks: [{ id: 'future-planting', title: 'Plant another crop', gardenId: saved.id, bedId: rows.id, bedName: rows.name,
-        activityType: 'planting', plannedDate: '2027-01-03', notes: '', status: 'planned', order: 1, version: 1 }],
+    await open({
+      garden: saved,
+      references,
+      historyEvents,
+      historyLoad: (id) => {
+        snapshotReads.push(id);
+        return structuredClone(f().historyEvents.find((event) => event.id === id));
+      },
+      tasks: [
+        {
+          id: 'future-planting',
+          title: 'Plant another crop',
+          gardenId: saved.id,
+          bedId: rows.id,
+          bedName: rows.name,
+          activityType: 'planting',
+          plannedDate: '2027-01-03',
+          notes: '',
+          status: 'planned',
+          order: 1,
+          version: 1,
+        },
+      ],
     });
     snapshotReads.length = 0;
     await calendar();
     const harvest = () => visible('section[aria-label="In harvest season"]')[0];
-    const dateButton = date => visible(`section[aria-label="Month calendar"] button[aria-label^="${date},"]`)[0];
+    const dateButton = (date) => visible(`section[aria-label="Month calendar"] button[aria-label^="${date},"]`)[0];
     assert.deepEqual(snapshotReads, ['installed']);
     assert.match(dateButton('2026-12-04').getAttribute('aria-label'), /0 activities$/);
     assert.equal(dateButton('2026-12-05').getAttribute('aria-label'), '2026-12-05, 1 activities');
@@ -1844,7 +2867,9 @@ test('both calendars show daily harvest guidance with bed scope and future recor
     assert.equal(visible('section[aria-label="Activities"]')[0].nextElementSibling, harvest());
     assert.match(harvest().textContent, /Winter.*Crop bed.*Winter.*Living mulch.*Cover bed/);
     await act(async () => dateButton('2026-12-20').focus());
-    await act(async () => dateButton('2026-12-20').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
+    await act(async () =>
+      dateButton('2026-12-20').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
+    );
     assert.equal(document.activeElement, dateButton('2026-12-21'));
     await act(async () => dateButton('2026-12-21').click());
     assert.match(harvest().textContent, /Based on the Dec 5, 2026 record, assuming these plants are still present/);
@@ -1883,7 +2908,11 @@ test('both calendars show daily harvest guidance with bed scope and future recor
     await act(async () => dateButton('2027-01-03').click());
     assert.equal(harvest().querySelectorAll('li').length, 2);
     assert.match(harvest().textContent, /Dec 5, 2026 record/);
-    f().historyEvents[1] = { ...f().historyEvents[1], eventVersion: 2, document: documentOf({ ...saved, beds: [rows] }) };
+    f().historyEvents[1] = {
+      ...f().historyEvents[1],
+      eventVersion: 2,
+      document: documentOf({ ...saved, beds: [rows] }),
+    };
     await click('Refresh calendar');
     assert.equal(harvest().querySelectorAll('li').length, 1);
     assert.doesNotMatch(harvest().textContent, /Living mulch/);
@@ -1892,28 +2921,38 @@ test('both calendars show daily harvest guidance with bed scope and future recor
     assert.equal(harvest().querySelectorAll('li').length, 1);
     assert.match(harvest().textContent, /Regional harvest guidance is unavailable for Other garden/);
     await change(visible('#work-gardens')[0], 'selected');
-    const gardens = visible('fieldset').find(fieldset => fieldset.querySelector('legend')?.textContent === 'Choose gardens');
+    const gardens = visible('fieldset').find(
+      (fieldset) => fieldset.querySelector('legend')?.textContent === 'Choose gardens',
+    );
     const [current, other] = gardens.querySelectorAll('input[type="checkbox"]');
     await act(async () => other.click());
     await act(async () => current.click());
     assert.equal(harvest().querySelectorAll('li').length, 0);
     assert.doesNotMatch(dateButton('2027-01-03').getAttribute('aria-label'), /in harvest season/);
-    assert.ok([...visible('#work-bed')[0].options].some(option => option.value === `${uncovered.id}:cover-bed`));
+    assert.ok([...visible('#work-bed')[0].options].some((option) => option.value === `${uncovered.id}:cover-bed`));
   } finally {
     delete globalThis.__page;
   }
 });
 
-test('Italian harvest guidance works in the compact calendar and recovers when reference data becomes available', async t => {
+test('Italian harvest guidance works in the compact calendar and recovers when reference data becomes available', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
   const width = window.innerWidth;
   window.innerWidth = 390;
-  t.after(() => { window.innerWidth = width; });
+  t.after(() => {
+    window.innerWidth = width;
+  });
   const { saved, references, historyEvents } = harvestFixture();
   const snapshotReads = [];
   let canLoad = false;
-  await open({ garden: saved, historyEvents, locale: 'it',
-    historyLoad: id => { snapshotReads.push(id); return structuredClone(f().historyEvents.find(event => event.id === id)); },
+  await open({
+    garden: saved,
+    historyEvents,
+    locale: 'it',
+    historyLoad: (id) => {
+      snapshotReads.push(id);
+      return structuredClone(f().historyEvents.find((event) => event.id === id));
+    },
     referenceLoad: async () => {
       if (!canLoad) throw Error('Fixture reference failure');
       return references;
@@ -1923,7 +2962,10 @@ test('Italian harvest guidance works in the compact calendar and recovers when r
   await click('Calendario');
   assert.equal(button('Inizio').nextElementSibling, button('Oggi'));
   assert.deepEqual(snapshotReads, ['installed']);
-  assert.match(visible('aside[aria-label="Calendario"]')[0].textContent, /Alcune indicazioni sulla raccolta non sono state caricate/);
+  assert.match(
+    visible('aside[aria-label="Calendario"]')[0].textContent,
+    /Alcune indicazioni sulla raccolta non sono state caricate/,
+  );
   assert.equal(visible('section[aria-label="Calendario del mese"]').length, 1);
   canLoad = true;
   await click('Aggiorna calendario');
@@ -1933,334 +2975,475 @@ test('Italian harvest guidance works in the compact calendar and recovers when r
 });
 
 test('garden and bed bottom toolbars keep inspection and garden settings in order', async () => {
- await open(); await editDraft();
- const labels = name => visible(`nav[aria-label="${name}"] button`).map(control =>
-   control.getAttribute('aria-label') ?? control.textContent.trim());
- assert.deepEqual(labels('Garden tools'), ['Summary', 'Advice', 'History', 'Garden settings']);
- await click('Select fixture bed'); await click('Edit bed');
- assert.deepEqual(labels('Bed tools'), ['Summary', 'History', 'Suggestions']);
+  await open();
+  await editDraft();
+  const labels = (name) =>
+    visible(`nav[aria-label="${name}"] button`).map(
+      (control) => control.getAttribute('aria-label') ?? control.textContent.trim(),
+    );
+  assert.deepEqual(labels('Garden tools'), ['Summary', 'Advice', 'History', 'Garden settings']);
+  await click('Select fixture bed');
+  await click('Edit bed');
+  assert.deepEqual(labels('Bed tools'), ['Summary', 'History', 'Suggestions']);
 });
 
 test('garden and bed headers have separate controls for choosing and managing drafts', async () => {
- await open({drafts:[draft(), draft('draft-b', 'Summer')]});
- assert.equal(button('Draft actions'), undefined);
- await editDraft();
- const plan = () => button('Plan draft');
- const group = () => [...plan().parentElement.querySelectorAll('button')];
- const gardenStyle = plan().className;
- assert.match(gardenStyle, /\bh-11\b/);
- assert.equal(group()[0], plan());
- assert.equal(group()[1], button('Draft actions'));
- assert.equal(group()[2], button('Choose draft'));
- assert.equal(button('Draft activities'), undefined);
- assert.ok(group().includes(button('App menu')));
- const draftActionsButton = button('Draft actions');
- draftActionsButton.focus();
- await click('Draft actions');
- assert.equal(visible('#garden-draft-choice').length, 0);
- assert.ok(canvas());
- assert.ok(button('Rename draft'));
- await closeDialog();
- assert.equal(document.activeElement, draftActionsButton);
- await click('Select fixture bed'); await click('More bed actions');
- assert.ok(button('Copy bed'));
- assert.ok(button('Delete bed'));
- assert.equal(button('Draft actions'), undefined);
- await closeDialog(); await click('Edit bed');
- assert.equal(plan().className, gardenStyle);
- assert.equal(group()[0], plan());
- assert.equal(group()[1], button('Draft actions'));
- assert.equal(group()[2], button('Choose draft'));
- assert.equal(button('Draft activities'), undefined);
- assert.ok(group().includes(button('App menu')));
- await click('Draft actions');
- assert.equal(visible('#garden-draft-choice').length, 0);
- assert.ok(button('Rename draft'));
- await closeDialog();
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
- await click('Choose draft');
- assert.equal(visible('#garden-draft-heading')[0].textContent, 'Choose draft');
- assert.equal(button('Rename draft'), undefined);
- await change(visible('#garden-draft-choice')[0], 'draft-b');
- await click('Go to draft');
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
- await draftAction('Rename draft');
- assert.equal(field('Draft name').value, 'Summer');
+  await open({ drafts: [draft(), draft('draft-b', 'Summer')] });
+  assert.equal(button('Draft actions'), undefined);
+  await editDraft();
+  const plan = () => button('Plan draft');
+  const group = () => [...plan().parentElement.querySelectorAll('button')];
+  const gardenStyle = plan().className;
+  assert.match(gardenStyle, /\bh-11\b/);
+  assert.equal(group()[0], plan());
+  assert.equal(group()[1], button('Draft actions'));
+  assert.equal(group()[2], button('Choose draft'));
+  assert.equal(button('Draft activities'), undefined);
+  assert.ok(group().includes(button('App menu')));
+  const draftActionsButton = button('Draft actions');
+  draftActionsButton.focus();
+  await click('Draft actions');
+  assert.equal(visible('#garden-draft-choice').length, 0);
+  assert.ok(canvas());
+  assert.ok(button('Rename draft'));
+  await closeDialog();
+  assert.equal(document.activeElement, draftActionsButton);
+  await click('Select fixture bed');
+  await click('More bed actions');
+  assert.ok(button('Copy bed'));
+  assert.ok(button('Delete bed'));
+  assert.equal(button('Draft actions'), undefined);
+  await closeDialog();
+  await click('Edit bed');
+  assert.equal(plan().className, gardenStyle);
+  assert.equal(group()[0], plan());
+  assert.equal(group()[1], button('Draft actions'));
+  assert.equal(group()[2], button('Choose draft'));
+  assert.equal(button('Draft activities'), undefined);
+  assert.ok(group().includes(button('App menu')));
+  await click('Draft actions');
+  assert.equal(visible('#garden-draft-choice').length, 0);
+  assert.ok(button('Rename draft'));
+  await closeDialog();
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  await click('Choose draft');
+  assert.equal(visible('#garden-draft-heading')[0].textContent, 'Choose draft');
+  assert.equal(button('Rename draft'), undefined);
+  await change(visible('#garden-draft-choice')[0], 'draft-b');
+  await click('Go to draft');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  await draftAction('Rename draft');
+  assert.equal(field('Draft name').value, 'Summer');
 });
 
 test('closing History while a read is pending leaves the draft editable and caches the result', async () => {
- await open(); await editDraft();
- let release;
- f().suggestionHistoryLoad = () => new Promise(resolve => { release = resolve; });
- await click('History');
- assert.ok(historyPanel().querySelector('[role="status"]'));
- await closeHistory();
- await act(async () => release(f().historyEvents));
- assert.ok(!canvas().readOnly);
- assert.equal(historyPanel(), undefined);
- await click('History');
- assert.match(historyPanel().textContent, /Record existing/);
- assert.equal(f().suggestionReads, 1);
+  await open();
+  await editDraft();
+  let release;
+  f().suggestionHistoryLoad = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  await click('History');
+  assert.ok(historyPanel().querySelector('[role="status"]'));
+  await closeHistory();
+  await act(async () => release(f().historyEvents));
+  assert.ok(!canvas().readOnly);
+  assert.equal(historyPanel(), undefined);
+  await click('History');
+  assert.match(historyPanel().textContent, /Record existing/);
+  assert.equal(f().suggestionReads, 1);
 });
 
 test('identical reviewed activities receive separate IDs', async () => {
- await open(); await editDraft();
- await plan(); await plan();
- assert.equal(f().tasks.length, 2);
- assert.notEqual(f().tasks[0].id, f().tasks[1].id);
+  await open();
+  await editDraft();
+  await plan();
+  await plan();
+  assert.equal(f().tasks.length, 2);
+  assert.notEqual(f().tasks[0].id, f().tasks[1].id);
 });
 
 test('Garden More leaves recorded-date copy in the calendar and keeps record actions', async () => {
- await open();
- await click('More');
- const menu = document.querySelector('dialog[open]');
- assert.doesNotMatch(menu.textContent, /Recorded on/);
- assert.ok(button('Correct record'));
- await closeDialog(); await calendar();
- const panel = visible('aside[aria-label="Calendar"]')[0];
- assert.match(panel.textContent, /Recorded on 2026-01-01/);
- assert.doesNotMatch(panel.textContent, /More|Close calendar/);
+  await open();
+  await click('More');
+  const menu = document.querySelector('dialog[open]');
+  assert.doesNotMatch(menu.textContent, /Recorded on/);
+  assert.ok(button('Correct record'));
+  await closeDialog();
+  await calendar();
+  const panel = visible('aside[aria-label="Calendar"]')[0];
+  assert.match(panel.textContent, /Recorded on 2026-01-01/);
+  assert.doesNotMatch(panel.textContent, /More|Close calendar/);
 });
 
 test('garden and bed camera toolbars use the same visible controls and route to the selected canvas', async () => {
- await open(); await editDraft(); await click('Select fixture bed');
- const controls = name => visible(`nav[aria-label="${name}"] button`).map(control => {
-   assert.ok(control.querySelector('svg[aria-hidden="true"]'));
-   assert.equal(control.textContent, '');
-   assert.equal(control.nextElementSibling.textContent.trim(), control.getAttribute('aria-label'));
-   return control.getAttribute('aria-label');
- });
- assert.deepEqual(controls('Garden view'), ['Zoom in', 'Zoom out', 'Fit garden', 'Focus bed', 'Pan view']);
- await click('Fit garden');
- assert.equal(canvas().cameraCommand.action, 'fit');
- await click('Edit bed');
- assert.deepEqual(controls('Bed view'), ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']);
- await click('Zoom in'); assert.equal(globalThis.__areaCanvas.cameraCommand.action,'zoom-in');
- await click('Fit bed'); assert.equal(globalThis.__areaCanvas.cameraCommand.action,'fit');
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  const controls = (name) =>
+    visible(`nav[aria-label="${name}"] button`).map((control) => {
+      assert.ok(control.querySelector('svg[aria-hidden="true"]'));
+      assert.equal(control.textContent, '');
+      assert.equal(control.nextElementSibling.textContent.trim(), control.getAttribute('aria-label'));
+      return control.getAttribute('aria-label');
+    });
+  assert.deepEqual(controls('Garden view'), ['Zoom in', 'Zoom out', 'Fit garden', 'Focus bed', 'Pan view']);
+  await click('Fit garden');
+  assert.equal(canvas().cameraCommand.action, 'fit');
+  await click('Edit bed');
+  assert.deepEqual(controls('Bed view'), ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']);
+  await click('Zoom in');
+  assert.equal(globalThis.__areaCanvas.cameraCommand.action, 'zoom-in');
+  await click('Fit bed');
+  assert.equal(globalThis.__areaCanvas.cameraCommand.action, 'fit');
 });
 
 test('entering Drafts requires an explicit selection and filters by the original creator', async () => {
- const collaborator={...draft('draft-b','Summer'),createdBy:'editor-b',creatorLabel:'Alex',createdAt:'2026-11-26T12:00:00Z'};
- const newest={...draft('draft-c','Winter'),createdAt:'2026-11-14T12:00:00Z',updatedAt:'2026-11-14'};
- // Spring is edited after Winter was created. Recent edits must leave Winter as the default.
- await open({drafts:[draft(),collaborator,newest]});await editDraft();await move(75);
- await switchPage('inspect');await switchPage('drafts');
- const author=document.getElementById('garden-draft-author');
- const choice=()=>document.getElementById('garden-draft-choice');
- assert.equal(author.value,'owner-a');assert.equal(choice().value,'draft-c');
- assert.equal(button('Choose draft'),undefined);assert.equal(visible('[data-page-header] h1')[0].textContent,'Garden');
- assert.deepEqual([...choice().options].map(option=>option.value),['','draft-c','draft-a']);
- assert.equal(choice().selectedOptions[0].textContent,`Winter · You · ${formatDate(newest.createdAt)}`);
- assert.equal(button('Go to draft').disabled,false);
- assert.equal(canvas(),undefined);
- assert.ok(visible('[aria-labelledby="garden-draft-heading"] p').some(item=>item.textContent===`Created by You · ${formatDate(newest.createdAt)}`));
- await change(author,'all');
- assert.deepEqual([...choice().options].map(option=>option.value),['','draft-b','draft-c','draft-a']);
- assert.match(choice().textContent,/Summer · Alex/);
- await change(author,'editor-b');assert.equal(choice().value,'');await change(choice(),'draft-b');
- assert.equal(canvas(),undefined);
- assert.ok(visible('[aria-labelledby="garden-draft-heading"] p').some(item=>item.textContent===`Created by Alex · ${formatDate(collaborator.createdAt)}`));
- await click('Go to draft');assert.equal(canvas().beds[0].xCm,0);
- await draftAction('Rename draft');
- assert.equal(field('Draft name').value,'Summer');
- await closeDialog();
- await switchPage('inspect');await editDraft();assert.equal(canvas().beds[0].xCm,75);
+  const collaborator = {
+    ...draft('draft-b', 'Summer'),
+    createdBy: 'editor-b',
+    creatorLabel: 'Alex',
+    createdAt: '2026-11-26T12:00:00Z',
+  };
+  const newest = { ...draft('draft-c', 'Winter'), createdAt: '2026-11-14T12:00:00Z', updatedAt: '2026-11-14' };
+  // Spring is edited after Winter was created. Recent edits must leave Winter as the default.
+  await open({ drafts: [draft(), collaborator, newest] });
+  await editDraft();
+  await move(75);
+  await switchPage('inspect');
+  await switchPage('drafts');
+  const author = document.getElementById('garden-draft-author');
+  const choice = () => document.getElementById('garden-draft-choice');
+  assert.equal(author.value, 'owner-a');
+  assert.equal(choice().value, 'draft-c');
+  assert.equal(button('Choose draft'), undefined);
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Garden');
+  assert.deepEqual(
+    [...choice().options].map((option) => option.value),
+    ['', 'draft-c', 'draft-a'],
+  );
+  assert.equal(choice().selectedOptions[0].textContent, `Winter · You · ${formatDate(newest.createdAt)}`);
+  assert.equal(button('Go to draft').disabled, false);
+  assert.equal(canvas(), undefined);
+  assert.ok(
+    visible('[aria-labelledby="garden-draft-heading"] p').some(
+      (item) => item.textContent === `Created by You · ${formatDate(newest.createdAt)}`,
+    ),
+  );
+  await change(author, 'all');
+  assert.deepEqual(
+    [...choice().options].map((option) => option.value),
+    ['', 'draft-b', 'draft-c', 'draft-a'],
+  );
+  assert.match(choice().textContent, /Summer · Alex/);
+  await change(author, 'editor-b');
+  assert.equal(choice().value, '');
+  await change(choice(), 'draft-b');
+  assert.equal(canvas(), undefined);
+  assert.ok(
+    visible('[aria-labelledby="garden-draft-heading"] p').some(
+      (item) => item.textContent === `Created by Alex · ${formatDate(collaborator.createdAt)}`,
+    ),
+  );
+  await click('Go to draft');
+  assert.equal(canvas().beds[0].xCm, 0);
+  await draftAction('Rename draft');
+  assert.equal(field('Draft name').value, 'Summer');
+  await closeDialog();
+  await switchPage('inspect');
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 75);
 });
 
 test('recorded bed opens area details from the canvas in the shared inspector', async () => {
- const plant={id:'lettuce',name:'Lettuce',typeVersion:1,familyId:'leaf',familyName:'Leaf',familyVersion:1,plantSpacingCm:15,rowSpacingCm:25};
- const rows={id:'rows',name:'Rows',xCm:0,yCm:0,widthCm:100,lengthCm:50,kind:'rows',purpose:'crop',rowDirection:'width',
-   rowSpacingCm:25,plantSpacingCm:15,rowCount:1,plant,mulch:[]};
- const broadcast={id:'seeds',name:'Seed',xCm:0,yCm:50,widthCm:100,lengthCm:50,kind:'broadcast',purpose:'crop',
-   density:13.2,densityUnit:'g_m2',sowing:{kind:'crop',plant},mulch:[]};
- const bed={...garden.beds[0],areaPlan:{version:5,respectAreaSpacing:false,areas:[rows,broadcast]}};
- await open({historyEvents:[record('layout','2026-01-01',{...garden,beds:[bed]})]});
- await click('Select fixture bed');await click('Inspect bed');
- const inspector=()=>visible('aside#bed-inspector')[0];
- assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
- assert.match(inspector().className, /^hidden .*lg:static lg:flex/);
- assert.equal(globalThis.__areaCanvas.selectedId, null);
- assert.equal(visible('#recorded-bed-area').length, 0);
- await click('Summary');
- assert.match(inspector().className, /^flex /);
- await act(async () => globalThis.__areaCanvas.onSelect(rows.id));
- const details = inspector();
- assert.equal(details.getAttribute('aria-label'), 'Area details');
- assert.equal(document.querySelector('dialog'), null);
- assert.match(details.textContent,/Plant rows/);assert.match(details.textContent,/Lettuce/);
- assert.match(details.textContent,/Along bed width/);assert.match(details.textContent,/15 cm/);
- await click('Hide controls');
- assert.equal(document.getElementById('bed-inspector').hidden, true);
- assert.equal(globalThis.__areaCanvas.selectedId, rows.id);
- assert.equal(document.activeElement.id, 'bed-area-canvas');
- await act(async () => globalThis.__areaCanvas.onSelect(rows.id));
- assert.match(inspector().className, /^flex /);
- await act(async () => globalThis.__areaCanvas.onSelect(broadcast.id));
- assert.equal(globalThis.__areaCanvas.selectedId,'seeds');
- assert.match(details.textContent,/Broadcast sowing/);assert.match(details.textContent,/13\.2 g\/m²/);assert.match(details.textContent,/7 g/);
- await act(async () => globalThis.__areaCanvas.onSelect(null));
- assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
- assert.equal(globalThis.__areaCanvas.selectedId, null);
- await click('More');assert.equal(button('Open drafts'),undefined);assert.equal(f().draftWrites,undefined);
+  const plant = {
+    id: 'lettuce',
+    name: 'Lettuce',
+    typeVersion: 1,
+    familyId: 'leaf',
+    familyName: 'Leaf',
+    familyVersion: 1,
+    plantSpacingCm: 15,
+    rowSpacingCm: 25,
+  };
+  const rows = {
+    id: 'rows',
+    name: 'Rows',
+    xCm: 0,
+    yCm: 0,
+    widthCm: 100,
+    lengthCm: 50,
+    kind: 'rows',
+    purpose: 'crop',
+    rowDirection: 'width',
+    rowSpacingCm: 25,
+    plantSpacingCm: 15,
+    rowCount: 1,
+    plant,
+    mulch: [],
+  };
+  const broadcast = {
+    id: 'seeds',
+    name: 'Seed',
+    xCm: 0,
+    yCm: 50,
+    widthCm: 100,
+    lengthCm: 50,
+    kind: 'broadcast',
+    purpose: 'crop',
+    density: 13.2,
+    densityUnit: 'g_m2',
+    sowing: { kind: 'crop', plant },
+    mulch: [],
+  };
+  const bed = { ...garden.beds[0], areaPlan: { version: 5, respectAreaSpacing: false, areas: [rows, broadcast] } };
+  await open({ historyEvents: [record('layout', '2026-01-01', { ...garden, beds: [bed] })] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  const inspector = () => visible('aside#bed-inspector')[0];
+  assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
+  assert.match(inspector().className, /^hidden .*lg:static lg:flex/);
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  assert.equal(visible('#recorded-bed-area').length, 0);
+  await click('Summary');
+  assert.match(inspector().className, /^flex /);
+  await act(async () => globalThis.__areaCanvas.onSelect(rows.id));
+  const details = inspector();
+  assert.equal(details.getAttribute('aria-label'), 'Area details');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.match(details.textContent, /Plant rows/);
+  assert.match(details.textContent, /Lettuce/);
+  assert.match(details.textContent, /Along bed width/);
+  assert.match(details.textContent, /15 cm/);
+  await click('Hide controls');
+  assert.equal(document.getElementById('bed-inspector').hidden, true);
+  assert.equal(globalThis.__areaCanvas.selectedId, rows.id);
+  assert.equal(document.activeElement.id, 'bed-area-canvas');
+  await act(async () => globalThis.__areaCanvas.onSelect(rows.id));
+  assert.match(inspector().className, /^flex /);
+  await act(async () => globalThis.__areaCanvas.onSelect(broadcast.id));
+  assert.equal(globalThis.__areaCanvas.selectedId, 'seeds');
+  assert.match(details.textContent, /Broadcast sowing/);
+  assert.match(details.textContent, /13\.2 g\/m²/);
+  assert.match(details.textContent, /7 g/);
+  await act(async () => globalThis.__areaCanvas.onSelect(null));
+  assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  await click('More');
+  assert.equal(button('Open drafts'), undefined);
+  assert.equal(f().draftWrites, undefined);
 });
 
 test('Actual state area details replace Calendar and keep the recorded or planned version on screen', async () => {
- const area = patternArea('single', { lengthCm: 100 });
- const layout = rowSpacingCm => ({ ...garden,
-   beds: [{ ...garden.beds[0], areaPlan: patternPlan({ ...area, rowSpacingCm }) }] });
- const task = { id: 'planned', gardenId: garden.id, bedId: garden.beds[0].id, activityType: 'planting',
-   plannedDate: day(), title: 'Planned bed', notes: '', order: 1, version: 1, status: 'planned',
-   plannedSnapshot: documentOf(layout(30)) };
- const areaTask = { ...task, id: 'scoped', title: 'Planned area', areaId: area.id, plannedSnapshot: documentOf(layout(35)) };
- const past = record('past', '2026-01-01', layout(25));
- await open({ historyEvents: [past, record('current', '2026-01-02', layout(40))], tasks: [task, areaTask] });
- const calendarPanel = () => visible('aside[aria-label="Calendar"]')[0];
- const selectArea = (id, activate) => act(async () => globalThis.__areaCanvas.onSelect(id, activate));
- const details = () => visible('aside[aria-label="Area details"]')[0];
- const openEntry = title => act(async () => agenda().find(item => item.querySelector('strong').textContent === title).click());
- const activityDate = () => calendarPanel().querySelector('input[type=date]');
+  const area = patternArea('single', { lengthCm: 100 });
+  const layout = (rowSpacingCm) => ({
+    ...garden,
+    beds: [{ ...garden.beds[0], areaPlan: patternPlan({ ...area, rowSpacingCm }) }],
+  });
+  const task = {
+    id: 'planned',
+    gardenId: garden.id,
+    bedId: garden.beds[0].id,
+    activityType: 'planting',
+    plannedDate: day(),
+    title: 'Planned bed',
+    notes: '',
+    order: 1,
+    version: 1,
+    status: 'planned',
+    plannedSnapshot: documentOf(layout(30)),
+  };
+  const areaTask = {
+    ...task,
+    id: 'scoped',
+    title: 'Planned area',
+    areaId: area.id,
+    plannedSnapshot: documentOf(layout(35)),
+  };
+  const past = record('past', '2026-01-01', layout(25));
+  await open({ historyEvents: [past, record('current', '2026-01-02', layout(40))], tasks: [task, areaTask] });
+  const calendarPanel = () => visible('aside[aria-label="Calendar"]')[0];
+  const selectArea = (id, activate) => act(async () => globalThis.__areaCanvas.onSelect(id, activate));
+  const details = () => visible('aside[aria-label="Area details"]')[0];
+  const openEntry = (title) =>
+    act(async () =>
+      agenda()
+        .find((item) => item.querySelector('strong').textContent === title)
+        .click(),
+    );
+  const activityDate = () => calendarPanel().querySelector('input[type=date]');
 
- await click('Select fixture bed'); await click('Inspect bed'); await calendar();
- assert.equal(globalThis.__areaCanvas.selectedId, null);
- assert.equal(details(), undefined);
- await selectArea(area.id, false);
- assert.ok(calendarPanel());
- assert.equal(details(), undefined);
- await selectArea(area.id, true);
- assert.equal(calendarPanel(), undefined);
- assert.match(details().textContent, /Saved row spacing40 cm/);
- await calendar(); await closeCalendar();
- assert.match(details().textContent, /Saved row spacing40 cm/);
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  await calendar();
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  assert.equal(details(), undefined);
+  await selectArea(area.id, false);
+  assert.ok(calendarPanel());
+  assert.equal(details(), undefined);
+  await selectArea(area.id, true);
+  assert.equal(calendarPanel(), undefined);
+  assert.match(details().textContent, /Saved row spacing40 cm/);
+  await calendar();
+  await closeCalendar();
+  assert.match(details().textContent, /Saved row spacing40 cm/);
 
- await calendar();
- await change(activityDate(), past.date);
- assert.equal(globalThis.__areaCanvas.selectedId, null);
- await selectArea(area.id);
- assert.equal(calendarPanel(), undefined);
- assert.match(details().textContent, /Saved row spacing25 cm/);
- await calendar();
- assert.equal(activityDate().value, past.date);
- await click('Today');
- await openEntry(task.title);
- assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
- assert.equal(globalThis.__areaCanvas.selectedId, null);
- await click('Edit planned activity');
- await change(field('Title'), 'Unsaved activity title');
- await selectArea(area.id);
- assert.equal(field('Title').value, 'Unsaved activity title');
- assert.equal(details(), undefined);
- await click('Cancel');
- await selectArea(area.id);
- assert.equal(calendarPanel(), undefined);
- assert.equal(visible('[data-inspection-kind]')[0].dataset.inspectionKind, 'planned');
- assert.match(details().textContent, /Saved row spacing30 cm/);
- await calendar();
- await openEntry(areaTask.title);
- assert.equal(globalThis.__areaCanvas.selectedId, area.id);
- assert.equal(details(), undefined);
- await selectArea(area.id);
- assert.equal(calendarPanel(), undefined);
- assert.match(details().textContent, /Saved row spacing35 cm/);
- assert.deepEqual(f().tasks, [task, areaTask]);
- assert.equal(f().draftWrites, undefined);
- assert.equal(f().planWrites, undefined);
- assert.equal(f().saves.length, 0);
+  await calendar();
+  await change(activityDate(), past.date);
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  await selectArea(area.id);
+  assert.equal(calendarPanel(), undefined);
+  assert.match(details().textContent, /Saved row spacing25 cm/);
+  await calendar();
+  assert.equal(activityDate().value, past.date);
+  await click('Today');
+  await openEntry(task.title);
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  await click('Edit planned activity');
+  await change(field('Title'), 'Unsaved activity title');
+  await selectArea(area.id);
+  assert.equal(field('Title').value, 'Unsaved activity title');
+  assert.equal(details(), undefined);
+  await click('Cancel');
+  await selectArea(area.id);
+  assert.equal(calendarPanel(), undefined);
+  assert.equal(visible('[data-inspection-kind]')[0].dataset.inspectionKind, 'planned');
+  assert.match(details().textContent, /Saved row spacing30 cm/);
+  await calendar();
+  await openEntry(areaTask.title);
+  assert.equal(globalThis.__areaCanvas.selectedId, area.id);
+  assert.equal(details(), undefined);
+  await selectArea(area.id);
+  assert.equal(calendarPanel(), undefined);
+  assert.match(details().textContent, /Saved row spacing35 cm/);
+  assert.deepEqual(f().tasks, [task, areaTask]);
+  assert.equal(f().draftWrites, undefined);
+  assert.equal(f().planWrites, undefined);
+  assert.equal(f().saves.length, 0);
 });
 
 test('garden calendar keeps the month grid open and offers record navigation', async () => {
- await open();await calendar();
- const grid = visible('aside[aria-label="Calendar"] [aria-label="Month calendar"]')[0];
- assert.ok(grid);
- assert.ok(grid.contains(button('Previous record')));
- assert.ok(grid.contains(button('Next record')));
- assert.equal(button('Hide month grid'), undefined);
- assert.equal(button('Show month grid'), undefined);
+  await open();
+  await calendar();
+  const grid = visible('aside[aria-label="Calendar"] [aria-label="Month calendar"]')[0];
+  assert.ok(grid);
+  assert.ok(grid.contains(button('Previous record')));
+  assert.ok(grid.contains(button('Next record')));
+  assert.equal(button('Hide month grid'), undefined);
+  assert.equal(button('Show month grid'), undefined);
 });
 
-test('garden calendar marks the first completed activity and identifies the selected version', async t => {
- t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
- const first = record('first', '2026-01-02');
- const second = { ...record('second', first.date), order: 2 };
- const latest = record('latest', '2026-02-03');
- const layoutOnly = { ...record('setup', '2026-01-01'), layoutOnly: true };
- const task = { id: 'later-plan', gardenId: garden.id, bedId: '', activityType: 'care', plannedDate: first.date,
-   title: 'Water the garden', notes: '', version: 1, order: 1, status: 'planned', plannedSnapshot: documentOf(garden) };
- await open({ historyEvents: [second, layoutOnly, latest, first], tasks: [task, { ...task, id: 'old-plan', plannedDate: layoutOnly.date }] });
- await calendar();
- const version = visible('section[aria-label="Selected version"]')[0];
- const date = visible('aside input[type="date"]')[0];
- const historyJump = () => button('Start');
- const monthDay = day => visible(`aside button[aria-label^="${day},"]`)[0];
- const row = title => agenda().find(item => item.querySelector('strong').textContent === title);
- assert.match(version.textContent, /Record latest.*Recorded on 2026-02-03/);
- assert.ok(version.compareDocumentPosition(date) & window.Node.DOCUMENT_POSITION_FOLLOWING);
- assert.equal(historyJump().nextElementSibling, button('Today'));
- await click('Filters');
- const status = visible('#timeline-status')[0];
- await change(status, 'cancelled');
- await act(async () => historyJump().click());
- assert.equal(date.value, first.date);
- assert.equal(monthDay(first.date).getAttribute('aria-pressed'), 'true');
- assert.match(monthDay(first.date).getAttribute('aria-label'), /First activity · Jan 2, 2026/);
- assert.equal(agenda().length, 0);
- assert.match(version.textContent, /Record first/);
- await click('Next record');
- assert.match(version.textContent, /Record second/);
- assert.equal(date.value, first.date);
- await click('Next record');
- assert.equal(date.value, latest.date);
- assert.equal(button('Next record').disabled, true);
- await click('Previous record');
- assert.match(version.textContent, /Record second/);
- await change(status, '');
- assert.equal(row(second.title).getAttribute('aria-current'), 'true');
- await act(async () => row(first.title).click());
- assert.match(version.textContent, /Record first/);
- assert.equal(row(first.title).getAttribute('aria-current'), 'true');
- assert.match(row(first.title).textContent, /Completed.*Selected/);
- assert.equal(row(second.title).hasAttribute('aria-current'), false);
- await click('Back to day view');
- assert.match(version.textContent, /Record second/);
- assert.equal(date.value, first.date);
- assert.equal(document.activeElement, version.querySelector('h3'));
- assert.equal(button('Back to day view'), undefined);
- await act(async () => row(task.title).click());
- assert.match(version.textContent, /Water the garden.*Planned · 2026-01-02/);
- assert.equal(row(task.title).getAttribute('aria-current'), 'true');
- assert.equal(date.value, first.date);
- assert.equal(monthDay(first.date).getAttribute('aria-pressed'), 'true');
- await click('Today');
- assert.equal(date.value, day());
- assert.match(version.textContent, /Record latest/);
- await change(date, '2025-12-31');
- assert.match(version.textContent, /No completed garden state/);
- assert.ok(historyJump());
+test('garden calendar marks the first completed activity and identifies the selected version', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
+  const first = record('first', '2026-01-02');
+  const second = { ...record('second', first.date), order: 2 };
+  const latest = record('latest', '2026-02-03');
+  const layoutOnly = { ...record('setup', '2026-01-01'), layoutOnly: true };
+  const task = {
+    id: 'later-plan',
+    gardenId: garden.id,
+    bedId: '',
+    activityType: 'care',
+    plannedDate: first.date,
+    title: 'Water the garden',
+    notes: '',
+    version: 1,
+    order: 1,
+    status: 'planned',
+    plannedSnapshot: documentOf(garden),
+  };
+  await open({
+    historyEvents: [second, layoutOnly, latest, first],
+    tasks: [task, { ...task, id: 'old-plan', plannedDate: layoutOnly.date }],
+  });
+  await calendar();
+  const version = visible('section[aria-label="Selected version"]')[0];
+  const date = visible('aside input[type="date"]')[0];
+  const historyJump = () => button('Start');
+  const monthDay = (day) => visible(`aside button[aria-label^="${day},"]`)[0];
+  const row = (title) => agenda().find((item) => item.querySelector('strong').textContent === title);
+  assert.match(version.textContent, /Record latest.*Recorded on 2026-02-03/);
+  assert.ok(version.compareDocumentPosition(date) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal(historyJump().nextElementSibling, button('Today'));
+  await click('Filters');
+  const status = visible('#timeline-status')[0];
+  await change(status, 'cancelled');
+  await act(async () => historyJump().click());
+  assert.equal(date.value, first.date);
+  assert.equal(monthDay(first.date).getAttribute('aria-pressed'), 'true');
+  assert.match(monthDay(first.date).getAttribute('aria-label'), /First activity · Jan 2, 2026/);
+  assert.equal(agenda().length, 0);
+  assert.match(version.textContent, /Record first/);
+  await click('Next record');
+  assert.match(version.textContent, /Record second/);
+  assert.equal(date.value, first.date);
+  await click('Next record');
+  assert.equal(date.value, latest.date);
+  assert.equal(button('Next record').disabled, true);
+  await click('Previous record');
+  assert.match(version.textContent, /Record second/);
+  await change(status, '');
+  assert.equal(row(second.title).getAttribute('aria-current'), 'true');
+  await act(async () => row(first.title).click());
+  assert.match(version.textContent, /Record first/);
+  assert.equal(row(first.title).getAttribute('aria-current'), 'true');
+  assert.match(row(first.title).textContent, /Completed.*Selected/);
+  assert.equal(row(second.title).hasAttribute('aria-current'), false);
+  await click('Back to day view');
+  assert.match(version.textContent, /Record second/);
+  assert.equal(date.value, first.date);
+  assert.equal(document.activeElement, version.querySelector('h3'));
+  assert.equal(button('Back to day view'), undefined);
+  await act(async () => row(task.title).click());
+  assert.match(version.textContent, /Water the garden.*Planned · 2026-01-02/);
+  assert.equal(row(task.title).getAttribute('aria-current'), 'true');
+  assert.equal(date.value, first.date);
+  assert.equal(monthDay(first.date).getAttribute('aria-pressed'), 'true');
+  await click('Today');
+  assert.equal(date.value, day());
+  assert.match(version.textContent, /Record latest/);
+  await change(date, '2025-12-31');
+  assert.match(version.textContent, /No completed garden state/);
+  assert.ok(historyJump());
 });
 
 test('garden calendar distinguishes an empty activity history from an available layout', async () => {
- await open({ historyEvents: [{ ...record('setup', '2026-01-01'), layoutOnly: true }] });
- await calendar();
- assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Garden layout/);
- assert.match(visible('aside[aria-label="Calendar"]')[0].textContent, /No completed activities yet/);
+  await open({ historyEvents: [{ ...record('setup', '2026-01-01'), layoutOnly: true }] });
+  await calendar();
+  assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Garden layout/);
+  assert.match(visible('aside[aria-label="Calendar"]')[0].textContent, /No completed activities yet/);
 });
 
 test('the draft garden header shows its name and original creation date after renaming', async () => {
- await open();
- await editDraft();
- const subtitle = () => visible('[data-page-header] h1 span').at(-1).textContent;
- const created = new Date(f().drafts[0].createdAt).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
- assert.equal(subtitle(), `Draft · Created ${created} · Spring`);
- await draftAction('Rename draft');
- await change(field('Draft name'), 'Updated spring');
- await submit();
- assert.equal(subtitle(), `Draft · Created ${created} · Updated spring`);
+  await open();
+  await editDraft();
+  const subtitle = () => visible('[data-page-header] h1 span').at(-1).textContent;
+  const created = new Date(f().drafts[0].createdAt).toLocaleDateString('en', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  assert.equal(subtitle(), `Draft · Created ${created} · Spring`);
+  await draftAction('Rename draft');
+  await change(field('Draft name'), 'Updated spring');
+  await submit();
+  assert.equal(subtitle(), `Draft · Created ${created} · Updated spring`);
 });
 
 test('a failed draft list can be retried while the seedbed is still loading', async () => {
   let releaseSeedbed;
-  const seedbed = new Promise(resolve => { releaseSeedbed = resolve; });
+  const seedbed = new Promise((resolve) => {
+    releaseSeedbed = resolve;
+  });
   try {
-    await open({ seedbedLoad: () => seedbed, draftListLoad: async () => { throw Error('Could not load drafts'); } });
+    await open({
+      seedbedLoad: () => seedbed,
+      draftListLoad: async () => {
+        throw Error('Could not load drafts');
+      },
+    });
     await switchPage('drafts');
     const chooser = () => visible('section[aria-labelledby="garden-draft-heading"]')[0];
     assert.match(chooser().querySelector('[role="alert"]').textContent, /Could not load drafts/);
@@ -2278,13 +3461,13 @@ test('a failed draft list can be retried while the seedbed is still loading', as
 });
 
 test('the selector has no default draft when the signed-in user owns none', async () => {
- await open({drafts:[{...draft(),createdBy:'editor-b',creatorLabel:'Alex'}]});
- await switchPage('drafts');
- assert.equal(document.getElementById('garden-draft-author').value,'owner-a');
- assert.equal(visible('#garden-draft-choice').length,0);
- assert.equal(button('Go to draft').disabled,true);
- await change(document.getElementById('garden-draft-author'),'all');
- assert.equal(visible('#garden-draft-choice')[0].value,'');
+  await open({ drafts: [{ ...draft(), createdBy: 'editor-b', creatorLabel: 'Alex' }] });
+  await switchPage('drafts');
+  assert.equal(document.getElementById('garden-draft-author').value, 'owner-a');
+  assert.equal(visible('#garden-draft-choice').length, 0);
+  assert.equal(button('Go to draft').disabled, true);
+  await change(document.getElementById('garden-draft-author'), 'all');
+  assert.equal(visible('#garden-draft-choice')[0].value, '');
 });
 
 test('draft review schedules area planting and mulch on independently chosen dates', async () => {
@@ -2292,8 +3475,12 @@ test('draft review schedules area planting and mulch on independently chosen dat
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(crop) };
   await open({
     drafts: [draft('draft-a', 'Spring', { ...garden, beds: [bed] })],
-    activityProposals: ['planting', 'mulch'].map(type => ({ type, bedId: bed.id, areaId: crop.id,
-      changes: [{ facet: type === 'planting' ? 'crop' : 'mulch', bed: bed.id, area: crop.id, after: {} }] })),
+    activityProposals: ['planting', 'mulch'].map((type) => ({
+      type,
+      bedId: bed.id,
+      areaId: crop.id,
+      changes: [{ facet: type === 'planting' ? 'crop' : 'mulch', bed: bed.id, area: crop.id, after: {} }],
+    })),
   });
   await editDraft();
   await click('Plan draft');
@@ -2302,8 +3489,9 @@ test('draft review schedules area planting and mulch on independently chosen dat
   assert.equal(planting.querySelector('input[type=date]'), null);
   assert.ok(planCalendar(mulch));
   assert.equal(planCalendar(mulch).querySelector('[aria-pressed="true"]'), null);
-  const removeButtons = [...currentForm().querySelectorAll('fieldset button')]
-    .filter(button => button.textContent === 'Remove from schedule');
+  const removeButtons = [...currentForm().querySelectorAll('fieldset button')].filter(
+    (button) => button.textContent === 'Remove from schedule',
+  );
   assert.equal(removeButtons.length, 2);
   for (const remove of removeButtons) {
     assert.ok(remove.classList.contains('bg-red-700'));
@@ -2316,42 +3504,79 @@ test('draft review schedules area planting and mulch on independently chosen dat
   await choosePlanDate(planting, '2027-04-03');
   await choosePlanDate(mulch, '2027-04-04');
   await submit();
-  assert.deepEqual(f().tasks.map(task => [task.activityType, task.areaId, task.plannedDate]),
-    [['planting', crop.id, '2027-04-03'], ['mulch', crop.id, '2027-04-04']]);
-  assert.deepEqual(f().tasks.map(task => task.title), ['Planting · Area 1', 'Mulch · Area 1']);
-  await switchPage('inspect'); await calendar();
+  assert.deepEqual(
+    f().tasks.map((task) => [task.activityType, task.areaId, task.plannedDate]),
+    [
+      ['planting', crop.id, '2027-04-03'],
+      ['mulch', crop.id, '2027-04-04'],
+    ],
+  );
+  assert.deepEqual(
+    f().tasks.map((task) => task.title),
+    ['Planting · Area 1', 'Mulch · Area 1'],
+  );
+  await switchPage('inspect');
+  await calendar();
   await change(visible('aside input[type=date]')[0], '2027-04-03');
   assert.match(agenda()[0].textContent, /Herbs · Area 1/);
   await change(visible('aside input[type=date]')[0], '2027-04-04');
   assert.match(agenda()[0].textContent, /Mulch/);
 });
 
-test('Plan shortens existing default titles and preserves custom titles containing the bed name', async t => {
+test('Plan shortens existing default titles and preserves custom titles containing the bed name', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const area = patternArea('single', { lengthCm: 100 });
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
   const scoped = { bedId: bed.id, areaId: area.id, notes: '', plannedDate: '2026-03-15' };
   const key = `myco-draft-plan:${JSON.stringify(['owner-a', garden.id, 'draft-a'])}`;
-  window.localStorage.setItem(key, JSON.stringify([{
-    ...scoped, id: 'legacy-draft', activityType: 'planting',
-    activityKey: JSON.stringify(['planting', bed.id, area.id, null, null]),
-    title: 'Planting · Herbs · Area 1',
-  }, {
-    ...scoped, id: 'custom-draft', activityType: 'other', title: 'Water gently · Herbs · Area 1',
-  }]));
+  window.localStorage.setItem(
+    key,
+    JSON.stringify([
+      {
+        ...scoped,
+        id: 'legacy-draft',
+        activityType: 'planting',
+        activityKey: JSON.stringify(['planting', bed.id, area.id, null, null]),
+        title: 'Planting · Herbs · Area 1',
+      },
+      {
+        ...scoped,
+        id: 'custom-draft',
+        activityType: 'other',
+        title: 'Water gently · Herbs · Area 1',
+      },
+    ]),
+  );
   await open({
     drafts: [draft('draft-a', 'Spring', { ...garden, beds: [bed] })],
     activityProposals: [
       { type: 'planting', bedId: bed.id, areaId: area.id },
       { type: 'layout', bedId: bed.id, areaId: area.id },
     ],
-    tasks: [{
-      ...scoped, id: 'legacy-task', gardenId: garden.id, sourceDraftId: 'draft-a', activityType: 'mulch',
-      status: 'planned', title: 'Mulch · Herbs · Area 1', version: 1, order: 1,
-    }, {
-      ...scoped, id: 'legacy-preparation', gardenId: garden.id, sourceDraftId: 'draft-a', activityType: 'prepare_ground',
-      status: 'planned', title: 'Prepare ground · Area 1', version: 1, order: 2,
-    }],
+    tasks: [
+      {
+        ...scoped,
+        id: 'legacy-task',
+        gardenId: garden.id,
+        sourceDraftId: 'draft-a',
+        activityType: 'mulch',
+        status: 'planned',
+        title: 'Mulch · Herbs · Area 1',
+        version: 1,
+        order: 1,
+      },
+      {
+        ...scoped,
+        id: 'legacy-preparation',
+        gardenId: garden.id,
+        sourceDraftId: 'draft-a',
+        activityType: 'prepare_ground',
+        status: 'planned',
+        title: 'Prepare ground · Area 1',
+        version: 1,
+        order: 2,
+      },
+    ],
   });
   await editDraft();
   await click('Plan draft');
@@ -2361,46 +3586,95 @@ test('Plan shortens existing default titles and preserves custom titles containi
   assert.equal(document.querySelector('#legacy-preparation h4').textContent, 'Prepare ground');
   const preparationEntry = rowButton(draftCalendar(), 'Prepare ground');
   assert.equal(preparationEntry.textContent, 'Prepare ground');
-  assert.equal(document.getElementById(preparationEntry.getAttribute('aria-describedby')).textContent, 'Herbs · Area 1');
+  assert.equal(
+    document.getElementById(preparationEntry.getAttribute('aria-describedby')).textContent,
+    'Herbs · Area 1',
+  );
   assert.equal(document.querySelector('#legacy-task h4').textContent, 'Mulch · Area 1');
   assert.equal(f().tasks[0].title, 'Mulch · Herbs · Area 1');
 });
 
-test('both calendars shorten previously scheduled default titles and show location separately', async t => {
+test('both calendars shorten previously scheduled default titles and show location separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   globalThis.__page = { store: { gardens: [fixture.garden] } };
-  t.after(() => { delete globalThis.__page; });
-  const titles = ['Prepare ground · Area 1', 'Layout work · Herbs · Area 1',
-    'Transplant · Type A · Herbs · Area 1', 'Water gently · Herbs · Area 1'];
+  t.after(() => {
+    delete globalThis.__page;
+  });
+  const titles = [
+    'Prepare ground · Area 1',
+    'Layout work · Herbs · Area 1',
+    'Transplant · Type A · Herbs · Area 1',
+    'Water gently · Herbs · Area 1',
+  ];
   const types = ['prepare_ground', 'layout', 'transplant', 'care'];
-  await open({ ...fixture, tasks: titles.map((title, index) => ({
-    id: `legacy-${index}`, title, gardenId: garden.id, sourceDraftId: 'draft-a', bedId: fixture.bed.id, bedName: fixture.bed.name,
-    areaId: fixture.area.id, areaNumber: 1, activityType: types[index], plannedDate: day(), notes: '', status: 'planned', version: 1, order: index + 1,
-    ...(index === 2 ? { seedbedPlan: [{ plant: fixture.plant, planned: 1, buffer: 0, sources: [] }] } : {}),
-  })) });
+  await open({
+    ...fixture,
+    tasks: titles.map((title, index) => ({
+      id: `legacy-${index}`,
+      title,
+      gardenId: garden.id,
+      sourceDraftId: 'draft-a',
+      bedId: fixture.bed.id,
+      bedName: fixture.bed.name,
+      areaId: fixture.area.id,
+      areaNumber: 1,
+      activityType: types[index],
+      plannedDate: day(),
+      notes: '',
+      status: 'planned',
+      version: 1,
+      order: index + 1,
+      ...(index === 2 ? { seedbedPlan: [{ plant: fixture.plant, planned: 1, buffer: 0, sources: [] }] } : {}),
+    })),
+  });
   const expected = ['Prepare ground', 'Layout work', 'Transplant · Type A · Area 1', titles[3]];
   await calendar();
-  assert.deepEqual(agenda().map(item => item.querySelector('strong').textContent), expected);
+  assert.deepEqual(
+    agenda().map((item) => item.querySelector('strong').textContent),
+    expected,
+  );
   await click('Open full calendar');
   const articles = visible('section[aria-label="Work agenda"] li > h3');
-  assert.deepEqual(articles.map(node => node.textContent), [...expected, 'Record existing'], visible('section[aria-label="Work agenda"]')[0]?.textContent);
+  assert.deepEqual(
+    articles.map((node) => node.textContent),
+    [...expected, 'Record existing'],
+    visible('section[aria-label="Work agenda"]')[0]?.textContent,
+  );
   assert.match(articles[0].closest('li').textContent, /Garden · Herbs · Area 1/);
-  assert.deepEqual(f().tasks.map(task => task.title), titles);
+  assert.deepEqual(
+    f().tasks.map((task) => task.title),
+    titles,
+  );
 });
 
-test('Garden Advice opens a single reviewed activity and schedules a chosen day from the lunar calendar', async t => {
+test('Garden Advice opens a single reviewed activity and schedules a chosen day from the lunar calendar', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
   const area = patternArea('single', { lengthCm: 100 });
-  const doc = { ...garden, location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
-    beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  const proposal = { type: 'planting', bedId: doc.beds[0].id, areaId: area.id, changes: [
-    { facet: 'crop', bed: doc.beds[0].id, area: area.id, before: null, after: { pattern: area.pattern } },
-  ] };
-  await open({ garden: doc, drafts: [draft('draft-a', 'Spring', doc)], references: adviceReferences(),
-    activityProposals: [proposal, { type: 'layout', bedId: doc.beds[0].id, changes: [
-      { facet: 'bed', bed: doc.beds[0].id, area: null, before: null, after: doc.beds[0] },
-    ] }] });
+  const doc = {
+    ...garden,
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+    beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }],
+  };
+  const proposal = {
+    type: 'planting',
+    bedId: doc.beds[0].id,
+    areaId: area.id,
+    changes: [{ facet: 'crop', bed: doc.beds[0].id, area: area.id, before: null, after: { pattern: area.pattern } }],
+  };
+  await open({
+    garden: doc,
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    activityProposals: [
+      proposal,
+      {
+        type: 'layout',
+        bedId: doc.beds[0].id,
+        changes: [{ facet: 'bed', bed: doc.beds[0].id, area: null, before: null, after: doc.beds[0] }],
+      },
+    ],
+  });
   await editDraft();
   await click('Advice');
   const panel = () => visible('#garden-advice')[0];
@@ -2428,7 +3702,9 @@ test('Garden Advice opens a single reviewed activity and schedules a chosen day 
   assert.match(document.activeElement.getAttribute('aria-label'), /Jun 29.*Possible days/);
   await act(async () => document.activeElement.click());
   assert.equal(selectedPhase(), 'Moon phase · Waxing gibbous');
-  const recommended = [...currentForm().querySelectorAll('button')].find(item => item.textContent === 'Use suggested date · Jun 21, 2026');
+  const recommended = [...currentForm().querySelectorAll('button')].find(
+    (item) => item.textContent === 'Use suggested date · Jun 21, 2026',
+  );
   assert.equal(recommended?.disabled, false);
   await act(async () => recommended.click());
   assert.equal(recommended.disabled, true);
@@ -2436,7 +3712,11 @@ test('Garden Advice opens a single reviewed activity and schedules a chosen day 
   assert.equal(selectedPhase(), 'Moon phase · First quarter');
   await act(async () => regional.click());
   assert.equal(recommended.disabled, false);
-  assert.equal(regional.getAttribute('aria-pressed'), 'true', 'calendar days outside the preferred phase remain selectable');
+  assert.equal(
+    regional.getAttribute('aria-pressed'),
+    'true',
+    'calendar days outside the preferred phase remain selectable',
+  );
   assert.equal(selectedPhase(), 'Moon phase · Full moon');
   await submit();
   assert.equal(f().planWrites[0].details.plannedDate, '2026-06-30');
@@ -2450,13 +3730,22 @@ test('bed Advice updates Upcoming work and Crop ideas when the area changes', as
   second.pattern.plant = { ...second.pattern.plant, id: 'type-b', name: 'Type B' };
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(first, second) };
   const doc = { ...garden, beds: [bed] };
-  await open({ drafts: [draft('draft-a', 'Spring', doc)], references: adviceReferences(),
-    activityProposals: [first, second].map(area => ({ type: 'planting', bedId: bed.id, areaId: area.id, changes: [
-      { facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } },
-    ] })) });
-  await editDraft(); await click('Select fixture bed'); await click('Edit bed'); await click('Advice');
+  await open({
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    activityProposals: [first, second].map((area) => ({
+      type: 'planting',
+      bedId: bed.id,
+      areaId: area.id,
+      changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
+    })),
+  });
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Advice');
   const panel = () => visible('#bed-inspector')[0];
-  const cards = () => [...panel().querySelectorAll('article h3')].map(heading => heading.textContent);
+  const cards = () => [...panel().querySelectorAll('article h3')].map((heading) => heading.textContent);
   assert.deepEqual(cards(), ['Direct planting · Type A', 'Direct planting · Type B']);
   await act(async () => globalThis.__areaCanvas.onSelect(second.id));
   assert.deepEqual(cards(), ['Direct planting · Type B']);
@@ -2471,14 +3760,22 @@ test('bed Advice updates Upcoming work and Crop ideas when the area changes', as
 
 test('garden crop ideas carry the chosen area and date into Bed Advice', async () => {
   const area = patternArea('single', { lengthCm: 100 });
-  const doc = { ...garden, location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
-    beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  const doc = {
+    ...garden,
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+    beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }],
+  };
   const family = { id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
   const crop = { ...family, id: 'type-a', name: 'Type A', familyId: family.id, borderDistanceCm: 15 };
-  await open({ garden: doc, drafts: [draft('draft-a', 'Spring', doc)], references: adviceReferences(),
-    catalogue: { families: [family], plants: [crop], cultivars: [], rules: [], isAdmin: false } });
+  await open({
+    garden: doc,
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    catalogue: { families: [family], plants: [crop], cultivars: [], rules: [], isAdmin: false },
+  });
   await editDraft();
-  await click('Advice'); await click('Crop ideas');
+  await click('Advice');
+  await click('Crop ideas');
   await change(visible('#garden-advice input[type=date]')[0], '2027-06-17');
   await change(document.getElementById('advice-bed'), doc.beds[0].id);
   await change(document.getElementById('advice-area'), area.id);
@@ -2497,10 +3794,19 @@ test('garden crop ideas carry the chosen area and date into Bed Advice', async (
 test('a stale activity from Garden Advice cannot be scheduled', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ drafts: [draft('draft-a', 'Spring', doc)], activityProposals: [{
-    type: 'planting', bedId: doc.beds[0].id, areaId: area.id,
-    changes: [{ facet: 'crop', bed: doc.beds[0].id, area: area.id, before: null, after: { pattern: area.pattern } }],
-  }] });
+  await open({
+    drafts: [draft('draft-a', 'Spring', doc)],
+    activityProposals: [
+      {
+        type: 'planting',
+        bedId: doc.beds[0].id,
+        areaId: area.id,
+        changes: [
+          { facet: 'crop', bed: doc.beds[0].id, area: area.id, before: null, after: { pattern: area.pattern } },
+        ],
+      },
+    ],
+  });
   await editDraft();
   await click('Advice');
   f().activityProposals = [];
@@ -2512,17 +3818,31 @@ test('a stale activity from Garden Advice cannot be scheduled', async () => {
 
 function adviceReferences() {
   return {
-    plant_types: [{ id: 'type-a', moon_preference: 'waxing' }], plant_cultivars: [],
+    plant_types: [{ id: 'type-a', moon_preference: 'waxing' }],
+    plant_cultivars: [],
     calendar_profiles: [{ id: 'profile' }],
     calendar_coverage: [{ country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
-    plant_calendar_entries: [{ id: 'entry', calendar_profile_id: 'profile', plant_type_id: 'type-a',
-      activity: 'direct_sowing', planting_method: 'seed', notes: '' }],
+    plant_calendar_entries: [
+      {
+        id: 'entry',
+        calendar_profile_id: 'profile',
+        plant_type_id: 'type-a',
+        activity: 'direct_sowing',
+        planting_method: 'seed',
+        notes: '',
+      },
+    ],
     calendar_windows: [{ id: 'window', calendar_entry_id: 'entry', start_month: 6, end_month: 6 }],
-    plant_guidance: [], plant_depths: [], rotation_rules: [], mulch_categories: [], plant_families: [], isAdmin: false,
+    plant_guidance: [],
+    plant_depths: [],
+    rotation_rules: [],
+    mulch_categories: [],
+    plant_families: [],
+    isAdmin: false,
   };
 }
 
-test('Garden Advice retains its order while Plan puts each cultivar transplant before its seedbed work', async t => {
+test('Garden Advice retains its order while Plan puts each cultivar transplant before its seedbed work', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const areas = ['Early', 'Late'].map((cultivarName, index) => {
     const area = patternArea('single', { id: `area-${index}`, yCm: index * 100, lengthCm: 100 });
@@ -2530,11 +3850,20 @@ test('Garden Advice retains its order while Plan puts each cultivar transplant b
     return area;
   });
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(...areas) };
-  const doc = { ...garden, beds: [bed], location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' } };
+  const doc = {
+    ...garden,
+    beds: [bed],
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+  };
   const saved = draft('draft-a', 'Spring', doc);
-  saved.document.seedbed = { links: areas.map(({ id, pattern: { plant } }) => ({
-    bedId: bed.id, areaId: id, cropKey: `${plant.id}:${plant.cultivarId}`,
-  })), manual: [] };
+  saved.document.seedbed = {
+    links: areas.map(({ id, pattern: { plant } }) => ({
+      bedId: bed.id,
+      areaId: id,
+      cropKey: `${plant.id}:${plant.cultivarId}`,
+    })),
+    manual: [],
+  };
   const references = adviceReferences();
   references.plant_guidance.push(
     { plant_type_id: 'type-a', cultivar_id: null, seedbed_survival_percent: 60 },
@@ -2542,16 +3871,32 @@ test('Garden Advice retains its order while Plan puts each cultivar transplant b
     { plant_type_id: 'type-a', cultivar_id: 'late', seedbed_survival_percent: null },
   );
   for (const [cultivar, activity, month] of [
-    ['early', 'seedbed_sowing', 5], ['early', 'transplant', 3], ['late', 'seedbed_sowing', 4], ['late', 'transplant', 6],
+    ['early', 'seedbed_sowing', 5],
+    ['early', 'transplant', 3],
+    ['late', 'seedbed_sowing', 4],
+    ['late', 'transplant', 6],
   ]) {
     const id = `${cultivar}-${activity}`;
-    references.plant_calendar_entries.push({ ...references.plant_calendar_entries[0], id, cultivar_id: cultivar, activity });
+    references.plant_calendar_entries.push({
+      ...references.plant_calendar_entries[0],
+      id,
+      cultivar_id: cultivar,
+      activity,
+    });
     references.calendar_windows.push({ calendar_entry_id: id, start_month: month, end_month: month });
   }
-  await open({ garden: doc, drafts: [saved], references, seedbedEvents: [], activityProposals: areas.map(area => ({
-    type: 'planting', bedId: bed.id, areaId: area.id,
-    changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
-  })) });
+  await open({
+    garden: doc,
+    drafts: [saved],
+    references,
+    seedbedEvents: [],
+    activityProposals: areas.map((area) => ({
+      type: 'planting',
+      bedId: bed.id,
+      areaId: area.id,
+      changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
+    })),
+  });
   await editDraft();
   await click('Advice');
   const cards = visible('#garden-advice article');
@@ -2561,42 +3906,63 @@ test('Garden Advice retains its order while Plan puts each cultivar transplant b
   assert.match(cards[2].textContent, /Seedbed sowing · Type A · Late.*Apr/s);
   assert.match(cards[3].textContent, /Transplanting · Type A · Late.*Jun/s);
   await click('Plan draft');
-  assert.deepEqual(planCards('').map(card => card.querySelector(':scope > summary > span > span').textContent), [
-    'Transplant · Type A · Early · Area 1', 'Seedbed sowing · Type A · Early',
-    'Transplant · Type A · Late · Area 2', 'Seedbed sowing · Type A · Late',
-  ]);
+  assert.deepEqual(
+    planCards('').map((card) => card.querySelector(':scope > summary > span > span').textContent),
+    [
+      'Transplant · Type A · Early · Area 1',
+      'Seedbed sowing · Type A · Early',
+      'Transplant · Type A · Late · Area 2',
+      'Seedbed sowing · Type A · Late',
+    ],
+  );
   const rows = planRows();
   assert.match(rows[0].querySelector('legend').textContent, /Seedbed sowing · Type A · Early/);
   assert.match(rows[1].querySelector('legend').textContent, /Seedbed sowing · Type A · Late/);
   assert.match(rows[0].textContent, /6 seedlings needed · 100% survival · 6 seeds suggested/);
   assert.match(rows[1].textContent, /6 seedlings needed · 60% survival · 10 seeds suggested/);
-  assert.ok(planCards('').every(card => card.querySelector('section[aria-label="Month calendar"]')));
+  assert.ok(planCards('').every((card) => card.querySelector('section[aria-label="Month calendar"]')));
 });
 
 function transplantReadinessFixture() {
   const area = patternArea('single', { lengthCm: 100 });
   const plant = area.pattern.plant;
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
-  const doc = { ...garden, beds: [bed], location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' } };
+  const doc = {
+    ...garden,
+    beds: [bed],
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+  };
   const saved = draft('draft-a', 'Spring', doc);
   saved.document.seedbed = { links: [{ bedId: bed.id, areaId: area.id, cropKey: plant.id }], manual: [] };
   const references = adviceReferences();
   references.plant_types[0].moon_preference = 'any';
   references.plant_guidance.push({
-    plant_type_id: plant.id, cultivar_id: null, seedbed_transplant_min_days: 30, seedbed_transplant_max_days: 45,
+    plant_type_id: plant.id,
+    cultivar_id: null,
+    seedbed_transplant_min_days: 30,
+    seedbed_transplant_max_days: 45,
   });
   const entry = references.plant_calendar_entries[0];
-  references.plant_calendar_entries.push({ ...entry, id: 'nursery', activity: 'seedbed_sowing' }, { ...entry, id: 'outdoor', activity: 'transplant' });
-  references.calendar_windows.push({ calendar_entry_id: 'nursery', start_month: 3, end_month: 3 },
-    { calendar_entry_id: 'outdoor', start_month: 4, end_month: 5 });
-  const activityProposals = [{
-    type: 'planting', bedId: bed.id, areaId: area.id,
-    changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
-  }];
+  references.plant_calendar_entries.push(
+    { ...entry, id: 'nursery', activity: 'seedbed_sowing' },
+    { ...entry, id: 'outdoor', activity: 'transplant' },
+  );
+  references.calendar_windows.push(
+    { calendar_entry_id: 'nursery', start_month: 3, end_month: 3 },
+    { calendar_entry_id: 'outdoor', start_month: 4, end_month: 5 },
+  );
+  const activityProposals = [
+    {
+      type: 'planting',
+      bedId: bed.id,
+      areaId: area.id,
+      changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
+    },
+  ];
   return { garden: doc, drafts: [saved], references, activityProposals, plant, bed, area };
 }
 
-test('seedbed suggestions round up, allow persistent destination overrides, and leave scheduled sowings intact', async t => {
+test('seedbed suggestions round up, allow persistent destination overrides, and leave scheduled sowings intact', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.area.lengthCm = 780;
@@ -2629,11 +3995,14 @@ test('seedbed suggestions round up, allow persistent destination overrides, and 
   assert.equal(f().tasks[0].seedbedPlan[0].planned, 65);
   f().references.plant_guidance[0].seedbed_survival_percent = 100;
   await reopen();
-  assert.equal(planRows().filter(row => row.querySelector('legend').textContent.startsWith('Seedbed sowing')).length, 0);
+  assert.equal(
+    planRows().filter((row) => row.querySelector('legend').textContent.startsWith('Seedbed sowing')).length,
+    0,
+  );
   assert.equal(f().tasks[0].seedbedPlan[0].planned, 65);
 });
 
-test('one transplant card schedules multiple dates, edits in place and confirms both seedling sources', async t => {
+test('one transplant card schedules multiple dates, edits in place and confirms both seedling sources', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const area = patternArea('single', { lengthCm: 125, rowCount: 5 });
@@ -2644,13 +4013,19 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  const cards = () => [...document.querySelectorAll('details[data-draft-activity-card]')]
-    .filter(card => card.querySelector(':scope > summary').textContent.startsWith('Transplant'));
+  const cards = () =>
+    [...document.querySelectorAll('details[data-draft-activity-card]')].filter((card) =>
+      card.querySelector(':scope > summary').textContent.startsWith('Transplant'),
+    );
   const card = () => cards()[0];
-  const positions = node => [...node.querySelectorAll('button[aria-label^="Type A, row"][aria-pressed]')];
-  const shiftClick = control => act(async () => control.dispatchEvent(new window.MouseEvent('click', { bubbles: true, shiftKey: true })));
-  const selected = node => positions(node).filter(button => button.getAttribute('aria-pressed') === 'true');
-  const plannedSource = () => [...card().querySelectorAll('label')].find(label => label.textContent === 'Home-grown seedlings').querySelector('input');
+  const positions = (node) => [...node.querySelectorAll('button[aria-label^="Type A, row"][aria-pressed]')];
+  const shiftClick = (control) =>
+    act(async () => control.dispatchEvent(new window.MouseEvent('click', { bubbles: true, shiftKey: true })));
+  const selected = (node) => positions(node).filter((button) => button.getAttribute('aria-pressed') === 'true');
+  const plannedSource = () =>
+    [...card().querySelectorAll('label')]
+      .find((label) => label.textContent === 'Home-grown seedlings')
+      .querySelector('input');
   assert.equal(cards().length, 1);
   assert.equal(card().open, false);
   await act(async () => card().querySelector(':scope > summary').click());
@@ -2677,7 +4052,7 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   await shiftClick(positions(card())[8]);
   assert.deepEqual(selected(card()), positions(card()).slice(0, 12));
   await choosePlanDate(card(), '2026-03-09');
-  assert.equal(positions(card()).filter(button => button.getAttribute('aria-pressed') === 'true').length, 6);
+  assert.equal(positions(card()).filter((button) => button.getAttribute('aria-pressed') === 'true').length, 6);
   assert.equal(plannedSource().value, '3');
   assert.equal(f().tasks.length, 0);
   assert.equal(f().drafts[0].document.seedbed.links[0].transplantOnly, true);
@@ -2685,7 +4060,7 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   const first = f().tasks[0];
   assert.equal(first.transplantBatch.seedbedCount, 3);
   await choosePlanDate(card(), '2026-03-12');
-  assert.equal(positions(card()).filter(button => button.getAttribute('aria-pressed') === 'true').length, 12);
+  assert.equal(positions(card()).filter((button) => button.getAttribute('aria-pressed') === 'true').length, 12);
   await act(async () => rowButton(card(), 'Schedule').click());
   assert.equal(cards().length, 1);
   assert.equal(card().querySelectorAll('section[aria-label="Month calendar"]').length, 1);
@@ -2704,10 +4079,16 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   await change(plannedSource(), '');
   assert.equal(plannedSource().value, '');
   await change(plannedSource(), '3');
-  for (const control of positions(card()).filter(button => button.getAttribute('aria-pressed') === 'false')) await act(async () => control.click());
+  for (const control of positions(card()).filter((button) => button.getAttribute('aria-pressed') === 'false'))
+    await act(async () => control.click());
   await act(async () => rowButton(card(), 'Save scheduled batch').click());
-  assert.deepEqual(f().tasks.map(task => [task.id, task.transplantBatch.positions.length]),
-    [[first.id, 8], [stored.tasks[1].id, 12]]);
+  assert.deepEqual(
+    f().tasks.map((task) => [task.id, task.transplantBatch.positions.length]),
+    [
+      [first.id, 8],
+      [stored.tasks[1].id, 12],
+    ],
+  );
   assert.equal(f().tasks[0].version, first.version + 1);
   await act(async () => rowButton(card(), 'Record done').click());
   await act(async () => positions(currentForm()).at(-2).click());
@@ -2720,39 +4101,63 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   assert.equal(f().tasks[0].completedTransplantPositions.length, 6);
   assert.equal(f().tasks[1].status, 'planned');
   assert.equal(f().seedbedEvents[0].changes[0].transplanted, 2);
-  assert.match(card().querySelector(':scope > summary').textContent, /12 scheduled · 6 transplanted · 2 awaiting a date/);
+  assert.match(
+    card().querySelector(':scope > summary').textContent,
+    /12 scheduled · 6 transplanted · 2 awaiting a date/,
+  );
 });
 
-test('one bed preparation date follows the earliest assigned transplant in the bed', async t => {
+test('one bed preparation date follows the earliest assigned transplant in the bed', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  const secondArea = patternArea('single', { id: 'second-area', yCm: 100, lengthCm: 100,
-    pattern: { ...fixture.area.pattern, plant: { ...fixture.plant, id: 'second-crop', name: 'Second crop' } } });
+  const secondArea = patternArea('single', {
+    id: 'second-area',
+    yCm: 100,
+    lengthCm: 100,
+    pattern: { ...fixture.area.pattern, plant: { ...fixture.plant, id: 'second-crop', name: 'Second crop' } },
+  });
   const bed = { ...fixture.bed, lengthCm: 200, areaPlan: patternPlan(fixture.area, secondArea) };
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
   fixture.drafts[0].document.seedbed.links[0].transplantOnly = true;
   fixture.drafts[0].document.seedbed.links.push({
-    bedId: bed.id, areaId: secondArea.id, cropKey: secondArea.pattern.plant.id, transplantOnly: true,
+    bedId: bed.id,
+    areaId: secondArea.id,
+    cropKey: secondArea.pattern.plant.id,
+    transplantOnly: true,
   });
-  fixture.activityProposals.push({
-    type: 'planting', bedId: bed.id, areaId: secondArea.id,
-    changes: [{ facet: 'crop', bed: bed.id, area: secondArea.id, before: null, after: { pattern: secondArea.pattern } }],
-  }, {
-    type: 'prepare_ground', bedId: bed.id, preparationAreaChanges: true,
-    changes: [{ facet: 'prepare-area', bed: bed.id, area: fixture.area.id, before: fixture.area, after: fixture.area }],
-  });
+  fixture.activityProposals.push(
+    {
+      type: 'planting',
+      bedId: bed.id,
+      areaId: secondArea.id,
+      changes: [
+        { facet: 'crop', bed: bed.id, area: secondArea.id, before: null, after: { pattern: secondArea.pattern } },
+      ],
+    },
+    {
+      type: 'prepare_ground',
+      bedId: bed.id,
+      preparationAreaChanges: true,
+      changes: [
+        { facet: 'prepare-area', bed: bed.id, area: fixture.area.id, before: fixture.area, after: fixture.area },
+      ],
+    },
+  );
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  const cards = prefix => [...document.querySelectorAll('details[data-draft-activity-card]')]
-    .filter(card => card.querySelector(':scope > summary').textContent.startsWith(prefix));
+  const cards = (prefix) =>
+    [...document.querySelectorAll('details[data-draft-activity-card]')].filter((card) =>
+      card.querySelector(':scope > summary').textContent.startsWith(prefix),
+    );
   const preparation = () => cards('Prepare ground')[0];
   const firstCrop = () => cards('Transplant · Type A')[0];
   const secondCrop = () => cards('Transplant · Second crop')[0];
-  const expand = card => act(async () => card.querySelector(':scope > summary').click());
-  const selectPlant = card => act(async () => card.querySelector('button[aria-label*=", row "][aria-pressed="false"]').click());
-  const clearPlants = card => act(async () => rowButton(card, 'Clear selection').click());
+  const expand = (card) => act(async () => card.querySelector(':scope > summary').click());
+  const selectPlant = (card) =>
+    act(async () => card.querySelector('button[aria-label*=", row "][aria-pressed="false"]').click());
+  const clearPlants = (card) => act(async () => rowButton(card, 'Clear selection').click());
   const suggested = () => rowButton(preparation(), 'Use suggested date');
   await expand(preparation());
   await expand(firstCrop());
@@ -2791,7 +4196,10 @@ test('one bed preparation date follows the earliest assigned transplant in the b
   await expand(secondCrop());
   await choosePlanDate(secondCrop(), '2026-04-22');
   await act(async () => rowButton(secondCrop(), 'Schedule').click());
-  assert.deepEqual(f().tasks.map(task => [task.activityType, task.plannedDate]), [['transplant', '2026-04-22']]);
+  assert.deepEqual(
+    f().tasks.map((task) => [task.activityType, task.plannedDate]),
+    [['transplant', '2026-04-22']],
+  );
   assert.match(preparation().textContent, /Preparation window · Apr 7.*12/);
   await expand(firstCrop());
   await choosePlanDate(firstCrop(), '2026-05-05');
@@ -2805,7 +4213,7 @@ test('one bed preparation date follows the earliest assigned transplant in the b
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
 });
 
-test('bed preparation for direct-sown crops follows a chosen sowing date', async t => {
+test('bed preparation for direct-sown crops follows a chosen sowing date', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.drafts[0].document.seedbed.links = [];
@@ -2827,15 +4235,23 @@ test('bed preparation for direct-sown crops follows a chosen sowing date', async
   assert.equal(rowButton(preparation, 'Use suggested date'), undefined);
 });
 
-test('one amendment for an undated transplant and manual products stay in the preparation checklist', async t => {
+test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const tomato = { ...fixture.plant, name: 'Tomato' };
-  const transplant = { ...fixture.area, pattern: { ...fixture.area.pattern, plant: tomato },
-    pendingTransplantCropKeys: [tomato.id], occupiedPlantPositions: [] };
+  const transplant = {
+    ...fixture.area,
+    pattern: { ...fixture.area.pattern, plant: tomato },
+    pendingTransplantCropKeys: [tomato.id],
+    occupiedPlantPositions: [],
+  };
   const bean = { ...tomato, id: 'bean', name: 'Bean' };
-  const nearby = patternArea('single', { id: 'beans', yCm: 100, lengthCm: 150,
-    pattern: { ...transplant.pattern, plant: bean } });
+  const nearby = patternArea('single', {
+    id: 'beans',
+    yCm: 100,
+    lengthCm: 150,
+    pattern: { ...transplant.pattern, plant: bean },
+  });
   const bed = { ...fixture.bed, lengthCm: 250, areaPlan: patternPlan(transplant, nearby) };
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
@@ -2843,19 +4259,28 @@ test('one amendment for an undated transplant and manual products stay in the pr
   fixture.references.plant_guidance[0].feed_in_planting_hole = true;
   fixture.references.plant_guidance.push({ plant_type_id: bean.id, cultivar_id: null, organic_feed_level: 'low' });
   fixture.activityProposals[0].changes[0].after = { pattern: transplant.pattern };
-  fixture.activityProposals.push({ type: 'layout', bedId: bed.id,
-    changes: [{ facet: 'bed', bed: bed.id, area: null, before: null, after: bed }] });
-  const catalogue = { products: [], rates: [], categories: [
-    { id: 'compost', name: 'Compost', preparation_kind: 'compost', rate_amount: 1200, rate_unit: 'g' },
-    { id: 'fertilizer', name: 'Fertilizer', preparation_kind: 'fertilizer', rate_amount: 100, rate_unit: 'g' },
-  ] };
+  fixture.activityProposals.push({
+    type: 'layout',
+    bedId: bed.id,
+    changes: [{ facet: 'bed', bed: bed.id, area: null, before: null, after: bed }],
+  });
+  const catalogue = {
+    products: [],
+    rates: [],
+    categories: [
+      { id: 'compost', name: 'Compost', preparation_kind: 'compost', rate_amount: 1200, rate_unit: 'g' },
+      { id: 'fertilizer', name: 'Fertilizer', preparation_kind: 'fertilizer', rate_amount: 100, rate_unit: 'g' },
+    ],
+  };
   await open({ ...fixture, groundCatalogue: catalogue });
   await editDraft();
   await click('Plan draft');
   const preparation = () => activityRow('Layout work');
   const amendments = () => preparation().querySelector('[aria-label="Soil amendments"]');
-  const labelField = (root, label) => [...root.querySelectorAll('label')].find(item => item.textContent.startsWith(label))
-    .querySelector('input,select');
+  const labelField = (root, label) =>
+    [...root.querySelectorAll('label')]
+      .find((item) => item.textContent.startsWith(label))
+      .querySelector('input,select');
   assert.equal(amendments().querySelectorAll('h5').length, 1);
   assert.match(amendments().textContent, /Compost for Herbs · Area 1 · 1 m²/);
   assert.match(amendments().textContent, /feeding in the planting hole for Tomato/);
@@ -2875,7 +4300,7 @@ test('one amendment for an undated transplant and manual products stay in the pr
   });
 
   const work = () => preparation().querySelector('fieldset[aria-label="Work to do"]');
-  const item = text => [...work().querySelectorAll('ol li textarea')].find(input => input.value.includes(text));
+  const item = (text) => [...work().querySelectorAll('ol li textarea')].find((input) => input.value.includes(text));
   assert.match(item('finished plant compost').value, /1,200 g.*Area 1/);
   assert.match(item('Local blend').value, /30 g.*Area 2/);
   const edited = 'Spread 1 kg of my compost in Area 1';
@@ -2893,8 +4318,8 @@ test('one amendment for an undated transplant and manual products stay in the pr
   await choosePlanDate(preparation(), date);
   await act(async () => rowButton(preparation(), 'Schedule').click());
   const [scheduled] = f().tasks;
-  assert.ok(scheduled.workItems.some(item => item.text === edited && item.done));
-  assert.ok(scheduled.workItems.some(item => item.text.includes('Local blend')));
+  assert.ok(scheduled.workItems.some((item) => item.text === edited && item.done));
+  assert.ok(scheduled.workItems.some((item) => item.text.includes('Local blend')));
   const scheduledCard = document.getElementById(scheduled.id);
   await act(async () => rowButton(scheduledCard, 'Unplan').click());
   assert.ok(item(edited));
@@ -2906,7 +4331,7 @@ test('one amendment for an undated transplant and manual products stay in the pr
   assert.deepEqual(f().tasks[0].workItems, scheduled.workItems);
 });
 
-test('Plan draft chooses establishment and plans only explicitly requested seedbed sowing', async t => {
+test('Plan draft chooses establishment and plans only explicitly requested seedbed sowing', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.drafts[0].document.seedbed.links = [];
@@ -2916,27 +4341,33 @@ test('Plan draft chooses establishment and plans only explicitly requested seedb
   const cards = () => [...document.querySelectorAll('details[data-draft-activity-card]')];
   await act(async () => cards()[0].querySelector('summary').click());
   await change(cards()[0].querySelector('select'), 'transplant');
-  const transplant = () => cards().find(card => card.querySelector('summary').textContent.startsWith('Transplant'));
+  const transplant = () => cards().find((card) => card.querySelector('summary').textContent.startsWith('Transplant'));
   assert.ok(transplant());
   if (!transplant().open) await act(async () => transplant().querySelector('summary').click());
   await choosePlanDate(transplant(), '2026-03-10');
   await act(async () => rowButton(transplant(), 'Select all available').click());
-  const input = [...transplant().querySelectorAll('label')].find(label => label.textContent === 'Home-grown seedlings').querySelector('input');
+  const input = [...transplant().querySelectorAll('label')]
+    .find((label) => label.textContent === 'Home-grown seedlings')
+    .querySelector('input');
   assert.equal(input.value, '0');
   await change(input, '');
   assert.equal(input.value, '');
   await change(input, '3');
-  assert.equal(cards().some(card => card.querySelector('summary').textContent.startsWith('Seedbed sowing')), false);
+  assert.equal(
+    cards().some((card) => card.querySelector('summary').textContent.startsWith('Seedbed sowing')),
+    false,
+  );
   await act(async () => rowButton(transplant(), 'Plan sowing').click());
-  assert.ok(cards().some(card => card.querySelector('summary').textContent.startsWith('Seedbed sowing')));
+  assert.ok(cards().some((card) => card.querySelector('summary').textContent.startsWith('Seedbed sowing')));
   assert.match(activityRow('Seedbed sowing').textContent, /3 seedlings needed · 80% survival · 4 seeds suggested/);
   await click('Save draft changes');
-  assert.deepEqual(f().drafts[0].document.seedbed.links,
-    [{ bedId: fixture.bed.id, areaId: fixture.area.id, cropKey: fixture.plant.id, transplantOnly: true }]);
+  assert.deepEqual(f().drafts[0].document.seedbed.links, [
+    { bedId: fixture.bed.id, areaId: fixture.area.id, cropKey: fixture.plant.id, transplantOnly: true },
+  ]);
   assert.equal(f().tasks.length, 0);
 });
 
-test('one seedbed card saves equal batches for two transplant dates and can share an existing sowing', async t => {
+test('one seedbed card saves equal batches for two transplant dates and can share an existing sowing', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const area = patternArea('single', { lengthCm: 125, rowCount: 5 });
@@ -2947,18 +4378,24 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  const cards = prefix => [...document.querySelectorAll('details[data-draft-activity-card]')]
-    .filter(card => card.querySelector(':scope > summary').textContent.startsWith(prefix));
+  const cards = (prefix) =>
+    [...document.querySelectorAll('details[data-draft-activity-card]')].filter((card) =>
+      card.querySelector(':scope > summary').textContent.startsWith(prefix),
+    );
   const transplant = () => cards('Transplant')[0];
   const sowing = () => cards('Seedbed sowing')[0];
-  const sourceInput = () => [...transplant().querySelectorAll('label')]
-    .find(label => label.textContent === 'Home-grown seedlings').querySelector('input');
-  const selectTen = async date => {
+  const sourceInput = () =>
+    [...transplant().querySelectorAll('label')]
+      .find((label) => label.textContent === 'Home-grown seedlings')
+      .querySelector('input');
+  const selectTen = async (date) => {
     await choosePlanDate(transplant(), date);
     const positions = [...transplant().querySelectorAll('button[aria-label^="Type A, row"][aria-pressed]')];
     for (const control of positions.slice(0, 10)) await act(async () => control.click());
     await change(sourceInput(), '10');
-    const suggestion = transplant().querySelector('section[aria-label="Seedbed sowing for this transplant"]').textContent;
+    const suggestion = transplant().querySelector(
+      'section[aria-label="Seedbed sowing for this transplant"]',
+    ).textContent;
     assert.match(suggestion, /Suggested sowing date/);
     await act(async () => rowButton(transplant(), 'Plan sowing').click());
     assert.equal(cards('Seedbed sowing').length, 1);
@@ -2966,7 +4403,9 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
     const suggested = rowButton(sowing(), 'Use suggested date');
     assert.ok(suggested);
     const dateLabel = suggested.textContent;
-    const suggestedDays = () => [...planCalendar(sowing()).querySelectorAll('button[aria-label*="Suggested sowing date"]')];
+    const suggestedDays = () => [
+      ...planCalendar(sowing()).querySelectorAll('button[aria-label*="Suggested sowing date"]'),
+    ];
     assert.equal(suggestedDays().length, 1);
     const [day] = suggestedDays();
     assert.ok(dateLabel.includes(day.getAttribute('aria-label').split('. ')[0]));
@@ -2992,25 +4431,42 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
   assert.equal(cards('Seedbed sowing').length, 1);
   assert.match(sowing().querySelector('summary').textContent, /2 sowing batches/);
   await submit();
-  const sowings = f().tasks.filter(task => task.activityType === 'seedbed_sowing');
-  const transplants = f().tasks.filter(task => task.activityType === 'transplant');
-  assert.deepEqual(sowings.map(task => task.seedbedPlan[0].planned), [13, 13]);
+  const sowings = f().tasks.filter((task) => task.activityType === 'seedbed_sowing');
+  const transplants = f().tasks.filter((task) => task.activityType === 'transplant');
+  assert.deepEqual(
+    sowings.map((task) => task.seedbedPlan[0].planned),
+    [13, 13],
+  );
   assert.notEqual(sowings[0].plannedDate, sowings[1].plannedDate);
-  assert.deepEqual(transplants.map(task => task.transplantBatch.sowingBatchId), sowings.map(task => task.sowingBatchId));
+  assert.deepEqual(
+    transplants.map((task) => task.transplantBatch.sowingBatchId),
+    sowings.map((task) => task.sowingBatchId),
+  );
 
   await click('Plan draft');
   await act(async () => transplant().querySelector('summary').click());
   await choosePlanDate(transplant(), '2026-04-29');
-  const selector = [...transplant().querySelectorAll('label')].find(label => label.textContent.startsWith('Use existing sowing')).querySelector('select');
+  const selector = [...transplant().querySelectorAll('label')]
+    .find((label) => label.textContent.startsWith('Use existing sowing'))
+    .querySelector('select');
   await change(selector, sowings[0].sowingBatchId);
-  assert.equal(f().tasks.find(task => task.id === transplants[1].id).transplantBatch.sowingBatchId, sowings[0].sowingBatchId);
+  assert.equal(
+    f().tasks.find((task) => task.id === transplants[1].id).transplantBatch.sowingBatchId,
+    sowings[0].sowingBatchId,
+  );
   assert.match(transplant().textContent, /outside the estimated window/);
-  assert.deepEqual(f().tasks.filter(task => task.activityType === 'seedbed_sowing').map(task => task.plannedDate),
-    sowings.map(task => task.plannedDate));
+  assert.deepEqual(
+    f()
+      .tasks.filter((task) => task.activityType === 'seedbed_sowing')
+      .map((task) => task.plannedDate),
+    sowings.map((task) => task.plannedDate),
+  );
   const suggested = () => transplant().querySelector('[aria-label="Seedbed sowing for this transplant"] p').textContent;
   const previous = suggested();
-  const moved = { ...f(), tasks: f().tasks.map(task => task.id === transplants[1].id
-    ? { ...task, plannedDate: '2026-04-16' } : task) };
+  const moved = {
+    ...f(),
+    tasks: f().tasks.map((task) => (task.id === transplants[1].id ? { ...task, plannedDate: '2026-04-16' } : task)),
+  };
   await act(async () => root.unmount());
   root = null;
   await open(moved);
@@ -3020,8 +4476,12 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
   await choosePlanDate(transplant(), '2026-04-16');
   assert.match(suggested(), /Suggested sowing date/);
   assert.notEqual(suggested(), previous);
-  assert.deepEqual(f().tasks.filter(task => task.activityType === 'seedbed_sowing').map(task => task.plannedDate),
-    sowings.map(task => task.plannedDate));
+  assert.deepEqual(
+    f()
+      .tasks.filter((task) => task.activityType === 'seedbed_sowing')
+      .map((task) => task.plannedDate),
+    sowings.map((task) => task.plannedDate),
+  );
 });
 
 test('the draft lists each cultivar’s sowing immediately after its transplant card', async () => {
@@ -3031,29 +4491,40 @@ test('the draft lists each cultivar’s sowing immediately after its transplant 
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
   fixture.drafts[0].document.seedbed.links = area.pattern.entries.map(({ plant }) => ({
-    bedId: bed.id, areaId: area.id, cropKey: plant.id,
+    bedId: bed.id,
+    areaId: area.id,
+    cropKey: plant.id,
   }));
   fixture.activityProposals[0].changes[0].after = { pattern: area.pattern };
   await open(fixture);
   await editDraft();
   await click('Plan draft');
   const cards = [...document.querySelectorAll('[data-draft-activity-group] > ul > li > details')];
-  assert.deepEqual(cards.map(card => card.querySelector('summary span span').textContent.split(' · ').slice(0, 2).join(' · ')),
-    ['Transplant · Crop a', 'Seedbed sowing · Crop a', 'Transplant · Crop b', 'Seedbed sowing · Crop b']);
-  assert.ok(cards.every(card => card.closest('[data-draft-activity-group]') === cards[0].closest('[data-draft-activity-group]')));
+  assert.deepEqual(
+    cards.map((card) => card.querySelector('summary span span').textContent.split(' · ').slice(0, 2).join(' · ')),
+    ['Transplant · Crop a', 'Seedbed sowing · Crop a', 'Transplant · Crop b', 'Seedbed sowing · Crop b'],
+  );
+  assert.ok(
+    cards.every(
+      (card) => card.closest('[data-draft-activity-group]') === cards[0].closest('[data-draft-activity-group]'),
+    ),
+  );
 });
 
-test('deselecting the last draft plant removes that date from the calendar and saved assignments', async t => {
+test('deselecting the last draft plant removes that date from the calendar and saved assignments', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.drafts[0].document.seedbed.links[0].transplantOnly = true;
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  const card = () => [...document.querySelectorAll('details[data-draft-activity-card]')]
-    .find(item => item.querySelector('summary').textContent.startsWith('Transplant'));
+  const card = () =>
+    [...document.querySelectorAll('details[data-draft-activity-card]')].find((item) =>
+      item.querySelector('summary').textContent.startsWith('Transplant'),
+    );
   const position = () => card().querySelector('button[aria-label^="Type A, row"][aria-pressed]');
-  const first = '2026-03-12', second = '2026-03-14';
+  const first = '2026-03-12',
+    second = '2026-03-14';
   await act(async () => card().querySelector('summary').click());
   await choosePlanDate(card(), first);
   await act(async () => position().click());
@@ -3070,10 +4541,15 @@ test('deselecting the last draft plant removes that date from the calendar and s
   assert.doesNotMatch(planDay(card(), first).textContent, /○/);
   assert.match(planDay(card(), second).textContent, /○ 1/);
   await submit();
-  assert.deepEqual(f().tasks.filter(task => task.activityType === 'transplant').map(task => task.plannedDate), [second]);
+  assert.deepEqual(
+    f()
+      .tasks.filter((task) => task.activityType === 'transplant')
+      .map((task) => task.plannedDate),
+    [second],
+  );
 });
 
-test('a linked sowing can be dated manually when the crop has no seedbed growing time', async t => {
+test('a linked sowing can be dated manually when the crop has no seedbed growing time', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.references.plant_guidance = [];
@@ -3081,13 +4557,17 @@ test('a linked sowing can be dated manually when the crop has no seedbed growing
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  const card = prefix => [...document.querySelectorAll('details[data-draft-activity-card]')]
-    .find(item => item.querySelector(':scope > summary').textContent.startsWith(prefix));
+  const card = (prefix) =>
+    [...document.querySelectorAll('details[data-draft-activity-card]')].find((item) =>
+      item.querySelector(':scope > summary').textContent.startsWith(prefix),
+    );
   const transplant = card('Transplant');
   await act(async () => transplant.querySelector('summary').click());
   await choosePlanDate(transplant, '2026-04-15');
   await act(async () => rowButton(transplant, 'Select all available').click());
-  const input = [...transplant.querySelectorAll('label')].find(label => label.textContent === 'Home-grown seedlings').querySelector('input');
+  const input = [...transplant.querySelectorAll('label')]
+    .find((label) => label.textContent === 'Home-grown seedlings')
+    .querySelector('input');
   await change(input, '3');
   assert.match(transplant.textContent, /Add a seedbed growing time/);
   await act(async () => rowButton(transplant, 'Plan sowing').click());
@@ -3110,7 +4590,7 @@ test('a linked sowing can be dated manually when the crop has no seedbed growing
   assert.equal(card('Seedbed sowing').querySelector('input[type="number"]').value, '4');
 });
 
-test('transplants for one mixed area have independent dates, actions and seedbed controls', async t => {
+test('transplants for one mixed area have independent dates, actions and seedbed controls', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const area = patternArea('alternating', { lengthCm: 100 });
@@ -3119,15 +4599,21 @@ test('transplants for one mixed area have independent dates, actions and seedbed
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
   fixture.activityProposals[0].changes[0].after = { pattern: area.pattern };
-  fixture.drafts[0].document.seedbed.links = plants.map(plant => ({
-    bedId: bed.id, areaId: area.id, cropKey: plant.id, transplantOnly: true,
+  fixture.drafts[0].document.seedbed.links = plants.map((plant) => ({
+    bedId: bed.id,
+    areaId: area.id,
+    cropKey: plant.id,
+    transplantOnly: true,
   }));
   await open(fixture);
   await editDraft();
   await click('Plan draft');
   const cropA = () => planCards('Transplant · Crop a')[0];
   const cropB = () => planCards('Transplant · Crop b')[0];
-  const homeGrown = card => [...card.querySelectorAll('label')].find(label => label.textContent === 'Home-grown seedlings').querySelector('input');
+  const homeGrown = (card) =>
+    [...card.querySelectorAll('label')]
+      .find((label) => label.textContent === 'Home-grown seedlings')
+      .querySelector('input');
   assert.ok(cropA() && cropB());
   await assignTransplant(cropA(), '2026-05-04');
   await assignTransplant(cropB(), '2026-05-08');
@@ -3138,16 +4624,27 @@ test('transplants for one mixed area have independent dates, actions and seedbed
   assert.equal(activityRow('Seedbed sowing · Crop b'), undefined);
   await click('Save draft changes');
   await act(async () => rowButton(cropA(), 'Schedule').click());
-  assert.deepEqual(f().tasks.map(task => [task.transplantCropKey, task.plannedDate]), [[plants[0].id, '2026-05-04']]);
+  assert.deepEqual(
+    f().tasks.map((task) => [task.transplantCropKey, task.plannedDate]),
+    [[plants[0].id, '2026-05-04']],
+  );
   assert.equal(planDay(cropB(), '2026-05-08').getAttribute('aria-pressed'), 'true');
   assert.match(planDay(cropB(), '2026-05-08').textContent, /○/);
   await act(async () => rowButton(cropB(), 'Schedule').click());
-  assert.deepEqual(f().tasks.map(task => [task.transplantCropKey, task.plannedDate]),
-    [[plants[0].id, '2026-05-04'], [plants[1].id, '2026-05-08']]);
+  assert.deepEqual(
+    f().tasks.map((task) => [task.transplantCropKey, task.plannedDate]),
+    [
+      [plants[0].id, '2026-05-04'],
+      [plants[1].id, '2026-05-08'],
+    ],
+  );
   await act(async () => rowButton(cropA(), 'Unplan').click());
   assert.match(planDay(cropA(), '2026-05-04').textContent, /○/);
   assert.match(planDay(cropB(), '2026-05-08').textContent, /●/);
-  assert.deepEqual(f().tasks.map(task => task.transplantCropKey), [plants[1].id]);
+  assert.deepEqual(
+    f().tasks.map((task) => task.transplantCropKey),
+    [plants[1].id],
+  );
 });
 
 test('manually adding a transplant for a mixed area requires choosing one crop', async () => {
@@ -3162,22 +4659,29 @@ test('manually adding a transplant for a mixed area requires choosing one crop',
   await editDraft();
   await click('Plan draft');
   await click('Add activity');
-  const manual = () => planRows().find(row => row.querySelector('label').textContent.startsWith('Activity'));
+  const manual = () => planRows().find((row) => row.querySelector('label').textContent.startsWith('Activity'));
   await change(manual().querySelector('select'), 'transplant');
   await change(manual().querySelectorAll('select')[1], bed.id);
-  const picker = [...manual().querySelectorAll('select')].find(select => select.parentElement.textContent.startsWith('Transplant crop'));
+  const picker = [...manual().querySelectorAll('select')].find((select) =>
+    select.parentElement.textContent.startsWith('Transplant crop'),
+  );
   assert.equal(picker.value, '');
   assert.equal(planCards('Transplant · Crop').length, 0);
-  await change(picker, [...picker.options].find(option => option.textContent.startsWith('Crop b')).value);
+  await change(picker, [...picker.options].find((option) => option.textContent.startsWith('Crop b')).value);
   assert.equal(manual(), undefined);
   assert.equal(planCards('Transplant · Crop b').length, 1);
   await click('Save draft changes');
-  assert.deepEqual(f().drafts[0].document.seedbed.links.map(link => [link.cropKey, link.transplantOnly]), [['crop-b', true]]);
-  assert.deepEqual(planCards('').map(card => card.querySelector(':scope > summary > span > span').textContent),
-    ['Transplant · Crop b · Area 1']);
+  assert.deepEqual(
+    f().drafts[0].document.seedbed.links.map((link) => [link.cropKey, link.transplantOnly]),
+    [['crop-b', true]],
+  );
+  assert.deepEqual(
+    planCards('').map((card) => card.querySelector(':scope > summary > span > span').textContent),
+    ['Transplant · Crop b · Area 1'],
+  );
 });
 
-test('unplanning an older grouped transplant restores one card per crop with the saved date and notes', async t => {
+test('unplanning an older grouped transplant restores one card per crop with the saved date and notes', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const area = patternArea('alternating', { lengthCm: 100 });
@@ -3185,15 +4689,39 @@ test('unplanning an older grouped transplant restores one card per crop with the
   const plants = area.pattern.entries.map(({ plant }) => plant);
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
-  fixture.drafts[0].document.seedbed.links = plants.map(plant => ({ bedId: bed.id, areaId: area.id, cropKey: plant.id, transplantOnly: true }));
+  fixture.drafts[0].document.seedbed.links = plants.map((plant) => ({
+    bedId: bed.id,
+    areaId: area.id,
+    cropKey: plant.id,
+    transplantOnly: true,
+  }));
   fixture.activityProposals = [];
-  await open({ ...fixture, tasks: [{
-    id: 'legacy-transplant', gardenId: garden.id, sourceDraftId: 'draft-a', bedId: bed.id, areaId: area.id,
-    title: 'Grouped transplant', notes: 'Water after planting', workItems: [], version: 1, order: 1,
-    status: 'planned', activityType: 'transplant', plannedDate: '2026-05-04',
-    seedbedPlan: plants.map(plant => ({ plant, planned: 3, buffer: 0,
-      sources: [{ bedId: bed.id, areaId: area.id, count: 3, bedName: bed.name, areaNumber: 1 }] })),
-  }] });
+  await open({
+    ...fixture,
+    tasks: [
+      {
+        id: 'legacy-transplant',
+        gardenId: garden.id,
+        sourceDraftId: 'draft-a',
+        bedId: bed.id,
+        areaId: area.id,
+        title: 'Grouped transplant',
+        notes: 'Water after planting',
+        workItems: [],
+        version: 1,
+        order: 1,
+        status: 'planned',
+        activityType: 'transplant',
+        plannedDate: '2026-05-04',
+        seedbedPlan: plants.map((plant) => ({
+          plant,
+          planned: 3,
+          buffer: 0,
+          sources: [{ bedId: bed.id, areaId: area.id, count: 3, bedName: bed.name, areaNumber: 1 }],
+        })),
+      },
+    ],
+  });
   await editDraft();
   await click('Plan draft');
   await click('Unplan · Grouped transplant');
@@ -3206,7 +4734,7 @@ test('unplanning an older grouped transplant restores one card per crop with the
   }
 });
 
-test('Plan groups work by bed, puts transplants first and shows remaining and total activities', async t => {
+test('Plan groups work by bed, puts transplants first and shows remaining and total activities', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const { bed, area, plant } = fixture;
@@ -3215,32 +4743,64 @@ test('Plan groups work by bed, puts transplants first and shows remaining and to
   fixture.garden.beds.push(secondBed);
   fixture.drafts[0].document.beds.push(secondBed);
   fixture.drafts[0].document.seedbed.links.push({ bedId: secondBed.id, areaId: secondArea.id, cropKey: plant.id });
-  fixture.activityProposals.unshift({
-    type: 'planting', bedId: secondBed.id, areaId: secondArea.id,
-    changes: [{ facet: 'crop', bed: secondBed.id, area: secondArea.id, before: null, after: { pattern: secondArea.pattern } }],
-  }, { type: 'mulch', bedId: bed.id, areaId: area.id });
+  fixture.activityProposals.unshift(
+    {
+      type: 'planting',
+      bedId: secondBed.id,
+      areaId: secondArea.id,
+      changes: [
+        { facet: 'crop', bed: secondBed.id, area: secondArea.id, before: null, after: { pattern: secondArea.pattern } },
+      ],
+    },
+    { type: 'mulch', bedId: bed.id, areaId: area.id },
+  );
   fixture.activityProposals.push({ type: 'layout', bedId: secondBed.id }, { type: 'layout', bedId: bed.id });
-  await open({ ...fixture, tasks: [{
-    id: 'scheduled-care', gardenId: garden.id, sourceDraftId: 'draft-a', bedId: bed.id, activityType: 'care',
-    status: 'planned', title: 'Water the herbs', notes: '', version: 1, order: 1, plannedDate: '2026-03-12',
-  }] });
+  await open({
+    ...fixture,
+    tasks: [
+      {
+        id: 'scheduled-care',
+        gardenId: garden.id,
+        sourceDraftId: 'draft-a',
+        bedId: bed.id,
+        activityType: 'care',
+        status: 'planned',
+        title: 'Water the herbs',
+        notes: '',
+        version: 1,
+        order: 1,
+        plannedDate: '2026-03-12',
+      },
+    ],
+  });
   await editDraft();
   await click('Plan draft');
-  const groups = () => [...currentForm().querySelectorAll('[data-draft-activity-list] > details[data-draft-activity-group]')];
-  const groupName = group => document.getElementById(group.getAttribute('aria-labelledby')).textContent;
-  const toggleGroup = group => act(async () => group.querySelector('summary').click());
+  const groups = () => [
+    ...currentForm().querySelectorAll('[data-draft-activity-list] > details[data-draft-activity-group]'),
+  ];
+  const groupName = (group) => document.getElementById(group.getAttribute('aria-labelledby')).textContent;
+  const toggleGroup = (group) => act(async () => group.querySelector('summary').click());
   const [herbs, greens] = groups();
   assert.deepEqual(groups().map(groupName), ['Herbs', 'Greens']);
-  assert.ok(groups().every(group => !group.open));
-  const titles = group => [...group.querySelectorAll(':scope > ul > li > details > summary > span > span:first-child')]
-    .map(item => item.textContent);
-  assert.deepEqual(titles(herbs),
-    ['Transplant · Type A · Area 1', 'Seedbed sowing · Type A', 'Layout work', 'Mulch · Area 1', 'Water the herbs']);
+  assert.ok(groups().every((group) => !group.open));
+  const titles = (group) =>
+    [...group.querySelectorAll(':scope > ul > li > details > summary > span > span:first-child')].map(
+      (item) => item.textContent,
+    );
+  assert.deepEqual(titles(herbs), [
+    'Transplant · Type A · Area 1',
+    'Seedbed sowing · Type A',
+    'Layout work',
+    'Mulch · Area 1',
+    'Water the herbs',
+  ]);
   assert.deepEqual(titles(greens), ['Transplant · Type A · Area 1', 'Layout work']);
   assert.match(herbs.textContent, /Water the herbs.*Scheduled/s);
-  assert.ok(planRows().every(row => planCalendar(row)));
+  assert.ok(planRows().every((row) => planCalendar(row)));
 
-  const preparation = [...greens.querySelectorAll('fieldset[id]')].find(row => row.querySelector('legend').textContent.startsWith('Layout work'));
+  const preparation = [...greens.querySelectorAll('fieldset[id]')].find((row) =>
+    row.querySelector('legend').textContent.startsWith('Layout work'),
+  );
   await toggleGroup(greens);
   assert.equal(greens.open, true);
   assert.equal(herbs.open, false);
@@ -3274,7 +4834,7 @@ test('Plan groups work by bed, puts transplants first and shows remaining and to
   assert.equal(planDay(moved, '2026-03-20').getAttribute('aria-pressed'), 'true');
 });
 
-test('the draft calendar keeps readable activity labels, compact counts and full agenda titles', async t => {
+test('the draft calendar keeps readable activity labels, compact counts and full agenda titles', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
   await editDraft();
@@ -3283,8 +4843,9 @@ test('the draft calendar keeps readable activity labels, compact counts and full
   await assignTransplant(planCards('Transplant')[0], '2026-03-20');
   await choosePlanDate(sowing, '2026-03-20');
   const calendar = draftCalendar();
-  const cell = [...calendar.querySelectorAll('[data-month-day]')]
-    .find(button => button.getAttribute('aria-label').startsWith('Mar 20, 2026, 2 activities'));
+  const cell = [...calendar.querySelectorAll('[data-month-day]')].find((button) =>
+    button.getAttribute('aria-label').startsWith('Mar 20, 2026, 2 activities'),
+  );
   assert.ok(cell);
   assert.equal(cell.querySelector('abbr'), null);
   assert.match(cell.textContent, /2.*Seedbed sowing.*Transplant/s);
@@ -3297,13 +4858,17 @@ test('the draft calendar keeps readable activity labels, compact counts and full
   assert.equal(document.activeElement, planCard(sowing).querySelector(':scope > summary'));
 });
 
-test('the phone planner lists activities above bed groups and schedules one with other rows undated', async t => {
+test('the phone planner lists activities above bed groups and schedules one with other rows undated', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const restore = emulatePhone();
   try {
     const fixture = transplantReadinessFixture();
-    fixture.activityProposals.push({ type: 'layout', bedId: fixture.bed.id, areaId: fixture.area.id,
-      changes: [{ facet: 'area', bed: fixture.bed.id, area: fixture.area.id, before: null, after: fixture.area }] });
+    fixture.activityProposals.push({
+      type: 'layout',
+      bedId: fixture.bed.id,
+      areaId: fixture.area.id,
+      changes: [{ facet: 'area', bed: fixture.bed.id, area: fixture.area.id, before: null, after: fixture.area }],
+    });
     await open(fixture);
     await click('Garden actions');
     await click('Drafts');
@@ -3324,18 +4889,26 @@ test('the phone planner lists activities above bed groups and schedules one with
     assert.equal(planDay(preparation, '2026-04-19').getAttribute('aria-pressed'), 'true');
     await change(sowing.querySelector('textarea'), 'Keep the tray indoors.');
     await act(async () => rowButton(transplant(), 'Schedule').click());
-    assert.deepEqual(f().tasks.map(task => [task.activityType, task.plannedDate]), [['transplant', '2026-05-05']]);
+    assert.deepEqual(
+      f().tasks.map((task) => [task.activityType, task.plannedDate]),
+      [['transplant', '2026-05-05']],
+    );
     assert.equal(sowing.querySelector('textarea').value, 'Keep the tray indoors.');
     assert.equal(planCalendar(sowing).querySelector('[aria-pressed="true"]'), null);
     assert.match(list.querySelector('summary').textContent, /2 of 3 to plan/);
-    assert.match(transplant().querySelector(':scope > summary').textContent, /6 scheduled · 0 transplanted · 0 awaiting a date/);
+    assert.match(
+      transplant().querySelector(':scope > summary').textContent,
+      /6 scheduled · 0 transplanted · 0 awaiting a date/,
+    );
     assert.match(planDay(transplant(), '2026-05-05').textContent, /● 6/);
     assert.ok(button('Schedule activities'));
     assert.equal(f().tasks.length, 1);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
-test('Record done confirms seedbed quantities and keeps the planner open through a failed write and retry', async t => {
+test('Record done confirms seedbed quantities and keeps the planner open through a failed write and retry', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
   await editDraft();
@@ -3349,7 +4922,9 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   assert.equal(field('Date').value, day());
   await change(field('Notes'), 'Sowed the nursery tray.');
   await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
-  f().completionSave = () => { throw Error('Recording unavailable'); };
+  f().completionSave = () => {
+    throw Error('Recording unavailable');
+  };
   await click('Record done');
   assert.match(currentForm().textContent, /Recording unavailable/);
   assert.equal(f().tasks.length, 0);
@@ -3357,7 +4932,10 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   delete f().completionSave;
   await click('Record done');
   assert.equal(document.querySelector('dialog[open]'), null);
-  assert.deepEqual(f().tasks.map(task => [task.activityType, task.status, task.completedDate]), [['seedbed_sowing', 'completed', day()]]);
+  assert.deepEqual(
+    f().tasks.map((task) => [task.activityType, task.status, task.completedDate]),
+    [['seedbed_sowing', 'completed', day()]],
+  );
   assert.equal(f().seedbedEvents[0].changes[0].sown, 8);
   assert.equal(transplantNotes().value, 'Keep these transplant notes.');
   assert.match(planDay(planCards('Transplant')[0], '2026-05-05').textContent, /○ 6/);
@@ -3365,13 +4943,15 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   assert.match(draftCalendar().textContent, /Seedbed sowing · Type ACompleted/);
 });
 
-test('the draft calendar can reveal the outdoor activity from a focused sowing without setting its date', async t => {
+test('the draft calendar can reveal the outdoor activity from a focused sowing without setting its date', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   await open(fixture);
   await editDraft();
   await click('Advice');
-  const card = visible('#garden-advice article').find(item => item.querySelector('h3')?.textContent.startsWith('Seedbed sowing'));
+  const card = visible('#garden-advice article').find((item) =>
+    item.querySelector('h3')?.textContent.startsWith('Seedbed sowing'),
+  );
   await act(async () => card.querySelector('button').click());
   const sowing = activityRow('Seedbed sowing');
   assert.equal(planRows().length, 1);
@@ -3385,13 +4965,16 @@ test('the draft calendar can reveal the outdoor activity from a focused sowing w
   const [transplant] = planCards('Transplant');
   assert.equal(document.activeElement, transplant.querySelector(':scope > summary'));
   assert.equal(planCalendar(transplant).querySelector('[aria-pressed="true"]'), null);
-  assert.match(transplant.querySelector(':scope > summary').textContent, /0 scheduled · 0 transplanted · 6 awaiting a date/);
+  assert.match(
+    transplant.querySelector(':scope > summary').textContent,
+    /0 scheduled · 0 transplanted · 6 awaiting a date/,
+  );
   assert.equal(activityRow('Seedbed sowing').querySelector('textarea').value, 'Cover the tray after sowing.');
   assert.equal(planDay(activityRow('Seedbed sowing'), '2026-03-20').getAttribute('aria-pressed'), 'true');
   assert.equal(f().planWrites, undefined);
 });
 
-test('saving a removed sowing updates its draft object and keeps the transplant activity', async t => {
+test('saving a removed sowing updates its draft object and keeps the transplant activity', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.drafts[0].document.seedbed.manual.push({ plant: fixture.plant, seeds: 3 });
@@ -3400,7 +4983,8 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   await editDraft();
   await click('Plan draft');
   const sowing = activityRow('Seedbed sowing');
-  const cardTitles = () => planCards('').map(card => card.querySelector(':scope > summary > span > span').textContent);
+  const cardTitles = () =>
+    planCards('').map((card) => card.querySelector(':scope > summary > span > span').textContent);
   await choosePlanDate(sowing, '2026-03-20');
   await act(async () => rowButton(sowing, 'Remove from schedule').click());
   assert.deepEqual(planRows(), []);
@@ -3410,7 +4994,8 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   assert.equal(f().draftWrites.length, 1);
   assert.deepEqual(f().drafts[0].document.beds, original.beds);
   assert.deepEqual(f().drafts[0].document.seedbed, {
-    links: [{ ...original.seedbed.links[0], transplantOnly: true }], manual: [],
+    links: [{ ...original.seedbed.links[0], transplantOnly: true }],
+    manual: [],
   });
   assert.equal(f().planWrites, undefined);
   await click('Back to draft');
@@ -3422,7 +5007,11 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   await click('Back to draft');
   await click('Discard and leave');
   await click('Advice');
-  assert.ok(visible('#garden-advice article').every(card => !card.querySelector('h3')?.textContent.startsWith('Seedbed sowing')));
+  assert.ok(
+    visible('#garden-advice article').every(
+      (card) => !card.querySelector('h3')?.textContent.startsWith('Seedbed sowing'),
+    ),
+  );
   await click('Plan draft');
   assert.deepEqual(cardTitles(), ['Transplant · Type A · Area 1']);
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
@@ -3432,12 +5021,14 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   assert.match(visible('[data-draft-seedbed]')[0].textContent, /0 seeds to sow/);
 });
 
-test('removing the only activity in focused Plan can save and leave', async t => {
+test('removing the only activity in focused Plan can save and leave', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
   await editDraft();
   await click('Advice');
-  const card = visible('#garden-advice article').find(item => item.querySelector('h3')?.textContent.startsWith('Seedbed sowing'));
+  const card = visible('#garden-advice article').find((item) =>
+    item.querySelector('h3')?.textContent.startsWith('Seedbed sowing'),
+  );
   await act(async () => card.querySelector('button').click());
   const [onlySowing] = planRows();
   await choosePlanDate(onlySowing, '2026-03-20');
@@ -3448,10 +5039,14 @@ test('removing the only activity in focused Plan can save and leave', async t =>
   assert.equal(document.querySelector('dialog[open]'), null);
   assert.equal(currentForm(), undefined);
   assert.equal(f().planWrites, undefined);
-  assert.ok(visible('#garden-advice article').every(card => !card.querySelector('h3')?.textContent.startsWith('Seedbed sowing')));
+  assert.ok(
+    visible('#garden-advice article').every(
+      (card) => !card.querySelector('h3')?.textContent.startsWith('Seedbed sowing'),
+    ),
+  );
 });
 
-test('saved sowing removals survive a reload and apply only to their draft', async t => {
+test('saved sowing removals survive a reload and apply only to their draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.drafts.push({ ...structuredClone(fixture.drafts[0]), id: 'draft-b', title: 'Summer' });
@@ -3468,8 +5063,10 @@ test('saved sowing removals survive a reload and apply only to their draft', asy
   await editDraft();
   await click('Plan draft');
   assert.deepEqual(planRows(), []);
-  assert.deepEqual(planCards('').map(card => card.querySelector(':scope > summary > span > span').textContent),
-    ['Transplant · Type A · Area 1']);
+  assert.deepEqual(
+    planCards('').map((card) => card.querySelector(':scope > summary > span > span').textContent),
+    ['Transplant · Type A · Area 1'],
+  );
   await click('Back to draft');
   await chooser();
   await editDraft('draft-b');
@@ -3478,7 +5075,7 @@ test('saved sowing removals survive a reload and apply only to their draft', asy
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
 });
 
-test('a dated transplant can be scheduled separately after saving its sowing removal', async t => {
+test('a dated transplant can be scheduled separately after saving its sowing removal', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
   await editDraft();
@@ -3496,14 +5093,19 @@ test('a dated transplant can be scheduled separately after saving its sowing rem
   await submit();
   assert.equal(document.querySelector('dialog[open]'), null);
   assert.equal(currentForm(), undefined);
-  assert.deepEqual(f().planWrites.map(({ details }) => [details.activityType, details.plannedDate]),
-    [['transplant', '2026-04-18']]);
+  assert.deepEqual(
+    f().planWrites.map(({ details }) => [details.activityType, details.plannedDate]),
+    [['transplant', '2026-04-18']],
+  );
   assert.equal(f().draftWrites.length, 1);
   assert.equal(f().drafts[0].document.beds[0].areaPlan.areas[0].kind, 'rows');
   assert.equal(f().drafts[0].document.seedbed.links.length, 1);
   await click('Plan draft');
   assert.equal(planRows().length, 0);
-  assert.match(transplant().querySelector(':scope > summary').textContent, /6 scheduled · 0 transplanted · 0 awaiting a date/);
+  assert.match(
+    transplant().querySelector(':scope > summary').textContent,
+    /6 scheduled · 0 transplanted · 0 awaiting a date/,
+  );
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
 });
 
@@ -3520,13 +5122,21 @@ test('removing a bed move saves the original position and retains other draft ed
     activityProposals: ({ garden: current }) => {
       const currentBed = current.beds[0];
       return [
-        ...(currentBed.xCm === originalBed.xCm ? [] : [{
-          type: 'layout', bedId: currentBed.id,
-          changes: [{ facet: 'bed', bed: currentBed.id, area: null, before: originalBed, after: currentBed }],
-        }]),
-        { type: 'mulch', bedId: currentBed.id, areaId: area.id, changes: [
-          { facet: 'mulch', bed: currentBed.id, area: area.id, before: [], after: updatedArea.mulch },
-        ] },
+        ...(currentBed.xCm === originalBed.xCm
+          ? []
+          : [
+              {
+                type: 'layout',
+                bedId: currentBed.id,
+                changes: [{ facet: 'bed', bed: currentBed.id, area: null, before: originalBed, after: currentBed }],
+              },
+            ]),
+        {
+          type: 'mulch',
+          bedId: currentBed.id,
+          areaId: area.id,
+          changes: [{ facet: 'mulch', bed: currentBed.id, area: area.id, before: [], after: updatedArea.mulch }],
+        },
       ];
     },
   });
@@ -3555,18 +5165,28 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
   saved.document.seedbed = { links: [{ bedId: newBed.id, areaId: row.id, cropKey: row.pattern.plant.id }], manual: [] };
   await open({
     drafts: [saved],
-    activityProposals: ({ garden: current }) => current.beds.some(bed => bed.id === newBed.id) ? [{
-      type: 'layout', bedId: newBed.id, changes: [
-        { facet: 'bed', bed: newBed.id, area: null, before: null, after: newBed },
-        { facet: 'area', bed: newBed.id, area: row.id, before: null, after: row },
-      ],
-    }, ...plantingProposalsFor({ garden: current })] : [],
+    activityProposals: ({ garden: current }) =>
+      current.beds.some((bed) => bed.id === newBed.id)
+        ? [
+            {
+              type: 'layout',
+              bedId: newBed.id,
+              changes: [
+                { facet: 'bed', bed: newBed.id, area: null, before: null, after: newBed },
+                { facet: 'area', bed: newBed.id, area: row.id, before: null, after: row },
+              ],
+            },
+            ...plantingProposalsFor({ garden: current }),
+          ]
+        : [],
   });
   await editDraft();
   await click('Plan draft');
   const layout = activityRow('Layout work');
-  assert.deepEqual(planCards('').map(card => card.querySelector(':scope > summary > span > span').textContent),
-    ['Transplant · Type A · Area 1', 'Seedbed sowing · Type A', 'Layout work']);
+  assert.deepEqual(
+    planCards('').map((card) => card.querySelector(':scope > summary > span > span').textContent),
+    ['Transplant · Type A · Area 1', 'Seedbed sowing · Type A', 'Layout work'],
+  );
   assert.equal(layout.querySelector('legend').textContent, 'Layout work');
   await act(async () => rowButton(layout, 'Remove from schedule').click());
   await click('Back to draft');
@@ -3581,23 +5201,55 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
 
 test('removing planting and mulch activities restores only those editor objects', async () => {
   const original = patternArea('single', { lengthCm: 100, mulch: [mulchArea().layers[0]] });
-  const edited = { ...original, mulch: mulchArea().layers, pattern: { ...original.pattern,
-    plant: { ...original.pattern.plant, id: 'new-crop', name: 'New crop' } } };
+  const edited = {
+    ...original,
+    mulch: mulchArea().layers,
+    pattern: { ...original.pattern, plant: { ...original.pattern.plant, id: 'new-crop', name: 'New crop' } },
+  };
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(original) }] };
   await open({
-    garden: recorded, historyEvents: [record('existing', '2026-01-01', recorded)],
+    garden: recorded,
+    historyEvents: [record('existing', '2026-01-01', recorded)],
     drafts: [draft('draft-a', 'Spring', { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(edited) }] })],
     activityProposals: ({ garden: current }) => {
       const area = current.beds[0].areaPlan.areas[0];
       return [
-        ...(area.pattern.plant.id !== original.pattern.plant.id ? [{
-          type: 'planting', bedId: garden.beds[0].id, areaId: area.id,
-          changes: [{ facet: 'crop', bed: garden.beds[0].id, area: area.id, before: { pattern: original.pattern }, after: { pattern: edited.pattern } }],
-        }] : []),
-        ...(area.mulch.length !== original.mulch.length ? [{
-          type: 'mulch', bedId: garden.beds[0].id, areaId: area.id,
-          changes: [{ facet: 'mulch', bed: garden.beds[0].id, area: area.id, before: original.mulch, after: edited.mulch }],
-        }] : []),
+        ...(area.pattern.plant.id !== original.pattern.plant.id
+          ? [
+              {
+                type: 'planting',
+                bedId: garden.beds[0].id,
+                areaId: area.id,
+                changes: [
+                  {
+                    facet: 'crop',
+                    bed: garden.beds[0].id,
+                    area: area.id,
+                    before: { pattern: original.pattern },
+                    after: { pattern: edited.pattern },
+                  },
+                ],
+              },
+            ]
+          : []),
+        ...(area.mulch.length !== original.mulch.length
+          ? [
+              {
+                type: 'mulch',
+                bedId: garden.beds[0].id,
+                areaId: area.id,
+                changes: [
+                  {
+                    facet: 'mulch',
+                    bed: garden.beds[0].id,
+                    area: area.id,
+                    before: original.mulch,
+                    after: edited.mulch,
+                  },
+                ],
+              },
+            ]
+          : []),
       ];
     },
   });
@@ -3625,7 +5277,7 @@ test('removing a manual activity with no editor object preserves the selected be
   assert.deepEqual(f().drafts[0].document.beds, garden.beds);
 });
 
-test('save and leave saves a removal and keeps an edited, unscheduled transplant in Plan', async t => {
+test('save and leave saves a removal and keeps an edited, unscheduled transplant in Plan', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
   await editDraft();
@@ -3636,7 +5288,10 @@ test('save and leave saves a removal and keeps an edited, unscheduled transplant
   await change(notes(), 'Water after transplanting.');
   await act(async () => rowButton(activityRow('Seedbed sowing'), 'Remove from schedule').click());
   await click('Back to draft');
-  assert.match(document.querySelector('dialog[open]').textContent, /apply the pending removals and keep the other activities as draft work/);
+  assert.match(
+    document.querySelector('dialog[open]').textContent,
+    /apply the pending removals and keep the other activities as draft work/,
+  );
   await click('Save and leave');
   assert.equal(currentForm(), undefined);
   assert.equal(f().planWrites, undefined);
@@ -3651,7 +5306,7 @@ test('save and leave saves a removal and keeps an edited, unscheduled transplant
   assert.equal(document.querySelector('dialog[open]'), null);
 });
 
-test('save and leave keeps draft dates and manual activities without scheduling either', async t => {
+test('save and leave keeps draft dates and manual activities without scheduling either', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   await open(fixture);
@@ -3659,7 +5314,12 @@ test('save and leave keeps draft dates and manual activities without scheduling 
   await click('Plan draft');
   await choosePlanDate(planRows()[0], '2026-03-20');
   await click('Add activity');
-  await change(planRows().find(row => row.querySelector('select')).querySelector('input[maxlength="120"]'), 'Check the greenhouse');
+  await change(
+    planRows()
+      .find((row) => row.querySelector('select'))
+      .querySelector('input[maxlength="120"]'),
+    'Check the greenhouse',
+  );
   await click('Back to draft');
   await click('Save and leave');
   assert.equal(currentForm(), undefined);
@@ -3680,21 +5340,50 @@ test('save and leave keeps draft dates and manual activities without scheduling 
 });
 
 for (const recorded of [false, true]) {
-  test(`Plan shows Italian activity labels and colors by bed in the ${recorded ? 'recorded' : 'editable'} draft`, async t => {
+  test(`Plan shows Italian activity labels and colors by bed in the ${recorded ? 'recorded' : 'editable'} draft`, async (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
     const [herbs] = garden.beds;
     const greens = { ...herbs, id: 'bed-b', name: 'Greens', xCm: 150 };
     const saved = { ...garden, beds: [herbs, greens] };
     const spring = draft('draft-a', 'Spring', saved);
-    const task = { gardenId: saved.id, sourceDraftId: spring.id, plannedSourceVersion: spring.version,
-      activityType: 'care', notes: '', version: 1, plannedDate: '2026-03-10' };
+    const task = {
+      gardenId: saved.id,
+      sourceDraftId: spring.id,
+      plannedSourceVersion: spring.version,
+      activityType: 'care',
+      notes: '',
+      version: 1,
+      plannedDate: '2026-03-10',
+    };
     const history = record('existing', '2026-03-10', saved);
-    await open({ locale: 'it', garden: saved, drafts: [spring], activityProposals: [],
-      historyEvents: [recorded ? { ...history, sourceDraftId: spring.id, sourceDraftVersion: spring.version } : history],
+    await open({
+      locale: 'it',
+      garden: saved,
+      drafts: [spring],
+      activityProposals: [],
+      historyEvents: [
+        recorded ? { ...history, sourceDraftId: spring.id, sourceDraftVersion: spring.version } : history,
+      ],
       tasks: [
-        { ...task, id: 'water-herbs', bedId: herbs.id, order: 1, title: 'Water herbs', status: 'completed', completedDate: task.plannedDate },
+        {
+          ...task,
+          id: 'water-herbs',
+          bedId: herbs.id,
+          order: 1,
+          title: 'Water herbs',
+          status: 'completed',
+          completedDate: task.plannedDate,
+        },
         { ...task, id: 'weed-herbs', bedId: herbs.id, order: 2, title: 'Weed herbs', status: 'cancelled' },
-        { ...task, id: 'water-greens', bedId: greens.id, order: 3, title: 'Water greens', status: 'completed', completedDate: task.plannedDate },
+        {
+          ...task,
+          id: 'water-greens',
+          bedId: greens.id,
+          order: 3,
+          title: 'Water greens',
+          status: 'completed',
+          completedDate: task.plannedDate,
+        },
         { ...task, id: 'weed-greens', bedId: greens.id, order: 4, title: 'Weed greens', status: 'planned' },
       ],
     });
@@ -3702,8 +5391,10 @@ for (const recorded of [false, true]) {
     await click('Pianifica bozza');
     assert.equal(Boolean(currentForm()), !recorded);
     const groups = [...document.querySelectorAll('[data-draft-activity-group]')];
-    assert.deepEqual(groups.map(group => group.querySelector('summary h3 > span:nth-child(2)').textContent),
-      ['Tutto eseguito', 'Tutto pianificato']);
+    assert.deepEqual(
+      groups.map((group) => group.querySelector('summary h3 > span:nth-child(2)').textContent),
+      ['Tutto eseguito', 'Tutto pianificato'],
+    );
     for (const [group, color, darkBorder, darkBackground] of [
       [groups[0], 'green', 800, 950],
       [groups[1], 'amber', 700, 900],
@@ -3717,7 +5408,7 @@ for (const recorded of [false, true]) {
   });
 }
 
-test('Unplan returns one activity to the editable draft and leaves the matching transplant scheduled', async t => {
+test('Unplan returns one activity to the editable draft and leaves the matching transplant scheduled', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const before = structuredClone(fixture.drafts[0]);
@@ -3729,8 +5420,8 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
   await assignTransplant(planCards('Transplant')[0], '2026-04-25');
   await change(sowing.querySelector('textarea'), 'Keep the tray indoors.');
   await submit();
-  const original = structuredClone(f().tasks.find(task => task.activityType === 'seedbed_sowing'));
-  const partner = structuredClone(f().tasks.find(task => task.activityType === 'transplant'));
+  const original = structuredClone(f().tasks.find((task) => task.activityType === 'seedbed_sowing'));
+  const partner = structuredClone(f().tasks.find((task) => task.activityType === 'transplant'));
   assert.equal(f().tasks.length, 2);
   await click('Plan draft');
   const group = currentForm().querySelector('[data-draft-activity-group]');
@@ -3766,12 +5457,15 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
   assert.equal(planRows().length, 1);
   await submit();
   assert.equal(f().planWrites.length, 3);
-  const replacement = f().tasks.find(task => task.id !== partner.id);
+  const replacement = f().tasks.find((task) => task.id !== partner.id);
   assert.notEqual(replacement.id, original.id);
-  assert.deepEqual([replacement.plannedDate, replacement.title, replacement.notes],
-    ['2026-03-25', 'Seedbed first batch', 'Keep the tray indoors.']);
+  assert.deepEqual(
+    [replacement.plannedDate, replacement.title, replacement.notes],
+    ['2026-03-25', 'Seedbed first batch', 'Keep the tray indoors.'],
+  );
   // The returned batch takes the proposal's unbuffered count (6) instead of the saved 8, so seed counts are not compared.
-  const destinations = plan => plan.map(line => [line.plant, line.buffer, line.sources.map(({ bedId, areaId }) => [bedId, areaId])]);
+  const destinations = (plan) =>
+    plan.map((line) => [line.plant, line.buffer, line.sources.map(({ bedId, areaId }) => [bedId, areaId])]);
   assert.deepEqual(destinations(replacement.seedbedPlan), destinations(original.seedbedPlan));
   assert.deepEqual(f().tasks[0], partner);
 });
@@ -3779,15 +5473,29 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
 test('a returned manual activity keeps its editable type and checklist after a lost response and reload', async () => {
   const fixture = transplantReadinessFixture();
   fixture.activityProposals = [];
-  fixture.tasks = [{
-    id: 'existing', gardenId: garden.id, sourceDraftId: 'draft-a', bedId: '', activityType: 'care',
-    status: 'planned', title: 'Water seedlings', notes: 'Water in the morning', version: 1, order: 1,
-    plannedDate: '2026-03-21', workRecap: 'Check the greenhouse', workItems: [{ id: 'water', text: 'Fill the watering can', done: true }],
-  }];
+  fixture.tasks = [
+    {
+      id: 'existing',
+      gardenId: garden.id,
+      sourceDraftId: 'draft-a',
+      bedId: '',
+      activityType: 'care',
+      status: 'planned',
+      title: 'Water seedlings',
+      notes: 'Water in the morning',
+      version: 1,
+      order: 1,
+      plannedDate: '2026-03-21',
+      workRecap: 'Check the greenhouse',
+      workItems: [{ id: 'water', text: 'Fill the watering can', done: true }],
+    },
+  ];
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  f().unplanSave = () => { throw Error('Unplan failed'); };
+  f().unplanSave = () => {
+    throw Error('Unplan failed');
+  };
   await click('Unplan · Water seedlings');
   assert.equal(f().tasks.length, 1);
   assert.equal(planRows().length, 0);
@@ -3795,7 +5503,9 @@ test('a returned manual activity keeps its editable type and checklist after a l
   await click('Plan draft');
   assert.equal(planRows().length, 0);
   delete f().unplanSave;
-  f().unplanResponse = () => { throw Error('Response lost'); };
+  f().unplanResponse = () => {
+    throw Error('Response lost');
+  };
   await click('Unplan · Water seedlings');
   assert.equal(f().tasks.length, 0);
   assert.equal(planRows().length, 0);
@@ -3813,13 +5523,24 @@ test('a returned manual activity keeps its editable type and checklist after a l
   assert.equal(f().planWrites, undefined);
 });
 
-test('recording the whole draft makes that Plan version read-only without scheduling draft edits', async t => {
+test('recording the whole draft makes that Plan version read-only without scheduling draft edits', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  fixture.tasks = [{
-    id: 'existing', gardenId: garden.id, sourceDraftId: 'draft-a', bedId: '', activityType: 'care',
-    status: 'planned', title: 'Water seedlings', notes: '', version: 1, order: 1, plannedDate: '2026-03-21',
-  }];
+  fixture.tasks = [
+    {
+      id: 'existing',
+      gardenId: garden.id,
+      sourceDraftId: 'draft-a',
+      bedId: '',
+      activityType: 'care',
+      status: 'planned',
+      title: 'Water seedlings',
+      notes: '',
+      version: 1,
+      order: 1,
+      plannedDate: '2026-03-21',
+    },
+  ];
   await open(fixture);
   await editDraft();
   await click('Plan draft');
@@ -3856,22 +5577,33 @@ test('recording the whole draft makes that Plan version read-only without schedu
 });
 
 function plantingProposalsFor({ garden: { beds } }) {
-  return beds.flatMap(bed => (bed.areaPlan?.areas ?? []).filter(area => area.kind === 'rows').map(area => ({
-    type: 'planting', bedId: bed.id, areaId: area.id,
-    changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
-  })));
+  return beds.flatMap((bed) =>
+    (bed.areaPlan?.areas ?? [])
+      .filter((area) => area.kind === 'rows')
+      .map((area) => ({
+        type: 'planting',
+        bedId: bed.id,
+        areaId: area.id,
+        changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
+      })),
+  );
 }
 
-test('staged sowing removal can be undone or discarded, and save and leave clears the crop in the draft', async t => {
+test('staged sowing removal can be undone or discarded, and save and leave clears the crop in the draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const original = fixture.drafts[0].document.beds[0].areaPlan.areas[0];
   original.mulch = mulchArea().layers;
   const initialDocument = structuredClone(fixture.drafts[0].document);
-  fixture.activityProposals = source => [...plantingProposalsFor(source), {
-    type: 'mulch', bedId: fixture.bed.id, areaId: original.id,
-    changes: [{ facet: 'mulch', bed: fixture.bed.id, area: original.id, before: [], after: original.mulch }],
-  }];
+  fixture.activityProposals = (source) => [
+    ...plantingProposalsFor(source),
+    {
+      type: 'mulch',
+      bedId: fixture.bed.id,
+      areaId: original.id,
+      changes: [{ facet: 'mulch', bed: fixture.bed.id, area: original.id, before: [], after: original.mulch }],
+    },
+  ];
   await open(fixture);
   await editDraft();
   await click('Plan draft');
@@ -3908,10 +5640,13 @@ test('staged sowing removal can be undone or discarded, and save and leave clear
   assert.deepEqual(updated.seedbed, { links: [], manual: [] });
   await click('Plan draft');
   assert.match(visible('[data-draft-seedbed]')[0].textContent, /Plan a sowing from a transplant card/);
-  assert.deepEqual(planRows().map(row => row.querySelector('legend').textContent), ['Mulch · Area 1']);
+  assert.deepEqual(
+    planRows().map((row) => row.querySelector('legend').textContent),
+    ['Mulch · Area 1'],
+  );
 });
 
-test('saving a shared sowing removal preserves other cultivars, mulch, and unaffected activity edits', async t => {
+test('saving a shared sowing removal preserves other cultivars, mulch, and unaffected activity edits', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const early = { ...fixture.plant, cultivarId: 'early', cultivarName: 'Early', cultivarVersion: 1 };
@@ -3925,21 +5660,31 @@ test('saving a shared sowing removal preserves other cultivars, mulch, and unaff
   const bed = { ...fixture.bed, lengthCm: 400, areaPlan: patternPlan(mixed, second, third) };
   fixture.garden.beds = [bed];
   fixture.drafts[0].document.beds = [bed];
-  const earlyLinks = [mixed, second].map(area => ({ bedId: bed.id, areaId: area.id, cropKey: `${early.id}:early` }));
+  const earlyLinks = [mixed, second].map((area) => ({ bedId: bed.id, areaId: area.id, cropKey: `${early.id}:early` }));
   const lateLink = { bedId: bed.id, areaId: mixed.id, cropKey: `${late.id}:late` };
   fixture.drafts[0].document.seedbed = {
     links: [...earlyLinks, lateLink],
-    manual: [{ plant: early, seeds: 4 }, { plant: late, seeds: 3 }],
+    manual: [
+      { plant: early, seeds: 4 },
+      { plant: late, seeds: 3 },
+    ],
   };
-  fixture.activityProposals = source => [...plantingProposalsFor(source), {
-    type: 'mulch', bedId: bed.id, areaId: third.id,
-    changes: [{ facet: 'mulch', bed: bed.id, area: third.id, before: [], after: mulchArea().layers }],
-  }];
+  fixture.activityProposals = (source) => [
+    ...plantingProposalsFor(source),
+    {
+      type: 'mulch',
+      bedId: bed.id,
+      areaId: third.id,
+      changes: [{ facet: 'mulch', bed: bed.id, area: third.id, before: [], after: mulchArea().layers }],
+    },
+  ];
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  const earlySowing = planRows().find(row => row.querySelector('legend').textContent === 'Seedbed sowing · Type A · Early');
-  const mulch = planRows().find(row => row.querySelector('legend').textContent.startsWith('Mulch'));
+  const earlySowing = planRows().find(
+    (row) => row.querySelector('legend').textContent === 'Seedbed sowing · Type A · Early',
+  );
+  const mulch = planRows().find((row) => row.querySelector('legend').textContent.startsWith('Mulch'));
   await choosePlanDate(mulch, '2026-03-25');
   await change(mulch.querySelector('textarea'), 'Cover the paths first.');
   await stageSowingCropRemoval(earlySowing);
@@ -3960,18 +5705,21 @@ test('saving a shared sowing removal preserves other cultivars, mulch, and unaff
   assert.equal(unplanted.kind, 'unplanted');
   assert.equal(unplanted.id, second.id);
   assert.deepEqual(untouched, third);
-  const headings = planRows().map(row => row.querySelector('legend').textContent);
-  assert.ok(headings.some(title => title.startsWith('Seedbed sowing') && title.includes('Late')));
-  assert.ok(headings.every(title => !title.includes('Early') && title !== 'Transplant · Area 2'));
+  const headings = planRows().map((row) => row.querySelector('legend').textContent);
+  assert.ok(headings.some((title) => title.startsWith('Seedbed sowing') && title.includes('Late')));
+  assert.ok(headings.every((title) => !title.includes('Early') && title !== 'Transplant · Area 2'));
   assert.equal(planDay(mulch, '2026-03-25').getAttribute('aria-pressed'), 'true');
   assert.equal(mulch.querySelector('textarea').value, 'Cover the paths first.');
-  for (const row of planRows().filter(row => row !== mulch)) await choosePlanDate(row, '2026-03-28');
+  for (const row of planRows().filter((row) => row !== mulch)) await choosePlanDate(row, '2026-03-28');
   await submit();
-  assert.ok(f().planWrites.every(write => write.source.version === 2));
-  assert.equal(f().planWrites.find(write => write.details.activityType === 'mulch').details.notes, 'Cover the paths first.');
+  assert.ok(f().planWrites.every((write) => write.source.version === 2));
+  assert.equal(
+    f().planWrites.find((write) => write.details.activityType === 'mulch').details.notes,
+    'Cover the paths first.',
+  );
 });
 
-test('removing a manually added extras-only sowing clears the extra seeds and keeps the bed', async t => {
+test('removing a manually added extras-only sowing clears the extra seeds and keeps the bed', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.drafts[0].document.seedbed = { links: [], manual: [{ plant: fixture.plant, seeds: 7 }] };
@@ -3981,7 +5729,7 @@ test('removing a manually added extras-only sowing clears the extra seeds and ke
   await editDraft();
   await manualPlan();
   await change(field('Activity'), 'seedbed_sowing');
-  await stageSowingCropRemoval(planRows().find(row => row.querySelector('select')));
+  await stageSowingCropRemoval(planRows().find((row) => row.querySelector('select')));
   assert.match(currentForm().textContent, /Extra seeds to remove · 7/);
   await click('Save draft changes');
   assert.equal(f().draftWrites.length, 1);
@@ -3990,7 +5738,7 @@ test('removing a manually added extras-only sowing clears the extra seeds and ke
   assert.equal(planRows().length, 0);
 });
 
-test('a stale draft leaves the removal staged and preserves the newer draft', async t => {
+test('a stale draft leaves the removal staged and preserves the newer draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
   await editDraft();
@@ -4007,7 +5755,7 @@ test('a stale draft leaves the removal staged and preserves the newer draft', as
   assert.equal(f().planWrites, undefined);
 });
 
-test('a removal that produces invalid planting geometry keeps the existing draft intact', async t => {
+test('a removal that produces invalid planting geometry keeps the existing draft intact', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const area = patternArea('in-row', { widthCm: 500, lengthCm: 1500, rowCount: 90, rowSpacingCm: 5 });
@@ -4032,11 +5780,11 @@ test('a removal that produces invalid planting geometry keeps the existing draft
   assert.match(currentForm().textContent, /Pending sowing removals/);
 });
 
-test('retrying a failed review after saving a crop removal reads the updated draft without writing it again', async t => {
+test('retrying a failed review after saving a crop removal reads the updated draft without writing it again', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   let canRead = false;
-  fixture.activityProposals = source => {
+  fixture.activityProposals = (source) => {
     if (source.version > 1 && !canRead) throw Error('Review unavailable');
     return plantingProposalsFor(source);
   };
@@ -4055,64 +5803,133 @@ test('retrying a failed review after saving a crop removal reads the updated dra
   assert.match(currentForm().textContent, /Draft changes saved/);
 });
 
-test('a focused transplant offers the sowing batches of its crop and links the chosen one', async t => {
+test('a focused transplant offers the sowing batches of its crop and links the chosen one', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const { plant, bed, area } = fixture;
   const task = (id, plannedDate, crop = plant, destination = area.id) => ({
-    id, gardenId: garden.id, sourceDraftId: 'draft-a', bedId: '', activityType: 'seedbed_sowing', status: 'planned',
-    title: id, notes: '', version: 1, order: 1, plannedDate, seedbedPlan: [{
-      plant: crop, planned: 5, buffer: 0, sources: [{ bedId: bed.id, bedName: bed.name, areaId: destination, areaNumber: 1, count: 5 }],
-    }],
+    id,
+    gardenId: garden.id,
+    sourceDraftId: 'draft-a',
+    bedId: '',
+    activityType: 'seedbed_sowing',
+    status: 'planned',
+    title: id,
+    notes: '',
+    version: 1,
+    order: 1,
+    plannedDate,
+    seedbedPlan: [
+      {
+        plant: crop,
+        planned: 5,
+        buffer: 0,
+        sources: [{ bedId: bed.id, bedName: bed.name, areaId: destination, areaNumber: 1, count: 5 }],
+      },
+    ],
   });
-  await open({ ...fixture, tasks: [
-    task('First sowing', '2026-03-10'), task('Second sowing', '2026-03-20'),
-    task('Different cultivar', '2026-03-10', { ...plant, cultivarId: 'other' }),
-    task('Different area', '2026-03-10', plant, 'area-other'),
-  ] });
+  await open({
+    ...fixture,
+    tasks: [
+      task('First sowing', '2026-03-10'),
+      task('Second sowing', '2026-03-20'),
+      task('Different cultivar', '2026-03-10', { ...plant, cultivarId: 'other' }),
+      task('Different area', '2026-03-10', plant, 'area-other'),
+    ],
+  });
   await editDraft();
   await click('Advice');
-  const card = visible('#garden-advice article').find(item => item.querySelector('h3')?.textContent.startsWith('Transplanting'));
+  const card = visible('#garden-advice article').find((item) =>
+    item.querySelector('h3')?.textContent.startsWith('Transplanting'),
+  );
   await act(async () => card.querySelector('button').click());
   const [transplant] = planCards('Transplant');
   assert.ok(transplant.open);
   assert.equal(document.activeElement, transplant.querySelector(':scope > summary'));
   await assignTransplant(transplant, '2026-05-05');
-  const batch = [...transplant.querySelectorAll('label')].find(label => label.textContent.startsWith('Use existing sowing')).querySelector('select');
-  const offered = [...batch.options].map(option => option.value);
+  const batch = [...transplant.querySelectorAll('label')]
+    .find((label) => label.textContent.startsWith('Use existing sowing'))
+    .querySelector('select');
+  const offered = [...batch.options].map((option) => option.value);
   assert.equal(batch.value, '');
-  assert.ok(['First sowing', 'Second sowing'].every(id => offered.includes(id)));
+  assert.ok(['First sowing', 'Second sowing'].every((id) => offered.includes(id)));
   assert.ok(!offered.includes('Different cultivar'));
   await change(batch, 'Second sowing');
   assert.match(transplant.textContent, /Open sowing · Mar 20, 2026/);
   assert.match(transplant.textContent, /outside the estimated window/);
   await submit();
-  assert.equal(f().tasks.find(task => task.activityType === 'transplant').transplantBatch.sowingBatchId, 'Second sowing');
-  assert.equal(f().tasks.filter(task => task.activityType === 'seedbed_sowing').length, 4);
+  assert.equal(
+    f().tasks.find((task) => task.activityType === 'transplant').transplantBatch.sowingBatchId,
+    'Second sowing',
+  );
+  assert.equal(f().tasks.filter((task) => task.activityType === 'seedbed_sowing').length, 4);
 });
 
-test('green manure profiles suggest seasonal cutting checks and keep chosen dates when scheduling the linked work', async t => {
+test('green manure profiles suggest seasonal cutting checks and keep chosen dates when scheduling the linked work', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const firstCrop = patternArea('single').pattern.plant;
   const secondCrop = { ...firstCrop, id: 'cover-crop-b', name: 'Cover crop B' };
   const area = {
-    id: 'green-area', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100, name: '', kind: 'broadcast',
-    purpose: 'green_manure', density: 12, densityUnit: 'g_m2', mulch: [],
-    sowing: { kind: 'mixture', mixture: { id: 'mix', name: 'Garden cover', notes: '', version: 1,
-      components: [{ plant: firstCrop, percentage: 75 }, { plant: secondCrop, percentage: 25 }] } },
+    id: 'green-area',
+    xCm: 0,
+    yCm: 0,
+    widthCm: 100,
+    lengthCm: 100,
+    name: '',
+    kind: 'broadcast',
+    purpose: 'green_manure',
+    density: 12,
+    densityUnit: 'g_m2',
+    mulch: [],
+    sowing: {
+      kind: 'mixture',
+      mixture: {
+        id: 'mix',
+        name: 'Garden cover',
+        notes: '',
+        version: 1,
+        components: [
+          { plant: firstCrop, percentage: 75 },
+          { plant: secondCrop, percentage: 25 },
+        ],
+      },
+    },
   };
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
-  const doc = { ...garden, beds: [bed], location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' } };
-  const after = { kind: area.kind, purpose: area.purpose, density: area.density, densityUnit: area.densityUnit, sowing: area.sowing };
-  const proposal = { type: 'planting', bedId: bed.id, areaId: area.id,
-    changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after }] };
+  const doc = {
+    ...garden,
+    beds: [bed],
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+  };
+  const after = {
+    kind: area.kind,
+    purpose: area.purpose,
+    density: area.density,
+    densityUnit: area.densityUnit,
+    sowing: area.sowing,
+  };
+  const proposal = {
+    type: 'planting',
+    bedId: bed.id,
+    areaId: area.id,
+    changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after }],
+  };
   const references = adviceReferences();
   references.plant_types[0].moon_preference = null;
   references.calendar_windows[0].start_month = 4;
   references.calendar_windows[0].end_month = 10;
   references.plant_types.push({ id: secondCrop.id, moon_preference: null });
-  references.plant_calendar_entries.push({ ...references.plant_calendar_entries[0], id: 'cover-b', plant_type_id: secondCrop.id });
-  references.calendar_windows.push({ id: 'cover-b-window', calendar_entry_id: 'cover-b', start_month: 4, end_month: 5 });
+  references.plant_calendar_entries.push({
+    ...references.plant_calendar_entries[0],
+    id: 'cover-b',
+    plant_type_id: secondCrop.id,
+  });
+  references.calendar_windows.push({
+    id: 'cover-b-window',
+    calendar_entry_id: 'cover-b',
+    start_month: 4,
+    end_month: 5,
+  });
   await open({ garden: doc, drafts: [draft('draft-a', 'Cover', doc)], references, activityProposals: [proposal] });
   await editDraft();
   await click('Plan draft');
@@ -4199,12 +6016,12 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await click('Notes');
   await add(targets[1]);
   await act(async () => globalThis.__editorCanvas.onSelect(area.id));
-  const openNotesIn = async panel => {
-    const trigger = [...panel.querySelectorAll('button')].find(item => item.textContent.trim() === 'Notes');
+  const openNotesIn = async (panel) => {
+    const trigger = [...panel.querySelectorAll('button')].find((item) => item.textContent.trim() === 'Notes');
     assert.ok(trigger);
     await act(async () => trigger.click());
   };
-  await openNotesIn(visible('aside').find(item => item.textContent.includes('Area details')));
+  await openNotesIn(visible('aside').find((item) => item.textContent.includes('Area details')));
   await add(targets[2]);
   assert.equal(f().noteWrites.at(-1).note.target.bedId, bed.id);
   await click('Back to garden');
@@ -4233,15 +6050,21 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
 
 test('garden Notes retains the draft and retries the same image after an upload error', async () => {
   const uploads = [];
-  await open({ photoUpload: async file => { uploads.push(file); if (uploads.length === 1) throw Error('Upload failed'); } });
+  await open({
+    photoUpload: async (file) => {
+      uploads.push(file);
+      if (uploads.length === 1) throw Error('Upload failed');
+    },
+  });
   await click('Notes');
   await click('Add note');
   await change(currentForm().querySelector('textarea'), 'First tomato');
   const input = currentForm().querySelector('input[type="file"]:not([capture])');
-  const selectFile = file => act(async () => {
-    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  const selectFile = (file) =>
+    act(async () => {
+      Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
   await selectFile(new File(['unsupported'], 'notes.txt', { type: 'text/plain' }));
   assert.equal(button('Save note').disabled, true);
   await selectFile(new File(['photo'], 'tomato.png', { type: 'image/png' }));
@@ -4260,7 +6083,8 @@ test('garden Notes retains the draft and retries the same image after an upload 
 
 test('garden Notes stays in the top bar when reviewing the calendar or working in a draft', async () => {
   await open();
-  const topBarNotes = () => visible('header[data-page-header] button').find(item => item.textContent.trim() === 'Notes');
+  const topBarNotes = () =>
+    visible('header[data-page-header] button').find((item) => item.textContent.trim() === 'Notes');
   assert.ok(topBarNotes());
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], '2026-01-01');
@@ -4282,11 +6106,19 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
     historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
-    seedbedEvents: [{ id: 'sowing', taskId: 'task', date: day(), order: 1, kind: 'seedbed_sowing',
-      changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
+    seedbedEvents: [
+      {
+        id: 'sowing',
+        taskId: 'task',
+        date: day(),
+        order: 1,
+        kind: 'seedbed_sowing',
+        changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
+      },
+    ],
   });
   const openNotes = async () => {
-    const trigger = visible('header[data-page-header] button').find(item => item.textContent.trim() === 'Notes');
+    const trigger = visible('header[data-page-header] button').find((item) => item.textContent.trim() === 'Notes');
     assert.ok(trigger);
     await act(async () => trigger.click());
     await click('Add note');
@@ -4333,17 +6165,23 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   const location = field('Location');
   await change(location, JSON.stringify(['bed', null, secondBed.id]));
   const areas = field('Area');
-  assert.deepEqual([...areas.options].map(option => option.value), [
-    JSON.stringify(['bed', null, secondBed.id]), JSON.stringify(['area', secondBed.id, secondArea.id]),
-  ]);
+  assert.deepEqual(
+    [...areas.options].map((option) => option.value),
+    [JSON.stringify(['bed', null, secondBed.id]), JSON.stringify(['area', secondBed.id, secondArea.id])],
+  );
   await change(areas, JSON.stringify(['area', secondBed.id, secondArea.id]));
   await change(currentForm().querySelector('textarea'), 'The area is ready');
   await submit();
   assert.equal(f().noteWrites.at(-1).note.target.id, secondArea.id);
-  const camera = await (async () => { await click('Add note'); return currentForm().querySelector('input[capture]'); })();
+  const camera = await (async () => {
+    await click('Add note');
+    return currentForm().querySelector('input[capture]');
+  })();
   assert.equal(camera.getAttribute('capture'), 'environment');
   let launched = false;
-  camera.addEventListener('click', () => { launched = true; });
+  camera.addEventListener('click', () => {
+    launched = true;
+  });
   await click('Take photo');
   assert.equal(launched, true);
   await click('Cancel');
@@ -4358,23 +6196,40 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   await open({
     historyEvents: [record('with-targets', day(), { ...garden, beds: [bed], composters: [bin] })],
-    seedbedEvents: [{ id: 'sowing', taskId: 'task', date: day(), order: 1, kind: 'seedbed_sowing',
-      changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }] }],
+    seedbedEvents: [
+      {
+        id: 'sowing',
+        taskId: 'task',
+        date: day(),
+        order: 1,
+        kind: 'seedbed_sowing',
+        changes: [{ plant, sown: 12, transplanted: 0, lost: 0, discarded: 0 }],
+      },
+    ],
   });
   const openItemForm = async (scope, location) => {
     const trigger = visible(`[data-canvas-sidebar="${scope}"] button[aria-label="Add note"]`)[0];
     assert.ok(trigger, 'Missing the sidebar Add note button');
     assert.equal(trigger.disabled, false);
-    await act(async () => { trigger.focus(); trigger.click(); });
+    await act(async () => {
+      trigger.focus();
+      trigger.click();
+    });
     assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
     assert.ok(currentForm());
     assert.equal(f().noteQueries, undefined, 'Opening the form should bypass the note list');
-    assert.equal(currentForm().querySelector('#note-target-within')?.value ?? field('Location').value, typeof location === 'string' ? location : JSON.stringify(location));
+    assert.equal(
+      currentForm().querySelector('#note-target-within')?.value ?? field('Location').value,
+      typeof location === 'string' ? location : JSON.stringify(location),
+    );
   };
   await openItemForm('garden', 'garden');
   await click('Cancel');
   await click('Select fixture bed');
-  assert.equal([...visible('footer button')].some(item => item.textContent.trim() === 'Add note'), false);
+  assert.equal(
+    [...visible('footer button')].some((item) => item.textContent.trim() === 'Add note'),
+    false,
+  );
   await openItemForm('garden', ['bed', null, bed.id]);
   await click('Cancel');
   assert.equal(canvas().selectedId, bed.id);
@@ -4403,7 +6258,6 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   assert.match(document.querySelector('[data-notes-page]').textContent, /Seedlings look healthy/);
 });
 
-
 test('a garden without a recorded layout can start a Whole garden note from the sidebar', async () => {
   await open({ historyEvents: [] });
   const control = visible('[data-canvas-sidebar="garden"] button[aria-label="Add note"]')[0];
@@ -4423,7 +6277,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
     await open({ historyEvents: [record('plants', shiftDay(day(), -2), recorded)] });
     await click('Herbs');
-    const areaSummary = visible('summary').find(summary => summary.textContent.includes('Area 1'));
+    const areaSummary = visible('summary').find((summary) => summary.textContent.includes('Area 1'));
     assert.ok(areaSummary);
     await act(async () => areaSummary.click());
     assert.equal(button('Mark harvested'), undefined);
@@ -4451,11 +6305,23 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     await click('Select crop');
     assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['0:0:0', '0:0:1']);
     assert.equal(button('Select crop').disabled, true);
-    for (const label of ['Select all', 'Clear selection', 'Select crop', 'Deselect crop', 'Select by row', 'Change area', 'Record picking', 'Mark harvested', 'Mark dead']) {
+    for (const label of [
+      'Select all',
+      'Clear selection',
+      'Select crop',
+      'Deselect crop',
+      'Select by row',
+      'Change area',
+      'Record picking',
+      'Mark harvested',
+      'Mark dead',
+    ]) {
       assert.ok(toolbar.contains(button(label)), `Expected ${label} in the right sidebar`);
     }
     await click('Select by row');
-    const second = visible('dialog[open] [role="group"] button[aria-pressed]').find(item => item.getAttribute('aria-label').includes('Crop b'));
+    const second = visible('dialog[open] [role="group"] button[aria-pressed]').find((item) =>
+      item.getAttribute('aria-label').includes('Crop b'),
+    );
     assert.ok(second);
     await act(async () => second.click());
     await click('Close');
@@ -4473,7 +6339,10 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     await change(field('Comment'), 'Picked before the rain.');
     await submit();
     const picked = f().historyEvents.at(-1);
-    assert.deepEqual(picked.plantOutcome.groups.map(group => group.weightGrams), [475, 325]);
+    assert.deepEqual(
+      picked.plantOutcome.groups.map((group) => group.weightGrams),
+      [475, 325],
+    );
     assert.equal(picked.plantOutcome.occurredOn, shiftDay(day(), -1));
     assert.equal(picked.date, day());
     assert.equal(picked.notes, 'Picked before the rain.');
@@ -4485,31 +6354,52 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     await click('Mark dead');
     assert.equal(field('Crop a'), undefined);
     await submit();
-    assert.deepEqual(f().historyEvents.at(-1).document.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:1', '1:1:0']);
+    assert.deepEqual(f().historyEvents.at(-1).document.beds[0].areaPlan.areas[0].occupiedPlantPositions, [
+      '0:0:1',
+      '1:1:0',
+    ]);
     assert.equal(button('Mark dead'), undefined);
 
     await click('Back to recap');
-    const recaps = visible('section').filter(section => section.querySelector(':scope > h3')?.textContent === 'Plant statistics');
+    const recaps = visible('section').filter(
+      (section) => section.querySelector(':scope > h3')?.textContent === 'Plant statistics',
+    );
     assert.equal(recaps.length, 2);
     for (const recap of recaps) {
-      assert.deepEqual([...recap.querySelectorAll('dt')].slice(0, 5).map(label => [label.textContent, label.nextElementSibling.textContent]), [
-        ['Plants transplanted', '0'], ['Harvested', '0'], ['Dead', '1'], ['Picking records', '1'], ['Harvest weight', '800 g'],
-      ]);
+      assert.deepEqual(
+        [...recap.querySelectorAll('dt')]
+          .slice(0, 5)
+          .map((label) => [label.textContent, label.nextElementSibling.textContent]),
+        [
+          ['Plants transplanted', '0'],
+          ['Harvested', '0'],
+          ['Dead', '1'],
+          ['Picking records', '1'],
+          ['Harvest weight', '800 g'],
+        ],
+      );
     }
     await click('Back to recap');
     await click('Activities');
     await click('Completed');
-    const picking = visible('button').find(item => item.querySelector('strong')?.textContent === picked.title);
+    const picking = visible('button').find((item) => item.querySelector('strong')?.textContent === picked.title);
     assert.ok(picking);
     await act(async () => picking.click());
     assert.match(document.body.textContent, /Picked before the rain\./);
     assert.match(document.body.textContent, /Crop a.*475 g/s);
-  } finally { restore(); }
+  } finally {
+    restore();
+  }
 });
 
 test('desktop opens the right selection panel from the left toolbar and hides the tool in historical layouts', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
-  const otherArea = patternArea('single', { id: 'other-area', yCm: 100, lengthCm: 100, occupiedPlantPositions: ['1:0:1'] });
+  const otherArea = patternArea('single', {
+    id: 'other-area',
+    yCm: 100,
+    lengthCm: 100,
+    occupiedPlantPositions: ['1:0:1'],
+  });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area, otherArea) }] };
   await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
   await click('Select fixture bed');

@@ -13,20 +13,26 @@ import type { SeedbedPlant } from '../seedbed/seedbed';
 import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '../suggestions/groundHistory';
 import { MAX_WORK_ITEMS } from '../work-calendar/taskWork';
 import type { TaskWork, WorkItem } from '../work-calendar/taskWork';
-import { absoluteFootprint, doseTotal } from './groundWork';
 import type { GroundCatalogue } from './groundRepository';
+import { absoluteFootprint, doseTotal } from './groundWork';
 import { validAmount } from './productCatalogue';
 import type { AmendmentKind, ProductCategory } from './productCatalogue';
 
 const amendmentKinds: Record<string, AmendmentKind> = {
-  fertilizer: 'fertilizer', manure: 'manure', compost: 'compost', 'soil amendment': 'soil_amendment',
+  fertilizer: 'fertilizer',
+  manure: 'manure',
+  compost: 'compost',
+  'soil amendment': 'soil_amendment',
 };
 export function amendmentKind(category: ProductCategory): AmendmentKind | undefined {
   const name = category.name.trim().toLowerCase();
   return category.preparation_kind ?? (Object.hasOwn(amendmentKinds, name) ? amendmentKinds[name] : undefined);
 }
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
-  fertilizer: 100, manure: 1200, compost: 1200, soil_amendment: 450,
+  fertilizer: 100,
+  manure: 1200,
+  compost: 1200,
+  soil_amendment: 450,
 };
 
 const advicePrefix = 'bed-amendment-advice:';
@@ -39,26 +45,38 @@ export type AmendmentScope = { bed: Bed; wholeBed: boolean; areas: { area: PlanA
 type AmendmentCrop = { plant: SeedbedPlant; transplant: boolean };
 export type AmendmentTarget = { areaId?: string; number?: number; bounds: BedBounds; crops: AmendmentCrop[] };
 export type AmendmentAdvice = {
-  id: string; category: ProductCategory; target: AmendmentTarget; explicit: boolean; abundant: boolean;
+  id: string;
+  category: ProductCategory;
+  target: AmendmentTarget;
+  explicit: boolean;
+  abundant: boolean;
 };
 type AmendmentHistory = {
-  crops: ReturnType<typeof groundHistory>; organicCover: BedBounds[];
+  crops: ReturnType<typeof groundHistory>;
+  organicCover: BedBounds[];
 };
 
 export function preparationAmendmentScope(garden: GardenDocument, activity: Suggestion): AmendmentScope | undefined {
-  const bed = garden.beds.find(bed => bed.id === activity.bedId);
+  const bed = garden.beds.find((bed) => bed.id === activity.bedId);
   if (!bed || (activity.type !== 'prepare_ground' && activity.type !== 'layout')) return;
-  const changes = (activity.changes ?? []).filter(change => change.bed === bed.id);
-  const areasChanged = new Set(changes.filter(change => change.area && (change.facet === 'prepare-area'
-    || (change.facet === 'area' && change.after != null))).map(change => change.area));
-  const newBed = changes.some(change => change.facet === 'bed' && change.before == null && change.after != null);
+  const changes = (activity.changes ?? []).filter((change) => change.bed === bed.id);
+  const areasChanged = new Set(
+    changes
+      .filter(
+        (change) =>
+          change.area && (change.facet === 'prepare-area' || (change.facet === 'area' && change.after != null)),
+      )
+      .map((change) => change.area),
+  );
+  const newBed = changes.some((change) => change.facet === 'bed' && change.before == null && change.after != null);
   if (activity.type === 'layout' && !newBed && !areasChanged.size) return;
 
   const wholeBed = !activity.areaId && (activity.type === 'prepare_ground' || newBed);
   let areas: AmendmentScope['areas'] = [];
   try {
-    areas = areaPlanFromBed(bed).areas.map((area, index) => ({ area, number: index + 1 })).filter(({ area }) =>
-      activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id));
+    areas = areaPlanFromBed(bed)
+      .areas.map((area, index) => ({ area, number: index + 1 }))
+      .filter(({ area }) => (activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id)));
   } catch {
     // Legacy, overlapping area geometry still permits manual work on the whole bed.
   }
@@ -80,13 +98,16 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
     if (area.purpose === 'crop' && area.kind === 'rows') {
-      const plants = 'pattern' in area ? patternComponents(area.pattern).map(entry => entry.plant) : [area.plant];
-      crops.push(...areaPlants(area).map(plant => ({ plant, transplant: false })));
-      crops.push(...plants.filter(plant => area.pendingTransplantCropKeys?.includes(plantSelectionKey(plant)))
-        .map(plant => ({ plant, transplant: true })));
+      const plants = 'pattern' in area ? patternComponents(area.pattern).map((entry) => entry.plant) : [area.plant];
+      crops.push(...areaPlants(area).map((plant) => ({ plant, transplant: false })));
+      crops.push(
+        ...plants
+          .filter((plant) => area.pendingTransplantCropKeys?.includes(plantSelectionKey(plant)))
+          .map((plant) => ({ plant, transplant: true })),
+      );
       for (const activity of transplants) {
         for (const { plant, sources } of activity.seedbedPlan ?? []) {
-          if (sources.some(source => source.bedId === bed.id && source.areaId === area.id)) {
+          if (sources.some((source) => source.bedId === bed.id && source.areaId === area.id)) {
             crops.push({ plant, transplant: true });
           }
         }
@@ -97,53 +118,78 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
     return { areaId: area.id, number, bounds: absoluteFootprint(bed, area), crops: uniqueCrops(crops) };
   });
   if (!scope.wholeBed) return areas;
-  const crops = areas.length && areas.every(area => area.crops.length)
-    ? uniqueCrops(areas.flatMap(area => area.crops)) : [];
+  const crops =
+    areas.length && areas.every((area) => area.crops.length) ? uniqueCrops(areas.flatMap((area) => area.crops)) : [];
   return [{ bounds: absoluteFootprint(bed), crops }, ...areas];
 }
 
 export function amendmentHistory(events: GardenEventSnapshot[], through: string): AmendmentHistory {
-  const recorded = events.filter(event => event.status !== 'planned' && event.date <= through).sort(compareEvents);
+  const recorded = events.filter((event) => event.status !== 'planned' && event.date <= through).sort(compareEvents);
   const latest = recorded.at(-1);
-  const organicCover = (latest?.document.beds ?? []).flatMap(bed => (savedMulchPlan(bed)?.areas ?? [])
-    .filter(area => area.layers.some(({ material }) =>
-      material.role === 'green_manure_cuttings'
-      || ['compost', 'green manure cuttings'].includes(material.name.trim().toLowerCase())))
-    .map(area => absoluteFootprint(bed, area)));
+  const organicCover = (latest?.document.beds ?? []).flatMap((bed) =>
+    (savedMulchPlan(bed)?.areas ?? [])
+      .filter((area) =>
+        area.layers.some(
+          ({ material }) =>
+            material.role === 'green_manure_cuttings' ||
+            ['compost', 'green manure cuttings'].includes(material.name.trim().toLowerCase()),
+        ),
+      )
+      .map((area) => absoluteFootprint(bed, area)),
+  );
   return { crops: groundHistory(recorded, through), organicCover };
 }
 
 export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget) =>
   history ? precedingCrops(history.crops, target.bounds).crops.map(({ observation }) => observation.plant) : [];
 
-export function amendmentAdvice(targets: AmendmentTarget[], catalogue: GroundCatalogue, references: ReferenceData | null,
-  history?: AmendmentHistory): AmendmentAdvice | undefined {
+export function amendmentAdvice(
+  targets: AmendmentTarget[],
+  catalogue: GroundCatalogue,
+  references: ReferenceData | null,
+  history?: AmendmentHistory,
+): AmendmentAdvice | undefined {
   const categories = catalogue.categories.filter(amendmentKind);
-  const candidates = targets.flatMap(target => {
+  const candidates = targets.flatMap((target) => {
     if (!target.crops.length) return [];
     const guidance = target.crops.map(({ plant }) => {
       const care = references && effectiveGuidance(references, plant.id, plant.cultivarId);
       return {
         care,
-        categories: new Set(catalogue.rates.filter(rate => rate.category_id && rate.plant_type_id === plant.id
-          && (rate.cultivar_id === null || rate.cultivar_id === plant.cultivarId)).map(rate => rate.category_id)),
+        categories: new Set(
+          catalogue.rates
+            .filter(
+              (rate) =>
+                rate.category_id &&
+                rate.plant_type_id === plant.id &&
+                (rate.cultivar_id === null || rate.cultivar_id === plant.cultivarId),
+            )
+            .map((rate) => rate.category_id),
+        ),
       };
     });
     const abundant = guidance.every(({ care }) => care?.organic_feed_level === 'abundant');
-    const organic = guidance.every(({ care }) => ['medium', 'abundant'].includes(String(care?.organic_feed_level)))
-      && !history?.organicCover.some(bounds => intersection(target.bounds, bounds));
-    return categories.flatMap(category => {
-      const explicit = guidance.every(({ care, categories }) => care?.preparation_category_id
-        ? care.preparation_category_id === category.id : categories.has(category.id));
+    const organic =
+      guidance.every(({ care }) => ['medium', 'abundant'].includes(String(care?.organic_feed_level))) &&
+      !history?.organicCover.some((bounds) => intersection(target.bounds, bounds));
+    return categories.flatMap((category) => {
+      const explicit = guidance.every(({ care, categories }) =>
+        care?.preparation_category_id ? care.preparation_category_id === category.id : categories.has(category.id),
+      );
       if (!explicit && !(organic && amendmentKind(category) === 'compost')) return [];
       const { xCm, yCm, widthCm, lengthCm } = target.bounds;
       const id = `${advicePrefix}${category.id}:${[xCm, yCm, widthCm, lengthCm].join(',')}`;
       return [{ id, category, target, explicit, abundant }];
     });
   });
-  return candidates.sort((a, b) => Number(b.explicit) - Number(a.explicit)
-    || Number(b.abundant) - Number(a.abundant) || groundArea(b.target.bounds) - groundArea(a.target.bounds)
-    || (a.target.number ?? 0) - (b.target.number ?? 0) || a.category.id.localeCompare(b.category.id))[0];
+  return candidates.sort(
+    (a, b) =>
+      Number(b.explicit) - Number(a.explicit) ||
+      Number(b.abundant) - Number(a.abundant) ||
+      groundArea(b.target.bounds) - groundArea(a.target.bounds) ||
+      (a.target.number ?? 0) - (b.target.number ?? 0) ||
+      a.category.id.localeCompare(b.category.id),
+  )[0];
 }
 
 export function amendmentRate(category: ProductCategory | undefined) {
@@ -159,10 +205,13 @@ export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBou
 }
 
 export function addAmendmentTodo(items: WorkItem[], text: string, adviceId?: string) {
-  if (items.some(item => item.id === adviceId)) return items;
-  const remaining = adviceId ? items.filter(item => !isAdvice(item)) : items;
+  if (items.some((item) => item.id === adviceId)) return items;
+  const remaining = adviceId ? items.filter((item) => !isAdvice(item)) : items;
   if (remaining.length >= MAX_WORK_ITEMS) return items;
-  return [...remaining, { id: adviceId ?? `${manualPrefix}${crypto.randomUUID()}`, text: text.slice(0, 500), done: false }];
+  return [
+    ...remaining,
+    { id: adviceId ?? `${manualPrefix}${crypto.randomUUID()}`, text: text.slice(0, 500), done: false },
+  ];
 }
 
 export function retainAmendmentTodos(work: TaskWork, previous: WorkItem[]) {
@@ -171,5 +220,5 @@ export function retainAmendmentTodos(work: TaskWork, previous: WorkItem[]) {
 }
 
 export function amendmentTodoAvailable(items: WorkItem[], adviceId?: string) {
-  return (adviceId ? items.filter(item => !isAdvice(item)).length : items.length) < MAX_WORK_ITEMS;
+  return (adviceId ? items.filter((item) => !isAdvice(item)).length : items.length) < MAX_WORK_ITEMS;
 }

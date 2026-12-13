@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { draftActivityBed, orderDraftActivities, scopeLabel } from './draftActivityPlan';
@@ -20,9 +21,23 @@ const groupStyles = {
   },
 };
 
-export function DraftActivityGroups<T extends { id: string }>({ items, activityFor, garden, base, initiallyOpenBed, countItems = items, statusFor, cropFor, render }: {
-  items: T[]; activityFor: (item: T) => Suggestion; garden: GardenDocument; base: GardenDocument;
-  countItems?: T[]; statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
+export function DraftActivityGroups<T extends { id: string }>({
+  items,
+  activityFor,
+  garden,
+  base,
+  initiallyOpenBed,
+  countItems = items,
+  statusFor,
+  cropFor,
+  render,
+}: {
+  items: T[];
+  activityFor: (item: T) => Suggestion;
+  garden: GardenDocument;
+  base: GardenDocument;
+  countItems?: T[];
+  statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   initiallyOpenBed?: string | null;
   cropFor: (item: T) => string | undefined;
   render: (item: T) => ReactNode;
@@ -30,7 +45,7 @@ export function DraftActivityGroups<T extends { id: string }>({ items, activityF
   const { t, locale } = useI18n();
   const headingId = useId();
   const groups = new Map<string | null, T[]>(
-    ['', null, ...garden.beds.map(bed => bed.id), ...base.beds.map(bed => bed.id)].map(id => [id, []]),
+    ['', null, ...garden.beds.map((bed) => bed.id), ...base.beds.map((bed) => bed.id)].map((id) => [id, []]),
   );
   const transplantByCrop = new Map<string, T>();
   const companions = new Map<string, T[]>();
@@ -77,26 +92,46 @@ export function DraftActivityGroups<T extends { id: string }>({ items, activityF
     const allCompleted = allPlanned && completed === total;
     const plannedLabel = allCompleted ? 'timeline.groupAllCompleted' : 'timeline.groupAllPlanned';
     const styles = bedId && allPlanned ? groupStyles[allCompleted ? 'completed' : 'planned'] : groupStyles.neutral;
-    return <details key={bedId === null ? 'seedbed' : `scope:${bedId}`} open={bedId === initiallyOpenBed}
-      data-draft-activity-group aria-labelledby={id}
-      className={`group/activities overflow-hidden rounded-xl border bg-stone-50 dark:bg-stone-900 ${styles.border}`}>
-      <summary className={`min-h-11 cursor-pointer list-none content-center px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-4 [&::-webkit-details-marker]:hidden
-        ${styles.summary}`}>
-        <h3 className="flex items-center gap-2 font-semibold">
-          <span id={id} className="min-w-0 flex-1 wrap-anywhere">{name}</span>
-          <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
-            {allPlanned ? t(plannedLabel) : t('timeline.groupActivityProgress', {
-              remaining: remaining.toLocaleString(locale), total: total.toLocaleString(locale),
-            })}
-          </span>
-          <span aria-hidden="true" className="text-stone-500 group-open/activities:rotate-90 dark:text-stone-300">▸</span>
-        </h3>
-      </summary>
-      <ul className="space-y-3 border-t border-stone-200 p-2 dark:border-stone-700 sm:p-4">
-        {orderDraftActivities(group.filter(item => !parentById.has(item.id)), activityFor)
-          .flatMap(item => [item, ...(companions.get(item.id) ?? [])]).map(item => <li key={item.id}>{render(item)}</li>)}
-      </ul>
-    </details>;
+    return (
+      <details
+        key={bedId === null ? 'seedbed' : `scope:${bedId}`}
+        open={bedId === initiallyOpenBed}
+        data-draft-activity-group
+        aria-labelledby={id}
+        className={`group/activities overflow-hidden rounded-xl border bg-stone-50 dark:bg-stone-900 ${styles.border}`}
+      >
+        <summary
+          className={`min-h-11 cursor-pointer list-none content-center px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-4 [&::-webkit-details-marker]:hidden ${styles.summary}`}
+        >
+          <h3 className="flex items-center gap-2 font-semibold">
+            <span id={id} className="min-w-0 flex-1 wrap-anywhere">
+              {name}
+            </span>
+            <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
+              {allPlanned
+                ? t(plannedLabel)
+                : t('timeline.groupActivityProgress', {
+                    remaining: remaining.toLocaleString(locale),
+                    total: total.toLocaleString(locale),
+                  })}
+            </span>
+            <span aria-hidden="true" className="text-stone-500 group-open/activities:rotate-90 dark:text-stone-300">
+              ▸
+            </span>
+          </h3>
+        </summary>
+        <ul className="space-y-3 border-t border-stone-200 p-2 sm:p-4 dark:border-stone-700">
+          {orderDraftActivities(
+            group.filter((item) => !parentById.has(item.id)),
+            activityFor,
+          )
+            .flatMap((item) => [item, ...(companions.get(item.id) ?? [])])
+            .map((item) => (
+              <li key={item.id}>{render(item)}</li>
+            ))}
+        </ul>
+      </details>
+    );
   });
 }
 
@@ -109,17 +144,35 @@ export function focusDraftActivity(id: string) {
   (target === card ? card?.querySelector<HTMLElement>(':scope > summary') : target)?.focus();
 }
 
-export function DraftActivityDisclosure({ id, title, summary, children }: {
-  id?: string; title: string; summary?: string; children: ReactNode;
+export function DraftActivityDisclosure({
+  id,
+  title,
+  summary,
+  children,
+}: {
+  id?: string;
+  title: string;
+  summary?: string;
+  children: ReactNode;
 }) {
-  return <details id={id} data-draft-activity-card className="group/activity rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-950">
-    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
-      <span className="min-w-0 flex-1">
-        <span className="block wrap-anywhere text-sm font-semibold">{title}</span>
-        {summary && <span className="block text-xs text-stone-600 dark:text-stone-300">{summary}</span>}
-      </span>
-      <span aria-hidden="true" className="group-open/activity:rotate-90">▸</span>
-    </summary>
-    <div className="@container/activity-card space-y-3 border-t border-stone-200 p-3 dark:border-stone-700">{children}</div>
-  </details>;
+  return (
+    <details
+      id={id}
+      data-draft-activity-card
+      className="group/activity rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-950"
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold wrap-anywhere">{title}</span>
+          {summary && <span className="block text-xs text-stone-600 dark:text-stone-300">{summary}</span>}
+        </span>
+        <span aria-hidden="true" className="group-open/activity:rotate-90">
+          ▸
+        </span>
+      </summary>
+      <div className="@container/activity-card space-y-3 border-t border-stone-200 p-3 dark:border-stone-700">
+        {children}
+      </div>
+    </details>
+  );
 }

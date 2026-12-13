@@ -14,8 +14,12 @@ export function describeComposterChange(change: ComposterChange, t: Translator, 
   const lines = longTitle ? [fieldValue(t('editor.name'), bin.name)] : [];
   const cm = new Intl.NumberFormat(locale, { style: 'unit', unit: 'centimeter' });
   function dimensions(details: ComposterDetails): [string, string][] {
-    return details.shape === 'cube' ? [[t('composter.side'), cm.format(details.sideCm)]]
-      : [[t('composter.radius'), cm.format(details.radiusCm)], [t('composter.height'), cm.format(details.heightCm)]];
+    return details.shape === 'cube'
+      ? [[t('composter.side'), cm.format(details.sideCm)]]
+      : [
+          [t('composter.radius'), cm.format(details.radiusCm)],
+          [t('composter.height'), cm.format(details.heightCm)],
+        ];
   }
 
   if (kind === 'added') {

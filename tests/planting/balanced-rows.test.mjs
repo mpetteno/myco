@@ -1,5 +1,6 @@
-import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 import { areaV2, bed, planV5 } from './fixtures.mjs';
 
@@ -7,7 +8,12 @@ const model = await loadModule('tests/planting/modules.ts', 'balanced-rows');
 after(cleanupModules);
 
 test('two rows keep the requested spacing and maximise balanced border gaps until reaching 15 cm', () => {
-  for (const [widthCm, expected] of [[140, [50, 90]], [100, [30, 70]], [70, [15, 55]], [60, [15, 45]]]) {
+  for (const [widthCm, expected] of [
+    [140, [50, 90]],
+    [100, [30, 70]],
+    [70, [15, 55]],
+    [60, [15, 45]],
+  ]) {
     const area = areaV2({ widthCm, rowCount: 2 });
     const draft = planV5({ areas: [area] });
     const size = { ...bed, widthCm };
@@ -16,8 +22,13 @@ test('two rows keep the requested spacing and maximise balanced border gaps unti
     assert.equal(layout.error, null);
     const preview = model.previewPlanting(draft, size);
     assert.equal(preview.counts[0].rows, 2);
-    assert.ok(preview.rowGuides.every((row) => row.warning === (widthCm < 70)));
-    assert.ok(model.getAreaMeasurements(draft, area, size).filter((item) => item.kind === 'border').every((item) => item.distanceCm >= 15));
+    assert.ok(preview.rowGuides.every((row) => row.warning === widthCm < 70));
+    assert.ok(
+      model
+        .getAreaMeasurements(draft, area, size)
+        .filter((item) => item.kind === 'border')
+        .every((item) => item.distanceCm >= 15),
+    );
   }
 });
 
@@ -45,7 +56,8 @@ test('both orientations and shifted areas stay on the grid with centred row-dist
     const centre = rowDirection === 'length' ? area.yCm + area.lengthCm / 2 : area.xCm + area.widthCm / 2;
     const borderGuide = all.find((item) => item.id === 'row-start');
     for (const gap of all.filter((item) => item.kind === 'row-gap')) {
-      assert.equal(gap.start[coordinate], centre); assert.equal(gap.end[coordinate], centre);
+      assert.equal(gap.start[coordinate], centre);
+      assert.equal(gap.end[coordinate], centre);
       assert.notEqual(gap.start[coordinate], borderGuide.start[coordinate]);
     }
     const borders = all.filter((item) => item.id === 'row-start' || item.id === 'row-end');
@@ -56,13 +68,18 @@ test('both orientations and shifted areas stay on the grid with centred row-dist
 
 test('automatic counts, single rows, fractional spacing and explicit overrides retain balanced placement', () => {
   for (const [values, expected] of [
-    [{ rowCount: null }, [30, 70]], [{ rowCount: 1 }, [50]],
+    [{ rowCount: null }, [30, 70]],
+    [{ rowCount: 1 }, [50]],
     [{ rowCount: 2, rowSpacingCm: 42.5 }, [30, 75]],
     [{ rowCount: 2, rowSpacingCm: 20 }, [40, 60]],
     [{ rowCount: 4 }, [15, 40, 60, 85]],
   ]) {
-    const area = areaV2(values), draft = planV5({ areas: [area] });
+    const area = areaV2(values),
+      draft = planV5({ areas: [area] });
     const layout = model.areaRowLayout(draft, area, bed);
-    assert.deepEqual(Array.from({ length: layout.rows }, (_, index) => layout.rowPosition(index)), expected);
+    assert.deepEqual(
+      Array.from({ length: layout.rows }, (_, index) => layout.rowPosition(index)),
+      expected,
+    );
   }
 });

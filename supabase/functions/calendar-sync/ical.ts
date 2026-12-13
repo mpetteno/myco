@@ -6,10 +6,13 @@ export type CalendarFeed = {
 const encoder = new TextEncoder();
 
 function escapeText(value: string) {
-  return value.replace(/\r\n?/g, '\n').replace(/[\\;,\n]/g, character => {
-    if (character === '\n') return '\\n';
-    return '\\' + character;
-  }).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
+  return value
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\\;,\n]/g, (character) => {
+      if (character === '\n') return '\\n';
+      return '\\' + character;
+    })
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
 }
 
 function fold(line: string) {
@@ -38,16 +41,17 @@ export function serializeCalendar({ name, events }: CalendarFeed) {
     'X-WR-CALNAME:' + title,
   ];
   // iCalendar requires a component even when no events match the saved filters.
-  if (!events.length) lines.push(
-    'BEGIN:VTIMEZONE',
-    'TZID:Etc/UTC',
-    'BEGIN:STANDARD',
-    'DTSTART:19700101T000000',
-    'TZOFFSETFROM:+0000',
-    'TZOFFSETTO:+0000',
-    'END:STANDARD',
-    'END:VTIMEZONE',
-  );
+  if (!events.length)
+    lines.push(
+      'BEGIN:VTIMEZONE',
+      'TZID:Etc/UTC',
+      'BEGIN:STANDARD',
+      'DTSTART:19700101T000000',
+      'TZOFFSETFROM:+0000',
+      'TZOFFSETTO:+0000',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+    );
   for (const event of events) {
     const stamp = new Date(event.updated_at).toISOString().replace(/[-:]|\.\d{3}/g, '');
     lines.push(

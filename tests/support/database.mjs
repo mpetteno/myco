@@ -2,13 +2,15 @@
 // contract for plain PostgreSQL, then every migration in order. Every database
 // test starts here, so they all run against the schema that is deployed.
 import { readFile, readdir } from 'node:fs/promises';
+
 import { PGlite } from '@electric-sql/pglite';
 
 let sources;
 async function schemaSources() {
   const names = (await readdir('db/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  return Promise.all(['db/platform/postgres.sql', ...names.map((name) => `db/migrations/${name}`)]
-    .map((path) => readFile(path, 'utf8')));
+  return Promise.all(
+    ['db/platform/postgres.sql', ...names.map((name) => `db/migrations/${name}`)].map((path) => readFile(path, 'utf8')),
+  );
 }
 
 /**
@@ -21,7 +23,10 @@ export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {})
   const db = new PGlite();
   sources ??= schemaSources();
   for (const sql of await sources) await db.exec(sql);
-  const accounts = [[users, new Date()], [unconfirmedUsers, null]];
+  const accounts = [
+    [users, new Date()],
+    [unconfirmedUsers, null],
+  ];
   for (const [group, confirmedAt] of accounts) {
     for (const [id, email] of Object.entries(group)) {
       await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)', [id, email, confirmedAt]);

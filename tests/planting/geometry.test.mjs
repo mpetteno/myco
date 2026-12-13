@@ -1,5 +1,6 @@
-import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 import { area, areaV2, bed, plan, planV2 } from './fixtures.mjs';
 
@@ -13,31 +14,47 @@ test('legacy plans retain their original 5 cm clearance and global row direction
   assert.equal(model.previewPlanting(plan({ rowDirection: 'width' }), bed).points.length, 20);
   for (const point of alongLength.points) {
     assert.ok(point.xCm >= 5 && point.xCm <= 95 && point.yCm >= 5 && point.yCm <= 195);
-    assert.equal(point.xCm % 5, 0); assert.equal(point.yCm % 5, 0);
+    assert.equal(point.xCm % 5, 0);
+    assert.equal(point.yCm % 5, 0);
   }
-  assert.equal(model.previewPlanting(plan({ areas: [area({ widthCm: 10, lengthCm: 10 })] }), { widthCm: 10, lengthCm: 10 }).points.length, 1);
-  assert.equal(model.previewPlanting(plan({ areas: [area({ widthCm: 5, lengthCm: 5 })] }), { widthCm: 5, lengthCm: 5 }).points.length, 0);
+  assert.equal(
+    model.previewPlanting(plan({ areas: [area({ widthCm: 10, lengthCm: 10 })] }), { widthCm: 10, lengthCm: 10 }).points
+      .length,
+    1,
+  );
+  assert.equal(
+    model.previewPlanting(plan({ areas: [area({ widthCm: 5, lengthCm: 5 })] }), { widthCm: 5, lengthCm: 5 }).points
+      .length,
+    0,
+  );
 });
 
 test('version-2 plans keep 15 cm bed clearance', () => {
   assert.equal(model.defaultRowDirection(bed), 'length');
   assert.equal(model.defaultRowDirection({ widthCm: 200, lengthCm: 100 }), 'width');
   const preview = model.previewPlanting(planV2(), bed);
-  assert.equal(preview.error, null); assert.equal(preview.points.length, 12);
+  assert.equal(preview.error, null);
+  assert.equal(preview.points.length, 12);
   assert.deepEqual(preview.counts, [{ plants: 12, rows: 2 }]);
   for (const point of preview.points) {
     assert.ok(point.xCm >= 15 && point.xCm <= 85 && point.yCm >= 15 && point.yCm <= 185);
-    assert.equal(point.xCm % 5, 0); assert.equal(point.yCm % 5, 0);
+    assert.equal(point.xCm % 5, 0);
+    assert.equal(point.yCm % 5, 0);
   }
 });
 
 test('chosen row counts spread evenly on the grid and a single row is centred', () => {
   const draft = planV2({ areas: [areaV2({ rowCount: 4 })] });
   const preview = model.previewPlanting(draft, bed);
-  assert.equal(preview.error, null); assert.equal(preview.counts[0].rows, 4);
-  assert.deepEqual(preview.rowGuides.map((row) => row.x1Cm), [15, 40, 60, 85]);
+  assert.equal(preview.error, null);
+  assert.equal(preview.counts[0].rows, 4);
+  assert.deepEqual(
+    preview.rowGuides.map((row) => row.x1Cm),
+    [15, 40, 60, 85],
+  );
   const layout = model.areaRowLayout(draft, draft.areas[0], bed);
-  assert.equal(layout.rowStep, 20); assert.equal(layout.maxRowStep, 25);
+  assert.equal(layout.rowStep, 20);
+  assert.equal(layout.maxRowStep, 25);
   const single = model.previewPlanting(planV2({ areas: [areaV2({ rowCount: 1 })] }), bed);
   assert.equal(single.counts[0].rows, 1);
   assert.ok(single.points.every((point) => point.xCm === 50));
@@ -45,15 +62,27 @@ test('chosen row counts spread evenly on the grid and a single row is centred', 
 });
 
 test('different areas can use perpendicular rows while keeping cross-area spacing or explicitly overriding it', () => {
-  const areas = [areaV2({ widthCm: 50, plantSpacingCm: 20, rowSpacingCm: 20, rowDirection: 'length' }),
-    areaV2({ id: 'area-b', xCm: 50, widthCm: 50, plantSpacingCm: 30, rowSpacingCm: 40, rowDirection: 'width', rowCount: 4 })];
+  const areas = [
+    areaV2({ widthCm: 50, plantSpacingCm: 20, rowSpacingCm: 20, rowDirection: 'length' }),
+    areaV2({
+      id: 'area-b',
+      xCm: 50,
+      widthCm: 50,
+      plantSpacingCm: 30,
+      rowSpacingCm: 40,
+      rowDirection: 'width',
+      rowCount: 4,
+    }),
+  ];
   const preview = model.previewPlanting(planV2({ areas }), bed);
   assert.equal(preview.error, null);
   const layouts = areas.map((area) => model.areaRowLayout(planV2({ areas }), area, bed));
   for (const a of preview.points.filter((point) => point.areaIndex === 0))
     for (const b of preview.points.filter((point) => point.areaIndex === 1))
-      assert.ok(Math.abs(a.xCm - b.xCm) >= Math.max(layouts[0].gapX, layouts[1].gapX)
-        || Math.abs(a.yCm - b.yCm) >= Math.max(layouts[0].gapY, layouts[1].gapY));
+      assert.ok(
+        Math.abs(a.xCm - b.xCm) >= Math.max(layouts[0].gapX, layouts[1].gapX) ||
+          Math.abs(a.yCm - b.yCm) >= Math.max(layouts[0].gapY, layouts[1].gapY),
+      );
   assert.equal(preview.counts[1].rows, 4);
   assert.equal(preview.rowGuides.filter((row) => row.areaIndex === 1).length, 4);
   const relaxed = model.previewPlanting(planV2({ areas, respectAreaSpacing: false }), bed);
@@ -80,8 +109,10 @@ test('rounds fractional spacing up to the grid and supports denser plan-specific
 });
 
 test('uses the larger spacing between neighbouring areas and allows explicitly overriding those checks', () => {
-  const areas = [area({ widthCm: 50, plantSpacingCm: 20, rowSpacingCm: 20 }),
-    area({ id: 'area-b', xCm: 50, widthCm: 50, plantSpacingCm: 30, rowSpacingCm: 40 })];
+  const areas = [
+    area({ widthCm: 50, plantSpacingCm: 20, rowSpacingCm: 20 }),
+    area({ id: 'area-b', xCm: 50, widthCm: 50, plantSpacingCm: 30, rowSpacingCm: 40 }),
+  ];
   const preview = model.previewPlanting(plan({ areas }), bed);
   for (const a of preview.points.filter((point) => point.areaIndex === 0))
     for (const b of preview.points.filter((point) => point.areaIndex === 1))
@@ -98,13 +129,35 @@ test('areas can split without overlap and enlarging the bed does not expand save
   assert.equal(model.validatePlantingPlan(plan({ areas: halves }), bed), null);
   assert.equal(model.freeArea(bed, [area()]), null);
   assert.ok(model.freeArea(bed, [halves[0]]));
-  assert.equal(model.previewPlanting(plan(), { widthCm: 150, lengthCm: 250 }).points.length, 21, 'enlarging the bed does not silently expand saved areas');
+  assert.equal(
+    model.previewPlanting(plan(), { widthCm: 150, lengthCm: 250 }).points.length,
+    21,
+    'enlarging the bed does not silently expand saved areas',
+  );
 });
 
 test('companion cautions are saved as advice and never block a plan', () => {
-  const first = area({ widthCm: 50 }), second = area({ id: 'area-b', xCm: 50, widthCm: 50, plant: { ...area().plant, id: 'type-b', familyId: 'family-b' } });
+  const first = area({ widthCm: 50 }),
+    second = area({
+      id: 'area-b',
+      xCm: 50,
+      widthCm: 50,
+      plant: { ...area().plant, id: 'type-b', familyId: 'family-b' },
+    });
   const draft = plan({ areas: [first, second] });
-  const catalogue = { families: [], plants: [], isAdmin: false, rules: [{ first: { kind: 'family', id: 'family-a' }, second: { kind: 'family', id: 'family-b' }, relationship: 'caution', notes: 'Fixture warning' }] };
+  const catalogue = {
+    families: [],
+    plants: [],
+    isAdmin: false,
+    rules: [
+      {
+        first: { kind: 'family', id: 'family-a' },
+        second: { kind: 'family', id: 'family-b' },
+        relationship: 'caution',
+        notes: 'Fixture warning',
+      },
+    ],
+  };
   const advice = model.planAdvice(draft, catalogue);
   assert.equal(advice[0].relationship, 'caution');
   assert.equal(advice[0].notes, 'Fixture warning');
@@ -112,12 +165,19 @@ test('companion cautions are saved as advice and never block a plan', () => {
 });
 
 test('invalid inputs and oversized plans fail promptly without partial counts or enormous allocations', () => {
-  for (const bad of [plan({ areas: [null] }), plan({ areas: [area({ plantSpacingCm: 0 })] }),
-    plan({ areas: [area({ xCm: 1 })] }), plan({ areas: [area(), area({ id: 'area-b' })] }),
-    plan({ areas: [area({ widthCm: 105 })] }), plan({ rowDirection: 'diagonal' }), plan({ version: 2 })])
+  for (const bad of [
+    plan({ areas: [null] }),
+    plan({ areas: [area({ plantSpacingCm: 0 })] }),
+    plan({ areas: [area({ xCm: 1 })] }),
+    plan({ areas: [area(), area({ id: 'area-b' })] }),
+    plan({ areas: [area({ widthCm: 105 })] }),
+    plan({ rowDirection: 'diagonal' }),
+    plan({ version: 2 }),
+  ])
     assert.ok(model.validatePlantingPlan(bad, bed));
   const huge = { widthCm: 100000000, lengthCm: 100000000 };
   const preview = model.previewPlanting(plan({ areas: [area({ ...huge, plantSpacingCm: 5, rowSpacingCm: 5 })] }), huge);
-  assert.match(preview.error, /exceeds/); assert.equal(preview.points.length, 0);
+  assert.match(preview.error, /exceeds/);
+  assert.equal(preview.points.length, 0);
   assert.deepEqual(preview.counts, [{ plants: 0, rows: 0 }]);
 });

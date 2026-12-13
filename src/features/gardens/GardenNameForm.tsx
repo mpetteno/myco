@@ -1,6 +1,7 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { TextField } from '../../shared/ui/TextField';
 
@@ -14,8 +15,17 @@ export function GardenNameForm({ name: initial, onSave }: { name: string; onSave
   }
   return (
     <form onSubmit={submit} className="space-y-4">
-      <TextField id="garden-name" label={t('editor.gardenName')} value={name} maxLength={100} required onChange={(event) => setName(event.target.value)} />
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
+      <TextField
+        id="garden-name"
+        label={t('editor.gardenName')}
+        value={name}
+        maxLength={100}
+        required
+        onChange={(event) => setName(event.target.value)}
+      />
+      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
+        {error}
+      </p>
       <Button type="submit">{t('editor.saveName')}</Button>
     </form>
   );

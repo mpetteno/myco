@@ -1,4 +1,5 @@
 import { Group, Line, Text } from 'react-konva';
+
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { canvasPalette } from '../appearance/canvasPalette';
 import type { PlanCamera } from '../plan-camera/planCamera';
@@ -25,18 +26,43 @@ export function GardenDimensionGuides({ dimensions, view, dark }: Props) {
   ];
 
   // Anchor at the visible top-left corner and draw in pixels to keep labels legible at any zoom.
-  return <Group y={turned ? dimensions.lengthCm : 0} rotation={-rotationDeg}
-    scaleX={1 / pixelsPerCm} scaleY={1 / pixelsPerCm} listening={false}>
-    {guides.map(({ cm, x, y, rotation }) => {
-      const span = cm * pixelsPerCm;
-      const labelWidth = Math.max(span, 100);
-      return <Group key={rotation} x={x} y={y} rotation={rotation}>
-        <Line points={[0, 3, 0, -3, 0, 0, span, 0, span, -3, span, 3]}
-          stroke={colors.gardenBorder} strokeWidth={1} />
-        <Text text={format.format(cm)} x={(span - labelWidth) / 2} y={-8} width={labelWidth} height={16}
-          fontFamily="system-ui, sans-serif" fontSize={11} align="center" verticalAlign="middle" wrap="none"
-          fill={colors.labelText} stroke={colors.label} strokeWidth={4} fillAfterStrokeEnabled />
-      </Group>;
-    })}
-  </Group>;
+  return (
+    <Group
+      y={turned ? dimensions.lengthCm : 0}
+      rotation={-rotationDeg}
+      scaleX={1 / pixelsPerCm}
+      scaleY={1 / pixelsPerCm}
+      listening={false}
+    >
+      {guides.map(({ cm, x, y, rotation }) => {
+        const span = cm * pixelsPerCm;
+        const labelWidth = Math.max(span, 100);
+        return (
+          <Group key={rotation} x={x} y={y} rotation={rotation}>
+            <Line
+              points={[0, 3, 0, -3, 0, 0, span, 0, span, -3, span, 3]}
+              stroke={colors.gardenBorder}
+              strokeWidth={1}
+            />
+            <Text
+              text={format.format(cm)}
+              x={(span - labelWidth) / 2}
+              y={-8}
+              width={labelWidth}
+              height={16}
+              fontFamily="system-ui, sans-serif"
+              fontSize={11}
+              align="center"
+              verticalAlign="middle"
+              wrap="none"
+              fill={colors.labelText}
+              stroke={colors.label}
+              strokeWidth={4}
+              fillAfterStrokeEnabled
+            />
+          </Group>
+        );
+      })}
+    </Group>
+  );
 }

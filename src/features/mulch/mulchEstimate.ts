@@ -12,15 +12,21 @@ type Estimate = { unit: Unit; quantity: number | null; weightKg: number | null }
 // Approximate as-applied densities in kg/m³ (bulk) and sheet weights in kg/m².
 const bulkDensities = new Map<string, number>([
   ['leaves', 135],
-  ['fieno', 64], ['hay', 64],
-  ['paglia', 40], ['straw', 40],
-  ["sfalci d'erba", 250], ['grass clippings', 250],
-  ['corteccia', 205], ['bark', 205],
+  ['fieno', 64],
+  ['hay', 64],
+  ['paglia', 40],
+  ['straw', 40],
+  ["sfalci d'erba", 250],
+  ['grass clippings', 250],
+  ['corteccia', 205],
+  ['bark', 205],
   ['compost', compostWeightReference.kilogramsPerSquareMetre / (compostWeightReference.depthCm / 100)],
 ]);
 const sheetWeights = new Map([
-  ['cartone', 0.5], ['cardboard', 0.5],
-  ['telo sintetico', 0.1], ['landscape fabric', 0.1],
+  ['cartone', 0.5],
+  ['cardboard', 0.5],
+  ['telo sintetico', 0.1],
+  ['landscape fabric', 0.1],
 ]);
 
 export function defaultMulchWeightPerUnit(material: MulchType, mode: MulchEstimateMode) {
@@ -32,15 +38,19 @@ export function defaultMulchWeightPerUnit(material: MulchType, mode: MulchEstima
 
 export function mulchEstimateSettings(material: MulchType): Settings | undefined {
   if (material.plantTypeId || isLivingMulch(material)) return;
-  if (material.estimateMode) return {
-    estimateMode: material.estimateMode,
-    ...(material.defaultDepthCm !== undefined && { defaultDepthCm: material.defaultDepthCm }),
-  };
+  if (material.estimateMode)
+    return {
+      estimateMode: material.estimateMode,
+      ...(material.defaultDepthCm !== undefined && { defaultDepthCm: material.defaultDepthCm }),
+    };
   // A material with no estimate mode is measured as bulk, with no default depth.
   return { estimateMode: 'bulk' };
 }
 
-export function estimateMulchLayer(area: Pick<BedBounds, 'widthCm' | 'lengthCm'>, layer: MulchLayer): Estimate | undefined {
+export function estimateMulchLayer(
+  area: Pick<BedBounds, 'widthCm' | 'lengthCm'>,
+  layer: MulchLayer,
+): Estimate | undefined {
   const settings = mulchEstimateSettings(layer.material);
   if (!settings) return;
   const areaCm2 = area.widthCm * area.lengthCm;
@@ -50,19 +60,32 @@ export function estimateMulchLayer(area: Pick<BedBounds, 'widthCm' | 'lengthCm'>
     return { unit: 'm²', quantity, weightKg: validMulchMeasurement(weight) ? quantity * weight : null };
   }
   const depth = layer.depthCm ?? settings.defaultDepthCm;
-  const quantity = validMulchMeasurement(depth) ? areaCm2 * depth / 1000 : null;
-  return { unit: 'L', quantity, weightKg: quantity !== null && validMulchMeasurement(weight) ? (quantity / 1000) * weight : null };
+  const quantity = validMulchMeasurement(depth) ? (areaCm2 * depth) / 1000 : null;
+  return {
+    unit: 'L',
+    quantity,
+    weightKg: quantity !== null && validMulchMeasurement(weight) ? (quantity / 1000) * weight : null,
+  };
 }
 
 export function totalMulchEstimates(areas: readonly MulchArea[]) {
-  const totals = new Map<string, Estimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number }>();
+  const totals = new Map<
+    string,
+    Estimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number }
+  >();
   for (const area of areas) {
     for (const layer of area.layers) {
       const estimate = estimateMulchLayer(area, layer);
       if (!estimate) continue;
       const key = `${layer.material.id}:${estimate.unit}`;
       const total = totals.get(key) ?? {
-        key, material: layer.material, unit: estimate.unit, quantity: null, weightKg: null, missingDepth: 0, missingWeight: 0,
+        key,
+        material: layer.material,
+        unit: estimate.unit,
+        quantity: null,
+        weightKg: null,
+        missingDepth: 0,
+        missingWeight: 0,
       };
       if (layer.material.version > total.material.version) total.material = layer.material;
       if (estimate.quantity === null) total.missingDepth++;

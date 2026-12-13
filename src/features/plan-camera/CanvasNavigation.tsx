@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { CameraCommand } from './planCamera';
 
@@ -22,20 +23,48 @@ const icons = {
   mulch: 'm3 9 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5',
 };
 
-export function CanvasControl({ icon, label, pressed, ...buttonProps }: ComponentPropsWithoutRef<'button'> & {
-  icon: keyof typeof icons; label: string; pressed?: boolean;
+export function CanvasControl({
+  icon,
+  label,
+  pressed,
+  ...buttonProps
+}: ComponentPropsWithoutRef<'button'> & {
+  icon: keyof typeof icons;
+  label: string;
+  pressed?: boolean;
 }) {
-  return <div className="group relative h-11 min-h-0">
-    <button type="button" aria-label={label} aria-pressed={pressed} {...buttonProps}
-      className="peer flex h-full w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-stone-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 disabled:cursor-default disabled:opacity-35 aria-pressed:bg-green-50 aria-pressed:text-green-900 aria-pressed:inset-ring-1 aria-pressed:inset-ring-green-700 dark:hover:bg-stone-800 dark:aria-pressed:bg-green-950 dark:aria-pressed:text-green-200 dark:aria-pressed:inset-ring-green-400">
-      <svg aria-hidden="true" className="max-h-full" width="20" height="20" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icons[icon]} /></svg>
-    </button>
-    <span aria-hidden="true"
-      className="pointer-events-none invisible absolute top-1/2 left-full z-20 ml-1 w-max max-w-48 -translate-y-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-md group-hover:visible peer-focus-visible:visible dark:bg-stone-100 dark:text-stone-900">
-      {label}
-    </span>
-  </div>;
+  return (
+    <div className="group relative h-11 min-h-0">
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        {...buttonProps}
+        className="peer flex h-full w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-stone-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 disabled:cursor-default disabled:opacity-35 aria-pressed:bg-green-50 aria-pressed:text-green-900 aria-pressed:inset-ring-1 aria-pressed:inset-ring-green-700 dark:hover:bg-stone-800 dark:aria-pressed:bg-green-950 dark:aria-pressed:text-green-200 dark:aria-pressed:inset-ring-green-400"
+      >
+        <svg
+          aria-hidden="true"
+          className="max-h-full"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={icons[icon]} />
+        </svg>
+      </button>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute top-1/2 left-full z-20 ml-1 w-max max-w-48 -translate-y-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-md group-hover:visible peer-focus-visible:visible dark:bg-stone-100 dark:text-stone-900"
+      >
+        {label}
+      </span>
+    </div>
+  );
 }
 
 type Props = {
@@ -49,21 +78,45 @@ type Props = {
   actions?: ReactNode;
 };
 
-export function CanvasNavigation({ scope, selected, composterSelected, panning, disabled, onCamera, onPan, actions }: Props) {
+export function CanvasNavigation({
+  scope,
+  selected,
+  composterSelected,
+  panning,
+  disabled,
+  onCamera,
+  onPan,
+  actions,
+}: Props) {
   const { t } = useI18n();
   const garden = scope === 'Garden';
   const fit = t(garden ? 'editor.fitGarden' : 'editor.fitBed');
   const focus = t(composterSelected ? 'composter.focus' : garden ? 'editor.focusBed' : 'editor.focusArea');
-  return <div data-canvas-sidebar={scope.toLowerCase()} className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900">
-    <nav aria-label={t(garden ? 'editor.gardenView' : 'editor.bedView')} className="flex min-h-0 flex-col gap-0.5">
-      <CanvasControl icon="zoom-in" label={t('editor.zoomIn')} disabled={disabled} onClick={() => onCamera('zoom-in')} />
-      <CanvasControl icon="zoom-out" label={t('editor.zoomOut')} disabled={disabled} onClick={() => onCamera('zoom-out')} />
-      <CanvasControl icon="fit" label={fit} disabled={disabled} onClick={() => onCamera('fit')} />
-      <CanvasControl icon="focus" label={focus} disabled={disabled || !selected} onClick={() => onCamera('focus')} />
-      <CanvasControl icon="pan" label={t('editor.panView')} pressed={panning} disabled={disabled} onClick={onPan} />
-    </nav>
-    {actions && <div className="mt-1 flex min-h-0 flex-col border-t border-stone-200 pt-1 dark:border-stone-800">
-      {actions}
-    </div>}
-  </div>;
+  return (
+    <div
+      data-canvas-sidebar={scope.toLowerCase()}
+      className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
+    >
+      <nav aria-label={t(garden ? 'editor.gardenView' : 'editor.bedView')} className="flex min-h-0 flex-col gap-0.5">
+        <CanvasControl
+          icon="zoom-in"
+          label={t('editor.zoomIn')}
+          disabled={disabled}
+          onClick={() => onCamera('zoom-in')}
+        />
+        <CanvasControl
+          icon="zoom-out"
+          label={t('editor.zoomOut')}
+          disabled={disabled}
+          onClick={() => onCamera('zoom-out')}
+        />
+        <CanvasControl icon="fit" label={fit} disabled={disabled} onClick={() => onCamera('fit')} />
+        <CanvasControl icon="focus" label={focus} disabled={disabled || !selected} onClick={() => onCamera('focus')} />
+        <CanvasControl icon="pan" label={t('editor.panView')} pressed={panning} disabled={disabled} onClick={onPan} />
+      </nav>
+      {actions && (
+        <div className="mt-1 flex min-h-0 flex-col border-t border-stone-200 pt-1 dark:border-stone-800">{actions}</div>
+      )}
+    </div>
+  );
 }

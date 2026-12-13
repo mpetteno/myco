@@ -6,14 +6,20 @@ export function NotePhoto({ path, lazy = false }: { path?: string | null; lazy?:
   const [near, setNear] = useState(!lazy || typeof IntersectionObserver === 'undefined');
   useEffect(() => {
     if (!placeholder.current || near) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setNear(true);
-    }, { rootMargin: '200px' });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setNear(true);
+      },
+      { rootMargin: '200px' },
+    );
     observer.observe(placeholder.current);
     return () => observer.disconnect();
   }, [near, path]);
   if (!path) return null;
-  return near ? <PhotoPreview path={path} download={downloadNoteImage} />
-    : <div ref={placeholder} aria-hidden="true" className="h-16" />;
+  return near ? (
+    <PhotoPreview path={path} download={downloadNoteImage} />
+  ) : (
+    <div ref={placeholder} aria-hidden="true" className="h-16" />
+  );
 }
 import { useEffect, useRef, useState } from 'react';

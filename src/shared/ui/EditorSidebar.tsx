@@ -1,8 +1,9 @@
 import type { ReactNode, Ref } from 'react';
-import { useI18n } from '../i18n/I18nProvider';
-import { useScopedId } from './FieldScope';
+
 import { usePhoneLayout } from '../hooks/usePhoneLayout';
+import { useI18n } from '../i18n/I18nProvider';
 import { useWorkspaceNavigation } from '../navigation/WorkspaceNavigation';
+import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
 
 type Props = {
@@ -21,8 +22,21 @@ type Props = {
   phoneBackLabel?: string;
 };
 
-export function EditorSidebar({ id, title, subtitle, open, desktopDefault, focusTarget, onClose, closeDisabled,
-  actions, bodyRef, children, phoneFull, phoneBackLabel }: Props) {
+export function EditorSidebar({
+  id,
+  title,
+  subtitle,
+  open,
+  desktopDefault,
+  focusTarget,
+  onClose,
+  closeDisabled,
+  actions,
+  bodyRef,
+  children,
+  phoneFull,
+  phoneBackLabel,
+}: Props) {
   const { t } = useI18n();
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
@@ -32,33 +46,56 @@ export function EditorSidebar({ id, title, subtitle, open, desktopDefault, focus
     onClose();
     document.getElementById(returnFocusId)?.focus();
   }
-  if (phone && phoneFull) return open ? (
-    <Sheet title={title} phoneFull phoneBackLabel={phoneBackLabel ?? t('editor.hideControls')} bodyRef={bodyRef}
-      returnFocusId={returnFocusId} tools={actions} dismissible={!closeDisabled} onClose={() => navigation ? navigation.request(onClose) : onClose()}>
-      <aside id={panelId} aria-label={title} className="space-y-4 break-words">
-        {subtitle && <p className="text-sm text-stone-600 dark:text-stone-300">{subtitle}</p>}
-        {children}
-      </aside>
-    </Sheet>
-  ) : null;
+  if (phone && phoneFull)
+    return open ? (
+      <Sheet
+        title={title}
+        phoneFull
+        phoneBackLabel={phoneBackLabel ?? t('editor.hideControls')}
+        bodyRef={bodyRef}
+        returnFocusId={returnFocusId}
+        tools={actions}
+        dismissible={!closeDisabled}
+        onClose={() => (navigation ? navigation.request(onClose) : onClose())}
+      >
+        <aside id={panelId} aria-label={title} className="space-y-4 break-words">
+          {subtitle && <p className="text-sm text-stone-600 dark:text-stone-300">{subtitle}</p>}
+          {children}
+        </aside>
+      </Sheet>
+    ) : null;
 
-  return <aside id={panelId} aria-label={title} hidden={open === false}
-    className={`${open ? 'flex' : 'hidden'} editor-calendar-panel max-h-[min(50%,max(6rem,calc(100%-13rem)))] min-h-0 min-w-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:static ${desktopDefault ? 'lg:flex' : ''} lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900`}>
-    <header className="flex min-h-12 shrink-0 items-center gap-1 border-b border-stone-200 px-3 dark:border-stone-800">
-      <div className="min-w-0 flex-1 py-1">
-        <h2 className="font-semibold">{title}</h2>
-        {subtitle && <p className="text-sm break-words">{subtitle}</p>}
+  return (
+    <aside
+      id={panelId}
+      aria-label={title}
+      hidden={open === false}
+      className={`${open ? 'flex' : 'hidden'} editor-calendar-panel max-h-[min(50%,max(6rem,calc(100%-13rem)))] min-h-0 min-w-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:static ${desktopDefault ? 'lg:flex' : ''} lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900`}
+    >
+      <header className="flex min-h-12 shrink-0 items-center gap-1 border-b border-stone-200 px-3 dark:border-stone-800">
+        <div className="min-w-0 flex-1 py-1">
+          <h2 className="font-semibold">{title}</h2>
+          {subtitle && <p className="text-sm break-words">{subtitle}</p>}
+        </div>
+        {actions}
+        <button
+          type="button"
+          disabled={closeDisabled}
+          onClick={closePanel}
+          className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50"
+        >
+          {t('editor.hideControls')}
+        </button>
+      </header>
+      <div
+        ref={bodyRef}
+        tabIndex={0}
+        role="region"
+        aria-label={title}
+        className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 break-words focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 xl:p-4"
+      >
+        {children}
       </div>
-      {actions}
-      <button type="button" disabled={closeDisabled}
-        onClick={closePanel}
-        className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50">
-        {t('editor.hideControls')}
-      </button>
-    </header>
-    <div ref={bodyRef} tabIndex={0} role="region" aria-label={title}
-      className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 break-words focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 xl:p-4">
-      {children}
-    </div>
-  </aside>;
+    </aside>
+  );
 }

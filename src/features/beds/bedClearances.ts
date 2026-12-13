@@ -18,14 +18,38 @@ export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: Bed[]
   const midX = bed.xCm + bed.widthCm / 2;
   const midY = bed.yCm + bed.lengthCm / 2;
   const guides: BedClearance[] = [
-    { side: 'left', kind: 'border', target: 'Garden border', distanceCm: bed.xCm,
-      start: { xCm: 0, yCm: midY }, end: { xCm: bed.xCm, yCm: midY } },
-    { side: 'right', kind: 'border', target: 'Garden border', distanceCm: garden.widthCm - rightCm,
-      start: { xCm: rightCm, yCm: midY }, end: { xCm: garden.widthCm, yCm: midY } },
-    { side: 'top', kind: 'border', target: 'Garden border', distanceCm: bed.yCm,
-      start: { xCm: midX, yCm: 0 }, end: { xCm: midX, yCm: bed.yCm } },
-    { side: 'bottom', kind: 'border', target: 'Garden border', distanceCm: garden.lengthCm - bottomCm,
-      start: { xCm: midX, yCm: bottomCm }, end: { xCm: midX, yCm: garden.lengthCm } },
+    {
+      side: 'left',
+      kind: 'border',
+      target: 'Garden border',
+      distanceCm: bed.xCm,
+      start: { xCm: 0, yCm: midY },
+      end: { xCm: bed.xCm, yCm: midY },
+    },
+    {
+      side: 'right',
+      kind: 'border',
+      target: 'Garden border',
+      distanceCm: garden.widthCm - rightCm,
+      start: { xCm: rightCm, yCm: midY },
+      end: { xCm: garden.widthCm, yCm: midY },
+    },
+    {
+      side: 'top',
+      kind: 'border',
+      target: 'Garden border',
+      distanceCm: bed.yCm,
+      start: { xCm: midX, yCm: 0 },
+      end: { xCm: midX, yCm: bed.yCm },
+    },
+    {
+      side: 'bottom',
+      kind: 'border',
+      target: 'Garden border',
+      distanceCm: garden.lengthCm - bottomCm,
+      start: { xCm: midX, yCm: bottomCm },
+      end: { xCm: midX, yCm: garden.lengthCm },
+    },
   ];
 
   function useCloser(index: number, other: Bed, start: PointCm, end: PointCm) {

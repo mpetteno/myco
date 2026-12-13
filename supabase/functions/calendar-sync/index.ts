@@ -1,10 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+
 import { serializeCalendar } from './ical.ts';
 import { importCalendarSigningKey, signCalendarToken, verifyCalendarToken } from './token.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+  'Access-Control-Allow-Headers':
+    'authorization, apikey, content-type, x-client-info, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const responseHeaders = { ...corsHeaders, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' };
@@ -29,15 +31,25 @@ async function manage(request: Request) {
   const authorization = request.headers.get('Authorization');
   if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401, headers: responseHeaders });
   // PostgREST validates the session JWT. The RPC checks auth.uid() against the garden owner.
-  const supabase = createClient(supabaseUrl, publishableKey, { auth, global: { headers: { Authorization: authorization } } });
+  const supabase = createClient(supabaseUrl, publishableKey, {
+    auth,
+    global: { headers: { Authorization: authorization } },
+  });
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body.gardenId !== 'string' || typeof body.action !== 'string') {
     return new Response(null, { status: 400, headers: responseHeaders });
   }
-  const { data: subscription, error, status: rpcStatus } = await supabase.rpc('manage_garden_calendar_subscription', {
-    p_garden_id: body.gardenId, p_action: body.action, p_expected_id: body.expectedId ?? null,
-    p_statuses: body.statuses ?? null, p_activity_types: body.activityTypes ?? null,
+  const {
+    data: subscription,
+    error,
+    status: rpcStatus,
+  } = await supabase.rpc('manage_garden_calendar_subscription', {
+    p_garden_id: body.gardenId,
+    p_action: body.action,
+    p_expected_id: body.expectedId ?? null,
+    p_statuses: body.statuses ?? null,
+    p_activity_types: body.activityTypes ?? null,
   });
   if (error) {
     const statuses: Record<string, number> = { '22023': 400, '22P02': 400, '42501': 403, '40001': 409 };
@@ -70,12 +82,15 @@ async function feed(request: Request) {
 export default {
   fetch(request: Request) {
     switch (request.method) {
-      case 'OPTIONS': return new Response(null, { status: 204, headers: responseHeaders });
+      case 'OPTIONS':
+        return new Response(null, { status: 204, headers: responseHeaders });
       case 'POST':
         return /\/calendar-sync\/?$/.test(new URL(request.url).pathname) ? manage(request) : notFound();
       case 'GET':
-      case 'HEAD': return feed(request);
-      default: return new Response(null, { status: 405, headers: responseHeaders });
+      case 'HEAD':
+        return feed(request);
+      default:
+        return new Response(null, { status: 405, headers: responseHeaders });
     }
   },
 };

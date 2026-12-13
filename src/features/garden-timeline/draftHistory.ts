@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
+
 import { areaPlanFromBed, savedMulchPlan } from '../area-editor/areaPlan';
 import type { BedAreaPlan } from '../area-editor/areaPlan';
 import type { Bed, BedBounds } from '../beds/bed';
 import type { GardenEventSnapshot } from '../history/gardenHistory';
 import { loadSuggestionHistory } from '../history/historyRepository';
 import { plantSelectionKey } from '../planting/plantingPlan';
+import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 import { groundHistory, intersection, precedingCrops, subtract } from '../suggestions/groundHistory';
 import type { GroundObservation } from '../suggestions/groundHistory';
-import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 import type { WorkEntry } from '../work-calendar/workModel';
 import { latestRecorded } from './gardenTimeline';
 
-export type DraftHistoryScope = { kind: 'garden' } | { kind: 'bed'; bed: Bed; plan?: BedAreaPlan; areaId?: string } | { kind: 'seedbed' };
+export type DraftHistoryScope =
+  | { kind: 'garden' }
+  | { kind: 'bed'; bed: Bed; plan?: BedAreaPlan; areaId?: string }
+  | { kind: 'seedbed' };
 
 export function useDraftHistory(gardenId: string, revision: string, enabled: boolean, today: string) {
   const [attempt, setAttempt] = useState(0);
@@ -21,10 +25,16 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
     if (!enabled) return;
     let active = true;
     void loadSuggestionHistory(gardenId).then(
-      snapshots => { if (active) setResult({ key, snapshots }); },
-      () => { if (active) setResult({ key }); },
+      (snapshots) => {
+        if (active) setResult({ key, snapshots });
+      },
+      () => {
+        if (active) setResult({ key });
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [enabled, gardenId, key]);
 
   const snapshots = result?.key === key ? result.snapshots : undefined;
@@ -33,19 +43,25 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
     try {
       const latest = latestRecorded(snapshots, today);
       const observations = groundHistory(snapshots, today);
-      return { latest, current: observations.filter(value => !value.endedAt), previous: observations.filter(value => value.endedAt) };
+      return {
+        latest,
+        current: observations.filter((value) => !value.endedAt),
+        previous: observations.filter((value) => value.endedAt),
+      };
     } catch {
       return undefined;
     }
   }, [snapshots, today]);
-  return { ground, error: result?.key === key && !ground, retry: () => setAttempt(value => value + 1) };
+  return { ground, error: result?.key === key && !ground, retry: () => setAttempt((value) => value + 1) };
 }
 
 export type RecordedGround = NonNullable<ReturnType<typeof useDraftHistory>['ground']>;
 
 function cropsByLastObservation(observations: GroundObservation[]) {
   const crops = new Map<string, GroundObservation>();
-  for (const observation of [...observations].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order)) {
+  for (const observation of [...observations].sort(
+    (a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order,
+  )) {
     const key = plantSelectionKey(observation.plant);
     if (!crops.has(key)) crops.set(key, observation);
   }
@@ -54,12 +70,14 @@ function cropsByLastObservation(observations: GroundObservation[]) {
 
 export function describeGround(ground: RecordedGround, bounds: BedBounds[], includePrevious: boolean) {
   const beds = ground.latest?.document.beds ?? [];
-  const overlaps = (area: BedBounds) => bounds.some(target => intersection(area, target));
-  const mulch = beds.flatMap(bed => (savedMulchPlan(bed)?.areas ?? [])
-    .filter(area => overlaps({ ...area, xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm }))
-    .map(area => ({ bedId: bed.id, ...area })));
+  const overlaps = (area: BedBounds) => bounds.some((target) => intersection(area, target));
+  const mulch = beds.flatMap((bed) =>
+    (savedMulchPlan(bed)?.areas ?? [])
+      .filter((area) => overlaps({ ...area, xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm }))
+      .map((area) => ({ bedId: bed.id, ...area })),
+  );
   const previous = includePrevious
-    ? bounds.flatMap(target => precedingCrops(ground.previous, target).crops.map(result => result.observation))
+    ? bounds.flatMap((target) => precedingCrops(ground.previous, target).crops.map((result) => result.observation))
     : [];
   return {
     recorded: beds.some(overlaps),
@@ -71,18 +89,26 @@ export function describeGround(ground: RecordedGround, bounds: BedBounds[], incl
 
 export function draftBedAreas(bed: Bed, plan = areaPlanFromBed(bed)) {
   let remainder: BedBounds[] = [bed];
-  const areas = plan.areas.map(area => {
+  const areas = plan.areas.map((area) => {
     const bounds = { ...area, xCm: area.xCm + bed.xCm, yCm: area.yCm + bed.yCm };
-    remainder = remainder.flatMap(part => subtract(part, bounds));
+    remainder = remainder.flatMap((part) => subtract(part, bounds));
     return { area, bounds };
   });
   return { areas, remainder };
 }
 
 export function completedDraftWork(entries: WorkEntry[], today: string, bedId?: string, areaId?: string) {
-  return entries.filter(entry => entry.status === 'completed' && entry.date <= today
-    && !entry.historyRemoved && entry.event?.status !== 'planned'
-    && !isSeedbedOnlyActivity(entry.activityType)
-    && (areaId ? entry.bedId === bedId && (entry.task?.areaId ?? entry.event?.plantOutcome?.areaId) === areaId
-      : !bedId || !entry.bedId || entry.bedId === bedId)).reverse();
+  return entries
+    .filter(
+      (entry) =>
+        entry.status === 'completed' &&
+        entry.date <= today &&
+        !entry.historyRemoved &&
+        entry.event?.status !== 'planned' &&
+        !isSeedbedOnlyActivity(entry.activityType) &&
+        (areaId
+          ? entry.bedId === bedId && (entry.task?.areaId ?? entry.event?.plantOutcome?.areaId) === areaId
+          : !bedId || !entry.bedId || entry.bedId === bedId),
+    )
+    .reverse();
 }

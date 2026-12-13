@@ -1,8 +1,8 @@
 import { canvasPalette } from '../appearance/canvasPalette';
+import type { Bed } from '../beds/bed';
+import type { PlantingArea, PlantSnapshot, BedPlantingPlan } from './plantingPlan';
 import type { RowPattern } from './rowPattern';
 import { patternComponents } from './rowPattern';
-import type { PlantingArea, PlantSnapshot, BedPlantingPlan } from './plantingPlan';
-import type { Bed } from '../beds/bed';
 
 type CropIdentity = Pick<PlantSnapshot, 'id' | 'cultivarId'>;
 export type CropColorMap = ReadonlyMap<string, number>;
@@ -21,39 +21,63 @@ export const mixedCropColor = (index: number, dark: boolean) => {
 /** One assignment per crop/cultivar in the scope. Child drafts retain the garden's
  * existing assignments and allocate unused indices for their additional crops. */
 export function createCropColorMap(plants: Iterable<CropIdentity>, inherited?: CropColorMap): Map<string, number> {
-  const colors = new Map(inherited), used = new Set(colors.values());
-  const keys = [...new Set([...plants].filter(plant => plant.id).map(cropColorKey))].sort();
+  const colors = new Map(inherited),
+    used = new Set(colors.values());
+  const keys = [...new Set([...plants].filter((plant) => plant.id).map(cropColorKey))].sort();
   for (const key of keys) {
     if (colors.has(key)) continue;
     let hash = 0;
     for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
     let index = hash % canvasPalette(false).mixedPlants.length;
     while (used.has(index)) index++;
-    used.add(index); colors.set(key,index);
+    used.add(index);
+    colors.set(key, index);
   }
   return colors;
 }
 
 export function patternComponentColors(pattern: RowPattern, scope?: CropColorMap): Map<string, number> {
-  const entries = patternComponents(pattern), colors = createCropColorMap(entries.map(entry=>entry.plant),scope);
-  return new Map(entries.filter(entry=>entry.plant.id).map(entry=>[entry.id,colors.get(cropColorKey(entry.plant))!]));
+  const entries = patternComponents(pattern),
+    colors = createCropColorMap(
+      entries.map((entry) => entry.plant),
+      scope,
+    );
+  return new Map(
+    entries.filter((entry) => entry.plant.id).map((entry) => [entry.id, colors.get(cropColorKey(entry.plant))!]),
+  );
 }
 
 export function plantingAreaColors(area: PlantingArea, scope?: CropColorMap): Map<string, number> {
-  return patternComponentColors(area.pattern ?? {kind:'single',plant:area.plant,plantSpacingCm:area.plantSpacingCm},scope);
+  return patternComponentColors(
+    area.pattern ?? { kind: 'single', plant: area.plant, plantSpacingCm: area.plantSpacingCm },
+    scope,
+  );
 }
 
 export function plantingPlanColors(plan: BedPlantingPlan, inherited?: CropColorMap): Map<string, number> {
-  return createCropColorMap(plan.areas.flatMap(area=>area.pattern?patternComponents(area.pattern).map(entry=>entry.plant):[area.plant]),inherited);
+  return createCropColorMap(
+    plan.areas.flatMap((area) =>
+      area.pattern ? patternComponents(area.pattern).map((entry) => entry.plant) : [area.plant],
+    ),
+    inherited,
+  );
 }
 
 export function gardenCropIdentities(beds: readonly Bed[]): CropIdentity[] {
-  return beds.flatMap(bed=>{
+  return beds.flatMap((bed) => {
     const crops: CropIdentity[] = [];
     for (const area of bed.areaPlan?.areas ?? []) {
-      if (area.kind==='rows') crops.push(...('pattern' in area?patternComponents(area.pattern).map(entry=>entry.plant):[area.plant]));
-      if (area.kind==='broadcast') crops.push(...(area.sowing.kind==='crop'?[area.sowing.plant]:area.sowing.mixture.components.map(entry=>entry.plant)));
-      for (const layer of area.mulch) if(layer.material.plantTypeId) crops.push({id:layer.material.plantTypeId,cultivarId:layer.material.cultivarId??undefined});
+      if (area.kind === 'rows')
+        crops.push(...('pattern' in area ? patternComponents(area.pattern).map((entry) => entry.plant) : [area.plant]));
+      if (area.kind === 'broadcast')
+        crops.push(
+          ...(area.sowing.kind === 'crop'
+            ? [area.sowing.plant]
+            : area.sowing.mixture.components.map((entry) => entry.plant)),
+        );
+      for (const layer of area.mulch)
+        if (layer.material.plantTypeId)
+          crops.push({ id: layer.material.plantTypeId, cultivarId: layer.material.cultivarId ?? undefined });
     }
     return crops;
   });

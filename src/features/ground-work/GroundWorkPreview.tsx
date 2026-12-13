@@ -8,12 +8,24 @@ export function GroundWorkPreview({ task, compact = false }: { task: PlannedTask
   if (!entry) return null;
   const { work, product, total, bounds } = entry;
   const application = groundApplication(work);
-  return <div className="space-y-1 text-sm">
-    {application && total != null && <>
-      <p>{product?.name} · {t('ground.planned')} · {formatAmount(total, application.dose.unit, locale)}</p>
-      {task.actualProductAmount != null && <p>{t('ground.actual')} · {formatAmount(task.actualProductAmount, application.dose.unit, locale)}</p>}
-    </>}
-    {task.groundAnchorChanged && <p className="text-amber-800 dark:text-amber-300">{t('ground.anchorChanged')}</p>}
-    {!compact && <p>{t('ground.footprint', { width: bounds.widthCm, length: bounds.lengthCm, x: bounds.xCm, y: bounds.yCm })}</p>}
-  </div>;
+  return (
+    <div className="space-y-1 text-sm">
+      {application && total != null && (
+        <>
+          <p>
+            {product?.name} · {t('ground.planned')} · {formatAmount(total, application.dose.unit, locale)}
+          </p>
+          {task.actualProductAmount != null && (
+            <p>
+              {t('ground.actual')} · {formatAmount(task.actualProductAmount, application.dose.unit, locale)}
+            </p>
+          )}
+        </>
+      )}
+      {task.groundAnchorChanged && <p className="text-amber-800 dark:text-amber-300">{t('ground.anchorChanged')}</p>}
+      {!compact && (
+        <p>{t('ground.footprint', { width: bounds.widthCm, length: bounds.lengthCm, x: bounds.xCm, y: bounds.yCm })}</p>
+      )}
+    </div>
+  );
 }

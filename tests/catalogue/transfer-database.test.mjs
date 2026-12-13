@@ -1,5 +1,6 @@
-import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+
 import { actAs, createDatabase } from '../support/database.mjs';
 import { seedCatalogue } from './catalogue-fixture.mjs';
 
@@ -16,9 +17,12 @@ const rejected = (promise, code) => assert.rejects(promise, (error) => error.cod
 const asUser = (db, id) => actAs(db, id);
 const asOwner = (db) => actAs(db);
 const exportCatalogue = async (db) => (await row(db, 'select public.export_catalogue() as data')).data;
-const importCatalogue = async (db, data) => (await row(db, 'select public.import_catalogue($1) as result', [data])).result;
-const enableImport = (db, enabled = true) => db.query(
-  "update myco_meta.settings set value = $1 where key = 'catalogue_import_enabled'", [JSON.stringify(enabled)]);
+const importCatalogue = async (db, data) =>
+  (await row(db, 'select public.import_catalogue($1) as result', [data])).result;
+const enableImport = (db, enabled = true) =>
+  db.query("update myco_meta.settings set value = $1 where key = 'catalogue_import_enabled'", [
+    JSON.stringify(enabled),
+  ]);
 // What a browser download and upload does to the export.
 const throughFile = (data) => JSON.parse(JSON.stringify(data));
 
@@ -35,29 +39,71 @@ async function administratorEdits(db) {
   const id = async (sql, params) => (await row(db, sql, params)).id;
   const solanaceae = await id("insert into public.plant_families(name) values ('Solanaceae') returning id");
   const alliums = await id("insert into public.plant_families(name) values ('Amaryllidaceae') returning id");
-  const tomato = await id("insert into public.plant_types(name, family_id) values ('Tomato', $1) returning id", [solanaceae]);
-  const garlic = await id("insert into public.plant_types(name, family_id) values ('Garlic', $1) returning id", [alliums]);
+  const tomato = await id("insert into public.plant_types(name, family_id) values ('Tomato', $1) returning id", [
+    solanaceae,
+  ]);
+  const garlic = await id("insert into public.plant_types(name, family_id) values ('Garlic', $1) returning id", [
+    alliums,
+  ]);
   const category = await id('select id from public.product_categories order by id limit 1');
   const profile = await id('select id from public.calendar_profiles order by id limit 1');
-  const cultivar = await id("insert into public.plant_cultivars(name, plant_type_id) values ('Datterino', $1) returning id", [tomato]);
-  const product = await id("insert into public.products(name, category_id) values ('Fixture compost', $1) returning id", [category]);
-  await db.query("insert into public.plant_guidance(plant_type_id, cultivar_id, watering_notes, seedbed_transplant_min_days, seedbed_transplant_max_days) values ($1, null, 'Frequent, no standing water', 42, 56), ($1, $2, 'Less once fruit sets', null, null)", [tomato, cultivar]);
-  await db.query("insert into public.plant_depths(plant_type_id, cultivar_id, planting_method, depth_cm, notes) values ($1, null, 'seed', 0.5, ''), ($2, null, 'bulb', 5, 'Tip upwards')", [tomato, garlic]);
+  const cultivar = await id(
+    "insert into public.plant_cultivars(name, plant_type_id) values ('Datterino', $1) returning id",
+    [tomato],
+  );
+  const product = await id(
+    "insert into public.products(name, category_id) values ('Fixture compost', $1) returning id",
+    [category],
+  );
+  await db.query(
+    "insert into public.plant_guidance(plant_type_id, cultivar_id, watering_notes, seedbed_transplant_min_days, seedbed_transplant_max_days) values ($1, null, 'Frequent, no standing water', 42, 56), ($1, $2, 'Less once fruit sets', null, null)",
+    [tomato, cultivar],
+  );
+  await db.query(
+    "insert into public.plant_depths(plant_type_id, cultivar_id, planting_method, depth_cm, notes) values ($1, null, 'seed', 0.5, ''), ($2, null, 'bulb', 5, 'Tip upwards')",
+    [tomato, garlic],
+  );
   await asUser(db, admin);
   await db.query('select public.save_calendar_entry(null, null, $1, $2)', [
-    { plant_type_id: tomato, cultivar_id: cultivar, calendar_profile_id: profile, activity: 'transplant', planting_method: 'plant', notes: 'After the last frost' },
-    JSON.stringify([{ start_month: 4, end_month: 6 }, { start_month: 11, end_month: 1 }])]);
+    {
+      plant_type_id: tomato,
+      cultivar_id: cultivar,
+      calendar_profile_id: profile,
+      activity: 'transplant',
+      planting_method: 'plant',
+      notes: 'After the last frost',
+    },
+    JSON.stringify([
+      { start_month: 4, end_month: 6 },
+      { start_month: 11, end_month: 1 },
+    ]),
+  ]);
   await asOwner(db);
   // Rules store each pair once, in key order.
   const [first, second] = [tomato, garlic].sort();
-  await db.query("insert into public.companion_rules(plant_type_a_id, plant_type_b_id, relationship, notes) values ($1, $2, 'companion', 'Fixture pair')", [first, second]);
-  await db.query("insert into public.rotation_rules(current_family_id, previous_family_id, relationship) values ($1, $2, 'avoid_after')", [solanaceae, alliums]);
+  await db.query(
+    "insert into public.companion_rules(plant_type_a_id, plant_type_b_id, relationship, notes) values ($1, $2, 'companion', 'Fixture pair')",
+    [first, second],
+  );
+  await db.query(
+    "insert into public.rotation_rules(current_family_id, previous_family_id, relationship) values ($1, $2, 'avoid_after')",
+    [solanaceae, alliums],
+  );
   // One statement, so the 100% total check sees the mixture with its component.
-  await db.query(`with mixture as (insert into public.seed_mixtures(name) values ('Fixture mixture') returning id)
+  await db.query(
+    `with mixture as (insert into public.seed_mixtures(name) values ('Fixture mixture') returning id)
     insert into public.seed_mixture_components(mixture_id, plant_type_id, weight_percent, position)
-    select id, $1, 100, 0 from mixture`, [tomato]);
-  await db.query("insert into public.preparation_rates(plant_type_id, category_id, rate_amount, rate_unit) values ($1, $2, 2.5, 'kg')", [tomato, category]);
-  for (const [table, entry] of [['plant_cultivars', cultivar], ['products', product]]) {
+    select id, $1, 100, 0 from mixture`,
+    [tomato],
+  );
+  await db.query(
+    "insert into public.preparation_rates(plant_type_id, category_id, rate_amount, rate_unit) values ($1, $2, 2.5, 'kg')",
+    [tomato, category],
+  );
+  for (const [table, entry] of [
+    ['plant_cultivars', cultivar],
+    ['products', product],
+  ]) {
     const image = crypto.randomUUID();
     const path = `catalogue/${image}`;
     await asUser(db, admin);
@@ -78,25 +124,43 @@ before(async () => {
   source = await build();
   await administratorEdits(source);
   target = await build();
-  gardenId = (await row(target, `insert into public.gardens(owner_id, name, width_cm, length_cm, location)
+  gardenId = (
+    await row(
+      target,
+      `insert into public.gardens(owner_id, name, width_cm, length_cm, location)
     values ($1, 'Developer garden', 500, 500, $2) returning id`,
-  [reader, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }])).id;
+      [reader, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
+    )
+  ).id;
 });
-after(async () => { await source.close(); await target.close(); });
+after(async () => {
+  await source.close();
+  await target.close();
+});
 
 test('the catalogue table list covers every public table and follows foreign keys', async () => {
   const catalogue = (await row(source, 'select private.catalogue_tables() as tables')).tables;
   const environment = ['catalogue_administrators', 'photo_uploads'];
   const isUserData = (name) => name === 'gardens' || name.startsWith('garden_');
-  const tables = (await source.query("select tablename from pg_tables where schemaname = 'public' order by 1")).rows.map((r) => r.tablename);
-  const unclassified = tables.filter((name) => !catalogue.includes(name) && !environment.includes(name) && !isUserData(name));
-  assert.deepEqual(unclassified, [], 'Add each new table to private.catalogue_tables() or to this test\'s non-catalogue lists.');
+  const tables = (
+    await source.query("select tablename from pg_tables where schemaname = 'public' order by 1")
+  ).rows.map((r) => r.tablename);
+  const unclassified = tables.filter(
+    (name) => !catalogue.includes(name) && !environment.includes(name) && !isUserData(name),
+  );
+  assert.deepEqual(
+    unclassified,
+    [],
+    "Add each new table to private.catalogue_tables() or to this test's non-catalogue lists.",
+  );
   assert.equal(catalogue.filter((name) => isUserData(name) || environment.includes(name)).length, 0);
   assert.equal(new Set(catalogue).size, catalogue.length);
 
-  const references = (await source.query(`select c.relname as child, p.relname as parent
+  const references = (
+    await source.query(`select c.relname as child, p.relname as parent
     from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_class p on p.oid = k.confrelid
-    join pg_namespace n on n.oid = c.relnamespace where k.contype = 'f' and n.nspname = 'public'`)).rows;
+    join pg_namespace n on n.oid = c.relnamespace where k.contype = 'f' and n.nspname = 'public'`)
+  ).rows;
   for (const { child, parent } of references) {
     if (catalogue.includes(child)) {
       if (parent === 'photo_uploads') continue; // photo references, cleared on import
@@ -108,8 +172,13 @@ test('the catalogue table list covers every public table and follows foreign key
   }
   // Translations have no foreign key to their entries, so they are loaded last and checked by the import.
   assert.equal(catalogue.at(-1), 'catalogue_translations');
-  const translatable = (await source.query('select distinct entity from public.catalogue_translation_entries')).rows.map((r) => r.entity);
-  assert.deepEqual(translatable.filter((name) => !catalogue.includes(name)), []);
+  const translatable = (
+    await source.query('select distinct entity from public.catalogue_translation_entries')
+  ).rows.map((r) => r.entity);
+  assert.deepEqual(
+    translatable.filter((name) => !catalogue.includes(name)),
+    [],
+  );
 });
 
 test('only administrators export and import, and import stays off until enabled', async () => {
@@ -126,7 +195,11 @@ test('only administrators export and import, and import stays off until enabled'
   await asUser(target, reader);
   await rejected(importCatalogue(target, data), '42501');
   for (const role of ['anon', 'authenticated']) {
-    const { granted } = await row(target, "select has_function_privilege($1, 'private.catalogue_tables()', 'execute') as granted", [role]);
+    const { granted } = await row(
+      target,
+      "select has_function_privilege($1, 'private.catalogue_tables()', 'execute') as granted",
+      [role],
+    );
     assert.equal(granted, false);
   }
   await asOwner(source);
@@ -138,7 +211,9 @@ test('an export imported into a fresh database reproduces the catalogue with the
   const exported = await exportCatalogue(source);
   assert.equal(exported.format, 'myco-catalogue');
   assert.equal(exported.formatVersion, 2);
-  const empty = Object.entries(exported.tables).filter(([, rows]) => rows.length === 0).map(([table]) => table);
+  const empty = Object.entries(exported.tables)
+    .filter(([, rows]) => rows.length === 0)
+    .map(([table]) => table);
   assert.deepEqual(empty, [], 'every catalogue table has fixture rows');
   assert.ok(exported.tables.plant_cultivars.some((entry) => entry.photo_path));
 
@@ -208,8 +283,10 @@ test('translations of entries the file does not contain are rejected with the ca
   await asUser(target, admin);
   const before = throughFile(await exportCatalogue(target));
   const data = throughFile(before);
-  data.tables.catalogue_translations = [...data.tables.catalogue_translations,
-    { ...data.tables.catalogue_translations[0], entry_id: crypto.randomUUID() }];
+  data.tables.catalogue_translations = [
+    ...data.tables.catalogue_translations,
+    { ...data.tables.catalogue_translations[0], entry_id: crypto.randomUUID() },
+  ];
   await rejected(importCatalogue(target, data), '23503');
   assert.deepEqual(throughFile((await exportCatalogue(target)).tables), before.tables);
   await asOwner(target);
@@ -217,14 +294,23 @@ test('translations of entries the file does not contain are rejected with the ca
 
 test('import hands the photos of the replaced entries to cleanup', async () => {
   await asOwner(source);
-  const attached = "select count(*)::int as n from public.photo_uploads where path like 'catalogue/%' and state = 'attached'";
+  const attached =
+    "select count(*)::int as n from public.photo_uploads where path like 'catalogue/%' and state = 'attached'";
   assert.equal((await row(source, attached)).n, 2);
   await enableImport(source);
   await asUser(source, admin);
   await importCatalogue(source, throughFile(await exportCatalogue(source)));
   await asOwner(source);
   assert.equal((await row(source, attached)).n, 0);
-  assert.equal((await row(source, `select count(*)::int as n from public.photo_uploads
-    where path like 'catalogue/%' and state = 'retired' and collect_after <= now()`)).n, 2);
+  assert.equal(
+    (
+      await row(
+        source,
+        `select count(*)::int as n from public.photo_uploads
+    where path like 'catalogue/%' and state = 'retired' and collect_after <= now()`,
+      )
+    ).n,
+    2,
+  );
   await enableImport(source, false);
 });

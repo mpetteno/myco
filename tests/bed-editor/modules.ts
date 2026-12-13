@@ -13,7 +13,10 @@ export { useBedEditor } from '../../src/features/bed-editor/useBedEditor';
 export { I18nProvider } from '../../src/shared/i18n/I18nProvider';
 export { DeleteGardenDialog } from '../../src/features/gardens/DeleteGardenDialog';
 export { GardenSharingPanel } from '../../src/features/sharing/GardenSharingPanel';
-export { CatalogueTranslationsProvider, useCatalogueTranslations } from '../../src/features/catalogue-localization/CatalogueTranslationsProvider';
+export {
+  CatalogueTranslationsProvider,
+  useCatalogueTranslations,
+} from '../../src/features/catalogue-localization/CatalogueTranslationsProvider';
 
 export { GardenTimelinePage } from '../../src/features/garden-timeline/GardenTimelinePage';
 export { dayInMonth, shiftDay, latestRecorded } from '../../src/features/garden-timeline/gardenTimeline';

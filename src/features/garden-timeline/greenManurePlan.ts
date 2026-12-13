@@ -1,14 +1,18 @@
+import type { Translator } from '../../shared/i18n/i18n';
 import { areaPlanFromBed } from '../area-editor/areaPlan';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { parseDay } from '../history/gardenHistory';
 import type { DateRange } from '../suggestions/activityTiming';
-import type { Suggestion } from './draftActivityPlan';
-import type { Translator } from '../../shared/i18n/i18n';
 import type { TaskWork } from '../work-calendar/taskWork';
+import type { Suggestion } from './draftActivityPlan';
 
 export type GreenManureProfile = 'autumn' | 'spring';
-export type GreenManureDraft = { profile: GreenManureProfile; cutDate: string; nextCropDate?: string;
-  cutDetails?: Partial<TaskWork> & { title: string; notes: string } };
+export type GreenManureDraft = {
+  profile: GreenManureProfile;
+  cutDate: string;
+  nextCropDate?: string;
+  cutDetails?: Partial<TaskWork> & { title: string; notes: string };
+};
 export type GreenManureCutInput = { profile: GreenManureProfile; sowingId?: string; nextCropDate?: string };
 export type GreenManureCut = GreenManureCutInput & { sowingId: string };
 
@@ -30,12 +34,22 @@ export function greenManureCutWork(profile: GreenManureProfile, t: Translator) {
 }
 
 export function greenManureArea(garden: GardenDocument, activity: Suggestion) {
-  if (activity.type !== 'planting' || !activity.areaId ||
-    !activity.changes?.some(change => change.facet === 'crop' && change.after)) return;
-  const bed = garden.beds.find(bed => bed.id === activity.bedId);
-  const area = bed && areaPlanFromBed(bed).areas.find(area => area.id === activity.areaId);
-  if (area?.kind === 'broadcast' && area.purpose === 'green_manure' && area.sowing.kind === 'mixture' &&
-    area.sowing.mixture.id && area.density > 0 && area.densityUnit === 'g_m2') {
+  if (
+    activity.type !== 'planting' ||
+    !activity.areaId ||
+    !activity.changes?.some((change) => change.facet === 'crop' && change.after)
+  )
+    return;
+  const bed = garden.beds.find((bed) => bed.id === activity.bedId);
+  const area = bed && areaPlanFromBed(bed).areas.find((area) => area.id === activity.areaId);
+  if (
+    area?.kind === 'broadcast' &&
+    area.purpose === 'green_manure' &&
+    area.sowing.kind === 'mixture' &&
+    area.sowing.mixture.id &&
+    area.density > 0 &&
+    area.densityUnit === 'g_m2'
+  ) {
     return { ...area, mixture: area.sowing.mixture };
   }
 }

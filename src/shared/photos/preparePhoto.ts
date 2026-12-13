@@ -2,7 +2,7 @@ const maxPhotoEdge = 1600;
 const photoQuality = 0.82;
 
 function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
-  return new Promise(resolve => canvas.toBlob(resolve, type, photoQuality));
+  return new Promise((resolve) => canvas.toBlob(resolve, type, photoQuality));
 }
 
 export async function preparePhoto(file: File): Promise<File> {
@@ -20,7 +20,7 @@ export async function preparePhoto(file: File): Promise<File> {
     // An unsupported encoder returns PNG. Keep transparency for PNG and WebP sources.
     let encoded = await encode(canvas, 'image/webp');
     if (encoded?.type !== 'image/webp' && file.type === 'image/jpeg') {
-      encoded = await encode(canvas, 'image/jpeg') ?? encoded;
+      encoded = (await encode(canvas, 'image/jpeg')) ?? encoded;
     }
     if (!encoded?.size) throw new Error('Could not encode the photo.');
     const extension = encoded.type === 'image/webp' ? 'webp' : encoded.type === 'image/jpeg' ? 'jpg' : 'png';

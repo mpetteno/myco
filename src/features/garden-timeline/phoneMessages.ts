@@ -37,7 +37,8 @@ export const phoneMessages = {
   'phone.clearFilters': 'Clear filters',
   'phone.gardenActions': 'Garden actions',
   'phone.backToBedRecap': 'Back to bed recap',
-  'phone.draftMissingBed': 'This draft does not contain {name}. Choose another draft or create one from the recorded layout.',
+  'phone.draftMissingBed':
+    'This draft does not contain {name}. Choose another draft or create one from the recorded layout.',
   'phone.recordedMissingBed': '{name} is no longer in the recorded layout.',
   'phone.draftFromRecorded': 'New draft from recorded layout',
 } as const;
@@ -81,7 +82,8 @@ export const italianPhoneMessages: Record<keyof typeof phoneMessages, string> = 
   'phone.clearFilters': 'Azzera filtri',
   'phone.gardenActions': 'Azioni dell’orto',
   'phone.backToBedRecap': 'Torna al riepilogo della proda',
-  'phone.draftMissingBed': 'Questa bozza non contiene {name}. Scegli un’altra bozza o creane una dalla disposizione registrata.',
+  'phone.draftMissingBed':
+    'Questa bozza non contiene {name}. Scegli un’altra bozza o creane una dalla disposizione registrata.',
   'phone.recordedMissingBed': '{name} non è più nella disposizione registrata.',
   'phone.draftFromRecorded': 'Nuova bozza dalla disposizione registrata',
 };

@@ -1,6 +1,7 @@
 import type { Session, User } from '@supabase/supabase-js';
-import { getSupabaseClient } from '../../shared/supabase/client';
+
 import { interfaceLanguages, parseInterfaceLanguage } from '../../shared/i18n/userLanguage';
+import { getSupabaseClient } from '../../shared/supabase/client';
 import type { AppSession, AppUser, AuthPort } from './authPort';
 
 // The only place that knows Supabase's account shape.
@@ -10,7 +11,8 @@ export const toAppUser = (user: User): AppUser => ({
   language: parseInterfaceLanguage(user.user_metadata?.ui_language),
   mustChangePassword: user.user_metadata?.must_change_password === true,
 });
-const toAppSession = (session: Session | null): AppSession | null => session ? { user: toAppUser(session.user) } : null;
+const toAppSession = (session: Session | null): AppSession | null =>
+  session ? { user: toAppUser(session.user) } : null;
 
 export const supabaseAuth: AuthPort = {
   async signIn(email, password) {
@@ -19,7 +21,11 @@ export const supabaseAuth: AuthPort = {
   },
 
   async signUp(email, password, redirectTo) {
-    const { data, error } = await getSupabaseClient().auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+    const { data, error } = await getSupabaseClient().auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: redirectTo },
+    });
     if (error) throw error;
     return { needsConfirmation: !data.session };
   },
@@ -33,20 +39,30 @@ export const supabaseAuth: AuthPort = {
     const { auth } = getSupabaseClient();
     let active = true;
     let receivedEvent = false;
-    const { data: { subscription } } = auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       receivedEvent = true;
       onSession(toAppSession(session));
     });
 
     // A newer auth event must win over an older session-restore response.
-    void auth.getSession().then(({ data, error }) => {
-      if (!active || receivedEvent) return;
-      if (error) onError();
-      else onSession(toAppSession(data.session));
-    }).catch(() => { if (active && !receivedEvent) onError(); });
+    void auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active || receivedEvent) return;
+        if (error) onError();
+        else onSession(toAppSession(data.session));
+      })
+      .catch(() => {
+        if (active && !receivedEvent) onError();
+      });
 
-    return () => { active = false; subscription.unsubscribe(); };
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   },
 
   async updateLanguage(userId, language) {
@@ -63,7 +79,10 @@ export const supabaseAuth: AuthPort = {
   },
 
   async changePassword(password) {
-    const { data, error } = await getSupabaseClient().auth.updateUser({ password, data: { must_change_password: false } });
+    const { data, error } = await getSupabaseClient().auth.updateUser({
+      password,
+      data: { must_change_password: false },
+    });
     if (error) throw error;
     return toAppUser(data.user);
   },

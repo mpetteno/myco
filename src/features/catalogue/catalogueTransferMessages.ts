@@ -2,16 +2,19 @@ export const catalogueTransferMessages = {
   'catalogueTransfer.group': 'Data',
   'catalogueTransfer.section': 'Export and import',
   'catalogueTransfer.exportTitle': 'Export catalogue',
-  'catalogueTransfer.exportHelp': 'Download every catalogue entry, rule and translation as one file. Gardens, accounts and photos are not included.',
+  'catalogueTransfer.exportHelp':
+    'Download every catalogue entry, rule and translation as one file. Gardens, accounts and photos are not included.',
   'catalogueTransfer.export': 'Export catalogue',
   'catalogueTransfer.exporting': 'Exporting…',
   'catalogueTransfer.exported': 'Downloaded {file}.',
   'catalogueTransfer.importTitle': 'Import catalogue',
-  'catalogueTransfer.importHelp': 'Replace this environment’s catalogue with an export from production. Entries keep production’s IDs, so gardens created afterwards match production. Photos are not transferred.',
+  'catalogueTransfer.importHelp':
+    'Replace this environment’s catalogue with an export from production. Entries keep production’s IDs, so gardens created afterwards match production. Photos are not transferred.',
   'catalogueTransfer.choose': 'Choose export file',
   'catalogueTransfer.importOff': 'Import is turned off in this environment. Production never accepts imports.',
   'catalogueTransfer.confirmTitle': 'Replace the whole catalogue?',
-  'catalogueTransfer.confirmDescription': 'Every catalogue entry in this environment is removed and replaced by the file’s contents. Gardens that use entries missing from the file will show them as unknown.',
+  'catalogueTransfer.confirmDescription':
+    'Every catalogue entry in this environment is removed and replaced by the file’s contents. Gardens that use entries missing from the file will show them as unknown.',
   'catalogueTransfer.fileExported': 'Exported',
   'catalogueTransfer.fileSchema': 'Database version',
   'catalogueTransfer.fileRows': 'Contents',
@@ -26,7 +29,8 @@ export const catalogueTransferMessages = {
   'catalogueTransfer.invalidFile': 'This file is not a Myco catalogue export.',
   'catalogueTransfer.errorAccess': 'Only catalogue administrators can export or import the catalogue.',
   'catalogueTransfer.errorDisabled': 'Import is turned off in this environment.',
-  'catalogueTransfer.errorData': 'The file does not fit this database. Export again from a database at the same or an older version.',
+  'catalogueTransfer.errorData':
+    'The file does not fit this database. Export again from a database at the same or an older version.',
   'catalogueTransfer.errorTimeout': 'The import took too long and was cancelled. Nothing was changed.',
   'catalogueTransfer.errorConnection': 'Could not reach the catalogue. Check your connection and try again.',
 };
@@ -35,16 +39,20 @@ export const italianCatalogueTransferMessages: Record<keyof typeof catalogueTran
   'catalogueTransfer.group': 'Dati',
   'catalogueTransfer.section': 'Esporta e importa',
   'catalogueTransfer.exportTitle': 'Esporta catalogo',
-  'catalogueTransfer.exportHelp': 'Scarica in un unico file tutte le voci del catalogo, le regole e le traduzioni. Orti, account e foto non sono inclusi.',
+  'catalogueTransfer.exportHelp':
+    'Scarica in un unico file tutte le voci del catalogo, le regole e le traduzioni. Orti, account e foto non sono inclusi.',
   'catalogueTransfer.export': 'Esporta catalogo',
   'catalogueTransfer.exporting': 'Esportazione…',
   'catalogueTransfer.exported': 'Scaricato {file}.',
   'catalogueTransfer.importTitle': 'Importa catalogo',
-  'catalogueTransfer.importHelp': 'Sostituisci il catalogo di questo ambiente con un’esportazione dalla produzione. Le voci mantengono gli ID della produzione, così gli orti creati in seguito corrispondono. Le foto non vengono trasferite.',
+  'catalogueTransfer.importHelp':
+    'Sostituisci il catalogo di questo ambiente con un’esportazione dalla produzione. Le voci mantengono gli ID della produzione, così gli orti creati in seguito corrispondono. Le foto non vengono trasferite.',
   'catalogueTransfer.choose': 'Scegli il file esportato',
-  'catalogueTransfer.importOff': 'L’importazione è disattivata in questo ambiente. La produzione non accetta mai importazioni.',
+  'catalogueTransfer.importOff':
+    'L’importazione è disattivata in questo ambiente. La produzione non accetta mai importazioni.',
   'catalogueTransfer.confirmTitle': 'Sostituire l’intero catalogo?',
-  'catalogueTransfer.confirmDescription': 'Tutte le voci del catalogo di questo ambiente vengono rimosse e sostituite dal contenuto del file. Gli orti che usano voci assenti dal file le mostreranno come sconosciute.',
+  'catalogueTransfer.confirmDescription':
+    'Tutte le voci del catalogo di questo ambiente vengono rimosse e sostituite dal contenuto del file. Gli orti che usano voci assenti dal file le mostreranno come sconosciute.',
   'catalogueTransfer.fileExported': 'Esportato',
   'catalogueTransfer.fileSchema': 'Versione del database',
   'catalogueTransfer.fileRows': 'Contenuto',
@@ -59,7 +67,9 @@ export const italianCatalogueTransferMessages: Record<keyof typeof catalogueTran
   'catalogueTransfer.invalidFile': 'Questo file non è un’esportazione del catalogo Myco.',
   'catalogueTransfer.errorAccess': 'Solo gli amministratori del catalogo possono esportarlo o importarlo.',
   'catalogueTransfer.errorDisabled': 'L’importazione è disattivata in questo ambiente.',
-  'catalogueTransfer.errorData': 'Il file non è compatibile con questo database. Esporta di nuovo da un database alla stessa versione o a una precedente.',
-  'catalogueTransfer.errorTimeout': 'L’importazione ha richiesto troppo tempo ed è stata annullata. Non è stato modificato nulla.',
+  'catalogueTransfer.errorData':
+    'Il file non è compatibile con questo database. Esporta di nuovo da un database alla stessa versione o a una precedente.',
+  'catalogueTransfer.errorTimeout':
+    'L’importazione ha richiesto troppo tempo ed è stata annullata. Non è stato modificato nulla.',
   'catalogueTransfer.errorConnection': 'Impossibile raggiungere il catalogo. Controlla la connessione e riprova.',
 };

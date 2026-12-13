@@ -1,24 +1,24 @@
-import { calendarSyncMessages, uiMessages } from './uiMessages';
-import { taskWorkMessages } from '../../features/work-calendar/taskWorkMessages';
-import { groundMessages } from '../../features/ground-work/groundMessages';
+import { referenceMessages } from '../../features/catalogue-reference/referenceText';
+import { catalogueTransferMessages } from '../../features/catalogue/catalogueTransferMessages';
+import { composterMessages } from '../../features/composters/composterMessages';
 import { noteMessages } from '../../features/garden-notes/noteMessages';
 import { greenManureMessages } from '../../features/garden-timeline/greenManureMessages';
-import { composterMessages } from '../../features/composters/composterMessages';
-import { mulchMessages } from '../../features/mulch/mulchMessages';
-import { guideMessages } from '../../features/guide/guideMessages';
-import { planningMessages } from '../../features/suggestions/planningMessages';
-import { gardenWorkspaceMessages } from './gardenWorkspaceMessages';
-import { languageMessages } from './languageMessages';
-import { timelineMessages } from './timelineMessages';
-import { translationMessages } from './catalogueMessages';
-import { plantingValidationMessages } from './plantingValidationMessages';
-import { editorMessages } from './editorMessages';
-import { suggestionMessages } from '../../features/suggestions/suggestionMessages';
-import { seedbedMessages } from '../../features/seedbed/seedbedMessages';
-import { referenceMessages } from '../../features/catalogue-reference/referenceText';
 import { phoneMessages } from '../../features/garden-timeline/phoneMessages';
 import { plantOutcomeMessages } from '../../features/garden-timeline/plantOutcomeMessages';
-import { catalogueTransferMessages } from '../../features/catalogue/catalogueTransferMessages';
+import { groundMessages } from '../../features/ground-work/groundMessages';
+import { guideMessages } from '../../features/guide/guideMessages';
+import { mulchMessages } from '../../features/mulch/mulchMessages';
+import { seedbedMessages } from '../../features/seedbed/seedbedMessages';
+import { planningMessages } from '../../features/suggestions/planningMessages';
+import { suggestionMessages } from '../../features/suggestions/suggestionMessages';
+import { taskWorkMessages } from '../../features/work-calendar/taskWorkMessages';
+import { translationMessages } from './catalogueMessages';
+import { editorMessages } from './editorMessages';
+import { gardenWorkspaceMessages } from './gardenWorkspaceMessages';
+import { languageMessages } from './languageMessages';
+import { plantingValidationMessages } from './plantingValidationMessages';
+import { timelineMessages } from './timelineMessages';
+import { calendarSyncMessages, uiMessages } from './uiMessages';
 export const en = {
   ...plantOutcomeMessages,
   ...phoneMessages,
@@ -42,11 +42,16 @@ export const en = {
   'catalogue.accessReader': 'Shared across all gardens. Catalogue administrators manage these entries.',
   'catalogue.viewPlant': 'View plant',
   'catalogue.planningGuidance': 'Spacing and companion rules are recommendations; planning allows exceptions.',
-  'catalogue.mixtureGuidance': 'Mixtures combine crops or cultivars by percentage of seed weight. Green manure areas specify grams per m².',
-  'catalogue.removeCropGuidance': 'Its care, planting depths, companion rules, rotations and calendar guidance will also be removed. Cultivars and seed mixtures must be updated first.',
-  'catalogue.familyInUse': 'This family is used by crops or relationship rules. Update those references before removing it.',
-  'catalogue.cropInUse': 'This crop is used by cultivars, seed mixtures or living mulch. Update those references before removing it.',
-  'catalogue.categoryInUse': 'This category is used by materials or enabled living-mulch plants. Update those references before removing it.',
+  'catalogue.mixtureGuidance':
+    'Mixtures combine crops or cultivars by percentage of seed weight. Green manure areas specify grams per m².',
+  'catalogue.removeCropGuidance':
+    'Its care, planting depths, companion rules, rotations and calendar guidance will also be removed. Cultivars and seed mixtures must be updated first.',
+  'catalogue.familyInUse':
+    'This family is used by crops or relationship rules. Update those references before removing it.',
+  'catalogue.cropInUse':
+    'This crop is used by cultivars, seed mixtures or living mulch. Update those references before removing it.',
+  'catalogue.categoryInUse':
+    'This category is used by materials or enabled living-mulch plants. Update those references before removing it.',
   'catalogue.livingManaged': 'Living mulch comes from the flag on crops and cultivars in the plant catalogue.',
   'catalogue.noLivingPlants': 'No plants are enabled for living mulch yet.',
   'catalogue.noMatchingLiving': 'No matching living mulch plants.',
@@ -74,7 +79,8 @@ export const en = {
   'planting.savedReference': '{name} (saved reference)',
   'keyboard.areaCopied': 'Copied “{name}”.',
   'keyboard.areaPasted': 'Pasted “{name}”.',
-  'keyboard.areaNoSpace': 'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
+  'keyboard.areaNoSpace':
+    'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
   ...suggestionMessages,
   ...planningMessages,
   ...seedbedMessages,
@@ -104,16 +110,20 @@ export const en = {
   'catalogue.undoRelationship': 'Restore {name}',
   'catalogue.addToRelationship': 'Add to {list}',
   'catalogue.chooseLinkedPlant': 'Choose a crop, cultivar or family',
-  'catalogue.relationshipInheritance': 'Inherited links come from the crop or family. Move them to the other list to create an override. Removing an override restores the inherited recommendation after saving.',
+  'catalogue.relationshipInheritance':
+    'Inherited links come from the crop or family. Move them to the other list to create an override. Removing an override restores the inherited recommendation after saving.',
   'catalogue.useCrop': 'Use crop default',
   'catalogue.editPageHint': 'Edit the fields below. Save all changes together when you’re done.',
   'catalogue.readPageHint': 'Crop details and growing recommendations.',
-  'catalogue.inheritPageHint': 'Empty fields use the crop’s recommendation. Editing inherited relationships or calendar activities creates a cultivar override.',
-  'catalogue.depthPageHint': 'Depths are in centimetres. Leave a depth empty to use the crop default, or leave it unknown when there is no default.',
+  'catalogue.inheritPageHint':
+    'Empty fields use the crop’s recommendation. Editing inherited relationships or calendar activities creates a cultivar override.',
+  'catalogue.depthPageHint':
+    'Depths are in centimetres. Leave a depth empty to use the crop default, or leave it unknown when there is no default.',
   'catalogue.rotationPageHint': 'Choose the crops or families that should precede this crop.',
   'catalogue.automatic': 'Automatic',
   'catalogue.rotationException': 'Exception to the automatic family rule',
-  'catalogue.automaticRotationHint': 'Own family is avoided automatically. Explicit rules take precedence; rotation intervals still apply.',
+  'catalogue.automaticRotationHint':
+    'Own family is avoided automatically. Explicit rules take precedence; rotation intervals still apply.',
   'catalogue.companionTarget': 'Companion crop, cultivar or family',
   'catalogue.previousTarget': 'Previous crop, cultivar or family',
   'catalogue.addCompanion': 'Add companion',
@@ -154,14 +164,16 @@ export const en = {
   'catalogue.livingEligible': 'Can be used as living mulch',
   'catalogue.loadingReference': 'Loading reference guidance…',
   'catalogue.section': 'Reference section',
-  'catalogue.inheritance': 'Cultivars inherit crop guidance. Empty overrides use the crop recommendation; missing crop guidance is unknown.',
+  'catalogue.inheritance':
+    'Cultivars inherit crop guidance. Empty overrides use the crop recommendation; missing crop guidance is unknown.',
   'catalogue.search': 'Search reference guidance',
   'catalogue.addEntry': 'Add entry',
   'catalogue.edit': 'Edit',
   'catalogue.noEntries': 'No matching entries.',
   'catalogue.refresh': 'Refresh catalogue',
   'catalogue.monthWindows': 'Month ranges (1–12)',
-  'catalogue.noWindows': 'No month ranges means this activity does not apply. Cultivar entries replace the matching crop activity and planting method.',
+  'catalogue.noWindows':
+    'No month ranges means this activity does not apply. Cultivar entries replace the matching crop activity and planting method.',
   'catalogue.startMonth': 'Start month',
   'catalogue.endMonth': 'End month',
   'catalogue.addWindow': 'Add month range',
@@ -179,16 +191,20 @@ export const en = {
   'catalogue.remove': 'Remove',
   'catalogue.removeNamed': 'Remove {name}',
   'catalogue.removeTitle': 'Remove {name}?',
-  'catalogue.removeDescription': 'This removes the entry from the catalogue. Existing garden plans, activities and history keep their saved references.',
-  'catalogue.removeCultivarGuidance': 'Its cultivar-specific care, planting depths, companion rules, rotations and calendar guidance will also be removed.',
+  'catalogue.removeDescription':
+    'This removes the entry from the catalogue. Existing garden plans, activities and history keep their saved references.',
+  'catalogue.removeCultivarGuidance':
+    'Its cultivar-specific care, planting depths, companion rules, rotations and calendar guidance will also be removed.',
   'catalogue.confirmRemove': 'Remove from catalogue',
   'catalogue.cancelRemoval': 'Cancel',
   'catalogue.removing': 'Removing…',
   'catalogue.removed': 'Catalogue entry removed.',
   'catalogue.removalFailed': 'Could not remove this entry. Check your connection and try again.',
   'catalogue.removalAdminOnly': 'Only catalogue administrators can remove entries. Refresh to check your access.',
-  'catalogue.removalStale': 'This entry changed or was already removed. Cancel and refresh the catalogue before trying again.',
-  'catalogue.cultivarInUse': 'This cultivar is used by a living mulch type or seed mixture. Change or remove that reference first.',
+  'catalogue.removalStale':
+    'This entry changed or was already removed. Cancel and refresh the catalogue before trying again.',
+  'catalogue.cultivarInUse':
+    'This cultivar is used by a living mulch type or seed mixture. Change or remove that reference first.',
   'catalogue.removalInUse': 'This entry is used by another catalogue item. Update that reference before removing it.',
 
   'record.bedLabel': 'Bed',
@@ -196,8 +212,10 @@ export const en = {
   'validation.eventTitle': 'Enter a title of 1 to 120 characters.',
   'validation.eventNotes': 'Keep event notes within 2000 characters.',
   'history.accessRemoved': 'This garden or history event is no longer available, or your access was removed.',
-  'history.conflict': 'The garden, history record or activity changed in another session. Reload the relevant record or current layout before retrying.',
-  'history.bedConflict': 'This bed conflicts with recorded history. Record the actual garden layout or correct its history before completing the activity.',
+  'history.conflict':
+    'The garden, history record or activity changed in another session. Reload the relevant record or current layout before retrying.',
+  'history.bedConflict':
+    'This bed conflicts with recorded history. Record the actual garden layout or correct its history before completing the activity.',
   'history.invalid': 'Check the event date, title, notes and historical layout.',
   'history.connection': 'Could not reach layout history. Check your connection and try again.',
 };

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+
 import { getTheme, subscribeTheme, toggleTheme } from './theme';
 
 export function useTheme() {

@@ -1,7 +1,8 @@
-import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actAs, createDatabase } from '../support/database.mjs';
+import { after, before, test } from 'node:test';
+
 import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
+import { actAs, createDatabase } from '../support/database.mjs';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const editor = '22222222-2222-4222-8222-222222222222';
@@ -17,8 +18,13 @@ before(async () => {
   });
   await seedCatalogue(db);
   await asUser(owner);
-  const create = async (name) => (await db.query(
-    'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values ($1,$2,500,300,$3) returning id', [owner, name, location])).rows[0].id;
+  const create = async (name) =>
+    (
+      await db.query(
+        'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values ($1,$2,500,300,$3) returning id',
+        [owner, name, location],
+      )
+    ).rows[0].id;
   gardenId = await create('Shared garden');
   privateId = await create('Private garden');
 });
@@ -45,21 +51,44 @@ test('editor sees the shared garden and can change its name, region and drafts w
   await asUser(editor);
   assert.deepEqual((await db.query('select id from public.gardens')).rows, [{ id: gardenId }]);
   assert.deepEqual((await db.query('select user_id from public.garden_members')).rows, [{ user_id: editor }]);
-  const saved = await db.query("update public.gardens set name='Edited', location=$1 where id=$2 and version=1 returning name,location,version",
-    [{ ...location, regionCode: 'IT-21', displayName: 'Piemonte' }, gardenId]);
+  const saved = await db.query(
+    "update public.gardens set name='Edited', location=$1 where id=$2 and version=1 returning name,location,version",
+    [{ ...location, regionCode: 'IT-21', displayName: 'Piemonte' }, gardenId],
+  );
   assert.equal(saved.rows[0].name, 'Edited');
   assert.equal(saved.rows[0].location.regionCode, 'IT-21');
   assert.equal(saved.rows[0].version, 2);
   await denied(db.query('update public.gardens set width_cm=600 where id=$1', [gardenId]));
   const bed = { id: 'herbs', name: 'Herbs', xCm: 5, yCm: 10, widthCm: 100, lengthCm: 50 };
-  const draft = (await db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)',
-    [gardenId, crypto.randomUUID(), crypto.randomUUID(), 'Plan', { name: 'Edited', dimensions: { widthCm: 600, lengthCm: 300 }, beds: [bed] }])).rows[0];
+  const draft = (
+    await db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
+      gardenId,
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+      'Plan',
+      { name: 'Edited', dimensions: { widthCm: 600, lengthCm: 300 }, beds: [bed] },
+    ])
+  ).rows[0];
   assert.deepEqual(draft.document.beds, [bed]);
   assert.equal(draft.created_by, editor);
-  await denied(db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)',
-    [privateId, crypto.randomUUID(), crypto.randomUUID(), 'Plan', draft.document]));
+  await denied(
+    db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
+      privateId,
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+      'Plan',
+      draft.document,
+    ]),
+  );
   await asUser(owner);
-  assert.equal((await db.query("update public.gardens set name='Stale owner edit' where id=$1 and version=1 returning id", [gardenId])).rows.length, 0);
+  assert.equal(
+    (
+      await db.query("update public.gardens set name='Stale owner edit' where id=$1 and version=1 returning id", [
+        gardenId,
+      ])
+    ).rows.length,
+    0,
+  );
   assert.equal((await db.query('select id from public.garden_drafts where garden_id=$1', [gardenId])).rows.length, 1);
 });
 
@@ -82,7 +111,10 @@ test('outsiders and anonymous clients cannot view or edit shared gardens or use 
   assert.equal((await db.query('select id from public.gardens')).rows.length, 0);
   assert.equal((await db.query('select user_id from public.garden_members')).rows.length, 0);
   assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 0);
-  assert.equal((await db.query("update public.gardens set name='Stolen' where id=$1 returning id", [gardenId])).rows.length, 0);
+  assert.equal(
+    (await db.query("update public.gardens set name='Stolen' where id=$1 returning id", [gardenId])).rows.length,
+    0,
+  );
   await denied(share(privateId, 'editor@example.test'));
   await denied(share(gardenId, 'missing@example.test'));
   await denied(unshare(gardenId, editor));
@@ -96,11 +128,16 @@ test('outsiders and anonymous clients cannot view or edit shared gardens or use 
 
 test('owner can revoke access immediately and later share again while retaining ownership', async () => {
   await asUser(owner);
-  await unshare(gardenId, editor); await unshare(gardenId, editor);
+  await unshare(gardenId, editor);
+  await unshare(gardenId, editor);
   assert.deepEqual((await members(gardenId)).rows, []);
   await asUser(editor);
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
-  assert.equal((await db.query("update public.gardens set name='Revoked edit' where id=$1 and version=2 returning id", [gardenId])).rows.length, 0);
+  assert.equal(
+    (await db.query("update public.gardens set name='Revoked edit' where id=$1 and version=2 returning id", [gardenId]))
+      .rows.length,
+    0,
+  );
   assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 0);
   assert.equal((await db.query('select user_id from public.garden_members')).rows.length, 0);
   await asUser(owner);

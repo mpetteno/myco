@@ -1,23 +1,41 @@
-import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
 import { createClient } from '@supabase/supabase-js';
+
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 
 const repository = await loadModule('tests/gardens/modules.ts', 'repository');
 after(cleanupModules);
-const row = { id: 'garden-1', owner_id: 'owner-1', name: 'Kitchen garden', width_cm: 500,
-  length_cm: 300, version: 1, updated_at: '2026-01-01' };
-const location = { enteredLocation: 'Milano', displayName: 'Milano, Lombardia, Italia', latitude: 45.46, longitude: 9.19, countryCode: 'IT', regionCode: 'IT-25' };
+const row = {
+  id: 'garden-1',
+  owner_id: 'owner-1',
+  name: 'Kitchen garden',
+  width_cm: 500,
+  length_cm: 300,
+  version: 1,
+  updated_at: '2026-01-01',
+};
+const location = {
+  enteredLocation: 'Milano',
+  displayName: 'Milano, Lombardia, Italia',
+  latitude: 45.46,
+  longitude: 9.19,
+  countryCode: 'IT',
+  regionCode: 'IT-25',
+};
 const document = { name: row.name, dimensions: { widthCm: 500, lengthCm: 300 }, beds: [], location };
 function fixture(replies) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://garden-test.supabase.co', 'sb_publishable_fixture', {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { fetch: async (input, init) => {
-      requests.push({ url: new URL(input), method: init.method, body: init.body ? JSON.parse(init.body) : null });
-      const { data, status = 200 } = replies.shift() ?? assert.fail('Unexpected storage request');
-      return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-    } },
+    global: {
+      fetch: async (input, init) => {
+        requests.push({ url: new URL(input), method: init.method, body: init.body ? JSON.parse(init.body) : null });
+        const { data, status = 200 } = replies.shift() ?? assert.fail('Unexpected storage request');
+        return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+      },
+    },
   });
   return requests;
 }
@@ -37,9 +55,15 @@ test('creates empty gardens, lists owned and shared gardens through RLS and relo
 });
 
 test('validates before sending writes and exposes storage, network and unavailable-garden errors', async () => {
-  const requests = fixture([{ data: { code: 'PGRST205' }, status: 404 }, { data: [] },
-    { data: { message: 'Unavailable' }, status: 503 }]);
-  await assert.rejects(repository.createGarden('owner-1', { ...document, dimensions: { widthCm: 12, lengthCm: 300 } }), /multiples of 5/);
+  const requests = fixture([
+    { data: { code: 'PGRST205' }, status: 404 },
+    { data: [] },
+    { data: { message: 'Unavailable' }, status: 503 },
+  ]);
+  await assert.rejects(
+    repository.createGarden('owner-1', { ...document, dimensions: { widthCm: 12, lengthCm: 300 } }),
+    /multiples of 5/,
+  );
   assert.equal(requests.length, 0);
   await assert.rejects(repository.listGardens(), /Check your connection/);
   await assert.rejects(repository.loadGarden(row.id), /no longer available/);
@@ -49,8 +73,11 @@ test('validates before sending writes and exposes storage, network and unavailab
 test('manual regions create and update location independently from the layout with revision protection', async () => {
   const region = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
   const city = { ...region, city: 'Milano', displayName: 'Milano, Lombardia' };
-  const requests = fixture([{ data: { ...row, location: region } },
-    { data: [{ ...row, version: 2, location: city }] }, { data: [] }]);
+  const requests = fixture([
+    { data: { ...row, location: region } },
+    { data: [{ ...row, version: 2, location: city }] },
+    { data: [] },
+  ]);
   await assert.rejects(repository.createGarden('owner-1', { ...document, location: undefined }), /region/);
   assert.equal(requests.length, 0);
   const created = await repository.createGarden('owner-1', { ...document, location: region });
@@ -64,7 +91,11 @@ test('manual regions create and update location independently from the layout wi
 });
 
 test('sharing repository calls scoped RPCs and maps member emails without exposing auth administration', async () => {
-  const requests = fixture([{ data: [{ user_id: 'editor-1', email: 'editor@example.test' }] }, { data: null }, { data: null }]);
+  const requests = fixture([
+    { data: [{ user_id: 'editor-1', email: 'editor@example.test' }] },
+    { data: null },
+    { data: null },
+  ]);
   assert.deepEqual(await repository.listGardenMembers(row.id), [{ userId: 'editor-1', email: 'editor@example.test' }]);
   await repository.shareGarden(row.id, ' editor@example.test ');
   await repository.unshareGarden(row.id, 'editor-1');
@@ -77,8 +108,12 @@ test('sharing repository calls scoped RPCs and maps member emails without exposi
 });
 
 test('sharing reports missing accounts, owner-only access and storage failures', async () => {
-  fixture([{ data: { code: 'P0002' }, status: 404 }, { data: { code: '42501' }, status: 403 },
-    { data: { code: 'PGRST202' }, status: 404 }, { data: { code: '22023' }, status: 400 }]);
+  fixture([
+    { data: { code: 'P0002' }, status: 404 },
+    { data: { code: '42501' }, status: 403 },
+    { data: { code: 'PGRST202' }, status: 404 },
+    { data: { code: '22023' }, status: 400 },
+  ]);
   await assert.rejects(repository.shareGarden(row.id, 'missing@example.test'), /No confirmed account/);
   await assert.rejects(repository.unshareGarden(row.id, 'editor-1'), /Only the garden owner/);
   await assert.rejects(repository.listGardenMembers(row.id), /Check your connection/);
@@ -86,11 +121,19 @@ test('sharing reports missing accounts, owner-only access and storage failures',
 });
 
 test('garden deletion uses the owner-only revision-checked RPC and reports permission and conflict failures', async () => {
-  const current={...document,id:row.id,ownerId:row.owner_id,version:7,updatedAt:row.updated_at};
-  const requests=fixture([{data:null},{data:{code:'40001'},status:409},{data:{code:'42501'},status:403}]);
+  const current = { ...document, id: row.id, ownerId: row.owner_id, version: 7, updatedAt: row.updated_at };
+  const requests = fixture([
+    { data: null },
+    { data: { code: '40001' }, status: 409 },
+    { data: { code: '42501' }, status: 403 },
+  ]);
   await repository.deleteGarden(current);
-  assert.equal(requests[0].method,'POST');assert.ok(requests[0].url.pathname.endsWith('/rpc/delete_garden'));
-  assert.deepEqual(requests[0].body,{p_garden_id:row.id,p_expected_version:7});
-  await assert.rejects(repository.deleteGarden(current),error=>error.conflict===true&&/Reload/.test(error.message));
-  await assert.rejects(repository.deleteGarden(current),/Only the garden owner/);
+  assert.equal(requests[0].method, 'POST');
+  assert.ok(requests[0].url.pathname.endsWith('/rpc/delete_garden'));
+  assert.deepEqual(requests[0].body, { p_garden_id: row.id, p_expected_version: 7 });
+  await assert.rejects(
+    repository.deleteGarden(current),
+    (error) => error.conflict === true && /Reload/.test(error.message),
+  );
+  await assert.rejects(repository.deleteGarden(current), /Only the garden owner/);
 });

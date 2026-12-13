@@ -1,18 +1,36 @@
 import type { ReactNode } from 'react';
-import { useVisualViewport } from '../hooks/useVisualViewport';
-import { usePhoneLayout } from '../hooks/usePhoneLayout';
 
-type EditorScreenProps = { header: ReactNode; feedback?: ReactNode; children: ReactNode; toolbar: ReactNode; scroll?: boolean };
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
+import { useVisualViewport } from '../hooks/useVisualViewport';
+
+type EditorScreenProps = {
+  header: ReactNode;
+  feedback?: ReactNode;
+  children: ReactNode;
+  toolbar: ReactNode;
+  scroll?: boolean;
+};
 
 export function EditorScreen({ header, feedback, children, toolbar, scroll = false }: EditorScreenProps) {
   const viewport = useVisualViewport();
   const phone = usePhoneLayout();
-  return <main style={{ height: `var(--editor-height, ${viewport.heightPx}px)`, top: phone ? `var(--editor-top, ${viewport.topPx}px)` : undefined }}
-    className="relative flex min-h-0 flex-col overflow-hidden bg-stone-50 pt-[var(--editor-safe-top,env(safe-area-inset-top))] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100">
-    {header}
-    {feedback}
-    <div data-page-scroll={scroll || undefined}
-      className={`min-h-0 flex-1 ${scroll ? 'phone-page-scroll overflow-y-auto overscroll-contain' : 'flex flex-col'}`}>{children}</div>
-    {toolbar}
-  </main>;
+  return (
+    <main
+      style={{
+        height: `var(--editor-height, ${viewport.heightPx}px)`,
+        top: phone ? `var(--editor-top, ${viewport.topPx}px)` : undefined,
+      }}
+      className="relative flex min-h-0 flex-col overflow-hidden bg-stone-50 pt-[var(--editor-safe-top,env(safe-area-inset-top))] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
+    >
+      {header}
+      {feedback}
+      <div
+        data-page-scroll={scroll || undefined}
+        className={`min-h-0 flex-1 ${scroll ? 'phone-page-scroll overflow-y-auto overscroll-contain' : 'flex flex-col'}`}
+      >
+        {children}
+      </div>
+      {toolbar}
+    </main>
+  );
 }

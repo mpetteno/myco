@@ -1,23 +1,35 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
-import type { Bed, BedBounds } from './bed';
+import { rowPlan, validateAreaPlan } from '../area-editor/areaPlan';
 import type { GardenDimensions } from '../garden/garden';
 import { snapToGridCm } from '../garden/garden';
-import { rowPlan, validateAreaPlan } from '../area-editor/areaPlan';
 import { previewPlanting } from '../planting/plantingGeometry';
 import type { BedPlantingPlan } from '../planting/plantingPlan';
+import type { Bed, BedBounds } from './bed';
 
 // Map shared edges once, rather than rounding area widths independently.
 // This preserves adjacency, gaps and IDs through both expansion and shrinking.
-export function resizeBedContents(original: Bed, bounds: BedBounds, t: Translator = english): { bed: Bed; error: string | null } {
+export function resizeBedContents(
+  original: Bed,
+  bounds: BedBounds,
+  t: Translator = english,
+): { bed: Bed; error: string | null } {
   const bed = { ...original, ...bounds };
-  if (![bounds.widthCm, bounds.lengthCm].every((value) => Number.isSafeInteger(value) && value >= 5 && value % 5 === 0)) return { bed, error: t('planting.validation.bedGrid') };
+  if (![bounds.widthCm, bounds.lengthCm].every((value) => Number.isSafeInteger(value) && value >= 5 && value % 5 === 0))
+    return { bed, error: t('planting.validation.bedGrid') };
   if (original.widthCm === bounds.widthCm && original.lengthCm === bounds.lengthCm) return { bed, error: null };
   function scale<T extends BedBounds>(area: T): T {
-    const edge = (value: number, oldSize: number, newSize: number) => Math.max(0, Math.min(newSize, snapToGridCm(value * newSize / oldSize)));
-    const xCm = edge(area.xCm, original.widthCm, bounds.widthCm), yCm = edge(area.yCm, original.lengthCm, bounds.lengthCm);
-    return { ...area, xCm, yCm, widthCm: edge(area.xCm + area.widthCm, original.widthCm, bounds.widthCm) - xCm,
-      lengthCm: edge(area.yCm + area.lengthCm, original.lengthCm, bounds.lengthCm) - yCm };
+    const edge = (value: number, oldSize: number, newSize: number) =>
+      Math.max(0, Math.min(newSize, snapToGridCm((value * newSize) / oldSize)));
+    const xCm = edge(area.xCm, original.widthCm, bounds.widthCm),
+      yCm = edge(area.yCm, original.lengthCm, bounds.lengthCm);
+    return {
+      ...area,
+      xCm,
+      yCm,
+      widthCm: edge(area.xCm + area.widthCm, original.widthCm, bounds.widthCm) - xCm,
+      lengthCm: edge(area.yCm + area.lengthCm, original.lengthCm, bounds.lengthCm) - yCm,
+    };
   }
   let error: string | null = null;
   if (original.areaPlan) {

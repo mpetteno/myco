@@ -110,7 +110,8 @@ export const italianComposterMessages: Record<keyof typeof composterMessages, st
   'composter.invalid': 'Inserisci un nome e dimensioni valide.',
   'composter.invalidName': 'Inserisci un nome da 1 a 100 caratteri.',
   'composter.invalidCube': 'Inserisci un lato positivo in incrementi di 5 cm.',
-  'composter.invalidCylinder': 'Inserisci un raggio positivo in incrementi di 2,5 cm e un’altezza positiva in centimetri interi.',
+  'composter.invalidCylinder':
+    'Inserisci un raggio positivo in incrementi di 2,5 cm e un’altezza positiva in centimetri interi.',
   'composter.noSpace': 'Non c’è spazio per una compostiera di queste dimensioni.',
   'composter.overlap': 'L’ingombro si sovrapporrebbe a una proda o a un’altra compostiera.',
   'composter.unavailable': 'Questa compostiera non è più disponibile.',

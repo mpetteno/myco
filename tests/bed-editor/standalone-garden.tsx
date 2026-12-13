@@ -1,10 +1,11 @@
 // Test harness: mounts the garden editor on its own, saving through the editor fixture.
 import { useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
+
 import { GardenPage } from '../../src/features/garden/GardenPage';
 import type { GardenSession } from '../../src/features/garden/GardenPage';
-import type { HistoryDraftBridge } from '../../src/features/history/historyDraft';
 import type { GardenDocument, SavedGarden } from '../../src/features/gardens/gardenDocument';
+import type { HistoryDraftBridge } from '../../src/features/history/historyDraft';
 
 type Fixture = { saves: GardenDocument[]; save: () => Promise<void>; currentGarden?: SavedGarden };
 

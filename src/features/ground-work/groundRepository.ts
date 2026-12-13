@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
+
 import { getSupabaseClient } from '../../shared/supabase/client';
 import type { PreparationRate, Product, ProductCategory } from './productCatalogue';
 
-export type GroundCatalogue = { products: Product[]; categories: ProductCategory[]; rates: PreparationRate[]; isAdmin: boolean };
+export type GroundCatalogue = {
+  products: Product[];
+  categories: ProductCategory[];
+  rates: PreparationRate[];
+  isAdmin: boolean;
+};
 type Tables = { products: Product; product_categories: ProductCategory; preparation_rates: PreparationRate };
 
 export async function loadGroundCatalogue(userId: string): Promise<GroundCatalogue> {
@@ -10,14 +16,21 @@ export async function loadGroundCatalogue(userId: string): Promise<GroundCatalog
   async function rows<T>(table: keyof Tables, order: string) {
     const result: T[] = [];
     for (let offset = 0; ; offset += 200) {
-      const { data, error } = await client.from(table).select('*').order(order).order('id').range(offset, offset + 199);
+      const { data, error } = await client
+        .from(table)
+        .select('*')
+        .order(order)
+        .order('id')
+        .range(offset, offset + 199);
       if (error) throw error;
-      result.push(...data as T[]);
+      result.push(...(data as T[]));
       if (data.length < 200) return result;
     }
   }
   const [products, categories, rates, admin] = await Promise.all([
-    rows<Product>('products', 'name'), rows<ProductCategory>('product_categories', 'name'), rows<PreparationRate>('preparation_rates', 'plant_type_id'),
+    rows<Product>('products', 'name'),
+    rows<ProductCategory>('product_categories', 'name'),
+    rows<PreparationRate>('preparation_rates', 'plant_type_id'),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
   if (admin.error) throw admin.error;
@@ -25,7 +38,9 @@ export async function loadGroundCatalogue(userId: string): Promise<GroundCatalog
 }
 
 export async function saveGroundCatalogue<T extends keyof Tables>(
-  table: T, values: Partial<Omit<Tables[T], 'id' | 'version'>>, current?: Pick<Tables[T], 'id' | 'version'>,
+  table: T,
+  values: Partial<Omit<Tables[T], 'id' | 'version'>>,
+  current?: Pick<Tables[T], 'id' | 'version'>,
 ): Promise<Tables[T]> {
   const query = getSupabaseClient().from(table as keyof Tables);
   const payload: Record<string, unknown> = { ...values };
@@ -44,18 +59,43 @@ export function useGroundCatalogue(userId: string, enabled = true, refresh = 0) 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    const retryOnFocus = () => setRevision(value => value + 1);
+    const retryOnFocus = () => setRevision((value) => value + 1);
     window.addEventListener('focus', retryOnFocus);
-    void loadGroundCatalogue(userId).then(data => { if (active) setResult({ userId, key, data }); },
-      () => { if (active) setResult(previous => ({ userId, key, data: previous?.userId === userId ? previous.data : undefined, error: true })); });
-    return () => { active = false; window.removeEventListener('focus', retryOnFocus); };
+    void loadGroundCatalogue(userId).then(
+      (data) => {
+        if (active) setResult({ userId, key, data });
+      },
+      () => {
+        if (active)
+          setResult((previous) => ({
+            userId,
+            key,
+            data: previous?.userId === userId ? previous.data : undefined,
+            error: true,
+          }));
+      },
+    );
+    return () => {
+      active = false;
+      window.removeEventListener('focus', retryOnFocus);
+    };
   }, [enabled, key, userId]);
-  return { data: result?.userId === userId ? result.data : undefined, error: result?.key === key && !!result.error,
-    loading: enabled && result?.key !== key, retry: () => setRevision(value => value + 1) };
+  return {
+    data: result?.userId === userId ? result.data : undefined,
+    error: result?.key === key && !!result.error,
+    loading: enabled && result?.key !== key,
+    retry: () => setRevision((value) => value + 1),
+  };
 }
 
 export async function removePreparationRate(rate: PreparationRate) {
-  const { data, error } = await getSupabaseClient().from('preparation_rates').delete().eq('id', rate.id).eq('version', rate.version).select('id').maybeSingle();
+  const { data, error } = await getSupabaseClient()
+    .from('preparation_rates')
+    .delete()
+    .eq('id', rate.id)
+    .eq('version', rate.version)
+    .select('id')
+    .maybeSingle();
   if (error) throw error;
   if (!data) throw new Error('conflict');
 }

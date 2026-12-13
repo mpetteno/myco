@@ -1,27 +1,55 @@
-import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 import { chips, mulchArea, straw } from './fixtures.mjs';
 
-const { estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulchEstimates } = await loadModule('src/features/mulch/mulchEstimate.ts', 'mulch-estimates');
+const { estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulchEstimates } = await loadModule(
+  'src/features/mulch/mulchEstimate.ts',
+  'mulch-estimates',
+);
 after(cleanupModules);
 
 test('estimates add every layer across areas, group by material and unit, and flag partial totals', () => {
   const bulk = { ...straw, estimateMode: 'bulk', defaultDepthCm: 5 };
   const fabric = { id: 'fabric', name: 'Landscape fabric', estimateMode: 'sheet' };
-  const first = mulchArea({ layers: [
-    { id: 'straw-a', material: bulk }, { id: 'fabric', material: fabric }, { id: 'straw-b', material: bulk },
-  ] });
-  assert.deepEqual(totalMulchEstimates([first]).map(({ unit, quantity }) => [unit, quantity]), [['L', 200], ['m²', 2]]);
-  const second = mulchArea({ widthCm: 50, layers: [
-    { id: 'straw-override', material: bulk, depthCm: 2.5 },
-    { id: 'straw-missing', material: { ...straw, estimateMode: 'bulk' } },
-    { id: 'chips-missing', material: chips },
-    { id: 'straw-sheet', material: { ...straw, estimateMode: 'sheet' } },
-  ] });
-  assert.deepEqual(totalMulchEstimates([first, second]).map(({ material, unit, quantity, missingDepth }) => [material.id, unit, quantity, missingDepth]), [
-    [straw.id, 'L', 225, 1], [fabric.id, 'm²', 2, 0], [chips.id, 'L', null, 1], [straw.id, 'm²', 1, 0],
-  ]);
+  const first = mulchArea({
+    layers: [
+      { id: 'straw-a', material: bulk },
+      { id: 'fabric', material: fabric },
+      { id: 'straw-b', material: bulk },
+    ],
+  });
+  assert.deepEqual(
+    totalMulchEstimates([first]).map(({ unit, quantity }) => [unit, quantity]),
+    [
+      ['L', 200],
+      ['m²', 2],
+    ],
+  );
+  const second = mulchArea({
+    widthCm: 50,
+    layers: [
+      { id: 'straw-override', material: bulk, depthCm: 2.5 },
+      { id: 'straw-missing', material: { ...straw, estimateMode: 'bulk' } },
+      { id: 'chips-missing', material: chips },
+      { id: 'straw-sheet', material: { ...straw, estimateMode: 'sheet' } },
+    ],
+  });
+  assert.deepEqual(
+    totalMulchEstimates([first, second]).map(({ material, unit, quantity, missingDepth }) => [
+      material.id,
+      unit,
+      quantity,
+      missingDepth,
+    ]),
+    [
+      [straw.id, 'L', 225, 1],
+      [fabric.id, 'm²', 2, 0],
+      [chips.id, 'L', null, 1],
+      [straw.id, 'm²', 1, 0],
+    ],
+  );
   assert.equal(formatMulchQuantity(2.5, 'L', 'it'), '3 L');
   assert.equal(formatMulchQuantity(0.0025, 'm²', 'it'), '0,0025 m²');
   assert.equal(formatMulchQuantity(0.25, 'm²', 'en'), '0.25 m²');
@@ -34,10 +62,22 @@ test('estimates add every layer across areas, group by material and unit, and fl
 test('a material with no estimate mode is bulk with no default depth, and living mulch has no material quantity', () => {
   const area = mulchArea();
   for (const name of ['paglia', 'cartone', 'Green manure cuttings']) {
-    assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name } }), { unit: 'L', quantity: null, weightKg: null });
+    assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name } }), {
+      unit: 'L',
+      quantity: null,
+      weightKg: null,
+    });
   }
-  assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name: 'paglia' }, depthCm: 5 }), { unit: 'L', quantity: 100, weightKg: 4 });
-  assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name: 'paglia', estimateMode: 'bulk' } }), { unit: 'L', quantity: null, weightKg: null });
+  assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name: 'paglia' }, depthCm: 5 }), {
+    unit: 'L',
+    quantity: 100,
+    weightKg: 4,
+  });
+  assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name: 'paglia', estimateMode: 'bulk' } }), {
+    unit: 'L',
+    quantity: null,
+    weightKg: null,
+  });
   assert.equal(estimateMulchLayer(area, { material: { ...straw, plantTypeId: 'crop' } }), undefined);
 });
 

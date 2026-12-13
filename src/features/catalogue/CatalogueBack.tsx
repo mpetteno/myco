@@ -1,9 +1,17 @@
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { usePageBackAction, usePageBackLabel } from '../../shared/navigation/PageBackNavigation';
 import { useGuardedBack } from '../../shared/navigation/WorkspaceNavigation';
 import { BackButton } from '../../shared/ui/BackButton';
-import { usePageBackAction, usePageBackLabel } from '../../shared/navigation/PageBackNavigation';
 
-export function CatalogueBack({ onBack, disabled = false, label }: { onBack: () => void; disabled?: boolean; label?: string }) {
+export function CatalogueBack({
+  onBack,
+  disabled = false,
+  label,
+}: {
+  onBack: () => void;
+  disabled?: boolean;
+  label?: string;
+}) {
   const { t } = useI18n();
   const back = useGuardedBack(onBack);
   const scopedLabel = usePageBackLabel();

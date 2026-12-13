@@ -42,8 +42,10 @@ export const seedbedMessages = {
   'seedbed.actualTransplanted': 'Actually transplanted',
   'seedbed.sownCount': '{count} sown',
   'seedbed.transplantedCount': '{count} transplanted',
-  'seedbed.recordSowingHelp': 'Confirm the number you actually sowed for each crop. Recording adds those quantities to the seedbed.',
-  'seedbed.recordTransplantHelp': 'Enter the actual quantities moved to the garden. You can also record any losses or discards for these crops.',
+  'seedbed.recordSowingHelp':
+    'Confirm the number you actually sowed for each crop. Recording adds those quantities to the seedbed.',
+  'seedbed.recordTransplantHelp':
+    'Enter the actual quantities moved to the garden. You can also record any losses or discards for these crops.',
   'seedbed.lost': 'Lost',
   'seedbed.discarded': 'Discarded',
   'seedbed.lostCount': '{count} lost',
@@ -54,7 +56,8 @@ export const seedbedMessages = {
   'seedbed.balanceExceeded': 'This change exceeds the recorded seedbed balance on that date or a later date.',
   'seedbed.checkQuantities': 'Review the seedbed quantities before saving.',
   'seedbed.areaName': '{bed} · Area {area}',
-  'seedbed.plannedPositions': 'Plant positions show the planned arrangement. Actual transplant counts appear in the area details.',
+  'seedbed.plannedPositions':
+    'Plant positions show the planned arrangement. Actual transplant counts appear in the area details.',
 } as const;
 
 export const italianSeedbedMessages: Record<keyof typeof seedbedMessages, string> = {
@@ -94,15 +97,18 @@ export const italianSeedbedMessages: Record<keyof typeof seedbedMessages, string
   'seedbed.recordedQuantities': 'Quantità registrate',
   'seedbed.recordedLoadFailed': 'Impossibile caricare il semenzaio registrato.',
   'seedbed.plannedQuantities': 'Quantità pianificate',
-  'seedbed.noTransplantPlan': 'Seleziona una coltura di quest’area per la semina in semenzaio prima di programmare il trapianto.',
+  'seedbed.noTransplantPlan':
+    'Seleziona una coltura di quest’area per la semina in semenzaio prima di programmare il trapianto.',
   'seedbed.plannedTransplants': '{count} trapianti pianificati',
   'seedbed.plannedSeeds': '{count} semi pianificati',
   'seedbed.actualSown': 'Semi effettivamente seminati',
   'seedbed.actualTransplanted': 'Piante effettivamente trapiantate',
   'seedbed.sownCount': '{count} seminati',
   'seedbed.transplantedCount': '{count} trapiantate',
-  'seedbed.recordSowingHelp': 'Conferma i semi che hai seminato per ogni coltura. La registrazione aggiunge queste quantità al semenzaio.',
-  'seedbed.recordTransplantHelp': 'Inserisci le quantità effettivamente trapiantate nell’orto. Puoi registrare anche le perdite e gli scarti di queste colture.',
+  'seedbed.recordSowingHelp':
+    'Conferma i semi che hai seminato per ogni coltura. La registrazione aggiunge queste quantità al semenzaio.',
+  'seedbed.recordTransplantHelp':
+    'Inserisci le quantità effettivamente trapiantate nell’orto. Puoi registrare anche le perdite e gli scarti di queste colture.',
   'seedbed.lost': 'Perdite',
   'seedbed.discarded': 'Scarti',
   'seedbed.lostCount': '{count} persi',
@@ -110,8 +116,10 @@ export const italianSeedbedMessages: Record<keyof typeof seedbedMessages, string
   'seedbed.recordAdjustment': 'Registra perdite o scarti',
   'seedbed.remaining': '{count} rimanenti',
   'seedbed.noRemaining': 'Per questa data il semenzaio non ha semine registrate rimanenti.',
-  'seedbed.balanceExceeded': 'Questa modifica supera la disponibilità registrata nel semenzaio in questa data o in una data successiva.',
+  'seedbed.balanceExceeded':
+    'Questa modifica supera la disponibilità registrata nel semenzaio in questa data o in una data successiva.',
   'seedbed.checkQuantities': 'Controlla le quantità del semenzaio prima di salvare.',
   'seedbed.areaName': '{bed} · Area {area}',
-  'seedbed.plannedPositions': 'Le posizioni mostrano la disposizione pianificata. I dettagli dell’area indicano quanti trapianti sono stati registrati.',
+  'seedbed.plannedPositions':
+    'Le posizioni mostrano la disposizione pianificata. I dettagli dell’area indicano quanti trapianti sono stati registrati.',
 };

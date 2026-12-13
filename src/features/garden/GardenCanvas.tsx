@@ -1,24 +1,25 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
-import { canvasPalette } from '../appearance/canvasPalette';
-import { Layer, Rect, Stage } from 'react-konva';
-import { useRef } from 'react';
 import type Konva from 'konva';
+import { useRef } from 'react';
+import { Layer, Rect, Stage } from 'react-konva';
+
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
 import { useElementSize } from '../../shared/hooks/useElementSize';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useScopedId } from '../../shared/ui/FieldScope';
+import { canvasPalette } from '../appearance/canvasPalette';
 import type { Bed, BedBounds } from '../beds/bed';
 import { BedDrawing } from '../beds/BedDrawing';
 import type { BedPosition } from '../beds/bedMovement';
-import type { GardenDimensions } from './garden';
-import { GardenGrid } from './GardenGrid';
-import { GardenDimensionGuides } from './GardenDimensionGuides';
-import { getLayoutBounds } from './gardenViewport';
-import { usePlanCamera } from '../plan-camera/usePlanCamera';
-import type { CameraCommand } from '../plan-camera/planCamera';
 import { composterBounds } from '../composters/composter';
 import type { Composter } from '../composters/composter';
 import { ComposterDrawing } from '../composters/ComposterDrawing';
-import { useScopedId } from '../../shared/ui/FieldScope';
+import type { CameraCommand } from '../plan-camera/planCamera';
+import { usePlanCamera } from '../plan-camera/usePlanCamera';
+import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
+import type { GardenDimensions } from './garden';
+import { GardenDimensionGuides } from './GardenDimensionGuides';
+import { GardenGrid } from './GardenGrid';
+import { getLayoutBounds } from './gardenViewport';
 
 export const gardenCanvasId = 'garden-canvas';
 const noComposters: Composter[] = [];
@@ -39,13 +40,33 @@ type GardenCanvasProps = {
   allowReadOnlyOpen?: boolean;
   allowReadOnlyComposterMove?: boolean;
   showDimensions?: boolean;
-  readOnly?: boolean; editableBedId?: string;
-  cameraCommand?: CameraCommand; panning?: boolean;
+  readOnly?: boolean;
+  editableBedId?: string;
+  cameraCommand?: CameraCommand;
+  panning?: boolean;
 };
 
-export function GardenCanvas({ dimensions, beds, composters = noComposters, onMoveComposter, onMoveBed, onResizeBed, onResizeBlocked,
-  selectedId, onSelect, onEditBed, onSetup, editableBedId, resizing = false, readOnly = false, cameraCommand, panning = false,
-  allowReadOnlyOpen = false, allowReadOnlyComposterMove = false, showDimensions = false }: GardenCanvasProps) {
+export function GardenCanvas({
+  dimensions,
+  beds,
+  composters = noComposters,
+  onMoveComposter,
+  onMoveBed,
+  onResizeBed,
+  onResizeBlocked,
+  selectedId,
+  onSelect,
+  onEditBed,
+  onSetup,
+  editableBedId,
+  resizing = false,
+  readOnly = false,
+  cameraCommand,
+  panning = false,
+  allowReadOnlyOpen = false,
+  allowReadOnlyComposterMove = false,
+  showDimensions = false,
+}: GardenCanvasProps) {
   const { t } = useI18n();
   const cropColors = useGardenCropColors(beds);
   const { ref, sizePx } = useElementSize();
@@ -59,67 +80,161 @@ export function GardenCanvas({ dimensions, beds, composters = noComposters, onMo
   const camera = usePlanCamera(ref, stage, dimensions, occupied, sizePx, cameraCommand, panning, true, layoutBounds);
   const { view } = camera;
   const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
-  const select = (id: string | null, activate = true) => { if (canInteract()) onSelect(id, activate); };
+  const select = (id: string | null, activate = true) => {
+    if (canInteract()) onSelect(id, activate);
+  };
   const selected = beds.find((bed) => bed.id === selectedId);
-  const bin = composters.find(item => item.id === selectedId);
+  const bin = composters.find((item) => item.id === selectedId);
   const locked = readOnly || panning || camera.gesturing;
-  const canMoveComposter = !!onMoveComposter && !editableBedId && !panning && !camera.gesturing && (!readOnly || allowReadOnlyComposterMove);
-  const description = dimensions ? t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
-    width: dimensions.widthCm, length: dimensions.lengthCm, count: beds.length,
-    beds: t(beds.length === 1 ? 'editor.bedSingular' : 'editor.bedPlural'),
-    selected: selected ? t('editor.canvasSelectedBed', { name: selected.name, width: selected.widthCm, length: selected.lengthCm }) : '',
-  }) : t('editor.gardenPreviewEmpty');
+  const canMoveComposter =
+    !!onMoveComposter && !editableBedId && !panning && !camera.gesturing && (!readOnly || allowReadOnlyComposterMove);
+  const description = dimensions
+    ? t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
+        width: dimensions.widthCm,
+        length: dimensions.lengthCm,
+        count: beds.length,
+        beds: t(beds.length === 1 ? 'editor.bedSingular' : 'editor.bedPlural'),
+        selected: selected
+          ? t('editor.canvasSelectedBed', { name: selected.name, width: selected.widthCm, length: selected.lengthCm })
+          : '',
+      })
+    : t('editor.gardenPreviewEmpty');
 
   return (
-    <CropColorContext value={cropColors}><div id={canvasId} ref={ref} role={dimensions ? 'region' : undefined} tabIndex={dimensions ? 0 : undefined}
-        aria-label={[description, composters.length ? t('composter.canvasCount', { count: composters.length }) : '', bin ? t('composter.selected', { name: bin.name }) : ''].filter(Boolean).join(' ')}
+    <CropColorContext value={cropColors}>
+      <div
+        id={canvasId}
+        ref={ref}
+        role={dimensions ? 'region' : undefined}
+        tabIndex={dimensions ? 0 : undefined}
+        aria-label={[
+          description,
+          composters.length ? t('composter.canvasCount', { count: composters.length }) : '',
+          bin ? t('composter.selected', { name: bin.name }) : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         onKeyDown={(event) => {
-          if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+            return;
           if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) && occupied.length) {
             event.preventDefault();
-            const current = occupied.findIndex(item => item.id === selectedId);
+            const current = occupied.findIndex((item) => item.id === selectedId);
             const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-            const index = current < 0 ? direction === 1 ? 0 : occupied.length - 1 : (current + direction + occupied.length) % occupied.length;
+            const index =
+              current < 0
+                ? direction === 1
+                  ? 0
+                  : occupied.length - 1
+                : (current + direction + occupied.length) % occupied.length;
             onSelect(occupied[index].id, true);
-          } else if (event.key === 'Escape') { event.preventDefault(); onSelect(null, true); }
-          else if (event.key === 'Enter' && bin) { event.preventDefault(); onSelect(bin.id, true); }
-          else if (event.key === 'Enter' && selected && (!readOnly || allowReadOnlyOpen) && (!editableBedId || editableBedId === selected.id)) { event.preventDefault(); onEditBed(selected.id); }
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            onSelect(null, true);
+          } else if (event.key === 'Enter' && bin) {
+            event.preventDefault();
+            onSelect(bin.id, true);
+          } else if (
+            event.key === 'Enter' &&
+            selected &&
+            (!readOnly || allowReadOnlyOpen) &&
+            (!editableBedId || editableBedId === selected.id)
+          ) {
+            event.preventDefault();
+            onEditBed(selected.id);
+          }
         }}
-        className="h-full min-h-0 w-full overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950">
+        className="h-full min-h-0 w-full overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950"
+      >
         {dimensions && view ? (
-          <Stage ref={stage} width={sizePx.width} height={sizePx.height}
-            className={`touch-none select-none ${panning || !readOnly ? camera.gesturing ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing' : ''}`}
-            onClick={(event) => { if (event.target === event.target.getStage()) select(null); }}
-            onTap={(event) => { if (event.target === event.target.getStage()) select(null); }}>
+          <Stage
+            ref={stage}
+            width={sizePx.width}
+            height={sizePx.height}
+            className={`touch-none select-none ${panning || !readOnly ? (camera.gesturing ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing') : ''}`}
+            onClick={(event) => {
+              if (event.target === event.target.getStage()) select(null);
+            }}
+            onTap={(event) => {
+              if (event.target === event.target.getStage()) select(null);
+            }}
+          >
             <Layer
-              x={view.xPx} y={view.yPx} rotation={view.rotationDeg}
-              scaleX={view.pixelsPerCm} scaleY={view.pixelsPerCm}>
+              x={view.xPx}
+              y={view.yPx}
+              rotation={view.rotationDeg}
+              scaleX={view.pixelsPerCm}
+              scaleY={view.pixelsPerCm}
+            >
               <GardenGrid {...dimensions} pixelsPerCm={view.pixelsPerCm} dark={dark} />
-              <Rect width={dimensions.widthCm} height={dimensions.lengthCm}
-                stroke={colors.gardenBorder} strokeWidth={1.5} strokeScaleEnabled={false}
-                listening={false} />
-              <BedDrawing allowReadOnlyOpen={allowReadOnlyOpen} key={camera.gesturing ? 'camera' : 'edit'} beds={beds} garden={dimensions} pixelsPerCm={view.pixelsPerCm} dark={dark}
-                readOnly={locked} editableBedId={editableBedId} resizeEnabled={resizing} obstacles={occupied}
+              <Rect
+                width={dimensions.widthCm}
+                height={dimensions.lengthCm}
+                stroke={colors.gardenBorder}
+                strokeWidth={1.5}
+                strokeScaleEnabled={false}
+                listening={false}
+              />
+              <BedDrawing
+                allowReadOnlyOpen={allowReadOnlyOpen}
+                key={camera.gesturing ? 'camera' : 'edit'}
+                beds={beds}
+                garden={dimensions}
+                pixelsPerCm={view.pixelsPerCm}
+                dark={dark}
+                readOnly={locked}
+                editableBedId={editableBedId}
+                resizeEnabled={resizing}
+                obstacles={occupied}
                 viewRotationDeg={view.rotationDeg}
-                selectedBedId={selectedId} onSelectBed={select} onOpenBed={(id) => { if (canInteract()) onEditBed(id); }}
-                onMoveBed={(id, position) => { if (!readOnly && !panning && !camera.blocked.current) onMoveBed(id, position); }}
-                onResizeBed={(id, bounds) => { if (!readOnly && !panning && !camera.blocked.current) onResizeBed(id, bounds); }} onResizeBlocked={onResizeBlocked} />
-              {composters.map(item => <ComposterDrawing key={`${item.id}:${camera.gesturing}`} bin={item} occupied={occupied}
-                dark={dark} view={view} canvasWidthPx={sizePx.width} selected={item.id === selectedId} movable={canMoveComposter}
-                onSelect={activate => select(item.id, activate)}
-                onMove={position => { if (canMoveComposter && !camera.blocked.current) onMoveComposter?.(item.id, position); }} />)}
+                selectedBedId={selectedId}
+                onSelectBed={select}
+                onOpenBed={(id) => {
+                  if (canInteract()) onEditBed(id);
+                }}
+                onMoveBed={(id, position) => {
+                  if (!readOnly && !panning && !camera.blocked.current) onMoveBed(id, position);
+                }}
+                onResizeBed={(id, bounds) => {
+                  if (!readOnly && !panning && !camera.blocked.current) onResizeBed(id, bounds);
+                }}
+                onResizeBlocked={onResizeBlocked}
+              />
+              {composters.map((item) => (
+                <ComposterDrawing
+                  key={`${item.id}:${camera.gesturing}`}
+                  bin={item}
+                  occupied={occupied}
+                  dark={dark}
+                  view={view}
+                  canvasWidthPx={sizePx.width}
+                  selected={item.id === selectedId}
+                  movable={canMoveComposter}
+                  onSelect={(activate) => select(item.id, activate)}
+                  onMove={(position) => {
+                    if (canMoveComposter && !camera.blocked.current) onMoveComposter?.(item.id, position);
+                  }}
+                />
+              ))}
               {showDimensions && <GardenDimensionGuides dimensions={dimensions} view={view} dark={dark} />}
             </Layer>
           </Stage>
         ) : !dimensions ? (
           <div className="flex h-full items-center justify-center">
-          <div className="max-w-xs space-y-2 p-6 text-center">
-            <p className="font-medium">{t('editor.startGarden')}</p>
-            <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('editor.gardenSizeHelp')}</p>
-            <button type="button" onClick={onSetup} className="mt-2 min-h-12 cursor-pointer rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-green-600 dark:bg-green-500 dark:text-green-950">{t('editor.setGardenSize')}</button>
-          </div>
+            <div className="max-w-xs space-y-2 p-6 text-center">
+              <p className="font-medium">{t('editor.startGarden')}</p>
+              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('editor.gardenSizeHelp')}</p>
+              <button
+                type="button"
+                onClick={onSetup}
+                className="mt-2 min-h-12 cursor-pointer rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-green-600 dark:bg-green-500 dark:text-green-950"
+              >
+                {t('editor.setGardenSize')}
+              </button>
+            </div>
           </div>
         ) : null}
-    </div></CropColorContext>
+      </div>
+    </CropColorContext>
   );
 }

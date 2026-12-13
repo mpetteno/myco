@@ -4,8 +4,11 @@ import type { GardenWorkspacePage, GardenWorkspaceView } from '../garden-timelin
 type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
 
 function read(key: string) {
-  try { return window.sessionStorage.getItem(key); }
-  catch { return null; }
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 function write(key: string, value: string | null) {

@@ -3,5 +3,9 @@ import type { GardenSaveStatus } from '../gardens/GardenSaveQueue';
 
 export function PlanSaveStatus({ status }: { status: GardenSaveStatus; dirty: boolean; compact?: boolean }) {
   const { t } = useI18n();
-  return status.state === 'error' ? <span role="alert" className="text-xs text-red-700 dark:text-red-400">{t('editor.saveFailed')}</span> : null;
+  return status.state === 'error' ? (
+    <span role="alert" className="text-xs text-red-700 dark:text-red-400">
+      {t('editor.saveFailed')}
+    </span>
+  ) : null;
 }

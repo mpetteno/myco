@@ -1,6 +1,7 @@
-import { canvasPalette } from '../appearance/canvasPalette';
 import { useMemo } from 'react';
 import { Shape } from 'react-konva';
+
+import { canvasPalette } from '../appearance/canvasPalette';
 import { GRID_SIZE_CM } from './garden';
 import type { GardenDimensions } from './garden';
 
@@ -22,7 +23,7 @@ export function GardenGrid({ widthCm, lengthCm, pixelsPerCm, dark, surface = 'ga
       context.fillRect(0, 0, canvas.width, canvas.height);
     }
     context.strokeStyle = surface === 'bed' ? colors.soilGrid : colors.gardenGrid;
-    context.lineWidth = Math.min(16, 0.6 * canvas.width / (GRID_SIZE_CM * pixelsPerCm));
+    context.lineWidth = Math.min(16, (0.6 * canvas.width) / (GRID_SIZE_CM * pixelsPerCm));
     context.strokeRect(0, 0, canvas.width, canvas.height);
     return canvas;
   }, [pixelsPerCm, dark, surface]);

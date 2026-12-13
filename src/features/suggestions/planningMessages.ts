@@ -10,7 +10,8 @@ export const planningMessages = {
   'planning.emptyBeds': 'Add a bed to get crop ideas for its ground.',
   'planning.bedUnavailable': 'Planting areas for this bed could not be read.',
   'planning.reviewFailed': 'Upcoming work could not be loaded. You can still browse crop ideas.',
-  'planning.staleActivity': 'This activity has changed or is already scheduled. Return to Advice to review the latest draft.',
+  'planning.staleActivity':
+    'This activity has changed or is already scheduled. Return to Advice to review the latest draft.',
   'planning.why': 'Why this crop?',
   'planning.draftCrop': 'Crop in this draft',
   'planning.lastRecordedCrops': 'Last recorded crops · {crops}',
@@ -67,7 +68,8 @@ export const planningMessages = {
   'planning.selectedDate': 'Selected date · {date}',
   'planning.useSuggestedDate': 'Use suggested date · {date}',
   'planning.outdoorCheck': 'Before planting outdoors, check local frost and soil conditions.',
-  'planning.transplantCheck': 'Before transplanting, check local frost, soil conditions and whether seedlings are ready.',
+  'planning.transplantCheck':
+    'Before transplanting, check local frost, soil conditions and whether seedlings are ready.',
   'planning.prepareGround': 'Check that the planned layout work is done before planting.',
   'planning.seedbedShortage': '{plant} · {available} recorded in the seedbed, {needed} needed.',
   'planning.seedbedSurvivalPercent': 'Seed-to-transplant survival (%)',
@@ -75,7 +77,8 @@ export const planningMessages = {
   'planning.seedbedSurvivalInvalid': 'Enter a whole percentage from 1 to 100.',
   'planning.seedbedGrowingMinDays': 'Minimum days from sowing to transplant',
   'planning.seedbedGrowingMaxDays': 'Maximum days from sowing to transplant',
-  'planning.seedbedGrowingDaysInvalid': 'Enter both growing times as positive whole days, with the maximum at least as large as the minimum.',
+  'planning.seedbedGrowingDaysInvalid':
+    'Enter both growing times as positive whole days, with the maximum at least as large as the minimum.',
   'planning.seedbedTiming': 'Seedbed timing',
   'planning.seedbedBatchFor': 'Sowing batch for {crop}',
   'planning.chooseSowingBatch': 'Choose a sowing batch',
@@ -86,9 +89,11 @@ export const planningMessages = {
   'planning.seedlingReadyWindow': 'Estimated seedling readiness · {range}',
   'planning.transplantBatch.chooseBatch': 'Choose the sowing batch to estimate when these seedlings will be ready.',
   'planning.transplantBatch.undated': 'Choose a sowing date to estimate when these seedlings will be ready.',
-  'planning.transplantBatch.missingRange': 'The catalogue has no growing-time estimate for this crop. Check seedling readiness before choosing a day.',
+  'planning.transplantBatch.missingRange':
+    'The catalogue has no growing-time estimate for this crop. Check seedling readiness before choosing a day.',
   'planning.transplantBatch.outsideCalendar': 'The estimated readiness period falls outside the calendar.',
-  'planning.transplantNoOverlap': 'The regional transplant window and the estimated seedling readiness periods do not overlap.',
+  'planning.transplantNoOverlap':
+    'The regional transplant window and the estimated seedling readiness periods do not overlap.',
   'planning.sowingNoOverlap': 'There is no upcoming regional sowing date that fits all the linked transplant dates.',
   'planning.sowingWindowAdvice': 'Seedbed sowing window',
   'planning.linkedTransplantDate': 'Transplant date · {date}',
@@ -101,7 +106,8 @@ export const planningMessages = {
   'planning.transplantAdvice': 'Matching transplants',
   'planning.addTransplantActivity': 'Add transplant · {date}',
   'planning.fillTransplantDate': 'Use suggested transplant date · {date}',
-  'planning.sowingNoSuggestedDay': 'A suggested date requires an upcoming regional sowing window that overlaps this estimate.',
+  'planning.sowingNoSuggestedDay':
+    'A suggested date requires an upcoming regional sowing window that overlaps this estimate.',
   'planning.sowingWindow.missingRange': 'Add a seedbed growing time for this crop or cultivar to estimate when to sow.',
   'planning.sowingWindow.outsideCalendar': 'The estimated sowing window is outside the calendar’s supported dates.',
   'planning.transplantDateOutside': 'The selected date falls outside the current recommendation.',
@@ -118,8 +124,10 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.chooseArea': 'Scegli un’area per vedere le idee di coltivazione.',
   'planning.emptyBeds': 'Aggiungi una proda per ricevere consigli sul suo terreno.',
   'planning.bedUnavailable': 'Impossibile leggere le aree di coltivazione di questa proda.',
-  'planning.reviewFailed': 'Impossibile caricare i lavori da programmare. Puoi comunque vedere le idee di coltivazione.',
-  'planning.staleActivity': 'L’attività è cambiata o è già programmata. Torna ai consigli per vedere la bozza aggiornata.',
+  'planning.reviewFailed':
+    'Impossibile caricare i lavori da programmare. Puoi comunque vedere le idee di coltivazione.',
+  'planning.staleActivity':
+    'L’attività è cambiata o è già programmata. Torna ai consigli per vedere la bozza aggiornata.',
   'planning.why': 'Perché questa coltura?',
   'planning.draftCrop': 'Coltura nella bozza',
   'planning.lastRecordedCrops': 'Ultime colture registrate · {crops}',
@@ -165,7 +173,8 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.selectedMoonUnavailable': 'I dati sulla fase lunare non sono disponibili per questa data.',
   'planning.moonPreferred': 'È stata applicata la preferenza per la fase {phase}.',
   'planning.moonConflict': 'Le colture hanno preferenze lunari diverse. Sono inclusi tutti i giorni adatti.',
-  'planning.moonNoMatch': 'Nessuno dei giorni adatti rispetta la preferenza lunare. Sono inclusi tutti i giorni adatti.',
+  'planning.moonNoMatch':
+    'Nessuno dei giorni adatti rispetta la preferenza lunare. Sono inclusi tutti i giorni adatti.',
   'planning.moonUnavailable': 'Mancano i dati lunari per una parte del periodo. Sono inclusi tutti i giorni adatti.',
   'planning.calendarUnknown': 'Il calendario regionale non indica un periodo.',
   'planning.calendarUnavailable': 'Il calendario regionale indica che questa attività non è disponibile.',
@@ -176,7 +185,8 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.selectedDate': 'Data selezionata · {date}',
   'planning.useSuggestedDate': 'Usa la data suggerita · {date}',
   'planning.outdoorCheck': 'Prima della messa a dimora, verifica il rischio di gelate e le condizioni del terreno.',
-  'planning.transplantCheck': 'Prima del trapianto, verifica il rischio di gelate, il terreno e che le piantine siano pronte.',
+  'planning.transplantCheck':
+    'Prima del trapianto, verifica il rischio di gelate, il terreno e che le piantine siano pronte.',
   'planning.prepareGround': 'Prima di piantare, verifica che i lavori di sistemazione previsti siano completati.',
   'planning.seedbedShortage': '{plant} · {available} registrate in semenzaio, {needed} necessarie.',
   'planning.seedbedSurvivalPercent': 'Sopravvivenza dal seme al trapianto (%)',
@@ -184,7 +194,8 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.seedbedSurvivalInvalid': 'Inserisci una percentuale intera da 1 a 100.',
   'planning.seedbedGrowingMinDays': 'Giorni minimi dalla semina al trapianto',
   'planning.seedbedGrowingMaxDays': 'Giorni massimi dalla semina al trapianto',
-  'planning.seedbedGrowingDaysInvalid': 'Indica entrambi i tempi in giorni interi positivi, con un massimo uguale o superiore al minimo.',
+  'planning.seedbedGrowingDaysInvalid':
+    'Indica entrambi i tempi in giorni interi positivi, con un massimo uguale o superiore al minimo.',
   'planning.seedbedTiming': 'Tempi del semenzaio',
   'planning.seedbedBatchFor': 'Lotto di semina per {crop}',
   'planning.chooseSowingBatch': 'Scegli un lotto di semina',
@@ -195,10 +206,13 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.seedlingReadyWindow': 'Periodo stimato per il trapianto · {range}',
   'planning.transplantBatch.chooseBatch': 'Scegli il lotto di semina per stimare quando le piantine saranno pronte.',
   'planning.transplantBatch.undated': 'Scegli la data di semina per stimare quando le piantine saranno pronte.',
-  'planning.transplantBatch.missingRange': 'Il catalogo non indica un tempo di crescita per questa coltura. Verifica le piantine prima di scegliere una data.',
+  'planning.transplantBatch.missingRange':
+    'Il catalogo non indica un tempo di crescita per questa coltura. Verifica le piantine prima di scegliere una data.',
   'planning.transplantBatch.outsideCalendar': 'Il periodo stimato per il trapianto è fuori dal calendario.',
-  'planning.transplantNoOverlap': 'Il periodo regionale di trapianto e i periodi stimati per le piantine non si sovrappongono.',
-  'planning.sowingNoOverlap': 'Non ci sono date di semina imminenti nel periodo regionale compatibili con tutti i trapianti collegati.',
+  'planning.transplantNoOverlap':
+    'Il periodo regionale di trapianto e i periodi stimati per le piantine non si sovrappongono.',
+  'planning.sowingNoOverlap':
+    'Non ci sono date di semina imminenti nel periodo regionale compatibili con tutti i trapianti collegati.',
   'planning.sowingWindowAdvice': 'Periodo di semina in semenzaio',
   'planning.linkedTransplantDate': 'Data di trapianto · {date}',
   'planning.estimatedSowingWindow': 'Periodo di semina stimato · {range}',
@@ -210,8 +224,10 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.transplantAdvice': 'Trapianti corrispondenti',
   'planning.addTransplantActivity': 'Aggiungi trapianto · {date}',
   'planning.fillTransplantDate': 'Usa la data di trapianto suggerita · {date}',
-  'planning.sowingNoSuggestedDay': 'Per suggerire una data serve un periodo regionale di semina futuro che si sovrapponga a questa stima.',
-  'planning.sowingWindow.missingRange': 'Aggiungi i tempi di crescita in semenzaio per questa coltura o cultivar per stimare quando seminare.',
+  'planning.sowingNoSuggestedDay':
+    'Per suggerire una data serve un periodo regionale di semina futuro che si sovrapponga a questa stima.',
+  'planning.sowingWindow.missingRange':
+    'Aggiungi i tempi di crescita in semenzaio per questa coltura o cultivar per stimare quando seminare.',
   'planning.sowingWindow.outsideCalendar': 'Il periodo di semina stimato è fuori dalle date supportate dal calendario.',
   'planning.transplantDateOutside': 'La data selezionata è fuori dal periodo consigliato.',
 };

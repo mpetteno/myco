@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { serializeCalendar } from '../../supabase/functions/calendar-sync/ical.ts';
-import { importCalendarSigningKey, signCalendarToken, verifyCalendarToken } from '../../supabase/functions/calendar-sync/token.ts';
+import {
+  importCalendarSigningKey,
+  signCalendarToken,
+  verifyCalendarToken,
+} from '../../supabase/functions/calendar-sync/token.ts';
 
 test('calendar tokens can be copied again and reject tampering or a different signing key', async () => {
   const key = await importCalendarSigningKey('one key');
@@ -10,23 +15,32 @@ test('calendar tokens can be copied again and reject tampering or a different si
   assert.equal(await signCalendarToken(key, id), token);
   assert.equal(await verifyCalendarToken(key, token), id);
   assert.equal(await verifyCalendarToken(key, token.replace(id, crypto.randomUUID())), null);
-  assert.equal(await verifyCalendarToken(key, await signCalendarToken(await importCalendarSigningKey('other key'), id)), null);
+  assert.equal(
+    await verifyCalendarToken(key, await signCalendarToken(await importCalendarSigningKey('other key'), id)),
+    null,
+  );
   assert.equal(await verifyCalendarToken(key, token + '/extra'), null);
 });
 
 test('feed contains all-day events with stable IDs and safely folded UTF-8 lines', () => {
-  const event = { id: 'task-123', title: '🌱'.repeat(22) + ', sow; water\\check\r\nEND:VEVENT',
-    day: '2026-03-29', updated_at: '2026-03-28T17:22:05.321+00:00' };
+  const event = {
+    id: 'task-123',
+    title: '🌱'.repeat(22) + ', sow; water\\check\r\nEND:VEVENT',
+    day: '2026-03-29',
+    updated_at: '2026-03-28T17:22:05.321+00:00',
+  };
   const calendar = { name: 'Orto, test', events: [event] };
   const feed = serializeCalendar(calendar);
   assert.ok(feed.endsWith('END:VCALENDAR\r\n'));
-  assert.ok(feed.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
+  assert.ok(feed.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
   const unfolded = feed.replaceAll('\r\n ', '');
   assert.ok(unfolded.includes('X-WR-CALNAME:Orto\\, test\r\n'));
   assert.ok(unfolded.includes('DTSTART;VALUE=DATE:20260329\r\n'));
   assert.ok(unfolded.includes('DTSTAMP:20260328T172205Z\r\n'));
   assert.ok(unfolded.includes('SUMMARY:' + '🌱'.repeat(22) + '\\, sow\\; water\\\\check\\nEND:VEVENT\r\n'));
-  assert.ok(serializeCalendar({ ...calendar, events: [{ ...event, day: '2026-03-30' }] }).includes('UID:task-123@myco\r\n'));
+  assert.ok(
+    serializeCalendar({ ...calendar, events: [{ ...event, day: '2026-03-30' }] }).includes('UID:task-123@myco\r\n'),
+  );
   const empty = serializeCalendar({ ...calendar, events: [] });
   assert.match(empty, /BEGIN:VTIMEZONE/);
   assert.doesNotMatch(empty, /BEGIN:VEVENT/);

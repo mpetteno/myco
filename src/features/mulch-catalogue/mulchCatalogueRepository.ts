@@ -1,23 +1,48 @@
-import { loadCatalogue } from '../catalogue/catalogueRepository';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
-import { livingMulchTypes, isLivingMulch } from './mulchCatalogue';
 import { getSupabaseClient } from '../../shared/supabase/client';
+import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
+import { loadCatalogue } from '../catalogue/catalogueRepository';
 import { GardenStorageError } from '../gardens/gardenErrors';
-import { mulchCatalogueError } from './mulchCatalogueErrors';
+import { livingMulchTypes, isLivingMulch } from './mulchCatalogue';
 import { validateMulchDetails } from './mulchCatalogue';
-import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchRole, MulchType, MulchCategory } from './mulchCatalogue';
+import type {
+  MulchCatalogue,
+  MulchDetails,
+  MulchEstimateMode,
+  MulchRole,
+  MulchType,
+  MulchCategory,
+} from './mulchCatalogue';
+import { mulchCatalogueError } from './mulchCatalogueErrors';
 
 const columns = 'id,name,notes,version,category_id,plant_type_id,cultivar_id,estimate_mode,default_depth_cm,role';
-type MulchRow = { id: string; name: string; notes: string; version: number; category_id?: string | null; plant_type_id?: string | null; cultivar_id?: string | null; estimate_mode?: MulchEstimateMode | null; default_depth_cm?: number | null; role?: MulchRole | null };
+type MulchRow = {
+  id: string;
+  name: string;
+  notes: string;
+  version: number;
+  category_id?: string | null;
+  plant_type_id?: string | null;
+  cultivar_id?: string | null;
+  estimate_mode?: MulchEstimateMode | null;
+  default_depth_cm?: number | null;
+  role?: MulchRole | null;
+};
 const fromRow = (row: MulchRow): MulchType => ({
-  id: row.id, name: row.name, notes: row.notes, version: row.version, categoryId: row.category_id ?? null, plantTypeId: row.plant_type_id ?? null, cultivarId: row.cultivar_id ?? null,
+  id: row.id,
+  name: row.name,
+  notes: row.notes,
+  version: row.version,
+  categoryId: row.category_id ?? null,
+  plantTypeId: row.plant_type_id ?? null,
+  cultivarId: row.cultivar_id ?? null,
   ...(row.estimate_mode != null && { estimateMode: row.estimate_mode }),
   ...(row.default_depth_cm != null && { defaultDepthCm: Number(row.default_depth_cm) }),
   ...(row.role != null && { role: row.role }),
 });
 
 export async function removeMulchType(current: MulchType): Promise<void> {
-  if (isLivingMulch(current) || current.plantTypeId) throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
+  if (isLivingMulch(current) || current.plantTypeId)
+    throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
   return removeCatalogueEntry('mulch_type', current);
 }
 
@@ -33,26 +58,39 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
   if (categoryResult.error) throw mulchCatalogueError(categoryResult.error);
   const plants = await loadCatalogue(userId);
   const categories = (categoryResult.data ?? []) as MulchCategory[];
-  const stored = (types.data as MulchRow[]).map(fromRow).map((type) => ({ ...type,
+  const stored = (types.data as MulchRow[]).map(fromRow).map((type) => ({
+    ...type,
     categoryCode: categories.find((item) => item.id === type.categoryId)?.code,
     // Living mulch is chosen as a plant: a stored living row is never an independent choice.
-    available: !isLivingMulch(type, categories) }));
+    available: !isLivingMulch(type, categories),
+  }));
   return { types: [...stored, ...livingMulchTypes(plants, categories)], categories, plants, isAdmin: !!admin.data };
 }
 
 export async function saveMulchType(details: MulchDetails, current?: MulchType): Promise<MulchType> {
-  if ((current && (isLivingMulch(current) || current.plantTypeId)) || details.plantTypeId || details.cultivarId) throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
+  if ((current && (isLivingMulch(current) || current.plantTypeId)) || details.plantTypeId || details.cultivarId)
+    throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
   const problem = validateMulchDetails(details);
   if (problem) throw new GardenStorageError(problem);
   const payload = {
-    name: details.name.trim(), notes: details.notes.trim(), category_id: details.categoryId ?? null, plant_type_id: details.plantTypeId ?? null, cultivar_id: details.cultivarId ?? null,
-    ...(details.estimateMode !== undefined && { estimate_mode: details.estimateMode, default_depth_cm: details.defaultDepthCm ?? null }),
+    name: details.name.trim(),
+    notes: details.notes.trim(),
+    category_id: details.categoryId ?? null,
+    plant_type_id: details.plantTypeId ?? null,
+    cultivar_id: details.cultivarId ?? null,
+    ...(details.estimateMode !== undefined && {
+      estimate_mode: details.estimateMode,
+      default_depth_cm: details.defaultDepthCm ?? null,
+    }),
   };
   const query = getSupabaseClient().from('mulch_types');
   const { data, error } = current
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
     : await query.insert(payload).select(columns).single();
   if (error) throw mulchCatalogueError(error);
-  if (!data) throw new GardenStorageError('This entry changed or your administrator access was removed. Return to the catalogue and refresh before editing again.');
+  if (!data)
+    throw new GardenStorageError(
+      'This entry changed or your administrator access was removed. Return to the catalogue and refresh before editing again.',
+    );
   return fromRow(data as MulchRow);
 }

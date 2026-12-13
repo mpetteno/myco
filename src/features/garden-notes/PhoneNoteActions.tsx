@@ -4,7 +4,12 @@ import type { NoteTarget } from './noteModel';
 
 export type PhoneNoteMode = 'create' | 'view';
 
-export function PhoneNoteActions({ target, context, secondaryAdd, onOpen }: {
+export function PhoneNoteActions({
+  target,
+  context,
+  secondaryAdd,
+  onOpen,
+}: {
   target: NoteTarget;
   context?: string;
   secondaryAdd?: boolean;
@@ -13,12 +18,26 @@ export function PhoneNoteActions({ target, context, secondaryAdd, onOpen }: {
   const { t } = useI18n();
   const add = t('notes.add');
   const view = t('phone.viewNotes');
-  return <div className="grid grid-cols-2 gap-2">
-    <Button type="button" variant={secondaryAdd ? 'secondary' : 'primary'} className="wrap-anywhere"
-      aria-label={context ? `${add} · ${context}` : undefined}
-      onClick={event => onOpen(target, 'create', event.currentTarget)}>{add}</Button>
-    <Button type="button" variant="secondary" className="wrap-anywhere"
-      aria-label={context ? `${view} · ${context}` : undefined}
-      onClick={event => onOpen(target, 'view', event.currentTarget)}>{view}</Button>
-  </div>;
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Button
+        type="button"
+        variant={secondaryAdd ? 'secondary' : 'primary'}
+        className="wrap-anywhere"
+        aria-label={context ? `${add} · ${context}` : undefined}
+        onClick={(event) => onOpen(target, 'create', event.currentTarget)}
+      >
+        {add}
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        className="wrap-anywhere"
+        aria-label={context ? `${view} · ${context}` : undefined}
+        onClick={(event) => onOpen(target, 'view', event.currentTarget)}
+      >
+        {view}
+      </Button>
+    </div>
+  );
 }

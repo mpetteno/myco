@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+
 import { isTextEditingEvent } from './isTextEditingEvent';
 
 type EditorShortcuts = {
@@ -14,9 +15,15 @@ export function useEditorShortcuts({ enabled = true, onCopy, onPaste, onUndo, on
   useEffect(() => {
     if (!enabled) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey
-        || isTextEditingEvent(event)
-        || document.querySelector('dialog[open]')) return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        event.altKey ||
+        isTextEditingEvent(event) ||
+        document.querySelector('dialog[open]')
+      )
+        return;
       const key = event.key.toLowerCase();
       let action: (() => void) | undefined;
       if (event.ctrlKey || event.metaKey) {

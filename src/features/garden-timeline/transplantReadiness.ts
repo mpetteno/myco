@@ -42,31 +42,48 @@ function sowingOptions(sowings: PlannedSowing[], cropKey: string, destination: D
   const linked: SowingOption[] = [];
   const unassigned: SowingOption[] = [];
   for (const { id, date, title, lines } of sowings) {
-    const crops = lines.filter(line => plantSelectionKey(line.plant) === cropKey);
-    const destinations = crops.flatMap(line => line.sources);
-    if (destination && destinations.some(source => sameDestination(source, destination))) {
+    const crops = lines.filter((line) => plantSelectionKey(line.plant) === cropKey);
+    const destinations = crops.flatMap((line) => line.sources);
+    if (destination && destinations.some((source) => sameDestination(source, destination))) {
       linked.push({ id, date, title, destinations });
-    } else if (crops.some(line => line.buffer > 0 || !line.sources.length)) {
+    } else if (crops.some((line) => line.buffer > 0 || !line.sources.length)) {
       unassigned.push({ id, date, title, destinations: [] });
     }
   }
   return { linked, unassigned };
 }
 
-export function transplantBatches(lines: SeedbedPlanLine[], sowings: PlannedSowing[], references: ReferenceData | null,
-  selections: Record<string, string>, referencesLoaded: boolean, explicitBatchId?: string): TransplantBatch[] {
+export function transplantBatches(
+  lines: SeedbedPlanLine[],
+  sowings: PlannedSowing[],
+  references: ReferenceData | null,
+  selections: Record<string, string>,
+  referencesLoaded: boolean,
+  explicitBatchId?: string,
+): TransplantBatch[] {
   return lines.flatMap(({ plant, sources }) => {
     const cropKey = plantSelectionKey(plant);
     const growingTime = references && seedbedGrowingDays(references, plant.id, plant.cultivarId);
-    return (sources.length ? sources : [undefined]).flatMap(destination => {
+    return (sources.length ? sources : [undefined]).flatMap((destination) => {
       const key = seedbedDestinationKey(plant, destination);
       const { linked, unassigned } = sowingOptions(sowings, cropKey, destination);
-      const options = explicitBatchId ? sowings.filter(sowing => (sowing.batchId ?? sowing.id) === explicitBatchId)
-        .flatMap(({ id, date, title, lines }) => lines.some(line => plantSelectionKey(line.plant) === cropKey)
-          ? [{ id, date, title, destinations: lines.flatMap(line => line.sources) }] : [])
-        : linked.length ? linked : unassigned;
+      const options = explicitBatchId
+        ? sowings
+            .filter((sowing) => (sowing.batchId ?? sowing.id) === explicitBatchId)
+            .flatMap(({ id, date, title, lines }) =>
+              lines.some((line) => plantSelectionKey(line.plant) === cropKey)
+                ? [{ id, date, title, destinations: lines.flatMap((line) => line.sources) }]
+                : [],
+            )
+        : linked.length
+          ? linked
+          : unassigned;
       if (!options.length) return [];
-      const selected = explicitBatchId ? options[0] : linked.length === 1 ? linked[0] : options.find(option => option.id === selections[key]);
+      const selected = explicitBatchId
+        ? options[0]
+        : linked.length === 1
+          ? linked[0]
+          : options.find((option) => option.id === selections[key]);
       const batch = { key, plant, destination, options, selected, requiresSelection: linked.length > 1 };
       if (!selected) return [{ ...batch, issue: batch.requiresSelection ? 'chooseBatch' : undefined }];
       if (!parseDay(selected.date)) return [{ ...batch, issue: 'undated' }];
@@ -79,10 +96,14 @@ export function transplantBatches(lines: SeedbedPlanLine[], sowings: PlannedSowi
   });
 }
 
-export function sowingWindowsForTransplant(transplantDate: string, lines: SeedbedPlanLine[], references: ReferenceData | null): SowingWindow[] {
+export function sowingWindowsForTransplant(
+  transplantDate: string,
+  lines: SeedbedPlanLine[],
+  references: ReferenceData | null,
+): SowingWindow[] {
   if (!parseDay(transplantDate)) return [];
   const plants = new Map(lines.map(({ plant }) => [plantSelectionKey(plant), plant]));
-  return [...plants.values()].map(plant => {
+  return [...plants.values()].map((plant) => {
     const sowing = { plant, transplantDate };
     const growingTime = references && seedbedGrowingDays(references, plant.id, plant.cultivarId);
     if (!growingTime) return { ...sowing, issue: 'missingRange' };
@@ -94,10 +115,10 @@ export function sowingWindowsForTransplant(transplantDate: string, lines: Seedbe
 
 export function combineReadiness(items: readonly { window?: DateRange }[]): ReadinessConstraint | undefined {
   if (!items.length) return undefined;
-  const windows = items.flatMap(item => item.window ?? []);
+  const windows = items.flatMap((item) => item.window ?? []);
   return { windows, pending: windows.length !== items.length };
 }
 
 export function transplantReadiness(batches: TransplantBatch[]): ReadinessConstraint | undefined {
-  return combineReadiness(batches.filter(batch => batch.selected || batch.requiresSelection));
+  return combineReadiness(batches.filter((batch) => batch.selected || batch.requiresSelection));
 }

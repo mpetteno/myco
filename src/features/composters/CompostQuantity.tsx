@@ -12,10 +12,12 @@ export function createCompostQuantityFormatter(locale: string) {
 
 export function CompostWeightBasis() {
   const { t, locale } = useI18n();
-  return <p className="text-xs text-stone-600 dark:text-stone-400">
-    {t('composter.weightBasis', {
-      depth: compostWeightReference.depthCm.toLocaleString(locale),
-      weight: compostWeightReference.kilogramsPerSquareMetre.toLocaleString(locale),
-    })}
-  </p>;
+  return (
+    <p className="text-xs text-stone-600 dark:text-stone-400">
+      {t('composter.weightBasis', {
+        depth: compostWeightReference.depthCm.toLocaleString(locale),
+        weight: compostWeightReference.kilogramsPerSquareMetre.toLocaleString(locale),
+      })}
+    </p>
+  );
 }

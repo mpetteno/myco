@@ -4,7 +4,10 @@ import type { GardenDimensions } from './garden';
 type ViewportSizePx = { width: number; height: number };
 
 export function getLayoutBounds(garden: GardenDimensions, footprints: readonly BedBounds[]): BedBounds {
-  let left = 0, top = 0, right = garden.widthCm, bottom = garden.lengthCm;
+  let left = 0,
+    top = 0,
+    right = garden.widthCm,
+    bottom = garden.lengthCm;
   for (const item of footprints) {
     left = Math.min(left, item.xCm);
     top = Math.min(top, item.yCm);
@@ -21,7 +24,8 @@ export function getGardenViewport(garden: GardenDimensions, sizePx: ViewportSize
   if (availableWidthPx <= 0 || availableHeightPx <= 0) return null;
 
   const { widthCm, lengthCm } = layout ?? garden;
-  const left = layout?.xCm ?? 0, top = layout?.yCm ?? 0;
+  const left = layout?.xCm ?? 0,
+    top = layout?.yCm ?? 0;
   const normalScale = Math.min(availableWidthPx / widthCm, availableHeightPx / lengthCm);
   const turnedScale = Math.min(availableWidthPx / lengthCm, availableHeightPx / widthCm);
   const turned = turnedScale > normalScale;

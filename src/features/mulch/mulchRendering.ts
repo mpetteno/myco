@@ -1,7 +1,7 @@
+import type { BedBounds } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
 import type { PlantPoint } from '../planting/plantingPlan';
 import type { BedMulchPlan, MulchArea } from './mulchPlan';
-import type { BedBounds } from '../beds/bed';
 import { PLANT_CLEARANCE_RADIUS_CM } from './mulchPlan';
 
 export type MulchLayerPreview = { areaId: string; layerId: string } | null;
@@ -12,10 +12,18 @@ export function mulchColor(id: string) {
   return colors[hash % colors.length];
 }
 export function visibleMulchLayer(area: MulchArea, preview: MulchLayerPreview) {
-  return (preview?.areaId === area.id ? area.layers.find((layer) => layer.id === preview.layerId) : undefined) ?? area.layers.at(-1);
+  return (
+    (preview?.areaId === area.id ? area.layers.find((layer) => layer.id === preview.layerId) : undefined) ??
+    area.layers.at(-1)
+  );
 }
 
-export function paintMulch(context: CanvasRenderingContext2D, plan: BedMulchPlan, points: PlantPoint[], preview: MulchLayerPreview) {
+export function paintMulch(
+  context: CanvasRenderingContext2D,
+  plan: BedMulchPlan,
+  points: PlantPoint[],
+  preview: MulchLayerPreview,
+) {
   for (const area of plan.areas) {
     const layer = visibleMulchLayer(area, preview);
     if (!layer) continue;
@@ -34,15 +42,25 @@ export function paintMulch(context: CanvasRenderingContext2D, plan: BedMulchPlan
   context.globalCompositeOperation = 'source-over';
 }
 
-export function createMulchSurface(plan: BedMulchPlan, points: PlantPoint[], bed: GardenDimensions, pixelsPerCm: number, preview: MulchLayerPreview, bounds: BedBounds = { ...bed,xCm:0,yCm:0 }) {
+export function createMulchSurface(
+  plan: BedMulchPlan,
+  points: PlantPoint[],
+  bed: GardenDimensions,
+  pixelsPerCm: number,
+  preview: MulchLayerPreview,
+  bounds: BedBounds = { ...bed, xCm: 0, yCm: 0 },
+) {
   const surface = document.createElement('canvas');
-  const scalePxPerCm = Math.min(pixelsPerCm * (window.devicePixelRatio || 1), 4096 / Math.max(bounds.widthCm, bounds.lengthCm));
+  const scalePxPerCm = Math.min(
+    pixelsPerCm * (window.devicePixelRatio || 1),
+    4096 / Math.max(bounds.widthCm, bounds.lengthCm),
+  );
   surface.width = Math.max(1, Math.ceil(bounds.widthCm * scalePxPerCm));
   surface.height = Math.max(1, Math.ceil(bounds.lengthCm * scalePxPerCm));
   const context = surface.getContext('2d');
   if (context) {
     context.scale(scalePxPerCm, scalePxPerCm);
-    context.translate(-bounds.xCm,-bounds.yCm);
+    context.translate(-bounds.xCm, -bounds.yCm);
     paintMulch(context, plan, points, preview);
   }
   return surface;

@@ -1,8 +1,8 @@
-import { patternDraft } from './areaPlanV6';
 import { findFreePosition } from '../beds/bed';
 import type { Bed } from '../beds/bed';
 import { copyAreaPlan, MAX_AREAS, validateAreaPlan } from './areaPlan';
 import type { BedAreaPlan, PlanArea } from './areaPlan';
+import { patternDraft } from './areaPlanV6';
 
 export function getPastedArea(copied: PlanArea, bed: Bed, plan: BedAreaPlan): PlanArea | null {
   if (plan.areas.length >= MAX_AREAS) return null;

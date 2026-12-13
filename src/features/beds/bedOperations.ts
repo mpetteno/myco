@@ -4,7 +4,13 @@ import { findFreePosition } from './bed';
 import type { Bed, BedCopy, LayoutFootprint } from './bed';
 import { canResizeBed } from './bedResize';
 
-export function getPastedBed(copied: BedCopy, garden: GardenDimensions, beds: Bed[], id: string, obstacles: readonly LayoutFootprint[] = beds): Bed | null {
+export function getPastedBed(
+  copied: BedCopy,
+  garden: GardenDimensions,
+  beds: Bed[],
+  id: string,
+  obstacles: readonly LayoutFootprint[] = beds,
+): Bed | null {
   const baseName = `${copied.name} copy`;
   let name = baseName;
   let suffix = 2;
@@ -13,7 +19,11 @@ export function getPastedBed(copied: BedCopy, garden: GardenDimensions, beds: Be
   const details = { ...copied, name };
   const position = findFreePosition(details, garden, obstacles);
   if (!position) return null;
-  const pasted = { ...details, ...position, id,
-    ...(copied.areaPlan ? { areaPlan: copyAreaPlan(copied.areaPlan) } : {}) };
+  const pasted = {
+    ...details,
+    ...position,
+    id,
+    ...(copied.areaPlan ? { areaPlan: copyAreaPlan(copied.areaPlan) } : {}),
+  };
   return canResizeBed(pasted, garden, obstacles) ? pasted : null;
 }

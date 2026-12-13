@@ -1,20 +1,20 @@
+import type { Translator } from '../../shared/i18n/i18n';
 import { areaPlanFromBed } from '../area-editor/areaPlan';
 import type { PlanArea } from '../area-editor/areaPlan';
 import { rowPattern } from '../area-editor/rowPatternEdits';
 import type { EditableRow } from '../area-editor/rowPatternEdits';
-import type { GardenDocument } from '../gardens/gardenDocument';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
+import type { GardenDocument } from '../gardens/gardenDocument';
 import { plantSelectionKey } from '../planting/plantingPlan';
 import { patternComponents } from '../planting/rowPattern';
 import type { RowPattern } from '../planting/rowPattern';
 import type { SeedbedPlanLine, SeedbedPlanType } from '../seedbed/recordedSeedbed';
 import { seedbedLinkKey, seedbedRecommendation, MAX_MANUAL_SEEDS } from '../seedbed/seedbed';
 import type { ManualSowing } from '../seedbed/seedbed';
-import type { Translator } from '../../shared/i18n/i18n';
 
 function removeFromArea(area: EditableRow, crops: ReadonlySet<string>): PlanArea {
   const pattern = rowPattern(area);
-  const entries = patternComponents(pattern).filter(entry => !crops.has(plantSelectionKey(entry.plant)));
+  const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.plant)));
   if (!entries.length) {
     const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = area;
     return { id, name, xCm, yCm, widthCm, lengthCm, mulch, kind: 'unplanted', purpose: 'crop', prepared: true };
@@ -23,7 +23,7 @@ function removeFromArea(area: EditableRow, crops: ReadonlySet<string>): PlanArea
   if (!('pattern' in area) || pattern.kind === 'single') return area;
   const [first] = entries;
   let next: RowPattern;
-  if (new Set(entries.map(entry => plantSelectionKey(entry.plant))).size === 1) {
+  if (new Set(entries.map((entry) => plantSelectionKey(entry.plant))).size === 1) {
     next = { kind: 'single', plant: first.plant, plantSpacingCm: first.plantSpacingCm };
   } else {
     next = { ...pattern, entries };
@@ -33,21 +33,35 @@ function removeFromArea(area: EditableRow, crops: ReadonlySet<string>): PlanArea
 
 type Removal = { activityType: SeedbedPlanType; seedbedPlan: SeedbedPlanLine[]; removeCrops?: boolean };
 
-export function removeDraftPlanting(document: GardenDocument, removals: readonly Removal[],
-  savedSowings: readonly SeedbedPlanLine[], t: Translator, references: ReferenceData | null): GardenDocument {
+export function removeDraftPlanting(
+  document: GardenDocument,
+  removals: readonly Removal[],
+  savedSowings: readonly SeedbedPlanLine[],
+  t: Translator,
+  references: ReferenceData | null,
+): GardenDocument {
   const seedbed = document.seedbed;
   if (!seedbed) throw new Error(t('timeline.sowingRemovalChanged'));
 
-  const links = new Map(seedbed.links.map(link => [seedbedLinkKey(link), link]));
-  const manual = new Map(seedbed.manual.map(entry => [plantSelectionKey(entry.plant), entry]));
+  const links = new Map(seedbed.links.map((link) => [seedbedLinkKey(link), link]));
+  const manual = new Map(seedbed.manual.map((entry) => [plantSelectionKey(entry.plant), entry]));
   const removedLinks = new Set<string>();
   const removedManual = new Set<string>();
   const transplantOnly = new Set<string>();
-  const savedSources = new Set(savedSowings.flatMap(({ plant, sources }) =>
-    sources.map(({ bedId, areaId }) => seedbedLinkKey({ bedId, areaId, cropKey: plantSelectionKey(plant) }))));
-  const explicitSowingRemovals = new Set(removals.filter(row => row.activityType === 'seedbed_sowing')
-    .flatMap(row => row.seedbedPlan.flatMap(({ plant, sources }) =>
-      sources.map(({ bedId, areaId }) => seedbedLinkKey({ bedId, areaId, cropKey: plantSelectionKey(plant) })))));
+  const savedSources = new Set(
+    savedSowings.flatMap(({ plant, sources }) =>
+      sources.map(({ bedId, areaId }) => seedbedLinkKey({ bedId, areaId, cropKey: plantSelectionKey(plant) })),
+    ),
+  );
+  const explicitSowingRemovals = new Set(
+    removals
+      .filter((row) => row.activityType === 'seedbed_sowing')
+      .flatMap((row) =>
+        row.seedbedPlan.flatMap(({ plant, sources }) =>
+          sources.map(({ bedId, areaId }) => seedbedLinkKey({ bedId, areaId, cropKey: plantSelectionKey(plant) })),
+        ),
+      ),
+  );
   const destinations = new Map<string, Map<string, Set<string>>>();
   const eligibleToDelete = new Set<string>();
   const unassigned = new Map<string, ManualSowing>();
@@ -69,8 +83,14 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
         }
         if (activityType === 'transplant') {
           eligibleToDelete.add(JSON.stringify([bedId, areaId]));
-          if (!previous.transplantOnly && !removedLinks.has(link) && !savedSources.has(link) && !explicitSowingRemovals.has(link)) {
-            const seeds = previous.sowCount ?? seedbedRecommendation(previous.sowTarget ?? count, plant, references).count;
+          if (
+            !previous.transplantOnly &&
+            !removedLinks.has(link) &&
+            !savedSources.has(link) &&
+            !explicitSowingRemovals.has(link)
+          ) {
+            const seeds =
+              previous.sowCount ?? seedbedRecommendation(previous.sowTarget ?? count, plant, references).count;
             unassigned.set(cropKey, { plant, seeds: (unassigned.get(cropKey)?.seeds ?? 0) + seeds });
           }
         }
@@ -92,19 +112,21 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
     manual.set(key, { plant: previous?.plant ?? moved.plant, seeds });
   }
 
-  const beds = document.beds.map(bed => {
+  const beds = document.beds.map((bed) => {
     const targets = destinations.get(bed.id);
     if (!targets) return bed;
     const plan = bed.areaPlan ?? areaPlanFromBed(bed);
-    const areas = plan.areas.flatMap(area => {
+    const areas = plan.areas.flatMap((area) => {
       const crops = targets.get(area.id);
       if (!crops) return [area];
       if (area.kind !== 'rows') throw new Error(t('timeline.sowingRemovalChanged'));
-      const present = new Set(patternComponents(rowPattern(area)).map(entry => plantSelectionKey(entry.plant)));
-      if ([...crops].some(crop => !present.has(crop))) throw new Error(t('timeline.sowingRemovalChanged'));
+      const present = new Set(patternComponents(rowPattern(area)).map((entry) => plantSelectionKey(entry.plant)));
+      if ([...crops].some((crop) => !present.has(crop))) throw new Error(t('timeline.sowingRemovalChanged'));
       targets.delete(area.id);
       const next = removeFromArea(area, crops);
-      return next.kind === 'unplanted' && !next.mulch.length && eligibleToDelete.has(JSON.stringify([bed.id, area.id])) ? [] : [next];
+      return next.kind === 'unplanted' && !next.mulch.length && eligibleToDelete.has(JSON.stringify([bed.id, area.id]))
+        ? []
+        : [next];
     });
     if (targets.size) throw new Error(t('timeline.sowingRemovalChanged'));
     destinations.delete(bed.id);
@@ -113,9 +135,10 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
   if (destinations.size) throw new Error(t('timeline.sowingRemovalChanged'));
 
   return {
-    ...document, beds,
+    ...document,
+    beds,
     seedbed: {
-      links: seedbed.links.flatMap(link => {
+      links: seedbed.links.flatMap((link) => {
         const key = seedbedLinkKey(link);
         if (removedLinks.has(key)) return [];
         return [transplantOnly.has(key) ? { ...link, transplantOnly: true as const } : link];

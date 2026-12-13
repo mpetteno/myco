@@ -1,5 +1,6 @@
-import { useScopedId } from './FieldScope';
 import type { ComponentProps } from 'react';
+
+import { useScopedId } from './FieldScope';
 
 type NumberFieldProps = ComponentProps<'input'> & {
   id: string;
@@ -11,7 +12,9 @@ export function NumberField({ id, label, unit = 'cm', ...props }: NumberFieldPro
   id = useScopedId(id);
   return (
     <label htmlFor={id} className="block space-y-2 text-sm font-medium">
-      <span>{label} <span className="font-normal text-stone-500 dark:text-stone-400">{unit && `(${unit})`}</span></span>
+      <span>
+        {label} <span className="font-normal text-stone-500 dark:text-stone-400">{unit && `(${unit})`}</span>
+      </span>
       <input
         {...props}
         id={id}

@@ -1,6 +1,7 @@
+import type Konva from 'konva';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type Konva from 'konva';
+
 import type { BedBounds } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
 import { getGardenViewport } from '../garden/gardenViewport';
@@ -11,9 +12,17 @@ type CameraState = { view: PlanCamera; size: CanvasSize };
 type Gesture = { view: PlanCamera; center: CanvasPoint; distance: number };
 
 // Camera gestures never write plan geometry or enter the plan's undo history.
-export function usePlanCamera(element: RefObject<HTMLDivElement | null>, stage: RefObject<Konva.Stage | null>,
-  dimensions: GardenDimensions | null, targets: (BedBounds & { id: string })[], size: CanvasSize, command: CameraCommand | undefined, panning: boolean,
-  enabled = true, layoutBounds?: BedBounds) {
+export function usePlanCamera(
+  element: RefObject<HTMLDivElement | null>,
+  stage: RefObject<Konva.Stage | null>,
+  dimensions: GardenDimensions | null,
+  targets: (BedBounds & { id: string })[],
+  size: CanvasSize,
+  command: CameraCommand | undefined,
+  panning: boolean,
+  enabled = true,
+  layoutBounds?: BedBounds,
+) {
   const fit = dimensions ? getGardenViewport(dimensions, size, layoutBounds) : null;
   const ready = !!fit;
   const [camera, setCamera] = useState<CameraState | null>(null);
@@ -21,7 +30,9 @@ export function usePlanCamera(element: RefObject<HTMLDivElement | null>, stage: 
   const blocked = useRef(false);
   const suppressClickUntil = useRef(0);
   // Preserve the viewed world point when the available canvas changes size.
-  const view = camera ? panCamera(camera.view, { x: (size.width - camera.size.width) / 2, y: (size.height - camera.size.height) / 2 }) : fit;
+  const view = camera
+    ? panCamera(camera.view, { x: (size.width - camera.size.width) / 2, y: (size.height - camera.size.height) / 2 })
+    : fit;
   const current = useRef({ view, fit, size, targets });
   current.current = { view, fit, size, targets };
   function update(next: PlanCamera | null) {
@@ -31,11 +42,22 @@ export function usePlanCamera(element: RefObject<HTMLDivElement | null>, stage: 
   useEffect(() => {
     const { view, fit, size, targets } = current.current;
     if (!command || !fit || !view) return;
-    if (command.action === 'fit') { update(null); return; }
+    if (command.action === 'fit') {
+      update(null);
+      return;
+    }
     if (command.action === 'focus') {
       const target = targets.find((item) => item.id === command.targetId);
       if (target) update(fitBoundsCamera(target, size, view));
-    } else update(zoomCamera(view, { x: size.width / 2, y: size.height / 2 }, command.action === 'zoom-in' ? 1.25 : 0.8, fit.pixelsPerCm));
+    } else
+      update(
+        zoomCamera(
+          view,
+          { x: size.width / 2, y: size.height / 2 },
+          command.action === 'zoom-in' ? 1.25 : 0.8,
+          fit.pixelsPerCm,
+        ),
+      );
   }, [command, ready]);
 
   useEffect(() => {
@@ -56,45 +78,68 @@ export function usePlanCamera(element: RefObject<HTMLDivElement | null>, stage: 
     }
     function wheel(event: WheelEvent) {
       const { view, fit } = current.current;
-      if (!view || !fit || blocked.current || stage.current?.find((node: Konva.Node) => node.isDragging()).length) return;
+      if (!view || !fit || blocked.current || stage.current?.find((node: Konva.Node) => node.isDragging()).length)
+        return;
       event.preventDefault();
-      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? current.current.size.height : 1);
+      const delta =
+        event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? current.current.size.height : 1);
       update(zoomCamera(view, point(event), Math.exp(-Math.max(-160, Math.min(160, delta)) * 0.005), fit.pixelsPerCm));
     }
     function touches(event: TouchEvent) {
       const { view } = current.current;
       if (!view || !event.touches.length) return null;
-      const first = point(event.touches[0]), second = event.touches[1] ? point(event.touches[1]) : first;
-      return { view, center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
-        distance: Math.hypot(second.x - first.x, second.y - first.y) };
+      const first = point(event.touches[0]),
+        second = event.touches[1] ? point(event.touches[1]) : first;
+      return {
+        view,
+        center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+        distance: Math.hypot(second.x - first.x, second.y - first.y),
+      };
     }
     function touchStart(event: TouchEvent) {
       if (event.touches.length < 2 && !panning && !blocked.current) return;
-      event.preventDefault(); event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
       if (!blocked.current) stopEditing();
       gesture = touches(event);
     }
     function touchMove(event: TouchEvent) {
       if (!blocked.current) return;
-      event.preventDefault(); event.stopPropagation();
-      const next = touches(event), fit = current.current.fit;
+      event.preventDefault();
+      event.stopPropagation();
+      const next = touches(event),
+        fit = current.current.fit;
       if (!next || !gesture || !fit) return;
       // Rebase when another finger joins or leaves the gesture.
-      if (!!gesture.distance !== !!next.distance) { gesture = next; return; }
-      const zoomed = zoomCamera(gesture.view, gesture.center, gesture.distance ? next.distance / gesture.distance : 1, fit.pixelsPerCm);
+      if (!!gesture.distance !== !!next.distance) {
+        gesture = next;
+        return;
+      }
+      const zoomed = zoomCamera(
+        gesture.view,
+        gesture.center,
+        gesture.distance ? next.distance / gesture.distance : 1,
+        fit.pixelsPerCm,
+      );
       update(panCamera(zoomed, { x: next.center.x - gesture.center.x, y: next.center.y - gesture.center.y }));
     }
     function touchEnd(event: TouchEvent) {
       if (!blocked.current) return;
-      event.preventDefault(); event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
       gesture = touches(event);
       suppressClickUntil.current = Date.now() + 350;
-      if (!event.touches.length) { blocked.current = false; setGesturing(false); }
+      if (!event.touches.length) {
+        blocked.current = false;
+        setGesturing(false);
+      }
     }
     function mouseDown(event: MouseEvent) {
       if (!panning || event.button !== 0 || !current.current.view) return;
-      event.preventDefault(); event.stopPropagation();
-      mouse = { view: current.current.view, point: point(event) }; stopEditing();
+      event.preventDefault();
+      event.stopPropagation();
+      mouse = { view: current.current.view, point: point(event) };
+      stopEditing();
     }
     function mouseMove(event: MouseEvent) {
       if (!mouse) return;
@@ -103,7 +148,10 @@ export function usePlanCamera(element: RefObject<HTMLDivElement | null>, stage: 
     }
     function mouseUp() {
       if (!mouse) return;
-      mouse = null; blocked.current = false; setGesturing(false); suppressClickUntil.current = Date.now() + 350;
+      mouse = null;
+      blocked.current = false;
+      setGesturing(false);
+      suppressClickUntil.current = Date.now() + 350;
     }
     surface.addEventListener('wheel', wheel, { passive: false });
     surface.addEventListener('touchstart', touchStart, { capture: true, passive: false });

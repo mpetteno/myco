@@ -1,12 +1,13 @@
-import { canvasPalette } from '../appearance/canvasPalette';
-import { useLayoutEffect, useRef, useState } from 'react';
 import type Konva from 'konva';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Group, Rect } from 'react-konva';
+
+import { canvasPalette } from '../appearance/canvasPalette';
 import type { GardenDimensions } from '../garden/garden';
+import { BedPlantingMarks } from '../planting/BedPlantingMarks';
 import type { Bed, LayoutFootprint } from './bed';
 import { getBedMovePosition } from './bedMovement';
 import type { BedPosition } from './bedMovement';
-import { BedPlantingMarks } from '../planting/BedPlantingMarks';
 
 type BedShapeProps = {
   bed: Bed;
@@ -24,7 +25,21 @@ type BedShapeProps = {
   readOnly?: boolean;
 };
 
-export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, onOpen, onMovingChange, onMovePreview, pixelsPerCm, readOnly = false, allowReadOnlyOpen = false }: BedShapeProps) {
+export function BedShape({
+  bed,
+  dark,
+  garden,
+  beds,
+  onMove,
+  selected,
+  onSelect,
+  onOpen,
+  onMovingChange,
+  onMovePreview,
+  pixelsPerCm,
+  readOnly = false,
+  allowReadOnlyOpen = false,
+}: BedShapeProps) {
   const colors = canvasPalette(dark);
   const groupRef = useRef<Konva.Group>(null);
   const lastValidPosition = useRef<BedPosition>({ xCm: bed.xCm, yCm: bed.yCm });
@@ -37,8 +52,8 @@ export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, 
 
   function constrainDrag(node: Konva.Node) {
     // Node coordinates are relative to the scaled layer, so they are already cm.
-    const position = getBedMovePosition(bed, { xCm: node.x(), yCm: node.y() }, garden, beds)
-      ?? lastValidPosition.current;
+    const position =
+      getBedMovePosition(bed, { xCm: node.x(), yCm: node.y() }, garden, beds) ?? lastValidPosition.current;
     lastValidPosition.current = position;
     // Update the node too: unchanged React props alone will not undo an invalid drag.
     node.position({ x: position.xCm, y: position.yCm });
@@ -47,10 +62,18 @@ export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, 
   }
 
   return (
-    <Group ref={groupRef} x={bed.xCm} y={bed.yCm} clipWidth={bed.widthCm} clipHeight={bed.lengthCm}
+    <Group
+      ref={groupRef}
+      x={bed.xCm}
+      y={bed.yCm}
+      clipWidth={bed.widthCm}
+      clipHeight={bed.lengthCm}
       draggable={!readOnly}
-      onClick={() => onSelect(true)} onTap={() => onSelect(true)}
-      onDblClick={() => { if (!readOnly || allowReadOnlyOpen) onOpen?.(); }}
+      onClick={() => onSelect(true)}
+      onTap={() => onSelect(true)}
+      onDblClick={() => {
+        if (!readOnly || allowReadOnlyOpen) onOpen?.();
+      }}
       onDragStart={() => {
         lastValidPosition.current = { xCm: bed.xCm, yCm: bed.yCm };
         setIsDragging(true);
@@ -63,11 +86,16 @@ export function BedShape({ bed, dark, garden, beds, onMove, selected, onSelect, 
         onMove(bed.id, position);
         setIsDragging(false);
         onMovingChange(false);
-      }}>
-      <Rect width={bed.widthCm} height={bed.lengthCm}
+      }}
+    >
+      <Rect
+        width={bed.widthCm}
+        height={bed.lengthCm}
         fill={colors.bed}
         stroke={isDragging || selected ? colors.selected : colors.bedBorder}
-        strokeWidth={isDragging || selected ? 3 : 1.5} strokeScaleEnabled={false} />
+        strokeWidth={isDragging || selected ? 3 : 1.5}
+        strokeScaleEnabled={false}
+      />
       <BedPlantingMarks dark={dark} bed={bed} pixelsPerCm={pixelsPerCm} />
     </Group>
   );

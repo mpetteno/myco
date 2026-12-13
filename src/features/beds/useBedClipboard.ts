@@ -1,7 +1,8 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useState } from 'react';
-import type { Bed, BedCopy } from './bed';
+
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '../../shared/keyboard/useEditorShortcuts';
+import type { Bed, BedCopy } from './bed';
 
 type BedClipboardOptions = {
   selectedBed?: Bed;
@@ -32,13 +33,23 @@ export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true
       return false;
     }
     onSelect(pasted.id);
-    setFeedback({ text: t('editor.bedPasted', { name: pasted.name, width: pasted.widthCm, length: pasted.lengthCm }), error: false });
+    setFeedback({
+      text: t('editor.bedPasted', { name: pasted.name, width: pasted.widthCm, length: pasted.lengthCm }),
+      error: false,
+    });
     return true;
   }
 
   useEditorShortcuts({ enabled, onCopy: selectedBed ? copy : undefined, onPaste: copiedBed ? paste : undefined });
 
-  return { feedback, copy, paste, dismissFeedback: () => setFeedback({ text: '', error: false }), canCopy: !!selectedBed, canPaste: !!copiedBed };
+  return {
+    feedback,
+    copy,
+    paste,
+    dismissFeedback: () => setFeedback({ text: '', error: false }),
+    canCopy: !!selectedBed,
+    canPaste: !!copiedBed,
+  };
 }
 
 export type BedClipboard = ReturnType<typeof useBedClipboard>;

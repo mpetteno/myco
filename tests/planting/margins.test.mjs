@@ -1,5 +1,6 @@
-import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 import { bed, areaV2, planV3, planV4 } from './fixtures.mjs';
 
@@ -8,8 +9,11 @@ after(cleanupModules);
 
 test('fixed 20 cm margins stay independent of catalogue spacing in both directions', () => {
   for (const rowDirection of ['length', 'width']) {
-    const area = areaV2({ rowDirection, rowCount: 2,
-      plant: { ...areaV2().plant, plantSpacingCm: 80, rowSpacingCm: 100 } });
+    const area = areaV2({
+      rowDirection,
+      rowCount: 2,
+      plant: { ...areaV2().plant, plantSpacingCm: 80, rowSpacingCm: 100 },
+    });
     const draft = planV4({ areas: [area] });
     assert.deepEqual(model.planAreaMargins(draft, area), { alongCm: 20, acrossCm: 20 });
     const resized = rowDirection === 'length' ? { ...area, xCm: 10, widthCm: 80 } : { ...area, yCm: 10, lengthCm: 180 };
@@ -26,10 +30,17 @@ test('fixed 20 cm margins stay independent of catalogue spacing in both directio
 test('area margins use half the catalogue spacing, rounded up to the grid, independently of chosen row density', () => {
   const area = areaV2({ rowCount: 3 });
   assert.deepEqual(model.areaSpacingMargins(area), { alongCm: 15, acrossCm: 20 });
-  assert.deepEqual(model.areaSpacingMargins({ ...area, plantSpacingCm: 10, rowSpacingCm: 10 }), { alongCm: 15, acrossCm: 20 });
+  assert.deepEqual(model.areaSpacingMargins({ ...area, plantSpacingCm: 10, rowSpacingCm: 10 }), {
+    alongCm: 15,
+    acrossCm: 20,
+  });
   const fractional = areaV2({ plant: { ...area.plant, plantSpacingCm: 25, rowSpacingCm: 45 } });
   assert.deepEqual(model.areaSpacingMargins(fractional), { alongCm: 15, acrossCm: 25 });
-  const unknown = areaV2({ plant: { ...area.plant, plantSpacingCm: null, rowSpacingCm: null }, plantSpacingCm: 12, rowSpacingCm: 22 });
+  const unknown = areaV2({
+    plant: { ...area.plant, plantSpacingCm: null, rowSpacingCm: null },
+    plantSpacingCm: 12,
+    rowSpacingCm: 22,
+  });
   assert.deepEqual(model.areaSpacingMargins(unknown), { alongCm: 10, acrossCm: 15 });
 });
 
@@ -44,7 +55,10 @@ test('moving and resizing preserve relative margins while a fixed row count adju
   assert.equal(resized.rowStep, 20);
   const shifted = { ...narrower, xCm: 10, yCm: 20, lengthCm: 180 };
   const moved = model.areaRowLayout(draft, shifted, bed);
-  assert.deepEqual([moved.rowPosition(0) - shifted.xCm, shifted.xCm + shifted.widthCm - moved.rowPosition(2)], [20, 20]);
+  assert.deepEqual(
+    [moved.rowPosition(0) - shifted.xCm, shifted.xCm + shifted.widthCm - moved.rowPosition(2)],
+    [20, 20],
+  );
 });
 
 test('automatic spacing balances unused space and both row directions keep area-relative clearance', () => {
@@ -66,7 +80,8 @@ test('tight rows produce warning measurements and guides while the plan remains 
   const draft = planV3({ areas: [area] });
   const preview = model.previewPlanting(draft, bed);
   const measurements = model.getAreaMeasurements(draft, area, bed);
-  assert.equal(preview.error, null); assert.equal(preview.counts[0].rows, 4);
+  assert.equal(preview.error, null);
+  assert.equal(preview.counts[0].rows, 4);
   assert.ok(measurements.filter((item) => item.kind === 'row-gap').every((item) => item.warning));
   assert.ok(preview.rowGuides.every((row) => row.warning));
   assert.ok(measurements.filter((item) => item.kind === 'border').every((item) => !item.warning));

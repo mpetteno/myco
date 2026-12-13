@@ -15,15 +15,16 @@ const unifiedPlan = (bed: Bed) => patternDraft(areaPlanFromBed(bed));
 
 function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
   const common = { id: area.id, name: area.name, ...bounds(area), mulch: area.mulch };
-  if (!previous || previous.kind === 'unplanted') return { ...common, kind: 'unplanted', purpose: 'crop', prepared: true };
+  if (!previous || previous.kind === 'unplanted')
+    return { ...common, kind: 'unplanted', purpose: 'crop', prepared: true };
   const { id, name, xCm, yCm, widthCm, lengthCm, mulch, ...crop } = previous;
   return { ...common, ...crop };
 }
 
 function restoreAreas(bed: Bed, previous: Bed | undefined, changes: ActivityChange[]): Bed {
   const plan = unifiedPlan(bed);
-  const areas = new Map<string, PlanArea>(plan.areas.map(area => [area.id, area]));
-  const baseAreas = new Map(previous ? unifiedPlan(previous).areas.map(area => [area.id, area]) : []);
+  const areas = new Map<string, PlanArea>(plan.areas.map((area) => [area.id, area]));
+  const baseAreas = new Map(previous ? unifiedPlan(previous).areas.map((area) => [area.id, area]) : []);
   for (const { facet, area: id, before, after } of changes) {
     if (!id) continue;
     const former = baseAreas.get(id);
@@ -41,10 +42,14 @@ function restoreAreas(bed: Bed, previous: Bed | undefined, changes: ActivityChan
   return { ...bed, areaPlan: { ...plan, areas: [...areas.values()] } };
 }
 
-export function undoDraftActivityChanges(document: GardenDocument, base: GardenDocument, changes: ActivityChange[]): GardenDocument {
+export function undoDraftActivityChanges(
+  document: GardenDocument,
+  base: GardenDocument,
+  changes: ActivityChange[],
+): GardenDocument {
   if (!changes.length) return document;
-  const beds = new Map(document.beds.map(bed => [bed.id, bed]));
-  const baseBeds = new Map(base.beds.map(bed => [bed.id, bed]));
+  const beds = new Map(document.beds.map((bed) => [bed.id, bed]));
+  const baseBeds = new Map(base.beds.map((bed) => [bed.id, bed]));
   const byBed = new Map<string, ActivityChange[]>();
   const checkSeedbedLinks = new Set<string>();
   for (const change of changes) {
@@ -53,7 +58,7 @@ export function undoDraftActivityChanges(document: GardenDocument, base: GardenD
   for (const [id, edits] of byBed) {
     const former = baseBeds.get(id);
     let bed = beds.get(id);
-    if (edits.some(change => change.facet === 'bed')) {
+    if (edits.some((change) => change.facet === 'bed')) {
       if (!former) {
         beds.delete(id);
         checkSeedbedLinks.add(id);
@@ -62,7 +67,7 @@ export function undoDraftActivityChanges(document: GardenDocument, base: GardenD
       bed = bed ? { ...bed, ...bounds(former), name: former.name } : former;
     }
     if (!bed) continue;
-    const areaEdits = edits.filter(change => change.area);
+    const areaEdits = edits.filter((change) => change.area);
     if (areaEdits.length) {
       bed = restoreAreas(bed, former, areaEdits);
       checkSeedbedLinks.add(id);
@@ -84,9 +89,19 @@ export function undoDraftActivityChanges(document: GardenDocument, base: GardenD
     }
   }
   return {
-    ...document, beds: [...beds.values()],
-    dimensions: changes.some(change => change.facet === 'garden') ? base.dimensions : document.dimensions,
-    ...(changes.some(change => change.facet === 'composters') ? { composters: base.composters ?? [] } : {}),
-    ...(seedbed ? { seedbed: { ...seedbed, links: seedbed.links.filter(link => !checkSeedbedLinks.has(link.bedId) || validLinks.has(seedbedLinkKey(link))) } } : {}),
+    ...document,
+    beds: [...beds.values()],
+    dimensions: changes.some((change) => change.facet === 'garden') ? base.dimensions : document.dimensions,
+    ...(changes.some((change) => change.facet === 'composters') ? { composters: base.composters ?? [] } : {}),
+    ...(seedbed
+      ? {
+          seedbed: {
+            ...seedbed,
+            links: seedbed.links.filter(
+              (link) => !checkSeedbedLinks.has(link.bedId) || validLinks.has(seedbedLinkKey(link)),
+            ),
+          },
+        }
+      : {}),
   };
 }

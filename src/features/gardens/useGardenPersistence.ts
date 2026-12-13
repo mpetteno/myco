@@ -1,9 +1,14 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { SavedGarden, GardenDocument } from './gardenDocument';
 import { GardenSaveQueue } from './GardenSaveQueue';
 
-export function useGardenPersistence(initial: SavedGarden, onSaved: (garden: SavedGarden) => void, save: (current: SavedGarden,document: GardenDocument) => Promise<SavedGarden>) {
+export function useGardenPersistence(
+  initial: SavedGarden,
+  onSaved: (garden: SavedGarden) => void,
+  save: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>,
+) {
   const { t } = useI18n();
   const [queue] = useState(() => new GardenSaveQueue(initial, save, onSaved));
   const status = useSyncExternalStore(queue.subscribe, queue.getSnapshot);
@@ -19,9 +24,14 @@ export function useGardenPersistence(initial: SavedGarden, onSaved: (garden: Sav
   }, [queue]);
 
   async function beforeLeaving(): Promise<string | null> {
-    try { await queue.flush(); return null; }
-    catch { const { message, translationKey } = queue.getSnapshot(); return translationKey ? t(translationKey) : message; }
+    try {
+      await queue.flush();
+      return null;
+    } catch {
+      const { message, translationKey } = queue.getSnapshot();
+      return translationKey ? t(translationKey) : message;
+    }
   }
 
-  return { status, enqueue: queue.enqueue, beforeLeaving, getCurrent: queue.getCurrent, adopt:queue.adopt };
+  return { status, enqueue: queue.enqueue, beforeLeaving, getCurrent: queue.getCurrent, adopt: queue.adopt };
 }

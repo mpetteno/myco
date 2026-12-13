@@ -21,8 +21,7 @@ export function getBedMovePosition(
     yCm: Math.max(0, Math.min(garden.lengthCm - bed.lengthCm, snapToGridCm(proposed.yCm))),
   };
   const moved = { ...bed, ...position };
-  if (!isInsideGarden(moved, garden)
-    || beds.some((other) => other.id !== bed.id && bedsOverlap(moved, other))) {
+  if (!isInsideGarden(moved, garden) || beds.some((other) => other.id !== bed.id && bedsOverlap(moved, other))) {
     return null;
   }
   return position;

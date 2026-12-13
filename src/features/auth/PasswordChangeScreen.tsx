@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { TextField } from '../../shared/ui/TextField';
 import { authErrorMessage } from './authErrors';
-import { AuthShell } from './AuthShell';
 import { useAuthService } from './AuthServiceContext';
+import { AuthShell } from './AuthShell';
 
 // Shown instead of the workspace while the account still has a default password.
 // Saving clears the flag; the session update then opens the app.
@@ -22,7 +23,10 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
     event.preventDefault();
     if (submitting.current) return;
     setError('');
-    if (password !== confirmation) { setError(t('auth.passwordMismatch')); return; }
+    if (password !== confirmation) {
+      setError(t('auth.passwordMismatch'));
+      return;
+    }
     submitting.current = true;
     setPending(true);
     try {
@@ -37,25 +41,54 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
 
   async function signOut() {
     setError('');
-    try { await auth.signOut(); } catch (problem) { setError(authErrorMessage(problem, t)); }
+    try {
+      await auth.signOut();
+    } catch (problem) {
+      setError(authErrorMessage(problem, t));
+    }
   }
 
   return (
     <AuthShell title={t('auth.changeHeading')}>
       <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('auth.changeHelp')}</p>
-      {email && <p className="break-all text-sm font-medium">{email}</p>}
+      {email && <p className="text-sm font-medium break-all">{email}</p>}
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
-        <TextField id="auth-new-password" label={t('auth.newPassword')} type="password" autoComplete="new-password"
-          minLength={8} required disabled={pending} aria-describedby="password-help auth-error"
-          value={password} onChange={(event) => setPassword(event.target.value)} />
-        <p id="password-help" className="text-xs text-stone-600 dark:text-stone-400">{t('auth.passwordHint')}</p>
-        <TextField id="auth-confirmation" label={t('auth.confirmPassword')} type="password" autoComplete="new-password"
-          required disabled={pending} aria-describedby="auth-error"
-          value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
-        <p id="auth-error" role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-        <Button type="submit" disabled={pending}>{pending ? t('auth.wait') : t('auth.savePassword')}</Button>
+        <TextField
+          id="auth-new-password"
+          label={t('auth.newPassword')}
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          required
+          disabled={pending}
+          aria-describedby="password-help auth-error"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <p id="password-help" className="text-xs text-stone-600 dark:text-stone-400">
+          {t('auth.passwordHint')}
+        </p>
+        <TextField
+          id="auth-confirmation"
+          label={t('auth.confirmPassword')}
+          type="password"
+          autoComplete="new-password"
+          required
+          disabled={pending}
+          aria-describedby="auth-error"
+          value={confirmation}
+          onChange={(event) => setConfirmation(event.target.value)}
+        />
+        <p id="auth-error" role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
+          {error}
+        </p>
+        <Button type="submit" disabled={pending}>
+          {pending ? t('auth.wait') : t('auth.savePassword')}
+        </Button>
       </form>
-      <Button type="button" variant="secondary" disabled={pending} onClick={() => void signOut()}>{t('language.signOut')}</Button>
+      <Button type="button" variant="secondary" disabled={pending} onClick={() => void signOut()}>
+        {t('language.signOut')}
+      </Button>
     </AuthShell>
   );
 }

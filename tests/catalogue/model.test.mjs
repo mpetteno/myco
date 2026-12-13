@@ -1,10 +1,14 @@
-import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 
 const model = await loadModule('tests/catalogue/modules.ts', 'catalogue-model');
 after(cleanupModules);
-const families = [{ id: 'a', plantSpacingCm: 30, rowSpacingCm: 40 }, { id: 'b', plantSpacingCm: 20, rowSpacingCm: 60 }];
+const families = [
+  { id: 'a', plantSpacingCm: 30, rowSpacingCm: 40 },
+  { id: 'b', plantSpacingCm: 20, rowSpacingCm: 60 },
+];
 const a = { id: 'type-a', familyId: 'a', plantSpacingCm: null, rowSpacingCm: 50 };
 const b = { id: 'type-b', familyId: 'b', plantSpacingCm: 35, rowSpacingCm: null };
 const rule = (first, second, relationship) => ({ first, second, relationship });
@@ -12,7 +16,8 @@ const family = (id) => ({ kind: 'family', id });
 const plant = (id) => ({ kind: 'plant', id });
 
 test('inherits each missing spacing independently and takes the larger recommendation for neighbours', () => {
-  const first = model.effectiveSpacing(a, families), second = model.effectiveSpacing(b, families);
+  const first = model.effectiveSpacing(a, families),
+    second = model.effectiveSpacing(b, families);
   assert.deepEqual(first, { plantSpacingCm: 30, rowSpacingCm: 50 });
   assert.deepEqual(second, { plantSpacingCm: 35, rowSpacingCm: 60 });
   assert.deepEqual(model.recommendedPairSpacing(first, second), { plantSpacingCm: 35, rowSpacingCm: 60 });
@@ -32,7 +37,8 @@ test('companion advice is symmetric, specific type rules override family rules a
 test('conflicting guidance at equal specificity produces a warning without prohibiting a plan', () => {
   const rules = [rule(plant(a.id), family('b'), 'companion'), rule(family('a'), plant(b.id), 'caution')];
   const advice = model.companionAdvice(a, b, rules);
-  assert.equal(advice.relationship, 'caution'); assert.equal(advice.rules.length, 2);
+  assert.equal(advice.relationship, 'caution');
+  assert.equal(advice.rules.length, 2);
   assert.deepEqual(model.orderedTargets(plant(b.id), family('a')), [family('a'), plant(b.id)]);
 });
 
@@ -45,8 +51,10 @@ test('catalogue distances are positive centimetre recommendations; blank means i
 });
 
 test('cultivar companion overrides are symmetric and isolated to that cultivar', () => {
-  const rules = [rule(plant(a.id), plant(b.id), 'caution'),
-    rule({ kind: 'cultivar', id: 'variety' }, family('b'), 'companion')];
+  const rules = [
+    rule(plant(a.id), plant(b.id), 'caution'),
+    rule({ kind: 'cultivar', id: 'variety' }, family('b'), 'companion'),
+  ];
   assert.equal(model.companionAdvice({ ...a, cultivarId: 'variety' }, b, rules).relationship, 'companion');
   assert.equal(model.companionAdvice(b, { ...a, cultivarId: 'variety' }, rules).relationship, 'companion');
   assert.equal(model.companionAdvice({ ...a, cultivarId: 'other' }, b, rules).relationship, 'caution');

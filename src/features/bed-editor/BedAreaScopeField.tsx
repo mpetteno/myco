@@ -3,7 +3,12 @@ import { SelectField } from '../../shared/ui/SelectField';
 import type { PlanArea } from '../area-editor/areaPlan';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 
-export function BedAreaScopeField({ id, areas, selectedId, onSelect }: {
+export function BedAreaScopeField({
+  id,
+  areas,
+  selectedId,
+  onSelect,
+}: {
   id: string;
   areas: PlanArea[];
   selectedId?: string;
@@ -12,10 +17,19 @@ export function BedAreaScopeField({ id, areas, selectedId, onSelect }: {
   const { t } = useI18n();
   const display = useCatalogueText();
   if (!areas.length) return null;
-  return <SelectField id={id} label={t('editor.showFor')} value={selectedId ?? ''} onChange={event => onSelect(event.target.value || null)}>
-    <option value="">{t('editor.wholeBed')}</option>
-    {areas.map((area, index) => <option key={area.id} value={area.id}>
-      {t('editor.areaNumber', { number: index + 1 })} · {display.area(area, t)}
-    </option>)}
-  </SelectField>;
+  return (
+    <SelectField
+      id={id}
+      label={t('editor.showFor')}
+      value={selectedId ?? ''}
+      onChange={(event) => onSelect(event.target.value || null)}
+    >
+      <option value="">{t('editor.wholeBed')}</option>
+      {areas.map((area, index) => (
+        <option key={area.id} value={area.id}>
+          {t('editor.areaNumber', { number: index + 1 })} · {display.area(area, t)}
+        </option>
+      ))}
+    </SelectField>
+  );
 }

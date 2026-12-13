@@ -1,5 +1,6 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
 import { createDatabase } from '../support/database.mjs';
 
 // Catalogue content comes from an import or from administrators, never from migrations.

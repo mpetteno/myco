@@ -13,7 +13,7 @@ export type ComposterShape =
 export type ComposterDetails = ComposterShape & { name: string };
 export type Composter = ComposterDetails & BedPosition & { id: string };
 export const fillLevels = [0, 20, 40, 60, 80, 100] as const;
-export type FillLevel = typeof fillLevels[number];
+export type FillLevel = (typeof fillLevels)[number];
 export const coverageCapacityFraction = 0.8;
 export const compostWeightReference = { depthCm: 3, kilogramsPerSquareMetre: 4 } as const;
 export const defaultCompostDepthCm = compostWeightReference.depthCm;
@@ -28,23 +28,35 @@ export function composterBounds(composter: Composter): LayoutFootprint {
 }
 
 function validPosition({ xCm, yCm }: BedPosition, size: number) {
-  return [xCm, yCm].every(value => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0
-    && Number.isSafeInteger(value + size));
+  return [xCm, yCm].every(
+    (value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0 && Number.isSafeInteger(value + size),
+  );
 }
 
-export function getComposterMovePosition(bounds: LayoutFootprint, proposed: BedPosition, occupied: readonly LayoutFootprint[]): BedPosition | null {
+export function getComposterMovePosition(
+  bounds: LayoutFootprint,
+  proposed: BedPosition,
+  occupied: readonly LayoutFootprint[],
+): BedPosition | null {
   const position = { xCm: snapToGridCm(proposed.xCm), yCm: snapToGridCm(proposed.yCm) };
   if (!validPosition(position, bounds.widthCm)) return null;
   const moved = { ...bounds, ...position };
-  return occupied.some(item => item.id !== bounds.id && bedsOverlap(moved, item)) ? null : position;
+  return occupied.some((item) => item.id !== bounds.id && bedsOverlap(moved, item)) ? null : position;
 }
 
-export function findComposterPosition(size: number, garden: GardenDimensions, occupied: readonly LayoutFootprint[]): BedPosition | null {
+export function findComposterPosition(
+  size: number,
+  garden: GardenDimensions,
+  occupied: readonly LayoutFootprint[],
+): BedPosition | null {
   const inside = findFreePosition({ widthCm: size, lengthCm: size }, garden, occupied);
   if (inside) return inside;
 
-  const topStrip = occupied.filter(item => item.yCm < size && item.yCm + item.lengthCm > 0);
-  const right = { xCm: topStrip.reduce((edge, item) => Math.max(edge, item.xCm + item.widthCm), garden.widthCm), yCm: 0 };
+  const topStrip = occupied.filter((item) => item.yCm < size && item.yCm + item.lengthCm > 0);
+  const right = {
+    xCm: topStrip.reduce((edge, item) => Math.max(edge, item.xCm + item.widthCm), garden.widthCm),
+    yCm: 0,
+  };
   if (validPosition(right, size)) return right;
 
   const left = { xCm: topStrip.reduce((edge, item) => Math.min(edge, item.xCm), 0) - size, yCm: 0 };
@@ -54,24 +66,33 @@ export function findComposterPosition(size: number, garden: GardenDimensions, oc
 export function validComposterShape(shape: ComposterShape) {
   if (shape.shape !== 'cube' && shape.shape !== 'cylinder') return false;
   const size = footprintSize(shape);
-  return Number.isSafeInteger(size) && size >= GRID_SIZE_CM && size % GRID_SIZE_CM === 0
-    && (shape.shape === 'cube' ? typeof shape.sideCm === 'number'
-      : typeof shape.radiusCm === 'number' && Number.isSafeInteger(shape.heightCm) && shape.heightCm >= 1);
+  return (
+    Number.isSafeInteger(size) &&
+    size >= GRID_SIZE_CM &&
+    size % GRID_SIZE_CM === 0 &&
+    (shape.shape === 'cube'
+      ? typeof shape.sideCm === 'number'
+      : typeof shape.radiusCm === 'number' && Number.isSafeInteger(shape.heightCm) && shape.heightCm >= 1)
+  );
 }
 
 export function saveComposterInLayout(
-  { dimensions, beds, composters = [] }: GardenDocument, details: ComposterDetails, id: string, editing: boolean, t: Translator,
+  { dimensions, beds, composters = [] }: GardenDocument,
+  details: ComposterDetails,
+  id: string,
+  editing: boolean,
+  t: Translator,
 ): { composters: Composter[]; error?: never } | { error: string; composters?: never } {
   const name = details.name.trim();
   if (!name || name.length > 100 || !validComposterShape(details)) return { error: t('composter.invalid') };
   const occupied = [...beds, ...composters.map(composterBounds)];
-  const existing = composters.find(bin => bin.id === id);
+  const existing = composters.find((bin) => bin.id === id);
   if (editing && !existing) return { error: t('composter.unavailable') };
   const position = existing ?? findComposterPosition(footprintSize(details), dimensions, occupied);
   if (!position) return { error: t('composter.noSpace') };
   const bin = { ...details, name, id, xCm: position.xCm, yCm: position.yCm };
   if (!getComposterMovePosition(composterBounds(bin), position, occupied)) return { error: t('composter.overlap') };
-  return { composters: existing ? composters.map(item => item.id === id ? bin : item) : [...composters, bin] };
+  return { composters: existing ? composters.map((item) => (item.id === id ? bin : item)) : [...composters, bin] };
 }
 
 function capacityCm3(shape: ComposterShape) {
@@ -84,7 +105,8 @@ export function capacityLitres(shape: ComposterShape) {
 
 export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[], depthCm: number) {
   if (!Number.isFinite(depthCm) || depthCm <= 0) return null;
-  const sortedBeds = beds.map(bed => ({ bed, areaCm2: bed.widthCm * bed.lengthCm }))
+  const sortedBeds = beds
+    .map((bed) => ({ bed, areaCm2: bed.widthCm * bed.lengthCm }))
     .sort((a, b) => a.areaCm2 - b.areaCm2);
   const totalAreaCm2 = sortedBeds.reduce((area, bed) => area + bed.areaCm2, 0);
   const availableCm3 = capacityCm3(shape) * coverageCapacityFraction;
@@ -106,27 +128,49 @@ export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[],
     remainingCm3 = remainingAfterBedCm3 > toleranceCm3 ? remainingAfterBedCm3 : 0;
   }
   const first = rows[0];
-  const firstBedOptions = first && first.fraction < 1 ? {
-    bedName: first.bed.name,
-    maxDepthCm: availableCm3 / sortedBeds[0].areaCm2,
-    additionalLitres: first.litres - availableCm3 / 1000,
-  } : null;
-  return { rows, totalRequiredLitres: totalAreaCm2 * depthCm / 1000, remainingLitres: remainingCm3 / 1000, firstBedOptions };
+  const firstBedOptions =
+    first && first.fraction < 1
+      ? {
+          bedName: first.bed.name,
+          maxDepthCm: availableCm3 / sortedBeds[0].areaCm2,
+          additionalLitres: first.litres - availableCm3 / 1000,
+        }
+      : null;
+  return {
+    rows,
+    totalRequiredLitres: (totalAreaCm2 * depthCm) / 1000,
+    remainingLitres: remainingCm3 / 1000,
+    firstBedOptions,
+  };
 }
 
-export function validateComposters(composters: Composter[] | undefined, beds: readonly LayoutFootprint[], t: Translator = english) {
+export function validateComposters(
+  composters: Composter[] | undefined,
+  beds: readonly LayoutFootprint[],
+  t: Translator = english,
+) {
   if (composters === undefined) return null;
   if (!Array.isArray(composters)) return t('composter.invalidCollection');
   const occupied: LayoutFootprint[] = [...beds];
   const ids = new Set(occupied.map(({ id }) => id));
   for (const bin of composters) {
-    if (!bin || typeof bin.id !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(bin.id)
-      || ids.has(bin.id) || typeof bin.name !== 'string' || !bin.name.trim() || bin.name.trim().length > 100
-      || !validComposterShape(bin)
-      || !validPosition(bin, footprintSize(bin))
-      || 'areaPlan' in bin || 'plantingPlan' in bin || 'mulchPlan' in bin) return t('composter.invalidDetails');
+    if (
+      !bin ||
+      typeof bin.id !== 'string' ||
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(bin.id) ||
+      ids.has(bin.id) ||
+      typeof bin.name !== 'string' ||
+      !bin.name.trim() ||
+      bin.name.trim().length > 100 ||
+      !validComposterShape(bin) ||
+      !validPosition(bin, footprintSize(bin)) ||
+      'areaPlan' in bin ||
+      'plantingPlan' in bin ||
+      'mulchPlan' in bin
+    )
+      return t('composter.invalidDetails');
     const bounds = composterBounds(bin);
-    if (occupied.some(other => bedsOverlap(bounds, other))) return t('composter.overlapsObject');
+    if (occupied.some((other) => bedsOverlap(bounds, other))) return t('composter.overlapsObject');
     ids.add(bin.id);
     occupied.push(bounds);
   }

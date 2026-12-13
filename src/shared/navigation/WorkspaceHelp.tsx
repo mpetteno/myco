@@ -1,10 +1,14 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+
+import { GuidePage } from '../../features/guide/GuidePage';
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
-import { GuidePage } from '../../features/guide/GuidePage';
 
-const Context = createContext<{ open: boolean; openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void } | null>(null);
+const Context = createContext<{
+  open: boolean;
+  openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void;
+} | null>(null);
 export const useWorkspaceHelp = () => useContext(Context);
 
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
@@ -21,8 +25,9 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
       menu.focus({ preventScroll: true });
       return;
     }
-    const heading = [...(workspace.current?.querySelectorAll('h1') ?? [])]
-      .find((element) => !element.closest('[hidden], [inert]'));
+    const heading = [...(workspace.current?.querySelectorAll('h1') ?? [])].find(
+      (element) => !element.closest('[hidden], [inert]'),
+    );
     heading?.focus({ preventScroll: true });
   }, [open]);
 
@@ -32,9 +37,17 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
     setOpen(true);
   }
 
-  return <Context value={{ open, openFrom }}>
-    {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
-    <div ref={workspace} inert={open} className={open ? 'contents invisible' : 'contents'}>{children}</div>
-    {open && <ScreenNavigationScope value={sourceScreen.current}><GuidePage onBack={() => setOpen(false)} /></ScreenNavigationScope>}
-  </Context>;
+  return (
+    <Context value={{ open, openFrom }}>
+      {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
+      <div ref={workspace} inert={open} className={open ? 'invisible contents' : 'contents'}>
+        {children}
+      </div>
+      {open && (
+        <ScreenNavigationScope value={sourceScreen.current}>
+          <GuidePage onBack={() => setOpen(false)} />
+        </ScreenNavigationScope>
+      )}
+    </Context>
+  );
 }

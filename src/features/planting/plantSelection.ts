@@ -7,7 +7,12 @@ export type PlantCanvasSelection = {
   onToggle: (positionId: string) => void;
 };
 
-export function plantAtPointer(points: readonly PlantPoint[], areaIndex: number, pointer: CanvasPoint, view: PlanCamera) {
+export function plantAtPointer(
+  points: readonly PlantPoint[],
+  areaIndex: number,
+  pointer: CanvasPoint,
+  view: PlanCamera,
+) {
   const x = (pointer.x - view.xPx) / view.pixelsPerCm;
   const y = (pointer.y - view.yPx) / view.pixelsPerCm;
   const xCm = view.rotationDeg === 90 ? y : x;

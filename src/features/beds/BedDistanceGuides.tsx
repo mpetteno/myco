@@ -1,5 +1,6 @@
-import { canvasPalette } from '../appearance/canvasPalette';
 import { Group, Label, Line, Tag, Text } from 'react-konva';
+
+import { canvasPalette } from '../appearance/canvasPalette';
 import type { GardenDimensions } from '../garden/garden';
 import type { Bed } from './bed';
 import { getBedClearances } from './bedClearances';
@@ -38,17 +39,32 @@ export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, viewRo
           <Group key={side}>
             <Line points={[start.xCm, start.yCm, end.xCm, end.yCm]} stroke={color} strokeWidth={1.25 / pixelsPerCm} />
             {[start, end].map((point, index) => (
-              <Line key={index} stroke={color} strokeWidth={1.25 / pixelsPerCm}
-                points={horizontal
-                  ? [point.xCm, point.yCm - tickCm, point.xCm, point.yCm + tickCm]
-                  : [point.xCm - tickCm, point.yCm, point.xCm + tickCm, point.yCm]} />
+              <Line
+                key={index}
+                stroke={color}
+                strokeWidth={1.25 / pixelsPerCm}
+                points={
+                  horizontal
+                    ? [point.xCm, point.yCm - tickCm, point.xCm, point.yCm + tickCm]
+                    : [point.xCm - tickCm, point.yCm, point.xCm + tickCm, point.yCm]
+                }
+              />
             ))}
             <Label x={xCm} y={yCm + (turned ? labelWidthCm : 0)} rotation={-viewRotationDeg}>
-              <Tag fill={colors.label} stroke={color} strokeWidth={0.75 / pixelsPerCm}
-                cornerRadius={3 / pixelsPerCm} />
-              <Text text={text} width={labelWidthCm} height={labelHeightCm} padding={4 / pixelsPerCm}
-                fontFamily="system-ui, sans-serif" fontSize={11 / pixelsPerCm} fill={color}
-                align="center" verticalAlign="middle" wrap="none" ellipsis />
+              <Tag fill={colors.label} stroke={color} strokeWidth={0.75 / pixelsPerCm} cornerRadius={3 / pixelsPerCm} />
+              <Text
+                text={text}
+                width={labelWidthCm}
+                height={labelHeightCm}
+                padding={4 / pixelsPerCm}
+                fontFamily="system-ui, sans-serif"
+                fontSize={11 / pixelsPerCm}
+                fill={color}
+                align="center"
+                verticalAlign="middle"
+                wrap="none"
+                ellipsis
+              />
             </Label>
           </Group>
         );

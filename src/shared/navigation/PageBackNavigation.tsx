@@ -5,10 +5,22 @@ export type PageBackAction = { label: string; onClick: () => void; disabled?: bo
 type Register = (action: PageBackAction, priority?: number) => () => void;
 const Context = createContext<{ register: Register; defaultLabel?: string } | null>(null);
 
-export function PageBackScope({ enabled = true, register, defaultLabel, children }: { enabled?: boolean; register: Register; defaultLabel?: string; children: ReactNode }) {
+export function PageBackScope({
+  enabled = true,
+  register,
+  defaultLabel,
+  children,
+}: {
+  enabled?: boolean;
+  register: Register;
+  defaultLabel?: string;
+  children: ReactNode;
+}) {
   return <Context value={enabled ? { register, defaultLabel } : null}>{children}</Context>;
 }
-export function usePageBackLabel() { return useContext(Context)?.defaultLabel; }
+export function usePageBackLabel() {
+  return useContext(Context)?.defaultLabel;
+}
 export function PageBackLabel({ label, children }: { label: string; children: ReactNode }) {
   const context = useContext(Context);
   return <Context value={context ? { ...context, defaultLabel: label } : null}>{children}</Context>;
@@ -21,7 +33,10 @@ export function usePageBackRegistry() {
     setActions((current) => [...current, entry]);
     return () => setActions((current) => current.filter((item) => item !== entry));
   }, []);
-  const selected = actions.reduce<typeof actions[number] | undefined>((best, entry) => !best || entry.priority >= best.priority ? entry : best, undefined);
+  const selected = actions.reduce<(typeof actions)[number] | undefined>(
+    (best, entry) => (!best || entry.priority >= best.priority ? entry : best),
+    undefined,
+  );
   return { back: selected?.action, register };
 }
 
@@ -30,6 +45,9 @@ export function usePageBackAction({ label, onClick, disabled = false }: PageBack
   const register = useContext(Context)?.register;
   const callback = useRef(onClick);
   callback.current = onClick;
-  useLayoutEffect(() => register?.({ label, disabled, onClick: () => callback.current() }, priority), [register, label, disabled, priority]);
+  useLayoutEffect(
+    () => register?.({ label, disabled, onClick: () => callback.current() }, priority),
+    [register, label, disabled, priority],
+  );
   return !!register;
 }

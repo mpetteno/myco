@@ -1,6 +1,7 @@
-import { canvasPalette } from '../appearance/canvasPalette';
 import { useMemo } from 'react';
 import { Group, Rect, Text } from 'react-konva';
+
+import { canvasPalette } from '../appearance/canvasPalette';
 import type { Bed } from './bed';
 
 type BedLabelProps = {
@@ -26,7 +27,8 @@ export function BedLabel({ bed, pixelsPerCm, dark, showSize }: BedLabelProps) {
   const availablePx = Math.max(80, Math.max(bed.widthCm, bed.lengthCm) * pixelsPerCm - 12);
   const inline = showSize && availablePx >= measured.sizeWidthPx + 88;
   const stacked = showSize && !inline;
-  const nameWidthCm = Math.min(measured.nameWidthPx + 8, inline ? availablePx - measured.sizeWidthPx - 8 : availablePx) / pixelsPerCm;
+  const nameWidthCm =
+    Math.min(measured.nameWidthPx + 8, inline ? availablePx - measured.sizeWidthPx - 8 : availablePx) / pixelsPerCm;
   const sizeWidthCm = measured.sizeWidthPx / pixelsPerCm;
   const gapCm = 8 / pixelsPerCm;
   const heightCm = 22 / pixelsPerCm;
@@ -35,21 +37,54 @@ export function BedLabel({ bed, pixelsPerCm, dark, showSize }: BedLabelProps) {
   const badgeY = inline ? 0 : heightCm;
 
   return (
-    <Group x={bed.xCm + bed.widthCm / 2} y={bed.yCm + bed.lengthCm / 2}
-      rotation={bed.lengthCm > bed.widthCm ? -90 : 0} listening={false}>
+    <Group
+      x={bed.xCm + bed.widthCm / 2}
+      y={bed.yCm + bed.lengthCm / 2}
+      rotation={bed.lengthCm > bed.widthCm ? -90 : 0}
+      listening={false}
+    >
       <Group x={-totalWidthCm / 2} y={stacked ? -heightCm : -heightCm / 2}>
-        <Text text={bed.name} width={nameWidthCm + 1 / pixelsPerCm} height={heightCm}
-          fontSize={13 / pixelsPerCm} fontFamily="system-ui, sans-serif"
-          fill={colors.name} stroke={colors.nameOutline} strokeWidth={2 / pixelsPerCm} fillAfterStrokeEnabled
-          verticalAlign="middle" wrap="none" ellipsis />
-        {showSize && <>
-          <Rect x={badgeX} y={badgeY} width={sizeWidthCm} height={heightCm}
-            fill={colors.label} stroke={colors.bedBorder}
-            strokeWidth={0.75 / pixelsPerCm} cornerRadius={4 / pixelsPerCm} />
-          <Text x={badgeX} y={badgeY} text={size} width={sizeWidthCm} height={heightCm}
-            fontSize={11 / pixelsPerCm} fontFamily="system-ui, sans-serif"
-            fill={colors.labelText} align="center" verticalAlign="middle" wrap="none" />
-        </>}
+        <Text
+          text={bed.name}
+          width={nameWidthCm + 1 / pixelsPerCm}
+          height={heightCm}
+          fontSize={13 / pixelsPerCm}
+          fontFamily="system-ui, sans-serif"
+          fill={colors.name}
+          stroke={colors.nameOutline}
+          strokeWidth={2 / pixelsPerCm}
+          fillAfterStrokeEnabled
+          verticalAlign="middle"
+          wrap="none"
+          ellipsis
+        />
+        {showSize && (
+          <>
+            <Rect
+              x={badgeX}
+              y={badgeY}
+              width={sizeWidthCm}
+              height={heightCm}
+              fill={colors.label}
+              stroke={colors.bedBorder}
+              strokeWidth={0.75 / pixelsPerCm}
+              cornerRadius={4 / pixelsPerCm}
+            />
+            <Text
+              x={badgeX}
+              y={badgeY}
+              text={size}
+              width={sizeWidthCm}
+              height={heightCm}
+              fontSize={11 / pixelsPerCm}
+              fontFamily="system-ui, sans-serif"
+              fill={colors.labelText}
+              align="center"
+              verticalAlign="middle"
+              wrap="none"
+            />
+          </>
+        )}
       </Group>
     </Group>
   );

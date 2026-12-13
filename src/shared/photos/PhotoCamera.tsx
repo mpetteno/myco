@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+
 import { useI18n } from '../i18n/I18nProvider';
 import { Button } from '../ui/Button';
 
-export function PhotoCamera({ onPhoto, onClose, onChoose }: {
-  onPhoto: (file: File) => void; onClose: () => void; onChoose?: () => void;
+export function PhotoCamera({
+  onPhoto,
+  onClose,
+  onChoose,
+}: {
+  onPhoto: (file: File) => void;
+  onClose: () => void;
+  onChoose?: () => void;
 }) {
   const { t } = useI18n();
   const video = useRef<HTMLVideoElement>(null);
@@ -15,20 +22,25 @@ export function PhotoCamera({ onPhoto, onClose, onChoose }: {
     let active = true;
     let stream: MediaStream | undefined;
     const element = video.current;
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
-      .then(media => {
-        if (!active || !element) { media.getTracks().forEach(track => track.stop()); return; }
+    navigator.mediaDevices
+      .getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
+      .then((media) => {
+        if (!active || !element) {
+          media.getTracks().forEach((track) => track.stop());
+          return;
+        }
         stream = media;
         element.srcObject = media;
         return element.play();
-      }).catch(() => {
-        stream?.getTracks().forEach(track => track.stop());
+      })
+      .catch(() => {
+        stream?.getTracks().forEach((track) => track.stop());
         if (active) setFailed(true);
       });
     return () => {
       active = false;
       if (element) element.srcObject = null;
-      stream?.getTracks().forEach(track => track.stop());
+      stream?.getTracks().forEach((track) => track.stop());
     };
   }, []);
 
@@ -39,25 +51,62 @@ export function PhotoCamera({ onPhoto, onClose, onChoose }: {
     canvas.width = frame.videoWidth;
     canvas.height = frame.videoHeight;
     const context = canvas.getContext('2d');
-    if (!context) { setFailed(true); return; }
+    if (!context) {
+      setFailed(true);
+      return;
+    }
     setCapturing(true);
     context.drawImage(frame, 0, 0);
-    canvas.toBlob(blob => {
-      if (!video.current) return;
-      if (blob) onPhoto(new File([blob], 'camera-photo.jpg', { type: blob.type }));
-      else { setCapturing(false); setFailed(true); }
-    }, 'image/jpeg', 0.9);
+    canvas.toBlob(
+      (blob) => {
+        if (!video.current) return;
+        if (blob) onPhoto(new File([blob], 'camera-photo.jpg', { type: blob.type }));
+        else {
+          setCapturing(false);
+          setFailed(true);
+        }
+      },
+      'image/jpeg',
+      0.9,
+    );
   }
 
-  return <div className="space-y-3">
-    <video ref={video} hidden={failed} muted playsInline onPlaying={() => setReady(true)}
-      className="max-h-64 w-full rounded-lg bg-stone-950 object-contain" />
-    {failed ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t('notes.cameraFailed')}</p>
-      : !ready && <p role="status" className="text-sm">{t('notes.cameraOpening')}</p>}
-    <div className="grid gap-2 sm:grid-cols-2">
-      {!failed && <Button type="button" onClick={capture} disabled={!ready || capturing}>{t('notes.capture')}</Button>}
-      {failed && onChoose && <Button type="button" onClick={onChoose}>{t('notes.choosePhoto')}</Button>}
-      <Button type="button" variant="secondary" onClick={onClose} disabled={capturing}>{t('notes.closeCamera')}</Button>
+  return (
+    <div className="space-y-3">
+      <video
+        ref={video}
+        hidden={failed}
+        muted
+        playsInline
+        onPlaying={() => setReady(true)}
+        className="max-h-64 w-full rounded-lg bg-stone-950 object-contain"
+      />
+      {failed ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {t('notes.cameraFailed')}
+        </p>
+      ) : (
+        !ready && (
+          <p role="status" className="text-sm">
+            {t('notes.cameraOpening')}
+          </p>
+        )
+      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {!failed && (
+          <Button type="button" onClick={capture} disabled={!ready || capturing}>
+            {t('notes.capture')}
+          </Button>
+        )}
+        {failed && onChoose && (
+          <Button type="button" onClick={onChoose}>
+            {t('notes.choosePhoto')}
+          </Button>
+        )}
+        <Button type="button" variant="secondary" onClick={onClose} disabled={capturing}>
+          {t('notes.closeCamera')}
+        </Button>
+      </div>
     </div>
-  </div>;
+  );
 }

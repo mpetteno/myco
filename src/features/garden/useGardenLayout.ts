@@ -1,19 +1,19 @@
+import { useUndoState } from '../../shared/hooks/useUndoState';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { validateAreaPlan } from '../area-editor/areaPlan';
-import { resizeBedContents } from '../beds/resizeBedContents';
-import { useUndoState } from '../../shared/hooks/useUndoState';
 import { bedsOverlap, findFreePosition, isInsideGarden } from '../beds/bed';
 import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '../beds/bed';
 import { getBedMovePosition } from '../beds/bedMovement';
 import type { BedPosition } from '../beds/bedMovement';
-import { canResizeBed } from '../beds/bedResize';
 import { getPastedBed } from '../beds/bedOperations';
-import type { GardenDimensions } from './garden';
+import { canResizeBed } from '../beds/bedResize';
+import { resizeBedContents } from '../beds/resizeBedContents';
+import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '../composters/composter';
+import type { ComposterDetails } from '../composters/composter';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { emptySeedbed } from '../seedbed/seedbed';
 import type { DraftSeedbed } from '../seedbed/seedbed';
-import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '../composters/composter';
-import type { ComposterDetails } from '../composters/composter';
+import type { GardenDimensions } from './garden';
 
 function obstacles({ beds, composters }: GardenDocument) {
   return [...beds, ...(composters ?? []).map(composterBounds)];
@@ -22,12 +22,15 @@ function obstacles({ beds, composters }: GardenDocument) {
 export function useGardenLayout(initial: GardenDocument, onChange: (document: GardenDocument) => void) {
   const { t } = useI18n();
   const edits = useUndoState(initial);
-  const document = edits.value, snapshot = edits.current;
+  const document = edits.value,
+    snapshot = edits.current;
 
   function commit(next: GardenDocument) {
     if (edits.setValue(next)) onChange(next);
   }
-  function setBeds(beds: Bed[]) { commit({ ...snapshot.current, beds }); }
+  function setBeds(beds: Bed[]) {
+    commit({ ...snapshot.current, beds });
+  }
   function updateSeedbed(update: (seedbed: DraftSeedbed) => DraftSeedbed) {
     const previous = snapshot.current.seedbed ?? emptySeedbed;
     const seedbed = update(previous);
@@ -56,8 +59,8 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
       const updated = { ...resized.bed, name: details.name };
       if (!isInsideGarden(updated, dimensions)) return t('editor.bedOutside');
       if (beds.some((bed) => bed.id !== bedId && bedsOverlap(updated, bed))) return t('editor.bedOverlap');
-      if (occupied.some(item => item.id !== bedId && bedsOverlap(updated, item))) return t('composter.overlap');
-      setBeds(beds.map((bed) => bed.id === bedId ? updated : bed));
+      if (occupied.some((item) => item.id !== bedId && bedsOverlap(updated, item))) return t('composter.overlap');
+      setBeds(beds.map((bed) => (bed.id === bedId ? updated : bed)));
     } else {
       const position = findFreePosition(details, dimensions, occupied);
       if (!position) return t('editor.noBedSpace');
@@ -72,21 +75,30 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     const { dimensions, beds } = snapshot.current;
     const occupied = obstacles(snapshot.current);
     // Validate against current state again when committing, including other drags.
-    setBeds(beds.map((bed) => {
-      if (bed.id !== bedId) return bed;
-      const position = getBedMovePosition(bed, proposed, dimensions, occupied);
-      return { ...bed, ...(position ?? { xCm: bed.xCm, yCm: bed.yCm }) };
-    }));
+    setBeds(
+      beds.map((bed) => {
+        if (bed.id !== bedId) return bed;
+        const position = getBedMovePosition(bed, proposed, dimensions, occupied);
+        return { ...bed, ...(position ?? { xCm: bed.xCm, yCm: bed.yCm }) };
+      }),
+    );
   }
 
   function resizeBed(bedId: string, bounds: BedBounds) {
     const { dimensions, beds } = snapshot.current;
     const occupied = obstacles(snapshot.current);
-    setBeds(beds.map((bed) => {
-      if (bed.id !== bedId) return bed;
-      const resized = resizeBedContents(bed, { xCm: bounds.xCm, yCm: bounds.yCm, widthCm: bounds.widthCm, lengthCm: bounds.lengthCm });
-      return !resized.error && canResizeBed(resized.bed, dimensions, occupied) ? resized.bed : bed;
-    }));
+    setBeds(
+      beds.map((bed) => {
+        if (bed.id !== bedId) return bed;
+        const resized = resizeBedContents(bed, {
+          xCm: bounds.xCm,
+          yCm: bounds.yCm,
+          widthCm: bounds.widthCm,
+          lengthCm: bounds.lengthCm,
+        });
+        return !resized.error && canResizeBed(resized.bed, dimensions, occupied) ? resized.bed : bed;
+      }),
+    );
   }
   function positionBed(bedId: string, position: BedPosition): string | null {
     const { beds, dimensions } = snapshot.current;
@@ -94,7 +106,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     if (!bed) return t('editor.selectBedFirst');
     const next = getBedMovePosition(bed, position, dimensions, obstacles(snapshot.current));
     if (!next || next.xCm !== position.xCm || next.yCm !== position.yCm) return t('editor.positionBlocked');
-    setBeds(beds.map((item) => item.id === bedId ? { ...item, ...next } : item));
+    setBeds(beds.map((item) => (item.id === bedId ? { ...item, ...next } : item)));
     return null;
   }
 
@@ -121,15 +133,18 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
 
   function moveComposter(id: string, proposed: BedPosition) {
     const { composters = [] } = snapshot.current;
-    const bin = composters.find(item => item.id === id);
+    const bin = composters.find((item) => item.id === id);
     if (!bin) return;
     const position = getComposterMovePosition(composterBounds(bin), proposed, obstacles(snapshot.current));
     if (!position || (position.xCm === bin.xCm && position.yCm === bin.yCm)) return;
-    commit({ ...snapshot.current, composters: composters.map(item => item.id === id ? { ...item, ...position } : item) });
+    commit({
+      ...snapshot.current,
+      composters: composters.map((item) => (item.id === id ? { ...item, ...position } : item)),
+    });
   }
 
   function deleteComposter(id: string) {
-    commit({ ...snapshot.current, composters: snapshot.current.composters?.filter(bin => bin.id !== id) });
+    commit({ ...snapshot.current, composters: snapshot.current.composters?.filter((bin) => bin.id !== id) });
   }
 
   function renameGarden(name: string): string | null {
@@ -146,11 +161,13 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
       const invalid = validateAreaPlan(plans.areaPlan, bed, t);
       if (invalid) return invalid;
     }
-    setBeds(snapshot.current.beds.map((item) => {
-      if (item.id !== bedId) return item;
-      const { areaPlan: previousAreas, ...details } = item;
-      return plans.areaPlan ? { ...details, areaPlan: plans.areaPlan } : details;
-    }));
+    setBeds(
+      snapshot.current.beds.map((item) => {
+        if (item.id !== bedId) return item;
+        const { areaPlan: previousAreas, ...details } = item;
+        return plans.areaPlan ? { ...details, areaPlan: plans.areaPlan } : details;
+      }),
+    );
     return null;
   }
 
@@ -162,7 +179,25 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     const next = edits.redo();
     if (next) onChange(next);
   }
-  return { ...document, adopt: edits.reset, undo, redo, canUndo: edits.canUndo, canRedo: edits.canRedo,
-    applyDimensions, saveBed, moveBed, positionBed, resizeBed, pasteBed, deleteBed, renameGarden, saveBedPlan, updateSeedbed,
-    saveComposter, moveComposter, deleteComposter };
+  return {
+    ...document,
+    adopt: edits.reset,
+    undo,
+    redo,
+    canUndo: edits.canUndo,
+    canRedo: edits.canRedo,
+    applyDimensions,
+    saveBed,
+    moveBed,
+    positionBed,
+    resizeBed,
+    pasteBed,
+    deleteBed,
+    renameGarden,
+    saveBedPlan,
+    updateSeedbed,
+    saveComposter,
+    moveComposter,
+    deleteComposter,
+  };
 }

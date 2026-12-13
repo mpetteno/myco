@@ -3,7 +3,12 @@ import type { GardenDocument, SavedGarden } from './gardenDocument';
 import { gardenStorageError } from './gardenErrors';
 
 type Save = (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
-export type GardenSaveStatus = { state: 'saved' | 'saving' | 'error'; message: string; conflict: boolean; translationKey?: TranslationKey };
+export type GardenSaveStatus = {
+  state: 'saved' | 'saving' | 'error';
+  message: string;
+  conflict: boolean;
+  translationKey?: TranslationKey;
+};
 
 export class GardenSaveQueue {
   private pending: GardenDocument | null = null;
@@ -11,18 +16,25 @@ export class GardenSaveQueue {
   private listeners = new Set<() => void>();
   private status: GardenSaveStatus = { state: 'saved', message: '', conflict: false };
 
-  constructor(private current: SavedGarden, private save: Save, private onSaved: (garden: SavedGarden) => void) {}
+  constructor(
+    private current: SavedGarden,
+    private save: Save,
+    private onSaved: (garden: SavedGarden) => void,
+  ) {}
 
   getSnapshot = () => this.status;
   getCurrent = () => this.current;
   adopt = (garden: SavedGarden) => {
     if (this.pending || this.running) throw new Error('Finish saving before refreshing the current garden.');
-    this.current = garden; this.onSaved(garden);
-    this.notify({ state:'saved',message:'',conflict:false });
+    this.current = garden;
+    this.onSaved(garden);
+    this.notify({ state: 'saved', message: '', conflict: false });
   };
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
   private notify(status: GardenSaveStatus) {
     this.status = status;
@@ -38,7 +50,9 @@ export class GardenSaveQueue {
     if (this.running) return this.running;
     if (!this.pending) return Promise.resolve();
     this.notify({ state: 'saving', message: '', conflict: false });
-    this.running = this.drain().finally(() => { this.running = null; });
+    this.running = this.drain().finally(() => {
+      this.running = null;
+    });
     return this.running;
   };
 
@@ -52,7 +66,12 @@ export class GardenSaveQueue {
       } catch (problem) {
         this.pending ??= document;
         const error = gardenStorageError(problem);
-        this.notify({ state: 'error', message: error.message, conflict: error.conflict, translationKey: error.translationKey });
+        this.notify({
+          state: 'error',
+          message: error.message,
+          conflict: error.conflict,
+          translationKey: error.translationKey,
+        });
         throw error;
       }
     }

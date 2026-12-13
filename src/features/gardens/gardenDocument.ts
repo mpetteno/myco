@@ -1,19 +1,31 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import { validateAreaPlan } from '../area-editor/areaPlan';
-import type { GardenLocation } from './gardenLocation';
 import type { Bed } from '../beds/bed';
 import { bedsOverlap, isInsideGarden } from '../beds/bed';
+import { validateComposters } from '../composters/composter';
+import type { Composter } from '../composters/composter';
 import type { GardenDimensions } from '../garden/garden';
 import { validDraftSeedbed } from '../seedbed/seedbed';
 import type { DraftSeedbed } from '../seedbed/seedbed';
-import { validateComposters } from '../composters/composter';
-import type { Composter } from '../composters/composter';
+import type { GardenLocation } from './gardenLocation';
 
-export type GardenDocument = { name: string; dimensions: GardenDimensions; beds: Bed[]; location?: GardenLocation; seedbed?: DraftSeedbed; composters?: Composter[] };
+export type GardenDocument = {
+  name: string;
+  dimensions: GardenDimensions;
+  beds: Bed[];
+  location?: GardenLocation;
+  seedbed?: DraftSeedbed;
+  composters?: Composter[];
+};
 export type GardenSummary = {
-  id: string; ownerId: string; name: string; dimensions: GardenDimensions;
-  version: number; updatedAt: string; location?: GardenLocation;
+  id: string;
+  ownerId: string;
+  name: string;
+  dimensions: GardenDimensions;
+  version: number;
+  updatedAt: string;
+  location?: GardenLocation;
 };
 export type SavedGarden = GardenSummary & GardenDocument;
 
@@ -26,13 +38,21 @@ export function validateGarden(document: GardenDocument, t: Translator = english
   }
   const ids = new Set<string>();
   for (const bed of document.beds) {
-    if (typeof bed.id !== 'string' || !bed.id.trim() || ids.has(bed.id)
-      || typeof bed.name !== 'string' || !bed.name.trim()
-      || ![bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every((n) => Number.isSafeInteger(n) && n % 5 === 0)
-      || bed.widthCm < 5 || bed.lengthCm < 5 || !isInsideGarden(bed, document.dimensions)) {
+    if (
+      typeof bed.id !== 'string' ||
+      !bed.id.trim() ||
+      ids.has(bed.id) ||
+      typeof bed.name !== 'string' ||
+      !bed.name.trim() ||
+      ![bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every((n) => Number.isSafeInteger(n) && n % 5 === 0) ||
+      bed.widthCm < 5 ||
+      bed.lengthCm < 5 ||
+      !isInsideGarden(bed, document.dimensions)
+    ) {
       return t('workspace.invalidBed');
     }
-    if (document.beds.some((other) => ids.has(other.id) && bedsOverlap(bed, other))) return t('workspace.overlappingBeds');
+    if (document.beds.some((other) => ids.has(other.id) && bedsOverlap(bed, other)))
+      return t('workspace.overlappingBeds');
     if (bed.areaPlan !== undefined) {
       const invalid = validateAreaPlan(bed.areaPlan, bed, t);
       if (invalid) return invalid;

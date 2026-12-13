@@ -9,7 +9,11 @@ import type { SeedbedPlant } from '../seedbed/seedbed';
 export type PlantOutcomeKind = 'picked' | 'harvested' | 'dead';
 export type PlantOutcomeGroupInput = { cropKey: string; positions: string[]; weightGrams: number | null };
 export type PlantOutcomeInput = {
-  areaId: string; kind: PlantOutcomeKind; occurredOn: string; notes: string; groups: PlantOutcomeGroupInput[];
+  areaId: string;
+  kind: PlantOutcomeKind;
+  occurredOn: string;
+  notes: string;
+  groups: PlantOutcomeGroupInput[];
 };
 type PlantOutcomeGroup = { plant: SeedbedPlant; count: number; weightGrams: number | null };
 export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurredOn'> & { groups: PlantOutcomeGroup[] };
@@ -28,33 +32,62 @@ export const maxHarvestGrams = 1_000_000_000;
 export function outcomeLayout(bed: Bed, areaId: string) {
   const plan = savedRowPlan(bed);
   if (!plan) return;
-  const index = plan.areas.findIndex(area => area.id === areaId);
+  const index = plan.areas.findIndex((area) => area.id === areaId);
   if (index < 0) return;
   const area = plan.areas[index];
   const preview = previewPlanting(plan, bed);
   if (preview.error) return;
-  const points = preview.points.flatMap(point => point.areaIndex === index && point.positionId
-    ? [{ ...point, positionId: point.positionId, plant: point.plant ?? area.plant }] : []);
+  const points = preview.points.flatMap((point) =>
+    point.areaIndex === index && point.positionId
+      ? [{ ...point, positionId: point.positionId, plant: point.plant ?? area.plant }]
+      : [],
+  );
   return { area, points };
 }
 
-type LifecycleTotals = { sown: number; transplanted: number; harvested: number; dead: number; picked: number; weightGrams: number | null };
+type LifecycleTotals = {
+  sown: number;
+  transplanted: number;
+  harvested: number;
+  dead: number;
+  picked: number;
+  weightGrams: number | null;
+};
 type TransplantRecord = {
-  id: string; activityType: string; status: string; completionEventId?: string; completedTransplantCount?: number; seedbedPlan?: SeedbedPlanLine[];
-  bedId?: string; areaId?: string;
+  id: string;
+  activityType: string;
+  status: string;
+  completionEventId?: string;
+  completedTransplantCount?: number;
+  seedbedPlan?: SeedbedPlanLine[];
+  bedId?: string;
+  areaId?: string;
 };
 type CropTotals = LifecycleTotals & { plant: SeedbedPlant };
 type Totals = { totals: LifecycleTotals; crops: Map<string, CropTotals> };
-const emptyTotals = (): LifecycleTotals => ({ sown: 0, transplanted: 0, harvested: 0, dead: 0, picked: 0, weightGrams: null });
+const emptyTotals = (): LifecycleTotals => ({
+  sown: 0,
+  transplanted: 0,
+  harvested: 0,
+  dead: 0,
+  picked: 0,
+  weightGrams: null,
+});
 const bucket = (): Totals => ({ totals: emptyTotals(), crops: new Map() });
 const areaKey = (bedId: string, areaId: string) => JSON.stringify([bedId, areaId]);
 
-export function lifecycleStatistics(day: string, events: (GardenEvent & { deleted?: boolean })[],
-  seedbedEvents: SeedbedEvent[], tasks: TransplantRecord[]) {
+export function lifecycleStatistics(
+  day: string,
+  events: (GardenEvent & { deleted?: boolean })[],
+  seedbedEvents: SeedbedEvent[],
+  tasks: TransplantRecord[],
+) {
   const garden = bucket();
   const beds = new Map<string, Totals>();
   const areas = new Map<string, Totals>();
-  const recorded = new Map(events.filter(event => !event.deleted && event.status !== 'planned').map(event => [event.id, event]));
+  const recorded = new Map(
+    events.filter((event) => !event.deleted && event.status !== 'planned').map((event) => [event.id, event]),
+  );
   const counted = new Set<string>();
 
   function atScope(bedId?: string, areaId?: string) {
@@ -91,8 +124,15 @@ export function lifecycleStatistics(day: string, events: (GardenEvent & { delete
   for (const task of tasks) {
     const event = task.completionEventId && recorded.get(task.completionEventId);
     const line = task.seedbedPlan?.[0];
-    if (task.activityType !== 'transplant' || task.status !== 'completed' || !event || event.date > day ||
-      task.completedTransplantCount === undefined || !line) continue;
+    if (
+      task.activityType !== 'transplant' ||
+      task.status !== 'completed' ||
+      !event ||
+      event.date > day ||
+      task.completedTransplantCount === undefined ||
+      !line
+    )
+      continue;
     const source = line.sources?.length === 1 ? line.sources[0] : undefined;
     const bedId = task.bedId || source?.bedId || event.bedId;
     for (const scope of atScope(bedId, task.areaId || (source?.bedId === bedId ? source?.areaId : undefined))) {
@@ -114,7 +154,10 @@ export function lifecycleStatistics(day: string, events: (GardenEvent & { delete
     }
   }
   const summarize = (scope = bucket()) => ({ totals: scope.totals, crops: [...scope.crops.values()] });
-  return { ...summarize(garden), forScope: (bedId: string, areaId?: string) =>
-    summarize(areaId ? areas.get(areaKey(bedId, areaId)) : beds.get(bedId)) };
+  return {
+    ...summarize(garden),
+    forScope: (bedId: string, areaId?: string) =>
+      summarize(areaId ? areas.get(areaKey(bedId, areaId)) : beds.get(bedId)),
+  };
 }
 export type ScopedPlantStatistics = ReturnType<ReturnType<typeof lifecycleStatistics>['forScope']>;

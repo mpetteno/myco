@@ -45,5 +45,6 @@ export const italianMulchMessages = {
   'mulch.missingDepthOne': 'Manca lo spessore di 1 strato',
   'mulch.missingDepthMany': 'Manca lo spessore di {count} strati',
   'mulch.quantities': 'Stima della pacciamatura',
-  'mulch.basis': 'Le stime si basano sull’intera superficie di ogni strato. Le quantità visualizzate sono arrotondate all’unità.',
+  'mulch.basis':
+    'Le stime si basano sull’intera superficie di ogni strato. Le quantità visualizzate sono arrotondate all’unità.',
 } satisfies Record<keyof typeof mulchMessages, string>;

@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
-import { supabaseAuth } from './authRepository';
+
 import type { AuthPort } from './authPort';
+import { supabaseAuth } from './authRepository';
 
 // The app uses Supabase Auth unless a provider passes another AuthPort, as tests do.
 const AuthServiceContext = createContext<AuthPort>(supabaseAuth);

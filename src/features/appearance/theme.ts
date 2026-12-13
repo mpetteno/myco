@@ -10,7 +10,9 @@ function savedTheme(): Theme | null {
   try {
     const value = window.localStorage.getItem(storageKey);
     return value === 'light' || value === 'dark' ? value : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 function publish() {
@@ -26,21 +28,36 @@ export function initializeTheme() {
   initialized = true;
   preference = savedTheme();
   media = window.matchMedia?.('(prefers-color-scheme: dark)');
-  media?.addEventListener('change', () => { if (!preference) publish(); });
+  media?.addEventListener('change', () => {
+    if (!preference) publish();
+  });
   window.addEventListener('storage', (event) => {
-    if (event.key === storageKey || event.key === null) { preference = savedTheme(); publish(); }
+    if (event.key === storageKey || event.key === null) {
+      preference = savedTheme();
+      publish();
+    }
   });
   publish();
 }
 
-export function getTheme(): Theme { initializeTheme(); return theme; }
+export function getTheme(): Theme {
+  initializeTheme();
+  return theme;
+}
 export function subscribeTheme(listener: () => void) {
-  initializeTheme(); listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  initializeTheme();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 export function toggleTheme() {
   initializeTheme();
   preference = theme === 'dark' ? 'light' : 'dark';
-  try { window.localStorage.setItem(storageKey, preference); } catch { /* Keep the toggle usable without storage. */ }
+  try {
+    window.localStorage.setItem(storageKey, preference);
+  } catch {
+    /* Keep the toggle usable without storage. */
+  }
   publish();
 }

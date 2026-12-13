@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
+
 import { useI18n } from '../i18n/I18nProvider';
 
-export function PhotoPreview({ path, file, download }: {
-  path?: string | null; file?: File; download: (path: string) => Promise<Blob>;
+export function PhotoPreview({
+  path,
+  file,
+  download,
+}: {
+  path?: string | null;
+  file?: File;
+  download: (path: string) => Promise<Blob>;
 }) {
   const { t } = useI18n();
   const source = file ?? path;
@@ -17,9 +24,10 @@ export function PhotoPreview({ path, file, download }: {
       setPhoto({ source, url });
     }
     if (typeof source !== 'string') show(source);
-    else void download(source).then(show, () => {
-      if (active) setPhoto({ source, url: null });
-    });
+    else
+      void download(source).then(show, () => {
+        if (active) setPhoto({ source, url: null });
+      });
     return () => {
       active = false;
       if (url) URL.revokeObjectURL(url);
@@ -28,5 +36,7 @@ export function PhotoPreview({ path, file, download }: {
 
   if (!photo || photo.source !== source) return null;
   if (!photo.url) return <p className="text-sm">{t('notes.imageFailed')}</p>;
-  return <img src={photo.url} alt={t('notes.imageDescription')} className="max-h-64 max-w-full rounded-lg object-contain" />;
+  return (
+    <img src={photo.url} alt={t('notes.imageDescription')} className="max-h-64 max-w-full rounded-lg object-contain" />
+  );
 }

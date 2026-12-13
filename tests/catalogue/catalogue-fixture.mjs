@@ -1,7 +1,20 @@
 // Catalogue rows that database tests rely on. Migrations leave the catalogue
 // empty, so tests add these rows the way an imported catalogue would.
 export const cuttingsMaterialId = '0aa4fce9-5b3e-45c1-8a4c-a38636dde995';
-export const supportedRegions = ['IT-21', 'IT-23', 'IT-25', 'IT-32', 'IT-34', 'IT-36', 'IT-42', 'IT-45', 'IT-52', 'IT-55', 'IT-57', 'IT-62'];
+export const supportedRegions = [
+  'IT-21',
+  'IT-23',
+  'IT-25',
+  'IT-32',
+  'IT-34',
+  'IT-36',
+  'IT-42',
+  'IT-45',
+  'IT-52',
+  'IT-55',
+  'IT-57',
+  'IT-62',
+];
 
 /** Adds the starter catalogue. Call it as the superuser, before acting as a user. */
 export async function seedCatalogue(db) {

@@ -26,7 +26,8 @@ export const taskWorkMessages = {
   'work.sow': 'Sow {quantity} of {name} in {location} ({surface}).',
   'work.sowingCare': 'Check the {name} sowing in {location} and carry out the care needed.',
   'work.sowingHarvest': 'Check {name} in {location} for harvest readiness.',
-  'work.applyMulch': 'Apply mulch in {location}: {materials} (bottom to top), covering {surface}. Keep 5 cm clear around row plants.',
+  'work.applyMulch':
+    'Apply mulch in {location}: {materials} (bottom to top), covering {surface}. Keep 5 cm clear around row plants.',
   'work.other': 'Review and carry out the planned work in {bed} ({width} × {length} cm).',
   'work.remaining': 'Review the remaining beds and areas in the saved plan and add any further work.',
   'work.emptyMulch': 'Choose the mulch areas and materials to apply, then describe the work here.',
@@ -41,7 +42,8 @@ export const italianTaskWorkMessages = {
   'work.recapLength': 'Il riepilogo può contenere al massimo 4.000 caratteri.',
   'work.itemLimit': 'La lista può contenere al massimo 100 voci.',
   'work.itemInvalid': 'Ogni voce deve avere un identificativo univoco e un’istruzione da 1 a 500 caratteri.',
-  'work.missingBed': 'La proda selezionata non è più presente in questo orto. Scegli un ambito e genera un nuovo riepilogo.',
+  'work.missingBed':
+    'La proda selezionata non è più presente in questo orto. Scegli un ambito e genera un nuovo riepilogo.',
   'work.bedSize': '{bed} · {width} × {length} cm',
   'work.rowPlant': '{count} pianta in fila',
   'work.rowPlants': '{count} piante in fila',
@@ -65,7 +67,8 @@ export const italianTaskWorkMessages = {
   'work.sow': 'Semina {quantity} di {name} in {location} ({surface}).',
   'work.sowingCare': 'Controlla la semina di {name} in {location} e intervieni se necessario.',
   'work.sowingHarvest': 'Verifica se {name} in {location} è pronto per la raccolta.',
-  'work.applyMulch': 'Distribuisci la pacciamatura in {location}: {materials} (dal basso verso l’alto), su {surface}. Lascia 5 cm liberi attorno alle piante in fila.',
+  'work.applyMulch':
+    'Distribuisci la pacciamatura in {location}: {materials} (dal basso verso l’alto), su {surface}. Lascia 5 cm liberi attorno alle piante in fila.',
   'work.other': 'Controlla ed esegui il lavoro previsto in {bed} ({width} × {length} cm).',
   'work.remaining': 'Controlla le altre prode e aree nel piano salvato e aggiungi eventuali lavori.',
   'work.emptyMulch': 'Scegli le aree da pacciamare e i materiali da usare, poi descrivi qui il lavoro.',
