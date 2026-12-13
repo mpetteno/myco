@@ -34,7 +34,7 @@ update. Components read it with `useAuthService()` and receive Myco's `AppUser`
 (`id`, `email`, `language`), never Supabase's user type. `supabaseAuth` in
 `authRepository.ts` is the implementation and the only code that maps Supabase
 accounts and their `ui_language` metadata. `AuthServiceProvider` supplies a
-different implementation, as `tests/auth/port-ui.test.mjs` does with a fake.
+different implementation, as `tests/ui/account/auth-port.test.mjs` does with a fake.
 See [backend boundary](architecture.md#backend-boundary).
 
 An account whose metadata has `must_change_password: true` sees **Choose a new

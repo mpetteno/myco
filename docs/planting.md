@@ -257,18 +257,19 @@ compression at 15 cm, restoring spacing after expansion, centred guides in both
 orientations, resize limits and client/database agreement across catalogue
 spacings.
 
-The plan corpus (`tests/planting/plan-corpus.mjs`) holds about 1,450 plans:
+The plan corpus (`tests/support/plan-corpus/plan-corpus.mjs`) holds about 1,450 plans:
 every kind of area and pattern, with each field at its limits and just past
-them. Two files record what the code does with each plan today:
+them. Two files beside it record what the code does with each plan today:
 
 - `plan-corpus.client.json`: the validation message, the preview error, the
   plants and rows per area, and a digest of the preview and of the measurements;
 - `plan-corpus.database.json`: the plans the client and the database judge
   differently.
 
-`plan-corpus.test.mjs` and `plan-corpus-database.test.mjs` fail when a result
+`tests/unit/layout/plan-corpus.test.mjs` and
+`tests/database/layout-document/plan-corpus.test.mjs` fail when a result
 differs from its record. After a deliberate change, record again with
-`UPDATE_PLAN_CORPUS=1 node --test tests/planting/plan-corpus.test.mjs tests/planting/plan-corpus-database.test.mjs`
+`UPDATE_PLAN_CORPUS=1 node --test tests/unit/layout/plan-corpus.test.mjs tests/database/layout-document/plan-corpus.test.mjs`
 and review the changed lines: each is one plan.
 
 For browser review, create a bed and add an area, choose a catalogue type, split

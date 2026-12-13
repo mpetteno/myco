@@ -105,11 +105,22 @@ is already provider-free.
 ## Verify changes
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
-`npm run format` applies the one code format; the pre-commit hook and format on save do the same. To focus on one
-domain, use `node --test tests/history/draft-activity-planner-database.test.mjs`
-or choose another suite in `tests/`. They cover model geometry, jsdom
-interactions, mocked Supabase requests and real migration SQL exercised in
-PGlite. What the tests share lives in `tests/support/`:
+`npm run format` applies the one code format; the pre-commit hook and format on save do the same.
+
+Tests are grouped by what they need to run, then by app area:
+
+| Folder | Holds | Run alone with |
+| --- | --- | --- |
+| `tests/unit/` | pure functions, nothing but Node | `npm run test:unit` |
+| `tests/ui/` | React components and hooks in jsdom, repositories replaced by stand-ins | `npm run test:ui` |
+| `tests/repository/` | repositories against a Supabase client with mocked HTTP | `npm run test:repository` |
+| `tests/database/` | migrations, row security and RPCs in PGlite, one folder per migration | `npm run test:database` |
+| `tests/architecture/` | static rules about the code and the tests | `npm run test:architecture` |
+
+`tests/architecture/test-layout.test.mjs` fails when a test file sits outside
+these folders or uses another category's harness. To run one file, use
+`node --test tests/database/activities/draft-activity-planner.test.mjs`.
+What the tests share lives in `tests/support/`:
 
 - `loader.mjs` builds a piece of the app with Vite and imports it; every test
   that needs app code goes through it. Built code never gets the real Supabase
@@ -120,6 +131,10 @@ PGlite. What the tests share lives in `tests/support/`:
   migration.
 - `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
   more than one area.
+- `modules/` lists the app modules that tests of more than one category load
+  together.
+- `plan-corpus/` holds the plan corpus and its recorded results; see
+  [Planting](planting.md).
 
 TypeScript and bundling are separate checks from the tests.
 

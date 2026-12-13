@@ -159,7 +159,7 @@ export const editorFixturePlugin = (realCanvas = false) => ({
 
 // React stays out of the bundle so the components and the test's renderer share one copy.
 export const loadEditor = () =>
-  loadModule('tests/bed-editor/modules.ts', 'editor', {
+  loadModule('tests/support/editor-modules.ts', 'editor', {
     plugins: [editorFixturePlugin()],
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });

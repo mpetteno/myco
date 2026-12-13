@@ -14,7 +14,7 @@ an item when it is fixed or decided.
   takes `suggestion?.seedbedPlan` and also gets a `sowingBatchId`, so
   `applySowingBuffer` skips it. The test "Unplan returns one activity to the
   editable draft and leaves the matching transplant scheduled" in
-  `tests/history/timeline-ui.test.mjs` no longer compares counts; restore the
+  `tests/ui/garden-workspace/timeline.test.mjs` no longer compares counts; restore the
   count assertion when this is fixed.
 
 - **A tight gap flags only the first of its two rows.** When two rows are
@@ -57,7 +57,7 @@ schema did.
     `occupiedPlantPositions` (the client does).
 
   The last two are the only plans on which the client and the database
-  disagree in the plan corpus; `tests/planting/plan-corpus.database.json`
+  disagree in the plan corpus; `tests/support/plan-corpus/plan-corpus.database.json`
   lists them.
 - **Future dates.** `complete_garden_activity` and
   `record_garden_seedbed_adjustment` accept dates in the future.

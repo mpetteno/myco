@@ -157,7 +157,7 @@ Rules for migration files:
   function nothing calls, a table without row level security, or anything
   `anon` can reach.
 - Add every new catalogue table to `private.catalogue_tables()` in a migration
-  and to the lists in `tests/catalogue/transfer-database.test.mjs`. That test
+  and to the lists in `tests/database/catalogue-transfer/transfer.test.mjs`. That test
   fails for any unclassified `public` table.
 
 The schema starts from a baseline of 13 files dated 13 December 2026, one per
