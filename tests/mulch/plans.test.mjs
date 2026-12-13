@@ -1,15 +1,13 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { bed, planV5 } from '../planting/fixtures.mjs';
+import { bed } from '../planting/fixtures.mjs';
 import { chips, mulchArea, mulchPlan } from './fixtures.mjs';
 
 const model = await loadModule('tests/mulch/modules.ts', 'mulch-plans');
 after(cleanupModules);
 
-test('mulch is independent of planting boundaries, stays on-grid inside the bed and uses layers for stacking', () => {
-  const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [{ ...bed, plantingPlan: planV5(), mulchPlan: mulchPlan() }] };
-  assert.equal(model.validateGarden(document), null);
+test('a free mulch area fills the bed and none is offered once the bed is covered', () => {
   assert.deepEqual(model.freeMulchArea(bed, []), { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200 });
   assert.equal(model.freeMulchArea(bed, [mulchArea()]), null);
 });
@@ -28,7 +26,7 @@ test('malformed areas, layers, snapshots and oversized documents are rejected', 
   for (const value of invalid) assert.ok(model.validateMulchPlan(value, bed));
 });
 
-test('layer order defines the visible surface, previews stay temporary, and copies have independent identities', () => {
+test('layer order defines the visible surface and previews stay temporary', () => {
   const original = mulchPlan(), area = original.areas[0];
   assert.equal(model.visibleMulchLayer(area, null).material.name, 'Wood chips');
   assert.equal(model.visibleMulchLayer(area, { areaId: area.id, layerId: 'layer-a' }).material.name, 'Straw');
@@ -36,13 +34,6 @@ test('layer order defines the visible surface, previews stay temporary, and copi
   assert.equal(reordered.at(-1).material.name, 'Straw');
   assert.equal(area.layers.at(-1).material.name, 'Wood chips');
   assert.deepEqual(model.reorderMulchLayer(area.layers, 'layer-b', 1), area.layers);
-  const copied = model.getPastedBed({ ...bed, mulchPlan: original }, { widthCm: 500, lengthCm: 500 }, [bed], 'copied');
-  assert.notEqual(copied.mulchPlan.areas[0].id, area.id);
-  assert.notEqual(copied.mulchPlan.areas[0].layers[0].id, area.layers[0].id);
-  copied.mulchPlan.areas[0].layers[0].material.name = 'Changed';
-  assert.equal(area.layers[0].material.name, 'Straw');
-  assert.equal(model.canResizeBed({ ...bed, mulchPlan: original, widthCm: 95 }, { widthCm: 500, lengthCm: 500 }, [bed]), false);
-  assert.equal(model.canResizeBed({ ...bed, mulchPlan: original, widthCm: 150 }, { widthCm: 500, lengthCm: 500 }, [bed]), true);
 });
 
 test('mulch rendering punches a union of physical 5 cm circles after all area fills, including edge plants', () => {

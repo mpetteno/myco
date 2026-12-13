@@ -8,5 +8,3 @@ export type HistoryDraftBridge = { beforeLeaving: () => Promise<string | null>; 
   getEditingBedId?: () => string | null; adopt?: (garden: SavedGarden) => void };
 export type HistoryEditorOptions = { bedId?: string; bridge: Ref<HistoryDraftBridge>;
   onValidityChange: (valid: boolean) => void };
-export const historyDocument = ({ name, dimensions, beds, composters }: GardenDocument): GardenDocument =>
-  ({ name, dimensions, beds, ...(composters !== undefined ? { composters } : {}) });

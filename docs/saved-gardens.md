@@ -10,17 +10,17 @@ location, sharing or deletion. Duplicate names are allowed. The current tab
 remembers the last opened garden and view. When no accessible garden is
 remembered, the app opens the most recently updated accessible garden.
 
-The `gardens` table holds the identity, owner, initial dimensions, version,
-location and legacy layout fields. Editable layouts are named drafts with their
+The `gardens` table holds the identity, owner, initial dimensions, version and
+location. It stores no layout. Editable layouts are named drafts with their
 own version and JSON document in `garden_drafts`. Draft size, beds and their
 plans save as one document. Use [Actual state and Drafts](history.md) for how
-recorded states, seedbed and snapshots relate to those drafts. Apply the full
-schema in [deployment](deployment.md#apply-the-sql-schema).
+recorded states, seedbed and snapshots relate to those drafts. See
+[Database](database.md) for the schema.
 
 Bed geometry uses `id`, `name`, `xCm`, `yCm`, `widthCm` and `lengthCm`.
-The current plan uses unified areas for crop and mulch attributes. Earlier
-documents may have separate `plantingPlan` or `mulchPlan` fields. Client and
-PostgreSQL validation enforce grid, bounds, unique IDs and overlap rules.
+A bed's `areaPlan` holds its [unified areas](areas.md), which carry the crop
+and mulch attributes. Client and PostgreSQL validation enforce grid, bounds,
+unique IDs and overlap rules.
 
 ## Autosave and access
 
@@ -30,7 +30,7 @@ newest layout. Expected versions protect against another session overwriting
 a newer save. The editor keeps local changes after failures and offers retry
 or reload as appropriate. Resolve invalid fields and failed or pending saves
 before switching gardens or signing out. Save revisions support concurrency.
-Dated events are created through explicit recording.
+Dated records are created through explicit recording.
 
 Unsaved editor changes stay in memory. An unload warning can protect some
 navigation, but termination or mobile suspension can still lose an unsaved
@@ -55,22 +55,21 @@ and enter its dimensions. The details show its capacity and fill history.
 Select the bin on the map or open it from phone **Recap**. Choose a new fill
 level in 20 percentage-point steps and use **Save fill level**. Fill readings are
 separate dated observations written through `record_garden_composter_fill`.
-Migrations 051–052 introduce the geometry and readings, and 059 keeps
-composters independent of ordinary draft-work changes. Direct draft recording
-carries forward the recorded bins for the selected date and can fail if the
-draft layout collides with them.
+Composters are independent of draft work: the changes scheduled from a draft
+never include them. Direct draft recording carries forward the recorded bins
+for the selected date and can fail if the draft layout collides with them.
 
 Adding, editing, moving, or removing a bin records a dated layout through
-`save_actual_garden_composters`. Additions, edits and removals appear in
+`save_garden_composters`. Additions, edits and removals appear in
 Activities with the bin name and any changes to its name, shape or dimensions.
 Moving a bin only updates the recorded layout.
 
 ## Garden Notes
 
-Apply `202611240063_garden_notes.sql` after the preceding migrations. It adds
-a garden-scoped notebook and the private `garden-note-images` bucket. Apply
-`202611240064_seedbed_notes.sql` next for notes on the seedbed and its recorded
-crop groups. Owners
+Garden Notes are a garden-scoped notebook stored in `garden_notes`. A note is
+about the garden, a bed, an area, a composter, the seedbed or one of its
+recorded crop groups. Note photos are stored in the private
+`garden-note-images` bucket. Owners
 and current editors can add, edit, and remove notes from Actual State. Notes
 keep their observation dates and saved labels when their targets disappear
 from the current layout. The browser resizes new photos to a maximum of
@@ -83,7 +82,7 @@ the note and optionally take or choose a photo. Use **Edit note** or
 **Delete note** on the saved note. Use the notebook filters to find observations even after an item
 was removed.
 
-The browser stages uploads before attaching them to a saved note. Access ends
-when the note no longer refers to the image. Unattached and retired uploads are
-collected asynchronously. The same [cleanup job](deployment.md#deploy-photo-cleanup)
+The browser stages uploads with `stage_note_photo` before attaching them to a
+saved note. Access ends when the note no longer refers to the image. Unattached and retired uploads are
+collected asynchronously. The same [cleanup job](deployment.md#photo-cleanup)
 also handles photos in the separate catalogue bucket.

@@ -13,7 +13,7 @@ export function formatDraftDate(createdAt: string, locale: string) {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
-export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; greenManureSownOn?: string;
+export type PlannedTask = GardenTask & { plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; greenManureSownOn?: string;
   activityChanges?: ActivityChange[]; groundWork?: FrozenGroundWork; actualProductAmount?: number; groundAnchorChanged?: boolean;
   transplantBatch?: TransplantBatch; completedTransplantPositions?: string[]; completedTransplantCount?: number;
   completedTransplantSeedbedCount?: number; sowingBatchId?: string };

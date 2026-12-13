@@ -1,6 +1,6 @@
 # Garden sharing
 
-Sharing uses the schema in the [deployment migration chain](deployment.md#apply-the-sql-schema).
+Sharing uses the schema in the [deployment migration chain](deployment.md#migrations).
 
 ## Using sharing
 
@@ -32,8 +32,9 @@ gardens still available to that user.
 `public.garden_members` stores `(garden_id, user_id)` with a unique primary key
 and cascading foreign keys. Users may read only their own membership records.
 There are no client mutation grants on this table. Garden read/update policies
-allow either ownership or an existing membership, while ownership, identity and
-version columns retain their original write restrictions.
+allow either ownership or an existing membership. Clients can update only a
+garden's name and location; the ownership, identity and version columns are not
+writable.
 
 Three authenticated database functions handle access:
 
@@ -45,14 +46,14 @@ Each checks the caller's ownership before accessing users or memberships. They
 use `SECURITY DEFINER` with an empty search path and fully qualified relations
 to keep the auth directory private and prevent direct client membership writes.
 Sharing changes lock the garden row to serialize mutations. They do not change
-the layout's saved version. Anonymous callers cannot execute these functions.
+the garden's saved version. Anonymous callers cannot execute these functions.
 
 See the Supabase documentation on [database function security](https://supabase.com/docs/guides/database/functions)
 and [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
 ## Verification
 
-`npm test` applies both migrations in isolated PostgreSQL and tests owner sharing,
+`npm test` applies the migrations in isolated PostgreSQL and tests owner sharing,
 duplicate additions, confirmed-email lookup, editor layout changes, stale saves,
 denied sharing operations, direct membership mutation, private user data,
 anonymous/outsider access, and immediate revocation. Repository tests exercise the

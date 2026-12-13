@@ -1,4 +1,3 @@
-import { areaPlan, rows } from '../planting/area-fixtures.mjs';
 import { test, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -15,8 +14,9 @@ const fixtures = {
       (fixture.photos ??= []).push({id, type:file.type});
       return 'catalogue/'+id;
     };`,
+  photoRepository: `
+    export const downloadPhoto = async () => new Blob(['photo'], {type:'image/webp'});`,
   photoStorage: `
-    export const downloadPhoto = async () => new Blob(['photo'], {type:'image/webp'});
     export const photoError = () => undefined;`,
   preparePhoto: `export const preparePhoto = async file => new File([file], 'photo.webp', {type:'image/webp'});`,
   groundRepository: `
@@ -29,7 +29,7 @@ const fixtures = {
       return saved;
     };
     export const removePreparationRate = async () => {};`,
-  catalogueRemoval: `
+  catalogueRemovalRepository: `
     import { GardenStorageError } from ${JSON.stringify(resolve('src/features/gardens/gardenErrors.ts'))};
     export const removeCatalogueEntry = async (kind, current) => {
       const data = globalThis.__page; data.removals ??= []; data.removals.push({ kind, current });
@@ -93,13 +93,9 @@ const fixtures = {
   gardenRepository: `export const listGardens=async()=>structuredClone(globalThis.__page.store?.gardens??[]);
     export const loadGarden=async id=>{const data=globalThis.__page;if(data.gardenLoadError)throw Error('Garden unavailable');return structuredClone(data.documents?.[id]??data.store.active)};`,
   historyRepository: `export const loadGardenEvent=async(gardenId,id)=>{const p=globalThis.__page;return {...p.workEvents.find(e=>e.id===id),document:p.documents?.[gardenId]??p.store.active}};`,
-  CalendarHistoryView: `import {createElement} from 'react';export const CalendarHistoryView=({event,onBack})=>createElement('div',null,createElement('h1',null,event.title),createElement('button',{onClick:onBack},'Back to calendar'));`,
   taskRepository: `import {GardenStorageError} from ${JSON.stringify(resolve('src/features/gardens/gardenErrors.ts'))};
     export const taskError=error=>error instanceof Error?error:new GardenStorageError('Task request failed');
-    export const loadWork=async ids=>{const p=globalThis.__page;p.workReads??=[];p.workReads.push(ids);if(p.workGate)await p.workGate;if(p.workError)throw Error('Work unavailable');return structuredClone({tasks:(p.tasks??[]).filter(t=>ids.includes(t.gardenId)),events:(p.workEvents??[]).filter(e=>ids.includes(e.gardenId)),planningAvailable:p.planningAvailable??true,checklistAvailable:p.checklistAvailable??true})};
-    export const loadTask=async id=>structuredClone(globalThis.__page.tasks.find(t=>t.id===id));
-    export const saveTask=async(details,current,id,request,cancel=false)=>{const p=globalThis.__page;p.taskWrites??=[];p.taskWrites.push({details,current,id,request,cancel});if(p.taskGate)await p.taskGate;if(p.taskError)throw new GardenStorageError('Task failed',!!p.taskConflict);const saved={...details,id,version:(current?.version??0)+1,order:1,status:cancel?'cancelled':'planned'};p.tasks=[...(p.tasks??[]).filter(t=>t.id!==id),saved];return saved};
-    export const completeTask=async(task,garden,date,notes,confirmed,request)=>{const p=globalThis.__page;p.completeWrites??=[];p.completeWrites.push({task,garden,date,notes,confirmed,request});if(p.completeGate)await p.completeGate;if(p.completeError)throw new GardenStorageError('Saved plan changed',true);const saved={...task,status:'completed',completedDate:date,completedNotes:notes,completionEventId:'completed-event',version:task.version+1};p.tasks=p.tasks.map(t=>t.id===task.id?saved:t);p.workEvents=[{id:'completed-event',gardenId:task.gardenId,title:task.title,notes,date,status:'completed',bedId:task.bedId,kind:task.bedId?'bed':'layout',deleted:false}];return saved};`,
+    export const loadWork=async ids=>{const p=globalThis.__page;p.workReads??=[];p.workReads.push(ids);if(p.workGate)await p.workGate;if(p.workError)throw Error('Work unavailable');return structuredClone({tasks:(p.tasks??[]).filter(t=>ids.includes(t.gardenId)),events:(p.workEvents??[]).filter(e=>ids.includes(e.gardenId)),planningAvailable:p.planningAvailable??true,checklistAvailable:p.checklistAvailable??true})};`,
   GardenPage: `import { createElement, useEffect, useState } from 'react';
     import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNavigation.tsx'))};
     export function GardenPage({ pickerOpen, onChooseGardens, onOpenCalendar }) {
@@ -136,7 +132,7 @@ const built = await build({ configFile: false, envFile: false, logLevel: 'silent
 const output = (Array.isArray(built) ? built[0] : built).output;
 const file = join(directory, 'ui.mjs');
 await writeFile(file, output.find((item) => item.type === 'chunk').code);
-const { CataloguePage, GardensWorkspace, LegacyCalendarWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = await import(pathToFileURL(file).href);
+const { CataloguePage, GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = await import(pathToFileURL(file).href);
 let root;
 afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; window.sessionStorage.clear(); });
 after(async () => { dom.window.close(); await rm(directory, { recursive: true, force: true }); });
@@ -173,7 +169,7 @@ function fixture(isAdmin = true) {
     calendar_coverage: [{ id: 'coverage', calendar_profile_id: 'calendar', country_code: 'IT', region_code: 'IT-25', version: 1 }],
     plant_calendar_entries: [{ id: 'entry', calendar_profile_id: 'calendar', plant_type_id: crop.id, cultivar_id: null, activity: 'direct_sowing', planting_method: 'seed', notes: '', version: 1 }],
     calendar_windows: [{ id: 'window', calendar_entry_id: 'entry', start_month: 4, end_month: 6, version: 1 }],
-    rotation_rules: [{ id: 'rotation', current_family_id: family.id, previous_plant_id: crop.id, relationship: 'avoid_after', notes: '', version: 1 }],
+    rotation_rules: [{ id: 'rotation', current_family_id: family.id, previous_plant_type_id: crop.id, relationship: 'avoid_after', notes: '', version: 1 }],
     mulch_categories: [{ id: 'category', name: 'Organic', code: 'organic', notes: '', version: 1 }],
   });
   return { ground: { isAdmin, categories: [{ id: 'products-organic', name: 'Organic', version: 1 }],
@@ -191,7 +187,7 @@ const sections = ['families', 'plants', 'plant_cultivars', 'seed_mixtures', 'cal
 test('grouped navigation protects unsaved edits, handles failed saves, and permits discard', async () => {
   let backs=0; const data=fixture();
   await open(CataloguePage,{userId:'admin',onBack:()=>backs++},data);
-  assert.deepEqual([...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map(item=>item.textContent),['Plants','Mulch','Products']);
+  assert.deepEqual([...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map(item=>item.textContent),['Plants','Mulch','Products','Data']);
   await change('catalogue-section','plants'); await click('Edit'); await change('details-name','Changed');
   await click('Back to catalogue'); assert.equal(backs,0); await click('Stay');
   assert.equal(document.getElementById('details-name').value,'Changed');
@@ -208,6 +204,7 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
 
 test('ordinary users browse groups without administrator configuration or editing controls', async () => {
   await open(CataloguePage,{userId:'reader',onBack:()=>{}},fixture(false));
+  assert.deepEqual([...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map(item=>item.textContent),['Plants','Mulch','Products'],'catalogue transfer is for administrators only');
   for (const group of ['Plants','Mulch','Products']) {
     await click(group);
     assert.equal(button('Edit'),undefined); assert.equal(button('Remove'),undefined);
@@ -369,7 +366,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   const saved=data.writes[0];assert.equal(saved.table,'crop_editor');assert.equal(saved.details.name,'Better melon');
   assert.equal(saved.changes.find(row=>row.table==='plant_guidance').details.monthly_feed,false);
   assert.equal(saved.changes.find(row=>row.table==='plant_depths').details.depth_cm,3);
-  assert.equal(saved.changes.find(row=>row.table==='companion_rules').details.plant_a_id,'crop');
+  assert.equal(saved.changes.find(row=>row.table==='companion_rules').details.plant_type_a_id,'crop');
   assert.equal(button('Save').disabled,true);
   assert.match(document.body.textContent,/All changes saved/);
 });
@@ -478,32 +475,6 @@ test('calendar load failures allow retry and missing regional coverage remains e
   assert.match(document.body.textContent,/not specific to your garden/);
   await click('Annual view'); await click('Watermelon'); assert.ok(document.getElementById('crop-calendar-heading'));
   assert.equal(document.getElementById('calendar-entry-window-0-start_month').tagName,'SELECT');
-});
-
-test('legacy calendar: growing calendar is a garden action, preserves filters and is absent from the top-right Menu',async()=>{
-  await open(LegacyCalendarWorkspace,{user:{id:'admin'}},withStore({id:'garden',name:'Kitchen',ownerId:'admin',dimensions:{widthCm:500,lengthCm:500},beds:[]}));
-  await click('App menu');
-  assert.equal([...document.querySelectorAll('dialog button')].some(b=>b.textContent==='Calendar'),false);
-  await click('Close'); await click('Calendar'); await click('Seasonal guidance'); await change('growing-month','5'); await change('growing-search','melon');
-  await click('Catalogue'); assert.equal(button('Calendar'),undefined);
-  await click('Back to calendar');
-  assert.equal(document.getElementById('growing-month').value,'5');assert.equal(document.getElementById('growing-search').value,'melon');
-  const fields=[...document.querySelectorAll('input[id],select[id]')];
-  assert.equal(new Set(fields.map(field=>field.id)).size,fields.length);
-});
-
-test('legacy calendar: calendar header Back protects dirty crop details and returns to the preserved editor',async()=>{
-  const data=withStore({id:'garden',name:'Kitchen',ownerId:'admin',dimensions:{widthCm:500,lengthCm:500},beds:[]});
-  await open(LegacyCalendarWorkspace,{user:{id:'admin'}},data);
-  await click('Edit fixture plan'); await click('Calendar'); await click('Seasonal guidance');
-  await click('Annual view'); await click('Watermelon'); await change('details-name','Keep calendar edit');
-  await click('Back to seasonal guidance'); assert.ok(button('Stay')); await click('Stay');
-  assert.equal(document.getElementById('details-name').value,'Keep calendar edit');
-  await click('Back to seasonal guidance'); await click('Discard and leave');
-  assert.ok(button('Monthly overview'));
-  await click('Back to garden');
-  assert.equal(document.querySelector('[data-testid="garden"]').closest('[hidden]'),null);
-  assert.equal(document.getElementById('draft-value').textContent,'1'); assert.equal(data.mounts,1);
 });
 
 test('family form Back uses the same Save, Discard and Stay protection',async()=>{
@@ -871,19 +842,6 @@ for (const admin of [true, false]) test(`catalogue sections share consistent ${a
 });
 
 
-test('legacy calendar: workspace Back follows Catalogue and Calendar visits in reverse order without remounting the garden', async () => {
-  const active = { id: 'garden', name: 'Kitchen garden', ownerId: 'admin', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] };
-  const data = withStore(active);
-  await open(LegacyCalendarWorkspace, { user: { id: 'admin' } }, data);
-  await click('Edit fixture plan'); const garden = document.querySelector('[data-testid="garden"]');
-  await click('Calendar'); await click('Catalogue');
-  assert.ok(button('Back to calendar').closest('[data-page-header]'));
-  await click('Back to calendar'); assert.ok(button('Back to garden'));
-  await click('Back to garden');
-  assert.equal(garden.closest('[hidden]'), null); assert.equal(document.querySelector('dialog'), null);
-  assert.equal(document.getElementById('draft-value').textContent, '1'); assert.equal(data.mounts, 1);
-});
-
 test('catalogue detail uses one header Back action and restores the workspace destination after returning to its list', async () => {
   let returns = 0;
   await open(CataloguePage, { userId: 'admin', onBack: () => returns++ });
@@ -896,19 +854,6 @@ test('catalogue detail uses one header Back action and restores the workspace de
   await click('Back to catalogue'); assert.equal(returns, 0);
   assert.equal(button('Back to gardens').closest('[data-page-header]'), header);
   await click('Back to gardens'); assert.equal(returns, 1);
-});
-
-test('legacy calendar: Calendar configuration restores each parent Back action after closing a nested form', async () => {
-  const data = withStore({ id: 'garden', name: 'Kitchen', ownerId: 'admin', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] });
-  await open(LegacyCalendarWorkspace, { user: { id: 'admin' } }, data);
-  await click('Calendar'); await click('Seasonal guidance'); await click('Calendar profiles');
-  assert.ok(button('Back to seasonal guidance').closest('[data-page-header]'));
-  await click('Add entry');
-  assert.ok(button('Back to calendar profiles').closest('[data-page-header]'));
-  await click('Back to calendar profiles');
-  assert.ok(button('Back to seasonal guidance').closest('[data-page-header]'));
-  await click('Back to seasonal guidance'); await click('Back to garden');
-  assert.equal(document.querySelector('[data-testid="garden"]').closest('[hidden]'), null);
 });
 
 test('garden creation uses the sheet header Back to return to its list without closing the picker', async () => {
@@ -948,16 +893,16 @@ test('own-family exceptions replace the fallback and removing an unsaved excepti
   await click('Remove Cucurbitaceae · Family');
   assert.match(rotationGroup('avoid_after').textContent, /Automatic/); assert.equal(button('Save').disabled, true); assert.equal(data.writes.length, 0);
   await change('rotation_rules-favourable_after-add', 'family:family');
-  data.afterCropSave = () => { data.references.rotation_rules = [{ id: 'exception', version: 1, current_plant_id: 'crop', previous_family_id: 'family', relationship: 'favourable_after', notes: '' }]; };
+  data.afterCropSave = () => { data.references.rotation_rules = [{ id: 'exception', version: 1, current_plant_type_id: 'crop', previous_family_id: 'family', relationship: 'favourable_after', notes: '' }]; };
   await click('Save');
   assert.equal(data.writes.length, 1); const changes = data.writes[0].changes; assert.equal(changes.length, 1);
   assert.equal(changes[0].table, 'rotation_rules'); assert.equal(changes[0].details.relationship, 'favourable_after');
-  assert.equal(changes[0].details.previous_family_id, 'family'); assert.equal(changes[0].details.current_plant_id, 'crop');
+  assert.equal(changes[0].details.previous_family_id, 'family'); assert.equal(changes[0].details.current_plant_type_id, 'crop');
   assert.match(rotationGroup('favourable_after').textContent, /Exception to the automatic family rule/); assert.equal(button('Save').disabled, true);
 });
 
 test('existing own-family rules appear once and deleting a stored exception restores only the calculated fallback', async () => {
-  const data = fixture(); data.references.rotation_rules = [{ id: 'same-family', version: 2, current_plant_id: 'crop', previous_family_id: 'family', relationship: 'avoid_after', notes: '' }];
+  const data = fixture(); data.references.rotation_rules = [{ id: 'same-family', version: 2, current_plant_type_id: 'crop', previous_family_id: 'family', relationship: 'avoid_after', notes: '' }];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data); await change('catalogue-section', 'plants'); await click('Edit');
   assert.equal(rotationGroup('avoid_after').querySelectorAll('li').length, 1); assert.equal(button('Save').disabled, true);
   await change('rotation_rules-favourable_after-add', 'family:family');
@@ -990,132 +935,6 @@ test('automatic family follows draft selection, Discard and saved family changes
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/); assert.equal(button('Save').disabled, true);
   await click('Back to catalogue'); await change('catalogue-section', 'plant_cultivars'); await click('Edit');
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/); assert.equal(data.writes.length, 1);
-});
-
-function workFixture() {
-  const bed={id:'bed-a',name:'Herbs',xCm:0,yCm:0,widthCm:100,lengthCm:100};
-  const garden={id:'garden',name:'Kitchen',ownerId:'admin',version:1,updatedAt:'2026-11-24',dimensions:{widthCm:500,lengthCm:500},beds:[bed],location:{countryCode:'IT',regionCode:'IT-25',displayName:'Lombardia'}};
-  const data=withStore(garden);data.tasks=[];data.workEvents=[];data.documents={garden};return data;
-}
-const localToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-const plannedTask=(values={})=>({id:'task',gardenId:'garden',bedId:'bed-a',bedName:'Herbs',activityType:'care',plannedDate:localToday(),title:'Water herbs',notes:'',status:'planned',order:1,version:1,...values});
-const dialogButton=label=>[...document.querySelectorAll('dialog')].at(-1)?.querySelectorAll('button')&&[...[...document.querySelectorAll('dialog')].at(-1).querySelectorAll('button')].find(b=>(b.textContent.trim()===label||b.getAttribute('aria-label')===label));
-async function clickDialog(label){assert.ok(dialogButton(label),'Missing dialog '+label);await act(async()=>dialogButton(label).click());}
-const agenda=()=>document.querySelector('[aria-label="Work agenda"]');
-async function openWork(data=workFixture()){await open(LegacyCalendarWorkspace,{user:{id:'admin'}},data);await click('Calendar');return data;}
-
-test('legacy calendar: Calendar starts in Work and planning saves metadata only while preserving the mounted garden draft',async()=>{
-  const data=workFixture();await open(LegacyCalendarWorkspace,{user:{id:'admin'}},data);await click('Edit fixture plan');await click('Calendar');
-  assert.equal(button('Work').getAttribute('aria-pressed'),'true');assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'),'false');
-  await click('Plan activity');await change('task-title','Water herbs');await change('task-bed','bed-a');await change('task-type','care');
-  await click('Back to calendar');await click('Stay');assert.equal(document.getElementById('task-title').value,'Water herbs');
-  await click('Back to calendar');await click('Save and leave');
-  assert.equal(data.taskWrites.length,1);assert.equal(data.taskWrites[0].details.bedId,'bed-a');assert.equal(data.taskWrites[0].details.gardenId,'garden');
-  assert.equal(data.taskWrites[0].details.plannedDate,localToday());assert.equal(data.writes.length,0);assert.equal(data.workEvents.length,0);assert.equal(document.querySelector('dialog'),null);
-  assert.match(agenda().textContent,/Water herbs/);await click('Back to garden');assert.equal(document.getElementById('draft-value').textContent,'1');assert.equal(data.mounts,1);
-});
-
-test('task save prevents duplicate clicks, retains failed drafts and reuses retry IDs; refresh failure does not repeat the mutation',async()=>{
-  const data=await openWork();await click('Plan activity');await change('task-title','Retry task');let release;data.taskGate=new Promise(resolve=>release=resolve);data.taskError=true;
-  await click('Save task');assert.equal(button('Saving…').disabled,true);assert.equal(button('Close').disabled,true);assert.equal(data.taskWrites.length,1);
-  await act(async()=>button('Saving…').click());assert.equal(data.taskWrites.length,1);await act(async()=>release());assert.match(document.querySelector('dialog').textContent,/Task failed/);
-  assert.equal(document.getElementById('task-title').value,'Retry task');data.taskError=false;data.taskGate=undefined;data.workError=true;
-  await click('Save task');assert.equal(data.taskWrites.length,2);assert.equal(data.taskWrites[0].id,data.taskWrites[1].id);assert.equal(data.taskWrites[0].request,data.taskWrites[1].request);
-  assert.equal(document.querySelector('dialog'),null);assert.match(document.body.textContent,/Task saved/);assert.match(document.body.textContent,/Work unavailable/);
-  data.workError=false;await click('Refresh work calendar');assert.equal(data.taskWrites.length,2);assert.match(agenda().textContent,/Retry task/);
-});
-
-test('task rescheduling conflicts retain fields until an explicit reload discards them and uses the latest revision',async()=>{
-  const data=workFixture();data.tasks=[plannedTask()];await openWork(data);await click('Edit task');await change('task-title','My edit');data.taskError=true;data.taskConflict=true;
-  await click('Save task');assert.equal(document.getElementById('task-title').value,'My edit');assert.equal(button('Save task').disabled,true);
-  data.tasks=[plannedTask({title:'Other editor',version:3})];await click('Reload task and discard changes');assert.equal(document.getElementById('task-title').value,'Other editor');
-  data.taskError=false;await change('task-notes','Rescheduled');await click('Save task');assert.equal(data.taskWrites.at(-1).current.version,3);
-});
-
-test('completion reviews the latest saved scope, requires confirmation and records one linked entry with no plan writes',async()=>{
-  const data=workFixture();data.tasks=[plannedTask()];await openWork(data);await change('work-type','care');await click('Record completion');
-  assert.match(document.querySelector('dialog').textContent,/Herbs · 100 × 100 cm/);assert.equal(dialogButton('Record completion').disabled,true);
-  await act(async()=>document.getElementById('task-confirm').click());let release;data.completeGate=new Promise(resolve=>release=resolve);
-  await clickDialog('Record completion');assert.equal(button('Recording…').disabled,true);assert.equal(button('Close').disabled,true);await act(async()=>button('Recording…').click());assert.equal(data.completeWrites.length,1);
-  await act(async()=>release());assert.equal(data.completeWrites[0].garden.version,1);assert.equal(data.completeWrites[0].confirmed,true);
-  assert.equal(agenda().querySelectorAll('li').length,1);assert.match(agenda().textContent,/Completed/);assert.match(agenda().textContent,/Planned for/);assert.equal(data.writes.length,0);
-  await click('Open history');assert.ok(button('Back to calendar'));await click('Back to calendar');assert.equal(document.getElementById('work-type').value,'care');assert.equal(agenda().querySelectorAll('li').length,1);
-});
-
-test('completion conflicts require a new review and confirmation before retrying the current garden/task revisions',async()=>{
-  const data=workFixture();data.tasks=[plannedTask()];await openWork(data);await click('Record completion');await act(async()=>document.getElementById('task-confirm').click());data.completeError=true;
-  await clickDialog('Record completion');assert.match(document.querySelector('dialog').textContent,/Saved plan changed/);assert.equal(dialogButton('Record completion').disabled,true);
-  data.completeError=false;data.tasks[0].version=2;data.documents.garden={...data.documents.garden,version:4};await click('Reload task and saved plan');assert.equal(document.getElementById('task-confirm').checked,false);
-  await act(async()=>document.getElementById('task-confirm').click());await clickDialog('Record completion');assert.equal(data.completeWrites.at(-1).garden.version,4);assert.equal(data.completeWrites.at(-1).task.version,2);
-});
-
-test('cancellation is explicit, remains filterable and creates no completed history',async()=>{
-  const data=workFixture();data.tasks=[plannedTask()];await openWork(data);await click('Cancel task');await click('Keep task');assert.equal(data.taskWrites,undefined);
-  await click('Cancel task');await clickDialog('Cancel task');assert.equal(data.tasks[0].status,'cancelled');assert.equal(data.workEvents.length,0);assert.equal(data.writes.length,0);
-  assert.equal(agenda().querySelectorAll('li').length,0);await change('work-status','cancelled');assert.match(agenda().textContent,/Cancelled/);
-});
-
-test('all/selected garden filters, overdue dates and late responses do not switch or reset the editor',async()=>{
-  const data=workFixture();const other={...data.store.active,id:'other',name:'Orchard'};data.store.gardens.push(other);data.documents.other=other;
-  data.tasks=[plannedTask({plannedDate:'2020-01-01'}),plannedTask({id:'other-task',gardenId:'other',title:'Orchard task',activityType:'harvest'})];let release;data.workGate=new Promise(resolve=>release=resolve);
-  await openWork(data);data.workGate=undefined;await change('work-gardens','all');assert.match(agenda().textContent,/Orchard task/);
-  await act(async()=>release());assert.match(agenda().textContent,/Orchard task/);await change('work-status','overdue');assert.match(agenda().textContent,/Water herbs/);assert.doesNotMatch(agenda().textContent,/Orchard task/);
-  await change('work-gardens','selected');const boxes=[...document.querySelectorAll('fieldset input[type=checkbox]')];await act(async()=>boxes.find(b=>b.checked).click());assert.match(document.body.textContent,/Choose at least one garden/);
-  assert.equal(data.store.active.id,'garden');assert.equal(data.mounts,1);assert.equal(data.writes.length,0);
-});
-
-test('seasonal guidance stays region-scoped and creates a task only through an explicit plan action and save',async()=>{
-  const data=await openWork();await click('Seasonal guidance');await click('Annual view');assert.match(document.body.textContent,/Lombardia/);assert.equal(data.taskWrites,undefined);
-  await click('Plan an activity');assert.equal(button('Work').getAttribute('aria-pressed'),'true');assert.equal(document.getElementById('task-title').value,'Plan work for Watermelon');
-  assert.equal(document.getElementById('task-date').value,localToday());assert.equal(data.taskWrites,undefined);await click('Back to calendar');assert.equal(document.querySelector('dialog'),null);
-});
-
-test('missing task beds require retargeting or cancellation without changing the garden layout',async()=>{
-  const data=workFixture();data.tasks=[plannedTask()];data.documents.garden={...data.store.active,beds:[]};await openWork(data);await click('Record completion');assert.match(document.body.textContent,/bed is no longer/);assert.equal(document.querySelector('dialog'),null);
-  await click('Edit task');assert.match(document.getElementById('task-bed').textContent,/Bed no longer in garden/);await change('task-bed','');await click('Save task');assert.equal(data.tasks[0].bedId,'');assert.equal(data.writes.length,0);
-});
-
-
-test('before dated-task rollout, Calendar keeps completed records and seasonal guidance without opening an unsavable task form',async()=>{
-  const data=workFixture();data.planningAvailable=false;const date=localToday();data.workEvents=[{id:'record',gardenId:'garden',date,title:'Completed bed work',notes:'',kind:'bed',bedId:'bed-a',status:'completed',deleted:false}];
-  await openWork(data);assert.equal(button('Plan activity').disabled,true);assert.match(agenda().textContent,/Completed bed work/);
-  await click('Seasonal guidance');await click('Annual view');await click('Plan an activity');assert.equal(document.querySelector('dialog'),null);assert.match(document.body.textContent,/Dated planning is not available yet/);assert.equal(data.taskWrites,undefined);
-});
-
-
-const workInstruction=index=>document.querySelector(`[aria-label="Work item ${index}"]`);
-async function instruction(index,text){await act(async()=>{const field=workInstruction(index);Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(field,text);field.dispatchEvent(new window.Event('input',{bubbles:true}));});}
-function checklistFixture(){const data=workFixture();data.documents.garden.beds[0]={...data.documents.garden.beds[0],lengthCm:200,areaPlan:areaPlan(rows())};return data;}
-
-test('planned activities generate editable work, preserve manual instructions across scope changes, and save checklist progress explicitly',async()=>{
-  const data=await openWork(checklistFixture());await click('Plan activity');await change('task-title','Plant seedlings');await change('task-bed','bed-a');await change('task-type','planting');
-  assert.match(document.getElementById('task-work-recap').value,/Herbs.*100 × 200 cm/);assert.match(workInstruction(1).value,/Plant 12 Type A plants/);
-  await instruction(1,'Plant only 6 seedlings');await change('task-work-recap','Six seedlings in the north row');await act(async()=>document.querySelector('[aria-label="Mark work item 1 done"]').click());
-  await change('task-type','care');assert.equal(workInstruction(1).value,'Plant only 6 seedlings');assert.match(document.querySelector('dialog').textContent,/instructions were preserved/);
-  await click('Back to calendar');await click('Stay');assert.equal(workInstruction(1).value,'Plant only 6 seedlings');await click('Save task');
-  assert.equal(data.tasks[0].status,'planned');assert.equal(data.tasks[0].workItems[0].done,true);assert.equal(data.tasks[0].workRecap,'Six seedlings in the north row');assert.equal(data.workEvents.length,0);assert.equal(data.writes.length,0);
-  assert.match(agenda().textContent,/Work to do · 1\/1 checked/);assert.equal(data.taskWrites.length,1);
-});
-
-test('regenerating a saved recap reviews the latest plan and asks before replacing edited text or checked progress',async()=>{
-  const data=checklistFixture();data.tasks=[plannedTask({activityType:'planting',workRecap:'My instructions',workItems:[{id:'mine',text:'Keep 6 seedlings',done:true}]})];await openWork(data);await click('Edit task');
-  data.documents.garden.beds[0].areaPlan.areas[0].rowCount=3;data.documents.garden.version=2;
-  await click('Generate from saved plan');assert.ok(document.querySelector('[aria-label="Replace work instructions"]'));assert.equal(workInstruction(1).value,'Keep 6 seedlings');assert.equal(button('Save task').disabled,true);
-  assert.match(document.querySelector('[aria-label="Replace work instructions"]').textContent,/Plant 18 Type A plants/);await click('Keep my instructions');assert.equal(workInstruction(1).value,'Keep 6 seedlings');
-  await click('Generate from saved plan');await click('Replace recap and checklist');assert.match(workInstruction(1).value,/Plant 18 Type A plants/);assert.equal(document.querySelector('[aria-label="Mark work item 1 done"]').checked,false);
-  await click('Add work item');await instruction(2,'Install labels');await click('Remove work item 1');assert.equal(workInstruction(1).value,'Install labels');await click('Save task');assert.equal(data.tasks[0].workItems.length,1);assert.equal(data.tasks[0].workItems[0].text,'Install labels');assert.equal(data.taskWrites[0].current.version,1);
-});
-
-test('failed generation and task conflicts retain the reviewed checklist and completion shows it without ticking unchecked work',async()=>{
-  const data=checklistFixture();data.tasks=[plannedTask({workRecap:'Review herbs',workItems:[{id:'work',text:'Water if needed',done:false}]})];await openWork(data);await click('Edit task');
-  data.gardenLoadError=true;await click('Generate from saved plan');assert.equal(workInstruction(1).value,'Water if needed');assert.match(document.querySelector('dialog').textContent,/Garden unavailable/);data.gardenLoadError=false;
-  await click('Back to calendar');await click('Record completion');assert.match(document.querySelector('dialog').textContent,/Water if needed/);assert.match(document.querySelector('dialog').textContent,/0\/1 checked/);
-  await act(async()=>document.getElementById('task-confirm').click());await clickDialog('Record completion');assert.equal(data.tasks[0].status,'completed');assert.equal(data.tasks[0].workItems[0].done,false);assert.equal(data.completeWrites.length,1);
-});
-
-test('before checklist rollout, task title and notes still save through the legacy flow',async()=>{
-  const data=workFixture();data.checklistAvailable=false;await openWork(data);await click('Plan activity');assert.equal(document.querySelector('[aria-label="Work to do"]'),null);assert.match(document.querySelector('dialog').textContent,/Work checklists are not available yet/);
-  await change('task-title','Legacy task');await change('task-notes','Work details');await click('Save task');assert.equal(data.taskWrites[0].details.workItems,undefined);assert.equal(data.taskWrites[0].details.notes,'Work details');
 });
 
 async function chooseCataloguePhoto() {

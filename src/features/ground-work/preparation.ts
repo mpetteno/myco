@@ -20,7 +20,7 @@ export function preparationChecklist(t: Translator, applyProduct: boolean) {
 }
 
 export function preparationRate(plant: PlantSnapshot, product: Product, category: ProductCategory | undefined, rates: PreparationRate[]): Dose | undefined {
-  const matching = rates.filter(rate => rate.crop_id === plant.id && (rate.product_id === product.id || rate.category_id === product.category_id));
+  const matching = rates.filter(rate => rate.plant_type_id === plant.id && (rate.product_id === product.id || rate.category_id === product.category_id));
   function forCultivar(cultivarId: string | null) {
     return matching.find(rate => rate.cultivar_id === cultivarId && rate.product_id === product.id)
       ?? matching.find(rate => rate.cultivar_id === cultivarId && rate.category_id === product.category_id);

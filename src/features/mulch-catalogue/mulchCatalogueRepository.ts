@@ -1,18 +1,19 @@
 import { loadCatalogue } from '../catalogue/catalogueRepository';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
+import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
 import { livingMulchTypes, isLivingMulch } from './mulchCatalogue';
 import { getSupabaseClient } from '../../shared/supabase/client';
 import { GardenStorageError } from '../gardens/gardenErrors';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 import { validateMulchDetails } from './mulchCatalogue';
-import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType, MulchCategory } from './mulchCatalogue';
+import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchRole, MulchType, MulchCategory } from './mulchCatalogue';
 
-const columns = 'id,name,notes,version,category_id,plant_type_id,cultivar_id,estimate_mode,default_depth_cm';
-type MulchRow = { id: string; name: string; notes: string; version: number; category_id?: string | null; plant_type_id?: string | null; cultivar_id?: string | null; estimate_mode?: MulchEstimateMode | null; default_depth_cm?: number | null };
+const columns = 'id,name,notes,version,category_id,plant_type_id,cultivar_id,estimate_mode,default_depth_cm,role';
+type MulchRow = { id: string; name: string; notes: string; version: number; category_id?: string | null; plant_type_id?: string | null; cultivar_id?: string | null; estimate_mode?: MulchEstimateMode | null; default_depth_cm?: number | null; role?: MulchRole | null };
 const fromRow = (row: MulchRow): MulchType => ({
   id: row.id, name: row.name, notes: row.notes, version: row.version, categoryId: row.category_id ?? null, plantTypeId: row.plant_type_id ?? null, cultivarId: row.cultivar_id ?? null,
   ...(row.estimate_mode != null && { estimateMode: row.estimate_mode }),
   ...(row.default_depth_cm != null && { defaultDepthCm: Number(row.default_depth_cm) }),
+  ...(row.role != null && { role: row.role }),
 });
 
 export async function removeMulchType(current: MulchType): Promise<void> {
@@ -34,7 +35,7 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
   const categories = (categoryResult.data ?? []) as MulchCategory[];
   const stored = (types.data as MulchRow[]).map(fromRow).map((type) => ({ ...type,
     categoryCode: categories.find((item) => item.id === type.categoryId)?.code,
-    // Legacy living rows remain usable as saved references, never as independent catalogue choices.
+    // Living mulch is chosen as a plant: a stored living row is never an independent choice.
     available: !isLivingMulch(type, categories) }));
   return { types: [...stored, ...livingMulchTypes(plants, categories)], categories, plants, isAdmin: !!admin.data };
 }

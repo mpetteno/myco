@@ -1,6 +1,6 @@
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueDescription } from '../catalogue/CatalogueDescription';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
+import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
 import { CatalogueEntryRow } from '../catalogue/CatalogueEntryRow';
 import { useDetailScroll } from '../../shared/hooks/useDetailScroll';
 import { ReferenceForm } from './ReferenceForm';
@@ -54,7 +54,7 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
     if (field.key.endsWith('_target')) {
       const prefix = field.key.startsWith('current') ? 'current' : 'previous';
       const entity = row[`${prefix}_cultivar_id`] ? 'plant_cultivars' : row[`${prefix}_family_id`] ? 'plant_families' : 'plant_types';
-      const target = row[`${prefix}_cultivar_id`] ?? row[`${prefix}_family_id`] ?? row[`${prefix}_plant_id`];
+      const target = row[`${prefix}_cultivar_id`] ?? row[`${prefix}_family_id`] ?? row[`${prefix}_plant_type_id`];
       const item = data![entity].find((item) => item.id === target);
       return item ? display.field(entity, item.id, 'name', String(item.name), item.version) : text('Unknown');
     }

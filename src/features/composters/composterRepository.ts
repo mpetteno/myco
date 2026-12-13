@@ -16,9 +16,9 @@ const readingFromRow = (row: ReadingRow): FillReading => ({
 
 export async function saveActualComposters(gardenId: string, layout: RecordedLayout | null, eventId: string,
   { date, title, notes }: GardenEventDetails, composters: Composter[]) {
-  const { data, error } = await getSupabaseClient().rpc('save_actual_garden_composters', {
+  const { data, error } = await getSupabaseClient().rpc('save_garden_composters', {
     p_garden_id: gardenId, p_layout_id: layout?.id ?? null, p_layout_version: layout?.version ?? null,
-    p_event_id: eventId, p_date: date, p_title: title, p_composters: composters, p_notes: notes,
+    p_record_id: eventId, p_date: date, p_title: title, p_composters: composters, p_notes: notes,
   }).single();
   if (error) throw historyError(error);
   return parseHistorySnapshot(data);

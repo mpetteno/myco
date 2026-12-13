@@ -24,7 +24,7 @@ export function DraftActivityGroups<T extends { id: string }>({ items, activityF
   items: T[]; activityFor: (item: T) => Suggestion; garden: GardenDocument; base: GardenDocument;
   countItems?: T[]; statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   initiallyOpenBed?: string | null;
-  cropFor?: (item: T) => string | undefined;
+  cropFor: (item: T) => string | undefined;
   render: (item: T) => ReactNode;
 }) {
   const { t, locale } = useI18n();
@@ -35,22 +35,20 @@ export function DraftActivityGroups<T extends { id: string }>({ items, activityF
   const transplantByCrop = new Map<string, T>();
   const companions = new Map<string, T[]>();
   const parentById = new Map<string, T>();
-  if (cropFor) {
-    const bedOrder = new Map([...groups.keys()].map((id, index) => [id, index]));
-    const orderOf = (item: T) => bedOrder.get(draftActivityBed(activityFor(item))) ?? bedOrder.size;
-    for (const item of items) {
-      const crop = cropFor(item);
-      if (!crop || activityFor(item).type !== 'transplant') continue;
-      const parent = transplantByCrop.get(crop);
-      if (!parent || orderOf(item) < orderOf(parent)) transplantByCrop.set(crop, item);
-    }
-    for (const item of items) {
-      const crop = cropFor(item);
-      const parent = activityFor(item).type === 'seedbed_sowing' && crop ? transplantByCrop.get(crop) : undefined;
-      if (!parent) continue;
-      parentById.set(item.id, parent);
-      companions.set(parent.id, [...(companions.get(parent.id) ?? []), item]);
-    }
+  const bedOrder = new Map([...groups.keys()].map((id, index) => [id, index]));
+  const orderOf = (item: T) => bedOrder.get(draftActivityBed(activityFor(item))) ?? bedOrder.size;
+  for (const item of items) {
+    const crop = cropFor(item);
+    if (!crop || activityFor(item).type !== 'transplant') continue;
+    const parent = transplantByCrop.get(crop);
+    if (!parent || orderOf(item) < orderOf(parent)) transplantByCrop.set(crop, item);
+  }
+  for (const item of items) {
+    const crop = cropFor(item);
+    const parent = activityFor(item).type === 'seedbed_sowing' && crop ? transplantByCrop.get(crop) : undefined;
+    if (!parent) continue;
+    parentById.set(item.id, parent);
+    companions.set(parent.id, [...(companions.get(parent.id) ?? []), item]);
   }
   const bedFor = (item: T) => draftActivityBed(activityFor(parentById.get(item.id) ?? item));
   const counts = new Map<string | null, { remaining: number; completed: number; total: number }>();

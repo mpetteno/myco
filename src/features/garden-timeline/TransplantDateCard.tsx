@@ -46,7 +46,6 @@ type Props = {
   onRecord: (entry: TransplantDay) => void;
   onUnplan: (id: string) => void;
   onClear: (id: string) => void;
-  onSow: (count: number) => void;
   sowingControls?: (entry: TransplantDay, count: number) => ReactNode;
   cropKey: string;
 };
@@ -80,7 +79,7 @@ function dayStatus(status: TransplantDay['status']) {
 
 export function TransplantDateCard({ today, day, onDay, dates, timing, layout, available, assigned, scheduled, planted,
   activeDraft, editing, defaultHomeGrown, disabled, commitDisabled, onDraft, onDraftNotes, draftNotes,
-  onEdit, onCancelEdit, onChangeEdit, onSave, onSchedule, onRecord, onUnplan, onClear, onSow, sowingControls, cropKey }: Props) {
+  onEdit, onCancelEdit, onChangeEdit, onSave, onSchedule, onRecord, onUnplan, onClear, sowingControls, cropKey }: Props) {
   const { t, locale } = useI18n();
   const [shown, showMonth] = useState<{ day: string; month: string }>();
   const month = shown?.day === day ? shown.month : (day || timing?.suggestedDay || today).slice(0, 7);
@@ -138,8 +137,6 @@ export function TransplantDateCard({ today, day, onDay, dates, timing, layout, a
           <Button type="button" width="auto" variant="secondary" disabled={commitDisabled} onClick={() => onEdit(entry.id)}>{t('timeline.editTransplantDate')}</Button>
           <Button type="button" width="auto" disabled={commitDisabled} onClick={() => onRecord(entry)}>{t('timeline.done')}</Button>
           <Button type="button" width="auto" variant="secondary" disabled={commitDisabled} onClick={() => onUnplan(entry.id)}>{t('timeline.unplanActivity')}</Button>
-          {!sowingControls && homeGrownCount(entry.batch) > 0 && <Button type="button" width="auto" variant="secondary" disabled={disabled}
-            onClick={() => onSow(homeGrownCount(entry.batch))}>{t('timeline.planTransplantSowing')}</Button>}
         </div>}
         {entry.status === 'planned' && editing?.id !== entry.id && homeGrownCount(entry.batch) > 0 &&
           sowingControls?.(entry, homeGrownCount(entry.batch))}
@@ -153,7 +150,6 @@ export function TransplantDateCard({ today, day, onDay, dates, timing, layout, a
             <HomeGrownCountField key={batchKey} count={homeGrown} maximum={batch.positions.length}
               onCount={count => updateBatch(batch.positions, count)} />
             <p className="py-2 text-sm">{t('timeline.plannedPurchasedCount', { count: batch.positions.length - homeGrown })}</p>
-            {!sowingControls && homeGrown > 0 && <Button type="button" width="auto" variant="secondary" onClick={() => onSow(homeGrown)}>{t('timeline.planTransplantSowing')}</Button>}
           </div>
           {homeGrown > 0 && !activeScheduled && activeDraft && sowingControls?.(activeDraft, homeGrown)}
           {activeDraft && !activeScheduled && <details>

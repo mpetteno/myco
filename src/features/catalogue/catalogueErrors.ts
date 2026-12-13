@@ -10,7 +10,6 @@ export function catalogueError(problem: unknown): GardenStorageError {
   if (code === '23505') return new GardenStorageError('This name, guidance entry or relationship already exists. Edit the existing entry instead.', false, 'translation.errorDuplicate');
   if (code === '23503') return new GardenStorageError('A referenced family or plant type is no longer available. Refresh the catalogue.', false, 'translation.errorReference');
   if (code === '23514' || code === '22003') return new GardenStorageError('Check required fields, spacing, references and living-mulch eligibility.', false, 'translation.errorFields');
-  if (code === '42P01' || code === 'PGRST205' || code === 'PGRST204') return new GardenStorageError('The plant catalogue is not available yet. Please contact the app administrator.', false, 'translation.errorUnavailable');
   return new GardenStorageError('Could not reach the plant catalogue. Check your connection and try again.', false, 'translation.errorConnection');
 }
 

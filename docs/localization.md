@@ -14,7 +14,7 @@ users choose **Menu → Account → Interface language**: **English**, **Italian
 from every workspace header without crowding the editor toolbars. The preference
 is stored as `auth.users.raw_user_meta_data.ui_language` through the authenticated
 Supabase Auth `updateUser` API. It uses the user's own session, preserves other
-profile keys, and needs no new table or migration. Supabase persists the updated
+profile keys, and needs no table of its own. Supabase persists the updated
 session and emits `USER_UPDATED`; the setting is restored with the user's profile
 on subsequent sessions/devices. Invalid or missing values use browser language.
 
@@ -38,8 +38,8 @@ entry, with the clicked field first. Change English or Italian, review the saved
 original and edit the language-specific text. Names use single-line inputs and
 notes use multiline inputs. Supported fields cover families, crops, cultivars,
 seed mixtures, mulch materials/categories, calendar profiles, watering guidance,
-planting-depth/activity notes and relationship notes. Migration 061 also covers
-product content and categories. Relationship lists expose
+planting-depth/activity notes, relationship notes, product names and notes, and
+product category names. Relationship lists expose
 the same contextual button for saved reason/notes text. Scientific names, codes,
 measurements and search inputs do not have translation controls.
 
@@ -73,12 +73,13 @@ stores null; an intentionally empty translated note remains empty. Names require
 registration and an explicit database locale/schema extension. Existing originals,
 translations and captured garden/history documents are retained unchanged.
 
-## Supabase storage and rollout
+## Supabase storage
 
-Migrations **038** and **061** define 14 per-entity translation tables with foreign
-keys to the original entries and a unique `(entry_id, locale)` key. Deleting a
-catalogue entry cascades its translations; saved garden references remain
-independent snapshots.
+One table, `catalogue_translations`, holds the translated text of every kind of
+catalogue entry. Its key is `(entity, entry_id, locale)`, where `entity` is the
+name of the entry's table. The table has no foreign key to the entry, because
+the entry's table varies; a trigger deletes an entry's translations with the
+entry. Saved garden references remain independent snapshots.
 
 | Original entity | Translatable fields |
 | --- | --- |
@@ -96,28 +97,18 @@ depths, months, percentages, relationships, scientific names, source URLs and
 geographic coverage stay shared. A language is separate from a calendar's
 region/climate profile.
 
-The read views `catalogue_translation_entries` and `catalogue_translations` use
-`security_invoker` and authenticated access. All underlying translation tables
-have RLS; anonymous access and direct authenticated writes are denied.
-`myco_save_catalogue_translation` checks catalogue-administrator membership and
-locks/checks the original revision and the independent translation revision.
-`myco_save_catalogue_translations` saves the edited languages atomically.
-Unsupported entities/locales/fields and invalid text lengths are rejected.
+The read view `catalogue_translation_entries` lists every translatable entry
+with its source text. It uses `security_invoker` and authenticated access.
+`catalogue_translations` has RLS: signed-in users read it, and anonymous access
+and direct authenticated writes are denied. `save_catalogue_translations`
+checks catalogue-administrator membership, locks and checks the original
+revision and each translation's own revision, and saves the edited languages
+atomically. Unsupported entities/locales/fields and invalid text lengths are
+rejected.
 
-Migration 039 seeds English and Italian display records from exact source-text
-mappings. Migration 081 adds translations for six existing growing-calendar
-notes. The backfills preserve existing translations and original growing facts.
-New or unmatched source text displays the original until an available
-translation applies. See [migration order](deployment.md#apply-the-sql-schema).
-
-The rollout compared all **26 pre-existing public tables**, including complete
-garden plans and history, inside the applying transaction; it also checked old
-permissions, constraints, RLS policies and function definitions. The transaction
-would abort on any difference. Twenty live role/validation/atomicity checks then
-ran with rolled-back fixtures, leaving all public table contents unchanged and no
-fixtures. Local evidence is retained in `local/MIGRATIONS_038_039_VERIFICATION.json`,
-`local/APPLY_MIGRATIONS_038_039.sql` and
-`local/VERIFY_MIGRATIONS_038_039.sql` (workspace-only, Git-ignored).
+Migrations add no translations. They arrive with the
+[catalogue import](deployment.md#catalogue-transfer) or are entered by
+administrators. Source text without a translation displays the original.
 
 ## Frontend display and saved plans
 
@@ -170,8 +161,7 @@ defaults for non-UI callers. Service errors can carry a typed display key alongs
 their English message and conflict flag.
 
 Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
-The seed mapping belongs to a database migration; runtime display reads stored
-translations by identity. Catalogue source/import provenance remains untouched.
+Runtime display reads stored translations by identity.
 
 The [in-app Help](../src/features/guide/GuidePage.tsx) loads the matching English
 or Italian topic text. Keep topic coverage aligned between both languages.

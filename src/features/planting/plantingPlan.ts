@@ -12,7 +12,7 @@ export const LEGACY_PLANT_EDGE_CM = 15;
 export const FIXED_AREA_MARGIN_CM = 20;
 export const MIN_AREA_MARGIN_CM = 15;
 export const DEFAULT_AREA_ROWS = 2;
-export const MAX_PLANTING_AREAS = 12;
+const MAX_PLANTING_AREAS = 12;
 export const MAX_PREVIEW_PLANTS = 20000;
 export type RowDirection = 'width' | 'length';
 export type PlantSnapshot = { id: string; name: string; familyId: string; familyName: string;
@@ -30,13 +30,6 @@ export type PlantPoint = { xCm: number; yCm: number; areaIndex: number; rowIndex
 
 export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }): RowDirection => bed.widthCm >= bed.lengthCm ? 'width' : 'length';
 
-export function editablePlantingPlan(bed: { widthCm: number; lengthCm: number }, saved?: BedPlantingPlan, preserveVersion = false): BedPlantingPlan {
-  if (!saved) return { version: 5, respectAreaSpacing: true, areas: [], advice: [] };
-  const copy = structuredClone(saved);
-  return { version: preserveVersion ? copy.version : 5, ...(preserveVersion && copy.rowDirection ? { rowDirection: copy.rowDirection } : {}), respectAreaSpacing: copy.respectAreaSpacing, advice: copy.advice,
-    areas: copy.areas.map((area) => ({ ...area, rowDirection: area.rowDirection ?? copy.rowDirection ?? defaultRowDirection(bed), rowCount: area.rowCount ?? null })) };
-}
-
 export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?: PlantCultivar): PlantSnapshot {
   const family = catalogue.families.find((item) => item.id === plant.familyId)!;
   const effective = effectiveCultivar(plant, cultivar);
@@ -45,7 +38,7 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
     ...effectiveSpacing(effective, catalogue.families) };
 }
 
-export function plantingAreasFit(plan: BedPlantingPlan | undefined, size: { widthCm: number; lengthCm: number }) {
+function plantingAreasFit(plan: BedPlantingPlan | undefined, size: { widthCm: number; lengthCm: number }) {
   return !plan || plan.areas.every((area) => area.xCm >= 0 && area.yCm >= 0
     && area.xCm <= size.widthCm - area.widthCm && area.yCm <= size.lengthCm - area.lengthCm);
 }

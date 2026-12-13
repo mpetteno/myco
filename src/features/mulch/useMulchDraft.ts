@@ -8,13 +8,14 @@ import { mulchCatalogueError } from '../mulch-catalogue/mulchCatalogueErrors';
 import type { MulchCatalogue, MulchType } from '../mulch-catalogue/mulchCatalogue';
 import { freeMulchArea, reorderMulchLayer } from './mulchAreas';
 import { resizeAreas } from '../area-editor/resizeAreas';
+import { savedMulchPlan } from '../area-editor/areaPlan';
 import type { BedMulchPlan, MulchArea } from './mulchPlan';
 import { MAX_MULCH_AREAS, MAX_MULCH_LAYERS } from './mulchPlan';
 import type { MulchLayerPreview } from './mulchRendering';
 
 export function useMulchDraft(bed: Bed, userId: string) {
   const { t } = useI18n();
-  const [plan, setPlan] = useState<BedMulchPlan>(() => structuredClone(bed.mulchPlan ?? { version: 1, areas: [] }));
+  const [plan, setPlan] = useState<BedMulchPlan>(() => structuredClone(savedMulchPlan(bed) ?? { version: 1, areas: [] }));
   const [selectedId, setSelectedId] = useState<string | null>(plan.areas[0]?.id ?? null);
   const [catalogue, setCatalogue] = useState<MulchCatalogue | null>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);

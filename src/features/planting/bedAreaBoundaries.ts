@@ -5,7 +5,7 @@ export type AreaBoundarySegment = [number, number, number, number];
 /** Internal rectangle edges only; merge shared and partially shared edges so
  * adjacent areas have one separation line and the bed keeps its own outline. */
 export function bedAreaBoundaries(bed: Bed): AreaBoundarySegment[] {
-  const areas=bed.areaPlan?.areas??[...(bed.plantingPlan?.areas??[]),...(bed.mulchPlan?.areas??[])];
+  const areas=bed.areaPlan?.areas??[];
   const edges=new Map<string,{vertical:boolean;position:number;spans:[number,number][]}>();
   const add=(vertical:boolean,position:number,start:number,end:number)=>{
     const across=vertical?bed.widthCm:bed.lengthCm,along=vertical?bed.lengthCm:bed.widthCm;

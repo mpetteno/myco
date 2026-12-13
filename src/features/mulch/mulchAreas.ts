@@ -1,9 +1,6 @@
-import type { Bed } from '../beds/bed';
 import { freeArea } from '../planting/plantingAreas';
 import type { MulchArea, MulchLayer } from './mulchPlan';
 import type { GardenDimensions } from '../garden/garden';
-
-export const mulchAreaBeds = (areas: MulchArea[]): Bed[] => areas.map(({ layers: _, ...area }) => area);
 
 export function freeMulchArea(size: GardenDimensions, areas: MulchArea[]) {
   // Reuse the free-rectangle search; planting and mulch have separate occupancy.

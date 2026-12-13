@@ -1,7 +1,6 @@
 import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
 import type { SeedbedPlant } from '../seedbed/seedbed';
-import { recordedAreas } from '../area-editor/recordedAreas';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import type { PlanArea } from '../area-editor/areaPlan';
 
@@ -42,13 +41,9 @@ export function noteTargets(document: Pick<GardenDocument, 'beds' | 'composters'
       kind: 'seedbed_crop' as const, id: group.key, label: seedbed.plantName(group.plant),
     })),
     ...document.beds.flatMap<NoteTarget>(bed => {
-      const areaTargets = new Map<string, NoteTarget>();
-      for (const area of [...recordedAreas(bed, false), ...recordedAreas(bed, true)]) {
-        if (!areaTargets.has(area.id)) {
-          areaTargets.set(area.id, { kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${areaName(area)}` });
-        }
-      }
-      return [{ kind: 'bed', id: bed.id, label: bed.name }, ...areaTargets.values()];
+      const areaTargets = (bed.areaPlan?.areas ?? []).map<NoteTarget>(area =>
+        ({ kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${areaName(area)}` }));
+      return [{ kind: 'bed', id: bed.id, label: bed.name }, ...areaTargets];
     }),
     ...(document.composters ?? []).map(bin => ({ kind: 'composter' as const, id: bin.id, label: bin.name })),
   ];

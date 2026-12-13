@@ -1,12 +1,14 @@
 # Unified bed areas
 
-[Mixed crop planting](mixed-crop-planting.md) uses format 6 for alternating
-whole rows and alternating plants within every row. In Harvest crop → Plant rows,
+A row area holds a pattern: a single crop, alternating whole rows or alternating
+plants within every row. [Mixed crop planting](mixed-crop-planting.md) specifies
+the patterns. In Harvest crop → Plant rows,
 choose Pattern, select two to eight crops/cultivars, and choose Repeat (default),
 Shifted or Mirrored for within-row planting. The number of rows is independent
 of the number of crops. Reorder entries and adjust their chosen plant distances;
 within-row positions use the largest chosen gap on the 5 cm grid. Row sections
-are removed from new choices; saved section plans remain readable and editable.
+are not offered for new patterns; a saved plan that has them stays readable and
+editable.
 Incomplete or impossible edits stay in the draft while the last valid plan stays
 saved. Changing to Single crop or Broadcast sowing reviews which crop to keep;
 Green manure still requires a seed mixture and density.
@@ -27,48 +29,41 @@ the bed keeps its exterior outline. Area/bed resizing, neighbour adjustment,
 splitting, Copy/Paste and Undo/Redo retain component snapshots and proportions.
 Area actions offers Copy area and Paste area on all devices. Splitting restarts
 the complete pattern independently in each half and requires both halves to fit.
-Existing single-crop plans stay in format 5 until mixed editing upgrades them;
-Undo never downgrades a saved format-6 plan.
-
-Migration `202611240036_mixed_crop_row_patterns.sql` is applied and verified on
-live Supabase as of 24 November 2026. Live checks covered 103 client-derived
-validation cases and 22 fixture scenarios, including permissions, persistence,
-history, task completion and downgrade protection. Verification fixtures were
-rolled back; an isolated check confirmed existing gardens were preserved while
-concurrent editor saves continued. Other table counts and fingerprints matched
-the initial baseline. PostgREST has reloaded the validator.
-
-The editor probes the pure validator without writing data. Refresh area
-references or reload to enable mixed choices. Missing support in other
-environments disables those choices while single-crop editing continues.
 
 `previewAreaPlanV6` returns plant identity, component counts, guides, warnings and
-occupancy regions. `validateAreaPlanV6` validates a complete document, and
-`upgradeAreaPlanToV6` wraps format-5 rows without changing their positions.
+occupancy regions. `validateAreaPlanV6` validates a complete document.
 Section allocation uses exact integer arithmetic. `rowPlan` provides a transient
 projection for canvas and summary consumers, retaining each row pattern; it is
-never persisted as an extra legacy plan.
+never persisted.
 
-A bed has one `areaPlan` document. Current drafts use format 5 for single-crop
-plans and format 6 when mixed patterns are enabled. The format-5 shape is
+A bed has one `areaPlan` document. The editor always saves format 6, and the
+database accepts no other version:
 
 ```ts
-{ version: 5, respectAreaSpacing: false, areas: PlanArea[] }
+{ version: 6, respectAreaSpacing: false, areas: PlanArea[] }
 ```
+
+In memory the client also uses a version 5 shape, in which a single-crop row
+holds plain `plant` and `plantSpacingCm` fields instead of a pattern. It is the
+normal form the shared validator works on. `patternDraft` wraps such a row in a
+`single` pattern without changing its positions, so the plan is version 6 when
+it is saved.
 
 Every area has a stable ID, rectangle in bed coordinates, purpose
 (`crop` or `green_manure`) and an ordered `mulch` array. Its planting `kind` is:
 
-- `rows`: a crop/cultivar snapshot, direction, chosen row count and spacing. Uses
-  balanced row geometry, the captured crop minimum and optional per-edge `clearancesCm`. Rows
-  always use Harvest crop purpose.
+- `rows`: a `pattern` holding one crop/cultivar snapshot or several, with the
+  direction, chosen row count and row spacing. Uses balanced row geometry, the
+  captured crop minimum and optional per-edge `clearancesCm`. Rows always use
+  Harvest crop purpose.
 - `broadcast`: a crop/cultivar or mixture snapshot, density and density unit.
   Density always uses `g_m2` (grams per m²), for crops and mixtures. The editor
   shows g/m² on the density field and has no unit selector. Quantity is density
   × area in m². Mixture component weights use the saved percentages.
-- `unplanted`: a bare area in the recorded state or a legacy document, which
+- `unplanted`: bare prepared ground (`prepared: true`, purpose `crop`), which
   can retain mulch. A layout or preparation activity can establish the footprint
-  before planting is recorded.
+  before planting is recorded, and removing a planting in Plan draft can leave
+  one in the draft. The area editor has no control that creates this kind.
 
 Recorded row areas can also carry occupied-position IDs. Partial transplants
 and plant outcomes use those IDs to retain the original pattern while showing
@@ -78,16 +73,6 @@ the plants present in the recorded area.
 crop purpose. A
 mixture is a separate catalogue composition of crops/cultivars, rather than a
 botanical hierarchy level. Seed mixtures are used only for Green manure.
-
-Migration `202611240037_in_row_crop_patterns.sql` is applied and verified live
-as of 24 November 2026. All 163 client-derived cases and 37 rolled-back fixture
-checks passed, including all three within-row modes, owner/editor writes, denied
-access, history and preservation. The migration preserved all 28 table
-fingerprints; later garden revision changes were isolated from the checks, and
-the other 27 fingerprints matched. Existing grants, RLS, constraints and unrelated
-functions are unchanged. No fixtures remain. PostgREST has reloaded the support
-probe; refresh area references or reload to enable within-row choices. New
-choices remain disabled in environments without the migration.
 
 ## Row sections and separate areas
 
@@ -151,7 +136,7 @@ These view changes never save geometry or add undo steps.
 clearances** sets minimum distances from that rectangle’s edges to plant centres.
 Top, Right, Bottom and Left follow the bed axes regardless of view rotation or
 row direction. Each uses 5 cm increments and defaults to the saved crop minimum
-(15 cm for older snapshots). Overrides cannot go below that minimum.
+(15 cm when the snapshot has none). Overrides cannot go below that minimum.
 The controls show actual gaps, which may be larger after balanced placement.
 Reset clearances removes all overrides. Broadcast sowing still uses the full area.
 
@@ -162,14 +147,13 @@ The clearance fields still show the individual area's values. Both bed axes,
 partial shared edges and multiple neighbouring areas are supported. Guides do
 not pass through an intervening area or treat corner contact as a shared edge.
 
-Optional format-5 row fields use `clearancesCm: { top?, right?, bottom?, left? }`
+A row area's optional overrides use `clearancesCm: { top?, right?, bottom?, left? }`
 in cm. Moving, resizing, splitting, copying and Undo preserve these values;
 resizing never scales them. Crop changes retain overrides and require correction
 if the new saved crop minimum is larger. Reference refresh keeps saved choices
 and clearances. Invalid edits remain drafts; the last valid plan stays saved.
-Apply `202611240033_area_minimum_clearances.sql` for matching storage validation.
-It changes validators without rewriting gardens or history and has no dependency
-on the separate garden-deletion migration 032.
+The database validates the same field: only row areas may carry it, and each
+value is a multiple of 5 cm at or above the crop minimum.
 
 Desktop controls stay beside the canvas. Phone controls overlay it and close
 when focusing an area. A bed opens with no area selected. Click or tap an area
@@ -201,23 +185,12 @@ The bed and area geometry save together and Undo/Redo restores the full snapshot
 
 ## Persistence and history
 
-`Bed.areaPlan` is the sole source for new saves. Transient projections reuse the
-existing row geometry and mulch rendering code; they are not persisted as extra
-`plantingPlan` or `mulchPlan` properties. Client and database reject documents
-containing both the unified and legacy fields. Garden resizing and copy/paste
-also validate/preserve the new areas.
-
-Apply migration `202611170021_unified_areas_seed_mixtures.sql` after 020. It adds
-mixture tables, the administrator-only RPC, and unified area validation to garden
-and history writes. It converts existing format-5 row layouts without standalone
-mulch into the new structure, preserving IDs, choices, geometry and snapshots.
-Garden/bed records and existing history are not deleted. Older history keeps its
-legacy renderer. Editing a legacy row layout creates a unified draft only on the
-first valid edit; opening it or editing bed metadata does not rewrite it.
-
-Legacy overlapping standalone mulch rectangles do not have an exact equivalent
-in the new attachment model. Such an old layout requires clearing before editing;
-its recorded snapshot remains available through the legacy read-only renderer.
+`Bed.areaPlan` is the only place a bed's planting and mulch are saved. Transient
+projections reuse the row geometry and mulch rendering code; they are never
+persisted. The database rejects a bed that carries a separate planting or mulch
+plan beside `areaPlan`. Garden resizing and copy/paste also validate and
+preserve the areas. [Database](database.md#layout-documents) describes the
+whole layout document and where it is stored.
 
 The [paired green manure workflow](activities.md#green-manure) schedules sowing
 and cutting as separate activities. Recording the scheduled cut ends the live
@@ -232,48 +205,21 @@ versions, saved snapshots, densities and seed quantities, resizing and copying,
 all three editor methods, attached mulch, autosave failures, invalid drafts,
 catalogue section navigation and history. No live test mixtures are inserted.
 
+Client and database enforce the same planting rules on every saved area. Row
+areas use Harvest crop purpose. A Harvest crop broadcast area requires a
+crop/cultivar snapshot, and a Green manure area requires a seed-mixture
+snapshot. A missing mixture does not fall back to a catalogue crop or an
+invented composition; the edit stays an unsaved draft until a mixture is
+chosen. Broadcast densities are always in g/m².
 
-Migration `202611170022_planting_method_purposes.sql` supports format 2 and enforces
-its two methods and harvest-only row purpose in garden and history writes.
-Format-1 snapshots remain readable. An older unplanted area requires choosing a
-current planting method before its edits save; no density is guessed. Older row
-areas use Harvest crop in the editable draft. Opening a legacy area alone does
-not rewrite its saved document.
+Every area carries a `name` string, which the format requires. Labels for
+planted areas do not use it: editor titles, area lists, canvas labels, recaps
+and derived mulch labels use the selected planting reference. In Actual state,
+an unplanted area shows its saved name when it has one.
 
-
-Migration `202611170023_green_manure_mixtures.sql` introduces format 3, requiring
-seed-mixture snapshots for Green manure in new garden and history writes. Older
-crop-based Green manure snapshots remain readable; an editable draft requires
-choosing an actual seed mixture before saving. Missing mixtures do not cause a
-fallback to a catalogue crop or an invented valid composition.
-
-
-Legacy seed-count snapshots remain readable with their original quantities. When
-editing one, enter a new rate in g/m²; the editor clears the density because a
-seed count cannot be interpreted as a weight. Saved gram-based densities are
-preserved.
-
-
-Migration `202611170024_harvest_crop_selection.sql` adds format 4, requiring a
-crop/cultivar selection for Harvest crop broadcast areas, a seed mixture for
-Green manure, and g/m² for new broadcast densities. Prior documents remain
-readable. Editing an older Harvest crop mixture requires choosing a crop and
-entering its density; its mixture is not silently reclassified or overwritten.
-
-
-Legacy custom name values remain in saved documents for schema compatibility but
-are ignored when displaying area labels. Editor titles, area lists, canvas labels,
-recaps and derived mulch labels use the selected planting reference automatically.
-
-
-Migration `202611170025_independent_area_spacing.sql` adds format 5. Each row area
-uses only its own row spacing, plant spacing and minimum border clearances.
-Adjacent areas never remove one another's plants. The cross-area spacing control
-and override warnings are removed. Current garden plans have that check disabled;
-area bounds, planting snapshots, row settings and mulch remain intact. Historical
-snapshots retain their prior algorithms and recorded counts. The legacy boolean
-is kept as `false` in new documents for schema compatibility.
-
+Each row area uses only its own row spacing, plant spacing and minimum border
+clearances. Adjacent areas never remove one another's plants. The plan's
+`respectAreaSpacing` field is always `false`; the format requires it.
 
 The area settings pane contains fields, action controls and validation messages.
 Inline explanatory paragraphs, reference summaries and general guidance are

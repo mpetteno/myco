@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { CalendarToolLabel } from '../work-calendar/CalendarToolLabel';
 import { Button } from '../../shared/ui/Button';
 import { GardenSettingsAction } from './GardenSettingsAction';
 import { GardenSummaryButton } from './GardenSummary';
@@ -14,7 +13,6 @@ type GardenToolbarProps = {
   workflowAction?: ReactNode; secondaryAction?: ReactNode;
   dimensions: GardenDimensions | null; hasSelection: boolean;
   onOpen: (panel: GardenPanel) => void;
-  onCalendar?: () => void;
   onHistory?: () => void;
   historyOpen?: boolean;
   summaryOpen?: boolean;
@@ -22,12 +20,12 @@ type GardenToolbarProps = {
   adviceOpen?: boolean;
   settingsOpen?: boolean;
   onGardenSettings?: () => void;
-  calendarOpen?: boolean; readOnly?: boolean; disabled?: boolean;
+  disabled?: boolean;
   showMore?: boolean;
   onEditSelection?: () => void;
 };
 
-export function GardenToolbar({ dimensions, hasSelection, onOpen, onCalendar, onHistory, historyOpen = false, summaryOpen = false, advice = false, adviceOpen = false, settingsOpen = false, onGardenSettings, readOnly = false, disabled = false, showMore = true, calendarOpen = false, workflowAction, secondaryAction, onEditSelection }: GardenToolbarProps) {
+export function GardenToolbar({ dimensions, hasSelection, onOpen, onHistory, historyOpen = false, summaryOpen = false, advice = false, adviceOpen = false, settingsOpen = false, onGardenSettings, disabled = false, showMore = true, workflowAction, secondaryAction, onEditSelection }: GardenToolbarProps) {
   const { t } = useI18n();
   const adviceButtonId = useScopedId(gardenAdviceButton);
   const advicePanelId = useScopedId(gardenAdvicePanel);
@@ -40,10 +38,9 @@ export function GardenToolbar({ dimensions, hasSelection, onOpen, onCalendar, on
         {onEditSelection && <div className="min-w-0 flex-1"><Button variant="secondary" onClick={onEditSelection}>{t('editor.editBed')}</Button></div>}
         <div className="min-w-0 flex-1"><GardenSummaryButton bedSelected={hasSelection} disabled={!hasGarden}
           open={summaryOpen} onToggle={() => onOpen(hasSelection ? 'bed-recap' : 'recap')} /></div>
-        {advice && <div className="min-w-0 flex-1"><Button id={adviceButtonId} variant="secondary" disabled={readOnly}
+        {advice && <div className="min-w-0 flex-1"><Button id={adviceButtonId} variant="secondary"
           aria-expanded={adviceOpen} aria-pressed={adviceOpen} aria-controls={adviceOpen ? advicePanelId : undefined}
           onClick={() => onOpen('advice')}>{t('editor.advice')}</Button></div>}
-        {onCalendar && <div className="min-w-0 flex-1"><Button variant="secondary" onClick={onCalendar} aria-label={t('editor.calendar')} aria-pressed={calendarOpen}><CalendarToolLabel /></Button></div>}
         {onHistory && <div className="min-w-0 flex-1"><DraftHistoryButton open={historyOpen} onToggle={onHistory} /></div>}
         {onGardenSettings && <div className="min-w-0 flex-1"><GardenSettingsAction onClick={onGardenSettings} open={settingsOpen} /></div>}
         {showMore && <div className="min-w-0 flex-1"><Button variant="secondary" aria-haspopup="dialog" aria-label={hasSelection ? t('editor.moreBedActions') : t('editor.moreGardenActions')} onClick={() => onOpen('actions')}>{t('editor.more')}</Button></div>}

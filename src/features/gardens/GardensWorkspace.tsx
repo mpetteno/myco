@@ -3,7 +3,7 @@ import type { SavedGarden } from './gardenDocument';
 import { WorkspaceNavigation, WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
 import type { Destination } from '../../shared/navigation/WorkspaceNavigation';
 import { useCallback, useLayoutEffect, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { AppUser } from '../auth/authPort';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 import { AuthShell } from '../auth/AuthShell';
@@ -15,7 +15,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
 import { readDestination, writeDestination } from './workspaceSession';
 
-export function GardensWorkspace({ user }: { user: User }) {
+export function GardensWorkspace({ user }: { user: AppUser }) {
   const { t } = useI18n();
   const store = useGardens(user.id);
   const phone = usePhoneLayout();

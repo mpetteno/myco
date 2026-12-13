@@ -4,8 +4,8 @@ import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { loadEditor, cleanupEditor } from './helpers.mjs';
-import { bed, plan, planV3, areaV2, snapshot, planV5 } from '../planting/fixtures.mjs';
-import { straw, chips, mulchArea, mulchPlan } from '../mulch/fixtures.mjs';
+import { bed, areaV2, snapshot } from '../planting/fixtures.mjs';
+import { straw, chips } from '../mulch/fixtures.mjs';
 
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'HTMLSelectElement', 'Event', 'MouseEvent', 'KeyboardEvent'])
@@ -15,18 +15,17 @@ window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { CatalogueTranslationsProvider,useCatalogueTranslations,DeleteGardenDialog,GardenSharingPanel,I18nProvider,useBedEditor,GardenPage, GardenGrid, plantingDraftKey, BedResizeHandles, canResizePlantingArea, AreaCanvasInfo, BedShape, PlantEntryForm, WorkspaceNavigation, useWorkspaceNavigation } = await loadEditor();
+const { CatalogueTranslationsProvider,useCatalogueTranslations,DeleteGardenDialog,GardenSharingPanel,I18nProvider,useBedEditor,GardenPage, GardenGrid, BedResizeHandles, AreaCanvasInfo, BedShape, PlantEntryForm, WorkspaceNavigation, useWorkspaceNavigation } = await loadEditor();
 let root, renderEditorLocale, currentTranslations;
 function TranslationCapture() { currentTranslations = useCatalogueTranslations(); return null; }
 afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; });
 after(() => { dom.window.close(); cleanupEditor(); });
 const button = (label) => [...document.querySelectorAll('button')].find((item) => !item.closest('[hidden]') && (item.textContent.trim() === label || item.getAttribute('aria-label') === label));
 const click = async (label) => {
-  if (['Summary', 'Calendar', 'Add bed', 'Garden settings'].includes(label) && !button(label) && !document.querySelector('[data-testid="bed-canvas"]')) {
+  if (['Summary', 'Add bed', 'Garden settings'].includes(label) && !button(label) && !document.querySelector('[data-testid="bed-canvas"]')) {
     await act(async () => globalThis.__gardenCanvas.onSelect(null));
     if (label === 'Garden settings') await act(async () => button('More').click());
   }
-  if (label.startsWith('View completed event:') && !button(label) && button('All dates')) await act(async()=>button('All dates').click());
   const item = button(label); assert.ok(item, `Missing button: ${label}`); assert.equal(item.disabled, false, `${label} is disabled`); await act(async () => item.click());
 };
 async function type(id, value) {
@@ -108,7 +107,7 @@ test('valid bed edits autosave by default, while incomplete fields protect navig
   await click('Keep editing'); assert.match(document.body.textContent, /Check planting area dimensions and spacing/);
   await click('Back to garden'); await click('Discard and return');
   assert.ok(button('Select fixture bed')); assert.equal(globalThis.__editorFixture.saves.length, 1);
-  await click('Edit bed'); assert.equal(globalThis.__editorCanvas.plan.areas[0].plantSpacingCm,30);
+  await click('Edit bed'); assert.equal(globalThis.__editorCanvas.plan.areas[0].pattern.plantSpacingCm,30);
 });
 
 test('returning from the bed editor waits for its pending automatic save', async () => {
@@ -168,14 +167,6 @@ test('refreshing planting references preserves the draft without offering catalo
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
 });
 
-test('dirty comparison tracks planting choices while ignoring refreshed companion notes', () => {
-  const original = plan();
-  assert.equal(plantingDraftKey(original), plantingDraftKey({ ...original, advice: [{ firstAreaId: 'area-a', secondAreaId: 'area-a', relationship: 'caution', notes: 'Refreshed advice' }] }));
-  assert.notEqual(plantingDraftKey(original), plantingDraftKey({ ...original, areas: [{ ...original.areas[0], plantSpacingCm: 10 }] }));
-  assert.notEqual(plantingDraftKey(original), plantingDraftKey({ ...original, areas: [{ ...original.areas[0], plant: { ...snapshot, typeVersion: 2 } }] }));
-  assert.equal(plantingDraftKey(undefined), plantingDraftKey({ ...original, areas: [] }));
-});
-
 test('each area has its own saved direction and row count, defaulting to the longer bed side', async () => {
   await openBed({ ...bed, widthCm: 300, lengthCm: 100 }); await click('Add area');
   assert.equal(document.getElementById('planting-area-direction').value, 'width');
@@ -186,7 +177,7 @@ test('each area has its own saved direction and row count, defaulting to the lon
   assert.equal(document.getElementById('planting-row-spacing'), null, 'row spacing is calculated in manual-count mode');
  
   const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
-  assert.equal(saved.version, 5);
+  assert.equal(saved.version, 6);
   assert.equal(saved.areas[0].rowDirection, 'width'); assert.equal(saved.areas[0].rowCount, 2);
   assert.equal(saved.areas[1].rowDirection, 'length'); assert.equal(saved.areas[1].rowCount, 3);
   await type('planting-row-count', '');
@@ -198,7 +189,7 @@ test('a row count can be entered even when the catalogue has no row-spacing reco
   globalThis.__editorFixture.catalogue.families[0].rowSpacingCm = null;
   await click('Add area'); await type('planting-row-count', '2');
   const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
-  assert.equal(saved.areas[0].rowCount, 2); assert.equal(saved.areas[0].plant.rowSpacingCm, null);
+  assert.equal(saved.areas[0].rowCount, 2); assert.equal(saved.areas[0].pattern.plant.rowSpacingCm, null);
 });
 
 test('bed grid repeats every 5 cm and remains transparent above planting-area fills in both themes', async () => {
@@ -234,14 +225,13 @@ test('area resize commits balance borders, compress rows, reject cropping and ke
 
 test('drag handles restore the last fitting geometry instead of letting rows lose their margins', async () => {
   const area = areaV2({ rowCount: 3 });
-  const draft = planV3({ areas: [area] });
   const rectangle = { ...area, name: 'Area fixture' };
   const previews = [], commits = [];
   globalThis.__resizeHandles = [];
   root = createRoot(document.getElementById('root'));
   await act(async () => root.render(createElement(BedResizeHandles, { bed: rectangle, beds: [rectangle], garden: bed,
     pixelsPerCm: 1, onPreview: (value) => previews.push(value), onCommit: (value) => commits.push(value),
-    canResize: (value) => canResizePlantingArea(draft, area, value, bed) })));
+    canResize: (value) => value.widthCm >= 50 })));
   const handle = globalThis.__resizeHandles.find((item) => item.x === 100 && item.y === 100);
   assert.ok(handle);
   const node = { value: { x: 80, y: 100 }, x() { return this.value.x; }, y() { return this.value.y; }, position(value) { this.value = value; } };
@@ -270,7 +260,6 @@ test('mulch layers belong to the selected area and save in bottom-to-top order',
   const area = globalThis.__editorCanvas.plan.areas[0];
   await choose(`mulch-layer-${area.mulch[1].id}`, chips.id); await click('Move layer 2 down');
   const saved = globalThis.__editorFixture.saves.at(-1).beds[0];
-  assert.equal(saved.plantingPlan, undefined); assert.equal(saved.mulchPlan, undefined);
   assert.deepEqual(saved.areaPlan.areas[0].mulch.map((layer) => layer.material.name), ['Wood chips', 'Straw']);
   await click('Back to garden'); await click('Edit bed');
   assert.deepEqual(globalThis.__editorCanvas.plan, saved.areaPlan);
@@ -379,10 +368,10 @@ test('automatic crop labels and attached mulch survive reference refresh and reo
 });
 
 test('bed dimensions resize mulch areas and removal clears the area and its layers together', async () => {
-  await openBed({ ...bed, mulchPlan: mulchPlan() }); await click('Settings');
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [{ id: 'layer-a', material: straw }] })) }); await click('Settings');
   await type('bed-width', '95'); await click('Save bed');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, 95);
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].mulchPlan.areas[0].widthCm, 95);
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 95);
   await selectArea(); await click('Remove selected area');
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
 });
@@ -457,36 +446,6 @@ test('broadcast crops use grams per square metre without a unit selector and qua
   assert.match(document.querySelector('aside[aria-label="Garden summary"]').textContent, /51 g/);
 });
 
-test('editor calendar preserves invalid drafts, filters other beds activities and retains old record geometry',async()=>{
-  await openBed(); await click('Add area'); await type('planting-plant-spacing',''); await click('Calendar');
-  assert.ok(document.querySelector('[aria-label="Editor calendar"]'));assert.equal(button('Close calendar'),undefined);await click('Calendar');
-  assert.equal(document.getElementById('planting-plant-spacing').value,'');
-  assert.equal(button('Apply plan'),undefined);
-  const old={...bed,plantingPlan:planV3({areas:[areaV2({rowCount:3})]})};
-  globalThis.__editorFixture.historyEvents=[{id:'layout-old',gardenId:'garden-a',order:1,date:'2026-01-01',title:'Old layout',notes:'',recordedAt:'2026-01-01T12:00:00Z',sourceVersion:1,actorId:'owner-a',kind:'layout',status:'completed',document:{name:'Garden',dimensions:{widthCm:500,lengthCm:500},beds:[old]}},
-    {id:'planned:other',bedId:'other-bed',kind:'planting',status:'planned',date:'2026-02-01',order:2,title:'Other bed',notes:'',recordedAt:'2026-02-01T12:00:00Z'}];
-  await click('Calendar');
-  assert.equal(button('View planned event: Other bed'),undefined);
-  await click('View completed event: Old layout'); assert.equal(globalThis.__editorCanvas.readOnly,true);
-  assert.equal(globalThis.__editorCanvas.plan.version,3,'historical geometry is never upgraded to the editable format');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].rowCount,3);
-  await click('Calendar'); assert.ok(button('Add area'));
-  assert.equal(globalThis.__editorFixture.saves.length,1);
-});
-
-test('recording a bed checkpoint keeps its autosaved plan unchanged and is visible in bed history',async()=>{
-  await openBed();
-  const fixture=globalThis.__editorFixture;
-  fixture.historyDocument={name:'Garden',dimensions:{widthCm:500,lengthCm:500},beds:[bed]};
-  await click('Add area');const saved=structuredClone(fixture.saves.at(-1));
-  await click('Calendar');await click('Record bed changes');await type('activity-title','Planted this bed');
-  await act(async()=>document.getElementById('activity-confirm').click());await click('Record bed changes');
-  await click('View completed event: Planted this bed');await click('Delete history entry');await click('Delete entry');
-  assert.equal(fixture.historyEvents.length,0);
-  await click('Calendar');assert.equal(globalThis.__editorCanvas.plan.areas.length,1);
-  assert.deepEqual(fixture.saves.at(-1),saved);assert.equal(button('Apply plan'),undefined);
-});
-
 test('expanding a focused area autosaves the changed neighbour in the same garden revision',async()=>{
   await openBed();await click('Add area');await click('Split selected area');
   const fixture=globalThis.__editorFixture;
@@ -503,20 +462,6 @@ test('expanding a focused area autosaves the changed neighbour in the same garde
   assert.equal(fixture.saves.length,writes+1,'a neighbour with no room for plants rejects the whole resize');
   await click('Fit bed');await click('Back to garden');await click('Edit bed');
   assert.deepEqual(globalThis.__editorCanvas.plan.areas,saved);
-});
-
-test('browsing the calendar preserves invalid fields and does not autosave an older format',async()=>{
-  const old={...bed,plantingPlan:planV3({areas:[areaV2({rowCount:2})]})};
-  await openBed(old);const fixture=globalThis.__editorFixture;
-  assert.equal(fixture.saves.length,0);
-  await selectArea();await type('planting-plant-spacing','');
-  await click('Calendar');
-  await click('Calendar');
-  assert.equal(fixture.saves.length,0);
-  assert.equal(document.getElementById('planting-plant-spacing').value,'');
-  await type('planting-plant-spacing','30');await type('planting-row-count','3');
-  assert.equal(fixture.saves.length,1);
-  assert.equal(fixture.saves[0].beds[0].areaPlan.version,5);
 });
 
 
@@ -622,9 +567,9 @@ test('Recap groups plant totals by type, shows area dimensions and updates witho
 
 
 test('garden Recap totals plants across copied beds and shows their full footprint without creating edits',async()=>{
-  const plantingPlan=planV5({areas:[areaV2({lengthCm:100,rowCount:2}),
-    areaV2({id:'area-b',yCm:100,lengthCm:100,rowCount:2,plant:{...snapshot,id:'type-b',name:'Type B'}})]});
-  await openBed({...bed,plantingPlan});await click('Back to garden');
+  const plan=areaPlan(rows({lengthCm:100}),
+    rows({id:'area-b',yCm:100,lengthCm:100,plant:{...snapshot,id:'type-b',name:'Type B'}}));
+  await openBed({...bed,areaPlan:plan});await click('Back to garden');
   await act(async()=>window.dispatchEvent(new window.KeyboardEvent('keydown',{key:'c',ctrlKey:true,bubbles:true,cancelable:true})));
   await act(async()=>window.dispatchEvent(new window.KeyboardEvent('keydown',{key:'v',ctrlKey:true,bubbles:true,cancelable:true})));
   const fixture=globalThis.__editorFixture,writes=fixture.saves.length;
@@ -647,40 +592,6 @@ test('garden Recap shows zero plants while counting beds without planting plans'
   assert.equal(globalThis.__editorFixture.saves.length,0);
 });
 
-
-test('backdated bed edits include planting and mulch while protecting other beds and the current plan',async()=>{
-  await openBed();const fixture=globalThis.__editorFixture;
-  const other={...bed,id:'other-bed',name:'Other bed',xCm:150};
-  fixture.historyEvents=[{id:'past-layout',gardenId:'garden-a',kind:'layout',status:'completed',eventVersion:1,order:1,date:'2025-01-01',title:'Earlier garden',notes:'',document:{name:'Garden',dimensions:{widthCm:500,lengthCm:500},beds:[bed,other]}}];
-  await click('Calendar');await click('Add past bed edit');assert.ok(button('Save history record'));
-  assert.equal(button('Calendar'),undefined);await click('Add area');await click('Add mulch layer');
-  await click('Back to garden');
-  await act(async()=>{
-    globalThis.__gardenCanvas.onMoveBed(other.id,{xCm:300,yCm:0});
-    globalThis.__gardenCanvas.onMoveBed(bed.id,{xCm:20,yCm:0});
-  });
-  assert.equal(globalThis.__gardenCanvas.beds.find(item=>item.id===other.id).xCm,150);
-  await click('Save history record');await type('history-edit-date','2025-02-01');await click('Save record');
-  const recorded=fixture.historyEvents.find(item=>item.kind==='bed');assert.ok(recorded);
-  const saved=recorded.document.beds.find(item=>item.id===bed.id);
-  assert.equal(saved.xCm,20);assert.equal(saved.areaPlan.areas.length,1);assert.equal(saved.areaPlan.areas[0].mulch.length,1);
-  assert.equal(recorded.document.beds.find(item=>item.id===other.id).xCm,150);
-  assert.equal(fixture.saves.length,0);
-  await click('Return to current plan');await click('Calendar');assert.equal(globalThis.__editorCanvas.plan.areas.length,0);
-});
-
-test('historical metadata corrections preserve older planting geometry until planting controls are edited',async()=>{
-  await openBed();const fixture=globalThis.__editorFixture;
-  const old={...bed,plantingPlan:planV3({areas:[areaV2({rowCount:3})]})};
-  fixture.historyEvents=[{id:'old-bed',gardenId:'garden-a',kind:'planting',bedId:bed.id,status:'completed',eventVersion:1,order:1,date:'2025-01-01',title:'Older bed',notes:'',document:{name:'Garden',dimensions:{widthCm:500,lengthCm:500},beds:[old]}}];
-  await click('Calendar');await click('View completed event: Older bed');await click('Edit history record');
-  assert.equal(globalThis.__editorCanvas.plan.version,5);
-  await click('Settings');await type('bed-name','Earlier name');await click('Save bed');
-  await click('Save history record');await click('Save record');
-  assert.deepEqual(fixture.historyEvents[0].document.beds[0].plantingPlan,old.plantingPlan);
-  await click('Edit history record');await selectArea();await type('planting-row-count','4');
-  assert.equal(globalThis.__editorCanvas.plan.version,5);
-});
 
 
 test('purpose precedes planting method and green manure hides the method while keeping broadcast sowing', async () => {
@@ -730,10 +641,10 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
   assert.deepEqual([...document.getElementById('planting-cultivar').options].map((option) => option.value), ['', 'var-a']);
   await choose('planting-cultivar', 'var-a');
   let saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
-  assert.equal(saved.plant.id, 'type-a'); assert.equal(saved.plant.cultivarId, 'var-a'); assert.equal(saved.plantSpacingCm, 20);
+  assert.equal(saved.pattern.plant.id, 'type-a'); assert.equal(saved.pattern.plant.cultivarId, 'var-a'); assert.equal(saved.pattern.plantSpacingCm, 20);
   await choose('planting-crop', 'type-b');
   saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
-  assert.equal(saved.plant.id, 'type-b'); assert.equal(saved.plant.cultivarId, undefined);
+  assert.equal(saved.pattern.plant.id, 'type-b'); assert.equal(saved.pattern.plant.cultivarId, undefined);
   assert.deepEqual([...document.getElementById('planting-cultivar').options].map((option) => option.value), ['', 'var-b']);
   await choose('planting-cultivar', 'var-b');
   catalogue.cultivars = catalogue.cultivars.filter((item) => item.id !== 'var-b'); await refreshAreaReferences();
@@ -787,21 +698,6 @@ test('Harvest crop shows crop and optional cultivar only; mixtures remain exclus
   const crop = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
   assert.equal(crop.purpose, 'crop'); assert.equal(crop.sowing.kind, 'crop');
   assert.equal(crop.id, mixture.id); assert.deepEqual(crop.mulch, mixture.mulch);
-});
-
-test('editing an older Harvest crop mixture requires choosing a crop and entering its own density', async () => {
-  const legacy = { ...areaPlan(broadcast({ purpose: 'crop' })), version: 3 };
-  await openBed({ ...bed, areaPlan: legacy }); await selectArea();
-  assert.equal(document.getElementById('broadcast-crop').value, '');
-  assert.equal(document.getElementById('seed-mixture'), null);
-  assert.equal(document.getElementById('broadcast-material'), null);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
-  await choose('broadcast-crop', 'type-a');
-  assert.equal(document.getElementById('broadcast-density').value, '');
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
-  await type('broadcast-density', '5');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].sowing.kind, 'crop');
-  assert.equal(legacy.areas[0].sowing.kind, 'mixture');
 });
 
 
@@ -896,7 +792,7 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   const reads = globalThis.__editorFixture.suggestionReads;
   await useSuggested('Type B');
   const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
-  assert.equal(saved.plant.id, 'type-b'); assert.equal(saved.id, original.id);
+  assert.equal(saved.pattern.plant.id, 'type-b'); assert.equal(saved.id, original.id);
   for (const key of ['xCm', 'yCm', 'widthCm', 'lengthCm']) assert.equal(saved[key], original[key]);
   assert.deepEqual(saved.mulch, original.mulch);
   assert.equal(globalThis.__editorFixture.saves.length, 1);
@@ -932,8 +828,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   assert.equal(card().querySelector('button').textContent, 'Use this crop');
   await act(async () => card().querySelector('button').click());
   const fixture = globalThis.__editorFixture;
-  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].plant.id, 'type-b');
-  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].plant.id, neighbor.plant.id);
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.plant.id, neighbor.plant.id);
   assert.equal(card().textContent, recommendation);
   assert.match(preview.textContent, /Last recorded crops · Recorded lettuce/);
   assert.equal(fixture.eventWrites, undefined);
@@ -1036,12 +932,12 @@ test('suggestion failures retry independently without blocking editing or claimi
   assert.equal(globalThis.__editorFixture.saves.length, 1);
 });
 
-test('returning from history refreshes suggestions, including corrected and deleted observations', async () => {
+test('window focus refreshes suggestions, including corrected and deleted observations', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions()); await click('Suggestions');
   const fixture = globalThis.__editorFixture;
   fixture.historyEvents = [{ id: 'past', date: '2020-01-01', order: 1, title: 'Recorded crop', notes: '', status: 'completed', kind: 'layout',
     document: { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [{ ...bed, areaPlan: areaPlan(rows({ plant: { ...snapshot, name: 'Old crop' } })) }] } }];
-  await click('Calendar'); await click('Calendar');
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(suggestionsPanel().textContent, /Old cropRecorded Jan 1, 2020.*100% of the ground/s);
   fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].plant.name = 'Corrected crop';
   await act(async () => window.dispatchEvent(new window.Event('focus')));
@@ -1144,20 +1040,6 @@ test('phone Recap exposes bulk deletion and returns to Recap after cancelling', 
   }
 });
 
-test('Bed Settings can clear an overlapping legacy layout that the area editor cannot load', async () => {
-  const legacy = { ...bed, plantingPlan: plan(), mulchPlan: mulchPlan({ areas: [mulchArea({ widthCm: 50 })] }) };
-  await openBed(legacy);
-  assert.match(document.body.textContent, /older layout has independent overlapping mulch/);
-  assert.equal(Boolean(button('Delete all areas')), false);
-  await click('Settings');
-  await act(async () => document.querySelector('#bed-inspector summary').click());
-  await click('Delete all areas');
-  assert.match(document.querySelector('dialog[open]').textContent, /clears the saved layout/);
-  await confirmDeleteAllAreas();
-  assert.equal(Boolean(button('Delete all areas')), false);
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
-});
-
 test('area search selects cultivars directly in rows, broadcast crops and a mixed-row component', async () => {
   const cropA = { ...snapshot, version: 1, notes: '', familyId: 'family-a' };
   const cropB = { ...cropA, id: 'type-b', name: 'Chard', familyId: 'family-b' };
@@ -1197,7 +1079,7 @@ test('undoing a zoomed area keeps the bed page usable', async () => {
 });
 
 test('a bed opens without a selected area and clicking an area replaces the active controls', async () => {
-  await openBed({ ...bed, plantingPlan: planV5() }, { selectArea: false });
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { selectArea: false });
   assert.equal(button('Areas'), undefined);
   assert.equal(button('Edit selected area'), undefined);
   assert.equal(document.getElementById('planting-row-count'), null);
@@ -1254,7 +1136,7 @@ test('numeric geometry rejects overflow and off-grid input and saves valid posit
 });
 
 test('garden deletion undo preserves a complete bed and queues restoration behind a pending delete save', async () => {
-  await openBed({ ...bed, plantingPlan: planV5(), mulchPlan: mulchPlan() }); await click('Back to garden');
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [{ id: 'layer-a', material: straw }] })) }); await click('Back to garden');
   const original = structuredClone(globalThis.__gardenCanvas.beds[0]);
   let release;
   globalThis.__editorFixture.save = () => new Promise(resolve => { release = resolve; });
@@ -1275,7 +1157,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps inspection in the
   const footer=document.querySelector('footer'); const canvasButton=button('Select fixture bed');
   const rail = button('Add bed').parentElement.parentElement;
   assert.deepEqual([...rail.querySelectorAll('button')].map(item=>item.getAttribute('aria-label')),['Add bed','Paste bed']);
-  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Summary','Calendar','More']);
+  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Summary','More']);
   const row=footer.firstElementChild;
   assert.equal(button('Resize bed'), undefined);
   await click('Select fixture bed');
@@ -1283,7 +1165,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps inspection in the
   assert.equal(row.children.length,1); assert.equal(document.querySelector('dialog'),null);
   assert.equal(button('Resize bed').disabled, false);
   assert.deepEqual([...rail.querySelectorAll('button')].map(item=>item.getAttribute('aria-label')),['Edit bed','Resize bed','More bed actions']);
-  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Bed summary','Calendar']);
+  assert.deepEqual([...footer.querySelectorAll('button')].map(item=>item.textContent),['Bed summary']);
   assert.equal(button('Select fixture bed'),canvasButton); assert.equal(document.querySelector('[data-testid="bed-canvas"]'),null);
   await act(async()=>globalThis.__gardenCanvas.onSelect(null));
   assert.equal(footer.firstElementChild,row); assert.ok(button('Summary'));
@@ -1356,8 +1238,8 @@ test('family filtering narrows crop choices without editing planting and works i
   assert.equal(globalThis.__editorFixture.saves.length, count);
   await choose('planting-crop', 'type-b'); await choose('planting-cultivar', 'var-b');
   let area = globalThis.__editorCanvas.plan.areas[0];
-  assert.equal(area.plant.id, 'type-b'); assert.equal(area.plant.cultivarId, 'var-b');
-  assert.equal(area.plantSpacingCm, 20);
+  assert.equal(area.pattern.plant.id, 'type-b'); assert.equal(area.pattern.plant.cultivarId, 'var-b');
+  assert.equal(area.pattern.plantSpacingCm, 20);
   const savedCount = globalThis.__editorFixture.saves.length;
   await choose('planting-family', 'family-empty'); assert.match(document.body.textContent, /No crops in this family/);
   assert.equal(document.getElementById('planting-cultivar'), null);
@@ -1366,7 +1248,7 @@ test('family filtering narrows crop choices without editing planting and works i
   await click('Focus area'); await choose('planting-family', 'family-a');
   assert.deepEqual([...document.getElementById('planting-crop').options].map(option => option.value), ['', 'type-a']);
   await choose('planting-crop', 'type-a');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].plant.cultivarId, undefined);
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].pattern.plant.cultivarId, undefined);
   await choose('area-kind', 'broadcast'); await choose('broadcast-family', 'family-b');
   assert.deepEqual([...document.getElementById('broadcast-crop').options].map(option => option.value), ['', 'type-b']);
   await choose('broadcast-crop', 'type-b'); await choose('broadcast-cultivar', 'var-b'); await type('broadcast-density', '5');
@@ -1476,12 +1358,12 @@ test('garden and bed actions stay separate and general Help/Account live in the 
   await openBed(); await click('Back to garden');
   await act(async () => globalThis.__gardenCanvas.onSelect(null));
   const toolbar = () => [...document.querySelectorAll('footer button')].map(b => b.textContent);
-  assert.deepEqual(toolbar(), ['Summary','Calendar','More']);
+  assert.deepEqual(toolbar(), ['Summary','More']);
   await click('More'); let dialog = document.querySelector('dialog');
   assert.ok(button('Garden settings')); assert.ok(button('Paste bed')); assert.equal(dialog.contains(button('Paste bed')), false);
   assert.equal(button('Copy bed'), undefined);
   assert.ok(!dialog.textContent.includes('Help')); assert.ok(!dialog.textContent.includes('Account')); await click('Close');
-  await click('Select fixture bed'); assert.deepEqual(toolbar(), ['Bed summary','Calendar']);
+  await click('Select fixture bed'); assert.deepEqual(toolbar(), ['Bed summary']);
   await click('More bed actions'); dialog = document.querySelector('dialog');
   assert.ok(button('Copy bed')); assert.ok(button('Delete bed')); assert.equal(button('Garden settings'), undefined); assert.equal(button('Paste bed'), undefined);
   await click('Close'); await click('App menu'); assert.ok(button('Help')); assert.ok(button('Account')); assert.equal(button('Copy bed'), undefined);
@@ -1527,21 +1409,6 @@ test('bed More uses the name and dimensions only in its dialog title', async () 
   const dialog=document.querySelector('dialog');
   assert.equal(dialog.querySelector('h2').textContent,`${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm`);
   assert.equal(dialog.textContent.split(bed.name).length-1,1);
-});
-
-test('editor Calendar opens beside selected beds and full calendar waits for pending saves', async () => {
-  let opened=0,finish;
-  await openBed(bed,{onOpenCalendar:()=>opened++});await click('Back to garden');
-  assert.ok(button('Calendar'));await click('More bed actions');assert.equal(document.querySelector('dialog').textContent.includes('Calendar'),false);await click('Close');
-  await click('Calendar');assert.ok(document.querySelector('[aria-label="Editor calendar"]'));await click('Close calendar');
-  globalThis.__editorFixture.save=()=>new Promise(resolve=>{finish=resolve;});
-  await act(async()=>globalThis.__gardenCanvas.onMoveBed(bed.id,{xCm:50,yCm:0}));
-  await click('Calendar');assert.equal(opened,0);await act(async()=>finish());await click('Open full calendar');assert.equal(opened,1);
-  await click('App menu');
-  const menuCalendar = [...document.querySelectorAll('dialog nav button')].find(item => item.textContent === 'Calendar');
-  assert.ok(menuCalendar);
-  await act(async () => menuCalendar.click());
-  assert.equal(opened,2);
 });
 
 test('garden deletion confirms the named garden, supports cancellation, blocks duplicate requests and retains failures', async () => {
@@ -1634,7 +1501,7 @@ test('choosing a crop with a larger saved minimum retains overrides for correcti
   await choose('planting-crop', 'type-b'); assert.equal(globalThis.__editorFixture.saves.length, count);
   assert.equal(document.getElementById('plant-clearance-top').value, '20'); assert.match(document.body.textContent, /saved crop minimum \(35 cm\)/);
   await click('Reset clearances'); assert.equal(document.getElementById('plant-clearance-top').value, '35');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].plant.id, 'type-b');
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
 });
 
 test('a missing saved seed mixture appears once in the fallback options', async () => {
@@ -1652,7 +1519,7 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options); await click('Suggestions');
   const card = () => [...suggestionsPanel().querySelectorAll('article')].find(article => article.querySelector('h5').textContent === 'Type A');
   assert.match(card().textContent, /Automatic rotation caution after Previous crop: same family \(Family A\)/);
-  globalThis.__editorFixture.references.rotation_rules = [{ id: 'exception', version: 1, current_family_id: null, current_plant_id: 'type-a', previous_family_id: null, previous_plant_id: 'old-crop', relationship: 'favourable_after', notes: 'Explicit exception' }];
+  globalThis.__editorFixture.references.rotation_rules = [{ id: 'exception', version: 1, current_family_id: null, current_plant_type_id: 'type-a', previous_family_id: null, previous_plant_type_id: 'old-crop', relationship: 'favourable_after', notes: 'Explicit exception' }];
   globalThis.__editorFixture.references.plant_guidance = [{ id: 'care', version: 1, plant_type_id: 'type-a', cultivar_id: null, rotation_years: 3 }];
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(card().textContent, /Favourable rotation after Previous crop: Explicit exception/);
@@ -1662,23 +1529,6 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
 });
 
 
-test('bed calendar includes its records and garden checkpoints, defaults planning to the bed, and preserves drafts through previews',async()=>{
-  await openBed({...bed,areaPlan:areaPlan(rows())});const f=globalThis.__editorFixture;
-  const date=new Date().toISOString().slice(0,10),recordedDocument={name:'Garden',dimensions:{widthCm:500,lengthCm:500},beds:[{...bed,areaPlan:areaPlan(rows())}]};
-  f.historyDocument=recordedDocument;f.planningAvailable=true;
-  f.historyEvents=[{id:'layout',gardenId:'garden-a',order:1,date,title:'Whole garden',notes:'',kind:'layout',document:recordedDocument},{id:'bed-record',gardenId:'garden-a',order:2,date,title:'This bed',notes:'',kind:'bed',bedId:bed.id,document:recordedDocument},{id:'other',gardenId:'garden-a',order:3,date,title:'Other bed record',notes:'',kind:'bed',bedId:'other',document:recordedDocument}];
-  f.tasks=[{id:'task-a',gardenId:'garden-a',bedId:bed.id,activityType:'care',plannedDate:date,title:'Water this bed',notes:'',status:'planned',order:1,version:1},{id:'task-b',gardenId:'garden-a',bedId:'other',activityType:'care',plannedDate:date,title:'Water another bed',notes:'',status:'planned',order:2,version:1}];
-  await selectArea();await type('planting-plant-spacing','');const drawing=documentNode('[data-testid="bed-canvas"]');
-  await click('Calendar');assert.ok(button('View completed event: Whole garden'));assert.ok(button('View completed event: This bed'));assert.equal(button('View completed event: Other bed record'),undefined);
-  assert.match(documentNode('[aria-label="Work agenda"]').textContent,/Water this bed/);assert.doesNotMatch(documentNode('[aria-label="Work agenda"]').textContent,/Water another bed/);
-  assert.equal(document.getElementById('work-gardens'),null);assert.equal(button('Previous event'),undefined);assert.equal(button('Next event'),undefined);
-  assert.deepEqual([...document.querySelectorAll('nav[aria-label="Bed tools"] button[aria-pressed=true]')].map(button=>button.textContent.trim()),['Calendar']);
-  await selectArea();assert.equal(document.querySelector('[aria-label="Editor calendar"]'),null);assert.equal(document.getElementById('planting-plant-spacing').value,'');await click('Calendar');
-  await click('Plan activity');assert.equal(document.getElementById('task-bed').value,bed.id);await type('task-title','Inspect this bed');
-  assert.equal(drawing.closest('[hidden]'),null,'task planning leaves the editable drawing active');await click('Save task');assert.equal(f.taskWrites.length,1);assert.equal(f.taskWrites[0].details.bedId,bed.id);
-  await click('View completed event: This bed');assert.ok(drawing.closest('[hidden]'));assert.equal(globalThis.__editorCanvas.readOnly,true);
-  await click('Return to current plan');await click('Calendar');assert.equal(documentNode('[data-testid="bed-canvas"]'),drawing);assert.equal(document.getElementById('planting-plant-spacing').value,'');assert.equal(f.saves.length,0);
-});
 function documentNode(selector){const node=globalThis.document.querySelector(selector);assert.ok(node,selector);return node;}
 
 const mixedOptions = () => ({ catalogue: { isAdmin:false,rules:[],
@@ -1752,21 +1602,13 @@ test('mixed pattern conversion reviews the retained crop, cancels safely and res
   await click('Undo');await click('Undo');assert.deepEqual(latestPlan(),saved);
 });
 
-test('mixed planting is gated until database support is available and existing single crop editing still saves',async()=>{
-  await openBed({...bed,areaPlan:areaPlan(rows())},{...mixedOptions(),patternAvailable:false});
-  assert.equal(document.querySelector('#row-pattern option[value="alternating"]').disabled,true);
-  await choose('row-pattern','alternating');assert.equal(currentArea().plant.id,'type-a');assert.equal(globalThis.__editorFixture.saves.length,0);
-  await type('planting-plant-spacing','35');assert.equal(latestPlan().version,5);
-});
-
-
-test('discarding an incomplete first mixed pattern restores format 5 without an autosave upgrade',async()=>{
+test('discarding an incomplete first mixed pattern restores the single crop without saving',async()=>{
   await openBed({...bed,areaPlan:areaPlan(rows())},mixedOptions());
   await choose('row-pattern','in-row');assert.equal(globalThis.__editorCanvas.plan.version,6);
   await click('Back to garden');await click('Discard and return');
   assert.equal(globalThis.__editorFixture.saves.length,0);
   await click('Select fixture bed');await click('Edit bed');await selectArea();
-  assert.equal(globalThis.__editorCanvas.plan.version,5);assert.equal(document.getElementById('row-pattern').value,'single');
+  assert.equal(globalThis.__editorCanvas.plan.version,6);assert.equal(document.getElementById('row-pattern').value,'single');
 });
 
 
@@ -1890,14 +1732,6 @@ test('within-row controls default to Repeat, preserve crop identities, autosave 
   await click('Redo');await click('Redo');assert.deepEqual(latestPlan(),mirrored);
   await click('Move entry 1 later');assert.deepEqual(currentArea().pattern.entries.map(entry=>entry.id),[entries[1].id,entries[0].id,entries[2].id]);
   assert.equal(currentArea().pattern.sequence,'mirrored');
-});
-
-test('new within-row choices stay disabled before migration 037 while alternating rows remain available',async()=>{
-  await openBed({...bed,areaPlan:areaPlan(rows())},{...mixedOptions(),inRowAvailable:false});
-  assert.equal(document.querySelector('#row-pattern option[value="in-row"]').disabled,true);
-  assert.equal(document.querySelector('#row-pattern option[value="alternating"]').disabled,false);
-  await choose('row-pattern','in-row');assert.equal(currentArea().kind,'rows');assert.equal('pattern' in currentArea(),false);
-  assert.equal(globalThis.__editorFixture.saves.length,0);
 });
 
 test('mixed editor crop swatches match the sequence legend and stay attached to crops through reorder and Undo',async()=>{

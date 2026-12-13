@@ -5,8 +5,8 @@ import type { PlantOutcome } from '../garden-timeline/plantOutcomes';
 
 export type GardenEventDetails = { date: string; title: string; notes: string };
 export type GardenEvent = GardenEventDetails & { id: string; gardenId: string; order: number;
-  sourceVersion: number; recordedAt: string; actorId: string | null; eventVersion?: number; updatedAt?: string; kind?: 'layout' | 'bed' | 'planting' | 'mulch';
-  status?: 'planned' | 'completed'; bedId?: string; activityId?: string; activityVersion?: number; plannedDate?: string; layoutOnly?: boolean;
+  recordedAt: string; actorId: string | null; eventVersion?: number; updatedAt?: string; kind?: 'layout' | 'bed' | 'planting' | 'mulch';
+  status?: 'planned' | 'completed'; bedId?: string; plannedDate?: string; layoutOnly?: boolean;
   plantOutcome?: PlantOutcome };
 export type GardenEventSnapshot = GardenEvent & { document: GardenDocument };
 
@@ -26,4 +26,3 @@ export function validateEventDetails(details: GardenEventDetails, t: Translator 
   return null;
 }
 export const compareEvents = (a: GardenEvent, b: GardenEvent) => a.date.localeCompare(b.date) || a.order - b.order;
-export const eventOnDate = (events: GardenEvent[], date: string) => events.filter((event) => event.status !== 'planned' && event.date <= date).at(-1) ?? null;

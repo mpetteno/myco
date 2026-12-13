@@ -7,7 +7,7 @@ retain recovery controls. Page switching preserves the active draft, unapplied
 fields and Undo. See [Garden and Drafts](history.md) for history and storage.
 
 Opening **Plan draft** or **Advice → Upcoming work** requests a review of the
-saved draft and computes suggestions. The review creates no tasks. Saving the
+saved draft and computes suggestions. The review creates no activities. Saving the
 unscheduled review uses this browser. Scheduling writes activities to the shared
 calendar. Recording writes completed work and any dated changes. See
 [What Myco calculates and saves](data-lifecycle.md).
@@ -75,6 +75,9 @@ date when the check window is updated using the recorded sowing date.
 Use **Record done** on the cutting activity once the cover crop has stopped
 growing and the cuttings are on the soil surface. It ends the live planting and
 adds a **Green manure cuttings** mulch layer to the same area in actual history.
+The catalogue must contain a mulch material whose `role` is
+`green_manure_cuttings`; otherwise scheduling the cut reports that the cuttings
+material is unavailable.
 Use **Unplan** on the cutting activity before removing its pending sowing.
 
 ## Work instructions and completion
@@ -85,11 +88,12 @@ saved layers. Care and harvest instructions ask you to assess what is needed.
 Changing scope retains manual instructions. **Generate** regenerates the work
 from the reviewed draft. Newly generated work uses the active interface
 language and available catalogue translations. Scheduling saves the reviewed
-text with the task. Existing saved instructions can be edited in the task form.
+text with the activity. Saved instructions can be edited with **Edit planned
+activity**.
 
 Checking instructions records progress without completing the activity. After
 implementing a scheduled arrangement, select it in Calendar and choose **Record done**.
-Review the actual completion date and notes and explicitly confirm. The task's
+Review the actual completion date and notes and explicitly confirm. The activity's
 title and checked state are retained. Completion uses the frozen snapshot,
 independently of further source-draft edits. The named draft remains available.
 
@@ -107,10 +111,7 @@ result would be invalid, the activity stays pending. A layout-changing
 completion also stays pending if its actual date precedes a later recorded
 garden snapshot.
 
-Existing whole-garden and bed activities retain their original completion
-behavior. Older metadata-only tasks can be attached to a saved draft using
-**Attach draft to activity**. **Record this draft without scheduling** remains
-available in the draft picker.
+**Record this draft without scheduling** is available in the draft picker.
 
 ## Inspect and edit
 
@@ -227,14 +228,14 @@ service requests it. Changes made in Myco appear after that service refreshes
 the subscription. Anyone with the link can see the included activity titles
 and dates. **Reset link** replaces the URL, and **Disable sync** revokes it.
 Calendar apps may retain events they already downloaded. See
-[deployment](deployment.md#deploy-calendar-sync) for backend setup.
+[deployment](deployment.md#calendar-sync) for backend setup.
 
-## Storage and prerequisites
+## Storage
 
-Use the full [migration chain](deployment.md#apply-the-sql-schema). Migration 046
-introduces independently dated and scoped draft activities, 049 adds unplanning,
-050 adds paired green manure work, 055–060 extend ground work, 078–079 add
-position-based plant outcomes, and 080 supplies category rates for amendment
-estimates. Draft editing, work review and recording have separate write paths.
+Planned activities are rows of `garden_activities`, and completed work is
+stored as records in `garden_records`.
+[Database](database.md#planning-and-history) describes both tables and the
+functions that write them. Draft editing, work review and recording have
+separate write paths.
 See [architecture](architecture.md#persistence-and-state-ownership) for the
 repositories and authority of each record.

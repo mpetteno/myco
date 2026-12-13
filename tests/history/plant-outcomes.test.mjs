@@ -1,7 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { bed, planV4, snapshot } from '../planting/fixtures.mjs';
+import { bed, snapshot } from '../planting/fixtures.mjs';
 import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 
 const { lifecycleStatistics, outcomeLayout, plantOutcomeFromRecord, plantAtPointer, combineWork } = await loadModule('tests/history/modules.ts', 'plant-outcomes');
@@ -11,12 +11,6 @@ test('the outcome picker uses the occupied positions and original coordinates of
   const pattern = patternArea('in-row', { occupiedPlantPositions: ['0:1:1'] });
   const current = outcomeLayout({ ...bed, areaPlan: patternPlan(pattern) }, pattern.id);
   assert.deepEqual(current.points.map(point => [point.positionId, point.plant.id]), [['0:1:1', 'crop-b']]);
-
-  const legacy = planV4();
-  const before = outcomeLayout({ ...bed, plantingPlan: legacy }, legacy.areas[0].id);
-  legacy.areas[0].occupiedPlantPositions = ['0:0:1', '1:0:1'];
-  const after = outcomeLayout({ ...bed, plantingPlan: legacy }, legacy.areas[0].id);
-  assert.deepEqual(after.points, before.points.filter(point => legacy.areas[0].occupiedPlantPositions.includes(point.positionId)));
 });
 
 test('map hit testing accounts for rotation, scale, area boundaries and touch distance', () => {

@@ -67,9 +67,7 @@ export function catalogueText(data: TranslationData, locale: string) {
     }
     return value.kind === 'broadcast' ? seed(value.sowing) || t('editor.chooseMixture') : t('editor.unplanted');
   };
-  const productCategory = (entry: { id: string; name: string; italian_name?: string | null; version?: number }) =>
-    language === 'it' && !index.get(`product_categories:${entry.id}`)?.fields.name
-      ? entry.italian_name || entry.name : name('product_categories', entry);
+  const productCategory = (entry: { id: string; name: string; version?: number }) => name('product_categories', entry);
   return { field, name, plant, material, seed, area, productCategory };
 }
 

@@ -2,7 +2,6 @@ import type { GroundWork } from '../ground-work/groundWork';
 import { useGardenCropColors } from '../planting/CropColorContext';
 import { replacePatternCrop } from '../suggestions/patternReplacement';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { loadInRowPatternSupport, loadRowPatternSupport } from '../area-editor/rowPatternRepository';
 import { patternDraft } from '../area-editor/areaPlanV6';
 import { changeRowPattern, rowPattern, splitPlanArea } from '../area-editor/rowPatternEdits';
 import { patternComponents } from '../planting/rowPattern';
@@ -29,47 +28,35 @@ import { DEFAULT_AREA_ROWS, defaultRowDirection, snapshotPlant } from '../planti
 import { catalogueError } from '../catalogue/catalogueErrors';
 import { gardenStorageError, storageErrorText } from '../gardens/gardenErrors';
 import { freeArea } from '../planting/plantingAreas';
-import { MAX_AREAS, emptyMixtureSelection, areaPlanFromBed, emptyAreaPlan, rowPlan, resizePlanAreas, validateAreaPlan } from '../area-editor/areaPlan';
+import { MAX_AREAS, emptyMixtureSelection, areaPlanFromBed, rowPlan, resizePlanAreas, validateAreaPlan } from '../area-editor/areaPlan';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '../area-editor/areaPlan';
 
 export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, suggestionContext, gardenBeds, initialAreaId }: { bed: Bed; userId: string;
-  onSavePlan: (plans: BedPlans) => string | null; beforeLeaving: () => Promise<string | null>; onBack: () => void; preserveFormat?: boolean; suggestionContext?: SuggestionContext; gardenBeds?: Bed[]; initialAreaId?: string }) {
+  onSavePlan: (plans: BedPlans) => string | null; beforeLeaving: () => Promise<string | null>; onBack: () => void; suggestionContext?: SuggestionContext; gardenBeds?: Bed[]; initialAreaId?: string }) {
   const { t } = useI18n();
-  const readPlan = (source: Bed) => {
-    try { return { plan: areaPlanFromBed(source), warning: '' }; }
-    catch (problem) { return { plan: emptyAreaPlan(), warning: (problem as Error).message }; }
-  };
-  const [initial] = useState(() => readPlan(bed));
-  const [legacyRecovery, setLegacyRecovery] = useState(!!initial.warning);
-  const format6 = useRef(initial.plan.version === 6);
-  const edits = useUndoState<BedAreaPlan>(initial.plan, next => {
-    if (next.version === 6 || next.areas.some(area => area.kind === 'rows' && 'pattern' in area)) format6.current = true;
-    return format6.current ? patternDraft(next) : next;
-  });
+  const [initial] = useState(() => patternDraft(areaPlanFromBed(bed)));
+  // An edit may build a row with plain crop fields; every stored state is format 6.
+  const edits = useUndoState<BedAreaPlan>(initial, patternDraft);
   const plan = edits.value, setPlan = edits.setValue;
   const [savedKey, setSavedKey] = useState(() => JSON.stringify(plan));
-  const [selectedId, setSelectedId] = useState<string | null>(() => initial.plan.areas.find(area => area.id === initialAreaId)?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => initial.areas.find(area => area.id === initialAreaId)?.id ?? null);
   const [resizingId, setResizingId] = useState<string | null>(null);
   function selectArea(id: string | null) { if (id !== selectedId) setResizingId(null); setSelectedId(id); }
   const resizing = !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId);
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
-  const [patternAvailable,setPatternAvailable] = useState(initial.plan.version===6);
-  const [inRowAvailable,setInRowAvailable] = useState(false);
   const [mixtures, setMixtures] = useState<SeedMixture[]>([]);
   const [mulchCatalogue, setMulchCatalogue] = useState<MulchCatalogue | null>(null);
-  const [loading, setLoading] = useState(true), [attempt, setAttempt] = useState(0), [error, setError] = useState(initial.warning);
+  const [loading, setLoading] = useState(true), [attempt, setAttempt] = useState(0), [error, setError] = useState('');
   const [referenceError, setReferenceError] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false), [leaving, setLeaving] = useState(false);
   const busy = useRef(false), lastAutoAttempt = useRef<string | null>(null);
   useEffect(() => {
     let alive = true; setLoading(true); setReferenceError('');
-    void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures(), loadMulchCatalogue(userId),loadRowPatternSupport(),loadInRowPatternSupport()]).then(([plants, seeds, mulch, patterns, inRow]) => {
+    void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures(), loadMulchCatalogue(userId)]).then(([plants, seeds, mulch]) => {
       if (!alive) return;
       if (plants.status === 'fulfilled') setCatalogue(plants.value);
       if (seeds.status === 'fulfilled') setMixtures(seeds.value);
       if (mulch.status === 'fulfilled') setMulchCatalogue(mulch.value);
-      setPatternAvailable(initial.plan.version===6 || (patterns.status==='fulfilled'&&patterns.value));
-      setInRowAvailable(inRow.status === 'fulfilled' && inRow.value);
       const failure = [plants, seeds, mulch].find((result) => result.status === 'rejected');
       if (failure?.status === 'rejected') setReferenceError(catalogueError(failure.reason).message);
       setLoading(false);
@@ -98,10 +85,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     lastAutoAttempt.current = draftKey;
     const problem = onSavePlan({ areaPlan: plan });
     setError(problem ?? '');
-    if (!problem) {
-      setSavedKey(draftKey);
-      setLegacyRecovery(false);
-    }
+    if (!problem) setSavedKey(draftKey);
   });
   function updateArea(id: string, values: Partial<PlanArea>) {
     setPlan((current) => ({ ...current, areas: current.areas.map((area) => area.id === id ? { ...area, ...values } as PlanArea : area) }));
@@ -123,7 +107,7 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
       if (selected.kind !== 'broadcast' || selected.purpose !== 'green_manure') return;
       const mixture = mixtures.find((item) => item.id === key.slice(8));
       if (mixture && catalogue) {
-        try { updateArea(selected.id, { sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue, t) }, densityUnit: 'g_m2', density: selected.densityUnit === 'g_m2' ? selected.density : 0 }); }
+        try { updateArea(selected.id, { sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue, t) }, densityUnit: 'g_m2', density: selected.density }); }
         catch (problem) { setError((problem as Error).message); }
       }
       return;
@@ -175,11 +159,8 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
           rowDirection: target.kind === 'rows' ? target.rowDirection : defaultRowDirection(bed),
           rowCount: target.kind === 'rows' ? target.rowCount : DEFAULT_AREA_ROWS,
           ...(target.kind === 'rows' && target.clearancesCm !== undefined ? { clearancesCm: target.clearancesCm } : {}) };
-        const plantSpacingCm = plant.plantSpacingCm ?? 0;
-        next = plan.version === 6
-          ? { ...row, rowDirection: row.rowDirection ?? defaultRowDirection(bed), rowCount: row.rowCount ?? null,
-            pattern: { kind: 'single', plant, plantSpacingCm } }
-          : { ...row, plant, plantSpacingCm };
+        next = { ...row, rowDirection: row.rowDirection ?? defaultRowDirection(bed), rowCount: row.rowCount ?? null,
+          pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 } };
       }
     }
     setError('');
@@ -256,7 +237,6 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     setPlan((current) => ({ ...current, areas: [] }));
     setSelectedId(null);
     setError('');
-    if (legacyRecovery) setSavedKey('');
   }
   function addLayer() {
     const material = mulchCatalogue?.types.find((item) => item.available !== false);
@@ -303,10 +283,8 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   }
   function resetFromBed(next: Bed) {
     setResizingId(null);
-    const loaded = readPlan(next), value = loaded.plan;
-    setLegacyRecovery(!!loaded.warning);
-    format6.current = value.version === 6;
-    edits.reset(value); setSelectedId(null); setSavedKey(JSON.stringify(value)); lastAutoAttempt.current = null; setError(loaded.warning);
+    const value = patternDraft(areaPlanFromBed(next));
+    edits.reset(value); setSelectedId(null); setSavedKey(JSON.stringify(value)); lastAutoAttempt.current = null; setError('');
   }
   async function returnToGarden() {
     if (busy.current) return;
@@ -331,10 +309,9 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
   }
 
   return { bed, userId, setGroundWork, draft: { plan, setPlan, selected, selectedId, setSelectedId: selectArea, catalogue, mixtures, loading, error: error || referenceError,
-      setError, patternAvailable: patternAvailable || plan.version===6, inRowAvailable, retry: () => setAttempt((value) => value + 1), updateArea, bounds, choosePlant, plantFor, changePattern: (kind: RowPattern['kind'], retainedId?: string) => { if (selected) {
+      setError, retry: () => setAttempt((value) => value + 1), updateArea, bounds, choosePlant, plantFor, changePattern: (kind: RowPattern['kind'], retainedId?: string) => { if (selected) {
         if (kind === 'sections' && (selected.kind !== 'rows' || rowPattern(selected).kind !== 'sections')) return;
-        if (kind === 'in-row' && !inRowAvailable) { setError(t('editor.inRowUnavailable')); return; }
-        if(kind!=='single'&&!patternAvailable&&plan.version!==6){setError(t('editor.mixedUnavailable'));return;} setPlan(changeRowPattern(plan, selected.id, kind, retainedId));
+        setPlan(changeRowPattern(plan, selected.id, kind, retainedId));
       } }, changeKind, changePurpose, addArea, splitSelected, removeSelected },
     resizing, setResizing: (active: boolean) => setResizingId(active ? selectedId : null),
     suggestionComponentId, selectSuggestionComponent: (componentId:string) => { if(selected&&mixedPattern?.entries.some(entry=>entry.id===componentId))setSuggestionTarget({areaId:selected.id,componentId}); },
@@ -345,5 +322,5 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
     undo: () => restoreEdit(edits.undo()), redo: () => restoreEdit(edits.redo()),
     back: () => { if (dirty) setConfirmLeave(true); else void returnToGarden(); },
     discardAndBack: () => { discardDraft(); setConfirmLeave(false); void returnToGarden(); },
-    discardDraft, resetFromBed, legacyRecovery, removeAllAreas };
+    discardDraft, resetFromBed, removeAllAreas };
 }

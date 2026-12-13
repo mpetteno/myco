@@ -50,13 +50,10 @@ export function plantingPlanColors(plan: BedPlantingPlan, inherited?: CropColorM
 export function gardenCropIdentities(beds: readonly Bed[]): CropIdentity[] {
   return beds.flatMap(bed=>{
     const crops: CropIdentity[] = [];
-    if (bed.areaPlan) for (const area of bed.areaPlan.areas) {
+    for (const area of bed.areaPlan?.areas ?? []) {
       if (area.kind==='rows') crops.push(...('pattern' in area?patternComponents(area.pattern).map(entry=>entry.plant):[area.plant]));
       if (area.kind==='broadcast') crops.push(...(area.sowing.kind==='crop'?[area.sowing.plant]:area.sowing.mixture.components.map(entry=>entry.plant)));
       for (const layer of area.mulch) if(layer.material.plantTypeId) crops.push({id:layer.material.plantTypeId,cultivarId:layer.material.cultivarId??undefined});
-    } else {
-      crops.push(...(bed.plantingPlan?.areas.map(area=>area.plant)??[]));
-      for (const area of bed.mulchPlan?.areas??[]) for (const layer of area.layers) if(layer.material.plantTypeId) crops.push({id:layer.material.plantTypeId,cultivarId:layer.material.cultivarId??undefined});
     }
     return crops;
   });

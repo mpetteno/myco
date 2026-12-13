@@ -5,8 +5,7 @@ import type { ReactNode } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useScopedId } from '../../shared/ui/FieldScope';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { savedRowPlan } from '../area-editor/areaPlan';
-import { recordedAreas } from '../area-editor/recordedAreas';
+import { emptyAreaPlan, savedRowPlan } from '../area-editor/areaPlan';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { plantSelectionKey } from '../planting/plantingPlan';
 import type { PlantSnapshot } from '../planting/plantingPlan';
@@ -17,7 +16,6 @@ import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { ComposterDetails } from '../composters/ComposterDetails';
 import { ComposterFill } from '../composters/ComposterFill';
 import { AreaPlanCanvas } from '../area-editor/AreaPlanCanvas';
-import { BedPlanCanvas } from '../planting/BedPlanCanvas';
 import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
 import { CanvasControl, CanvasNavigation } from '../plan-camera/CanvasNavigation';
 import type { CameraCommand } from '../plan-camera/planCamera';
@@ -63,13 +61,12 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector, onPlantOutcome
   const { t } = useI18n();
   const plantToolsId = useScopedId('bed-plant-selection');
   const display = useCatalogueText();
-  const [mulch, setMulch] = useState(() => !bed.areaPlan && !bed.plantingPlan?.areas.length && !!bed.mulchPlan?.areas.length);
-  const [selected, setSelected] = useState<string | null>(() =>
-    areaId && recordedAreas(bed, mulch).some(area => area.id === areaId) ? areaId : null);
+  const plan = useMemo(() => bed.areaPlan ?? emptyAreaPlan(), [bed.areaPlan]);
+  const areas = plan.areas;
+  const [selected, setSelected] = useState<string | null>(() => areaId && areas.some(area => area.id === areaId) ? areaId : null);
   const [panning, setPanning] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
-  const areas = useMemo(() => recordedAreas(bed, mulch), [bed, mulch]);
   const area = areas.find(item => item.id === selected);
   const rows = useMemo(() => savedRowPlan(bed), [bed]);
   const preview = useMemo(() => rows?.areas.length ? previewPlanting(rows, bed) : undefined, [rows, bed]);
@@ -133,9 +130,8 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector, onPlantOutcome
     setSelectingPlants(true);
     setSavedOutcome(false);
     setFields({ date: dayKey(), notes: '', weights: {} });
-    setMulch(false);
     setPanning(false);
-    changePlantArea(!mulch && selected && preview?.counts[index]?.plants ? selected : undefined);
+    changePlantArea(selected && preview?.counts[index]?.plants ? selected : undefined);
   }
 
   const plantSelection = mode ? {
@@ -172,9 +168,6 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector, onPlantOutcome
     {inspector?.areaStatistics?.(area.id)}
   </>;
   const showingArea = inspector?.tool === 'area' && !!area;
-  const mulchAction = !mode && !bed.areaPlan && !!bed.mulchPlan?.areas.length &&
-    <CanvasControl icon={mulch ? 'planting' : 'mulch'} label={t(mulch ? 'editor.planting' : 'editor.mulchWord')}
-      onClick={() => { selectArea(null); setMulch(!mulch); moveCamera('fit'); }} />;
   const selectPlants = onPlantOutcome && <CanvasControl icon="select-plants" label={t('plants.selectPlants')}
     pressed={mode} aria-expanded={mode} aria-controls={mode ? plantToolsId : undefined}
     disabled={outcomeDisabled || (!hasPlants && !mode)} onClick={startPlantSelection} />;
@@ -217,8 +210,8 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector, onPlantOutcome
         disabled={outcomeDisabled || !positions.length} onClick={() => setKind(action)}>{t(outcomeActionLabels[action])}</Button>)}
     </div>}
   </aside>;
-  const sidebarActions = (selectPlants || mulchAction || (!mode && inspector?.sidebarActions)) && <>
-    {selectPlants}{mulchAction}{!mode && inspector?.sidebarActions}
+  const sidebarActions = (selectPlants || (!mode && inspector?.sidebarActions)) && <>
+    {selectPlants}{!mode && inspector?.sidebarActions}
   </>;
   return <div inert={inspector?.reviewing} className={`flex min-h-0 min-w-0 flex-1 flex-col ${inspector ? 'relative lg:flex-row' : ''}`}>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -226,12 +219,8 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector, onPlantOutcome
         <CanvasNavigation scope="Bed" disabled={false} selected={!!selected} panning={panning}
           onPan={() => setPanning(!panning)} onCamera={moveCamera} actions={sidebarActions} />
         <div className="min-w-0 flex-1">
-          {bed.areaPlan ? <AreaPlanCanvas bed={bed} plan={bed.areaPlan} readOnly keyboardSelection={!!inspector} selectedId={selected} onSelect={selectArea}
+          <AreaPlanCanvas bed={bed} plan={plan} readOnly keyboardSelection={!!inspector} selectedId={selected} onSelect={selectArea}
             onBounds={() => {}} onOpenArea={area => moveCamera('focus', area.id)} cameraCommand={command} panning={panning} plantSelection={plantSelection} />
-            : <BedPlanCanvas bed={bed} plan={bed.plantingPlan ?? { version: 5, respectAreaSpacing: true, areas: [], advice: [] }}
-              readOnly keyboardSelection={!!inspector} selectedId={mulch ? null : selected} onSelect={selectArea} onBounds={() => {}} editingMulch={mulch}
-              onOpenArea={area => moveCamera('focus', area.id)} navigation={{ command, panning }} plantSelection={plantSelection}
-              mulch={{ plan: bed.mulchPlan ?? { version: 1, areas: [] }, selectedId: mulch ? selected : null, preview: null, onSelect: selectArea, onBounds: () => {} }} />}
         </div>
         {plantTools}
       </div>

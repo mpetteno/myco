@@ -21,11 +21,9 @@ test('row and broadcast areas save independently; optional mulch follows the are
   assert.equal(model.validateAreaPlan(areaPlan(broadcast({ name: '  ', mulch: [{ id: 'layer', material: straw }] })), bed), null);
 });
 
-test('broadcast quantities use the entire surface and weight composition; legacy seed counts round up', () => {
+test('broadcast quantities use the entire surface and weight composition, in grams only', () => {
   const area = broadcast(); assert.deepEqual(model.sowingQuantity(area), { total: 25, components: [{ name: 'Type A', grams: 15 }, { name: 'Type B', grams: 10 }] });
   assert.equal(model.sowingQuantity({ ...area, widthCm: 50 }).total, 12.5);
-  const crop = { kind: 'crop', plant: mixture().components[0].plant };
-  assert.equal(model.sowingQuantity(broadcast({ sowing: crop, density: 0.25, densityUnit: 'seeds_m2' })).total, 1);
   assert.match(model.validateAreaPlan(areaPlan(broadcast({ densityUnit: 'seeds_m2' })), bed), /grams/);
 });
 
@@ -59,48 +57,24 @@ test('mixture catalogue validates complete weight composition and cultivar-speci
 });
 
 
-test('new plans reject unplanted areas and green-manure rows while legacy snapshots remain readable', () => {
+test('plans reject unprepared unplanted areas, green-manure rows and formats older than 5', () => {
   assert.match(model.validateAreaPlan(areaPlan(unplanted()), bed), /Choose Plant rows or Broadcast sowing/);
+  assert.equal(model.validateAreaPlan(areaPlan(unplanted({ prepared: true })), bed), null);
   assert.match(model.validateAreaPlan(areaPlan(rows({ purpose: 'green_manure' })), bed), /Harvest crop/);
-  assert.equal(model.validateAreaPlan({ ...areaPlan(unplanted()), version: 1 }, bed), null);
-  assert.equal(model.validateAreaPlan({ ...areaPlan(rows({ purpose: 'green_manure' })), version: 1 }, bed), null);
-  const editable = model.areaPlanFromBed({ ...bed, areaPlan: { ...areaPlan(rows({ purpose: 'green_manure' })), version: 1 } });
-  assert.equal(editable.version, 5); assert.equal(editable.areas[0].purpose, 'crop');
+  for (const version of [1, 2, 3, 4]) assert.ok(model.validateAreaPlan({ ...areaPlan(rows()), version }, bed));
 });
 
 
-test('green manure requires a mixture in new plans while earlier crop-based snapshots remain readable', () => {
+test('green manure requires a seed mixture', () => {
   const crop = { kind: 'crop', plant: mixture().components[0].plant };
-  const greenCrop = areaPlan(broadcast({ sowing: crop }));
-  assert.match(model.validateAreaPlan(greenCrop, bed), /seed mixture/);
-  assert.equal(model.validateAreaPlan({ ...greenCrop, version: 2 }, bed), null);
+  assert.match(model.validateAreaPlan(areaPlan(broadcast({ sowing: crop })), bed), /seed mixture/);
   assert.equal(model.validateAreaPlan(areaPlan(broadcast({ sowing: crop, purpose: 'crop' })), bed), null);
-  const editable = model.areaPlanFromBed({ ...bed, areaPlan: { ...greenCrop, version: 2 } });
-  assert.equal(editable.areas[0].sowing.kind, 'mixture');
-  assert.match(model.validateAreaPlan(editable, bed), /Choose a seed mixture/);
 });
 
 
-test('editing a legacy seed-count area requires a gram density without reinterpreting the saved count', () => {
-  const crop = { kind: 'crop', plant: mixture().components[0].plant };
-  const saved = { ...areaPlan(broadcast({ purpose: 'crop', sowing: crop, density: 50, densityUnit: 'seeds_m2' })), version: 3 };
-  const editable = model.areaPlanFromBed({ ...bed, areaPlan: saved });
-  assert.equal(editable.areas[0].densityUnit, 'g_m2');
-  assert.equal(editable.areas[0].density, 0);
-  assert.ok(model.validateAreaPlan(editable, bed));
-  assert.equal(saved.areas[0].densityUnit, 'seeds_m2'); assert.equal(saved.areas[0].density, 50);
-  assert.equal(model.sowingQuantity(saved.areas[0]).total, 100);
-});
-
-
-test('Harvest crop rejects seed mixtures in new plans while older mixture snapshots remain readable', () => {
-  const mixturePlan = areaPlan(broadcast({ purpose: 'crop' }));
-  assert.match(model.validateAreaPlan(mixturePlan, bed), /Choose a crop for Harvest crop/);
-  assert.equal(model.validateAreaPlan({ ...mixturePlan, version: 3 }, bed), null);
+test('Harvest crop rejects seed mixtures', () => {
+  assert.match(model.validateAreaPlan(areaPlan(broadcast({ purpose: 'crop' })), bed), /Choose a crop for Harvest crop/);
   assert.equal(model.validateAreaPlan(areaPlan(broadcast()), bed), null);
-  const editable = model.areaPlanFromBed({ ...bed, areaPlan: { ...mixturePlan, version: 3 } });
-  assert.match(model.validateAreaPlan(editable, bed), /Choose a crop/);
-  assert.equal(mixturePlan.areas[0].sowing.kind, 'mixture');
 });
 
 
@@ -115,7 +89,7 @@ test('area labels derive from crop, cultivar or mixture rather than old custom n
 });
 
 
-test('area spacing is independent, preserves border distances and keeps legacy history geometry readable', () => {
+test('area spacing is independent and preserves border distances', () => {
   const plant = { ...rows().plant, rowSpacingCm: 100, borderDistanceCm: 15 };
   const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, plant });
   const second = { ...structuredClone(first), id: 'second', xCm: 50 };
@@ -124,10 +98,5 @@ test('area spacing is independent, preserves border distances and keeps legacy h
   assert.deepEqual(preview.counts.map((count) => count.plants), [6, 6]);
   assert.equal(model.validateAreaPlan(plan, bed), null);
   assert.ok(preview.points.every((point) => point.xCm === 25 || point.xCm === 75));
-  const historical = { ...plan, version: 4, respectAreaSpacing: true };
-  assert.deepEqual(model.previewPlanting(model.rowPlan(historical), bed).counts.map((count) => count.plants), [6, 0]);
-  const editable = model.areaPlanFromBed({ ...bed, areaPlan: historical });
-  assert.equal(editable.respectAreaSpacing, false);
-  assert.equal(historical.respectAreaSpacing, true);
   assert.equal(model.validateAreaPlan({ ...plan, respectAreaSpacing: true }, bed), 'Each area uses its own row and border spacing.');
 });

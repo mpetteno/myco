@@ -2,17 +2,17 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanupModules, loadModule, makeAuthClient, tick, user } from './helpers.mjs';
 
-const { saveUserLanguage } = await loadModule('src/shared/i18n/userLanguage.ts', 'user-language');
-const service = await loadModule('src/features/auth/authService.ts', 'service');
-const { observeAuthSession } = await loadModule('src/features/auth/authSession.ts', 'observer');
+const { supabaseAuth: service } = await loadModule('src/features/auth/authRepository.ts', 'auth-repository');
+const observeAuthSession = service.observeSession;
+const saveUserLanguage = service.updateLanguage;
+const redirect = 'http://localhost:5173/';
 const { authErrorMessage } = await loadModule('src/features/auth/authErrors.ts', 'errors');
-globalThis.window = { location: { origin: 'http://localhost:5173', pathname: '/' } };
 after(cleanupModules);
 
 test('confirmation-required signup does not unlock the editor and uses the app redirect', async () => {
   const fixture = makeAuthClient();
   globalThis.__mycoAuthClient = fixture.client;
-  assert.deepEqual(await service.signUp(user.email, 'Fixture-password!'), { needsConfirmation: true });
+  assert.deepEqual(await service.signUp(user.email, 'Fixture-password!', redirect), { needsConfirmation: true });
   assert.equal((await fixture.client.auth.getSession()).data.session, null);
   assert.equal(fixture.requests[0].url.searchParams.get('redirect_to'), 'http://localhost:5173/');
   assert.equal(fixture.requests[0].body.email, user.email);
@@ -47,7 +47,7 @@ test('sign-in restores a persisted session and local sign-out clears it', async 
 test('signup opens a session when confirmation is disabled', async () => {
   const fixture = makeAuthClient(); fixture.server.confirmation = false;
   globalThis.__mycoAuthClient = fixture.client;
-  assert.deepEqual(await service.signUp(user.email, 'Fixture-password!'), { needsConfirmation: false });
+  assert.deepEqual(await service.signUp(user.email, 'Fixture-password!', redirect), { needsConfirmation: false });
   assert.equal((await fixture.client.auth.getSession()).data.session.user.id, user.id);
 });
 
@@ -73,8 +73,9 @@ test('interface language uses authenticated Auth metadata, emits USER_UPDATED an
   globalThis.__mycoAuthClient=fixture.client;await service.signIn(user.email,'Fixture-password!');
   const events=[],{data:{subscription}}=fixture.client.auth.onAuthStateChange((event,session)=>events.push({event,session}));
   try{
-    const saved=await saveUserLanguage(user.id,'it');assert.equal(saved.user_metadata.ui_language,'it');
-    assert.equal(saved.user_metadata.display_name,'Existing gardener');assert.equal(saved.user_metadata.other_setting,42);
+    const saved=await saveUserLanguage(user.id,'it');assert.deepEqual(saved,{id:user.id,email:user.email,language:'it',mustChangePassword:false});
+    const profile=(await fixture.client.auth.getUser()).data.user.user_metadata;
+    assert.equal(profile.display_name,'Existing gardener');assert.equal(profile.other_setting,42);
     const update=fixture.requests.find(request=>request.url.pathname.endsWith('/user')&&request.body?.data);
     assert.deepEqual(update.body.data,{ui_language:'it'});assert.ok(events.some(value=>value.event==='USER_UPDATED'&&value.session.user.user_metadata.ui_language==='it'));
     assert.equal((await fixture.client.auth.getSession()).data.session.user.user_metadata.ui_language,'it');
@@ -87,4 +88,18 @@ test('failed language updates keep the existing authenticated preference',async(
   await saveUserLanguage(user.id,'en');fixture.server.failProfile=true;
   await assert.rejects(saveUserLanguage(user.id,'it'));
   assert.equal((await fixture.client.auth.getSession()).data.session.user.user_metadata.ui_language,'en');
+});
+
+test('changing the password clears the first-sign-in flag and keeps other profile data', async () => {
+  const fixture = makeAuthClient(); fixture.server.user.user_metadata = { must_change_password: true, ui_language: 'it' };
+  globalThis.__mycoAuthClient = fixture.client; await service.signIn(user.email, 'Fixture-password!');
+  const sessions = []; const stop = observeAuthSession((session) => sessions.push(session), () => assert.fail());
+  try {
+    await tick();
+    const saved = await service.changePassword('A-new-password!');
+    assert.deepEqual(saved, { id: user.id, email: user.email, language: 'it', mustChangePassword: false });
+    const update = fixture.requests.find((request) => request.url.pathname.endsWith('/user') && request.body?.password);
+    assert.equal(update.body.password, 'A-new-password!'); assert.deepEqual(update.body.data, { must_change_password: false });
+    assert.equal(sessions.at(-1).user.mustChangePassword, false);
+  } finally { stop(); }
 });

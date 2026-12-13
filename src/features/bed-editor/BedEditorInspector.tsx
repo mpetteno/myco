@@ -50,7 +50,7 @@ export function BedEditorInspector({ bed, tool, open, editor, onClose, onSaveDet
       {tool === 'bed' && <>
         <BedForm bed={bed} onSave={onSaveDetails} />
         {onPosition && <GeometryForm id="bed-position" value={bed} container="garden" onSave={onPosition} />}
-        <BedPlantingSettings bed={bed} editor={editor} areaDeletionDisabled={areaDeletionDisabled} />
+        <BedPlantingSettings editor={editor} />
         <p className="text-xs text-stone-600 dark:text-stone-400">{historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}</p>
         {!historyDraft && <><div className="space-y-3"><Button variant="secondary" onClick={onCopy}>{t('editor.copyBed')}</Button>
           <p role="status" className="text-sm empty:hidden">{copyMessage}</p></div>

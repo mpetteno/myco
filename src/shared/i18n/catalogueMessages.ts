@@ -117,7 +117,6 @@ export const translationMessages = {
   "translation.errorDuplicate": "This name, guidance entry or relationship already exists. Edit the existing entry instead.",
   "translation.errorReference": "A referenced family or plant type is no longer available. Refresh the catalogue.",
   "translation.errorFields": "Check required fields, spacing, references and living-mulch eligibility.",
-  "translation.errorUnavailable": "The plant catalogue is not available yet. Please contact the app administrator.",
   "translation.errorConnection": "Could not reach the plant catalogue. Check your connection and try again.",
 } as const;
 
@@ -240,7 +239,6 @@ export const italianCatalogueMessages = {
   "translation.errorDuplicate": "Questo nome, indicazione o relazione esiste già. Modifica la voce esistente.",
   "translation.errorReference": "Una famiglia o coltura di riferimento non è più disponibile. Aggiorna il catalogo.",
   "translation.errorFields": "Controlla i campi obbligatori, le distanze, i riferimenti e l’idoneità alla pacciamatura viva.",
-  "translation.errorUnavailable": "Il catalogo delle piante non è ancora disponibile. Contatta l’amministratore dell’app.",
   "translation.errorConnection": "Impossibile raggiungere il catalogo delle piante. Controlla la connessione e riprova.",
   "catalogue.accessAdmin": "Condiviso tra tutti gli orti. Puoi aggiungere, modificare e rimuovere le voci.",
   "catalogue.accessReader": "Condiviso tra tutti gli orti. Gli amministratori del catalogo gestiscono queste voci.",
@@ -366,7 +364,6 @@ export const italianCatalogueMessages = {
   "catalogue.removalStale": "Questa voce è cambiata o è già stata rimossa. Annulla e aggiorna il catalogo prima di riprovare.",
   "catalogue.cultivarInUse": "Questa varietà è usata da pacciamatura viva o miscugli di semi. Modifica o rimuovi prima quel riferimento.",
   "catalogue.removalInUse": "Questa voce è usata da un altro elemento del catalogo. Aggiorna quel riferimento prima di rimuoverla.",
-  "catalogue.removalUnavailable": "La rimozione dal catalogo non è ancora disponibile. Contatta l’amministratore dell’app.",
   "catalogue.label.rotation_interval_years": "Intervallo di rotazione (anni)",
   "catalogue.label.calendar_coverage": "Copertura del calendario",
   "catalogue.label.mulch_categories": "Categorie di pacciamatura",

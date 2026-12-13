@@ -14,7 +14,7 @@ export type MulchLayer = { id: string; material: MulchType; depthCm?: number; we
 export type MulchArea = BedBounds & { id: string; name: string; layers: MulchLayer[] };
 export type BedMulchPlan = { version: 1; areas: MulchArea[] };
 
-export const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) => !plan || plan.areas.every((area) =>
+const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) => !plan || plan.areas.every((area) =>
   area.xCm >= 0 && area.yCm >= 0 && area.xCm <= size.widthCm - area.widthCm && area.yCm <= size.lengthCm - area.lengthCm);
 
 export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Translator = english): string | null {
@@ -45,9 +45,4 @@ export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Tra
     ids.add(area.id);
   }
   return mulchAreasFit(plan, size) ? null : t('planting.validation.mulchInside');
-}
-
-export function copyMulchPlan(plan: BedMulchPlan): BedMulchPlan {
-  return { ...structuredClone(plan), areas: plan.areas.map((area) => ({ ...structuredClone(area), id: crypto.randomUUID(),
-    layers: area.layers.map((layer) => ({ ...structuredClone(layer), id: crypto.randomUUID() })) })) };
 }

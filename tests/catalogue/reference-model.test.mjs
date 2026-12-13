@@ -53,7 +53,7 @@ test('manual region locations allow an optional trimmed city and retain legacy c
 
 test('linked lists deduplicate inherited targets using the most specific relationship',()=>{
   const data={plant_types:[{id:'crop',family_id:'family',name:'Crop'}],plant_cultivars:[{id:'variety',plant_type_id:'crop',name:'Variety'}],plant_guidance:[],plant_depths:[],calendar_profiles:[],
-    rotation_rules:[{id:'broad',version:1,current_family_id:'family',previous_plant_id:'other',relationship:'avoid_after',notes:''},{id:'specific',version:1,current_plant_id:'crop',previous_plant_id:'other',relationship:'favourable_after',notes:''}]};
+    rotation_rules:[{id:'broad',version:1,current_family_id:'family',previous_plant_type_id:'other',relationship:'avoid_after',notes:''},{id:'specific',version:1,current_plant_type_id:'crop',previous_plant_type_id:'other',relationship:'favourable_after',notes:''}]};
   const catalogue={rules:[{id:'broad',version:1,first:{kind:'family',id:'family'},second:{kind:'plant',id:'other'},relationship:'caution',notes:''},{id:'specific',version:1,first:{kind:'plant',id:'crop'},second:{kind:'plant',id:'other'},relationship:'companion',notes:''}]};
   const draft=model.createCropDraft(data,catalogue,'crop','variety');
   assert.equal(draft.rows.filter(row=>row.table==='companion_rules').length,1);

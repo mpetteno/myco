@@ -55,8 +55,8 @@ export function RecordedAreaDetails({ area, counts, transplants, showName = true
       </>}
       {area.kind === 'broadcast' && quantity && <>
         <div><dt>{t('workspace.seed')}</dt><dd>{display.seed(area.sowing)}</dd></div>
-        <div><dt>{t('workspace.seedRate')}</dt><dd>{format(area.density)} {area.densityUnit === 'seeds_m2' ? t('workspace.seedsPerArea') : 'g/m²'}</dd></div>
-        <div><dt>{t('editor.totalSeed')}</dt><dd>{area.densityUnit === 'seeds_m2' ? `${format(quantity.total)} ${t('workspace.seeds')}` : formatGrams(quantity.total, locale)}</dd></div>
+        <div><dt>{t('workspace.seedRate')}</dt><dd>{format(area.density)} g/m²</dd></div>
+        <div><dt>{t('editor.totalSeed')}</dt><dd>{formatGrams(quantity.total, locale)}</dd></div>
       </>}
     </dl>
     {pattern && <section>

@@ -100,7 +100,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
     const plan = bed.areaPlan ?? areaPlanFromBed(bed);
     const areas = plan.areas.flatMap(area => {
       const crops = targets.get(area.id);
-      if (!crops) return [!bed.areaPlan && area.kind === 'unplanted' ? { ...area, prepared: true as const } : area];
+      if (!crops) return [area];
       if (area.kind !== 'rows') throw new Error(t('timeline.sowingRemovalChanged'));
       const present = new Set(patternComponents(rowPattern(area)).map(entry => plantSelectionKey(entry.plant)));
       if ([...crops].some(crop => !present.has(crop))) throw new Error(t('timeline.sowingRemovalChanged'));
@@ -110,9 +110,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
     });
     if (targets.size) throw new Error(t('timeline.sowingRemovalChanged'));
     destinations.delete(bed.id);
-    const areaPlan = { ...plan, areas };
-    const { plantingPlan: _planting, mulchPlan: _mulch, ...details } = bed;
-    return { ...details, areaPlan };
+    return { ...bed, areaPlan: { ...plan, areas } };
   });
   if (destinations.size) throw new Error(t('timeline.sowingRemovalChanged'));
 

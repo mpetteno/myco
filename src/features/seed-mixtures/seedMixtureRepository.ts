@@ -17,10 +17,10 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
 export async function saveSeedMixture(details: SeedMixtureDetails, current?: SeedMixture): Promise<string> {
   const problem = validateSeedMixture(details);
   if (problem) throw new GardenStorageError(problem);
-  const { data, error } = await getSupabaseClient().rpc('myco_save_seed_mixture', {
-    mixture_id: current?.id ?? null, expected_version: current?.version ?? null,
-    details: { name: details.name.trim(), notes: details.notes.trim() },
-    components: details.components.map((item) => ({ plant_type_id: item.plantTypeId, cultivar_id: item.cultivarId, weight_percent: item.percentage })),
+  const { data, error } = await getSupabaseClient().rpc('save_seed_mixture', {
+    p_mixture_id: current?.id ?? null, p_expected_version: current?.version ?? null,
+    p_details: { name: details.name.trim(), notes: details.notes.trim() },
+    p_components: details.components.map((item) => ({ plant_type_id: item.plantTypeId, cultivar_id: item.cultivarId, weight_percent: item.percentage })),
   });
   if (error) throw catalogueError(error);
   return data as string;

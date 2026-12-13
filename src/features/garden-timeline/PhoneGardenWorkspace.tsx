@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { AppUser } from '../auth/authPort';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
 import { PageHeader } from '../../shared/ui/PageHeader';
@@ -30,7 +30,7 @@ type NoteView = { target: NoteTarget; mode: PhoneNoteMode };
 type Props = {
   visible: boolean;
   active: boolean;
-  user: User;
+  user: AppUser;
   garden: SavedGarden;
   gardenName: string;
   recordedDate?: string;

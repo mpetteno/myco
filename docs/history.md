@@ -17,7 +17,7 @@ lists of beds and composters when available.
   **View bed map** opens the drawing. **Edit bed** takes you to the draft flow.
 - Open **Activities** for **Active** work grouped under Overdue, Today and
   Upcoming, or switch to **Completed**. Open an entry to read its instructions,
-  preview the arrangement or record planned work that has an attached snapshot.
+  preview the arrangement or record planned work.
   The full calendar is available through **Menu → Calendar**.
 - Open **Notes** for the garden notebook, or use **Add note** and **View notes**
   at a specific location. From Recap, **Garden actions** opens **Drafts** or
@@ -59,7 +59,10 @@ Switch to **Drafts**, select a named draft, then choose **Go to draft**. The
 Created by filter starts with your drafts and preselects the most recently
 created one. The picker lists drafts newest first and shows each draft’s creator
 and creation date. You can
-filter by another creator or show everyone. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
+filter by another creator or show everyone. Creator labels come from
+`list_garden_draft_creators`, which answers only for members of the garden.
+Authorship is the creator ID stored on the draft, so the picker still groups a
+creator's drafts by that ID when their label is unavailable. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
 recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 
@@ -84,8 +87,8 @@ the garden's initial dimensions when no history exists. **New draft from this
 version** explicitly copies the inspected historical or planned arrangement.
 **Duplicate draft** copies the active saved draft. Copies retain canonical
 bed/crop IDs, measurements, planting patterns, catalogue snapshots, mulch and seedbed sowings.
-Valid draft changes autosave quietly to `garden_drafts`; they never update the
-legacy working layout on `gardens`.
+Valid draft changes autosave quietly to `garden_drafts` through
+`save_garden_draft`. The `gardens` row stores no layout.
 
 **Plan draft** compares the saved draft revision with the recorded garden and
 opens a review of suggested work. Give each activity an independent date and
@@ -114,14 +117,11 @@ Care and general harvest are logged in Calendar. For a picking, final harvest
 or loss at specific positions, use the
 [plant outcome controls](activities.md#record-pickings-harvests-and-plant-losses).
 
-Existing whole-garden and bed activities retain their original completion
-behavior. **Attach draft to activity** links an older activity to a named draft
-while retaining its reviewed instructions. Use **Record this draft without
-scheduling** in the draft picker to record the saved draft as a whole garden or
-a selected bed. Choose today or an earlier date. Migration 066 enforces the
-same limit in the database, using the browser's timezone sent with the request.
-The record keeps source draft provenance. Whole-garden recording clears the
-local unscheduled planner review for that draft.
+Use **Record this draft without scheduling** in the draft picker to record the
+saved draft as a whole garden or a selected bed. Choose today or an earlier
+date. The database enforces the same limit, using the browser's time zone sent
+with the request. The record keeps source draft provenance. Whole-garden
+recording clears the local unscheduled planner review for that draft.
 
 ## Seedbed
 
@@ -155,8 +155,8 @@ those quantities together. Area details show the plants recorded as of that day.
 In **Actual state → Seedbed**, **Record loss or discard** adjusts the balance for a
 crop or cultivar on the selected date. Use the calendar to see what remained on
 earlier dates. Pending and cancelled activities never affect the balance.
-See the [migration chain](deployment.md#apply-the-sql-schema) for the recorded
-ledger, individually dated sowings and transplants, and survival guidance.
+The recorded ledger is the `garden_seedbed_events` table, described in
+[Database](database.md#planning-and-history).
 
 ## Correct and delete history
 
@@ -169,11 +169,12 @@ record. **Cancel correction**, leaving correction mode or reloading after a
 conflict asks before discarding local work. Bed-scoped corrections protect other
 beds. Saving returns to read-only inspection.
 
-The server checks the event revision and retains a recovery copy. Corrections
-never propagate into later records, drafts or frozen plans. **Delete history
-record** confirms and soft-deletes only that event; linked activities remain
-completed. Recovery copies have no restore interface yet. **Delete draft** removes
-only the editable source, preserving scheduled/recorded snapshots.
+The server checks the record's version and keeps the previous version as a
+recovery copy in `garden_record_revisions`. Corrections never propagate into
+later records, drafts or frozen plans. **Delete history record** confirms and
+soft-deletes only that record; linked activities remain completed. Recovery
+copies have no restore interface yet. **Delete draft** removes only the editable
+source, preserving scheduled/recorded snapshots.
 
 Failed writes retain fields and reuse request identities on retry. Concurrent
 changes require an explicit reload/review rather than overwriting another editor.
@@ -192,26 +193,3 @@ and focus-target IDs, including while a correction opens a second editor.
 In Drafts, **Garden settings → Garden size** changes the current draft's
 dimensions. The same menu provides garden name, location and sharing. Manage
 draft names in the draft picker.
-
-## Storage and historical rollout
-
-Migrations 040 and 041 were verified on the live Supabase project on 24 November
-2026. See [deployment](deployment.md) for the full current schema. Migration 040 supplies named drafts, frozen task snapshots/provenance,
-owner/editor-checked RPCs, and a security-invoker task summary view. Existing
-historical revision and scene-composition mechanisms remain in use. Legacy task
-endpoints reject frozen plans so old clients cannot substitute another layout.
-
-Migration 041 copies every existing legacy working document into an ordinary
-named draft, leaving `gardens`, existing drafts, tasks and history unchanged.
-Private `garden_draft_imports` receipts prevent duplicate imports and recreation
-after deliberate draft deletion. The importer has an empty search path and no
-anonymous/authenticated execution grant; the frontend never calls it.
-
-The atomic 041 rollout preserved values in all 39 existing public tables, their
-constraints/permissions/RLS policies/triggers and existing function definitions.
-The only intended data addition was one imported named draft and its receipt.
-All 30 live workflow/access checks rolled back their fixtures and verified all
-40 public tables unchanged afterward. The live importer source matches the local
-migration. Local SQL and reports are retained under Git-ignored `local/`.
-
-Migration 042 adds a garden-scoped creator label lookup for the draft picker. Draft authorship comes from the original stored creator ID. If a creator’s label is unavailable, the picker still groups their drafts by that ID.

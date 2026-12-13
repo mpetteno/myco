@@ -68,7 +68,7 @@ export function GardenRecap({ garden, scope = 'garden', phone, afterCrops }: {
       </li>)}</ul>
     </section> : recap.sowings.length ? null : <p className="text-stone-600 dark:text-stone-400">{garden.beds.length ? t('editor.emptyRows') : t('editor.noBeds')}</p>}
     {recap.sowings.length > 0 && <section aria-label={t('editor.broadcastQuantities')} className="space-y-2"><h3 className="font-semibold">{t('editor.broadcastQuantities')}</h3>
-      <ul className="space-y-2">{recap.sowings.map((sowing) => <li key={sowing.id}><span className="font-medium">{sowing.name}</span> · {sowing.unit === 'g' ? formatGrams(sowing.quantity, locale) : `${sowing.quantity} ${sowing.unit}`}
+      <ul className="space-y-2">{recap.sowings.map((sowing) => <li key={sowing.id}><span className="font-medium">{sowing.name}</span> · {formatGrams(sowing.quantity, locale)}
         {(scope === 'garden' || sowing.greenManure) && <span className="block text-xs text-stone-600 dark:text-stone-400">{scope === 'garden' && sowing.bedName}{sowing.greenManure ? scope === 'garden' ? ` · ${t('editor.greenManure')}` : t('editor.greenManure') : ''}</span>}
       </li>)}</ul>
     </section>}

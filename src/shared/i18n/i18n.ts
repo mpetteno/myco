@@ -18,6 +18,7 @@ import { italianSeedbedMessages } from '../../features/seedbed/seedbedMessages';
 import { en } from './en';
 import { italianPhoneMessages } from '../../features/garden-timeline/phoneMessages';
 import { italianPlantOutcomeMessages } from '../../features/garden-timeline/plantOutcomeMessages';
+import { italianCatalogueTransferMessages } from '../../features/catalogue/catalogueTransferMessages';
 
 export type TranslationKey = keyof typeof en;
 export type Messages = Partial<Record<TranslationKey, string>>;
@@ -38,6 +39,7 @@ export const catalogues: Catalogues = {
     ...italianLanguageMessages,
     ...italianTimelineMessages,
     ...italianCatalogueMessages,
+    ...italianCatalogueTransferMessages,
     ...italianEditorMessages,
     ...italianPlantingValidationMessages,
     ...italianSuggestionMessages,

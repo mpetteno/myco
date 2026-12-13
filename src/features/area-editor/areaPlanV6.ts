@@ -20,7 +20,6 @@ export function upgradeAreaPlanToV6(plan: BedAreaPlan, bed: GardenDimensions): B
   const error = validateAreaPlan(plan, bed);
   if (error || plan.version !== 5) throw new Error(error ?? 'Convert legacy planting to format 5 before adding a pattern.');
   return { version: 6, respectAreaSpacing: false, areas: structuredClone(plan.areas).map(area => {
-    if (area.kind === 'unplanted' && !area.prepared) throw new Error('Choose a planting method first.');
     if (area.kind !== 'rows') return area;
     if ('pattern' in area) return area;
     const { plant, plantSpacingCm, ...common } = area;

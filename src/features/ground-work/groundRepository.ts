@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getSupabaseClient } from '../../shared/supabase/client';
 import type { PreparationRate, Product, ProductCategory } from './productCatalogue';
 
-export type GroundCatalogue = { products: Product[]; categories: ProductCategory[]; rates: PreparationRate[]; preparationAvailable: boolean; isAdmin: boolean };
+export type GroundCatalogue = { products: Product[]; categories: ProductCategory[]; rates: PreparationRate[]; isAdmin: boolean };
 type Tables = { products: Product; product_categories: ProductCategory; preparation_rates: PreparationRate };
 
 export async function loadGroundCatalogue(userId: string): Promise<GroundCatalogue> {
@@ -16,15 +16,12 @@ export async function loadGroundCatalogue(userId: string): Promise<GroundCatalog
       if (data.length < 200) return result;
     }
   }
-  const [products, categories, preparation, admin] = await Promise.all([
-    rows<Product>('products', 'name'), rows<ProductCategory>('product_categories', 'name'), rows<PreparationRate>('preparation_rates', 'crop_id').then(rates => ({ rates, available: true }), error => {
-      if (['42P01', 'PGRST205'].includes(error?.code)) return { rates: [], available: false };
-      throw error;
-    }),
+  const [products, categories, rates, admin] = await Promise.all([
+    rows<Product>('products', 'name'), rows<ProductCategory>('product_categories', 'name'), rows<PreparationRate>('preparation_rates', 'plant_type_id'),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
   if (admin.error) throw admin.error;
-  return { products, categories, rates: preparation.rates, preparationAvailable: preparation.available, isAdmin: !!admin.data };
+  return { products, categories, rates, isAdmin: !!admin.data };
 }
 
 export async function saveGroundCatalogue<T extends keyof Tables>(

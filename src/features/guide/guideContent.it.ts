@@ -141,7 +141,7 @@ export const italianGuide = {
         'Usa Salva modifiche alla bozza per conservare in questo browser le attività ancora da programmare. Usa Pianifica attività per aggiungere al calendario i lavori confermati.',
         'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Rimuovi dalla pianificazione, poi rivedi l’attività e pianificala di nuovo.',
         'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
-        'Per un’attività più vecchia senza una disposizione salvata usa Collega bozza all’attività prima di registrarla. Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',
+        'Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',
       ],
       keywords: 'lavori calendario promemoria programma completamento lista checklist data irrigazione raccolta scadenze task',
     },

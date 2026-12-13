@@ -3,15 +3,16 @@ import { useUserLanguage } from '../../shared/i18n/UserLanguageProvider';
 import { SelectField } from '../../shared/ui/SelectField';
 import type { InterfaceLanguage } from '../../shared/i18n/userLanguage';
 import { useRef, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { AppUser } from './authPort';
 import { Button } from '../../shared/ui/Button';
-import { signOut } from './authService';
+import { useAuthService } from './AuthServiceContext';
 import { authErrorMessage } from './authErrors';
 
-type AccountPanelProps = { user: User; beforeSignOut?: () => Promise<string | null> };
+type AccountPanelProps = { user: AppUser; beforeSignOut?: () => Promise<string | null> };
 
 export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
   const { t } = useI18n();
+  const auth = useAuthService();
   const language = useUserLanguage();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -25,7 +26,7 @@ export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
     try {
       const problem = await beforeSignOut?.();
       if (problem) { setError(problem); return; }
-      await signOut();
+      await auth.signOut();
     } catch (problem) {
       setError(authErrorMessage(problem, t));
     } finally {

@@ -13,8 +13,11 @@ actions write shared data or dated history.
 - [Authentication](authentication.md) covers email/password, redirects and email delivery.
 - [Saved gardens](saved-gardens.md) covers storage, save conflicts, composters and Notes.
 - [Sharing](sharing.md) covers owner-managed editor access.
-- [Deployment](deployment.md) covers dev and production setup, migrations,
-  Cloudflare builds, Edge Functions and release checks.
+- [Deployment](deployment.md) covers the local Docker stack, migrations,
+  catalogue transfer, the ordered GitHub Actions deploy (migrations, Edge
+  Functions, Cloudflare frontend) and release checks.
+- [Database](database.md) maps the schemas, tables, the functions the app
+  calls, the layout format and error codes.
 
 ## Garden workflows
 

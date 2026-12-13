@@ -2,7 +2,8 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanupModules, loadModule, tick } from './helpers.mjs';
 
-const { observeAuthSession } = await loadModule('src/features/auth/authSession.ts', 'session');
+const { supabaseAuth, toAppUser } = await loadModule('src/features/auth/authRepository.ts', 'session');
+const observeAuthSession = supabaseAuth.observeSession;
 after(cleanupModules);
 
 function pendingClient() {
@@ -20,13 +21,14 @@ function pendingClient() {
 test('a late restore cannot overwrite a newer sign-in', async () => {
   const client = pendingClient(), sessions = [], errors = [];
   const stop = observeAuthSession((session) => sessions.push(session), () => errors.push(true));
-  const signedIn = { user: { id: 'new-account' } };
+  const signedIn = { user: { id: 'new-account', email: 'new@example.test', user_metadata: { ui_language: 'it' } } };
   client.emit(signedIn);
   client.resolve({ data: { session: null }, error: null });
   await tick();
-  assert.deepEqual(sessions, [signedIn]); assert.deepEqual(errors, []);
+  const mapped = { user: { id: 'new-account', email: 'new@example.test', language: 'it', mustChangePassword: false } };
+  assert.deepEqual(sessions, [mapped]); assert.deepEqual(errors, []);
   stop(); assert.equal(client.count(), 1);
-  client.emit(null); assert.deepEqual(sessions, [signedIn]);
+  client.emit(null); assert.deepEqual(sessions, [mapped]);
 });
 
 test('restore failures reach the retry screen and disposed observers ignore them', async () => {
@@ -38,4 +40,10 @@ test('restore failures reach the retry screen and disposed observers ignore them
   stop = observeAuthSession(() => assert.fail(), () => { failures++; });
   stop(); client.reject(new Error('Late response')); await tick();
   assert.equal(failures, 1);
+});
+
+test('accounts map to Myco users without provider fields', () => {
+  assert.deepEqual(toAppUser({ id: 'a', email: 'a@example.test', user_metadata: { ui_language: 'fr', other: 1 }, aud: 'authenticated' }),
+    { id: 'a', email: 'a@example.test', language: 'system', mustChangePassword: false });
+  assert.deepEqual(toAppUser({ id: 'b', user_metadata: { must_change_password: true } }), { id: 'b', email: null, language: 'system', mustChangePassword: true });
 });
