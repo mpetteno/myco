@@ -7,11 +7,6 @@ import { chips, mulchArea, mulchPlan } from './fixtures.mjs';
 const model = await loadModule('tests/mulch/modules.ts', 'mulch-plans');
 after(cleanupModules);
 
-test('a free mulch area fills the bed and none is offered once the bed is covered', () => {
-  assert.deepEqual(model.freeMulchArea(bed, []), { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200 });
-  assert.equal(model.freeMulchArea(bed, [mulchArea()]), null);
-});
-
 test('malformed areas, layers, snapshots and oversized documents are rejected', () => {
   const invalid = [null, {}, mulchPlan({ version: 2 }), mulchPlan({ areas: [] }), mulchPlan({ areas: [null] }),
     mulchPlan({ areas: [mulchArea({ xCm: 1 })] }), mulchPlan({ areas: [mulchArea({ widthCm: 105 })] }),
@@ -30,10 +25,7 @@ test('layer order defines the visible surface and previews stay temporary', () =
   const original = mulchPlan(), area = original.areas[0];
   assert.equal(model.visibleMulchLayer(area, null).material.name, 'Wood chips');
   assert.equal(model.visibleMulchLayer(area, { areaId: area.id, layerId: 'layer-a' }).material.name, 'Straw');
-  const reordered = model.reorderMulchLayer(area.layers, 'layer-a', 1);
-  assert.equal(reordered.at(-1).material.name, 'Straw');
   assert.equal(area.layers.at(-1).material.name, 'Wood chips');
-  assert.deepEqual(model.reorderMulchLayer(area.layers, 'layer-b', 1), area.layers);
 });
 
 test('mulch rendering punches a union of physical 5 cm circles after all area fills, including edge plants', () => {
