@@ -1,10 +1,10 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
-import { rowPlan, validateAreaPlan } from '../area-editor/areaPlan';
+import { rowAreas, validateAreaPlan } from '../area-editor/areaPlan';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
 import type { GardenDimensions } from '../garden/garden';
 import { snapToGridCm } from '../garden/garden';
 import { previewPlanting } from '../planting/plantingGeometry';
-import type { BedPlantingPlan } from '../planting/plantingPlan';
 import type { Bed, BedBounds } from './bed';
 
 // Map shared edges once, rather than rounding area widths independently.
@@ -35,13 +35,12 @@ export function resizeBedContents(
   if (original.areaPlan) {
     bed.areaPlan = { ...original.areaPlan, areas: original.areaPlan.areas.map(scale) };
     error = validateAreaPlan(bed.areaPlan, bed, t);
-    const rows = error ? null : rowPlan(bed.areaPlan);
-    if (!error && rows?.areas.length) error = plantingFit(rows, bed, t);
+    if (!error && rowAreas(bed.areaPlan).length) error = plantingFit(bed.areaPlan, bed, t);
   }
   return { bed, error: error ? t('planting.validation.resizeFit', { error }) : null };
 }
 
-function plantingFit(plan: BedPlantingPlan, size: GardenDimensions, t: Translator) {
+function plantingFit(plan: BedAreaPlan, size: GardenDimensions, t: Translator) {
   const preview = previewPlanting(plan, size, undefined, t);
   return preview.error ?? (preview.counts.some((area) => !area.plants) ? t('planting.validation.eachFit') : null);
 }

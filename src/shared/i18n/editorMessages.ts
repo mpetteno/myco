@@ -318,7 +318,6 @@ export const editorMessages = {
   'editor.unsavedChanges': 'Your current changes are not saved.',
   'editor.selectAreaMeasurements': 'Select an area to see its measurements',
   'editor.mixedTight': '! Some plant or row gaps are below saved recommendations.',
-  'editor.singleTight': '! Rows are closer than the catalogue recommendation ({recommended} cm).',
   'editor.canvasAreaKeys': 'Arrow keys select an area, Enter opens its controls, and Escape deselects.',
   'editor.canvasArea':
     'Area preview for {name}, {width} by {length} cm, with a 5 cm grid. {areas} areas, {plants} individual plants.',
@@ -681,7 +680,6 @@ export const italianEditorMessages = {
   'editor.unsavedChanges': 'Le modifiche attuali non sono salvate.',
   'editor.selectAreaMeasurements': 'Seleziona un’area per vederne le misure',
   'editor.mixedTight': '! Alcune distanze tra piante o file sono inferiori alle indicazioni salvate.',
-  'editor.singleTight': '! Le file sono più vicine di quanto consigliato dal catalogo ({recommended} cm).',
   'editor.canvasAreaKeys':
     'Usa le frecce per selezionare un’area, Invio per aprire i controlli ed Esc per deselezionarla.',
   'editor.canvasArea':

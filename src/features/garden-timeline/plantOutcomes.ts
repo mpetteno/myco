@@ -1,8 +1,9 @@
-import { savedRowPlan } from '../area-editor/areaPlan';
+import { rowAreas } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
 import type { GardenEvent } from '../history/gardenHistory';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { plantSelectionKey } from '../planting/plantingPlan';
+import { patternComponents } from '../planting/rowPattern';
 import type { SeedbedEvent, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 import type { SeedbedPlant } from '../seedbed/seedbed';
 
@@ -30,16 +31,15 @@ export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutco
 export const maxHarvestGrams = 1_000_000_000;
 
 export function outcomeLayout(bed: Bed, areaId: string) {
-  const plan = savedRowPlan(bed);
-  if (!plan) return;
-  const index = plan.areas.findIndex((area) => area.id === areaId);
-  if (index < 0) return;
-  const area = plan.areas[index];
-  const preview = previewPlanting(plan, bed);
+  const rows = rowAreas(bed.areaPlan);
+  const index = rows.findIndex((area) => area.id === areaId);
+  if (!bed.areaPlan || index < 0) return;
+  const area = rows[index];
+  const preview = previewPlanting(bed.areaPlan, bed);
   if (preview.error) return;
   const points = preview.points.flatMap((point) =>
     point.areaIndex === index && point.positionId
-      ? [{ ...point, positionId: point.positionId, plant: point.plant ?? area.plant }]
+      ? [{ ...point, positionId: point.positionId, plant: point.plant ?? patternComponents(area.pattern)[0].plant }]
       : [],
   );
   return { area, points };

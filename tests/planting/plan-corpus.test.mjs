@@ -28,9 +28,11 @@ function validate(plan, bed) {
   }
 }
 function look(plan, bed) {
-  const rows = model.rowPlan(plan);
-  const preview = model.previewPlanting(rows, bed, undefined, messageKey);
-  return { preview, measurements: () => rows.areas.map((area) => model.getAreaMeasurements(rows, area, bed)) };
+  const preview = model.previewPlanting(plan, bed, undefined, messageKey);
+  return {
+    preview,
+    measurements: () => model.rowAreas(plan).map((area) => model.getAreaMeasurements(plan, area, bed)),
+  };
 }
 
 /** JSON with sorted keys, so the order in which a result is built does not matter. */

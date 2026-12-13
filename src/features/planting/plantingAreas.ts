@@ -1,7 +1,6 @@
 import { findFreePosition } from '../beds/bed';
 import type { BedBounds } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
-import type { PlantingArea } from './plantingPlan';
 
 export function freeArea(size: GardenDimensions, areas: BedBounds[]): BedBounds | null {
   const widths = [
@@ -16,20 +15,4 @@ export function freeArea(size: GardenDimensions, areas: BedBounds[]): BedBounds 
       if (position) return { ...position, widthCm, lengthCm };
     }
   return null;
-}
-
-export function splitArea(area: PlantingArea, id: string): [PlantingArea, PlantingArea] | null {
-  const acrossWidth = area.widthCm >= area.lengthCm;
-  const size = acrossWidth ? area.widthCm : area.lengthCm;
-  if (size < 10) return null;
-  const firstSize = Math.floor(size / 10) * 5;
-  return acrossWidth
-    ? [
-        { ...area, widthCm: firstSize },
-        { ...area, id, xCm: area.xCm + firstSize, widthCm: size - firstSize },
-      ]
-    : [
-        { ...area, lengthCm: firstSize },
-        { ...area, id, yCm: area.yCm + firstSize, lengthCm: size - firstSize },
-      ];
 }

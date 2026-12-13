@@ -1,11 +1,12 @@
-import { savedRowPlan } from '../area-editor/areaPlan';
+import { rowAreas } from '../area-editor/areaPlan';
+import type { PatternRowArea } from '../area-editor/areaPlanV6';
 import type { Bed } from '../beds/bed';
 import { seedbedSurvivalPercent } from '../catalogue-reference/referenceModel';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
 import { areaPlantCounts, previewPlanting } from '../planting/plantingGeometry';
 import type { PlantingPreview } from '../planting/plantingGeometry';
 import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '../planting/plantingPlan';
-import type { BedPlantingPlan, PlantSnapshot } from '../planting/plantingPlan';
+import type { PlantSnapshot } from '../planting/plantingPlan';
 
 export type SeedbedPlant = Pick<
   PlantSnapshot,
@@ -108,10 +109,11 @@ export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seed
   return { ...seedbed, manual: seeds > 0 ? [...manual, { plant: seedbedPlant(plant), seeds }] : manual };
 }
 
-export function seedbedAreaCrops(rows: BedPlantingPlan, preview: PlantingPreview, index: number) {
+/** The plants of one row area by crop. `index` is the area's place among the plan's row areas. */
+export function seedbedAreaCrops(area: PatternRowArea | undefined, preview: PlantingPreview, index: number) {
   const counts = new Map<string, { plant: SeedbedPlant; count: number }>();
-  if (index < 0 || preview.error) return counts;
-  for (const { plant, plants } of areaPlantCounts(rows, preview, index)) {
+  if (!area || preview.error) return counts;
+  for (const { plant, plants } of areaPlantCounts(area, preview, index)) {
     if (!plant.id) continue;
     const key = plantSelectionKey(plant);
     const previous = counts.get(key);
@@ -136,13 +138,13 @@ export function summarizeSeedbed(
   const links = new Map(included.map((link) => [seedbedLinkKey(link), link]));
   for (const bed of beds) {
     if (scope !== 'all' && !linkedBeds.has(bed.id)) continue;
-    const rows = savedRowPlan(bed);
-    if (!rows?.areas.length) continue;
-    const preview = previewPlanting(rows, bed);
+    const rows = rowAreas(bed.areaPlan);
+    if (!bed.areaPlan || !rows.length) continue;
+    const preview = previewPlanting(bed.areaPlan, bed);
     if (preview.error) continue;
-    const areas = bed.areaPlan?.areas ?? rows.areas;
-    for (const [index, area] of rows.areas.entries()) {
-      for (const [key, { plant, count: areaCount }] of seedbedAreaCrops(rows, preview, index)) {
+    const areas = bed.areaPlan.areas;
+    for (const [index, area] of rows.entries()) {
+      for (const [key, { plant, count: areaCount }] of seedbedAreaCrops(area, preview, index)) {
         const destination = seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key });
         const link = links.get(destination);
         const count = scope === 'sowing' ? (link?.sowCount ?? link?.sowTarget ?? areaCount) : areaCount;

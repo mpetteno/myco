@@ -222,7 +222,7 @@ test('rows keep 15 cm minimum borders and match client capacity in both directio
     );
     if (!(await agree(value, size, JSON.stringify(size)))) continue;
     accepted++;
-    const rows = model.rowPlan(value);
+    const rows = value;
     assert.ok(
       model
         .getAreaMeasurements(rows, rows.areas[0], size)
@@ -242,7 +242,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
       for (const rowCount of [null, 1, 2, 4]) {
         const value = cropPlan(area({ rowDirection, rowCount, plant: { ...snapshot, borderDistanceCm } }));
         if (!(await agree(value, bed, JSON.stringify({ borderDistanceCm, rowDirection, rowCount })))) continue;
-        const rows = model.rowPlan(value);
+        const rows = value;
         assert.ok(
           model
             .getAreaMeasurements(rows, rows.areas[0], bed)

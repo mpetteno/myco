@@ -1,9 +1,22 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
+import type { BedBounds } from '../beds/bed';
 import { effectiveClearances } from './plantClearances';
-import type { PlantingArea } from './plantingPlan';
+import type { ClearanceArea } from './plantClearances';
+import type { RowDirection } from './plantingPlan';
 
-export function balancedAreaLayout(area: PlantingArea, t: Translator = english) {
+/** What laying out the rows of an area depends on. */
+export type RowLayoutArea = BedBounds &
+  ClearanceArea & {
+    rowDirection?: RowDirection;
+    rowCount?: number | null;
+    rowSpacingCm: number;
+    plantSpacingCm: number;
+    /** Named in the message when the rows do not fit. */
+    cropName: string;
+  };
+
+export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english) {
   const margins = effectiveClearances(area);
   const alongWidth = area.rowDirection === 'width';
   const plantStep = Math.ceil(area.plantSpacingCm / 5) * 5,
@@ -34,7 +47,7 @@ export function balancedAreaLayout(area: PlantingArea, t: Translator = english) 
     (requested !== null && (requested > maxRows || columns < 1)) ||
     (area.clearancesCm !== undefined && (!rows || !columns))
       ? t('planting.validation.fit', {
-          name: area.plant.name,
+          name: area.cropName,
           rows: requested !== null ? t('planting.validation.withRows', { count: requested }) : '',
         })
       : null;

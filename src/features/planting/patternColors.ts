@@ -1,6 +1,7 @@
 import { canvasPalette } from '../appearance/canvasPalette';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
-import type { PlantingArea, PlantSnapshot, BedPlantingPlan } from './plantingPlan';
+import type { PlantSnapshot } from './plantingPlan';
 import type { RowPattern } from './rowPattern';
 import { patternComponents } from './rowPattern';
 
@@ -47,17 +48,11 @@ export function patternComponentColors(pattern: RowPattern, scope?: CropColorMap
   );
 }
 
-export function plantingAreaColors(area: PlantingArea, scope?: CropColorMap): Map<string, number> {
-  return patternComponentColors(
-    area.pattern ?? { kind: 'single', plant: area.plant, plantSpacingCm: area.plantSpacingCm },
-    scope,
-  );
-}
-
-export function plantingPlanColors(plan: BedPlantingPlan, inherited?: CropColorMap): Map<string, number> {
+/** Colours for the crops of a plan's rows. */
+export function plantingPlanColors(plan: BedAreaPlan, inherited?: CropColorMap): Map<string, number> {
   return createCropColorMap(
     plan.areas.flatMap((area) =>
-      area.pattern ? patternComponents(area.pattern).map((entry) => entry.plant) : [area.plant],
+      area.kind === 'rows' ? patternComponents(area.pattern).map((entry) => entry.plant) : [],
     ),
     inherited,
   );

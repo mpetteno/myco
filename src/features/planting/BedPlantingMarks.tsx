@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { savedRowPlan, savedMulchPlan } from '../area-editor/areaPlan';
+import { rowAreas, savedMulchPlan } from '../area-editor/areaPlan';
 import { AreaSurfaceMarks } from '../area-editor/AreaSurfaceMarks';
 import type { Bed } from '../beds/bed';
 import { MulchMarks } from '../mulch/MulchMarks';
@@ -12,8 +12,8 @@ import { PlantingMarks } from './PlantingMarks';
 export function BedPlantingMarks({ bed, pixelsPerCm, dark }: { bed: Bed; pixelsPerCm: number; dark: boolean }) {
   const cropColors = useGardenCropColors([bed]);
   const points = useMemo(() => {
-    const plan = savedRowPlan(bed);
-    return plan?.areas.length ? previewPlanting(plan, bed, cropColors).points : [];
+    const plan = bed.areaPlan;
+    return plan && rowAreas(plan).length ? previewPlanting(plan, bed, cropColors).points : [];
   }, [bed.areaPlan, bed.widthCm, bed.lengthCm, cropColors]);
   return (
     <>

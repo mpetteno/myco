@@ -3,16 +3,18 @@ import { test, after } from 'node:test';
 
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { rows, broadcast, areaPlan, bed } from './area-fixtures.mjs';
-import { areaV2, planV5 } from './fixtures.mjs';
+import { layoutArea, snapshot } from './fixtures.mjs';
 const model = await loadModule('tests/planting/modules.ts', 'clearances');
 const areas = await loadModule('tests/planting/area-modules.ts', 'clearance-areas');
 after(cleanupModules);
-const preview = (area) => model.previewPlanting(planV5({ areas: [area] }), { ...bed, widthCm: 300, lengthCm: 400 });
+// A row of one crop; the number of rows is automatic unless given.
+const row = (values = {}) => rows({ rowCount: null, ...values });
+const preview = (area) => model.previewPlanting(areaPlan(area), { ...bed, widthCm: 300, lengthCm: 400 });
 
 test('absent and default clearances retain existing positions and counts', () => {
   for (const rowDirection of ['length', 'width'])
     for (const rowCount of [null, 1, 2, 4]) {
-      const area = areaV2({ rowDirection, rowCount });
+      const area = row({ rowDirection, rowCount });
       const before = preview(area),
         explicit = preview({ ...area, clearancesCm: { top: 15, right: 15, bottom: 15, left: 15 } });
       assert.deepEqual(before, explicit);
@@ -22,12 +24,12 @@ test('absent and default clearances retain existing positions and counts', () =>
 test('asymmetric minimums stay on bed axes in both row directions and survive area moves', () => {
   for (const rowDirection of ['length', 'width'])
     for (const rowCount of [null, 1, 2]) {
-      const area = areaV2({ rowDirection, rowCount, clearancesCm: { top: 35, right: 20, bottom: 25, left: 45 } });
+      const area = row({ rowDirection, rowCount, clearancesCm: { top: 35, right: 20, bottom: 25, left: 45 } });
       const result = preview(area);
       assert.equal(result.error, null);
       assert.ok(result.points.length);
-      const min = model.effectiveClearances(area),
-        measurements = model.getAreaMeasurements(planV5(), area, bed);
+      const min = model.effectiveClearances(model.rowClearances(area)),
+        measurements = model.getAreaMeasurements(areaPlan(area), area, bed);
       const actual = model.actualClearances(measurements, area);
       for (const side of model.clearanceSides)
         assert.ok(actual[side] >= min[side], `${side}: ${actual[side]} >= ${min[side]}`);
@@ -42,20 +44,19 @@ test('asymmetric minimums stay on bed axes in both row directions and survive ar
 });
 
 test('manual rows compress to respect minima, automatic rows recalculate, and impossible layouts fail', () => {
-  const area = areaV2({ rowCount: 2, clearancesCm: { left: 50, right: 15 } });
-  const layout = model.balancedAreaLayout(area);
+  const clearancesCm = { left: 50, right: 15 };
+  const layout = model.balancedAreaLayout(layoutArea({ rowCount: 2, clearancesCm }));
   assert.equal(layout.rowStep, 35);
   assert.equal(layout.rows, 2);
   assert.deepEqual([layout.rowPosition(0), layout.rowPosition(1)], [50, 85]);
-  const auto = { ...area, rowCount: null };
-  assert.equal(model.balancedAreaLayout(auto).rows, 1);
+  assert.equal(model.balancedAreaLayout(layoutArea({ clearancesCm })).rows, 1);
   for (const value of [
-    { ...area, widthCm: 65 },
-    { ...auto, widthCm: 60 },
-    { ...auto, lengthCm: 25 },
+    row({ rowCount: 2, clearancesCm, widthCm: 65 }),
+    row({ clearancesCm, widthCm: 60 }),
+    row({ clearancesCm, lengthCm: 25 }),
   ])
     assert.ok(preview(value).error);
-  const two = planV5({ areas: [{ ...auto, widthCm: 60 }, areaV2({ id: 'other', xCm: 100, rowCount: null })] });
+  const two = areaPlan(row({ clearancesCm, widthCm: 60 }), row({ id: 'other', xCm: 100 }));
   assert.ok(
     model.previewPlanting(two, { widthCm: 300, lengthCm: 400 }).error,
     'another populated area cannot hide an empty overridden area',
@@ -79,12 +80,9 @@ test('clearance validation rejects malformed values, unsafe numbers and values b
     { right: Number.MAX_SAFE_INTEGER + 1 },
     { unknown: 20 },
   ];
-  for (const clearancesCm of bad) assert.ok(preview(areaV2({ clearancesCm })).error, JSON.stringify(clearancesCm));
-  assert.ok(preview(areaV2({ clearancesCm: { left: 20 }, plant: { ...areaV2().plant, borderDistanceCm: 25 } })).error);
-  assert.equal(
-    preview(areaV2({ clearancesCm: { left: 25 }, plant: { ...areaV2().plant, borderDistanceCm: 25 } })).error,
-    null,
-  );
+  for (const clearancesCm of bad) assert.ok(preview(row({ clearancesCm })).error, JSON.stringify(clearancesCm));
+  assert.ok(preview(row({ clearancesCm: { left: 20 }, plant: { ...snapshot, borderDistanceCm: 25 } })).error);
+  assert.equal(preview(row({ clearancesCm: { left: 25 }, plant: { ...snapshot, borderDistanceCm: 25 } })).error, null);
   assert.ok(areas.validateAreaPlan(areaPlan(broadcast({ clearancesCm: { left: 20 } })), bed));
 });
 
@@ -118,6 +116,6 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
     loaded.areas.map((a) => a.clearancesCm),
     [first.clearancesCm, first.clearancesCm],
   );
-  const count = model.previewPlanting(areas.rowPlan(loaded), size).points.length;
+  const count = model.previewPlanting(loaded, size).points.length;
   assert.equal(areas.getGardenRecap([{ ...size, areaPlan: loaded }]).totalPlants, count);
 });

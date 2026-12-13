@@ -3,15 +3,17 @@ import { useContext } from 'react';
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { formatArea } from '../../shared/units/area';
+import { rowAreas } from '../area-editor/areaPlan';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import type { GardenDimensions } from '../garden/garden';
 import { actualClearances, getAreaMeasurements } from './areaMeasurements';
 import { CropColorContext } from './CropColorContext';
-import { mixedCropColor, plantingAreaColors, plantingPlanColors } from './patternColors';
+import { mixedCropColor, patternComponentColors, plantingPlanColors } from './patternColors';
 import { areaPlantCounts } from './plantingGeometry';
 import type { PlantingPreview } from './plantingGeometry';
-import type { BedPlantingPlan, PlantingAdvice } from './plantingPlan';
-import { plantedPatternComponents } from './rowPattern';
+import type { PlantingAdvice } from './plantingPlan';
+import { patternComponents, plantedPatternComponents } from './rowPattern';
 
 export function PlantingSummary({
   plan,
@@ -19,7 +21,7 @@ export function PlantingSummary({
   advice,
   bed,
 }: {
-  plan: BedPlantingPlan;
+  plan: BedAreaPlan;
   preview: PlantingPreview;
   advice: PlantingAdvice[];
   bed: GardenDimensions;
@@ -28,6 +30,8 @@ export function PlantingSummary({
   const display = useCatalogueText();
   const dark = useDarkMode(),
     cropColors = plantingPlanColors(plan, useContext(CropColorContext));
+  const rows = rowAreas(plan);
+  const firstCrop = (areaId: string) => patternComponents(rows.find((area) => area.id === areaId)!.pattern)[0].plant;
   return (
     <div className="space-y-3 text-sm">
       <p role="status" className="font-semibold">
@@ -35,37 +39,40 @@ export function PlantingSummary({
         {t('editor.rows', { count: preview.counts.reduce((sum, count) => sum + count.rows, 0) })}
       </p>
       <ul className="space-y-1">
-        {plan.areas.map((area, index) => (
+        {rows.map((area, index) => (
           <li key={area.id} className="flex items-start gap-2">
-            {(!area.pattern || area.pattern.kind === 'single') && (
+            {area.pattern.kind === 'single' && (
               <span
                 aria-hidden="true"
                 className="mt-1 h-3 w-3 shrink-0 rounded-full"
-                style={{ backgroundColor: mixedCropColor(plantingAreaColors(area, cropColors).get('single')!, dark) }}
+                style={{
+                  backgroundColor: mixedCropColor(
+                    patternComponentColors(area.pattern, cropColors).get('single')!,
+                    dark,
+                  ),
+                }}
               />
             )}
             <span className="min-w-0 break-words">
               {t('editor.areaNumber', { number: index + 1 })}:{' '}
-              {area.pattern
-                ? plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
-                    .map((entry) => display.plant(entry.plant))
-                    .join(' → ')
-                : display.plant(area.plant)}{' '}
+              {plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
+                .map((entry) => display.plant(entry.plant))
+                .join(' → ')}{' '}
               ·{' '}
               {t('editor.areaPlantCount', {
                 plants: preview.counts[index]?.plants ?? 0,
                 rows: preview.counts[index]?.rows ?? 0,
               })}
-              {area.pattern && area.pattern.kind !== 'single' && (
+              {area.pattern.kind !== 'single' && (
                 <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                  {areaPlantCounts(plan, preview, index).map((component) => (
+                  {areaPlantCounts(area, preview, index).map((component) => (
                     <span key={component.componentId} className="inline-flex items-center gap-1.5">
                       <span
                         aria-hidden="true"
                         className="h-3 w-3 shrink-0 rounded-full"
                         style={{
                           backgroundColor: mixedCropColor(
-                            plantingAreaColors(area, cropColors).get(component.componentId)!,
+                            patternComponentColors(area.pattern, cropColors).get(component.componentId)!,
                             dark,
                           ),
                         }}
@@ -95,8 +102,6 @@ export function PlantingSummary({
       {advice
         .filter((item) => item.relationship !== 'unknown')
         .map((item, index) => {
-          const first = plan.areas.find((area) => area.id === item.firstAreaId)!,
-            second = plan.areas.find((area) => area.id === item.secondAreaId)!;
           return (
             <p
               key={`${item.firstAreaId}:${item.secondAreaId}:${index}`}
@@ -107,8 +112,8 @@ export function PlantingSummary({
               }
             >
               {item.relationship === 'caution' ? t('editor.caution') : t('editor.companion')}:{' '}
-              {display.plant(item.firstPlant ?? first.plant)} + {display.plant(item.secondPlant ?? second.plant)}.
-              {item.notes && ` ${item.notes}`}
+              {display.plant(item.firstPlant ?? firstCrop(item.firstAreaId))} +{' '}
+              {display.plant(item.secondPlant ?? firstCrop(item.secondAreaId))}.{item.notes && ` ${item.notes}`}
             </p>
           );
         })}

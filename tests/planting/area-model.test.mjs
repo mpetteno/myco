@@ -17,7 +17,7 @@ test('row and broadcast areas save independently; optional mulch follows the are
     assert.equal(mulch.areas[0].widthCm, area.widthCm);
     assert.equal(mulch.areas[0].layers[0].material.name, straw.name);
     assert.equal(model.validateAreaPlan(plan, bed), null);
-    assert.equal(model.rowPlan(plan).areas.length, area.kind === 'rows' ? 1 : 0);
+    assert.equal(model.rowAreas(plan).length, area.kind === 'rows' ? 1 : 0);
   }
   assert.equal(model.validateAreaPlan(areaPlan(), bed), null);
   assert.equal(
@@ -156,7 +156,7 @@ test('area spacing is independent and preserves border distances', () => {
   const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, plant });
   const second = { ...structuredClone(first), id: 'second', xCm: 50 };
   const plan = areaPlan(first, second);
-  const preview = model.previewPlanting(model.rowPlan(plan), bed);
+  const preview = model.previewPlanting(plan, bed);
   assert.deepEqual(
     preview.counts.map((count) => count.plants),
     [6, 6],

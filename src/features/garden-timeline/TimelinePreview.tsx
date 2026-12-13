@@ -7,7 +7,7 @@ import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { useScopedId } from '../../shared/ui/FieldScope';
 import { SelectField } from '../../shared/ui/SelectField';
 import { Sheet } from '../../shared/ui/Sheet';
-import { emptyAreaPlan, savedRowPlan } from '../area-editor/areaPlan';
+import { emptyAreaPlan, rowAreas } from '../area-editor/areaPlan';
 import { AreaPlanCanvas } from '../area-editor/AreaPlanCanvas';
 import { BedInspectorPanel } from '../bed-editor/BedInspectorPanel';
 import type { Bed } from '../beds/bed';
@@ -86,9 +86,12 @@ export function ReadOnlyBed({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
   const area = areas.find((item) => item.id === selected);
-  const rows = useMemo(() => savedRowPlan(bed), [bed]);
-  const preview = useMemo(() => (rows?.areas.length ? previewPlanting(rows, bed) : undefined), [rows, bed]);
-  const index = rows?.areas.findIndex((item) => item.id === area?.id) ?? -1;
+  const rows = useMemo(() => rowAreas(bed.areaPlan), [bed]);
+  const preview = useMemo(
+    () => (bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : undefined),
+    [rows, bed],
+  );
+  const index = rows.findIndex((item) => item.id === area?.id);
   const [selectingPlants, setSelectingPlants] = useState(false);
   const [plantArea, setPlantArea] = useState<string>();
   const [positions, setPositions] = useState<string[]>([]);
@@ -172,8 +175,7 @@ export function ReadOnlyBed({
     if (inspector?.reviewing) return;
     if (mode) {
       if (!activate) setSelected(id);
-      else if (id && preview?.counts[rows?.areas.findIndex((item) => item.id === id) ?? -1]?.plants)
-        changePlantArea(id);
+      else if (id && preview?.counts[rows.findIndex((item) => item.id === id)]?.plants) changePlantArea(id);
       return;
     }
     setSelected(id);

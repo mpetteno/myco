@@ -3,19 +3,21 @@ import { Button } from '../../shared/ui/Button';
 import { NumberField } from '../../shared/ui/NumberField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { TextField } from '../../shared/ui/TextField';
+import type { PatternRowArea } from '../area-editor/areaPlanV6';
 import { DEFAULT_AREA_ROWS } from './plantingPlan';
-import type { PlantingArea, RowDirection } from './plantingPlan';
+import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
 export function RowLayoutFields({
   area,
   onChange,
 }: {
-  area: PlantingArea;
-  onChange: (values: Partial<PlantingArea>) => void;
+  area: PatternRowArea;
+  onChange: (values: Partial<Pick<PatternRowArea, 'rowDirection' | 'rowCount' | 'rowSpacingCm'>>) => void;
 }) {
   const { t } = useI18n();
-  const mixed = !!area.pattern && area.pattern.kind !== 'single';
+  const { pattern } = area,
+    mixed = pattern.kind !== 'single';
   return (
     <>
       <SelectField
@@ -41,11 +43,10 @@ export function RowLayoutFields({
             value={area.rowCount ?? ''}
             onChange={(event) => {
               const rowCount = event.target.value === '' ? null : Number(event.target.value);
-              const single = !area.pattern || area.pattern.kind === 'single';
               onChange({
                 rowCount,
-                ...(single && rowCount !== null && !(area.rowSpacingCm > 0)
-                  ? { rowSpacingCm: area.plant.rowSpacingCm ?? 5 }
+                ...(pattern.kind === 'single' && rowCount !== null && !(area.rowSpacingCm > 0)
+                  ? { rowSpacingCm: pattern.plant.rowSpacingCm ?? 5 }
                   : {}),
               });
             }}
@@ -79,7 +80,7 @@ export function RowLayoutFields({
               variant="secondary"
               aria-label={t('editor.resetRows')}
               onClick={() => {
-                const entries = patternComponents(area.pattern!);
+                const entries = patternComponents(pattern);
                 onChange({
                   rowSpacingCm: entries.every((entry) => entry.plant.rowSpacingCm !== null)
                     ? Math.max(...entries.map((entry) => entry.plant.rowSpacingCm!))

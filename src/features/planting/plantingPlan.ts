@@ -11,7 +11,6 @@ import {
 import type { PlantClearances } from './plantClearances';
 import { validateClearances } from './plantClearances';
 import { validPlantPositionId } from './rowPattern';
-import type { RowPattern } from './rowPattern';
 
 export const DEFAULT_AREA_ROWS = 2;
 const MAX_PLANTING_AREAS = 12;
@@ -31,13 +30,12 @@ export type PlantSnapshot = {
   cultivarName?: string;
   cultivarVersion?: number;
 };
-// pattern is used only by the transient format-6 row projection; saved unified rows
-// keep crop selections inside their pattern, without duplicate plant fields.
+// A row with its crop beside it and a plan of such rows. Only the validator's older
+// pass still uses them; a plan holds rows with a pattern.
 export type PlantingArea = BedBounds & {
   id: string;
   plant: PlantSnapshot;
   plantSpacingCm: number;
-  pattern?: RowPattern;
   pendingTransplantCropKeys?: string[];
   occupiedPlantPositions?: string[];
   rowSpacingCm: number;
@@ -172,7 +170,10 @@ export function validatePlantingPlan(
       return t('planting.validation.cultivarReference');
     if ('borderDistanceCm' in plant && validateBorderDistanceCm(plant.borderDistanceCm!))
       return t('planting.validation.borderReference');
-    const clearanceError = validateClearances(area, t);
+    const clearanceError = validateClearances(
+      { clearancesCm: area.clearancesCm, minimumClearanceCm: plant.borderDistanceCm ?? 15 },
+      t,
+    );
     if (clearanceError) return clearanceError;
     if (
       area.occupiedPlantPositions !== undefined &&

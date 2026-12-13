@@ -1,28 +1,24 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
-import type { PlantingArea } from './plantingPlan';
-import { patternComponents } from './rowPattern';
 
 export const clearanceSides = ['top', 'right', 'bottom', 'left'] as const;
 export type ClearanceSide = (typeof clearanceSides)[number];
 export type PlantClearances = Partial<Record<ClearanceSide, number>>;
 
-export const cropMinimumClearance = (area: PlantingArea) =>
-  area.pattern
-    ? Math.max(...patternComponents(area.pattern).map((entry) => entry.plant.borderDistanceCm ?? 15))
-    : (area.plant.borderDistanceCm ?? 15);
-export function effectiveClearances(area: PlantingArea): Record<ClearanceSide, number> {
-  const minimum = cropMinimumClearance(area);
+/** What the clearances of a row depend on: its own values and the smallest distance its crops allow. */
+export type ClearanceArea = { clearancesCm?: PlantClearances; minimumClearanceCm: number };
+export function effectiveClearances(area: ClearanceArea): Record<ClearanceSide, number> {
+  const minimum = area.minimumClearanceCm;
   return Object.fromEntries(clearanceSides.map((side) => [side, area.clearancesCm?.[side] ?? minimum])) as Record<
     ClearanceSide,
     number
   >;
 }
 
-export function validateClearances(area: PlantingArea, t: Translator = english): string | null {
+export function validateClearances(area: ClearanceArea, t: Translator = english): string | null {
   if (area.clearancesCm === undefined) return null;
   const values = area.clearancesCm,
-    minimum = cropMinimumClearance(area);
+    minimum = area.minimumClearanceCm;
   if (
     !values ||
     typeof values !== 'object' ||

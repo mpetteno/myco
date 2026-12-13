@@ -2,10 +2,13 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { useScopedId } from '../../shared/ui/FieldScope';
 import { NumberField } from '../../shared/ui/NumberField';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
+import { rowClearances, singleRowLayout } from '../area-editor/areaPlanV6';
+import type { PatternRowArea } from '../area-editor/areaPlanV6';
 import type { GardenDimensions } from '../garden/garden';
-import { actualClearances, getAreaMeasurements } from './areaMeasurements';
-import { clearanceSides, cropMinimumClearance, effectiveClearances, validateClearances } from './plantClearances';
-import type { BedPlantingPlan, PlantingArea } from './plantingPlan';
+import { actualClearances, getAreaMeasurements, layoutClearances } from './areaMeasurements';
+import { clearanceSides, effectiveClearances, validateClearances } from './plantClearances';
+import type { PlantClearances } from './plantClearances';
 
 export function PlantClearanceFields({
   area,
@@ -13,17 +16,23 @@ export function PlantClearanceFields({
   bed,
   onChange,
 }: {
-  area: PlantingArea;
-  plan: BedPlantingPlan;
+  area: PatternRowArea;
+  plan: BedAreaPlan;
   bed: GardenDimensions;
-  onChange: (values: Partial<PlantingArea>) => void;
+  onChange: (values: { clearancesCm: PlantClearances | undefined }) => void;
 }) {
   const { t } = useI18n();
-  const minimum = cropMinimumClearance(area),
-    values = effectiveClearances(area);
+  const clearances = rowClearances(area),
+    minimum = clearances.minimumClearanceCm,
+    values = effectiveClearances(clearances);
   const prefix = useScopedId('plant-clearance');
-  const invalid = validateClearances(area);
-  const actual = actualClearances(invalid ? [] : getAreaMeasurements(plan, area, bed), area);
+  const invalid = validateClearances(clearances);
+  // A row of one crop is measured from its own layout, whatever the rest of the plan holds.
+  const actual: Partial<Record<string, number>> = invalid
+    ? {}
+    : area.pattern.kind === 'single'
+      ? layoutClearances(singleRowLayout(area, area.pattern))
+      : actualClearances(getAreaMeasurements(plan, area, bed), area);
   return (
     <details className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('editor.clearances')}</summary>

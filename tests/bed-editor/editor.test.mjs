@@ -446,7 +446,7 @@ test('drag handles restore the last fitting geometry instead of letting rows los
 
 test('area name and live size sit in a fixed-height information bar with a text warning', async () => {
   root = createRoot(document.getElementById('root'));
-  const area = areaV2({ widthCm: 80, rowCount: 3 });
+  const area = rows({ widthCm: 80, rowCount: 3 });
   await act(async () =>
     root.render(
       createElement(AreaCanvasInfo, {
@@ -458,7 +458,7 @@ test('area name and live size sit in a fixed-height information bar with a text 
   );
   assert.match(document.querySelector('header').className, /h-12/);
   assert.match(document.body.textContent, /80 × 200 cm/);
-  assert.match(document.body.textContent, /closer than the catalogue recommendation/);
+  assert.match(document.body.textContent, /Some plant or row gaps are below saved recommendations/);
 });
 
 test('mulch layers belong to the selected area and save in bottom-to-top order', async () => {

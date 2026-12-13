@@ -26,9 +26,9 @@ export function BedRecap({
   const surface = bed.widthCm * bed.lengthCm,
     assigned = draft.plan.areas.reduce((total, area) => total + area.widthCm * area.lengthCm, 0);
   const totals = new Map<string, { name: string; plants: number; areas: number }>();
-  rows.areas.forEach((_, index) => {
+  rows.forEach((area, index) => {
     const seen = new Set<string>();
-    for (const component of areaPlantCounts(rows, preview, index)) {
+    for (const component of areaPlantCounts(area, preview, index)) {
       const key = plantSelectionKey(component.plant),
         total = totals.get(key) ?? { name: display.plant(component.plant), plants: 0, areas: 0 };
       total.plants += component.plants;
@@ -66,7 +66,7 @@ export function BedRecap({
           {t('editor.invalidQuantities')}
         </p>
       )}
-      {!editor.validation && rows.areas.length > 0 && (
+      {!editor.validation && rows.length > 0 && (
         <>
           <section aria-label={t('editor.plantsByType')} className="space-y-2">
             <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
@@ -89,7 +89,7 @@ export function BedRecap({
           </section>
           <section aria-label={t('editor.areaRecap')} className="space-y-2">
             <h3 className="font-semibold">{t('editor.plantRows')}</h3>
-            <PlantingSummary bed={bed} plan={rows} preview={preview} advice={advice} />
+            <PlantingSummary bed={bed} plan={draft.plan} preview={preview} advice={advice} />
           </section>
         </>
       )}

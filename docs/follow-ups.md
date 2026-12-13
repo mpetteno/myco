@@ -17,6 +17,28 @@ an item when it is fixed or decided.
   `tests/history/timeline-ui.test.mjs` no longer compares counts; restore the
   count assertion when this is fixed.
 
+- **A tight gap flags only the first of its two rows.** When two rows are
+  closer than the crop recommends, the preview marks the row guide of the first
+  one (`row-spacing` warnings in `planting/patternGeometry.ts` carry the earlier
+  row's index). The last row of an area is therefore never drawn as tight. The
+  row-gap measurement between the two is marked correctly.
+- **A single-crop row shows the general tight-spacing wording.** The area
+  header above the canvas (`planting/AreaCanvasInfo.tsx`) says "Some plant or
+  row gaps are below saved recommendations" for every row area. The wording
+  that named the catalogue recommendation for a single crop could not be
+  reached and was removed; bring it back there if it is wanted.
+- **Suggestions judge the fit with the current crop's border distance.** For
+  a row that already holds a crop, `suggest` in
+  `suggestions/suggestionEngine.ts` lays out a candidate crop with the border
+  distance of the crop in the row, not the candidate's. A candidate with a
+  larger border distance can be offered although it will not fit.
+- **Two ways to work out the actual clearances.** The clearance fields of a
+  single-crop row use `layoutClearances` (the row's own layout, every
+  position); the fields of a mixed row and the bed recap use
+  `getAreaMeasurements` (the whole plan, occupied positions only). The two can
+  show different values for a row with cleared positions, or when another row
+  of the bed is invalid.
+
 ## Database rules to tighten
 
 All in `db/migrations/`. None of these is a regression: each behaves as the old
@@ -51,8 +73,9 @@ schema did.
   - `PlainRowArea` and the version 5 branch of `validateAreaPlan` in
     `area-editor/areaPlan.ts`, which still accepts a version 5 plan passed to
     it directly;
-  - `BedPlantingPlan` (versions 5 and 6) in `planting/plantingPlan.ts` and the
-    version 5 loop of `previewPlanting` in `planting/plantingGeometry.ts`.
+  - `PlantingArea`, `BedPlantingPlan` and `validatePlantingPlan` in
+    `planting/plantingPlan.ts`, and `previewPlainRows` in
+    `planting/plantingGeometry.ts`. Nothing outside the validator uses them.
 - **Transplants without chosen positions.** A transplant is normally scheduled
   with the positions it fills (`transplantBatch`). The older form, one
   transplant for a whole area or for one crop of it, is still accepted by

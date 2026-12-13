@@ -7,10 +7,10 @@ import type { GroundWork } from '../ground-work/groundWork';
 import type { BedMulchPlan, MulchLayer } from '../mulch/mulchPlan';
 import { validateMulchPlan } from '../mulch/mulchPlan';
 import { validateAreaPlanV6 } from '../planting/patternGeometry';
-import { previewPlanting } from '../planting/plantingGeometry';
+import { previewPlainRows } from '../planting/plantingGeometry';
 import type { BedPlantingPlan, PlantingArea, PlantSnapshot } from '../planting/plantingPlan';
 import { plantLabel, validatePlantingPlan } from '../planting/plantingPlan';
-import { patternComponents, plantedPatternComponents } from '../planting/rowPattern';
+import { plantedPatternComponents } from '../planting/rowPattern';
 import type { SeedMixtureSnapshot } from '../seed-mixtures/seedMixture';
 import type { PatternRowArea } from './areaPlanV6';
 import { resizeAreas } from './resizeAreas';
@@ -28,7 +28,7 @@ type AreaBase = BedBounds & {
 };
 // A row with its crop fields beside it instead of in a pattern. No plan holds one:
 // it is the normal form the shared validator works on.
-export type PlainRowArea = AreaBase & Omit<PlantingArea, 'pattern'> & { kind: 'rows' };
+export type PlainRowArea = AreaBase & PlantingArea & { kind: 'rows' };
 export type BroadcastArea = AreaBase & {
   kind: 'broadcast';
   sowing: SeedSelection;
@@ -68,19 +68,9 @@ export const emptyMixtureSelection = (): SeedSelection => ({
   kind: 'mixture',
   mixture: { id: '', name: '', notes: '', version: 1, components: [] },
 });
-export function rowPlan(plan: BedAreaPlan): BedPlantingPlan {
-  return {
-    version: plan.version,
-    respectAreaSpacing: false,
-    advice: [],
-    areas: plan.areas
-      .filter((area): area is PatternRowArea => area.kind === 'rows')
-      .map((area) => {
-        const { kind, purpose, mulch, name, ...row } = area;
-        const first = patternComponents(row.pattern)[0];
-        return { ...row, plant: first.plant, plantSpacingCm: first.plantSpacingCm };
-      }),
-  };
+/** The row areas of a plan, in order. A preview numbers its counts and points by this list. */
+export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
+  return plan?.areas.filter((area): area is PatternRowArea => area.kind === 'rows') ?? [];
 }
 function plainRowPlan(plan: PlainAreaPlan): BedPlantingPlan {
   return {
@@ -110,9 +100,6 @@ export function areaMulchPlan(plan: BedAreaPlan, label: (area: PlanArea) => stri
 }
 export function areaPlanFromBed(bed: Bed): BedAreaPlan {
   return bed.areaPlan ? structuredClone(bed.areaPlan) : emptyAreaPlan();
-}
-export function savedRowPlan(bed: Bed) {
-  return bed.areaPlan ? rowPlan(bed.areaPlan) : undefined;
 }
 export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string) {
   return bed.areaPlan ? areaMulchPlan(bed.areaPlan, label) : undefined;
@@ -268,20 +255,16 @@ export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Trans
   if (!areasFit(plan, bed)) return t('planting.validation.areaInside');
   const rows = plainRowPlan(plan);
   if (rows.areas.length) {
-    const preview = previewPlanting(rows, bed, undefined, t);
+    const preview = previewPlainRows(rows, bed, t);
     if (preview.error) return preview.error;
-    if (!preview.points.length) {
+    if (!preview.plants) {
       const hadPositions =
         rows.areas.some((area) => area.occupiedPlantPositions !== undefined) &&
-        previewPlanting(
-          {
-            ...rows,
-            areas: rows.areas.map(({ occupiedPlantPositions: _occupied, ...area }) => area),
-          },
+        previewPlainRows(
+          { ...rows, areas: rows.areas.map(({ occupiedPlantPositions: _occupied, ...area }) => area) },
           bed,
-          undefined,
           t,
-        ).points.length > 0;
+        ).plants > 0;
       if (!hadPositions) return t('planting.validation.noRowPlants');
     }
   }

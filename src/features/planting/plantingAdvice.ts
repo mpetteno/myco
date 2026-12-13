@@ -1,18 +1,16 @@
+import { rowAreas } from '../area-editor/areaPlan';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
 import { companionAdvice } from '../catalogue/catalogue';
 import type { Catalogue } from '../catalogue/catalogue';
-import type { BedPlantingPlan, PlantingAdvice } from './plantingPlan';
+import type { PlantingAdvice } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
-export function planAdvice(plan: BedPlantingPlan, catalogue: Catalogue): PlantingAdvice[] {
+export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdvice[] {
   const advice: PlantingAdvice[] = [];
-  if (plan.areas.some((area) => area.pattern && area.pattern.kind !== 'single')) {
-    const entries = plan.areas
-      .flatMap((area) =>
-        (area.pattern ? patternComponents(area.pattern) : [{ plant: area.plant }]).map((entry) => ({
-          area,
-          plant: entry.plant,
-        })),
-      )
+  const rows = rowAreas(plan);
+  if (rows.some((area) => area.pattern.kind !== 'single')) {
+    const entries = rows
+      .flatMap((area) => patternComponents(area.pattern).map((entry) => ({ area, plant: entry.plant })))
       .filter((entry) => entry.plant.id);
     const seen = new Set<string>();
     for (let i = 0; i < entries.length; i++)
@@ -46,10 +44,12 @@ export function planAdvice(plan: BedPlantingPlan, catalogue: Catalogue): Plantin
       }
     return advice;
   }
-  for (let i = 0; i < plan.areas.length; i++)
-    for (let j = i + 1; j < plan.areas.length; j++) {
-      const first = plan.areas[i],
-        second = plan.areas[j];
+  // Every row holds one crop here.
+  const crops = rows.map((area) => ({ id: area.id, plant: patternComponents(area.pattern)[0].plant }));
+  for (let i = 0; i < crops.length; i++)
+    for (let j = i + 1; j < crops.length; j++) {
+      const first = crops[i],
+        second = crops[j];
       const result = companionAdvice(first.plant, second.plant, catalogue.rules);
       advice.push({
         firstAreaId: first.id,

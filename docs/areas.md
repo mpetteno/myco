@@ -30,8 +30,11 @@ the complete pattern independently in each half and requires both halves to fit.
 
 `previewAreaPlanV6` returns plant identity, component counts, guides, warnings and
 occupancy regions. `validateAreaPlanV6` validates a complete document.
-`rowPlan` provides a transient projection for canvas and summary consumers,
-retaining each row pattern; it is never persisted.
+`previewPlanting` lays out the rows of a plan for the canvas and the summaries.
+It looks at the rows only, so a problem in a broadcast area, in the mulch or in
+the plan's own fields does not hide the plants; `validateAreaPlan` decides
+whether the plan can be saved. Its counts, and `areaIndex` on points and guides,
+follow `rowAreas(plan)`, the plan's row areas in order.
 
 A bed has one `areaPlan` document. The editor always saves format 6, and the
 database accepts no other version:

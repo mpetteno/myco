@@ -42,13 +42,12 @@ export function RowPatternFields({
   };
   const [confirmSingle, setConfirmSingle] = useState(false),
     [retained, setRetained] = useState('');
-  const projected = editor.rows.areas.find((row) => row.id === area.id)!;
   const update = (pattern: RowPattern, extra = {}) => draft.updateArea(area.id, { pattern, ...extra });
-  const totals = editor.preview.counts[editor.rows.areas.findIndex((row) => row.id === area.id)];
+  const totals = editor.preview.counts[editor.rows.findIndex((row) => row.id === area.id)];
   const warnings = editor.preview.patterns?.warnings.filter((warning) => warning.areaId === area.id) ?? [];
   return (
     <div className="space-y-3">
-      <RowLayoutFields area={projected} onChange={(values) => draft.updateArea(area.id, values)} />
+      <RowLayoutFields area={area} onChange={(values) => draft.updateArea(area.id, values)} />
       <SelectField
         id="row-pattern"
         label={t('editor.pattern')}
@@ -135,19 +134,14 @@ export function RowPatternFields({
       )}
       {pattern.kind === 'single' && draft.catalogue && (
         <PlantingAreaFields
-          showRowLayout={false}
-          area={projected}
-          plan={{ ...editor.rows, version: 5 }}
+          area={area}
+          crop={pattern}
+          plan={draft.plan}
           bed={bed}
           catalogue={draft.catalogue}
           onPlant={draft.choosePlant}
-          onChange={(values) => {
-            const { plantSpacingCm, ...common } = values;
-            draft.updateArea(area.id, {
-              ...common,
-              ...(plantSpacingCm !== undefined ? { pattern: { ...pattern, plantSpacingCm } } : {}),
-            });
-          }}
+          onPlantSpacing={(plantSpacingCm) => update({ ...pattern, plantSpacingCm })}
+          onClearances={(values) => draft.updateArea(area.id, values)}
         />
       )}
       {pattern.kind !== 'single' && (
@@ -288,8 +282,8 @@ export function RowPatternFields({
             </p>
           ))}
           <PlantClearanceFields
-            area={projected}
-            plan={editor.rows}
+            area={area}
+            plan={draft.plan}
             bed={bed}
             onChange={(values) => draft.updateArea(area.id, values)}
           />

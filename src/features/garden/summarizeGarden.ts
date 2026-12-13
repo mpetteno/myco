@@ -1,5 +1,5 @@
 import type { PlanArea, SeedSelection } from '../area-editor/areaPlan';
-import { savedMulchPlan, savedRowPlan, validateAreaPlan, sowingQuantity, seedLabel } from '../area-editor/areaPlan';
+import { rowAreas, savedMulchPlan, validateAreaPlan, sowingQuantity, seedLabel } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
 import type { MulchArea } from '../mulch/mulchPlan';
 import { previewPlanting, areaPlantCounts } from '../planting/plantingGeometry';
@@ -39,17 +39,16 @@ export function getGardenRecap(
     }
     const mulchPlan = savedMulchPlan(bed, labels.area);
     if (mulchPlan) mulchAreas.push(...mulchPlan.areas);
-    const plan = savedRowPlan(bed);
-    if (!plan?.areas.length) continue;
-    // Use the saved format, including its overrides and cross-area spacing.
-    const preview = previewPlanting(plan, bed);
+    const rows = rowAreas(bed.areaPlan);
+    if (!bed.areaPlan || !rows.length) continue;
+    const preview = previewPlanting(bed.areaPlan, bed);
     if (preview.error) {
       invalidBeds.push(bed.name);
       continue;
     }
     totalPlants += preview.points.length;
-    plan.areas.forEach((_, index) => {
-      for (const component of areaPlantCounts(plan, preview, index)) {
+    rows.forEach((area, index) => {
+      for (const component of areaPlantCounts(area, preview, index)) {
         const key = plantSelectionKey(component.plant),
           total = byType.get(key) ?? { id: key, name: labels.plant(component.plant), plants: 0 };
         total.plants += component.plants;

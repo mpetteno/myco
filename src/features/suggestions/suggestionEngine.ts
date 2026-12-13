@@ -11,6 +11,7 @@ import type { Catalogue } from '../catalogue/catalogue';
 import { rotationAdvice } from '../catalogue/rotationRules';
 export { rotationAdvice } from '../catalogue/rotationRules';
 import type { BedAreaPlan } from '../area-editor/areaPlan';
+import { patternMinimum } from '../area-editor/areaPlanV6';
 import type { Bed, BedBounds } from '../beds/bed';
 import type { GardenLocation } from '../gardens/gardenLocation';
 import { balancedAreaLayout } from '../planting/balancedAreaLayout';
@@ -260,11 +261,13 @@ export function suggest(input: SuggestionInput): SuggestionResult {
         else {
           const layout = balancedAreaLayout({
             ...selected,
-            plant,
             plantSpacingCm: plant.plantSpacingCm,
             rowSpacingCm: plant.rowSpacingCm,
             rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
             rowCount: selected.kind === 'rows' ? selected.rowCount : 2,
+            // A row keeps the border distance of the crop it holds now, not the candidate's.
+            minimumClearanceCm: selected.kind === 'rows' ? patternMinimum(selected) : (plant.borderDistanceCm ?? 15),
+            cropName: plant.name,
           });
           if (layout.error || !layout.columns || !layout.rows)
             reasons.push({ code: 'suggestions.noFit', caution: true });

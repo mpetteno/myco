@@ -1,7 +1,7 @@
 export * from '../../src/features/planting/rowPattern';
 export * from '../../src/features/planting/patternGeometry';
 export * from '../../src/features/area-editor/areaPlanV6';
-export { areaPlanFromBed, copyAreaPlan, rowPlan } from '../../src/features/area-editor/areaPlan';
+export { areaPlanFromBed, copyAreaPlan, rowAreas } from '../../src/features/area-editor/areaPlan';
 export { previewPlanting } from '../../src/features/planting/plantingGeometry';
 export { getGardenRecap } from '../../src/features/garden/summarizeGarden';
 export { generateTaskWork } from '../../src/features/work-calendar/taskWork';

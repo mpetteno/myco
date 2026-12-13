@@ -169,7 +169,7 @@ test('malformed patterns, impossible fits and aggregate candidate limits fail wi
   assert.match(preview(huge).error, /20,000/);
 });
 
-test('copying creates fresh IDs and editor projections preserve format-6 geometry', () => {
+test('copying creates fresh IDs and the preview draws the pattern geometry', () => {
   const plan = patternPlan(patternArea('alternating')),
     original = structuredClone(plan),
     copy = model.copyAreaPlan(plan);
@@ -178,9 +178,7 @@ test('copying creates fresh IDs and editor projections preserve format-6 geometr
   assert.deepEqual(plan, original);
   assert.equal(model.validateAreaPlanV6(copy, bed), null);
   assert.deepEqual(model.areaPlanFromBed({ ...bed, areaPlan: plan }), plan);
-  const projection = model.rowPlan(plan),
-    preview = model.previewPlanting(projection, bed);
-  assert.equal(projection.version, 6);
+  const preview = model.previewPlanting(plan, bed);
   assert.equal(preview.error, null);
   assert.deepEqual(
     preview.points.map(({ xCm, yCm, componentId }) => ({ xCm, yCm, componentId })),
@@ -223,7 +221,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
     relationship: 'caution',
     notes: 'Fixture caution',
   };
-  const advice = model.planAdvice(model.rowPlan(plan), { plants: [], families: [], rules: [rule] });
+  const advice = model.planAdvice(plan, { plants: [], families: [], rules: [rule] });
   assert.equal(advice.length, 1);
   assert.equal(advice[0].relationship, 'caution');
   assert.equal(advice[0].firstAreaId, advice[0].secondAreaId);
@@ -338,8 +336,7 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     const shrunk = model.resizeBedContents(grown.bed, size);
     assert.equal(shrunk.error, null);
     assert.deepEqual(shrunk.bed.areaPlan, plan);
-    const rows = model.rowPlan(plan),
-      measurements = model.getAreaMeasurements(rows, rows.areas[0], size);
+    const measurements = model.getAreaMeasurements(plan, plan.areas[0], size);
     assert.ok(measurements.some((item) => item.id === 'sequence-gap-1' && item.distanceCm === 30));
     const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [source] };
     assert.ok(
@@ -369,7 +366,7 @@ test('mixed crop colors distinguish all eight selections, including cultivars, a
       colors = model.patternComponentColors(area.pattern);
     for (const dark of [false, true])
       assert.equal(new Set([...colors.values()].map((index) => model.mixedCropColor(index, dark))).size, 8);
-    const preview = model.previewPlanting(model.rowPlan(plan), area);
+    const preview = model.previewPlanting(plan, area);
     assert.equal(preview.error, null);
     assert.ok(preview.points.every((point) => point.cropColorIndex === colors.get(point.componentId)));
     assert.ok(preview.rowGuides.every((guide) => guide.cropColorIndex !== undefined));
@@ -412,7 +409,7 @@ test('a garden-wide crop map distinguishes more than eight crops and retains ide
   for (const dark of [false, true])
     assert.equal(new Set([...colors.values()].map((index) => model.mixedCropColor(index, dark))).size, 24);
   for (const current of beds) {
-    const preview = model.previewPlanting(model.rowPlan(current.areaPlan), { ...current, lengthCm: 1000 }, colors);
+    const preview = model.previewPlanting(current.areaPlan, { ...current, lengthCm: 1000 }, colors);
     // Individual entries use the same global assignment, even in another pattern.
     for (const entry of current.areaPlan.areas[0].pattern.entries) {
       const single = { kind: 'single', plant: entry.plant, plantSpacingCm: entry.plantSpacingCm };
@@ -461,7 +458,7 @@ test('editor area gaps sum both actual borders and intervening space without cha
           lengthCm: direction === 'length' ? 200 : 200 + space,
         },
         plan = patternPlan(first, second),
-        rows = model.rowPlan(plan);
+        rows = plan;
       const guide = model.getEditorAreaMeasurements(rows, rows.areas[0], size).find((item) => item.kind === 'area-gap');
       assert.ok(guide);
       assert.equal(guide.distanceCm, 40 + space);
@@ -494,7 +491,7 @@ test('area gap guides handle end-to-end mixed rows, partial shared edges and non
   const second = patternArea('single', { id: 'second', yCm: 100, widthCm: 100, lengthCm: 100, rowCount: 1 });
   second.pattern.plantSpacingCm = 50;
   const plan = patternPlan(first, second),
-    rows = model.rowPlan(plan),
+    rows = plan,
     size = { widthCm: 200, lengthCm: 250 };
   assert.equal(
     model.getEditorAreaMeasurements(rows, rows.areas[0], size).find((item) => item.kind === 'area-gap').distanceCm,
@@ -502,7 +499,7 @@ test('area gap guides handle end-to-end mixed rows, partial shared edges and non
   );
   const third = { ...structuredClone(second), id: 'third', xCm: 50, yCm: 100, widthCm: 50 };
   second.widthCm = 50;
-  const partialRows = model.rowPlan(patternPlan(first, second, third));
+  const partialRows = patternPlan(first, second, third);
   assert.equal(
     model.getEditorAreaMeasurements(partialRows, partialRows.areas[0], size).filter((item) => item.kind === 'area-gap')
       .length,
@@ -510,7 +507,7 @@ test('area gap guides handle end-to-end mixed rows, partial shared edges and non
   );
   const blocker = { id: 'blocker', xCm: 0, yCm: 100, widthCm: 100, lengthCm: 50 };
   const distant = { ...structuredClone(second), widthCm: 100, yCm: 150 };
-  const blockedRows = model.rowPlan(patternPlan(first, distant));
+  const blockedRows = patternPlan(first, distant);
   assert.equal(
     model
       .getEditorAreaMeasurements(blockedRows, blockedRows.areas[0], size, [first, blocker, distant])
@@ -518,7 +515,7 @@ test('area gap guides handle end-to-end mixed rows, partial shared edges and non
     false,
   );
   const corner = { ...structuredClone(second), xCm: 100, yCm: 100 };
-  const cornerRows = model.rowPlan(patternPlan(first, corner));
+  const cornerRows = patternPlan(first, corner);
   assert.equal(
     model.getEditorAreaMeasurements(cornerRows, cornerRows.areas[0], size).some((item) => item.kind === 'area-gap'),
     false,

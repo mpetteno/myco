@@ -1,6 +1,8 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { GardenDimensions } from '../garden/garden';
+import type { RowLayoutArea } from '../planting/balancedAreaLayout';
+import type { ClearanceArea } from '../planting/plantClearances';
 import type { RowDirection } from '../planting/plantingPlan';
 import type { RowPattern } from '../planting/rowPattern';
 import { patternComponents, validPlantPositionId, validateRowPattern } from '../planting/rowPattern';
@@ -18,6 +20,19 @@ export type PatternRowArea = Omit<PlainRowArea, 'plant' | 'plantSpacingCm' | 'ro
 export function patternMinimum(area: PatternRowArea): number {
   return Math.max(...patternComponents(area.pattern).map((entry) => entry.plant.borderDistanceCm ?? 15));
 }
+/** The clearances a row asks for and the smallest its crops allow. */
+export const rowClearances = (area: PatternRowArea): ClearanceArea => ({
+  clearancesCm: area.clearancesCm,
+  minimumClearanceCm: patternMinimum(area),
+});
+export type SingleCrop = Extract<RowPattern, { kind: 'single' }>;
+/** How a row of one crop is laid out, from its own settings alone. */
+export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayoutArea => ({
+  ...area,
+  plantSpacingCm: crop.plantSpacingCm,
+  minimumClearanceCm: patternMinimum(area),
+  cropName: crop.plant.name,
+});
 
 /** Validate common bounds, snapshots and mulch with the established format-5 validators.
  * A mixed row's temporary single-point envelope is never stored or rendered. */

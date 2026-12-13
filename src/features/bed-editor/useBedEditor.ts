@@ -6,7 +6,7 @@ import {
   MAX_AREAS,
   emptyMixtureSelection,
   areaPlanFromBed,
-  rowPlan,
+  rowAreas,
   resizePlanAreas,
   validateAreaPlan,
 } from '../area-editor/areaPlan';
@@ -121,15 +121,13 @@ export function useBedEditor({
     ...(gardenBeds ?? [bed]).filter((item) => item.id !== bed.id),
     { ...bed, areaPlan: plan },
   ]);
-  const rows = useMemo(() => rowPlan(plan), [plan]);
+  const rows = useMemo(() => rowAreas(plan), [plan]);
   const preview = useMemo(
     () =>
-      rows.areas.length
-        ? previewPlanting(rows, bed, cropColors, t)
-        : { points: [], rowGuides: [], counts: [], error: null },
-    [rows, bed, cropColors, t],
+      rows.length ? previewPlanting(plan, bed, cropColors, t) : { points: [], rowGuides: [], counts: [], error: null },
+    [plan, rows, bed, cropColors, t],
   );
-  const advice = useMemo(() => (catalogue ? planAdvice(rows, catalogue) : []), [rows, catalogue]);
+  const advice = useMemo(() => (catalogue ? planAdvice(plan, catalogue) : []), [plan, catalogue]);
   const validation = useMemo(() => validateAreaPlan(plan, bed, t), [plan, bed, t]);
   const draftKey = JSON.stringify(plan),
     dirty = draftKey !== savedKey;

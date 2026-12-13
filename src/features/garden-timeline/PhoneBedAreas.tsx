@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { savedRowPlan } from '../area-editor/areaPlan';
+import { rowAreas } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { PhoneNoteActions } from '../garden-notes/PhoneNoteActions';
@@ -22,11 +22,11 @@ export function PhoneBedAreas({
   const display = useCatalogueText();
   const areas = bed.areaPlan?.areas ?? [];
   const rowCounts = useMemo(() => {
-    const rows = savedRowPlan(bed);
-    if (!rows?.areas.length) return undefined;
-    const preview = previewPlanting(rows, bed);
+    const rows = rowAreas(bed.areaPlan);
+    if (!bed.areaPlan || !rows.length) return undefined;
+    const preview = previewPlanting(bed.areaPlan, bed);
     if (preview.error) return undefined;
-    return new Map(rows.areas.map((area, index) => [area.id, preview.counts[index]]));
+    return new Map(rows.map((area, index) => [area.id, preview.counts[index]]));
   }, [bed]);
 
   return (

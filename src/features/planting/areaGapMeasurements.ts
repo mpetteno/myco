@@ -1,9 +1,11 @@
+import { rowAreas } from '../area-editor/areaPlan';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
+import type { PatternRowArea } from '../area-editor/areaPlanV6';
 import type { BedBounds } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
 import type { AreaMeasurement } from './areaMeasurements';
 import { getAreaMeasurements } from './areaMeasurements';
 import { previewPlanting } from './plantingGeometry';
-import type { BedPlantingPlan, PlantingArea } from './plantingPlan';
 
 type Rectangle = BedBounds & { id: string };
 type Side = 'left' | 'right' | 'top' | 'bottom';
@@ -19,18 +21,19 @@ const axes = {
  * unchanged for the fields and recaps. Across a neighbouring area, draw the full
  * normal gap between facing plant envelopes, including any space between areas. */
 export function getEditorAreaMeasurements(
-  plan: BedPlantingPlan,
-  area: PlantingArea,
+  plan: BedAreaPlan,
+  area: PatternRowArea,
   bed: GardenDimensions,
-  obstacles: readonly Rectangle[] = plan.areas,
+  obstacles: readonly Rectangle[] = rowAreas(plan),
 ): AreaMeasurement[] {
   const individual = getAreaMeasurements(plan, area, bed);
   if (!individual.length) return individual;
   const preview = previewPlanting(plan, bed);
   if (preview.error) return individual;
+  const rows = rowAreas(plan);
   const extents = new Map<string, Extents>();
   for (const point of preview.points) {
-    const id = plan.areas[point.areaIndex].id;
+    const id = rows[point.areaIndex].id;
     const bounds = extents.get(id) ?? { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
     bounds.left = Math.min(bounds.left, point.xCm);
     bounds.right = Math.max(bounds.right, point.xCm);

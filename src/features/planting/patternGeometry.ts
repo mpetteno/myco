@@ -74,8 +74,9 @@ function layout(area: PatternRowArea, t: Translator) {
     first = entries[0];
   const proxy = {
     ...area,
-    plant: area.pattern.kind === 'single' ? first.plant : { ...first.plant, borderDistanceCm: patternMinimum(area) },
     plantSpacingCm: area.pattern.kind === 'single' ? first.plantSpacingCm : 5,
+    minimumClearanceCm: patternMinimum(area),
+    cropName: first.plant.name,
   };
   const rows = balancedAreaLayout(proxy, t),
     margins = effectiveClearances(proxy);

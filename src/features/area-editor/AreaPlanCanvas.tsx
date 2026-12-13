@@ -25,8 +25,9 @@ import { PlantingMarks } from '../planting/PlantingMarks';
 import { plantAtPointer } from '../planting/plantSelection';
 import type { PlantCanvasSelection } from '../planting/plantSelection';
 import { handleAreaCanvasKey } from './areaCanvasKeyboard';
-import { areaMulchPlan, rowPlan, resizePlanAreas } from './areaPlan';
+import { areaMulchPlan, rowAreas, resizePlanAreas } from './areaPlan';
 import type { BedAreaPlan } from './areaPlan';
+import type { PatternRowArea } from './areaPlanV6';
 import { AreaSurfaceMarks } from './AreaSurfaceMarks';
 import { getAreaViewport } from './areaViewport';
 import type { AreaFocus } from './areaViewport';
@@ -87,15 +88,15 @@ export function AreaPlanCanvas({
       ? { ...plan, areas: resizePlanAreas(plan, transient.id, transient, bed) ?? plan.areas }
       : plan;
   const cropColors = useGardenCropColors([{ ...bed, areaPlan: shown }]);
-  const rows = rowPlan(shown),
+  const rows = rowAreas(shown),
     mulch = areaMulchPlan(shown);
-  const preview = rows.areas.length
-    ? previewPlanting(rows, bed, cropColors)
+  const preview = rows.length
+    ? previewPlanting(shown, bed, cropColors)
     : { points: [], rowGuides: [], counts: [], error: null };
   const selected = shown.areas.find((area) => area.id === selectedId),
-    index = rows.areas.findIndex((area) => area.id === selectedId);
-  const row = rows.areas[index],
-    measurements = row ? getEditorAreaMeasurements(rows, row, bed, shown.areas) : [];
+    index = rows.findIndex((area) => area.id === selectedId);
+  const row: PatternRowArea | undefined = rows[index],
+    measurements = row ? getEditorAreaMeasurements(shown, row, bed, shown.areas) : [];
   const canInteract = () =>
     !focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   const select = (id: string | null, activate = true) => {

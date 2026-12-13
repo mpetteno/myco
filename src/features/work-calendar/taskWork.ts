@@ -2,7 +2,7 @@ import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import { formatArea } from '../../shared/units/area';
 import { formatGrams } from '../../shared/units/mass';
-import { savedRowPlan, savedMulchPlan, seedLabel, sowingQuantity } from '../area-editor/areaPlan';
+import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '../area-editor/areaPlan';
 import type { BroadcastArea } from '../area-editor/areaPlan';
 import type { catalogueText } from '../catalogue-localization/catalogueTranslation';
 import type { SavedGarden } from '../gardens/gardenDocument';
@@ -65,19 +65,19 @@ export function generateTaskWork(
   };
   for (const bed of beds) {
     if (instructions.length > MAX_WORK_ITEMS) break;
-    const rowPlan = savedRowPlan(bed);
-    const preview = rowPlan?.areas.length ? previewPlanting(rowPlan, bed) : null;
+    const rows = rowAreas(bed.areaPlan);
+    const preview = bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : null;
     const inScope = (area: { id: string }) => !areaId || area.id === areaId;
-    const rowIndex = rowPlan?.areas.findIndex((area) => area.id === areaId) ?? -1;
+    const rowIndex = rows.findIndex((area) => area.id === areaId);
     const rowPlants = areaId ? (preview?.counts[rowIndex]?.plants ?? 0) : (preview?.points.length ?? 0);
     const dimensions = { bed: bed.name, width: number(bed.widthCm), length: number(bed.lengthCm) };
     lines.push(
       `${t('work.bedSize', dimensions)}${preview && !preview.error ? ` · ${t(rowPlants === 1 ? 'work.rowPlant' : 'work.rowPlants', { count: number(rowPlants) })}` : ''}`,
     );
-    const rowLabels = rowPlan?.areas.flatMap((area, index) => {
+    const rowLabels = rows.flatMap((area, index) => {
       if (!inScope(area)) return [];
       if (preview && !preview.error)
-        return areaPlantCounts(rowPlan, preview, index).map((component) =>
+        return areaPlantCounts(area, preview, index).map((component) =>
           t('work.cropCount', {
             crop: plant(component.plant),
             count: t(component.plants === 1 ? 'work.plantCount' : 'work.plantsCount', {
@@ -85,9 +85,9 @@ export function generateTaskWork(
             }),
           }),
         );
-      return area.pattern ? patternComponents(area.pattern).map((entry) => plant(entry.plant)) : [plant(area.plant)];
+      return patternComponents(area.pattern).map((entry) => plant(entry.plant));
     });
-    if (rowLabels?.length) lines.push(rowLabels.join(', '));
+    if (rowLabels.length) lines.push(rowLabels.join(', '));
     for (const area of bed.areaPlan?.areas ?? []) {
       if (area.kind === 'broadcast' && inScope(area)) lines.push(`${seed(area)} · ${seedQuantity(area)}`);
     }
@@ -100,16 +100,14 @@ export function generateTaskWork(
     ];
     if (materials.length) lines.push(t('work.mulchSummary', { materials: materials.join(', ') }));
     if (activity === 'planting' || activity === 'care' || activity === 'harvest') {
-      for (const [index, area] of (rowPlan?.areas ?? []).entries()) {
+      for (const [index, area] of rows.entries()) {
         if (!inScope(area)) continue;
         const areaIndex = bed.areaPlan ? bed.areaPlan.areas.findIndex((item) => item.id === area.id) : index;
         const location = t('work.area', { bed: bed.name, number: number(areaIndex + 1) });
         const components =
-          preview && !preview.error && rowPlan
-            ? areaPlantCounts(rowPlan, preview, index)
-            : area.pattern
-              ? patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }))
-              : [{ componentId: 'single', plant: area.plant, plants: undefined }];
+          preview && !preview.error
+            ? areaPlantCounts(area, preview, index)
+            : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
         for (const [componentIndex, component] of components.entries()) {
           const crop = plant(component.plant);
           if (activity === 'planting') {
@@ -122,9 +120,9 @@ export function generateTaskWork(
                   });
             const entry = { number: number(componentIndex + 1) };
             const arrangement =
-              area.pattern?.kind === 'alternating'
+              area.pattern.kind === 'alternating'
                 ? t('work.rowEntry', entry)
-                : area.pattern?.kind === 'in-row'
+                : area.pattern.kind === 'in-row'
                   ? t('work.inRowEntry', { ...entry, sequence: t(`work.sequence.${area.pattern.sequence}`) })
                   : t('work.savedRows');
             add(t('work.plant', { quantity, location, arrangement }));

@@ -9,7 +9,22 @@ export const snapshot = {
   plantSpacingCm: 30,
   rowSpacingCm: 40,
 };
-export const area = (values = {}) => ({
+/** What laying out the rows of an area depends on. */
+export const layoutArea = (values = {}) => ({
+  xCm: 0,
+  yCm: 0,
+  widthCm: 100,
+  lengthCm: 200,
+  rowDirection: 'length',
+  rowCount: null,
+  plantSpacingCm: 30,
+  rowSpacingCm: 40,
+  minimumClearanceCm: 15,
+  cropName: 'Type A',
+  ...values,
+});
+// A row and a plan in the shape from before area plans; the database must refuse them.
+const area = (values = {}) => ({
   id: 'area-a',
   xCm: 0,
   yCm: 0,

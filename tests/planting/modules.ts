@@ -9,4 +9,6 @@ export { getPastedBed } from '../../src/features/beds/bedOperations';
 export { validateGarden } from '../../src/features/gardens/gardenDocument';
 
 export { resizeAreas } from '../../src/features/area-editor/resizeAreas';
+export { rowAreas, validateAreaPlan } from '../../src/features/area-editor/areaPlan';
+export { rowClearances } from '../../src/features/area-editor/areaPlanV6';
 export * from '../../src/features/planting/plantClearances';
