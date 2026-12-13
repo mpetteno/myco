@@ -54,7 +54,7 @@ export async function loadGarden(id: string): Promise<SavedGarden> {
       false,
       'editor.gardenGone',
     );
-  return saved(data as Row);
+  return saved(data);
 }
 
 export async function createGarden(ownerId: string, document: GardenDocument): Promise<SavedGarden> {
@@ -67,7 +67,7 @@ export async function createGarden(ownerId: string, document: GardenDocument): P
     .select(columns)
     .single();
   if (error) throw gardenStorageError(error);
-  return saved(data as Row);
+  return saved(data);
 }
 
 export async function saveGardenLocation(current: SavedGarden, location: GardenLocation): Promise<SavedGarden> {
@@ -87,7 +87,7 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
       true,
       'editor.locationConflict',
     );
-  return saved(data as Row);
+  return saved(data);
 }
 
 export async function deleteGarden(current: SavedGarden): Promise<void> {
@@ -119,5 +119,5 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
   if (error) throw gardenStorageError(error);
   if (!data)
     throw new GardenStorageError('This garden changed. Reload before renaming it.', true, 'editor.gardenConflict');
-  return saved(data as Row);
+  return saved(data);
 }

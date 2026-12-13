@@ -6,9 +6,8 @@ import { plantingAreaColors, plantingPlanColors } from './patternColors';
 import type { CropColorMap } from './patternColors';
 import { previewAreaPlanV6 } from './patternGeometry';
 import type { PatternPreview } from './patternGeometry';
-import type { PlantSnapshot } from './plantingPlan';
+import type { PlantSnapshot, BedPlantingPlan, PlantPoint } from './plantingPlan';
 import { MAX_PREVIEW_PLANTS, validatePlantingPlan } from './plantingPlan';
-import type { BedPlantingPlan, PlantPoint } from './plantingPlan';
 import { plantPositionId } from './rowPattern';
 export { gridSpacingCm } from './areaRowLayout';
 

@@ -2,8 +2,7 @@ import { getSupabaseClient } from '../../shared/supabase/client';
 import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
 import { loadCatalogue } from '../catalogue/catalogueRepository';
 import { GardenStorageError } from '../gardens/gardenErrors';
-import { livingMulchTypes, isLivingMulch } from './mulchCatalogue';
-import { validateMulchDetails } from './mulchCatalogue';
+import { livingMulchTypes, isLivingMulch, validateMulchDetails } from './mulchCatalogue';
 import type {
   MulchCatalogue,
   MulchDetails,
@@ -92,5 +91,5 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
     throw new GardenStorageError(
       'This entry changed or your administrator access was removed. Return to the catalogue and refresh before editing again.',
     );
-  return fromRow(data as MulchRow);
+  return fromRow(data);
 }

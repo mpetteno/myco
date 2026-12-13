@@ -8,7 +8,7 @@ import type { InterfaceLanguage } from '../../shared/i18n/userLanguage';
 export type AppUser = { id: string; email: string | null; language: InterfaceLanguage; mustChangePassword: boolean };
 export type AppSession = { user: AppUser };
 
-export interface AuthPort {
+export type AuthPort = {
   signIn(email: string, password: string): Promise<void>;
   // `redirectTo` is where an email confirmation link returns.
   signUp(email: string, password: string, redirectTo: string): Promise<{ needsConfirmation: boolean }>;
@@ -21,4 +21,4 @@ export interface AuthPort {
   updateLanguage(userId: string, language: InterfaceLanguage): Promise<AppUser>;
   // Sets the signed-in account's password and clears `mustChangePassword`.
   changePassword(password: string): Promise<AppUser>;
-}
+};

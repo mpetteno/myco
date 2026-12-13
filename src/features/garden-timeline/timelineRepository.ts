@@ -178,7 +178,7 @@ export async function loadDraft(id: string): Promise<GardenDraft> {
     .eq('id', id)
     .maybeSingle();
   if (error || !data) throw timelineError(error ?? { code: '42501' });
-  return draft(data as unknown as Row);
+  return draft(data);
 }
 export async function saveDraft(
   gardenId: string,
@@ -227,7 +227,7 @@ export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   const client = getSupabaseClient();
   const { data, error } = await client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle();
   if (error || !data) throw timelineError(error ?? { code: '42501' });
-  const selected = task(data as unknown as Row);
+  const selected = task(data);
   if (selected.greenManureCut && selected.status === 'planned') {
     const sowing = await client
       .from('garden_activities')

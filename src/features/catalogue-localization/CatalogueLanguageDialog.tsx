@@ -175,7 +175,7 @@ function LanguageForm({
     if (busy.current || disabled || !dirty) return false;
     if (
       contentLanguages.some(
-        (value) => fields[value].name !== undefined && fields[value].name !== null && !fields[value].name!.trim(),
+        (value) => fields[value].name !== undefined && fields[value].name !== null && !fields[value].name.trim(),
       )
     ) {
       setError(t('translation.invalid'));

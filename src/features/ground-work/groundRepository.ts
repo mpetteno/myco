@@ -42,14 +42,14 @@ export async function saveGroundCatalogue<T extends keyof Tables>(
   values: Partial<Omit<Tables[T], 'id' | 'version'>>,
   current?: Pick<Tables[T], 'id' | 'version'>,
 ): Promise<Tables[T]> {
-  const query = getSupabaseClient().from(table as keyof Tables);
+  const query = getSupabaseClient().from(table);
   const payload: Record<string, unknown> = { ...values };
   const { data, error } = current
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
     : await query.insert(payload).select('*').single();
   if (error) throw error;
   if (!data) throw new Error('conflict');
-  return data as Tables[T];
+  return data;
 }
 
 export function useGroundCatalogue(userId: string, enabled = true, refresh = 0) {

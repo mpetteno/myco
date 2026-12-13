@@ -391,7 +391,7 @@ export function CropGuidancePanel({
     setMessage('');
     try {
       const photoPath = cultivarId ? await photo.resolve(stageCataloguePhoto) : undefined;
-      await saveCropEditor(cropId, cultivarId, owner.version, crop.version, draft!, initial, photoPath);
+      await saveCropEditor(cropId, cultivarId, owner.version, crop.version, draft, initial, photoPath);
       setNeedsRefresh(true);
       return await refreshSaved();
     } catch (problem) {

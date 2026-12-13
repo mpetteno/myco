@@ -26,8 +26,7 @@ import {
 import type { DraftSeedbed, SeedbedLink } from '../seedbed/seedbed';
 import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
 import { SeedbedPage } from '../seedbed/SeedbedPage';
-import { formatPlanningRange, isRecommendedDay } from '../suggestions/activityTiming';
-import { formatPlanningDay } from '../suggestions/activityTiming';
+import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '../suggestions/activityTiming';
 import { usePlanningReferences } from '../suggestions/usePlanningReferences';
 import { activityTitles, isPreparationActivity, restoreActivityTitle } from '../work-calendar/activityTitle';
 import { generateTaskWork } from '../work-calendar/taskWork';

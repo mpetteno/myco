@@ -9,7 +9,7 @@ import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
 const backendImport = /(?:from\s+|import\s*\(\s*)['"]([^'"]*(?:@supabase\/[^'"]*|\/supabase\/client))['"]/g;
-const allowed = (path) => /Repository\.ts$/.test(path) || path.startsWith('src/shared/supabase/');
+const allowed = (path) => path.endsWith('Repository.ts') || path.startsWith('src/shared/supabase/');
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

@@ -4,7 +4,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { WorkspaceNavigation, useWorkspaceNavigation } from '../../shared/navigation/WorkspaceNavigation';
 import { Button } from '../../shared/ui/Button';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import type { Catalogue, PlantFamily } from './catalogue';
+import type { Catalogue } from './catalogue';
 import { CatalogueBack } from './CatalogueBack';
 import { catalogueErrorMessage } from './catalogueErrors';
 import { loadCatalogue, saveFamily } from './catalogueRepository';
@@ -230,7 +230,7 @@ function PlantDetailContent({
               (current) =>
                 current && {
                   ...current,
-                  families: current.families.map((item) => (item.id === saved.id ? (saved as PlantFamily) : item)),
+                  families: current.families.map((item) => (item.id === saved.id ? saved : item)),
                 },
             );
           }}

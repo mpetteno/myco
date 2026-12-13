@@ -12,9 +12,8 @@ import { useCatalogueText } from '../catalogue-localization/CatalogueTranslation
 import { CatalogueBack } from '../catalogue/CatalogueBack';
 import { storageErrorText } from '../gardens/gardenErrors';
 import { mulchEstimateSettings } from '../mulch/mulchEstimate';
-import type { MulchCatalogue } from './mulchCatalogue';
+import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from './mulchCatalogue';
 import { validateMulchDetails, validMulchMeasurement } from './mulchCatalogue';
-import type { MulchDetails, MulchEstimateMode, MulchType } from './mulchCatalogue';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 
 type MulchTypeFormProps = {

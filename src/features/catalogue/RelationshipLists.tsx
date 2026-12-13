@@ -74,7 +74,7 @@ export function RelationshipLists({
                 <ul className="space-y-2">
                   {automaticInGroup && (
                     <li className="min-w-0 space-y-1 rounded-lg bg-stone-50 px-3 py-2 text-sm dark:bg-stone-950">
-                      <span className="block break-words">{name(automaticTarget!)}</span>
+                      <span className="block break-words">{name(automaticTarget)}</span>
                       <span className="block text-xs text-stone-500 dark:text-stone-400">
                         {t('catalogue.automatic')}
                       </span>

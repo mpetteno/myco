@@ -108,7 +108,7 @@ export function PlantCataloguePanel({
         ? entries.map((item) => (item.id === entry.id ? entry : item))
         : [...entries, entry];
       if (key !== 'rules') next.sort((a, b) => ('name' in a ? a.name : '').localeCompare('name' in b ? b.name : ''));
-      return { ...current, [key]: next } as Catalogue;
+      return { ...current, [key]: next };
     });
     setEditing({ current: entry });
     setMessage(t('translation.catalogueSaved'));

@@ -36,7 +36,7 @@ export function spacingAreaLayout(area: PlantingArea, version: 3 | 4 = 3, t: Tra
     requested !== null && (requested > maxRows || columns < 1)
       ? t('planting.validation.legacyFit', {
           name: area.plant.name,
-          count: requested!,
+          count: requested,
           across: acrossCm,
           along: alongCm,
         })

@@ -42,7 +42,7 @@ export function areaRowLayout(
       : acrossStart + index * rowStep;
   const error =
     requested !== null && (requested > maxRows || !columns)
-      ? t('planting.validation.oldFit', { name: area.plant.name, count: requested!, maximum: columns ? maxRows : 0 })
+      ? t('planting.validation.oldFit', { name: area.plant.name, count: requested, maximum: columns ? maxRows : 0 })
       : null;
   return {
     alongWidth,
