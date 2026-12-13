@@ -123,7 +123,7 @@ migration is unnecessary.
 The tracked [migration directory](../supabase/migrations/) defines the schema
 and supported upgrades. For a fresh Supabase project, apply each complete file
 once in filename order, through
-[075](../supabase/migrations/202611240075_seedbed_sowing_dates.sql)
+[079](../supabase/migrations/202611240079_plant_outcome_batches.sql)
 for this checkout. Use a database administrator and a method that respects the
 transactions in the files. The browser app and the Cloudflare build do not apply
 them. For an existing environment, inspect its applied migration history and
@@ -148,6 +148,8 @@ contains targeted SQL for specific earlier changes.
 | 073 | Position-based transplant batches, partial completion, and seedling sources |
 | 074 | Mixed seedling sources and in-place changes to scheduled transplant dates |
 | 075 | Dated seedbed batches and saved sowing links for transplants |
+| 076–077 | Italian catalogue bed terminology and seedbed survival guidance |
+| 078–079 | Plant outcomes, dated picking and removal batches, and recorded harvest weights |
 
 Historical live checks in feature docs describe dated rollouts. Verify the
 target database and deployed frontend before relying on any migration being

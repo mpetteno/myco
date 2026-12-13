@@ -6,15 +6,17 @@ import type { GardenDocument } from '../gardens/gardenDocument';
 import { compareEvents, validateEventDetails } from './gardenHistory';
 import type { GardenEvent, GardenEventDetails, GardenEventSnapshot } from './gardenHistory';
 import { actualHistory } from './actualHistory';
+import { plantOutcomeFromRecord } from '../garden-timeline/plantOutcomes';
 
 type EventRow = { id: string; garden_id: string; event_order: number; event_date: string; title: string; notes: string;
   source_version: number; recorded_at: string; actor_id: string | null; snapshot?: GardenDocument; display_snapshot?: GardenDocument; version?: number; updated_at?: string; deleted_at?: string | null;
-  event_kind?: GardenEvent['kind']; bed_id?: string|null; activity_id?: string|null; planned_date?: string|null; layout_only?: boolean };
+  event_kind?: GardenEvent['kind']; bed_id?: string|null; activity_id?: string|null; planned_date?: string|null; layout_only?: boolean;
+  plant_outcome?: unknown };
 const columns = 'id,garden_id,event_order,event_date,title,notes,source_version,recorded_at,actor_id,event_kind,bed_id,activity_id,planned_date,version,updated_at';
 const eventFromRow = (row: EventRow): GardenEvent => ({ id: row.id, gardenId: row.garden_id, order: row.event_order,
   date: row.event_date, title: row.title, notes: row.notes, sourceVersion: row.source_version, recordedAt: row.recorded_at, actorId: row.actor_id,
   eventVersion: row.version ?? 1, updatedAt: row.updated_at, kind: row.event_kind ?? 'layout', status:'completed', bedId:row.bed_id ?? undefined,activityId:row.activity_id ?? undefined,plannedDate:row.planned_date ?? undefined,
-  ...(row.layout_only ? { layoutOnly: true } : {}) });
+  ...(row.layout_only ? { layoutOnly: true } : {}), ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, row.event_date) } : {}) });
 
 export function historyError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
@@ -56,12 +58,16 @@ export async function listGardenEvents(gardenId: string): Promise<GardenEvent[]>
   return events.sort(compareEvents);
 }
 export async function loadGardenEvent(gardenId: string, id: string): Promise<GardenEventSnapshot> {
-  const { data, error } = await getSupabaseClient().from('garden_layout_events').select(`${columns},snapshot,display_snapshot`)
+  const query = (fields: string) => getSupabaseClient().from('garden_layout_events').select(fields)
     .eq('garden_id', gardenId).eq('id', id).is('deleted_at', null).maybeSingle();
+  const fields = `${columns},snapshot,display_snapshot`;
+  const result = await query(`${fields},plant_outcome`);
+  const { data, error } = result.error && ['42703', 'PGRST204'].includes(result.error.code) ? await query(fields) : result;
   if (error) throw historyError(error);
   if (!data) throw historyError({ code: 'P0002' });
-  const selected = parseHistorySnapshot(data as EventRow);
-  if ((data as EventRow).display_snapshot || selected.kind === 'layout') return selected;
+  const row = data as unknown as EventRow;
+  const selected = parseHistorySnapshot(row);
+  if (row.display_snapshot || selected.kind === 'layout') return selected;
   const sequence: GardenEventSnapshot[] = [];
   let cursor = 0;
   while (true) {

@@ -52,6 +52,7 @@ export function catalogueText(data: TranslationData, locale: string) {
   const seed = (selection: SeedSelection) => selection.kind === 'crop' ? plant(selection.plant) : field('seed_mixtures', selection.mixture.id, 'name', selection.mixture.name, selection.mixture.version);
   const area = (value: PlanArea, t: Translator = english) => {
     if (value.kind === 'rows') {
+      if (value.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
       if ('pattern' in value) {
         const names = plantedPatternComponents(value.pattern, value.pendingTransplantCropKeys, value.occupiedPlantPositions).map(entry => !entry.plant.id ? t('editor.chooseCrop') : entry.plant.cultivarId && entry.plant.cultivarName
           ? field('plant_cultivars', entry.plant.cultivarId, 'name', entry.plant.cultivarName, entry.plant.cultivarVersion) : field('plant_types', entry.plant.id, 'name', entry.plant.name, entry.plant.typeVersion));

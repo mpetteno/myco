@@ -1,5 +1,6 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
+import { validPlantPositionId } from './rowPattern';
 import type { RowPattern } from './rowPattern';
 import type { BedBounds } from '../beds/bed';
 import type { Catalogue, PlantType, PlantCultivar } from '../catalogue/catalogue';
@@ -25,7 +26,7 @@ export type PlantingAdvice = { firstAreaId: string; secondAreaId: string;
   relationship: 'companion' | 'caution' | 'unknown'; notes: string; firstPlant?: PlantSnapshot; secondPlant?: PlantSnapshot };
 export type BedPlantingPlan = { version: 1 | 2 | 3 | 4 | 5 | 6; rowDirection?: RowDirection; respectAreaSpacing: boolean;
   areas: PlantingArea[]; advice: PlantingAdvice[] };
-export type PlantPoint = { xCm: number; yCm: number; areaIndex: number; rowIndex: number; componentId?: string; plant?: PlantSnapshot; colorKey?: string; cropColorIndex?: number };
+export type PlantPoint = { xCm: number; yCm: number; areaIndex: number; rowIndex: number; positionId?: string; componentId?: string; plant?: PlantSnapshot; colorKey?: string; cropColorIndex?: number };
 
 export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }): RowDirection => bed.widthCm >= bed.lengthCm ? 'width' : 'length';
 
@@ -71,6 +72,9 @@ export function validatePlantingPlan(value: unknown, size: { widthCm: number; le
     if ('borderDistanceCm' in plant && validateBorderDistanceCm(plant.borderDistanceCm!)) return t('planting.validation.borderReference');
     const clearanceError = validateClearances(area, plan.version, t);
     if (clearanceError) return clearanceError;
+    if (area.occupiedPlantPositions !== undefined && (!Array.isArray(area.occupiedPlantPositions) ||
+      area.occupiedPlantPositions.length > MAX_PREVIEW_PLANTS || !area.occupiedPlantPositions.every(validPlantPositionId) ||
+      new Set(area.occupiedPlantPositions).size !== area.occupiedPlantPositions.length)) return t('planting.validation.invalidArea');
     if (plan.areas.some((other) => other && ids.has(other.id) && area.xCm < other.xCm + other.widthCm && area.xCm + area.widthCm > other.xCm
       && area.yCm < other.yCm + other.lengthCm && area.yCm + area.lengthCm > other.yCm)) return t('planting.validation.plantingOverlap');
     ids.add(area.id);

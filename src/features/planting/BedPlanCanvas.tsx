@@ -31,14 +31,17 @@ import type { AreaFocus } from '../area-editor/areaViewport';
 import { handleAreaCanvasKey } from '../area-editor/areaCanvasKeyboard';
 import { useScopedId } from '../../shared/ui/FieldScope';
 
+import { plantAtPointer } from './plantSelection';
+import type { PlantCanvasSelection } from './plantSelection';
+
 type BedPlanCanvasProps = { bed: Bed; plan: BedPlantingPlan; selectedId: string | null;
   onSelect: (id: string | null, activate?: boolean) => void; onBounds: (id: string, bounds: BedBounds) => void; onOpenArea?: (focus: AreaFocus) => void;
   editingMulch: boolean; navigation?: { command?: CameraCommand; panning: boolean }; focus?: AreaFocus; focusZoom?: number; readOnly?: boolean;
-  keyboardSelection?: boolean;
+  keyboardSelection?: boolean; plantSelection?: PlantCanvasSelection;
   mulch: { plan: BedMulchPlan; selectedId: string | null; preview: MulchLayerPreview;
     onSelect: (id: string | null, activate?: boolean) => void; onBounds: (id: string, bounds: BedBounds) => void } };
 
-export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpenArea, mulch, editingMulch, navigation, focus, focusZoom = 1, readOnly = false, keyboardSelection = false }: BedPlanCanvasProps) {
+export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpenArea, mulch, editingMulch, navigation, focus, focusZoom = 1, readOnly = false, keyboardSelection = false, plantSelection }: BedPlanCanvasProps) {
   const { t } = useI18n();
   const canvasId = useScopedId('bed-area-canvas');
   const { ref, sizePx } = useElementSize();
@@ -57,8 +60,8 @@ export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpe
   function canInteract() {
     return !focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   }
-  function select(id: string | null) {
-    if (canInteract()) onSelectArea(id);
+  function select(id: string | null, activate = true) {
+    if (!plantSelection?.areaId && canInteract()) onSelectArea(id, activate);
   }
   function bounds(id: string, value: BedBounds) {
     if (!camera.blocked.current && !panning) (editingMulch ? mulch.onBounds : onBounds)(id, value);
@@ -75,6 +78,14 @@ export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpe
   const selectedIndex = shownPlan.areas.findIndex((area) => area.id === selectedId);
   const selected = shownPlan.areas[selectedIndex];
   const measurements = selected ? getEditorAreaMeasurements(shownPlan, selected, bed) : [];
+  function tapCanvas(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
+    if (plantSelection?.areaId) {
+      const pointer = event.target.getStage()?.getPointerPosition();
+      if (!view || !pointer || !canInteract()) return;
+      const id = plantAtPointer(preview.points, selectedIndex, pointer, view);
+      if (id) plantSelection.onToggle(id);
+    } else if (event.target === event.target.getStage()) select(null);
+  }
   function resizePreview(next: Bed) {
     if (editingMulch) {
       const areas = resizeAreas(mulch.plan.areas, next.id, next, bed);
@@ -87,22 +98,23 @@ export function BedPlanCanvas({ bed, plan, selectedId, onSelect, onBounds, onOpe
     {editingMulch ? <MulchCanvasInfo area={shownMulch.areas.find((area) => area.id === activeId)} preview={mulch.preview} /> : <AreaCanvasInfo area={selected} index={selectedIndex} measurements={measurements} />}
     <div ref={ref} id={keyboardEnabled ? canvasId : undefined} role={keyboardEnabled ? 'region' : 'img'} tabIndex={keyboardEnabled ? 0 : undefined}
       aria-label={`${t('editor.canvasPlanting', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
-      onKeyDown={keyboardEnabled && !panning ? event => handleAreaCanvasKey(event, visibleBeds, activeId, onSelectArea) : undefined}
+      onKeyDown={keyboardEnabled && !panning && !plantSelection?.areaId ? event => handleAreaCanvasKey(event, visibleBeds, activeId, onSelectArea) : undefined}
       className={`min-h-0 flex-1 overflow-hidden bg-stone-100 dark:bg-stone-950 ${keyboardEnabled ? 'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600' : ''} ${panning ? 'cursor-grab' : ''}`}>
     {view && <Stage ref={stage} width={sizePx.width} height={sizePx.height} className="touch-none select-none"
-      onClick={(event) => { if (event.target === event.target.getStage()) select(null); }}
-      onTap={(event) => { if (event.target === event.target.getStage()) select(null); }}>
+      onClick={tapCanvas}
+      onTap={tapCanvas}>
       <Layer x={view.xPx} y={view.yPx} rotation={view.rotationDeg} scaleX={view.pixelsPerCm} scaleY={view.pixelsPerCm}>
         <Rect width={bed.widthCm} height={bed.lengthCm} fill={colors.soil} stroke={colors.bedBorder} strokeWidth={1 / view.pixelsPerCm} listening={false} />
         <BedDrawing beds={visibleBeds} garden={bed} pixelsPerCm={view.pixelsPerCm} dark={dark} viewRotationDeg={view.rotationDeg}
           readOnly={readOnly || panning || camera.gesturing} obstacles={beds} resizeObstacles={[]}
           showLabels={false} showDistanceGuides={editingMulch} canResize={(next) => !!resizePreview(next)} resizePreview={resizePreview}
           selectedBedId={activeId} onSelectBed={select} onPreviewBed={setTransient}
-          onOpenBed={id => { if (canInteract()) { select(id); onOpenArea?.({ kind: editingMulch ? 'mulch' : 'planting', id }); } }}
+          onOpenBed={plantSelection ? undefined : id => { if (canInteract()) { select(id); onOpenArea?.({ kind: editingMulch ? 'mulch' : 'planting', id }); } }}
           surfaceOverlay={<><MulchMarks plan={shownMulch} points={preview.points} bed={bed} pixelsPerCm={view.pixelsPerCm} preview={editingMulch ? mulch.preview : null} bounds={surfaceArea} />
             <GardenGrid widthCm={bed.widthCm} lengthCm={bed.lengthCm} pixelsPerCm={view.pixelsPerCm} dark={dark} surface="bed" /></>}
           contentOverlay={<><BedAreaBoundaryMarks bed={{...bed,areaPlan:undefined,plantingPlan:shownPlan,mulchPlan:shownMulch}} pixelsPerCm={view.pixelsPerCm} dark={dark} />
-            <PlantingMarks dark={dark} points={preview.points} rowGuides={preview.rowGuides} pixelsPerCm={view.pixelsPerCm} showRows />
+            <PlantingMarks dark={dark} points={preview.points} rowGuides={preview.rowGuides} pixelsPerCm={view.pixelsPerCm} showRows
+                selection={plantSelection?.areaId ? { areaIndex: selectedIndex, positions: plantSelection.positions } : undefined} />
             {!editingMulch && <AreaRowDistanceGuides measurements={measurements} bed={bed} pixelsPerCm={view.pixelsPerCm} dark={dark} viewRotationDeg={view.rotationDeg} />}</>}
           onMoveBed={(id, position) => { const area = beds.find((item) => item.id === id); if (area) bounds(id, { ...area, ...position }); }}
           onResizeBed={bounds} />

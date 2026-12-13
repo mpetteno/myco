@@ -11,6 +11,7 @@ export type GroundObservation = BedBounds & { plant: PlantSnapshot; since: strin
   endedAt?: string; eventId: string; order: number };
 
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
+  if (area.kind === 'rows' && area.occupiedPlantPositions?.length === 0) return [];
   return area.kind === 'rows' ? 'pattern' in area ? plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
     .map(entry => entry.plant).filter(plant => plant.id) : [area.plant] : area.kind === 'broadcast'
     ? area.sowing.kind === 'crop' ? [area.sowing.plant] : area.sowing.mixture.components.map((c) => c.plant) : [];

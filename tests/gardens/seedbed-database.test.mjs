@@ -232,3 +232,114 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   assert.equal(await balance('2027-03-15'), 0);
   await assert.rejects(adjust('loss', '2027-03-16', 1), { code: '42501' });
 });
+
+test('recorded outcomes remove occupied positions once and retain harvest weight in shared history', async () => {
+  await asUser(owner);
+  const { today } = await row("select to_char(now() at time zone 'UTC','YYYY-MM-DD') as today");
+  const area = patternArea('alternating', { occupiedPlantPositions: ['0:0:0', '1:1:0'] });
+  const document = { ...gardenDocument, beds: [{ ...bed, areaPlan: patternPlan(area) }] };
+  const id = (await row('insert into public.gardens(owner_id,name,width_cm,length_cm,beds,location) values($1,$2,200,300,$3,$4) returning id',
+    [owner, 'Outcomes', [], { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }])).id;
+  await db.query('select public.share_garden($1,$2)', [id, 'editor@example.test']);
+  const initial = await row(`select * from public.save_garden_history_event($1,$2,null,$2,$3,'Planted','',$4,'layout',null)`,
+    [id, crypto.randomUUID(), today, document]);
+  const harvestRequest = crypto.randomUUID();
+  const record = (layout, positions, kind, weight, cropKey, request = crypto.randomUUID()) => row(
+    'select * from public.record_garden_plant_outcome($1,$2,$3,$4,$5,\'UTC\',$6,$7,$8,$9,$10,$11,$12)',
+    [id, layout.id, layout.version, request, today, bed.id, area.id, cropKey, JSON.stringify(positions), kind, weight, kind]);
+
+  await asUser(outsider);
+  await assert.rejects(record(initial, ['0:0:0'], 'harvested', 350, 'crop-a'), { code: '42501' });
+  await asUser(editor);
+  await assert.rejects(record(initial, ['0:0:1'], 'harvested', 350, 'crop-a'), { code: '22023' });
+  await assert.rejects(record(initial, ['1:1:0'], 'harvested', 350, 'crop-a'), { code: '22023' });
+  await assert.rejects(record(initial, ['0:0:0', '0:0:0'], 'harvested', null, 'crop-a'), { code: '22023' });
+  await assert.rejects(record(initial, ['0:0:0'], 'dead', 350, 'crop-a'), { code: '22023' });
+
+  const harvested = await record(initial, ['0:0:0'], 'harvested', 350, 'crop-a', harvestRequest);
+  assert.deepEqual(harvested.display_snapshot.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['1:1:0']);
+  assert.equal(harvested.plant_outcome.weightGrams, 350);
+  assert.equal(harvested.plant_outcome.plant.id, 'crop-a');
+  assert.equal((await record(initial, ['0:0:0'], 'harvested', 350, 'crop-a', harvestRequest)).id, harvested.id);
+  await assert.rejects(record(initial, ['0:0:0'], 'harvested', 351, 'crop-a', harvestRequest), { code: '40001' });
+  await assert.rejects(record(initial, ['1:1:0'], 'dead', null, 'crop-b'), { code: '40001' });
+  await assert.rejects(record(harvested, ['0:0:0'], 'dead', null, 'crop-a'), { code: '22023' });
+
+  const dead = await record(harvested, ['1:1:0'], 'dead', null, 'crop-b');
+  assert.deepEqual(dead.display_snapshot.beds[0].areaPlan.areas[0].occupiedPlantPositions, []);
+  assert.equal(dead.plant_outcome.kind, 'dead');
+  await asUser(owner);
+  const { plant_outcome: summary } = await row('select plant_outcome from public.garden_work_events where id=$1', [harvested.id]);
+  assert.deepEqual(summary, { count: 1, kind: 'harvested', weightGrams: 350, areaId: area.id, plant: harvested.plant_outcome.plant });
+  assert.deepEqual((await row('select display_snapshot from public.garden_layout_events where id=$1', [initial.id])).display_snapshot, document);
+});
+
+test('outcomes preserve both older planting plans and format-5 row areas', async () => {
+  await asUser(owner);
+  const { today } = await row("select to_char(now() at time zone 'UTC','YYYY-MM-DD') as today");
+  const { pattern, kind, mulch, name, purpose, ...rowArea } = cropArea;
+  const legacyArea = { ...rowArea, plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm };
+  const plans = [
+    { plantingPlan: { version: 2, respectAreaSpacing: true, areas: [legacyArea], advice: [] } },
+    { areaPlan: { version: 5, respectAreaSpacing: false, areas: [{ ...legacyArea, kind, mulch, name, purpose }] } },
+  ];
+  for (const plan of plans) {
+    const document = { ...gardenDocument, beds: [{ ...bed, ...plan }] };
+    const id = (await row('insert into public.gardens(owner_id,name,width_cm,length_cm,beds,location) values($1,$2,200,300,$3,$4) returning id',
+      [owner, 'Older rows', [], { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }])).id;
+    const initial = await row(`select * from public.save_garden_history_event($1,$2,null,$2,$3,'Planted','',$4,'layout',null)`,
+      [id, crypto.randomUUID(), today, document]);
+    const result = await row(`select * from public.record_garden_plant_outcome($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,'dead',null,'Loss')`,
+      [id, initial.id, initial.version, crypto.randomUUID(), today, bed.id, legacyArea.id, pattern.plant.id, '["0:0:0"]']);
+    const planKey = Object.keys(plan)[0];
+    const updated = result.display_snapshot.beds[0][planKey];
+    assert.equal(updated.version, plan[planKey].version);
+    assert.ok(updated.areas[0].occupiedPlantPositions.includes('0:0:1'));
+    assert.ok(!updated.areas[0].occupiedPlantPositions.includes('0:0:0'));
+  }
+});
+
+test('outcome batches save backdated picking and mixed yields without rewriting earlier layouts', async () => {
+  await asUser(owner);
+  const { today, yesterday, tomorrow } = await row(`select to_char(now() at time zone 'UTC','YYYY-MM-DD') as today,
+    to_char((now() at time zone 'UTC')-interval '1 day','YYYY-MM-DD') as yesterday,
+    to_char((now() at time zone 'UTC')+interval '1 day','YYYY-MM-DD') as tomorrow`);
+  const area = patternArea('alternating', { occupiedPlantPositions: ['0:0:0', '1:1:0'] });
+  const document = { ...gardenDocument, beds: [{ ...bed, areaPlan: patternPlan(area) }] };
+  const id = (await row('insert into public.gardens(owner_id,name,width_cm,length_cm,beds,location) values($1,$2,200,300,$3,$4) returning id',
+    [owner, 'Outcome batches', [], { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }])).id;
+  await db.query('select public.share_garden($1,$2)', [id, 'editor@example.test']);
+  const initial = await row(`select * from public.save_garden_history_event($1,$2,null,$2,$3,'Planted','',$4,'layout',null)`,
+    [id, crypto.randomUUID(), yesterday, document]);
+  const groups = [{ cropKey: 'crop-a', positions: ['0:0:0'], weightGrams: 275 }, { cropKey: 'crop-b', positions: ['1:1:0'], weightGrams: 125 }];
+  const record = (layout, items, kind, date = yesterday, request = crypto.randomUUID(), notes = 'Before rain') => row(
+    `select * from public.record_garden_plant_outcome_batch($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,'Outcome',$10)`,
+    [id, layout.id, layout.version, request, date, bed.id, area.id, JSON.stringify(items), kind, notes]);
+
+  await asUser(outsider);
+  await assert.rejects(record(initial, groups, 'picked'), { code: '42501' });
+  await asUser(editor);
+  await assert.rejects(record(initial, groups, 'picked', tomorrow), { code: '22023' });
+  await assert.rejects(record(initial, groups, 'dead'), { code: '22023' });
+  await assert.rejects(record(initial, [...groups, groups[0]], 'harvested'), { code: '22023' });
+  await assert.rejects(record(initial, [groups[0], { ...groups[1], positions: ['0:0:0'] }], 'harvested'), { code: '22023' });
+
+  const request = crypto.randomUUID();
+  const picked = await record(initial, groups, 'picked', yesterday, request);
+  assert.equal(picked.plant_outcome.occurredOn, yesterday);
+  assert.equal(picked.event_date.toISOString().slice(0, 10), today);
+  assert.equal(picked.notes, 'Before rain');
+  assert.deepEqual(picked.display_snapshot, document);
+  assert.equal((await record(initial, groups, 'picked', yesterday, request)).id, picked.id);
+  await assert.rejects(record(initial, groups, 'picked', yesterday, request, 'Different comment'), { code: '40001' });
+  await assert.rejects(record(initial, groups, 'harvested'), { code: '40001' });
+
+  const harvested = await record(picked, groups, 'harvested');
+  assert.deepEqual(harvested.display_snapshot.beds[0].areaPlan.areas[0].occupiedPlantPositions, []);
+  assert.deepEqual(harvested.plant_outcome.groups.map(group => [group.plant.id, group.count, group.weightGrams]), [
+    ['crop-a', 1, 275], ['crop-b', 1, 125],
+  ]);
+  assert.deepEqual((await row('select display_snapshot from public.garden_layout_events where id=$1', [initial.id])).display_snapshot, document);
+  const { plant_outcome: compact } = await row('select plant_outcome from public.garden_work_events where id=$1', [picked.id]);
+  assert.ok(compact.groups.every(group => !('positions' in group)));
+});

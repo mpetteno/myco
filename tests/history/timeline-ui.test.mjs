@@ -4286,6 +4286,44 @@ test('save and leave keeps draft dates and manual activities without scheduling 
   assert.equal(document.querySelector('dialog[open]'), null);
 });
 
+for (const recorded of [false, true]) {
+  test(`Plan shows Italian activity labels and colors by bed in the ${recorded ? 'recorded' : 'editable'} draft`, async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+    const [herbs] = garden.beds;
+    const greens = { ...herbs, id: 'bed-b', name: 'Greens', xCm: 150 };
+    const saved = { ...garden, beds: [herbs, greens] };
+    const spring = draft('draft-a', 'Spring', saved);
+    const task = { gardenId: saved.id, sourceDraftId: spring.id, plannedSourceVersion: spring.version,
+      activityType: 'care', notes: '', version: 1, plannedDate: '2026-03-10' };
+    const history = record('existing', '2026-03-10', saved);
+    await open({ locale: 'it', garden: saved, drafts: [spring], activityProposals: [],
+      historyEvents: [recorded ? { ...history, sourceDraftId: spring.id, sourceDraftVersion: spring.version } : history],
+      tasks: [
+        { ...task, id: 'water-herbs', bedId: herbs.id, order: 1, title: 'Water herbs', status: 'completed', completedDate: task.plannedDate },
+        { ...task, id: 'weed-herbs', bedId: herbs.id, order: 2, title: 'Weed herbs', status: 'cancelled' },
+        { ...task, id: 'water-greens', bedId: greens.id, order: 3, title: 'Water greens', status: 'completed', completedDate: task.plannedDate },
+        { ...task, id: 'weed-greens', bedId: greens.id, order: 4, title: 'Weed greens', status: 'planned' },
+      ],
+    });
+    await editDraft();
+    await click('Pianifica bozza');
+    assert.equal(Boolean(currentForm()), !recorded);
+    const groups = [...document.querySelectorAll('[data-draft-activity-group]')];
+    assert.deepEqual(groups.map(group => group.querySelector('summary h3 > span:nth-child(2)').textContent),
+      ['Tutto eseguito', 'Tutto pianificato']);
+    for (const [group, color, darkBorder, darkBackground] of [
+      [groups[0], 'green', 800, 950],
+      [groups[1], 'amber', 700, 900],
+    ]) {
+      assert.ok(group.classList.contains(`border-${color}-300`));
+      assert.ok(group.classList.contains(`dark:border-${color}-${darkBorder}`));
+      const { classList } = group.querySelector('summary');
+      assert.ok(classList.contains(`bg-${color}-50`));
+      assert.ok(classList.contains(`dark:bg-${color}-${darkBackground}`));
+    }
+  });
+}
+
 test('Unplan returns one activity to the editable draft and leaves the matching transplant scheduled', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -4302,8 +4340,8 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
   await click('Plan draft');
   const group = currentForm().querySelector('[data-draft-activity-group]');
   assert.match(group.querySelector('summary').textContent, /All planned/);
-  assert.ok(group.classList.contains('border-green-300'));
-  assert.ok(group.querySelector('summary').classList.contains('bg-green-50'));
+  assert.ok(group.classList.contains('border-amber-300'));
+  assert.ok(group.querySelector('summary').classList.contains('bg-amber-50'));
   await click('Unplan · Seedbed sowing · Type A');
   assert.match(group.querySelector('summary').textContent, /1 of 2 to plan/);
   assert.ok(group.classList.contains('border-stone-200'));
@@ -4974,4 +5012,141 @@ test('a garden without a recorded layout can start a Whole garden note from the 
   await act(async () => control.click());
   assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
   assert.equal(field('Location').value, 'garden');
+});
+
+const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
+
+test('phone bed map records mixed-crop picking, dated comments, and death, with bed and area recap totals', async () => {
+  const restore = emulatePhone();
+  try {
+    const area = patternArea('alternating', { lengthCm: 100, occupiedPlantPositions: ['0:0:0', '0:0:1', '1:1:0'] });
+    const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+    await open({ historyEvents: [record('plants', shiftDay(day(), -2), recorded)] });
+    await click('Herbs');
+    const areaSummary = visible('summary').find(summary => summary.textContent.includes('Area 1'));
+    assert.ok(areaSummary);
+    await act(async () => areaSummary.click());
+    assert.equal(button('Mark harvested'), undefined);
+    await click('View bed map');
+    const mapTools = visible('[data-canvas-sidebar="bed"]')[0];
+    assert.ok(mapTools.contains(button('Select plants')));
+    assert.equal(plantSelectionPanel(), undefined);
+    await click('Select plants');
+    const toolbar = plantSelectionPanel();
+    assert.ok(toolbar);
+    assert.equal(mapTools.nextElementSibling.nextElementSibling, toolbar);
+    assert.match(toolbar.textContent, /Choose a planted area/);
+    assert.ok(mapTools.contains(button('Zoom in')));
+    await act(async () => globalThis.__areaCanvas.onSelect(area.id));
+    assert.equal(button('Clear selection').disabled, true);
+    await click('Select all');
+    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['0:0:0', '0:0:1', '1:1:0']);
+    assert.equal(button('Select all').disabled, true);
+    await click('Clear selection');
+    assert.equal(globalThis.__areaCanvas.plantSelection.positions.size, 0);
+    assert.equal(button('Mark harvested').disabled, true);
+    assert.equal(button('Select crop').disabled, true);
+    assert.equal(button('Deselect crop').disabled, true);
+    await change(toolbar.querySelector('select'), 'crop-a');
+    await click('Select crop');
+    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['0:0:0', '0:0:1']);
+    assert.equal(button('Select crop').disabled, true);
+    for (const label of ['Select all', 'Clear selection', 'Select crop', 'Deselect crop', 'Select by row', 'Change area', 'Record picking', 'Mark harvested', 'Mark dead']) {
+      assert.ok(toolbar.contains(button(label)), `Expected ${label} in the right sidebar`);
+    }
+    await click('Select by row');
+    const second = visible('dialog[open] [role="group"] button[aria-pressed]').find(item => item.getAttribute('aria-label').includes('Crop b'));
+    assert.ok(second);
+    await act(async () => second.click());
+    await click('Close');
+    await act(async () => globalThis.__areaCanvas.plantSelection.onToggle('0:0:1'));
+    await click('Select crop');
+    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions].sort(), ['0:0:0', '0:0:1', '1:1:0']);
+    await click('Deselect crop');
+    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['1:1:0']);
+    assert.equal(button('Deselect crop').disabled, true);
+    await click('Select crop');
+    await click('Record picking');
+    await change(field('Crop a'), '475');
+    await change(field('Crop b'), '325');
+    await change(field('Date of harvest or loss'), shiftDay(day(), -1));
+    await change(field('Comment'), 'Picked before the rain.');
+    await submit();
+    const picked = f().historyEvents.at(-1);
+    assert.deepEqual(picked.plantOutcome.groups.map(group => group.weightGrams), [475, 325]);
+    assert.equal(picked.plantOutcome.occurredOn, shiftDay(day(), -1));
+    assert.equal(picked.date, day());
+    assert.equal(picked.notes, 'Picked before the rain.');
+    assert.deepEqual(picked.document.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:0', '0:0:1', '1:1:0']);
+    assert.equal(plantSelectionPanel(), undefined);
+
+    await click('Select plants');
+    await act(async () => globalThis.__areaCanvas.plantSelection.onToggle('0:0:0'));
+    await click('Mark dead');
+    assert.equal(field('Crop a'), undefined);
+    await submit();
+    assert.deepEqual(f().historyEvents.at(-1).document.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:1', '1:1:0']);
+    assert.equal(button('Mark dead'), undefined);
+
+    await click('Back to recap');
+    const recaps = visible('section').filter(section => section.querySelector(':scope > h3')?.textContent === 'Plant statistics');
+    assert.equal(recaps.length, 2);
+    for (const recap of recaps) {
+      assert.deepEqual([...recap.querySelectorAll('dt')].slice(0, 5).map(label => [label.textContent, label.nextElementSibling.textContent]), [
+        ['Plants transplanted', '0'], ['Harvested', '0'], ['Dead', '1'], ['Picking records', '1'], ['Harvest weight', '800 g'],
+      ]);
+    }
+    await click('Back to recap');
+    await click('Activities');
+    await click('Completed');
+    const picking = visible('button').find(item => item.querySelector('strong')?.textContent === picked.title);
+    assert.ok(picking);
+    await act(async () => picking.click());
+    assert.match(document.body.textContent, /Picked before the rain\./);
+    assert.match(document.body.textContent, /Crop a.*475 g/s);
+  } finally { restore(); }
+});
+
+test('desktop opens the right selection panel from the left toolbar and hides the tool in historical layouts', async () => {
+  const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
+  const otherArea = patternArea('single', { id: 'other-area', yCm: 100, lengthCm: 100, occupiedPlantPositions: ['1:0:1'] });
+  const recorded = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(area, otherArea) }] };
+  await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  const mapTools = visible('[data-canvas-sidebar="bed"]')[0];
+  const selector = button('Select plants');
+  assert.ok(mapTools.contains(selector));
+  assert.equal(plantSelectionPanel(), undefined);
+  assert.equal(selector.getAttribute('aria-expanded'), 'false');
+  await act(async () => globalThis.__areaCanvas.onSelect(area.id));
+  assert.equal(button('Mark harvested'), undefined);
+  await click('Select plants');
+  const toolbar = plantSelectionPanel();
+  assert.ok(toolbar);
+  assert.equal(mapTools.nextElementSibling.nextElementSibling, toolbar);
+  assert.equal(selector.getAttribute('aria-expanded'), 'true');
+  assert.equal(selector.getAttribute('aria-controls'), toolbar.id);
+  for (const label of ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']) {
+    assert.ok(mapTools.contains(button(label)), `Expected ${label} in the left sidebar`);
+  }
+  assert.equal(button('Mark harvested').disabled, true);
+  assert.equal(button('Select crop'), undefined);
+  assert.ok(toolbar.contains(button('Mark harvested')));
+  assert.equal(button('Select plants'), selector);
+  await click('Select all');
+  assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['0:0:0']);
+  assert.equal(button('Mark harvested').disabled, false);
+  await click('Change area');
+  await act(async () => globalThis.__areaCanvas.onSelect(otherArea.id));
+  await click('Select all');
+  assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['1:0:1']);
+  await click('Select plants');
+  assert.equal(plantSelectionPanel(), undefined);
+  assert.equal(selector.getAttribute('aria-expanded'), 'false');
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], shiftDay(day(), -1));
+  await closeCalendar();
+  await act(async () => globalThis.__areaCanvas.onSelect(area.id));
+  assert.equal(button('Select plants'), undefined);
 });

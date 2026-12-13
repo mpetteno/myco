@@ -100,7 +100,13 @@ function transplantSupplyLines(lines: SeedbedPlanLine[] | undefined, batch: Tran
   }));
 }
 const itemActivity = (item: PlanItem) => item.kind === 'draft' ? rowActivity(item.row) : item.row;
-const itemStatus = (item: PlanItem) => item.kind === 'draft' ? 'remaining' : item.kind === 'cancelled' ? 'cancelled' : 'done';
+const itemStatus = (item: PlanItem) => item.kind === 'draft' ? 'remaining' : item.kind;
+function committedGroupStatus(items: Pick<PlanItem, 'kind'>[]) {
+  if (items.some(item => item.kind === 'scheduled')) return 'scheduled';
+  if (items.some(item => item.kind === 'completed')) return 'completed';
+  // Transplant drafts without available positions already count as planned.
+  return items.some(item => item.kind === 'draft') ? 'scheduled' : 'cancelled';
+}
 const plannerColumns = 'grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]';
 
 function relatedActivity(task: PlannedTask): RelatedActivity {
@@ -251,7 +257,7 @@ export function DraftActivityPlanner(props: Props) {
         <div className="space-y-3">
           <DraftActivityGroups items={[...groups.values()]} activityFor={item => item.row}
             cropFor={review.multiDateTransplants ? item => companionCrop(item.row) : undefined}
-            statusFor={item => item.items.every(row => row.kind === 'cancelled') ? 'cancelled' : 'done'}
+            statusFor={item => committedGroupStatus(item.items)}
             garden={props.source.garden} base={review.base} render={({ row, items }) => review.multiDateTransplants
               ? <DraftActivityDisclosure title={row.title}>
                 {items.map(({ row, kind }) => <p key={row.id} id={row.id} tabIndex={-1} className="text-sm">
@@ -1994,12 +2000,12 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
     ? item.items.some(member => member.kind !== 'draft' || visibleIds.has(member.id))
     : item.kind !== 'draft' || visibleIds.has(item.id));
   function groupedStatus(item: typeof groupedItems[number]) {
-    if (item.kind === 'sowing-card') return item.items.some(row => row.kind === 'draft') ? 'remaining'
-      : item.items.every(row => row.kind === 'cancelled') ? 'cancelled' : 'done';
+    if (item.kind === 'sowing-card') return item.items.some(row => row.kind === 'draft')
+      ? 'remaining' : committedGroupStatus(item.items);
     if (item.kind !== 'transplant-card') return itemStatus(item);
     if (item.items.some(member => member.kind === 'draft' &&
       (member.row.transplantBatch?.positions.length || positionPlans.get(member.id)?.available.length))) return 'remaining';
-    return item.items.every(member => member.kind === 'cancelled') ? 'cancelled' : 'done';
+    return committedGroupStatus(item.items);
   }
   return <>
     <form data-timeline-form noValidate ref={form} onSubmit={event => {

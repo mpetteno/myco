@@ -42,6 +42,7 @@ import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
 import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
 import { transplantArea, transplantSourceCounts } from './transplantPositions';
+import type { SavePlantOutcome } from './plantOutcomes';
 
 type Props = {
   renderHeader: EditorHeaderRenderer;
@@ -63,6 +64,9 @@ type Props = {
   onRefreshSeedbed: () => void;
   onSaveSeedbedAdjustment: SaveSeedbedAdjustment;
   currentLayoutId?: string;
+  onPlantOutcome?: SavePlantOutcome;
+  plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
+  onReloadPlants?: () => void;
   garden: Pick<GardenDocument, 'name' | 'dimensions'>;
   onSaveComposters?: (composters: Composter[], change: ComposterChange) => Promise<string | null>;
   onRefreshComposters?: () => Promise<void>;
@@ -76,7 +80,7 @@ type Props = {
 
 export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus, onBedFocus, onDrafts, settings, onAction, renderHeader, calendar, onCalendar, onCloseCalendar, calendarReviewing,
   seedbedEvents, seedbedError, onRefreshSeedbed, onSaveSeedbedAdjustment, currentLayoutId, garden, onSaveComposters, onRefreshComposters, onNotes,
-  onComposterNotes, directComposterId, onCloseDirectComposter, visible, phone }: Props) {
+  onComposterNotes, directComposterId, onCloseDirectComposter, visible, phone, onPlantOutcome, plantStatistics, onReloadPlants }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const document = inspectionDocument(inspection);
@@ -91,12 +95,15 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   const [panning, setPanning] = useState(false);
   const key = inspectionKey(inspection);
   const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
-  const bedKey = `${key}:${task?.areaId ?? ''}:${bedFocus?.id ?? ''}`;
+  const outcome = inspection.kind === 'recorded' && inspection.event.bedId === bedFocus?.id ? inspection.event.plantOutcome : undefined;
+  const reviewingOutcome = !!outcome && (!!calendar || inspection.date !== dayKey());
+  const areaId = task?.areaId ?? outcome?.areaId;
+  const bedKey = `${key}:${areaId ?? ''}:${bedFocus?.id ?? ''}`;
   const [bedTool, setBedTool] = useState<{ key: string; tool: 'summary' | 'area'; open: boolean }>();
   const activeBedTool = bedTool?.key === bedKey ? bedTool : undefined;
   useEffect(() => { setBedTool(undefined); setNoteArea(undefined); }, [bedKey]);
-  const tool = activeBedTool?.tool ?? 'summary';
-  const controlsOpen = activeBedTool?.open;
+  const tool = activeBedTool?.tool ?? (reviewingOutcome ? 'area' : 'summary');
+  const controlsOpen = activeBedTool?.open ?? (reviewingOutcome ? true : undefined);
   const wide = useWideLayout();
   const summaryId = useScopedId('bed-tool-recap');
   const inspectorId = useScopedId('bed-inspector');
@@ -124,6 +131,7 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
   const currentScene = !loading && (canRecordFill
     || (!currentLayoutId && inspection.kind === 'empty' && inspection.date === dayKey()));
   const saveComposters = currentScene && !bedFocus && !showingSeedbed && !calendar && !calendarReviewing ? onSaveComposters : undefined;
+  const recordOutcome = currentScene && canRecordFill && !calendar && !calendarReviewing ? onPlantOutcome : undefined;
   const editingComposter = panel === 'edit-composter' ? selectedComposter : undefined;
   const addingComposter = panel === 'add-composter';
   const composterFormOpen = !!saveComposters && (addingComposter || !!editingComposter);
@@ -162,7 +170,7 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
     {addSidebarNote}
     {addSidebarComposter}
   </aside>;
-  const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && !!document && panel === 'summary';
+  const gardenSummaryOpen = !bedFocus && !showingSeedbed && !calendar && (!!document || !!plantStatistics) && panel === 'summary';
   const settingsOpen = !bedFocus && !calendar && panel === 'settings';
   const summaryActive = !!bed && !calendar && tool === 'summary' && (controlsOpen ?? wide);
 
@@ -247,8 +255,12 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
           {transplantPlan && transplantLayout ? <div className="min-h-0 overflow-y-auto p-4">
             <p className="mb-2 text-sm">{t('timeline.transplantSourceSplit', transplantSourceCounts(transplantPlan))}</p>
             <TransplantPositionPicker layout={transplantLayout} selected={transplantPlan.positions} />
-          </div> : bed && document ? <ReadOnlyBed key={bedKey} bed={bed} transplant={transplant} areaId={task?.areaId}
-            inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }} />,
+          </div> : bed && document ? <ReadOnlyBed key={inspection.kind === 'recorded' && inspection.date === dayKey() ? bed.id : bedKey}
+            bed={bed} transplant={transplant} areaId={areaId} layoutKey={key}
+            onPlantOutcome={recordOutcome} outcomeDisabled={busy} onReloadPlants={onReloadPlants}
+            inspector={{ summary: <GardenRecap scope="bed" garden={{ ...document, name: bed.name, dimensions: bed, beds: [bed] }}
+              afterCrops={plantStatistics?.(bed.id)} />,
+              areaStatistics: area => plantStatistics?.(bed.id, area),
               onAreaNotes: openNotes && ((target, mode) => {
                 if (phone) setBedTool({ key: bedKey, tool, open: false });
                 openNotes(target, mode);
@@ -278,7 +290,8 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
           </div>}
         </CropColorContext>}
       </div>
-      {gardenSummaryOpen && document && <GardenSummaryPanel garden={document} bed={selectedBed} onClose={() => setPanel(undefined)} />}
+      {gardenSummaryOpen && <GardenSummaryPanel garden={document ?? { ...garden, beds: [] }} bed={selectedBed}
+        afterCrops={plantStatistics?.(selectedBed?.id)} onClose={() => setPanel(undefined)} />}
       {settingsOpen && <GardenSettingsPanel settings={settings} onClose={() => setPanel(undefined)} onPendingChange={setSettingsPending} />}
       {composterFormOpen && <EditorSidebar open phoneFull id={addingComposter ? 'garden-add-composter' : 'garden-edit-composter'}
         title={t(addingComposter ? 'composter.add' : 'composter.edit')} closeDisabled={busy}
@@ -320,7 +333,7 @@ export function GardenInspectionPage({ inspection, view, busy, loading, bedFocus
         {!showingSeedbed && (bedFocus
           ? <Button variant="secondary" id={summaryId} disabled={!bed || calendarReviewing} aria-controls={bed ? inspectorId : undefined}
             aria-pressed={summaryActive} aria-expanded={summaryActive} onClick={showSummary}>{t('editor.summary')}</Button>
-          : <GardenSummaryButton bedSelected={!!selectedBed} open={gardenSummaryOpen} disabled={!document || calendarReviewing} onToggle={showSummary} />)}
+          : <GardenSummaryButton bedSelected={!!selectedBed} open={gardenSummaryOpen} disabled={(!document && !plantStatistics) || calendarReviewing} onToggle={showSummary} />)}
         {!phone && <><Button id={calendarTriggerId} variant="secondary" aria-pressed={!!calendar} aria-expanded={!!calendar}
           aria-controls={calendar ? calendarId : undefined} onClick={() => {
           setPanel(undefined);

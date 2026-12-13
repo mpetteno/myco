@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '../../shared/supabase/client';
 import { GardenStorageError } from '../gardens/gardenErrors';
+import { plantOutcomeFromRecord } from '../garden-timeline/plantOutcomes';
 import { historyError } from '../history/historyRepository';
 import type { SavedGarden } from '../gardens/gardenDocument';
 import { validateTask } from './workModel';
@@ -62,6 +63,8 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
     catch (problem) { if (!(problem instanceof PlanningUnavailable)) throw problem; checklistAvailable = false; return await pages('garden_tasks', taskColumns, 'task_order'); }
   };
   const eventsWithLayoutOnly = async () => {
+    try { return await pages('garden_work_events', eventColumns + ',layout_only,plant_outcome', 'event_order'); }
+    catch (problem) { if (!(problem instanceof PlanningUnavailable)) throw problem; }
     try { return await pages('garden_work_events', eventColumns + ',layout_only', 'event_order'); }
     catch (problem) {
       if (!(problem instanceof PlanningUnavailable)) throw problem;
@@ -77,7 +80,8 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
   return { tasks: tasks.map(taskFromRow), planningAvailable, checklistAvailable: planningAvailable && checklistAvailable, events: events.map(row => ({ id: String(row.id), gardenId: String(row.garden_id), order: Number(row.event_order), date: String(row.event_date),
     title: String(row.title), notes: String(row.notes), sourceVersion: Number(row.source_version), recordedAt: String(row.recorded_at), actorId: optional(row.actor_id) ?? null,
     eventVersion: Number(row.version), updatedAt: String(row.updated_at), kind: row.event_kind as WorkEvent['kind'], status: 'completed', bedId: optional(row.bed_id), bedName: optional(row.bed_name),
-    plannedDate: optional(row.planned_date), deleted: !!row.deleted_at, ...(row.layout_only === true ? { layoutOnly: true } : {}) })) };
+    plannedDate: optional(row.planned_date), deleted: !!row.deleted_at, ...(row.layout_only === true ? { layoutOnly: true } : {}),
+    ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, String(row.event_date)) } : {}) })) };
 }
 
 export async function saveTask(details: TaskDetails, current: GardenTask | undefined, id: string, requestId: string, cancel = false) {

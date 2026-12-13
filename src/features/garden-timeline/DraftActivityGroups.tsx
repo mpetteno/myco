@@ -5,9 +5,24 @@ import type { GardenDocument } from '../gardens/gardenDocument';
 import { draftActivityBed, orderDraftActivities, scopeLabel } from './draftActivityPlan';
 import type { Suggestion } from './draftActivityPlan';
 
+const groupStyles = {
+  completed: {
+    border: 'border-green-300 dark:border-green-800',
+    summary: 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900',
+  },
+  planned: {
+    border: 'border-amber-300 dark:border-amber-700',
+    summary: 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-900 dark:hover:bg-amber-800',
+  },
+  neutral: {
+    border: 'border-stone-200 dark:border-stone-700',
+    summary: 'bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700',
+  },
+};
+
 export function DraftActivityGroups<T extends { id: string }>({ items, activityFor, garden, base, initiallyOpenBed, countItems = items, statusFor, cropFor, render }: {
   items: T[]; activityFor: (item: T) => Suggestion; garden: GardenDocument; base: GardenDocument;
-  countItems?: T[]; statusFor: (item: T) => 'remaining' | 'done' | 'cancelled';
+  countItems?: T[]; statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   initiallyOpenBed?: string | null;
   cropFor?: (item: T) => string | undefined;
   render: (item: T) => ReactNode;
@@ -38,14 +53,15 @@ export function DraftActivityGroups<T extends { id: string }>({ items, activityF
     }
   }
   const bedFor = (item: T) => draftActivityBed(activityFor(parentById.get(item.id) ?? item));
-  const counts = new Map<string | null, { remaining: number; total: number }>();
+  const counts = new Map<string | null, { remaining: number; completed: number; total: number }>();
   for (const item of countItems) {
     const status = statusFor(item);
     if (status === 'cancelled') continue;
     const bed = bedFor(item);
-    const count = counts.get(bed) ?? { remaining: 0, total: 0 };
+    const count = counts.get(bed) ?? { remaining: 0, completed: 0, total: 0 };
     count.total++;
     if (status === 'remaining') count.remaining++;
+    if (status === 'completed') count.completed++;
     counts.set(bed, count);
   }
   for (const item of items) {
@@ -58,20 +74,20 @@ export function DraftActivityGroups<T extends { id: string }>({ items, activityF
     if (!group.length) return null;
     const name = bedId === null ? t('seedbed.title') : scopeLabel(garden, base, { bedId }, t);
     const id = `${headingId}-${index}`;
-    const { remaining, total } = counts.get(bedId) ?? { remaining: 0, total: 0 };
+    const { remaining, completed, total } = counts.get(bedId) ?? { remaining: 0, completed: 0, total: 0 };
     const allPlanned = total > 0 && remaining === 0;
-    const highlight = !!bedId && allPlanned;
+    const allCompleted = allPlanned && completed === total;
+    const plannedLabel = allCompleted ? 'timeline.groupAllCompleted' : 'timeline.groupAllPlanned';
+    const styles = bedId && allPlanned ? groupStyles[allCompleted ? 'completed' : 'planned'] : groupStyles.neutral;
     return <details key={bedId === null ? 'seedbed' : `scope:${bedId}`} open={bedId === initiallyOpenBed}
       data-draft-activity-group aria-labelledby={id}
-      className={`group/activities overflow-hidden rounded-xl border bg-stone-50 dark:bg-stone-900
-        ${highlight ? 'border-green-300 dark:border-green-800' : 'border-stone-200 dark:border-stone-700'}`}>
+      className={`group/activities overflow-hidden rounded-xl border bg-stone-50 dark:bg-stone-900 ${styles.border}`}>
       <summary className={`min-h-11 cursor-pointer list-none content-center px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-4 [&::-webkit-details-marker]:hidden
-        ${highlight ? 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900'
-          : 'bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700'}`}>
+        ${styles.summary}`}>
         <h3 className="flex items-center gap-2 font-semibold">
           <span id={id} className="min-w-0 flex-1 wrap-anywhere">{name}</span>
           <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
-            {allPlanned ? t('timeline.groupAllPlanned') : t('timeline.groupActivityProgress', {
+            {allPlanned ? t(plannedLabel) : t('timeline.groupActivityProgress', {
               remaining: remaining.toLocaleString(locale), total: total.toLocaleString(locale),
             })}
           </span>

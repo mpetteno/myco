@@ -19,6 +19,7 @@ import { compareEvents, parseDay } from '../history/gardenHistory';
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
+import { PlantOutcomeDetails } from './PlantStatistics';
 
 export const calendarPanelId = 'timeline-calendar';
 export const calendarButtonId = 'garden-calendar-button';
@@ -138,6 +139,7 @@ export function GardenCalendar({ inspection, entries, events, garden, userId, vi
                 {inspection.kind === 'planned' && ` · ${t('workspace.versionScope', { name: inspection.task.bedName ?? t('timeline.whole') })}`}
                 {inspection.kind === 'planned' && inspection.task.areaNumber && ` · ${t('editor.areaNumber', { number: inspection.task.areaNumber })}`}
               </p>
+              {record?.plantOutcome && <PlantOutcomeDetails outcome={record.plantOutcome} notes={record.notes} />}
               {!hasVersion && <p className="text-xs">{t('workspace.activityNoVersion')}</p>}
             </> : <p className="text-sm">{t(historyReady ? 'workspace.noState' : 'workspace.versionUnavailable')}</p>}
           </div>
@@ -202,7 +204,7 @@ export function GardenCalendar({ inspection, entries, events, garden, userId, vi
                 <span aria-hidden="true" className="shrink-0 text-lg">{selected ? '✓' : '›'}</span>
               </button>
               {entry.historyRemoved && <p className="text-xs">{t('workspace.historyRemoved')}</p>}
-              {entry.notes && <p className="whitespace-pre-wrap break-words text-sm">{entry.notes}</p>}
+              {entry.notes && !(selected && record?.plantOutcome) && <p className="whitespace-pre-wrap break-words text-sm">{entry.notes}</p>}
               {entry.task && <TaskWorkPreview work={entry.task} />}
             </li>;
           })}</ol> : <p className="text-sm text-stone-600 dark:text-stone-400">{t('timeline.empty')}</p>}

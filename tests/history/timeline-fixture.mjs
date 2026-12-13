@@ -1,5 +1,6 @@
 import { isSeedbedPlanType, seedbedPlanLines } from '../../src/features/seedbed/recordedSeedbed.ts';
 import { plantSelectionKey } from '../../src/features/planting/plantingPlan.ts';
+import { outcomeLayout } from '../../src/features/garden-timeline/plantOutcomes.ts';
 
 const f=()=>globalThis.__editorFixture;
 const clone=value=>structuredClone(value);
@@ -110,6 +111,24 @@ export const recordSeedbedAdjustment = async (gardenId, requestId, details) => {
 function recordedLayout(gardenId, date) {
   return (f().historyEvents ?? []).filter(event => event.gardenId === gardenId && event.date <= date && !event.deleted)
     .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order).at(-1);
+}
+
+export async function recordPlantOutcome(layout, bedId, outcome, id, title) {
+  await f().outcomeSave?.();
+  const document = clone(layout.document);
+  const bed = document.beds.find(bed => bed.id === bedId);
+  const { points } = outcomeLayout(bed, outcome.areaId);
+  const selected = new Set(outcome.groups.flatMap(group => group.positions));
+  const groups = outcome.groups.map(group => ({ plant: points.find(point => group.positions.includes(point.positionId)).plant,
+    count: group.positions.length, weightGrams: group.weightGrams }));
+  const area = (bed.areaPlan ?? bed.plantingPlan).areas.find(area => area.id === outcome.areaId);
+  if (outcome.kind !== 'picked') area.occupiedPlantPositions = points.filter(point => !selected.has(point.positionId)).map(point => point.positionId);
+  const date = new Date().toLocaleDateString('sv-SE');
+  const event = { id, title, document, date, bedId, notes: outcome.notes, gardenId: layout.gardenId, kind: 'bed', status: 'completed',
+    order: f().historyEvents.length + 1, eventVersion: 1, sourceVersion: 1, recordedAt: date,
+    plantOutcome: { areaId: outcome.areaId, kind: outcome.kind, occurredOn: outcome.occurredOn, groups } };
+  f().historyEvents.push(event);
+  return clone(event);
 }
 
 export const recordDraft=async(source,details,bedId,id,request)=>{

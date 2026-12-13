@@ -17,7 +17,9 @@ import { suggestionMessages } from '../../features/suggestions/suggestionMessage
 import { seedbedMessages } from '../../features/seedbed/seedbedMessages';
 import { referenceMessages } from '../../features/catalogue-reference/referenceText';
 import { phoneMessages } from '../../features/garden-timeline/phoneMessages';
+import { plantOutcomeMessages } from '../../features/garden-timeline/plantOutcomeMessages';
 export const en = {
+  ...plantOutcomeMessages,
   ...phoneMessages,
   ...taskWorkMessages,
   ...uiMessages,

@@ -15,7 +15,8 @@ export function formatDraftDate(createdAt: string, locale: string) {
 export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
 export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; greenManureSownOn?: string;
   activityChanges?: ActivityChange[]; groundWork?: FrozenGroundWork; actualProductAmount?: number; groundAnchorChanged?: boolean;
-  transplantBatch?: TransplantBatch; completedTransplantPositions?: string[]; completedTransplantSeedbedCount?: number; sowingBatchId?: string };
+  transplantBatch?: TransplantBatch; completedTransplantPositions?: string[]; completedTransplantCount?: number;
+  completedTransplantSeedbedCount?: number; sowingBatchId?: string };
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name, dimensions: structuredClone(dimensions), beds: structuredClone(beds), ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
   ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),

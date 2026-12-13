@@ -31,7 +31,7 @@ import { WorkspaceHeader } from './WorkspaceHeader';
 import type { EditorHeaderContext } from './WorkspaceHeader';
 import type { BedFocus, GardenDraft, GardenDraftSummary, GardenCorrection, GardenInspection, GardenWorkspacePage, GardenWorkspaceView, PlannedTask } from './gardenTimeline';
 import { documentOf, formatDraftDate, inspectionDocument, sameDocument, latestRecorded } from './gardenTimeline';
-import { listDrafts, loadDraft, saveDraft, removeDraft, setDraftClosed, loadPlannedTask, loadTimelineWork, planDraft, revisePlan, completePlan, recordDraft, timelineError } from './timelineRepository';
+import { listDrafts, loadDraft, saveDraft, removeDraft, setDraftClosed, loadPlannedTask, loadTimelineWork, planDraft, revisePlan, completePlan, recordDraft, recordPlantOutcome, timelineError } from './timelineRepository';
 import { DraftActivityPlanner } from './DraftActivityPlanner';
 import { DraftActions } from './DraftActions';
 import { clearDraftPlan } from './draftPlanStorage';
@@ -59,6 +59,9 @@ import { describeComposterChange } from '../composters/composterActivity';
 import type { ComposterChange } from '../composters/composterActivity';
 import { storageErrorText } from '../gardens/gardenErrors';
 import { readGardenView, writeGardenView } from '../gardens/workspaceSession';
+import { lifecycleStatistics } from './plantOutcomes';
+import type { PlantOutcomeInput } from './plantOutcomes';
+import { PlantStatistics } from './PlantStatistics';
 
 type Props = Omit<ComponentProps<typeof GardenPage>, 'session' | 'historyDraft'> & {
   onCurrentState?: (garden: SavedGarden) => void;
@@ -117,7 +120,8 @@ function viewForInspection(inspection: GardenInspection): GardenWorkspaceView {
 
 function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
   const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
-  return task?.areaId ? inspectionDocument(inspection)?.beds.find(bed => bed.id === task.bedId) : undefined;
+  const bedId = inspection.kind === 'recorded' && inspection.event.plantOutcome ? inspection.event.bedId : task?.areaId ? task.bedId : undefined;
+  return bedId ? inspectionDocument(inspection)?.beds.find(bed => bed.id === bedId) : undefined;
 }
 
 export function GardenTimelinePage(props: Props) {
@@ -857,6 +861,36 @@ export function GardenTimelinePage(props: Props) {
     void refresh(false, false);
   };
 
+  async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
+    if (busyRef.current) throw timelineError({ code: '40001' });
+    const title = t(outcome.kind === 'dead' ? 'plants.deathRecord' : outcome.kind === 'picked' ? 'plants.picked' : 'plants.harvestRecord');
+    const selection = { ...outcome, notes: outcome.notes.trim(), groups: outcome.groups.map(group => ({
+      ...group, positions: [...group.positions].sort(),
+    })).sort((a, b) => a.cropKey.localeCompare(b.cropKey)) };
+    const key = JSON.stringify(['plant-outcome', layout.id, layout.eventVersion, bedId, title, selection]);
+    const inspected = generation.current;
+    let failure: unknown;
+    await run(async () => {
+      try {
+        const event = await recordPlantOutcome(layout, bedId, selection, token(key), title);
+        tokens.current.delete(key);
+        if (!alive.current) return;
+        const stillInspecting = inspected === generation.current;
+        if (stillInspecting) {
+          setInspection({ kind: 'recorded', date: event.date, event });
+          setActivityReturn(undefined);
+        }
+        setEvents(previous => [...previous.filter(item => item.id !== event.id), {
+          ...event, deleted: false, bedName: event.document.beds.find(bed => bed.id === bedId)?.name,
+        }]);
+        void refresh(false, stillInspecting, true);
+      } catch (problem) {
+        failure = problem;
+      }
+    });
+    if (failure) throw failure;
+  }
+
   async function saveComposters(composters: Composter[], change: ComposterChange): Promise<string | null> {
     const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
     const layout = recorded ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : null;
@@ -1026,6 +1060,15 @@ export function GardenTimelinePage(props: Props) {
   const targets = useMemo(() => noteTargets(actualGarden, area => area.kind === 'unplanted' && area.name ? area.name : display.area(area, t),
     { events: seedbedEvents ?? [], today, plantName: display.plant }), [actualGarden, seedbedEvents, today, display, t]);
   const currentRecap = actualRecord && currentEvent && actualRecord.id === currentEvent.id && actualRecord.eventVersion === currentEvent.eventVersion;
+  const statistics = useMemo(() => lifecycleStatistics(today, events, seedbedEvents ?? [], tasks), [today, events, seedbedEvents, tasks]);
+  const inspectedStatistics = useMemo(() => inspection.date === today ? statistics : lifecycleStatistics(inspection.date, events, seedbedEvents ?? [], tasks),
+    [today, inspection.date, events, seedbedEvents, tasks, statistics]);
+  const currentInspection = inspection.kind === 'recorded' && inspection.event.eventVersion === currentEvent?.eventVersion ? inspection.event : undefined;
+  function recapStatistics(value: typeof statistics) {
+    return workLoaded ? (bedId?: string, areaId?: string) => <PlantStatistics
+      statistics={bedId ? value.forScope(bedId, areaId) : value} scoped={!!bedId} incomplete={seedbedError || workError} /> : undefined;
+  }
+
   const locationsUnavailable = !workLoaded || workError || actualReadError || seedbedError || (!!currentEvent && !currentRecap);
   const standalonePlanner = action?.kind === 'plan' && !!draft && (action.surface !== 'full' || fullOpen);
   const plannerHeading = useRef<HTMLHeadingElement>(null);
@@ -1163,6 +1206,7 @@ export function GardenTimelinePage(props: Props) {
       recordedDate={currentRecap || workError ? actualRecord?.date : undefined}
       recapLoading={!workLoaded || (!!currentEvent && !currentRecap && !actualReadError && !workError)} recapError={actualReadError}
       workLoaded={workLoaded} workError={workError} entries={entries} seedbedEvents={seedbedEvents} targets={targets}
+      plantStatistics={recapStatistics(statistics)}
       externalNoteRevision={externalNoteRevision} locationsUnavailable={locationsUnavailable} today={today} refreshing={refreshing} recordPending={action?.surface === 'phone'}
       settings={settings} onChooseGarden={chooseGardens} onDrafts={() => openDrafts()} onEditBed={editPhoneBed}
       onCalendar={openCalendarFromMenu} onRefresh={refreshPhone} onMap={openPhoneMap} onComposter={openPhoneComposter} loadActivity={readPhoneActivity}
@@ -1183,6 +1227,9 @@ export function GardenTimelinePage(props: Props) {
             target, startInForm: mode === 'create', backLabel: t('phone.backToComposter'),
           }, origin)}
           currentLayoutId={currentEvent?.id} onRefreshComposters={() => refresh(false, true, true)}
+          plantStatistics={recapStatistics(inspectedStatistics)}
+          onPlantOutcome={workLoaded && !workError && currentInspection ? (bedId, details) => savePlantOutcome(currentInspection, bedId, details) : undefined}
+          onReloadPlants={() => void refresh(false, true, true)}
           garden={metadata} onSaveComposters={workLoaded && !workError ? saveComposters : undefined}
           onAction={(kind, value) => {
             if (kind === 'revise') setInspectionCalendar(true);

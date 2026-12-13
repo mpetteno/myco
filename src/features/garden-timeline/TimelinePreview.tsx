@@ -3,10 +3,13 @@ import { Button } from '../../shared/ui/Button';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SelectField } from '../../shared/ui/SelectField';
+import { useScopedId } from '../../shared/ui/FieldScope';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { savedRowPlan } from '../area-editor/areaPlan';
 import { recordedAreas } from '../area-editor/recordedAreas';
 import { previewPlanting } from '../planting/plantingGeometry';
+import { plantSelectionKey } from '../planting/plantingPlan';
+import type { PlantSnapshot } from '../planting/plantingPlan';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { GardenCanvas, gardenCanvasId } from '../garden/GardenCanvas';
@@ -30,6 +33,13 @@ import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
 import { BedInspectorPanel } from '../bed-editor/BedInspectorPanel';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
 import { transplantArea, transplantSourceCounts } from './transplantPositions';
+import { outcomeActionLabels, PlantOutcomeForm } from './PlantOutcomeActions';
+import type { OutcomeFields } from './PlantOutcomeActions';
+import { Sheet } from '../../shared/ui/Sheet';
+import { dayKey } from '../history/gardenHistory';
+import { outcomeLayout } from './plantOutcomes';
+import { PlantOutcomeDetails } from './PlantStatistics';
+import type { PlantOutcomeKind, SavePlantOutcome } from './plantOutcomes';
 
 type BedWorkspaceInspector = {
   summary: ReactNode;
@@ -42,13 +52,16 @@ type BedWorkspaceInspector = {
   onAreaNotes?: OpenItemNotes;
   notesDisabled?: boolean;
   sidebarActions?: ReactNode;
+  areaStatistics?: (areaId: string) => ReactNode;
   onHide: () => void;
 };
 
-export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
+export function ReadOnlyBed({ bed, transplant, areaId, inspector, onPlantOutcome, outcomeDisabled, layoutKey, onReloadPlants }: {
   bed: Bed; transplant?: SeedbedEvent; areaId?: string; inspector?: BedWorkspaceInspector;
+  onPlantOutcome?: SavePlantOutcome; outcomeDisabled?: boolean; layoutKey?: string; onReloadPlants?: () => void;
 }) {
   const { t } = useI18n();
+  const plantToolsId = useScopedId('bed-plant-selection');
   const display = useCatalogueText();
   const [mulch, setMulch] = useState(() => !bed.areaPlan && !bed.plantingPlan?.areas.length && !!bed.mulchPlan?.areas.length);
   const [selected, setSelected] = useState<string | null>(() =>
@@ -61,6 +74,74 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
   const rows = useMemo(() => savedRowPlan(bed), [bed]);
   const preview = useMemo(() => rows?.areas.length ? previewPlanting(rows, bed) : undefined, [rows, bed]);
   const index = rows?.areas.findIndex(item => item.id === area?.id) ?? -1;
+  const [selectingPlants, setSelectingPlants] = useState(false);
+  const [plantArea, setPlantArea] = useState<string>();
+  const [positions, setPositions] = useState<string[]>([]);
+  const [selectedCropKey, setSelectedCropKey] = useState('');
+  const [positionList, setPositionList] = useState(false);
+  const [kind, setKind] = useState<PlantOutcomeKind>();
+  const [fields, setFields] = useState<OutcomeFields>(() => ({ date: dayKey(), notes: '', weights: {} }));
+  const [savedOutcome, setSavedOutcome] = useState(false);
+  const plantLayout = useMemo(() => plantArea ? outcomeLayout(bed, plantArea) : undefined, [bed, plantArea]);
+  const selectablePositions = useMemo(() => plantLayout?.points.map(point => point.positionId) ?? [], [plantLayout]);
+  const crops = useMemo(() => {
+    const groups = new Map<string, { plant: PlantSnapshot; positions: string[] }>();
+    for (const point of plantLayout?.points ?? []) {
+      const key = plantSelectionKey(point.plant);
+      const group = groups.get(key) ?? { plant: point.plant, positions: [] };
+      group.positions.push(point.positionId);
+      groups.set(key, group);
+    }
+    return groups;
+  }, [plantLayout]);
+  const selectedCrop = crops.get(selectedCropKey);
+  const positionSet = useMemo(() => new Set(positions), [positions]);
+  const mode = selectingPlants && !!onPlantOutcome;
+  const hasPlants = !!preview?.points.length;
+
+  useEffect(() => {
+    setPositions([]);
+    setPositionList(false);
+    setKind(undefined);
+  }, [layoutKey]);
+  useEffect(() => {
+    if (plantArea && !plantLayout?.points.length) setPlantArea(undefined);
+  }, [plantArea, plantLayout]);
+
+  function changePlantArea(id?: string) {
+    setPlantArea(id);
+    setSelected(id ?? null);
+    setPositions([]);
+    setSelectedCropKey('');
+    if (id) moveCamera('focus', id);
+  }
+
+  function cancelPlantSelection() {
+    setSelectingPlants(false);
+    setPlantArea(undefined);
+    setPositions([]);
+    setPositionList(false);
+    setKind(undefined);
+    setFields({ date: dayKey(), notes: '', weights: {} });
+  }
+
+  function startPlantSelection() {
+    if (mode) {
+      cancelPlantSelection();
+      return;
+    }
+    setSelectingPlants(true);
+    setSavedOutcome(false);
+    setFields({ date: dayKey(), notes: '', weights: {} });
+    setMulch(false);
+    setPanning(false);
+    changePlantArea(!mulch && selected && preview?.counts[index]?.plants ? selected : undefined);
+  }
+
+  const plantSelection = mode ? {
+    areaId: plantArea, positions: positionSet,
+    onToggle: (id: string) => setPositions(previous => previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id]),
+  } : undefined;
 
   function areaNoteTarget(area: (typeof areas)[number]): NoteTarget {
     const name = area.kind === 'unplanted' && area.name ? area.name : display.area(area, t);
@@ -69,6 +150,11 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
 
   function selectArea(id: string | null, activate = true) {
     if (inspector?.reviewing) return;
+    if (mode) {
+      if (!activate) setSelected(id);
+      else if (id && preview?.counts[rows?.areas.findIndex(item => item.id === id) ?? -1]?.plants) changePlantArea(id);
+      return;
+    }
     setSelected(id);
     const current = areas.find(item => item.id === id);
     inspector?.onAreaSelection?.(current ? areaNoteTarget(current) : undefined);
@@ -81,28 +167,90 @@ export function ReadOnlyBed({ bed, transplant, areaId, inspector }: {
     setCommand(previous => ({ action, targetId, revision: (previous?.revision ?? 0) + 1 }));
   }
 
-  const details = area && <RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
-    transplants={transplant?.changes.filter(change => change.area?.bedId === bed.id && change.area.areaId === area.id)} />;
+  const details = area && <><RecordedAreaDetails area={area} counts={area.kind === 'rows' ? preview?.counts[index] : undefined}
+    transplants={transplant?.changes.filter(change => change.area?.bedId === bed.id && change.area.areaId === area.id)} />
+    {inspector?.areaStatistics?.(area.id)}
+  </>;
   const showingArea = inspector?.tool === 'area' && !!area;
-  const mulchAction = !bed.areaPlan && !!bed.mulchPlan?.areas.length &&
+  const mulchAction = !mode && !bed.areaPlan && !!bed.mulchPlan?.areas.length &&
     <CanvasControl icon={mulch ? 'planting' : 'mulch'} label={t(mulch ? 'editor.planting' : 'editor.mulchWord')}
       onClick={() => { selectArea(null); setMulch(!mulch); moveCamera('fit'); }} />;
-  const sidebarActions = inspector?.sidebarActions ? <>{mulchAction}{inspector.sidebarActions}</> : mulchAction;
+  const selectPlants = onPlantOutcome && <CanvasControl icon="select-plants" label={t('plants.selectPlants')}
+    pressed={mode} aria-expanded={mode} aria-controls={mode ? plantToolsId : undefined}
+    disabled={outcomeDisabled || (!hasPlants && !mode)} onClick={startPlantSelection} />;
+  const plantTools = mode && <aside id={plantToolsId} aria-label={t('plants.selectPlants')} data-canvas-side="right"
+    className="min-h-0 w-28 shrink-0 space-y-2 overflow-y-auto overscroll-contain border-l border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900 sm:w-64">
+    <p role="status" className="px-1 text-sm">{!plantArea ? t('plants.chooseArea') : positions.length
+      ? t('timeline.selectedPositionCount', { count: positions.length }) : t('plants.selectOnMap')}</p>
+    {plantLayout && <div className="grid gap-1">
+      <Button type="button" variant="secondary" className="px-2!"
+        disabled={outcomeDisabled || selectablePositions.every(id => positionSet.has(id))}
+        onClick={() => setPositions(selectablePositions)}>{t('plants.selectAll')}</Button>
+      <Button type="button" variant="secondary" className="px-2!" disabled={outcomeDisabled || !positions.length}
+        onClick={() => setPositions([])}>{t('timeline.clearPositions')}</Button>
+      {crops.size > 1 && <>
+        <SelectField id="bed-selection-crop" label={t('editor.crop')} value={selectedCrop ? selectedCropKey : ''}
+          disabled={outcomeDisabled} onChange={event => setSelectedCropKey(event.target.value)}>
+          <option value="">{t('editor.chooseCrop')}</option>
+          {[...crops].map(([key, { plant }]) => <option key={key} value={key}>{display.plant(plant)}</option>)}
+        </SelectField>
+        <Button type="button" variant="secondary" className="px-2!"
+          disabled={outcomeDisabled || !selectedCrop || selectedCrop.positions.every(id => positionSet.has(id))}
+          onClick={() => selectedCrop && setPositions(previous => [...new Set([...previous, ...selectedCrop.positions])])}>
+          {t('plants.selectCrop')}
+        </Button>
+        <Button type="button" variant="secondary" className="px-2!"
+          disabled={outcomeDisabled || !selectedCrop?.positions.some(id => positionSet.has(id))}
+          onClick={() => {
+            if (!selectedCrop) return;
+            const cropPositions = new Set(selectedCrop.positions);
+            setPositions(previous => previous.filter(id => !cropPositions.has(id)));
+          }}>
+          {t('plants.deselectCrop')}
+        </Button>
+      </>}
+      <Button type="button" variant="secondary" className="px-2!" disabled={outcomeDisabled} onClick={() => setPositionList(true)}>{t('plants.selectByRow')}</Button>
+      <Button type="button" variant="secondary" className="px-2!" disabled={outcomeDisabled} onClick={() => changePlantArea()}>{t('plants.changeArea')}</Button>
+    </div>}
+    {!!plantArea && <div className="grid gap-1 border-t border-stone-200 pt-2 dark:border-stone-800">
+      {(Object.keys(outcomeActionLabels) as PlantOutcomeKind[]).map(action => <Button key={action} type="button" variant="secondary" className="px-2!"
+        disabled={outcomeDisabled || !positions.length} onClick={() => setKind(action)}>{t(outcomeActionLabels[action])}</Button>)}
+    </div>}
+  </aside>;
+  const sidebarActions = (selectPlants || mulchAction || (!mode && inspector?.sidebarActions)) && <>
+    {selectPlants}{mulchAction}{!mode && inspector?.sidebarActions}
+  </>;
   return <div inert={inspector?.reviewing} className={`flex min-h-0 min-w-0 flex-1 flex-col ${inspector ? 'relative lg:flex-row' : ''}`}>
-    <div className="flex min-h-0 min-w-0 flex-1">
-      <CanvasNavigation scope="Bed" disabled={false} selected={!!selected} panning={panning} onPan={() => setPanning(!panning)}
-        onCamera={moveCamera} actions={sidebarActions} />
-      <div className="min-w-0 flex-1">
-        {bed.areaPlan ? <AreaPlanCanvas bed={bed} plan={bed.areaPlan} readOnly keyboardSelection={!!inspector} selectedId={selected} onSelect={selectArea}
-          onBounds={() => {}} onOpenArea={area => moveCamera('focus', area.id)} cameraCommand={command} panning={panning} />
-          : <BedPlanCanvas bed={bed} plan={bed.plantingPlan ?? { version: 5, respectAreaSpacing: true, areas: [], advice: [] }}
-            readOnly keyboardSelection={!!inspector} selectedId={mulch ? null : selected} onSelect={selectArea} onBounds={() => {}} editingMulch={mulch}
-            onOpenArea={area => moveCamera('focus', area.id)} navigation={{ command, panning }}
-            mulch={{ plan: bed.mulchPlan ?? { version: 1, areas: [] }, selectedId: mulch ? selected : null, preview: null, onSelect: selectArea, onBounds: () => {} }} />}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1">
+        <CanvasNavigation scope="Bed" disabled={false} selected={!!selected} panning={panning}
+          onPan={() => setPanning(!panning)} onCamera={moveCamera} actions={sidebarActions} />
+        <div className="min-w-0 flex-1">
+          {bed.areaPlan ? <AreaPlanCanvas bed={bed} plan={bed.areaPlan} readOnly keyboardSelection={!!inspector} selectedId={selected} onSelect={selectArea}
+            onBounds={() => {}} onOpenArea={area => moveCamera('focus', area.id)} cameraCommand={command} panning={panning} plantSelection={plantSelection} />
+            : <BedPlanCanvas bed={bed} plan={bed.plantingPlan ?? { version: 5, respectAreaSpacing: true, areas: [], advice: [] }}
+              readOnly keyboardSelection={!!inspector} selectedId={mulch ? null : selected} onSelect={selectArea} onBounds={() => {}} editingMulch={mulch}
+              onOpenArea={area => moveCamera('focus', area.id)} navigation={{ command, panning }} plantSelection={plantSelection}
+              mulch={{ plan: bed.mulchPlan ?? { version: 1, areas: [] }, selectedId: mulch ? selected : null, preview: null, onSelect: selectArea, onBounds: () => {} }} />}
+        </div>
+        {plantTools}
       </div>
+      {savedOutcome && !mode && <p role="status" className="px-3 py-1 text-sm">{t('plants.outcomeSaved')}</p>}
     </div>
-    {inspector ? <div hidden={inspector.calendarOpen} inert={inspector.calendarOpen} className={inspector.calendarOpen ? 'hidden' : 'contents'}>
-      <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.calendarOpen ? false : inspector.open} phoneFull
+    {mode && positionList && plantLayout && <Sheet title={t('plants.selectByRow')} onClose={() => setPositionList(false)} phoneFull>
+      <TransplantPositionPicker layout={plantLayout} selected={positions} selectable={selectablePositions}
+        onChange={setPositions} heading={t('plants.selectPositions')} />
+    </Sheet>}
+    {mode && kind && plantLayout && onPlantOutcome && <PlantOutcomeForm kind={kind} layout={plantLayout} positions={positionSet}
+      fields={fields} onFields={setFields} onClose={() => setKind(undefined)}
+      onReload={() => { setKind(undefined); setPositions([]); onReloadPlants?.(); }}
+      onSave={async outcome => {
+        await onPlantOutcome(bed.id, outcome);
+        cancelPlantSelection();
+        setSavedOutcome(true);
+      }} />}
+    {inspector ? <div hidden={inspector.calendarOpen || mode} inert={inspector.calendarOpen || mode} className={inspector.calendarOpen || mode ? 'hidden' : 'contents'}>
+      <BedInspectorPanel title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')} open={inspector.calendarOpen || mode ? false : inspector.open} phoneFull
         onClose={inspector.onHide} focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}>
         {showingArea && inspector.onAreaNotes && <Button type="button" variant="secondary" disabled={inspector.notesDisabled}
           onClick={() => inspector.onAreaNotes?.(areaNoteTarget(area))}>{t('notes.title')}</Button>}
@@ -156,7 +304,8 @@ export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
   const document = inspectionDocument(inspection);
   const colors = useGardenCropColors(document?.beds ?? []);
   const activity = inspection.kind === 'empty' ? undefined : inspection.task;
-  const scopedBedId = bedId ?? (activity?.areaId ? activity.bedId : undefined);
+  const outcome = inspection.kind === 'recorded' ? inspection.event.plantOutcome : undefined;
+  const scopedBedId = bedId ?? (activity?.areaId ? activity.bedId : outcome && inspection.kind === 'recorded' ? inspection.event.bedId : undefined);
   const bed = document?.beds.find(item => item.id === scopedBedId);
   const title = inspection.kind === 'recorded' ? inspection.event.title : inspection.kind !== 'empty' ? inspection.task.title : undefined;
   const sowing = inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
@@ -166,8 +315,9 @@ export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
     [transplantPlan, document, activity]);
   return <section aria-label={t('workspace.preview')} className="flex min-h-0 min-w-0 flex-1 flex-col">
     <p className="shrink-0 truncate border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs dark:border-amber-900 dark:bg-amber-950" title={title}>
-      {t('workspace.preview')} · {inspection.date}{title && ` · ${title}`}
+      {t('workspace.preview')} · {outcome && inspection.kind === 'recorded' ? inspection.event.date : inspection.date}{title && ` · ${title}`}
     </p>
+    {outcome && <div className="shrink-0 p-2"><PlantOutcomeDetails outcome={outcome} notes={inspection.kind === 'recorded' ? inspection.event.notes : undefined} /></div>}
     <CropColorContext value={colors}>
       {positionLayout && transplantPlan && <div className="min-h-0 overflow-y-auto p-4">
         <p className="mb-2 text-sm">{t('timeline.transplantSourceSplit', transplantSourceCounts(transplantPlan))}</p>
@@ -179,7 +329,7 @@ export function TimelinePreview({ inspection, bedId, seedbedEvents }: {
           {activity.transplantBatch && <p>{t('timeline.transplantSourceSplit', transplantSourceCounts(
             activity.transplantBatch, activity.completedTransplantPositions.length, activity.completedTransplantSeedbedCount))}</p>}
         </div>}
-      {bed && !positionLayout && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} transplant={transplant} areaId={activity?.areaId} />}
+      {bed && !positionLayout && <ReadOnlyBed key={`${inspectionKey(inspection)}:${bed.id}`} bed={bed} transplant={transplant} areaId={activity?.areaId ?? outcome?.areaId} />}
       {document && !scopedBedId && <PreviewGarden key={inspectionKey(inspection)} document={document}
         day={inspection.date} gardenId={inspection.kind === 'recorded' ? inspection.event.gardenId : undefined} />}
       {sowing && <div className="min-h-0 overflow-y-auto p-4"><SeedbedPlanPreview lines={sowing.seedbedPlan ?? []} type="seedbed_sowing" /></div>}

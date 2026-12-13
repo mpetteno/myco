@@ -9,6 +9,7 @@ import type { useGardenHistory } from './useGardenHistory';
 import { ActivityForm } from '../activities/ActivityForm';
 import { ActivityActions } from '../activities/ActivityActions';
 import { WorkCalendar } from '../work-calendar/WorkCalendar';
+import { PlantOutcomeDetails } from '../garden-timeline/PlantStatistics';
 
 export function GardenHistoryInspector({ history, onReload, inspectionOnly = false, onFullCalendar, visible = true, onClose, showClose = true }: {
   history: ReturnType<typeof useGardenHistory>; onReload: () => Promise<void>; inspectionOnly?: boolean; onFullCalendar?: () => void; visible?: boolean; onClose?: () => void; showClose?: boolean;
@@ -22,6 +23,7 @@ export function GardenHistoryInspector({ history, onReload, inspectionOnly = fal
       <p className="break-words text-xs font-medium">{garden.name} · {history.bedId ? garden.beds.find(bed => bed.id === history.bedId)?.name ?? t('calendar.recordedBed') : t('history.allBeds')}{history.current && ` · ${t('history.currentPlan')}`}</p>
       {!history.current ? <section aria-label={t('history.recordedState')} className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950">
         <p className="break-words">{history.selected ? `${t('history.readOnly')} · ${history.selected.date} · ${history.selected.title}` : t('history.noState', { date: history.date })}</p>
+        {history.selected?.plantOutcome && <PlantOutcomeDetails outcome={history.selected.plantOutcome} notes={history.selected.notes} />}
         <Button variant="secondary" disabled={history.saving} onClick={history.returnToPlan}>{t('history.returnPlan')}</Button>
       </section> : null}
       {history.error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{history.error}</p>}

@@ -83,6 +83,6 @@ export function completedDraftWork(entries: WorkEntry[], today: string, bedId?: 
   return entries.filter(entry => entry.status === 'completed' && entry.date <= today
     && !entry.historyRemoved && entry.event?.status !== 'planned'
     && !isSeedbedOnlyActivity(entry.activityType)
-    && (areaId ? entry.bedId === bedId && entry.task?.areaId === areaId
+    && (areaId ? entry.bedId === bedId && (entry.task?.areaId ?? entry.event?.plantOutcome?.areaId) === areaId
       : !bedId || !entry.bedId || entry.bedId === bedId)).reverse();
 }

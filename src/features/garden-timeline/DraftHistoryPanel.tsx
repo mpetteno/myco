@@ -15,6 +15,7 @@ import { SeedbedEventDetails } from '../seedbed/RecordedSeedbedView';
 import type { WorkEntry } from '../work-calendar/workModel';
 import { completedDraftWork, describeGround, draftBedAreas } from './draftHistory';
 import type { DraftHistoryScope, useDraftHistory } from './draftHistory';
+import { PlantOutcomeDetails } from './PlantStatistics';
 
 type Props = {
   scope: DraftHistoryScope;
@@ -182,7 +183,8 @@ export function DraftHistoryPanel(props: Props) {
                   {' · '}{entry.bedId ? entry.bedName ?? names.get(entry.bedId) ?? (bed?.id === entry.bedId ? bed.name : t('editor.bed')) : t('draftHistory.garden')}
                   {entry.task?.areaNumber ? ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}` : ''}
                 </p>
-                {entry.notes && <p className="mt-1 whitespace-pre-wrap">{entry.notes}</p>}
+                {entry.event?.plantOutcome ? <PlantOutcomeDetails outcome={entry.event.plantOutcome} notes={entry.notes} showDate={false} />
+                  : entry.notes && <p className="mt-1 whitespace-pre-wrap">{entry.notes}</p>}
               </li>} />}
         </section>
       </>}

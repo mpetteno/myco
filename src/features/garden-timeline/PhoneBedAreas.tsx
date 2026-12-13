@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { savedRowPlan } from '../area-editor/areaPlan';
 import { recordedBedAreas } from '../area-editor/recordedAreas';
@@ -9,8 +9,8 @@ import { PhoneNoteActions } from '../garden-notes/PhoneNoteActions';
 import { previewPlanting } from '../planting/plantingGeometry';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 
-export function PhoneBedAreas({ bed, onNotes }: {
-  bed: Bed; onNotes: ComponentProps<typeof PhoneNoteActions>['onOpen'];
+export function PhoneBedAreas({ bed, onNotes, areaStatistics }: {
+  bed: Bed; onNotes: ComponentProps<typeof PhoneNoteActions>['onOpen']; areaStatistics?: (areaId: string) => ReactNode;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
@@ -44,6 +44,7 @@ export function PhoneBedAreas({ bed, onNotes }: {
                 <PhoneNoteActions context={number} secondaryAdd onOpen={onNotes}
                   target={{ kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${name}` }} />
                 <RecordedAreaDetails area={area} showName={false} counts={area.kind === 'rows' ? rowCounts?.get(area.id) : undefined} />
+                {areaStatistics?.(area.id)}
               </div>
             </details>
           </li>;

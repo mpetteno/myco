@@ -6,7 +6,8 @@ import { parseHistorySnapshot } from '../history/historyRepository';
 import { taskFromRow, loadWork } from '../work-calendar/taskRepository';
 import type { GardenDraft, GardenDraftSummary, DraftSource, PlannedTask } from './gardenTimeline';
 import type { TaskDetails } from '../work-calendar/workModel';
-import type { GardenEventDetails } from '../history/gardenHistory';
+import type { GardenEventDetails, GardenEventSnapshot } from '../history/gardenHistory';
+import type { PlantOutcomeInput } from './plantOutcomes';
 import { isSeedbedPlanType, seedbedPlanLines } from '../seedbed/recordedSeedbed';
 import type { SeedbedActual, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 import type { ActivityReview, ScheduleRow } from './draftActivityPlan';
@@ -148,11 +149,34 @@ export async function loadTimelineWork(ids: string[]) {
   if (!ids.length) return { ...base, tasks:[] as PlannedTask[] };
   const metadata: Row[] = [];
   for (let offset = 0; ; offset += 200) {
-    const { data, error } = await getSupabaseClient().from('garden_task_drafts').select('id,has_snapshot,source_draft_id,planned_source_kind,planned_source_version').in('garden_id',ids).order('id').range(offset,offset+199);
-    if (error) throw timelineError(error); metadata.push(...data as Row[]); if (data.length < 200) break;
+    const columns = 'id,has_snapshot,source_draft_id,planned_source_kind,planned_source_version';
+    const query = (fields: string) => getSupabaseClient().from('garden_task_drafts').select(fields).in('garden_id',ids).order('id').range(offset,offset+199);
+    const result = await query(`${columns},completed_transplant_count`);
+    const { data, error } = result.error && missingColumn(result.error.code) ? await query(columns) : result;
+    if (error) throw timelineError(error);
+    metadata.push(...data as unknown as Row[]);
+    if (data.length < 200) break;
   }
   const byId = new Map(metadata.map(row=>[String(row.id),row]));
-  return { ...base, tasks:base.tasks.map(value=>{const row=byId.get(value.id);return { ...value,hasSnapshot:!!row?.has_snapshot,sourceDraftId:row?.source_draft_id?String(row.source_draft_id):undefined,plannedSourceVersion:row?.planned_source_version?Number(row.planned_source_version):undefined,plannedSourceKind:row?.planned_source_kind as PlannedTask['plannedSourceKind'] };}) };
+  return { ...base, tasks: base.tasks.map(value => {
+    const row = byId.get(value.id);
+    return { ...value, hasSnapshot: !!row?.has_snapshot, sourceDraftId: row?.source_draft_id ? String(row.source_draft_id) : undefined,
+      plannedSourceVersion: row?.planned_source_version ? Number(row.planned_source_version) : undefined,
+      plannedSourceKind: row?.planned_source_kind as PlannedTask['plannedSourceKind'],
+      completedTransplantCount: typeof row?.completed_transplant_count === 'number' ? row.completed_transplant_count : undefined };
+  }) };
+}
+
+export async function recordPlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput,
+  requestId: string, title: string) {
+  const { data, error } = await getSupabaseClient().rpc('record_garden_plant_outcome_batch', {
+    p_garden_id: layout.gardenId, p_layout_id: layout.id, p_layout_version: layout.eventVersion ?? 1,
+    p_event_id: requestId, p_occurred_on: outcome.occurredOn, p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    p_bed_id: bedId, p_area_id: outcome.areaId, p_groups: outcome.groups, p_outcome: outcome.kind, p_title: title, p_notes: outcome.notes,
+  }).single();
+  if (error?.code === '22023') throw new GardenStorageError('Review the occupied plant positions and harvest weight before saving.', false, 'plants.outcomeInvalid');
+  if (error) throw timelineError(error);
+  return parseHistorySnapshot(data);
 }
 export async function planDraft(source: DraftSource, details: TaskDetails, current: PlannedTask | undefined, id: string, requestId: string,
   seedbedPlan?: SeedbedPlanLine[]): Promise<PlannedTask> {

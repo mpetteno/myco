@@ -33,6 +33,7 @@ export const emptyAreaPlan = (): BedAreaPlan => ({ version: 5, respectAreaSpacin
 // The old name field remains in stored documents for backwards compatibility.
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
+    if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
     if ('pattern' in area) {
       const names = plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
         .map(entry => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'));
@@ -150,7 +151,12 @@ export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Trans
   if (rows.areas.length) {
     const preview = previewPlanting(rows, bed, undefined, t);
     if (preview.error) return preview.error;
-    if (!preview.points.length) return t('planting.validation.noRowPlants');
+    if (!preview.points.length) {
+      const hadPositions = rows.areas.some(area => area.occupiedPlantPositions !== undefined) && previewPlanting({
+        ...rows, areas: rows.areas.map(({ occupiedPlantPositions: _occupied, ...area }) => area),
+      }, bed, undefined, t).points.length > 0;
+      if (!hadPositions) return t('planting.validation.noRowPlants');
+    }
   }
   return null;
 }

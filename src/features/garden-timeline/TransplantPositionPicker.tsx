@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import type { TransplantArea } from './transplantPositions';
+import type { BedBounds } from '../beds/bed';
+import type { PatternPoint } from '../planting/patternGeometry';
 
 const marks = {
   available: { style: 'border-stone-500 bg-white dark:bg-stone-950', mark: '○', label: 'timeline.positionsAvailable' },
@@ -20,9 +21,10 @@ function axisSize(coordinates: number[], length: number, minimum: number) {
   return Math.max(minimum, Math.ceil(33 * length / gap + 32));
 }
 
-export function TransplantPositionPicker({ layout, selected, selectable = [], scheduled = [], assigned = [], planted = [], onChange, recording = false }: {
-  layout: TransplantArea; selected: string[]; selectable?: string[]; scheduled?: string[]; assigned?: string[]; planted?: string[];
-  onChange?: (positions: string[]) => void; recording?: boolean;
+export function TransplantPositionPicker({ layout, selected, selectable = [], scheduled = [], assigned = [], planted = [], onChange, recording = false, heading }: {
+  layout: { area: BedBounds; points: Pick<PatternPoint, 'positionId' | 'plant' | 'xCm' | 'yCm' | 'rowIndex'>[] };
+  selected: string[]; selectable?: string[]; scheduled?: string[]; assigned?: string[]; planted?: string[];
+  onChange?: (positions: string[]) => void; recording?: boolean; heading?: string;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
@@ -40,7 +42,7 @@ export function TransplantPositionPicker({ layout, selected, selectable = [], sc
   const height = axisSize(points.map(point => point.yCm), layout.area.lengthCm, 100);
   const legend = ['selected', ...(onChange ? ['available'] as const : []), ...(scheduled.length ? ['scheduled'] as const : []),
     ...(assigned.length ? ['assigned'] as const : []), ...(planted.length ? ['planted'] as const : [])] as const;
-  const label = t(recording ? 'timeline.actualPositions' : 'timeline.transplantPositions');
+  const label = heading ?? t(recording ? 'timeline.actualPositions' : 'timeline.transplantPositions');
 
   function selectPosition(id: string, extend: boolean) {
     if (extend && anchor && editable.has(anchor.id)) {

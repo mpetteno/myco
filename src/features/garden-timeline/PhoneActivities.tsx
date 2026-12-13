@@ -13,6 +13,7 @@ import { GreenManureCutAdvice } from './GreenManureAdvice';
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import { TimelinePreview } from './TimelinePreview';
+import { PlantOutcomeDetails } from './PlantStatistics';
 
 export function phoneDate(day: string, locale: string) {
   const date = parseDay(day);
@@ -84,6 +85,7 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
   const inspection = loaded ?? (detail?.entry === entry ? detail.value : undefined);
   const task = inspection && inspection.kind !== 'empty' ? inspection.task : undefined;
   const work = task ?? entry.task;
+  const outcome = inspection?.kind === 'recorded' ? inspection.event.plantOutcome : entry.event?.plantOutcome;
   const canRecord = inspection?.kind === 'planned' && task?.status === 'planned' && task.hasSnapshot && !entry.historyRemoved;
   const seedbedPlan = inspection?.kind === 'planned' && task?.seedbedPlan?.length &&
     (task.activityType === 'seedbed_sowing' || task.activityType === 'transplant') ? { lines: task.seedbedPlan, type: task.activityType } as const : undefined;
@@ -103,7 +105,7 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
         {work?.areaNumber && ` · ${t('editor.areaNumber', { number: work.areaNumber })}`}
       </p>
     </div>
-    <section className="space-y-3">
+    {outcome ? <PlantOutcomeDetails outcome={outcome} notes={notes} showDate={false} /> : <section className="space-y-3">
       <h3 className="font-semibold">{t('phone.instructions')}</h3>
       {notes && <p className="whitespace-pre-wrap break-words text-sm">{notes}</p>}
       {work && <TaskWorkPreview work={work} open />}
@@ -112,7 +114,7 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
         sowingDate={task.greenManureSownOn ?? ''} cutDate={task.plannedDate} nextCropDate={task.greenManureCut.nextCropDate} />}
       {!notes && !work?.workRecap && !work?.workItems?.length && !seedbedPlan && !task?.greenManureCut &&
         <p className="text-sm text-stone-600 dark:text-stone-300">{t('phone.noInstructions')}</p>}
-    </section>
+    </section>}
     {completedNotes && completedNotes !== notes && <section className="space-y-2">
       <h3 className="font-semibold">{t('timeline.completed')}</h3>
       <p className="whitespace-pre-wrap break-words text-sm">{completedNotes}</p>
