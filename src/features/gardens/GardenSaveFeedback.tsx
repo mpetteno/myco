@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
+import { gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
-import { gardenStorageError } from './gardenErrors';
 import type { GardenSaveStatus } from './GardenSaveQueue';
 
 type GardenSaveFeedbackProps = {

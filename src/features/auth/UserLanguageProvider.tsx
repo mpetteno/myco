@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { AppUser, AuthPort } from '@/features/auth/authPort';
-import { useAuthService } from '@/features/auth/AuthServiceContext';
+import type { AppUser } from '@/shared/account/appUser';
+import { I18nProvider } from '@/shared/i18n/I18nProvider';
+import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 
-import { I18nProvider } from './I18nProvider';
-import type { InterfaceLanguage } from './userLanguage';
+import type { AuthPort } from './authPort';
+import { useAuthService } from './AuthServiceContext';
 
 type LanguagePreference = {
   preference: InterfaceLanguage;

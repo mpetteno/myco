@@ -20,10 +20,10 @@ import { defaultRowDirection, plantLabel, snapshotPlant } from '@/features/plant
 import type { PlantSnapshot } from '@/features/planting/plantingPlan';
 import type { SeedMixture } from '@/features/seed-mixtures/seedMixture';
 import { snapshotSeedMixture } from '@/features/seed-mixtures/seedMixture';
+import type { suggestionMessages } from '@/shared/i18n/messages/suggestionMessages';
 
 import type { GroundObservation } from './groundHistory';
 import { areaPlants, groundArea, intersection, precedingCrops, subtract } from './groundHistory';
-import type { suggestionMessages } from './suggestionMessages';
 
 export type SuggestionReason = {
   code: keyof typeof suggestionMessages;

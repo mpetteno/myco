@@ -8,6 +8,7 @@ import { rows, broadcast, areaPlan } from '../../support/fixtures/areas.mjs';
 import { straw, chips } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
+import { shellRoot } from '../../support/shell.mjs';
 
 const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
 for (const key of [
@@ -29,8 +30,9 @@ window.HTMLDialogElement.prototype.close = function () {
 };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
-const { createRoot } = await import('react-dom/client');
-const { GardenPage } = await loadEditor();
+const { createRoot: createReactRoot } = await import('react-dom/client');
+const { GardenPage, WorkspaceShell } = await loadEditor();
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
 let root;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());

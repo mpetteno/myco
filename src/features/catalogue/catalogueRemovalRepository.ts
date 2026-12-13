@@ -1,4 +1,4 @@
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { getSupabaseClient } from '@/shared/supabase/client';

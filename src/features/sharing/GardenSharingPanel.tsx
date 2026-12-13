@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { gardenStorageError } from '@/features/gardens/gardenErrors';
+import { gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';

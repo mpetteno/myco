@@ -1,11 +1,9 @@
+import type { AppUser } from '@/shared/account/appUser';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 
-// Myco's view of an account and the auth operations the app needs. The rest of
-// the app depends on these, never on an auth provider's own types. The Supabase
-// implementation is `supabaseAuth` in authRepository.ts.
-// `mustChangePassword` keeps the account on the password screen until it picks
-// its own password, as for the seeded local administrator.
-export type AppUser = { id: string; email: string | null; language: InterfaceLanguage; mustChangePassword: boolean };
+// The auth operations the app needs. The rest of the app depends on these and on
+// AppUser, never on an auth provider's own types. The Supabase implementation is
+// `supabaseAuth` in authRepository.ts.
 export type AppSession = { user: AppUser };
 
 export type AuthPort = {

@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { AccountPanel } from '@/features/auth/AccountPanel';
-import type { AppUser } from '@/features/auth/authPort';
+import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -11,6 +10,7 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import { WorkspaceHelp, useWorkspaceHelp } from './WorkspaceHelp';
+import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 type Guard = {
@@ -187,6 +187,7 @@ export function WorkspaceNav({
   const navigation = useWorkspaceNavigation();
   const phone = usePhoneLayout();
   const help = useWorkspaceHelp();
+  const AccountPanel = useContext(WorkspacePanelsScope)?.Account;
   const screen = useContext(ScreenNavigationScope);
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -316,7 +317,7 @@ export function WorkspaceNav({
                 {t('language.helpAction')}
               </Button>
             )}
-            {user && (
+            {user && AccountPanel && (
               <Button
                 variant="secondary"
                 aria-current={currentPanel === 'account' ? 'page' : undefined}
@@ -331,7 +332,7 @@ export function WorkspaceNav({
           </nav>
         </Sheet>
       )}
-      {accountOpen && user && (
+      {accountOpen && user && AccountPanel && (
         <Sheet phoneFull currentPanel="account" title={t('language.account')} onClose={() => setAccountOpen(false)}>
           <AccountPanel user={user} beforeSignOut={beforeSignOut ?? navigation?.beforeSignOut} />
         </Sheet>

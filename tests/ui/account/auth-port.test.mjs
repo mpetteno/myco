@@ -7,16 +7,18 @@ import { after, afterEach, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { shellRoot } from '../../support/shell.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost:5173/' });
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event'])
   globalThis[key] = dom.window[key];
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
-const { createRoot } = await import('react-dom/client');
+const { createRoot: createReactRoot } = await import('react-dom/client');
 const m = await loadModule('tests/ui/account/auth-port-modules.ts', 'auth-port', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   supabaseClient: '(() => {throw new Error("The Supabase client must not be used");})()',
 });
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
 let root;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());

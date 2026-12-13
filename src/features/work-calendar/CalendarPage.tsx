@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { ThemeToggle } from '@/features/appearance/ThemeToggle';
-import type { AppUser } from '@/features/auth/authPort';
 import { GrowingCalendar } from '@/features/catalogue-reference/GrowingCalendar';
 import type { SavedGarden } from '@/features/gardens/gardenDocument';
+import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';

@@ -1,11 +1,11 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
-import { ThemeToggle } from '@/features/appearance/ThemeToggle';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
 type AuthShellProps = {

@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-import { ThemeToggle } from '@/features/appearance/ThemeToggle';
-import type { AppUser } from '@/features/auth/authPort';
 import type { Bed } from '@/features/beds/bed';
 import type { EditorHeaderRenderer } from '@/features/garden-timeline/WorkspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/GardenSaveQueue';
+import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
 import { PageHeader } from '@/shared/ui/PageHeader';
 

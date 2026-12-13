@@ -1,4 +1,4 @@
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import type { Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
 

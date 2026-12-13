@@ -22,3 +22,4 @@ export { GardenTimelinePage } from '@/features/garden-timeline/GardenTimelinePag
 export { dayInMonth, shiftDay, latestRecorded } from '@/features/garden-timeline/gardenTimeline';
 
 export { GardensWorkspace } from '@/features/gardens/GardensWorkspace';
+export { WorkspaceShell } from '@/app/shell/WorkspaceShell';

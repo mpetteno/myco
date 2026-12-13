@@ -8,6 +8,7 @@ import { broadcast, areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw, chips } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
+import { shellRoot } from '../../support/shell.mjs';
 
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
 for (const key of [
@@ -30,7 +31,7 @@ window.HTMLDialogElement.prototype.close = function () {
 };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
-const { createRoot } = await import('react-dom/client');
+const { createRoot: createReactRoot } = await import('react-dom/client');
 const {
   CatalogueTranslationsProvider,
   useCatalogueTranslations,
@@ -46,7 +47,9 @@ const {
   PlantEntryForm,
   WorkspaceNavigation,
   useWorkspaceNavigation,
+  WorkspaceShell,
 } = await loadEditor();
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
 let root, renderEditorLocale, currentTranslations;
 function TranslationCapture() {
   currentTranslations = useCatalogueTranslations();

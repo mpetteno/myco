@@ -4,7 +4,7 @@
   "eslint(max-lines-per-function)": 89,
   "eslint(max-params)": 38,
   "eslint(no-nested-ternary)": 227,
-  "import(no-cycle)": 5,
+  "import(no-cycle)": 2,
   "react(immutability)": 1,
   "react(no-array-index-key)": 15,
   "react(no-multi-comp)": 63,

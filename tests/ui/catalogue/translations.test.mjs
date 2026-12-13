@@ -4,6 +4,7 @@ import { after, afterEach, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { shellRoot } from '../../support/shell.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
 for (const key of [
   'window',
@@ -24,11 +25,12 @@ window.HTMLDialogElement.prototype.close = function () {
 };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
-const { createRoot } = await import('react-dom/client');
+const { createRoot: createReactRoot } = await import('react-dom/client');
 const m = await loadModule('tests/ui/catalogue/translation-modules.ts', 'translation', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   supabaseClient: 'globalThis.__translationClient',
 });
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
 let root, fixture;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());

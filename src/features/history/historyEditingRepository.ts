@@ -1,6 +1,6 @@
 import { validateGarden } from '@/features/gardens/gardenDocument';
 import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import { validateEventDetails } from './gardenHistory';

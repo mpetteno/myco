@@ -1,9 +1,7 @@
 import { useCallback, useImperativeHandle, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 
-import { ThemeToggle } from '@/features/appearance/ThemeToggle';
 import { useAreaClipboard } from '@/features/area-editor/useAreaClipboard';
-import type { AppUser } from '@/features/auth/authPort';
 import { BedPage } from '@/features/bed-editor/BedPage';
 import { BedForm } from '@/features/beds/BedForm';
 import { useBedClipboard } from '@/features/beds/useBedClipboard';
@@ -15,7 +13,6 @@ import { GardenSettingsPanel } from '@/features/garden-timeline/GardenSettingsPa
 import type { GardenSettingsOptions } from '@/features/garden-timeline/GardenSettingsPanel';
 import type { EditorHeaderRenderer } from '@/features/garden-timeline/WorkspaceHeader';
 import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
-import { GardenStorageError, storageErrorText } from '@/features/gardens/gardenErrors';
 import { GardenLocationForm } from '@/features/gardens/GardenLocationForm';
 import { saveGardenLocation } from '@/features/gardens/gardenRepository';
 import { GardenSaveFeedback } from '@/features/gardens/GardenSaveFeedback';
@@ -24,6 +21,8 @@ import type { HistoryEditorOptions } from '@/features/history/historyDraft';
 import { CanvasNavigation } from '@/features/plan-camera/CanvasNavigation';
 import type { CameraCommand } from '@/features/plan-camera/planCamera';
 import { CropColorContext, useGardenCropColors } from '@/features/planting/CropColorContext';
+import type { AppUser } from '@/shared/account/appUser';
+import { GardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
@@ -33,6 +32,7 @@ import {
   useWorkspaceNavigation,
   useWorkspaceBeforeSignOut,
 } from '@/shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';

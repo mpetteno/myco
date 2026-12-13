@@ -2,7 +2,6 @@ import type Konva from 'konva';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
-import { canvasPalette } from '@/features/appearance/canvasPalette';
 import type { Bed, BedBounds } from '@/features/beds/bed';
 import { BedDrawing } from '@/features/beds/BedDrawing';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
@@ -23,6 +22,7 @@ import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useElementSize } from '@/shared/hooks/useElementSize';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { handleAreaCanvasKey } from './areaCanvasKeyboard';

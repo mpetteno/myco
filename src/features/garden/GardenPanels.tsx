@@ -1,9 +1,9 @@
-import type { AppUser } from '@/features/auth/authPort';
 import { BedTouchActions } from '@/features/beds/BedTouchActions';
 import type { BedClipboard } from '@/features/beds/useBedClipboard';
 import { DeleteGardenDialog } from '@/features/gardens/DeleteGardenDialog';
 import { GardenNameForm } from '@/features/gardens/GardenNameForm';
 import { GardenSharingPanel } from '@/features/sharing/GardenSharingPanel';
+import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';

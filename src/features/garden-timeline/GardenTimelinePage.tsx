@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 
-import { ThemeToggle } from '@/features/appearance/ThemeToggle';
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import type { Composter } from '@/features/composters/composter';
 import { describeComposterChange } from '@/features/composters/composterActivity';
@@ -13,7 +12,6 @@ import type { NoteTarget } from '@/features/garden-notes/noteModel';
 import { GardenPage } from '@/features/garden/GardenPage';
 import type { GardenSession } from '@/features/garden/GardenPage';
 import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
-import { storageErrorText } from '@/features/gardens/gardenErrors';
 import { loadGarden } from '@/features/gardens/gardenRepository';
 import { readGardenView, writeGardenView } from '@/features/gardens/workspaceSession';
 import type { GardenEventDetails, GardenEventSnapshot } from '@/features/history/gardenHistory';
@@ -29,6 +27,7 @@ import { CalendarPage } from '@/features/work-calendar/CalendarPage';
 import { useCalendarToday } from '@/features/work-calendar/useHarvestCalendar';
 import { combineWork, isWorkOnlyCompletion } from '@/features/work-calendar/workModel';
 import type { WorkEntry, WorkEvent, TaskDetails } from '@/features/work-calendar/workModel';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -37,6 +36,7 @@ import {
   useWorkspaceNavigation,
   useWorkspaceBeforeSignOut,
 } from '@/shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';

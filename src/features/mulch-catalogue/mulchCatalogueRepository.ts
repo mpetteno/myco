@@ -1,6 +1,6 @@
 import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
 import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import { livingMulchTypes, isLivingMulch, validateMulchDetails } from './mulchCatalogue';

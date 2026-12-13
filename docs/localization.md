@@ -142,16 +142,25 @@ canonical snapshots.
 Buttons, labels and other fixed application text belong in `src/shared/i18n/`:
 
 - `en.ts`: typed fallback catalogue and shared message groups.
-- `uiMessages.ts`: paired English and Italian copy for account, garden selection, calendars and history.
-- `features/work-calendar/taskWorkMessages.ts`: bilingual generated recap and checklist templates.
-- `editorMessages.ts`: English/Italian editor controls.
+- `i18n.ts`: registration, fallback and named interpolation.
+- `I18nProvider.tsx`: React context and locale resolution.
+- `userLanguage.ts`: the interface languages an account can choose.
+- `messages/`: every message file, each pairing English with Italian.
+
+The message files, all in `src/shared/i18n/messages/`:
+
+- `uiMessages.ts`: account, garden selection, calendars and history.
+- `taskWorkMessages.ts`: generated recap and checklist templates.
+- `editorMessages.ts`: editor controls.
 - `timelineMessages.ts` and `gardenWorkspaceMessages.ts`: Garden inspection, named Drafts, shared calendar, completion/correction forms and checklist controls.
 - `plantingValidationMessages.ts`: planting validation feedback.
 - `catalogueMessages.ts`: translation-editor/common catalogue controls and Italian catalogue labels.
-- `i18n.ts`: registration, fallback and named interpolation.
-- `I18nProvider.tsx`: React context and locale resolution.
+- `referenceMessages.ts`: English labels and options of the reference catalogue.
 - `languageMessages.ts`: Account preference and field-dialog messages.
-- `UserLanguageProvider.tsx` / `userLanguage.ts`: authenticated account preference, persistence and browser fallback.
+- One file for each other area, named after it: `seedbedMessages.ts`, `noteMessages.ts`, `mulchMessages.ts` and so on.
+
+`features/auth/UserLanguageProvider.tsx` holds the signed-in account's
+preference, saves it and falls back to the browser language.
 
 Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
 catalogue and interpolate named values. Render text as React text, never HTML.

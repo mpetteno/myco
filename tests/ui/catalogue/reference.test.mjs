@@ -9,7 +9,7 @@ import { cleanupModules, loadModule, moduleDirectory as directory } from '../../
 const repository = join(directory, 'repository.mjs');
 await writeFile(
   repository,
-  `import { GardenStorageError } from ${JSON.stringify(resolve('src/features/gardens/gardenErrors.ts'))};
+  `import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
 export const loadReferenceData=async()=>structuredClone(globalThis.__referenceUI.data);
 export const removeCultivar=async(current)=>{
   const fixture=globalThis.__referenceUI;fixture.removals.push(current);

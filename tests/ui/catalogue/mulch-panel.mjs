@@ -6,7 +6,7 @@ import { cleanupModules, loadModule, moduleDirectory as directory } from '../../
 const repository = join(directory, 'repository.mjs');
 writeFileSync(
   repository,
-  `import { GardenStorageError } from ${JSON.stringify(resolve('src/features/gardens/gardenErrors.ts'))};
+  `import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
 export const removeMulchType = async (current) => {
   const fixture = globalThis.__mulchFixture;
   fixture.removals.push(current);

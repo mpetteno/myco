@@ -1,10 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { GuidePage } from '@/features/guide/GuidePage';
-
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
+import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 const Context = createContext<{
   open: boolean;
@@ -13,6 +12,7 @@ const Context = createContext<{
 export const useWorkspaceHelp = () => useContext(Context);
 
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
+  const HelpPage = useContext(WorkspacePanelsScope)?.Help;
   const [open, setOpen] = useState(false);
   const sourceScreen = useRef<ScreenNavigation | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -38,6 +38,7 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
     setOpen(true);
   }
 
+  if (!HelpPage) return children;
   return (
     <Context value={{ open, openFrom }}>
       {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
@@ -46,7 +47,7 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
       </div>
       {open && (
         <ScreenNavigationScope value={sourceScreen.current}>
-          <GuidePage onBack={() => setOpen(false)} />
+          <HelpPage onBack={() => setOpen(false)} />
         </ScreenNavigationScope>
       )}
     </Context>

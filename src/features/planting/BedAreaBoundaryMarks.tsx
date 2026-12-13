@@ -1,7 +1,7 @@
 import { Shape } from 'react-konva';
 
-import { canvasPalette } from '@/features/appearance/canvasPalette';
 import type { Bed } from '@/features/beds/bed';
+import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 import { bedAreaBoundaries } from './bedAreaBoundaries';
 

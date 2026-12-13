@@ -1,9 +1,10 @@
 import type { Session, User } from '@supabase/supabase-js';
 
+import type { AppUser } from '@/shared/account/appUser';
 import { interfaceLanguages, parseInterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
-import type { AppSession, AppUser, AuthPort } from './authPort';
+import type { AppSession, AuthPort } from './authPort';
 
 // The only place that knows Supabase's account shape.
 export const toAppUser = (user: User): AppUser => ({

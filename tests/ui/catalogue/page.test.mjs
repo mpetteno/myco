@@ -6,6 +6,7 @@ import { test, after, afterEach } from 'node:test';
 import { JSDOM } from 'jsdom';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { shellRoot } from '../../support/shell.mjs';
 
 const fixtures = {
   cataloguePhotoRepository: `
@@ -30,7 +31,7 @@ const fixtures = {
     };
     export const removePreparationRate = async () => {};`,
   catalogueRemovalRepository: `
-    import { GardenStorageError } from ${JSON.stringify(resolve('src/features/gardens/gardenErrors.ts'))};
+    import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
     export const removeCatalogueEntry = async (kind, current) => {
       const data = globalThis.__page; data.removals ??= []; data.removals.push({ kind, current });
       if (data.removalError) throw new GardenStorageError('Dependency', false, data.removalErrorKey ?? 'catalogue.removalInUse');
@@ -93,7 +94,7 @@ const fixtures = {
   gardenRepository: `export const listGardens=async()=>structuredClone(globalThis.__page.store?.gardens??[]);
     export const loadGarden=async id=>{const data=globalThis.__page;if(data.gardenLoadError)throw Error('Garden unavailable');return structuredClone(data.documents?.[id]??data.store.active)};`,
   historyRepository: `export const loadGardenEvent=async(gardenId,id)=>{const p=globalThis.__page;return {...p.workEvents.find(e=>e.id===id),document:p.documents?.[gardenId]??p.store.active}};`,
-  taskRepository: `import {GardenStorageError} from ${JSON.stringify(resolve('src/features/gardens/gardenErrors.ts'))};
+  taskRepository: `import {GardenStorageError} from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
     export const taskError=error=>error instanceof Error?error:new GardenStorageError('Task request failed');
     export const loadWork=async ids=>{const p=globalThis.__page;p.workReads??=[];p.workReads.push(ids);if(p.workGate)await p.workGate;if(p.workError)throw Error('Work unavailable');return structuredClone({tasks:(p.tasks??[]).filter(t=>ids.includes(t.gardenId)),events:(p.workEvents??[]).filter(e=>ids.includes(e.gardenId)),planningAvailable:p.planningAvailable??true,checklistAvailable:p.checklistAvailable??true})};`,
   GardenPage: `import { createElement, useEffect, useState } from 'react';
@@ -140,20 +141,27 @@ window.HTMLDialogElement.prototype.close = function () {
 };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
-const { createRoot } = await import('react-dom/client');
-const { CataloguePage, GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } =
-  await loadModule('tests/ui/catalogue/page-modules.ts', 'ui', {
-    plugins: [
-      {
-        name: 'page-fixtures',
-        enforce: 'pre',
-        resolveId(source) {
-          return Object.entries(aliases).find(([name]) => source.endsWith('/' + name))?.[1];
-        },
+const { createRoot: createReactRoot } = await import('react-dom/client');
+const {
+  CataloguePage,
+  GardensWorkspace,
+  GrowingCalendar,
+  CatalogueTranslationsProvider,
+  I18nProvider,
+  WorkspaceShell,
+} = await loadModule('tests/ui/catalogue/page-modules.ts', 'ui', {
+  plugins: [
+    {
+      name: 'page-fixtures',
+      enforce: 'pre',
+      resolveId(source) {
+        return Object.entries(aliases).find(([name]) => source.endsWith('/' + name))?.[1];
       },
-    ],
-    external: ['react', 'react-dom', 'react/jsx-runtime'],
-  });
+    },
+  ],
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
 let root;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());

@@ -1,8 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { ThemeToggle } from '@/features/appearance/ThemeToggle';
-import type { AppUser } from '@/features/auth/authPort';
 import { GardenNotes } from '@/features/garden-notes/GardenNotes';
 import { wholeGarden } from '@/features/garden-notes/noteModel';
 import type { NoteTarget } from '@/features/garden-notes/noteModel';
@@ -12,8 +10,10 @@ import { GardenRecap } from '@/features/garden/GardenRecap';
 import type { SavedGarden } from '@/features/gardens/gardenDocument';
 import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
 import type { WorkEntry } from '@/features/work-calendar/workModel';
+import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { PageHeader } from '@/shared/ui/PageHeader';

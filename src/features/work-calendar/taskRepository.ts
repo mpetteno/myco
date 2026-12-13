@@ -1,6 +1,6 @@
 import { plantOutcomeFromRecord } from '@/features/garden-timeline/plantOutcomes';
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
 import { historyError } from '@/features/history/historyRepository';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import type { GardenTask, WorkEvent } from './workModel';

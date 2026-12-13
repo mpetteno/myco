@@ -2,9 +2,9 @@ import type Konva from 'konva';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Group, Rect } from 'react-konva';
 
-import { canvasPalette } from '@/features/appearance/canvasPalette';
 import type { GardenDimensions } from '@/features/garden/garden';
 import { BedPlantingMarks } from '@/features/planting/BedPlantingMarks';
+import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 import type { Bed, LayoutFootprint } from './bed';
 import { getBedMovePosition } from './bedMovement';

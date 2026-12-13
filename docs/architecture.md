@@ -29,6 +29,25 @@ state within the workspace. It keeps draft editors mounted while inspecting
 actual state or visiting other workspace screens. Hidden or inactive editors
 must release shortcut handling and avoid competing for focus or field IDs.
 
+### Layers
+
+`src` has three layers, and a layer imports only from the layers below it:
+
+1. `app`: the composition root. `App.tsx` chooses the screen for the session,
+   and `shell/WorkspaceShell.tsx` wires features into shared slots.
+2. `features`: screens, hooks and repositories, one folder per area. A feature
+   never imports `app`.
+3. `shared`: the UI kit, hooks, navigation, messages, theme, error type and
+   backend client. It imports no feature.
+
+`tests/architecture/layers.test.mjs` fails on an import that points upward.
+When shared code has to show something a feature owns, the app passes it in.
+The workspace menu is the example: every screen header draws it, so it lives in
+`shared/navigation`, and `WorkspaceShell` supplies the Account and Help
+screens it opens through `WorkspacePanelsScope`. A screen mounted outside the
+shell has a menu without those two entries, so UI tests mount through
+`tests/support/shell.mjs`.
+
 An import inside a folder is relative (`./bed`). An import that leaves its
 folder names the place from `src`: `@/features/garden/garden`. Lint refuses
 `../` in `src`, so moving a folder changes a path prefix and nothing else. The
@@ -68,7 +87,8 @@ those and nothing else:
   check that behaviour against the real SQL.
 - **`src/shared/supabase/`** holds the client.
 - **Auth** has an explicit interface, `AuthPort` in
-  `features/auth/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`)
+  `features/auth/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`;
+  declared in `shared/account/appUser.ts` so every layer can name it)
   and `AppSession`. The UI never sees the provider's user type. `supabaseAuth`
   in `authRepository.ts` implements it, and `AuthServiceProvider` lets tests or
   another provider supply a different one. Changing only the auth provider means
@@ -133,6 +153,7 @@ What the tests share lives in `tests/support/`:
   client: the loader swaps in a stand-in, found by the file an import leads to,
   so it holds wherever a module is moved.
 - `editor.mjs` loads the garden workspace with stand-ins for its repositories.
+- `shell.mjs` mounts a screen inside the app shell, as the app does.
 - `database.mjs` builds a database from the platform contract and every
   migration.
 - `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by

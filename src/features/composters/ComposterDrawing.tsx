@@ -2,10 +2,10 @@ import type Konva from 'konva';
 import { useLayoutEffect, useRef } from 'react';
 import { Circle, Group, Rect, Text } from 'react-konva';
 
-import { canvasPalette } from '@/features/appearance/canvasPalette';
 import type { LayoutFootprint } from '@/features/beds/bed';
 import type { BedPosition } from '@/features/beds/bedMovement';
 import type { PlanCamera } from '@/features/plan-camera/planCamera';
+import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 import { composterBounds, getComposterMovePosition } from './composter';
 import type { Composter } from './composter';

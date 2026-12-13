@@ -1,7 +1,7 @@
 import { plantOutcomeFromRecord } from '@/features/garden-timeline/plantOutcomes';
 import { validateGarden } from '@/features/gardens/gardenDocument';
 import type { GardenDocument } from '@/features/gardens/gardenDocument';
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { english } from '@/shared/i18n/i18n';
 import { getSupabaseClient } from '@/shared/supabase/client';
 

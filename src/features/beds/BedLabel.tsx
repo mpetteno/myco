@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Group, Rect, Text } from 'react-konva';
 
-import { canvasPalette } from '@/features/appearance/canvasPalette';
+import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 import type { Bed } from './bed';
 

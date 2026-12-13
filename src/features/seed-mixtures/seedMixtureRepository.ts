@@ -1,5 +1,5 @@
 import { catalogueError } from '@/features/catalogue/catalogueErrors';
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import { validateSeedMixture } from './seedMixture';

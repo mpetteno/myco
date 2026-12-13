@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { GardenSummary, SavedGarden } from '@/features/gardens/gardenDocument';
-import { storageErrorText } from '@/features/gardens/gardenErrors';
 import { listGardens } from '@/features/gardens/gardenRepository';
 import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

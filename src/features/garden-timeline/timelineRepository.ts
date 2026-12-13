@@ -1,12 +1,12 @@
 import type { GardenDocument } from '@/features/gardens/gardenDocument';
 import { validateGarden } from '@/features/gardens/gardenDocument';
-import { GardenStorageError } from '@/features/gardens/gardenErrors';
 import type { GardenEventDetails, GardenEventSnapshot } from '@/features/history/gardenHistory';
 import { parseHistorySnapshot } from '@/features/history/historyRepository';
 import { isSeedbedPlanType } from '@/features/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/features/seedbed/recordedSeedbed';
 import { taskFromRow, loadWork } from '@/features/work-calendar/taskRepository';
 import type { TaskDetails } from '@/features/work-calendar/workModel';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import type { ActivityReview, ScheduleRow } from './draftActivityPlan';

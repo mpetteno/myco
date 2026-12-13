@@ -1,4 +1,4 @@
-import { GardenStorageError, gardenStorageError } from '@/features/gardens/gardenErrors';
+import { GardenStorageError, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 export type GardenMember = { userId: string; email: string };

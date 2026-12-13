@@ -1,4 +1,4 @@
-export * from '@/features/appearance/theme';
-export { ThemeToggle } from '@/features/appearance/ThemeToggle';
+export * from '@/shared/theme/theme';
+export { ThemeToggle } from '@/shared/theme/ThemeToggle';
 export { useDarkMode } from '@/shared/hooks/useDarkMode';
-export { canvasPalette } from '@/features/appearance/canvasPalette';
+export { canvasPalette } from '@/shared/theme/canvasPalette';

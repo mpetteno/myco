@@ -1,25 +1,24 @@
-import { referenceMessages } from '@/features/catalogue-reference/referenceText';
-import { catalogueTransferMessages } from '@/features/catalogue/catalogueTransferMessages';
-import { composterMessages } from '@/features/composters/composterMessages';
-import { noteMessages } from '@/features/garden-notes/noteMessages';
-import { greenManureMessages } from '@/features/garden-timeline/greenManureMessages';
-import { phoneMessages } from '@/features/garden-timeline/phoneMessages';
-import { plantOutcomeMessages } from '@/features/garden-timeline/plantOutcomeMessages';
-import { groundMessages } from '@/features/ground-work/groundMessages';
-import { guideMessages } from '@/features/guide/guideMessages';
-import { mulchMessages } from '@/features/mulch/mulchMessages';
-import { seedbedMessages } from '@/features/seedbed/seedbedMessages';
-import { planningMessages } from '@/features/suggestions/planningMessages';
-import { suggestionMessages } from '@/features/suggestions/suggestionMessages';
-import { taskWorkMessages } from '@/features/work-calendar/taskWorkMessages';
-
-import { translationMessages } from './catalogueMessages';
-import { editorMessages } from './editorMessages';
-import { gardenWorkspaceMessages } from './gardenWorkspaceMessages';
-import { languageMessages } from './languageMessages';
-import { plantingValidationMessages } from './plantingValidationMessages';
-import { timelineMessages } from './timelineMessages';
-import { calendarSyncMessages, uiMessages } from './uiMessages';
+import { translationMessages } from './messages/catalogueMessages';
+import { catalogueTransferMessages } from './messages/catalogueTransferMessages';
+import { composterMessages } from './messages/composterMessages';
+import { editorMessages } from './messages/editorMessages';
+import { gardenWorkspaceMessages } from './messages/gardenWorkspaceMessages';
+import { greenManureMessages } from './messages/greenManureMessages';
+import { groundMessages } from './messages/groundMessages';
+import { guideMessages } from './messages/guideMessages';
+import { languageMessages } from './messages/languageMessages';
+import { mulchMessages } from './messages/mulchMessages';
+import { noteMessages } from './messages/noteMessages';
+import { phoneMessages } from './messages/phoneMessages';
+import { planningMessages } from './messages/planningMessages';
+import { plantingValidationMessages } from './messages/plantingValidationMessages';
+import { plantOutcomeMessages } from './messages/plantOutcomeMessages';
+import { referenceMessages } from './messages/referenceMessages';
+import { seedbedMessages } from './messages/seedbedMessages';
+import { suggestionMessages } from './messages/suggestionMessages';
+import { taskWorkMessages } from './messages/taskWorkMessages';
+import { timelineMessages } from './messages/timelineMessages';
+import { calendarSyncMessages, uiMessages } from './messages/uiMessages';
 export const en = {
   ...plantOutcomeMessages,
   ...phoneMessages,

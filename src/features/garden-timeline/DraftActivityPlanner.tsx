@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
 import { validateGarden } from '@/features/gardens/gardenDocument';
-import { storageErrorText } from '@/features/gardens/gardenErrors';
 import { useGroundCatalogue } from '@/features/ground-work/groundRepository';
 import { PreparationAmendments, useAmendmentHistory } from '@/features/ground-work/PreparationAmendmentFields';
 import { preparationAmendmentScope, retainAmendmentTodos } from '@/features/ground-work/preparationAmendments';
@@ -34,6 +33,7 @@ import { generateTaskWork } from '@/features/work-calendar/taskWork';
 import { TaskWorkFields } from '@/features/work-calendar/TaskWorkFields';
 import { plannedActivityTypes, validateTask } from '@/features/work-calendar/workModel';
 import type { ActivityType } from '@/features/work-calendar/workModel';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';

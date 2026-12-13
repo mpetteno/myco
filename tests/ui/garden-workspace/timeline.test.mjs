@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom';
 import { loadEditor, cleanupEditor } from '../../support/editor.mjs';
 import { mulchArea } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { shellRoot } from '../../support/shell.mjs';
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
 for (const key of [
   'window',
@@ -32,7 +33,7 @@ globalThis.ResizeObserver = class {
 };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react'),
-  { createRoot } = await import('react-dom/client');
+  { createRoot: createReactRoot } = await import('react-dom/client');
 const {
   GardenTimelinePage,
   GardensWorkspace,
@@ -41,7 +42,9 @@ const {
   dayInMonth,
   shiftDay,
   latestRecorded,
+  WorkspaceShell,
 } = await loadEditor();
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell });
 let root;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());

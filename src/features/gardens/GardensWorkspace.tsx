@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
-import type { AppUser } from '@/features/auth/authPort';
 import { AuthShell } from '@/features/auth/AuthShell';
 import { CataloguePage } from '@/features/catalogue/CataloguePage';
 import { GardenTimelinePage } from '@/features/garden-timeline/GardenTimelinePage';
+import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNavigation, WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';

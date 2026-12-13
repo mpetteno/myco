@@ -1,10 +1,10 @@
 import { useId, useRef, useState } from 'react';
 
 import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
-import { storageErrorText } from '@/features/gardens/gardenErrors';
 import { dayKey, parseDay } from '@/features/history/gardenHistory';
 import { plantSelectionKey } from '@/features/planting/plantingPlan';
 import type { SeedbedPlant } from '@/features/seedbed/seedbed';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';

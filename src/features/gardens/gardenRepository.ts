@@ -1,8 +1,8 @@
+import { GardenStorageError, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
 import { validateGarden } from './gardenDocument';
-import { GardenStorageError, gardenStorageError } from './gardenErrors';
 import { validGardenLocation } from './gardenLocation';
 import type { GardenLocation } from './gardenLocation';
 

@@ -9,7 +9,6 @@ import type { Bed, BedBounds, BedPlans } from '@/features/beds/bed';
 import type { Catalogue } from '@/features/catalogue/catalogue';
 import { catalogueError } from '@/features/catalogue/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
-import { gardenStorageError, storageErrorText } from '@/features/gardens/gardenErrors';
 import type { GroundWork } from '@/features/ground-work/groundWork';
 import type { MulchCatalogue } from '@/features/mulch-catalogue/mulchCatalogue';
 import { snapshotMulchMaterial } from '@/features/mulch-catalogue/mulchCatalogue';
@@ -30,6 +29,7 @@ import { replacePatternCrop } from '@/features/suggestions/patternReplacement';
 import type { PlantingSuggestion } from '@/features/suggestions/suggestionEngine';
 import { useBedSuggestions } from '@/features/suggestions/useBedSuggestions';
 import type { SuggestionContext } from '@/features/suggestions/useBedSuggestions';
+import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

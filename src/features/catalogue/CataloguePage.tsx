@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { ThemeToggle } from '@/features/appearance/ThemeToggle';
 import { ReferenceCataloguePanel } from '@/features/catalogue-reference/ReferenceCataloguePanel';
 import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
 import type { GardenDocument } from '@/features/gardens/gardenDocument';
@@ -11,6 +10,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
 import { WorkspaceNav, WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';

@@ -7,7 +7,7 @@ import { CatalogueRemovalDialog } from '@/features/catalogue/CatalogueRemovalDia
 import { CatalogueSiblingNavigation } from '@/features/catalogue/CatalogueSiblingNavigation';
 import { PlantDetailNavigator } from '@/features/catalogue/PlantDetailNavigator';
 import type { PlantDetailTarget } from '@/features/catalogue/PlantDetailNavigator';
-import { storageErrorText } from '@/features/gardens/gardenErrors';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';

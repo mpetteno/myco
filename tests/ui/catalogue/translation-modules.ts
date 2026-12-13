@@ -12,3 +12,4 @@ export { WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation
 export { CropCultivarFields } from '@/features/planting/CropCultivarFields';
 export { snapshotPlant } from '@/features/planting/plantingPlan';
 export { PlantEntryForm } from '@/features/catalogue/PlantEntryForm';
+export { WorkspaceShell } from '@/app/shell/WorkspaceShell';

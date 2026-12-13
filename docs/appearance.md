@@ -18,7 +18,7 @@ or record history. Another tab's theme choice also updates this tab.
 
 The palette draws from oyster mushrooms, birch, bark, moss and chanterelles.
 Colours are defined in `src/app/styles.css` (Tailwind scales) and
-`src/features/appearance/canvasPalette.ts` (Konva). The early page script and
+`src/shared/theme/canvasPalette.ts` (Konva). The early page script and
 `theme.ts` also set the browser's theme colour to the relevant panel colour.
 
 | Role | Light | Dark |

@@ -1,6 +1,6 @@
 import { Shape } from 'react-konva';
 
-import { canvasPalette } from '@/features/appearance/canvasPalette';
+import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 import { mixedCropColor } from './patternColors';
 import type { PlantRowGuide } from './plantingGeometry';
