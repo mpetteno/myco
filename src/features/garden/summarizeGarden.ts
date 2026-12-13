@@ -1,11 +1,11 @@
-import { rowAreas, savedMulchPlan, sowingQuantity, seedLabel } from '../area-editor/areaPlan';
-import type { PlanArea, SeedSelection } from '../area-editor/areaPlan';
-import { validateAreaPlan } from '../area-editor/areaPlanValidation';
-import type { Bed } from '../beds/bed';
-import type { MulchArea } from '../mulch/mulchPlan';
-import { previewPlanting, areaPlantCounts } from '../planting/plantingGeometry';
-import type { PlantSnapshot } from '../planting/plantingPlan';
-import { plantSelectionKey, plantLabel } from '../planting/plantingPlan';
+import { rowAreas, savedMulchPlan, sowingQuantity, seedLabel } from '@/features/area-editor/areaPlan';
+import type { PlanArea, SeedSelection } from '@/features/area-editor/areaPlan';
+import { validateAreaPlan } from '@/features/area-editor/areaPlanValidation';
+import type { Bed } from '@/features/beds/bed';
+import type { MulchArea } from '@/features/mulch/mulchPlan';
+import { previewPlanting, areaPlantCounts } from '@/features/planting/plantingGeometry';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+import { plantSelectionKey, plantLabel } from '@/features/planting/plantingPlan';
 
 export function getGardenRecap(
   beds: Bed[],

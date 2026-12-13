@@ -1,18 +1,25 @@
-import { areaPlanFromBed, savedMulchPlan } from '../area-editor/areaPlan';
-import type { PlanArea } from '../area-editor/areaPlan';
-import type { Bed, BedBounds } from '../beds/bed';
-import { effectiveGuidance } from '../catalogue-reference/referenceModel';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import type { Suggestion } from '../garden-timeline/draftActivityPlan';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { compareEvents } from '../history/gardenHistory';
-import type { GardenEventSnapshot } from '../history/gardenHistory';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { patternComponents } from '../planting/rowPattern';
-import type { SeedbedPlant } from '../seedbed/seedbed';
-import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '../suggestions/groundHistory';
-import { MAX_WORK_ITEMS } from '../work-calendar/taskWork';
-import type { TaskWork, WorkItem } from '../work-calendar/taskWork';
+import { areaPlanFromBed, savedMulchPlan } from '@/features/area-editor/areaPlan';
+import type { PlanArea } from '@/features/area-editor/areaPlan';
+import type { Bed, BedBounds } from '@/features/beds/bed';
+import { effectiveGuidance } from '@/features/catalogue-reference/referenceModel';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { Suggestion } from '@/features/garden-timeline/draftActivityPlan';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { compareEvents } from '@/features/history/gardenHistory';
+import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { patternComponents } from '@/features/planting/rowPattern';
+import type { SeedbedPlant } from '@/features/seedbed/seedbed';
+import {
+  areaPlants,
+  groundArea,
+  groundHistory,
+  intersection,
+  precedingCrops,
+} from '@/features/suggestions/groundHistory';
+import { MAX_WORK_ITEMS } from '@/features/work-calendar/taskWork';
+import type { TaskWork, WorkItem } from '@/features/work-calendar/taskWork';
+
 import type { GroundCatalogue } from './groundRepository';
 import { absoluteFootprint, doseTotal } from './groundWork';
 import { validAmount } from './productCatalogue';

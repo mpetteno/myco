@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { PageHeader } from '../../shared/ui/PageHeader';
-import { Sheet } from '../../shared/ui/Sheet';
-import { ThemeToggle } from '../appearance/ThemeToggle';
-import type { AppUser } from '../auth/authPort';
-import type { NoteTarget } from '../garden-notes/noteModel';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import type { AppUser } from '@/features/auth/authPort';
+import type { NoteTarget } from '@/features/garden-notes/noteModel';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import type { GardenWorkspacePage, GardenWorkspaceView } from './gardenTimeline';
 
 export type EditorHeaderContext = {

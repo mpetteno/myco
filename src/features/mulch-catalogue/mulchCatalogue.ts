@@ -1,7 +1,7 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import type { Catalogue } from '../catalogue/catalogue';
-import { effectiveCultivar } from '../catalogue/catalogue';
+import type { Catalogue } from '@/features/catalogue/catalogue';
+import { effectiveCultivar } from '@/features/catalogue/catalogue';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
 export type MulchEstimateSettings = { estimateMode?: MulchEstimateMode; defaultDepthCm?: number };

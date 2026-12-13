@@ -1,18 +1,19 @@
 // The area plan of a bed: its areas and what each holds. A row area always holds a pattern,
 // and the stored format number is 6, as in the database. See docs/areas.md.
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import type { Bed, BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
-import type { GroundWork } from '../ground-work/groundWork';
-import type { BedMulchPlan, MulchLayer } from '../mulch/mulchPlan';
-import type { RowLayoutArea } from '../planting/balancedAreaLayout';
-import type { ClearanceArea, PlantClearances } from '../planting/plantClearances';
-import type { PlantSnapshot, RowDirection } from '../planting/plantingPlan';
-import { plantLabel } from '../planting/plantingPlan';
-import { patternComponents, plantedPatternComponents } from '../planting/rowPattern';
-import type { RowPattern } from '../planting/rowPattern';
-import type { SeedMixtureSnapshot } from '../seed-mixtures/seedMixture';
+
+import type { Bed, BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+import type { GroundWork } from '@/features/ground-work/groundWork';
+import type { BedMulchPlan, MulchLayer } from '@/features/mulch/mulchPlan';
+import type { RowLayoutArea } from '@/features/planting/balancedAreaLayout';
+import type { ClearanceArea, PlantClearances } from '@/features/planting/plantClearances';
+import type { PlantSnapshot, RowDirection } from '@/features/planting/plantingPlan';
+import { plantLabel } from '@/features/planting/plantingPlan';
+import { patternComponents, plantedPatternComponents } from '@/features/planting/rowPattern';
+import type { RowPattern } from '@/features/planting/rowPattern';
+import type { SeedMixtureSnapshot } from '@/features/seed-mixtures/seedMixture';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 
 export const MAX_AREAS = 12;
 export type AreaKind = 'rows' | 'broadcast';

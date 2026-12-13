@@ -1,6 +1,6 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useScopedId } from '../../shared/ui/FieldScope';
-import { CanvasControl } from '../plan-camera/CanvasNavigation';
+import { CanvasControl } from '@/features/plan-camera/CanvasNavigation';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useScopedId } from '@/shared/ui/FieldScope';
 
 type Props = {
   selectedBedName?: string;

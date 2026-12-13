@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { TextField } from '../../shared/ui/TextField';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { TextField } from '@/shared/ui/TextField';
+
 import { authErrorMessage } from './authErrors';
 import { useAuthService } from './AuthServiceContext';
 import { AuthShell } from './AuthShell';

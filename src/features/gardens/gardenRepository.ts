@@ -1,4 +1,5 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
 import { validateGarden } from './gardenDocument';
 import { GardenStorageError, gardenStorageError } from './gardenErrors';

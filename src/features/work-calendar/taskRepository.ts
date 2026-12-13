@@ -1,7 +1,8 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { plantOutcomeFromRecord } from '../garden-timeline/plantOutcomes';
-import { GardenStorageError } from '../gardens/gardenErrors';
-import { historyError } from '../history/historyRepository';
+import { plantOutcomeFromRecord } from '@/features/garden-timeline/plantOutcomes';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { historyError } from '@/features/history/historyRepository';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { GardenTask, WorkEvent } from './workModel';
 
 type Row = Record<string, unknown>;

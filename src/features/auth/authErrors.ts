@@ -1,5 +1,5 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 
 export function authErrorMessage(error: unknown, t: Translator = english): string {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : null;

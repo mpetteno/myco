@@ -1,43 +1,44 @@
 import { useCallback, useImperativeHandle, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useEditorShortcuts } from '../../shared/keyboard/useEditorShortcuts';
-import { WorkspaceHelp, useWorkspaceHelp } from '../../shared/navigation/WorkspaceHelp';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import { useAreaClipboard } from '@/features/area-editor/useAreaClipboard';
+import type { AppUser } from '@/features/auth/authPort';
+import { BedPage } from '@/features/bed-editor/BedPage';
+import { BedForm } from '@/features/beds/BedForm';
+import { useBedClipboard } from '@/features/beds/useBedClipboard';
+import { useBedDeletion } from '@/features/beds/useBedDeletion';
+import { ComposterDetails } from '@/features/composters/ComposterDetails';
+import { ComposterForm } from '@/features/composters/ComposterForm';
+import type { DraftHistoryScope } from '@/features/garden-timeline/draftHistory';
+import { GardenSettingsPanel } from '@/features/garden-timeline/GardenSettingsPanel';
+import type { GardenSettingsOptions } from '@/features/garden-timeline/GardenSettingsPanel';
+import type { EditorHeaderRenderer } from '@/features/garden-timeline/WorkspaceHeader';
+import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
+import { GardenStorageError, storageErrorText } from '@/features/gardens/gardenErrors';
+import { GardenLocationForm } from '@/features/gardens/GardenLocationForm';
+import { saveGardenLocation } from '@/features/gardens/gardenRepository';
+import { GardenSaveFeedback } from '@/features/gardens/GardenSaveFeedback';
+import { useGardenPersistence } from '@/features/gardens/useGardenPersistence';
+import type { HistoryEditorOptions } from '@/features/history/historyDraft';
+import { CanvasNavigation } from '@/features/plan-camera/CanvasNavigation';
+import type { CameraCommand } from '@/features/plan-camera/planCamera';
+import { CropColorContext, useGardenCropColors } from '@/features/planting/CropColorContext';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
+import { WorkspaceHelp, useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import {
   WorkspaceNav,
   useWorkspaceNavigation,
   useWorkspaceBeforeSignOut,
-} from '../../shared/navigation/WorkspaceNavigation';
-import { EditHistoryActions } from '../../shared/ui/EditHistoryActions';
-import { EditorScreen } from '../../shared/ui/EditorScreen';
-import { EditorSidebar } from '../../shared/ui/EditorSidebar';
-import { PageHeader } from '../../shared/ui/PageHeader';
-import { Sheet } from '../../shared/ui/Sheet';
-import { ThemeToggle } from '../appearance/ThemeToggle';
-import { useAreaClipboard } from '../area-editor/useAreaClipboard';
-import type { AppUser } from '../auth/authPort';
-import { BedPage } from '../bed-editor/BedPage';
-import { BedForm } from '../beds/BedForm';
-import { useBedClipboard } from '../beds/useBedClipboard';
-import { useBedDeletion } from '../beds/useBedDeletion';
-import { ComposterDetails } from '../composters/ComposterDetails';
-import { ComposterForm } from '../composters/ComposterForm';
-import type { DraftHistoryScope } from '../garden-timeline/draftHistory';
-import { GardenSettingsPanel } from '../garden-timeline/GardenSettingsPanel';
-import type { GardenSettingsOptions } from '../garden-timeline/GardenSettingsPanel';
-import type { EditorHeaderRenderer } from '../garden-timeline/WorkspaceHeader';
-import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
-import { GardenStorageError, storageErrorText } from '../gardens/gardenErrors';
-import { GardenLocationForm } from '../gardens/GardenLocationForm';
-import { saveGardenLocation } from '../gardens/gardenRepository';
-import { GardenSaveFeedback } from '../gardens/GardenSaveFeedback';
-import { useGardenPersistence } from '../gardens/useGardenPersistence';
-import type { HistoryEditorOptions } from '../history/historyDraft';
-import { CanvasNavigation } from '../plan-camera/CanvasNavigation';
-import type { CameraCommand } from '../plan-camera/planCamera';
-import { CropColorContext, useGardenCropColors } from '../planting/CropColorContext';
+} from '@/shared/navigation/WorkspaceNavigation';
+import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
+import { EditorScreen } from '@/shared/ui/EditorScreen';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { GardenAdvice } from './GardenAdvice';
 import type { CropIdeasSelection, GardenAdviceSession } from './GardenAdvice';
 import { GardenBedTools } from './GardenBedTools';

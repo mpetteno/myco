@@ -1,6 +1,7 @@
-import { parseDay } from '../history/gardenHistory';
-import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
-import { activityTypes } from '../work-calendar/workModel';
+import { parseDay } from '@/features/history/gardenHistory';
+import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
+import { activityTypes } from '@/features/work-calendar/workModel';
+
 import type { ScheduleRow } from './draftActivityPlan';
 import type { DraftSource } from './gardenTimeline';
 import { isGreenManureProfile } from './greenManurePlan';

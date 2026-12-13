@@ -1,4 +1,5 @@
-import type { CanvasPoint, PlanCamera } from '../plan-camera/planCamera';
+import type { CanvasPoint, PlanCamera } from '@/features/plan-camera/planCamera';
+
 import type { PlantPoint } from './plantingPlan';
 
 export type PlantCanvasSelection = {

@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 
-import { useDetailScroll } from '../../shared/hooks/useDetailScroll';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { SelectField } from '../../shared/ui/SelectField';
-import { TextField } from '../../shared/ui/TextField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { CatalogueDescription } from '../catalogue/CatalogueDescription';
-import { CatalogueEntryRow } from '../catalogue/CatalogueEntryRow';
-import { catalogueErrorMessage } from '../catalogue/catalogueErrors';
-import { CatalogueRemovalDialog } from '../catalogue/CatalogueRemovalDialog';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
-import { PlantDetailNavigator } from '../catalogue/PlantDetailNavigator';
-import type { PlantDetailTarget } from '../catalogue/PlantDetailNavigator';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
+import { CatalogueEntryRow } from '@/features/catalogue/CatalogueEntryRow';
+import { catalogueErrorMessage } from '@/features/catalogue/catalogueErrors';
+import { CatalogueRemovalDialog } from '@/features/catalogue/CatalogueRemovalDialog';
+import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
+import { PlantDetailNavigator } from '@/features/catalogue/PlantDetailNavigator';
+import type { PlantDetailTarget } from '@/features/catalogue/PlantDetailNavigator';
+import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextField } from '@/shared/ui/TextField';
+
 import { ReferenceForm } from './ReferenceForm';
 import { referenceSections, referenceTables } from './referenceModel';
 import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './referenceModel';

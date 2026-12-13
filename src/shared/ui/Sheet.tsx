@@ -1,13 +1,14 @@
 import { useContext, useId, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 
-import { ThemeToggle } from '../../features/appearance/ThemeToggle';
-import { usePhoneLayout } from '../hooks/usePhoneLayout';
-import { useVisualViewport } from '../hooks/useVisualViewport';
-import { useI18n } from '../i18n/I18nProvider';
-import { PageBackScope, usePageBackRegistry } from '../navigation/PageBackNavigation';
-import { ScreenNavigationScope } from '../navigation/ScreenNavigationScope';
-import { WorkspaceNav } from '../navigation/WorkspaceNavigation';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
+import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+
 import { BackButton } from './BackButton';
 import { PageHeader } from './PageHeader';
 

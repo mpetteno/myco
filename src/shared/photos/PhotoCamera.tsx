@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useI18n } from '../i18n/I18nProvider';
-import { Button } from '../ui/Button';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
 
 export function PhotoCamera({
   onPhoto,

@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import type { SeedbedEvent, SeedbedPlanType } from '../seedbed/recordedSeedbed';
-import { formatPlanningDay, formatPlanningRange, isRecommendedDay, isRegionalDay } from '../suggestions/activityTiming';
-import type { ActivityTiming } from '../suggestions/activityTiming';
-import { moonPhaseForDay, moonPhaseOn } from '../suggestions/moonCalendar';
-import type { PrimaryMoonPhase } from '../suggestions/moonCalendar';
-import { WorkMonthGrid } from '../work-calendar/WorkMonthGrid';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import type { SeedbedEvent, SeedbedPlanType } from '@/features/seedbed/recordedSeedbed';
+import {
+  formatPlanningDay,
+  formatPlanningRange,
+  isRecommendedDay,
+  isRegionalDay,
+} from '@/features/suggestions/activityTiming';
+import type { ActivityTiming } from '@/features/suggestions/activityTiming';
+import { moonPhaseForDay, moonPhaseOn } from '@/features/suggestions/moonCalendar';
+import type { PrimaryMoonPhase } from '@/features/suggestions/moonCalendar';
+import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
 import type { ActivityReview, Suggestion } from './draftActivityPlan';
 import { needsGroundPreparation, plantingActivity, seedbedShortages } from './draftActivityTiming';
 

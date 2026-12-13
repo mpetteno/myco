@@ -1,9 +1,10 @@
-import type { Translator } from '../../shared/i18n/i18n';
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { parseDay } from '../history/gardenHistory';
-import type { DateRange } from '../suggestions/activityTiming';
-import type { TaskWork } from '../work-calendar/taskWork';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { parseDay } from '@/features/history/gardenHistory';
+import type { DateRange } from '@/features/suggestions/activityTiming';
+import type { TaskWork } from '@/features/work-calendar/taskWork';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import type { Suggestion } from './draftActivityPlan';
 
 export type GreenManureProfile = 'autumn' | 'spring';

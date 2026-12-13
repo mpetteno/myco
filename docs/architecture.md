@@ -29,6 +29,12 @@ state within the workspace. It keeps draft editors mounted while inspecting
 actual state or visiting other workspace screens. Hidden or inactive editors
 must release shortcut handling and avoid competing for focus or field IDs.
 
+An import inside a folder is relative (`./bed`). An import that leaves its
+folder names the place from `src`: `@/features/garden/garden`. Lint refuses
+`../` in `src`, so moving a folder changes a path prefix and nothing else. The
+`@/` alias is declared in `tsconfig.app.json`, `vite.config.ts` and
+`tests/support/loader.mjs`; keep the three in step.
+
 ## Persistence and state ownership
 
 | Data | Authority and lifecycle |

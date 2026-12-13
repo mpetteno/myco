@@ -1,10 +1,11 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useScopedId } from '../../shared/ui/FieldScope';
-import { NumberField } from '../../shared/ui/NumberField';
-import { rowClearances, singleRowLayout } from '../area-editor/areaPlan';
-import type { BedAreaPlan, PatternRowArea } from '../area-editor/areaPlan';
-import type { GardenDimensions } from '../garden/garden';
+import { rowClearances, singleRowLayout } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan, PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useScopedId } from '@/shared/ui/FieldScope';
+import { NumberField } from '@/shared/ui/NumberField';
+
 import { actualClearances, getAreaMeasurements, layoutClearances } from './areaMeasurements';
 import { clearanceSides, effectiveClearances, validateClearances } from './plantClearances';
 import type { PlantClearances } from './plantClearances';

@@ -1,7 +1,8 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { validateGarden } from '../gardens/gardenDocument';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { validateGarden } from '@/features/gardens/gardenDocument';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { validateEventDetails } from './gardenHistory';
 import type { GardenEventDetails } from './gardenHistory';
 import type { HistoryDraft } from './historyDraft';

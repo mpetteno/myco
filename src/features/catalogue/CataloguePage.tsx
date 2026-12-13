@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { PageBackScope, usePageBackRegistry } from '../../shared/navigation/PageBackNavigation';
-import { WorkspaceNav, WorkspaceNavigation, useWorkspaceNavigation } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { EditorScreen } from '../../shared/ui/EditorScreen';
-import { FieldScope } from '../../shared/ui/FieldScope';
-import { PageHeader } from '../../shared/ui/PageHeader';
-import { Select } from '../../shared/ui/SelectField';
-import { ThemeToggle } from '../appearance/ThemeToggle';
-import { ReferenceCataloguePanel } from '../catalogue-reference/ReferenceCataloguePanel';
-import { loadReferenceData } from '../catalogue-reference/referenceRepository';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { GroundCataloguePanel } from '../ground-work/GroundCataloguePanel';
-import { MulchCataloguePanel } from '../mulch-catalogue/MulchCataloguePanel';
-import { SeedMixturePanel } from '../seed-mixtures/SeedMixturePanel';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import { ReferenceCataloguePanel } from '@/features/catalogue-reference/ReferenceCataloguePanel';
+import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { GroundCataloguePanel } from '@/features/ground-work/GroundCataloguePanel';
+import { MulchCataloguePanel } from '@/features/mulch-catalogue/MulchCataloguePanel';
+import { SeedMixturePanel } from '@/features/seed-mixtures/SeedMixturePanel';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
+import { WorkspaceNav, WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { EditorScreen } from '@/shared/ui/EditorScreen';
+import { FieldScope } from '@/shared/ui/FieldScope';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { Select } from '@/shared/ui/SelectField';
+
 import { CatalogueTransferPanel } from './CatalogueTransferPanel';
 import { PlantCataloguePanel } from './PlantCataloguePanel';
 

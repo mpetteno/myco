@@ -1,6 +1,7 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { catalogueError } from '../catalogue/catalogueErrors';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { catalogueError } from '@/features/catalogue/catalogueErrors';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { validateSeedMixture } from './seedMixture';
 import type { SeedMixture, SeedMixtureDetails } from './seedMixture';
 

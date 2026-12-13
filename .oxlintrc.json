@@ -46,9 +46,18 @@
   },
   "overrides": [
     {
-      // The app: no default exports, no barrel files, no console output.
+      // The app: no default exports, no barrel files, no console output, and an import
+      // that leaves its folder names the place from the root with @/.
       "files": ["src/**"],
-      "rules": { "import/no-default-export": "error", "oxc/no-barrel-file": "error", "no-console": "error" }
+      "rules": {
+        "import/no-default-export": "error",
+        "oxc/no-barrel-file": "error",
+        "no-console": "error",
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["../**"], "message": "Import across folders from the root: @/…" }] }
+        ]
+      }
     },
     {
       // A component may be longer than a plain function.

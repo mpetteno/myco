@@ -1,4 +1,4 @@
-import { moonPreferences } from '../catalogue/catalogue';
+import { moonPreferences } from '@/features/catalogue/catalogue';
 
 export const referenceTables = [
   'plant_cultivars',

@@ -1,7 +1,8 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
-import { loadCatalogue } from '../catalogue/catalogueRepository';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
+import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { livingMulchTypes, isLivingMulch, validateMulchDetails } from './mulchCatalogue';
 import type {
   MulchCatalogue,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import { loadReferenceData } from '../catalogue-reference/referenceRepository';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
 
 export function usePlanningReferences(userId: string | undefined) {
   const [attempt, setAttempt] = useState(0);

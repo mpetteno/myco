@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import { loadReferenceData } from '../catalogue-reference/referenceRepository';
-import type { GardenLocation } from '../gardens/gardenLocation';
-import type { GardenEventSnapshot } from '../history/gardenHistory';
-import { dayKey, parseDay } from '../history/gardenHistory';
-import { loadSuggestionHistory } from '../history/historyRepository';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
+import type { GardenLocation } from '@/features/gardens/gardenLocation';
+import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import { loadSuggestionHistory } from '@/features/history/historyRepository';
+
 import { groundHistory } from './groundHistory';
 import { suggest } from './suggestionEngine';
 import type { SuggestionInput } from './suggestionEngine';

@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { Shape } from 'react-konva';
 
-import type { BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
-import type { PlantPoint } from '../planting/plantingPlan';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+import type { PlantPoint } from '@/features/planting/plantingPlan';
+
 import type { BedMulchPlan } from './mulchPlan';
 import { createMulchSurface } from './mulchRendering';
 import type { MulchLayerPreview } from './mulchRendering';

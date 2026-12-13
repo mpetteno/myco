@@ -1,32 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
-import { PhotoField } from '../../shared/photos/PhotoField';
-import { downloadPhoto } from '../../shared/photos/photoRepository';
-import { photoError } from '../../shared/photos/photoStorage';
-import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
-import { Button } from '../../shared/ui/Button';
-import { useScopedId, useFieldPrefix } from '../../shared/ui/FieldScope';
-import { NumberField } from '../../shared/ui/NumberField';
-import { SelectField } from '../../shared/ui/SelectField';
-import { TextField } from '../../shared/ui/TextField';
-import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
-import { isTranslatableCatalogueField } from '../catalogue-localization/catalogueTranslation';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
-import { MonthField } from '../catalogue-reference/MonthField';
+import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
+import { isTranslatableCatalogueField } from '@/features/catalogue-localization/catalogueTranslation';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { stageCataloguePhoto } from '@/features/catalogue-photos/cataloguePhotoRepository';
+import { MonthField } from '@/features/catalogue-reference/MonthField';
 import {
   DEFAULT_SEEDBED_SURVIVAL,
   referenceSections,
   seedbedSurvivalKey,
   validSeedbedGrowingDays,
   validSeedbedSurvival,
-} from '../catalogue-reference/referenceModel';
-import type { ReferenceData, Field } from '../catalogue-reference/referenceModel';
-import { loadReferenceData } from '../catalogue-reference/referenceRepository';
-import { referenceText } from '../catalogue-reference/referenceText';
+} from '@/features/catalogue-reference/referenceModel';
+import type { ReferenceData, Field } from '@/features/catalogue-reference/referenceModel';
+import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
+import { referenceText } from '@/features/catalogue-reference/referenceText';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { PhotoField } from '@/shared/photos/PhotoField';
+import { downloadPhoto } from '@/shared/photos/photoRepository';
+import { photoError } from '@/shared/photos/photoStorage';
+import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
+import { Button } from '@/shared/ui/Button';
+import { useScopedId, useFieldPrefix } from '@/shared/ui/FieldScope';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextField } from '@/shared/ui/TextField';
+
 import type { Catalogue } from './catalogue';
 import { CatalogueBack } from './CatalogueBack';
 import { catalogueErrorMessage } from './catalogueErrors';

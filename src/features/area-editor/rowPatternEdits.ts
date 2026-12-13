@@ -1,8 +1,9 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import type { GardenDimensions } from '../garden/garden';
-import type { RowPattern, RowComponent } from '../planting/rowPattern';
-import { patternComponents } from '../planting/rowPattern';
+import type { GardenDimensions } from '@/features/garden/garden';
+import type { RowPattern, RowComponent } from '@/features/planting/rowPattern';
+import { patternComponents } from '@/features/planting/rowPattern';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import { copyAreaPlan } from './areaPlan';
 import type { BedAreaPlan, PlanArea, PatternRowArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';

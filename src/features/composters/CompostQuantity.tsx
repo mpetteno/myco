@@ -1,4 +1,5 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { compostWeightReference } from './composter';
 
 // Each centimetre of depth over one square metre uses ten litres.

@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { AccountPanel } from '../../features/auth/AccountPanel';
-import type { AppUser } from '../../features/auth/authPort';
-import { usePhoneLayout } from '../hooks/usePhoneLayout';
-import { useI18n } from '../i18n/I18nProvider';
-import { BackButton } from '../ui/BackButton';
-import { Button } from '../ui/Button';
-import { Sheet } from '../ui/Sheet';
+import { AccountPanel } from '@/features/auth/AccountPanel';
+import type { AppUser } from '@/features/auth/authPort';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { BackButton } from '@/shared/ui/BackButton';
+import { Button } from '@/shared/ui/Button';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import { WorkspaceHelp, useWorkspaceHelp } from './WorkspaceHelp';
 

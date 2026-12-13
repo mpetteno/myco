@@ -1,7 +1,8 @@
-import type { BedBounds } from '../beds/bed';
-import { bedsOverlap } from '../beds/bed';
-import { canResizeBed } from '../beds/bedResize';
-import type { GardenDimensions } from '../garden/garden';
+import type { BedBounds } from '@/features/beds/bed';
+import { bedsOverlap } from '@/features/beds/bed';
+import { canResizeBed } from '@/features/beds/bedResize';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import type { BedAreaPlan, PlanArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 

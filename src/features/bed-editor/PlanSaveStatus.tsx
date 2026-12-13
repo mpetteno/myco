@@ -1,5 +1,5 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { GardenSaveStatus } from '../gardens/GardenSaveQueue';
+import type { GardenSaveStatus } from '@/features/gardens/GardenSaveQueue';
+import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function PlanSaveStatus({ status }: { status: GardenSaveStatus; dirty: boolean; compact?: boolean }) {
   const { t } = useI18n();

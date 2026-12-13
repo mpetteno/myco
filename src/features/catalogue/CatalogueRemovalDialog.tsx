@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { Sheet } from '../../shared/ui/Sheet';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Sheet } from '@/shared/ui/Sheet';
 
 export function CatalogueRemovalDialog({
   name,

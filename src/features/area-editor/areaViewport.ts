@@ -1,5 +1,5 @@
-import type { BedBounds } from '../beds/bed';
-import { getGardenViewport } from '../garden/gardenViewport';
+import type { BedBounds } from '@/features/beds/bed';
+import { getGardenViewport } from '@/features/garden/gardenViewport';
 
 export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };
 export function getAreaViewport(area: BedBounds, sizePx: { width: number; height: number }, zoom = 1) {

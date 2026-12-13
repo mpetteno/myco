@@ -1,18 +1,19 @@
-import { useUndoState } from '../../shared/hooks/useUndoState';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { validateAreaPlan } from '../area-editor/areaPlanValidation';
-import { bedsOverlap, findFreePosition, isInsideGarden } from '../beds/bed';
-import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '../beds/bed';
-import { getBedMovePosition } from '../beds/bedMovement';
-import type { BedPosition } from '../beds/bedMovement';
-import { getPastedBed } from '../beds/bedOperations';
-import { canResizeBed } from '../beds/bedResize';
-import { resizeBedContents } from '../beds/resizeBedContents';
-import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '../composters/composter';
-import type { ComposterDetails } from '../composters/composter';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { emptySeedbed } from '../seedbed/seedbed';
-import type { DraftSeedbed } from '../seedbed/seedbed';
+import { validateAreaPlan } from '@/features/area-editor/areaPlanValidation';
+import { bedsOverlap, findFreePosition, isInsideGarden } from '@/features/beds/bed';
+import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '@/features/beds/bed';
+import { getBedMovePosition } from '@/features/beds/bedMovement';
+import type { BedPosition } from '@/features/beds/bedMovement';
+import { getPastedBed } from '@/features/beds/bedOperations';
+import { canResizeBed } from '@/features/beds/bedResize';
+import { resizeBedContents } from '@/features/beds/resizeBedContents';
+import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/features/composters/composter';
+import type { ComposterDetails } from '@/features/composters/composter';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { emptySeedbed } from '@/features/seedbed/seedbed';
+import type { DraftSeedbed } from '@/features/seedbed/seedbed';
+import { useUndoState } from '@/shared/hooks/useUndoState';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import type { GardenDimensions } from './garden';
 
 function obstacles({ beds, composters }: GardenDocument) {

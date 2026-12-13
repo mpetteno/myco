@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { EditorScreen } from '../../shared/ui/EditorScreen';
-import { PageHeader } from '../../shared/ui/PageHeader';
-import { Sheet } from '../../shared/ui/Sheet';
-import { TextField } from '../../shared/ui/TextField';
-import { ThemeToggle } from '../appearance/ThemeToggle';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { EditorScreen } from '@/shared/ui/EditorScreen';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { Sheet } from '@/shared/ui/Sheet';
+import { TextField } from '@/shared/ui/TextField';
+
 import { englishGuide } from './guideContent.en';
 import { italianGuide } from './guideContent.it';
 

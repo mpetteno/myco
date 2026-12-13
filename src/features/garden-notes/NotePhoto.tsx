@@ -1,4 +1,5 @@
-import { PhotoPreview } from '../../shared/photos/PhotoPreview';
+import { PhotoPreview } from '@/shared/photos/PhotoPreview';
+
 import { downloadNoteImage } from './noteRepository';
 
 export function NotePhoto({ path, lazy = false }: { path?: string | null; lazy?: boolean }) {

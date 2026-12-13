@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { usePageBackAction } from '../../shared/navigation/PageBackNavigation';
-import { Button } from '../../shared/ui/Button';
-import { EditorSidebar } from '../../shared/ui/EditorSidebar';
-import { Sheet } from '../../shared/ui/Sheet';
-import { TextField } from '../../shared/ui/TextField';
-import type { GardenDimensions } from '../garden/garden';
-import { GardenDimensionsForm } from '../garden/GardenDimensionsForm';
-import { gardenSettingsButtonId, gardenSettingsPanelId } from '../garden/GardenSettingsAction';
-import { DeleteGardenDialog } from '../gardens/DeleteGardenDialog';
-import type { SavedGarden } from '../gardens/gardenDocument';
-import { GardenLocationForm } from '../gardens/GardenLocationForm';
-import { saveGardenLocation, saveGardenName } from '../gardens/gardenRepository';
-import { GardenSharingPanel } from '../sharing/GardenSharingPanel';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { GardenDimensionsForm } from '@/features/garden/GardenDimensionsForm';
+import { gardenSettingsButtonId, gardenSettingsPanelId } from '@/features/garden/GardenSettingsAction';
+import { DeleteGardenDialog } from '@/features/gardens/DeleteGardenDialog';
+import type { SavedGarden } from '@/features/gardens/gardenDocument';
+import { GardenLocationForm } from '@/features/gardens/GardenLocationForm';
+import { saveGardenLocation, saveGardenName } from '@/features/gardens/gardenRepository';
+import { GardenSharingPanel } from '@/features/sharing/GardenSharingPanel';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { usePageBackAction } from '@/shared/navigation/PageBackNavigation';
+import { Button } from '@/shared/ui/Button';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { Sheet } from '@/shared/ui/Sheet';
+import { TextField } from '@/shared/ui/TextField';
+
 import { timelineError } from './timelineRepository';
 
 export type GardenSettingsOptions = {

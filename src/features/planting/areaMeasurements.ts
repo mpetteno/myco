@@ -1,6 +1,7 @@
-import { rowAreas, rowClearances } from '../area-editor/areaPlan';
-import type { BedAreaPlan, PatternRowArea } from '../area-editor/areaPlan';
-import type { GardenDimensions } from '../garden/garden';
+import { rowAreas, rowClearances } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan, PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import { balancedAreaLayout } from './balancedAreaLayout';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import { effectiveClearances } from './plantClearances';

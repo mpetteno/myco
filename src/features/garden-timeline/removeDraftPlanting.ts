@@ -1,14 +1,14 @@
-import type { Translator } from '../../shared/i18n/i18n';
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { PlanArea, PatternRowArea } from '../area-editor/areaPlan';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { patternComponents } from '../planting/rowPattern';
-import type { RowPattern } from '../planting/rowPattern';
-import type { SeedbedPlanLine, SeedbedPlanType } from '../seedbed/recordedSeedbed';
-import { seedbedLinkKey, seedbedRecommendation, MAX_MANUAL_SEEDS } from '../seedbed/seedbed';
-import type { ManualSowing } from '../seedbed/seedbed';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import type { PlanArea, PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { patternComponents } from '@/features/planting/rowPattern';
+import type { RowPattern } from '@/features/planting/rowPattern';
+import type { SeedbedPlanLine, SeedbedPlanType } from '@/features/seedbed/recordedSeedbed';
+import { seedbedLinkKey, seedbedRecommendation, MAX_MANUAL_SEEDS } from '@/features/seedbed/seedbed';
+import type { ManualSowing } from '@/features/seedbed/seedbed';
+import type { Translator } from '@/shared/i18n/i18n';
 
 function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>): PlanArea {
   const { pattern } = area;

@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { rowAreas } from '../area-editor/areaPlan';
-import type { Bed } from '../beds/bed';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { PhoneNoteActions } from '../garden-notes/PhoneNoteActions';
-import { previewPlanting } from '../planting/plantingGeometry';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { Bed } from '@/features/beds/bed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { PhoneNoteActions } from '@/features/garden-notes/PhoneNoteActions';
+import { previewPlanting } from '@/features/planting/plantingGeometry';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 
 export function PhoneBedAreas({

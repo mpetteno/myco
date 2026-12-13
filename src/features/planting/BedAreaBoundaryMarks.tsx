@@ -1,7 +1,8 @@
 import { Shape } from 'react-konva';
 
-import { canvasPalette } from '../appearance/canvasPalette';
-import type { Bed } from '../beds/bed';
+import { canvasPalette } from '@/features/appearance/canvasPalette';
+import type { Bed } from '@/features/beds/bed';
+
 import { bedAreaBoundaries } from './bedAreaBoundaries';
 
 export function BedAreaBoundaryMarks({ bed, pixelsPerCm, dark }: { bed: Bed; pixelsPerCm: number; dark: boolean }) {

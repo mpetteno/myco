@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useScopedId } from '../../shared/ui/FieldScope';
-import { NumberField } from '../../shared/ui/NumberField';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useScopedId } from '@/shared/ui/FieldScope';
+import { NumberField } from '@/shared/ui/NumberField';
+
 import { GRID_SIZE_CM, parseDimensionCm } from './garden';
 import type { GardenDimensions } from './garden';
 

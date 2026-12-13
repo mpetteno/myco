@@ -1,13 +1,14 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { formatArea } from '../../shared/units/area';
-import { formatGrams } from '../../shared/units/mass';
-import { areaMulchPlan, sowingQuantity } from '../area-editor/areaPlan';
-import type { Bed } from '../beds/bed';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { MulchEstimateSummary } from '../mulch/MulchEstimateSummary';
-import { areaPlantCounts } from '../planting/plantingGeometry';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { PlantingSummary } from '../planting/PlantingSummary';
+import { areaMulchPlan, sowingQuantity } from '@/features/area-editor/areaPlan';
+import type { Bed } from '@/features/beds/bed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { MulchEstimateSummary } from '@/features/mulch/MulchEstimateSummary';
+import { areaPlantCounts } from '@/features/planting/plantingGeometry';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { PlantingSummary } from '@/features/planting/PlantingSummary';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatArea } from '@/shared/units/area';
+import { formatGrams } from '@/shared/units/mass';
+
 import { DeleteAllAreas } from './DeleteAllAreas';
 import type { useBedEditor } from './useBedEditor';
 

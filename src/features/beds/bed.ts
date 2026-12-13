@@ -1,5 +1,5 @@
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import type { GardenDimensions } from '../garden/garden';
+import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
+import type { GardenDimensions } from '@/features/garden/garden';
 
 export type BedPlans = { areaPlan?: BedAreaPlan };
 

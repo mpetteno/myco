@@ -1,20 +1,21 @@
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { preparationWindows } from '../ground-work/preparation';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
-import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
-import { recommendActivityTiming, suggestedDay } from '../suggestions/activityTiming';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { preparationWindows } from '@/features/ground-work/preparation';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { remainingInSeedbed } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
+import { recommendActivityTiming, suggestedDay } from '@/features/suggestions/activityTiming';
 import type {
   ActivityTiming,
   DateRange,
   PlantingActivity,
   ReadinessConstraint,
   TimingPlant,
-} from '../suggestions/activityTiming';
-import { areaPlants } from '../suggestions/groundHistory';
-import { isPreparationActivity } from '../work-calendar/activityTitle';
+} from '@/features/suggestions/activityTiming';
+import { areaPlants } from '@/features/suggestions/groundHistory';
+import { isPreparationActivity } from '@/features/work-calendar/activityTitle';
+
 import type { ActivityReview, Suggestion } from './draftActivityPlan';
 
 export function plantingActivity(row: Suggestion): PlantingActivity | undefined {

@@ -1,10 +1,11 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { Select } from '../../shared/ui/SelectField';
-import { formatGrams } from '../../shared/units/mass';
-import { sowingQuantity } from '../area-editor/areaPlan';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { formatPlanningDay, formatPlanningRange } from '../suggestions/activityTiming';
+import { sowingQuantity } from '@/features/area-editor/areaPlan';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { formatPlanningDay, formatPlanningRange } from '@/features/suggestions/activityTiming';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Select } from '@/shared/ui/SelectField';
+import { formatGrams } from '@/shared/units/mass';
+
 import { greenManureCutWindow, isGreenManureProfile } from './greenManurePlan';
 import type { greenManureArea, GreenManureDraft, GreenManureProfile } from './greenManurePlan';
 

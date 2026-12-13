@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import type { TranslationKey } from '../../shared/i18n/i18n';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { PhotoField } from '../../shared/photos/PhotoField';
-import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
-import { Button } from '../../shared/ui/Button';
-import { SelectField } from '../../shared/ui/SelectField';
-import { TextAreaField } from '../../shared/ui/TextAreaField';
-import { TextField } from '../../shared/ui/TextField';
-import { dayKey, parseDay } from '../history/gardenHistory';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { PhotoField } from '@/shared/photos/PhotoField';
+import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
+import { Button } from '@/shared/ui/Button';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextAreaField } from '@/shared/ui/TextAreaField';
+import { TextField } from '@/shared/ui/TextField';
+
 import { NoteLocationField } from './NoteLocationField';
 import { maxNoteLength, noteCategories } from './noteModel';
 import type { Note, NoteCategory, NoteTarget } from './noteModel';

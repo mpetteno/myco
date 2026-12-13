@@ -1,8 +1,8 @@
-import type { PlanArea } from '../area-editor/areaPlan';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
-import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
-import type { SeedbedPlant } from '../seedbed/seedbed';
+import type { PlanArea } from '@/features/area-editor/areaPlan';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { remainingInSeedbed } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedPlant } from '@/features/seedbed/seedbed';
 
 export const noteCategories = ['observation', 'pest', 'growth', 'harvest', 'maintenance'] as const;
 export type NoteCategory = (typeof noteCategories)[number];

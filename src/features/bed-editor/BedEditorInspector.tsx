@@ -1,13 +1,14 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useFieldPrefix } from '../../shared/ui/FieldScope';
-import { GeometryForm } from '../../shared/ui/GeometryForm';
-import { AreaFields } from '../area-editor/AreaFields';
-import type { Bed, BedDetails } from '../beds/bed';
-import { BedForm } from '../beds/BedForm';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { AdviceTabs, UpcomingWork } from '../garden/GardenAdvice';
-import { BedSuggestions } from '../suggestions/BedSuggestions';
+import { AreaFields } from '@/features/area-editor/AreaFields';
+import type { Bed, BedDetails } from '@/features/beds/bed';
+import { BedForm } from '@/features/beds/BedForm';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { AdviceTabs, UpcomingWork } from '@/features/garden/GardenAdvice';
+import { BedSuggestions } from '@/features/suggestions/BedSuggestions';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useFieldPrefix } from '@/shared/ui/FieldScope';
+import { GeometryForm } from '@/shared/ui/GeometryForm';
+
 import { BedAreaControls } from './BedAreaControls';
 import { BedAreaScopeField } from './BedAreaScopeField';
 import type { BedEditorTool } from './BedEditorToolbar';

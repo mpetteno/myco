@@ -2,8 +2,9 @@ import type Konva from 'konva';
 import { useRef } from 'react';
 import { Circle } from 'react-konva';
 
-import { canvasPalette } from '../appearance/canvasPalette';
-import type { GardenDimensions } from '../garden/garden';
+import { canvasPalette } from '@/features/appearance/canvasPalette';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import type { Bed, LayoutFootprint } from './bed';
 import { getResizedBed, getResizeHandlePosition, RESIZE_HANDLES } from './bedResize';
 import type { ResizeHandle } from './bedResize';

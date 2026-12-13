@@ -1,6 +1,7 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { SelectField } from '../../shared/ui/SelectField';
-import { CatalogueLanguageButton } from '../catalogue-localization/CatalogueLanguageField';
+import { CatalogueLanguageButton } from '@/features/catalogue-localization/CatalogueLanguageField';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import { linkCropRelationship, removeCropRelationship } from './cropEditor';
 import type { CropDraft, EditorTable } from './cropEditor';
 import { automaticFamilyPredecessor } from './rotationRules';

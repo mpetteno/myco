@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { PageBackLabel, usePageBackAction } from '../../shared/navigation/PageBackNavigation';
-import { useGuardedBack } from '../../shared/navigation/WorkspaceNavigation';
-import { BackButton } from '../../shared/ui/BackButton';
-import { Button } from '../../shared/ui/Button';
-import { SelectField } from '../../shared/ui/SelectField';
-import { TextField } from '../../shared/ui/TextField';
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { CropGuidancePanel } from '../catalogue/CropGuidancePanel';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import type { GardenLocation } from '../gardens/gardenLocation';
-import { areaPlants } from '../suggestions/groundHistory';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { CropGuidancePanel } from '@/features/catalogue/CropGuidancePanel';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import type { GardenLocation } from '@/features/gardens/gardenLocation';
+import { areaPlants } from '@/features/suggestions/groundHistory';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { PageBackLabel, usePageBackAction } from '@/shared/navigation/PageBackNavigation';
+import { useGuardedBack } from '@/shared/navigation/WorkspaceNavigation';
+import { BackButton } from '@/shared/ui/BackButton';
+import { Button } from '@/shared/ui/Button';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextField } from '@/shared/ui/TextField';
+
 import { formatWindows, monthInWindow, monthName } from './calendarMonths';
 import { MonthField } from './MonthField';
 import { ReferenceCataloguePanel } from './ReferenceCataloguePanel';

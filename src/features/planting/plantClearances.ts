@@ -1,5 +1,5 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 
 export const clearanceSides = ['top', 'right', 'bottom', 'left'] as const;
 export type ClearanceSide = (typeof clearanceSides)[number];

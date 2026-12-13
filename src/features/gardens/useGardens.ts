@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
 import { storageErrorText, gardenStorageError } from './gardenErrors';
 import { createGarden, deleteGarden, listGardens, loadGarden } from './gardenRepository';

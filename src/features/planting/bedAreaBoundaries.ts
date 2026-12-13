@@ -1,4 +1,4 @@
-import type { Bed } from '../beds/bed';
+import type { Bed } from '@/features/beds/bed';
 
 export type AreaBoundarySegment = [number, number, number, number];
 

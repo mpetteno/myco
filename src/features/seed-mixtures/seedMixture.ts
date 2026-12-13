@@ -1,8 +1,8 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import type { Catalogue } from '../catalogue/catalogue';
-import type { PlantSnapshot } from '../planting/plantingPlan';
-import { snapshotPlant } from '../planting/plantingPlan';
+import type { Catalogue } from '@/features/catalogue/catalogue';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+import { snapshotPlant } from '@/features/planting/plantingPlan';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 
 export type SeedMixtureComponent = { plantTypeId: string; cultivarId: string | null; percentage: number };
 export type SeedMixture = {

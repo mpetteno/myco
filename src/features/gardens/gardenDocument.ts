@@ -1,13 +1,14 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { validateAreaPlan } from '../area-editor/areaPlanValidation';
-import type { Bed } from '../beds/bed';
-import { bedsOverlap, isInsideGarden } from '../beds/bed';
-import { validateComposters } from '../composters/composter';
-import type { Composter } from '../composters/composter';
-import type { GardenDimensions } from '../garden/garden';
-import { validDraftSeedbed } from '../seedbed/seedbed';
-import type { DraftSeedbed } from '../seedbed/seedbed';
+import { validateAreaPlan } from '@/features/area-editor/areaPlanValidation';
+import type { Bed } from '@/features/beds/bed';
+import { bedsOverlap, isInsideGarden } from '@/features/beds/bed';
+import { validateComposters } from '@/features/composters/composter';
+import type { Composter } from '@/features/composters/composter';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { validDraftSeedbed } from '@/features/seedbed/seedbed';
+import type { DraftSeedbed } from '@/features/seedbed/seedbed';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import type { GardenLocation } from './gardenLocation';
 
 export type GardenDocument = {

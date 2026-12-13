@@ -1,11 +1,12 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import { validateAreaPlan } from '../area-editor/areaPlanValidation';
-import type { GardenDimensions } from '../garden/garden';
-import { snapToGridCm } from '../garden/garden';
-import { previewPlanting } from '../planting/plantingGeometry';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
+import { validateAreaPlan } from '@/features/area-editor/areaPlanValidation';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { snapToGridCm } from '@/features/garden/garden';
+import { previewPlanting } from '@/features/planting/plantingGeometry';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import type { Bed, BedBounds } from './bed';
 
 // Map shared edges once, rather than rounding area widths independently.

@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useDetailScroll } from '../../shared/hooks/useDetailScroll';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useWorkspaceNavigation } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { TextField } from '../../shared/ui/TextField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { CatalogueDescription } from '../catalogue/CatalogueDescription';
-import { CatalogueEntryRow } from '../catalogue/CatalogueEntryRow';
-import { CatalogueRemovalDialog } from '../catalogue/CatalogueRemovalDialog';
-import { CatalogueSiblingNavigation } from '../catalogue/CatalogueSiblingNavigation';
-import { PlantDetailNavigator } from '../catalogue/PlantDetailNavigator';
-import type { PlantDetailTarget } from '../catalogue/PlantDetailNavigator';
-import { storageErrorText } from '../gardens/gardenErrors';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
+import { CatalogueEntryRow } from '@/features/catalogue/CatalogueEntryRow';
+import { CatalogueRemovalDialog } from '@/features/catalogue/CatalogueRemovalDialog';
+import { CatalogueSiblingNavigation } from '@/features/catalogue/CatalogueSiblingNavigation';
+import { PlantDetailNavigator } from '@/features/catalogue/PlantDetailNavigator';
+import type { PlantDetailTarget } from '@/features/catalogue/PlantDetailNavigator';
+import { storageErrorText } from '@/features/gardens/gardenErrors';
+import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { TextField } from '@/shared/ui/TextField';
+
 import { isLivingMulch } from './mulchCatalogue';
 import type { MulchCatalogue, MulchType } from './mulchCatalogue';
 import { mulchCatalogueError } from './mulchCatalogueErrors';

@@ -1,8 +1,9 @@
 import type { ReactNode, Ref } from 'react';
 
-import { usePhoneLayout } from '../hooks/usePhoneLayout';
-import { useI18n } from '../i18n/I18nProvider';
-import { useWorkspaceNavigation } from '../navigation/WorkspaceNavigation';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
 

@@ -2,9 +2,10 @@ import type Konva from 'konva';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import type { BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
-import { getGardenViewport } from '../garden/gardenViewport';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { getGardenViewport } from '@/features/garden/gardenViewport';
+
 import { fitBoundsCamera, panCamera, zoomCamera } from './planCamera';
 import type { PlanCamera, CameraCommand, CanvasPoint, CanvasSize } from './planCamera';
 

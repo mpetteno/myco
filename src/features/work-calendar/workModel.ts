@@ -1,9 +1,10 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { dayKey, parseDay } from '../history/gardenHistory';
-import type { GardenEvent } from '../history/gardenHistory';
-import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
-import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import type { GardenEvent } from '@/features/history/gardenHistory';
+import { isSeedbedOnlyActivity } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import { validateWork } from './taskWork';
 import type { WorkItem } from './taskWork';
 
@@ -165,4 +166,4 @@ export function filterWork(entries: WorkEntry[], filters: WorkFilters) {
       (filters.allDates || entry.date.startsWith(filters.month)),
   );
 }
-import type { GreenManureCut } from '../garden-timeline/greenManurePlan';
+import type { GreenManureCut } from '@/features/garden-timeline/greenManurePlan';

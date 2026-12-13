@@ -1,8 +1,9 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
 import type { Suggestion } from './draftActivityPlan';
 
 type Removal = {

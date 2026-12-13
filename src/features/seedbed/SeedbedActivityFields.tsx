@@ -1,6 +1,7 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { NumberField } from '../../shared/ui/NumberField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { NumberField } from '@/shared/ui/NumberField';
+
 import type { SeedbedPlanLine, SeedbedPlanType } from './recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from './seedbed';
 

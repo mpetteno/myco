@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 
-import type { Bed } from '../beds/bed';
+import type { Bed } from '@/features/beds/bed';
+
 import { getPastedArea } from './areaClipboard';
 import type { BedAreaPlan, PlanArea } from './areaPlan';
 

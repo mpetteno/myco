@@ -1,17 +1,19 @@
 // What a plan must satisfy to be saved: its own fields, each area and what it holds, and
 // rows that fit. Drawing a plan goes through the same checks, so a plan that can be saved
 // can always be drawn. See docs/areas.md.
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { bedsOverlap } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
-import { validateMulchPlan } from '../mulch/mulchPlan';
-import { layoutRowAreas } from '../planting/patternLayout';
-import type { PatternRowLayout } from '../planting/patternLayout';
-import { validateClearances } from '../planting/plantClearances';
-import { MAX_PREVIEW_PLANTS, validPlantSnapshot } from '../planting/plantingPlan';
-import { validPlantPositionId, validateRowPattern } from '../planting/rowPattern';
-import type { SeedMixtureSnapshot } from '../seed-mixtures/seedMixture';
+
+import { bedsOverlap } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { validateMulchPlan } from '@/features/mulch/mulchPlan';
+import { layoutRowAreas } from '@/features/planting/patternLayout';
+import type { PatternRowLayout } from '@/features/planting/patternLayout';
+import { validateClearances } from '@/features/planting/plantClearances';
+import { MAX_PREVIEW_PLANTS, validPlantSnapshot } from '@/features/planting/plantingPlan';
+import { validPlantPositionId, validateRowPattern } from '@/features/planting/rowPattern';
+import type { SeedMixtureSnapshot } from '@/features/seed-mixtures/seedMixture';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import { areasFit, MAX_AREAS, rowAreas, rowClearances } from './areaPlan';
 import type { BedAreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
 

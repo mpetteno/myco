@@ -4,8 +4,9 @@ import {
   referenceSections,
   seedbedGrowingDayKeys,
   seedbedSurvivalKey,
-} from '../catalogue-reference/referenceModel';
-import type { ReferenceData, ReferenceRow } from '../catalogue-reference/referenceModel';
+} from '@/features/catalogue-reference/referenceModel';
+import type { ReferenceData, ReferenceRow } from '@/features/catalogue-reference/referenceModel';
+
 import type { Catalogue, CompanionTarget } from './catalogue';
 import { orderedTargets, targetKey } from './catalogue';
 

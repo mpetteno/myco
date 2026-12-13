@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { SelectField } from '../../shared/ui/SelectField';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import { fillLevels } from './composter';
 import type { FillLevel } from './composter';
 import { loadFillReadings, recordFillReading } from './composterRepository';

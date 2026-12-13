@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo } from 'react';
 
-import type { Bed } from '../beds/bed';
+import type { Bed } from '@/features/beds/bed';
+
 import { createCropColorMap, cropColorKey, gardenCropIdentities } from './patternColors';
 import type { CropColorMap } from './patternColors';
 

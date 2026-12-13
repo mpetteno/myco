@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { GardenStorageError } from '../gardens/gardenErrors';
+import type { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { catalogueText, emptyTranslations } from './catalogueTranslation';
 import type { CatalogueTranslation, TranslationData } from './catalogueTranslation';
 import { loadTranslations, translationError } from './translationRepository';

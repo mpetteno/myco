@@ -1,4 +1,5 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { ActivityType } from './workModel';
 
 export type CalendarStatus = 'planned' | 'completed';

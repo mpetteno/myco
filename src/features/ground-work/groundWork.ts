@@ -1,5 +1,6 @@
-import type { BedAreaPlan, PlanArea } from '../area-editor/areaPlan';
-import type { Bed, BedBounds } from '../beds/bed';
+import type { BedAreaPlan, PlanArea } from '@/features/area-editor/areaPlan';
+import type { Bed, BedBounds } from '@/features/beds/bed';
+
 import { productUnits, validAmount } from './productCatalogue';
 import type { Product, ProductUnit } from './productCatalogue';
 

@@ -1,4 +1,4 @@
-import type { TranslationKey, Translator } from '../../shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 export class GardenStorageError extends Error {
   constructor(

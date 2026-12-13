@@ -1,10 +1,10 @@
-import type { PatternRowArea } from '../area-editor/areaPlan';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { previewAreaPlan } from '../planting/patternGeometry';
-import type { PatternPoint } from '../planting/patternGeometry';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { validPlantPositionId } from '../planting/rowPattern';
-import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
+import type { PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { previewAreaPlan } from '@/features/planting/patternGeometry';
+import type { PatternPoint } from '@/features/planting/patternGeometry';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { validPlantPositionId } from '@/features/planting/rowPattern';
+import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
 
 export type TransplantSource = 'seedbed' | 'external';
 export type TransplantBatch = {

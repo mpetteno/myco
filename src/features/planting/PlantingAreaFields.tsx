@@ -1,10 +1,11 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { NumberField } from '../../shared/ui/NumberField';
-import { singleRowLayout } from '../area-editor/areaPlan';
-import type { BedAreaPlan, PatternRowArea, SingleCrop } from '../area-editor/areaPlan';
-import type { Catalogue } from '../catalogue/catalogue';
-import type { GardenDimensions } from '../garden/garden';
+import { singleRowLayout } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan, PatternRowArea, SingleCrop } from '@/features/area-editor/areaPlan';
+import type { Catalogue } from '@/features/catalogue/catalogue';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { NumberField } from '@/shared/ui/NumberField';
+
 import { balancedAreaLayout } from './balancedAreaLayout';
 import { CropCultivarFields } from './CropCultivarFields';
 import { PlantClearanceFields } from './PlantClearanceFields';

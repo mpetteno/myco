@@ -1,4 +1,5 @@
-import type { GardenDimensions } from '../garden/garden';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import type { Bed } from './bed';
 
 export type BedAlignment = {

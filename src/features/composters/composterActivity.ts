@@ -1,4 +1,5 @@
-import type { Translator } from '../../shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import type { ComposterDetails } from './composter';
 
 export type ComposterChange =

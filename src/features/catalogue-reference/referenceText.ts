@@ -1,4 +1,4 @@
-import type { Translator, TranslationKey } from '../../shared/i18n/i18n';
+import type { Translator, TranslationKey } from '@/shared/i18n/i18n';
 export const referenceMessages = {
   'catalogue.label.rotation_interval_years': 'Rotation interval (years)',
   'catalogue.label.calendar_coverage': 'Calendar coverage',

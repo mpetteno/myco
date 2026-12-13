@@ -1,7 +1,8 @@
 import { Group, Line } from 'react-konva';
 
-import { canvasPalette } from '../appearance/canvasPalette';
-import type { GardenDimensions } from '../garden/garden';
+import { canvasPalette } from '@/features/appearance/canvasPalette';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import type { Bed } from './bed';
 import { getBedAlignments } from './bedAlignments';
 

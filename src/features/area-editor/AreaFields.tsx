@@ -1,25 +1,26 @@
 import { useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useScopedId } from '../../shared/ui/FieldScope';
-import { GeometryForm } from '../../shared/ui/GeometryForm';
-import { NumberField } from '../../shared/ui/NumberField';
-import { SelectField } from '../../shared/ui/SelectField';
-import { Sheet } from '../../shared/ui/Sheet';
-import type { useBedEditor } from '../bed-editor/useBedEditor';
-import type { Bed } from '../beds/bed';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { validMulchMeasurement } from '../mulch-catalogue/mulchCatalogue';
+import type { useBedEditor } from '@/features/bed-editor/useBedEditor';
+import type { Bed } from '@/features/beds/bed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { validMulchMeasurement } from '@/features/mulch-catalogue/mulchCatalogue';
 import {
   defaultMulchWeightPerUnit,
   estimateMulchLayer,
   formatMulchEstimate,
   mulchEstimateSettings,
-} from '../mulch/mulchEstimate';
-import { CropCultivarFields } from '../planting/CropCultivarFields';
-import { patternComponents } from '../planting/rowPattern';
-import { RowPatternFields } from '../planting/RowPatternFields';
+} from '@/features/mulch/mulchEstimate';
+import { CropCultivarFields } from '@/features/planting/CropCultivarFields';
+import { patternComponents } from '@/features/planting/rowPattern';
+import { RowPatternFields } from '@/features/planting/RowPatternFields';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useScopedId } from '@/shared/ui/FieldScope';
+import { GeometryForm } from '@/shared/ui/GeometryForm';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { sowingQuantity } from './areaPlan';
 import type { AreaKind, AreaPurpose } from './areaPlan';
 

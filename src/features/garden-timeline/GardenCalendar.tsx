@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { EditorSidebar } from '../../shared/ui/EditorSidebar';
-import { FilterSheet } from '../../shared/ui/FilterSheet';
-import { SelectField } from '../../shared/ui/SelectField';
-import type { GardenSummary } from '../gardens/gardenDocument';
-import { compareEvents, parseDay } from '../history/gardenHistory';
-import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
-import { HarvestAgenda } from '../work-calendar/HarvestAgenda';
-import { TaskWorkPreview } from '../work-calendar/TaskWorkFields';
-import { useCalendarToday, useHarvestCalendar } from '../work-calendar/useHarvestCalendar';
-import { activityTypes } from '../work-calendar/workModel';
-import type { WorkEntry, WorkEvent } from '../work-calendar/workModel';
-import { WorkMonthGrid } from '../work-calendar/WorkMonthGrid';
+import type { GardenSummary } from '@/features/gardens/gardenDocument';
+import { compareEvents, parseDay } from '@/features/history/gardenHistory';
+import { isSeedbedOnlyActivity } from '@/features/seedbed/recordedSeedbed';
+import { HarvestAgenda } from '@/features/work-calendar/HarvestAgenda';
+import { TaskWorkPreview } from '@/features/work-calendar/TaskWorkFields';
+import { useCalendarToday, useHarvestCalendar } from '@/features/work-calendar/useHarvestCalendar';
+import { activityTypes } from '@/features/work-calendar/workModel';
+import type { WorkEntry, WorkEvent } from '@/features/work-calendar/workModel';
+import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { FilterSheet } from '@/shared/ui/FilterSheet';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import { PlantOutcomeDetails } from './PlantStatistics';

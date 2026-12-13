@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { FilterSheet } from '../../shared/ui/FilterSheet';
-import { SelectField } from '../../shared/ui/SelectField';
-import { Sheet } from '../../shared/ui/Sheet';
-import type { GardenSummary, SavedGarden } from '../gardens/gardenDocument';
-import { storageErrorText } from '../gardens/gardenErrors';
-import { listGardens } from '../gardens/gardenRepository';
-import { dayKey, parseDay } from '../history/gardenHistory';
+import type { GardenSummary, SavedGarden } from '@/features/gardens/gardenDocument';
+import { storageErrorText } from '@/features/gardens/gardenErrors';
+import { listGardens } from '@/features/gardens/gardenRepository';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { FilterSheet } from '@/shared/ui/FilterSheet';
+import { SelectField } from '@/shared/ui/SelectField';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { HarvestAgenda } from './HarvestAgenda';
 import { taskError } from './taskRepository';
 import { TaskWorkPreview } from './TaskWorkFields';

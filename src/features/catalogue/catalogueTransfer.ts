@@ -1,5 +1,5 @@
-import type { TranslationKey } from '../../shared/i18n/i18n';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 
 // Moves the catalogue between environments as one JSON file. Production is the
 // source: an administrator exports there and imports into local or dev, where

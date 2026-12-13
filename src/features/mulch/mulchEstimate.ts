@@ -1,8 +1,9 @@
-import { formatSquareMetres } from '../../shared/units/area';
-import type { BedBounds } from '../beds/bed';
-import { compostWeightReference } from '../composters/composter';
-import type { MulchEstimateMode, MulchType } from '../mulch-catalogue/mulchCatalogue';
-import { isLivingMulch, validMulchMeasurement } from '../mulch-catalogue/mulchCatalogue';
+import type { BedBounds } from '@/features/beds/bed';
+import { compostWeightReference } from '@/features/composters/composter';
+import type { MulchEstimateMode, MulchType } from '@/features/mulch-catalogue/mulchCatalogue';
+import { isLivingMulch, validMulchMeasurement } from '@/features/mulch-catalogue/mulchCatalogue';
+import { formatSquareMetres } from '@/shared/units/area';
+
 import type { MulchArea, MulchLayer } from './mulchPlan';
 
 type Settings = { estimateMode: MulchEstimateMode; defaultDepthCm?: number };

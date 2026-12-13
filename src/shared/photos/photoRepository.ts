@@ -1,4 +1,4 @@
-import { getSupabaseClient } from '../supabase/client';
+import { getSupabaseClient } from '@/shared/supabase/client';
 
 const notesBucket = 'garden-note-images';
 const catalogueBucket = 'catalogue-images';

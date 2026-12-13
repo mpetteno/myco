@@ -1,10 +1,11 @@
 import { useId } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { formatGrams } from '../../shared/units/mass';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { parseDay } from '../history/gardenHistory';
-import { plantSelectionKey } from '../planting/plantingPlan';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { parseDay } from '@/features/history/gardenHistory';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatGrams } from '@/shared/units/mass';
+
 import type { PlantOutcome, ScopedPlantStatistics } from './plantOutcomes';
 const metrics = {
   sown: 'plants.sown',

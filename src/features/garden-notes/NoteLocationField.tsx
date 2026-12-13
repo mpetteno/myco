@@ -1,5 +1,6 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { SelectField } from '../../shared/ui/SelectField';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import { targetKey } from './noteModel';
 import type { NoteTarget } from './noteModel';
 

@@ -1,9 +1,9 @@
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import type { GardenDimensions } from '../garden/garden';
-import { previewAreaPlan } from '../planting/patternGeometry';
-import type { PatternPreview } from '../planting/patternGeometry';
-import type { PlantSnapshot } from '../planting/plantingPlan';
-import type { RowComponent } from '../planting/rowPattern';
+import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { previewAreaPlan } from '@/features/planting/patternGeometry';
+import type { PatternPreview } from '@/features/planting/patternGeometry';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+import type { RowComponent } from '@/features/planting/rowPattern';
 
 export type PatternReplacementIssue =
   | 'suggestions.componentMissing'

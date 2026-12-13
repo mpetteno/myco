@@ -1,20 +1,21 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { Select } from '../../shared/ui/SelectField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { validateGarden } from '../gardens/gardenDocument';
-import { storageErrorText } from '../gardens/gardenErrors';
-import { useGroundCatalogue } from '../ground-work/groundRepository';
-import { PreparationAmendments, useAmendmentHistory } from '../ground-work/PreparationAmendmentFields';
-import { preparationAmendmentScope, retainAmendmentTodos } from '../ground-work/preparationAmendments';
-import { dayKey, parseDay } from '../history/gardenHistory';
-import type { GardenEventDetails } from '../history/gardenHistory';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { bufferedSowingPlan, isSeedbedPlanType, transplantCandidates, validActual } from '../seedbed/recordedSeedbed';
-import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { validateGarden } from '@/features/gardens/gardenDocument';
+import { storageErrorText } from '@/features/gardens/gardenErrors';
+import { useGroundCatalogue } from '@/features/ground-work/groundRepository';
+import { PreparationAmendments, useAmendmentHistory } from '@/features/ground-work/PreparationAmendmentFields';
+import { preparationAmendmentScope, retainAmendmentTodos } from '@/features/ground-work/preparationAmendments';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import type { GardenEventDetails } from '@/features/history/gardenHistory';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import {
+  bufferedSowingPlan,
+  isSeedbedPlanType,
+  transplantCandidates,
+  validActual,
+} from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
 import {
   emptySeedbed,
   MAX_DESTINATION_SEEDS,
@@ -22,17 +23,22 @@ import {
   seedbedRecommendation,
   setEstablishment,
   setManualSowing,
-} from '../seedbed/seedbed';
-import type { DraftSeedbed, SeedbedLink } from '../seedbed/seedbed';
-import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
-import { SeedbedPage } from '../seedbed/SeedbedPage';
-import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '../suggestions/activityTiming';
-import { usePlanningReferences } from '../suggestions/usePlanningReferences';
-import { activityTitle, isPreparationActivity } from '../work-calendar/activityTitle';
-import { generateTaskWork } from '../work-calendar/taskWork';
-import { TaskWorkFields } from '../work-calendar/TaskWorkFields';
-import { plannedActivityTypes, validateTask } from '../work-calendar/workModel';
-import type { ActivityType } from '../work-calendar/workModel';
+} from '@/features/seedbed/seedbed';
+import type { DraftSeedbed, SeedbedLink } from '@/features/seedbed/seedbed';
+import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
+import { SeedbedPage } from '@/features/seedbed/SeedbedPage';
+import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '@/features/suggestions/activityTiming';
+import { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';
+import { activityTitle, isPreparationActivity } from '@/features/work-calendar/activityTitle';
+import { generateTaskWork } from '@/features/work-calendar/taskWork';
+import { TaskWorkFields } from '@/features/work-calendar/TaskWorkFields';
+import { plannedActivityTypes, validateTask } from '@/features/work-calendar/workModel';
+import type { ActivityType } from '@/features/work-calendar/workModel';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { Select } from '@/shared/ui/SelectField';
+
 import { ActivityDateAdvice, ActivityReadiness } from './ActivityTimingAdvice';
 import { DraftActivityDisclosure, DraftActivityGroups, focusDraftActivity } from './DraftActivityGroups';
 import {

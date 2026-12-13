@@ -1,9 +1,10 @@
 import { useId } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { SelectField } from '../../shared/ui/SelectField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { formatPlanningDay, formatPlanningRange } from '../suggestions/activityTiming';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { formatPlanningDay, formatPlanningRange } from '@/features/suggestions/activityTiming';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import type { transplantBatches } from './transplantReadiness';
 
 export function TransplantSowingAdvice({

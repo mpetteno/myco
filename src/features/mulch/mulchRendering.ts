@@ -1,6 +1,7 @@
-import type { BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
-import type { PlantPoint } from '../planting/plantingPlan';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+import type { PlantPoint } from '@/features/planting/plantingPlan';
+
 import type { BedMulchPlan, MulchArea } from './mulchPlan';
 import { PLANT_CLEARANCE_RADIUS_CM } from './mulchPlan';
 

@@ -1,1 +1,1 @@
-export * from '../../../src/features/seed-mixtures/seedMixtureRepository';
+export * from '@/features/seed-mixtures/seedMixtureRepository';

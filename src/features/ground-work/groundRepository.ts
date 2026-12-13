@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { getSupabaseClient } from '../../shared/supabase/client';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { PreparationRate, Product, ProductCategory } from './productCatalogue';
 
 export type GroundCatalogue = {

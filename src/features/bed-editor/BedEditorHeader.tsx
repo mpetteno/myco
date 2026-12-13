@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
-import { EditHistoryActions } from '../../shared/ui/EditHistoryActions';
-import { PageHeader } from '../../shared/ui/PageHeader';
-import { ThemeToggle } from '../appearance/ThemeToggle';
-import type { AppUser } from '../auth/authPort';
-import type { Bed } from '../beds/bed';
-import type { EditorHeaderRenderer } from '../garden-timeline/WorkspaceHeader';
-import type { GardenSaveStatus } from '../gardens/GardenSaveQueue';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import type { AppUser } from '@/features/auth/authPort';
+import type { Bed } from '@/features/beds/bed';
+import type { EditorHeaderRenderer } from '@/features/garden-timeline/WorkspaceHeader';
+import type { GardenSaveStatus } from '@/features/gardens/GardenSaveQueue';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
+import { PageHeader } from '@/shared/ui/PageHeader';
+
 import { PlanSaveStatus } from './PlanSaveStatus';
 type BedEditorHeaderProps = {
   renderHeader?: EditorHeaderRenderer;

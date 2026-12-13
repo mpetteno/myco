@@ -50,6 +50,8 @@ export async function buildModule(
     envFile: false,
     logLevel: 'silent',
     plugins: [...plugins, standInForSupabase(name, supabaseClient)],
+    // The alias of vite.config.ts: `@/` is `src/`.
+    resolve: { alias: { '@': resolve('src') } },
     build: { write: false, minify: false, lib: { entry, formats: ['es'] }, rolldownOptions: { external } },
   });
   const output = (Array.isArray(result) ? result[0] : result).output;

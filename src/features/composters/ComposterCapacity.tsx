@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useScopedId } from '../../shared/ui/FieldScope';
-import { NumberField } from '../../shared/ui/NumberField';
-import { SelectField } from '../../shared/ui/SelectField';
-import type { Bed } from '../beds/bed';
+import type { Bed } from '@/features/beds/bed';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useScopedId } from '@/shared/ui/FieldScope';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import {
   capacityLitres,
   compostWeightReference,

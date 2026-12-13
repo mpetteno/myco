@@ -1,5 +1,6 @@
-import type { GardenLocation } from '../gardens/gardenLocation';
-import type { PlantSnapshot } from '../planting/plantingPlan';
+import type { GardenLocation } from '@/features/gardens/gardenLocation';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+
 import { monthInWindow } from './calendarMonths';
 import { effectiveCalendar } from './referenceModel';
 import type { CalendarActivity, ReferenceData } from './referenceModel';

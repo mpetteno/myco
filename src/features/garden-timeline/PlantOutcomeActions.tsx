@@ -1,14 +1,15 @@
 import { useId, useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { Sheet } from '../../shared/ui/Sheet';
-import { TextField } from '../../shared/ui/TextField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { storageErrorText } from '../gardens/gardenErrors';
-import { dayKey, parseDay } from '../history/gardenHistory';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import type { SeedbedPlant } from '../seedbed/seedbed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { storageErrorText } from '@/features/gardens/gardenErrors';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import type { SeedbedPlant } from '@/features/seedbed/seedbed';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Sheet } from '@/shared/ui/Sheet';
+import { TextField } from '@/shared/ui/TextField';
+
 import { maxHarvestGrams } from './plantOutcomes';
 import type { PlantOutcomeGroupInput, PlantOutcomeInput, PlantOutcomeKind, outcomeLayout } from './plantOutcomes';
 import { timelineError } from './timelineRepository';

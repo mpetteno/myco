@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import type { BedBounds } from '../beds/bed';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import type { PatternPoint } from '../planting/patternGeometry';
+import type { BedBounds } from '@/features/beds/bed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import type { PatternPoint } from '@/features/planting/patternGeometry';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
 
 const marks = {
   available: { style: 'border-stone-500 bg-white dark:bg-stone-950', mark: '○', label: 'timeline.positionsAvailable' },

@@ -2,10 +2,10 @@
 import { useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 
-import { GardenPage } from '../../src/features/garden/GardenPage';
-import type { GardenSession } from '../../src/features/garden/GardenPage';
-import type { GardenDocument, SavedGarden } from '../../src/features/gardens/gardenDocument';
-import type { HistoryDraftBridge } from '../../src/features/history/historyDraft';
+import { GardenPage } from '@/features/garden/GardenPage';
+import type { GardenSession } from '@/features/garden/GardenPage';
+import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
+import type { HistoryDraftBridge } from '@/features/history/historyDraft';
 
 type Fixture = { saves: GardenDocument[]; save: () => Promise<void>; currentGarden?: SavedGarden };
 

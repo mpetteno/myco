@@ -1,14 +1,15 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { formatArea } from '../../shared/units/area';
-import { formatGrams } from '../../shared/units/mass';
-import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '../area-editor/areaPlan';
-import type { BroadcastArea } from '../area-editor/areaPlan';
-import type { catalogueText } from '../catalogue-localization/catalogueTranslation';
-import type { SavedGarden } from '../gardens/gardenDocument';
-import { previewPlanting, areaPlantCounts } from '../planting/plantingGeometry';
-import { plantLabel } from '../planting/plantingPlan';
-import { patternComponents } from '../planting/rowPattern';
+import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '@/features/area-editor/areaPlan';
+import type { BroadcastArea } from '@/features/area-editor/areaPlan';
+import type { catalogueText } from '@/features/catalogue-localization/catalogueTranslation';
+import type { SavedGarden } from '@/features/gardens/gardenDocument';
+import { previewPlanting, areaPlantCounts } from '@/features/planting/plantingGeometry';
+import { plantLabel } from '@/features/planting/plantingPlan';
+import { patternComponents } from '@/features/planting/rowPattern';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+import { formatArea } from '@/shared/units/area';
+import { formatGrams } from '@/shared/units/mass';
+
 import type { ActivityType } from './workModel';
 
 export type WorkItem = { id: string; text: string; done: boolean };

@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 
-import { usePhoneLayout } from '../hooks/usePhoneLayout';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+
 import { BackButton } from './BackButton';
 
 type Props = {

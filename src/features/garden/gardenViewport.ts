@@ -1,4 +1,5 @@
-import type { BedBounds } from '../beds/bed';
+import type { BedBounds } from '@/features/beds/bed';
+
 import type { GardenDimensions } from './garden';
 
 type ViewportSizePx = { width: number; height: number };

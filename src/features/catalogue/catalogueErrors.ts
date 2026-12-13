@@ -1,6 +1,6 @@
-import type { Translator } from '../../shared/i18n/i18n';
-import { english } from '../../shared/i18n/i18n';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import type { Translator } from '@/shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
 
 export function catalogueError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;

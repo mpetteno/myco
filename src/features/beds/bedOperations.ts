@@ -1,5 +1,6 @@
-import { copyAreaPlan } from '../area-editor/areaPlan';
-import type { GardenDimensions } from '../garden/garden';
+import { copyAreaPlan } from '@/features/area-editor/areaPlan';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import { findFreePosition } from './bed';
 import type { Bed, BedCopy, LayoutFootprint } from './bed';
 import { canResizeBed } from './bedResize';

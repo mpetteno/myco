@@ -1,12 +1,13 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { Sheet } from '../../shared/ui/Sheet';
-import type { AppUser } from '../auth/authPort';
-import { BedTouchActions } from '../beds/BedTouchActions';
-import type { BedClipboard } from '../beds/useBedClipboard';
-import { DeleteGardenDialog } from '../gardens/DeleteGardenDialog';
-import { GardenNameForm } from '../gardens/GardenNameForm';
-import { GardenSharingPanel } from '../sharing/GardenSharingPanel';
+import type { AppUser } from '@/features/auth/authPort';
+import { BedTouchActions } from '@/features/beds/BedTouchActions';
+import type { BedClipboard } from '@/features/beds/useBedClipboard';
+import { DeleteGardenDialog } from '@/features/gardens/DeleteGardenDialog';
+import { GardenNameForm } from '@/features/gardens/GardenNameForm';
+import { GardenSharingPanel } from '@/features/sharing/GardenSharingPanel';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { GardenDimensionsForm } from './GardenDimensionsForm';
 import type { useGardenLayout } from './useGardenLayout';
 

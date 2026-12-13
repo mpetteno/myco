@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { isTextEditingEvent } from '../../shared/keyboard/isTextEditingEvent';
+import { isTextEditingEvent } from '@/shared/keyboard/isTextEditingEvent';
 
 export function useBedDeletion(selectedBedId: string | null, onDelete: (id: string) => void, enabled = true) {
   useEffect(() => {

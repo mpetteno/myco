@@ -1,7 +1,8 @@
-import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan, PatternRowArea } from '../area-editor/areaPlan';
-import type { BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan, PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import type { AreaMeasurement } from './areaMeasurements';
 import { getAreaMeasurements } from './areaMeasurements';
 import { previewPlanting } from './plantingGeometry';

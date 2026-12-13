@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import type { TranslationKey } from '../../shared/i18n/i18n';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { WorkspaceNav, useWorkspaceBeforeSignOut } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { FilterSheet } from '../../shared/ui/FilterSheet';
-import { PageHeader } from '../../shared/ui/PageHeader';
-import { SelectField } from '../../shared/ui/SelectField';
-import { Sheet } from '../../shared/ui/Sheet';
-import { ThemeToggle } from '../appearance/ThemeToggle';
-import { parseDay } from '../history/gardenHistory';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import { parseDay } from '@/features/history/gardenHistory';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { WorkspaceNav, useWorkspaceBeforeSignOut } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { FilterSheet } from '@/shared/ui/FilterSheet';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { SelectField } from '@/shared/ui/SelectField';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { NoteForm } from './NoteForm';
 import { NoteLocationField } from './NoteLocationField';
 import { noteCategories, noteTargetKinds, targetKey, wholeGarden } from './noteModel';

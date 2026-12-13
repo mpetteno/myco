@@ -1,5 +1,5 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 export type CatalogueRecord = { id: string; name: string; notes: string; version: number };
 export type Spacing = { plantSpacingCm: number | null; rowSpacingCm: number | null };
 export type PlantFamily = CatalogueRecord & Spacing;

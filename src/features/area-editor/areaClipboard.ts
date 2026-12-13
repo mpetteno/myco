@@ -1,5 +1,6 @@
-import { findFreePosition } from '../beds/bed';
-import type { Bed } from '../beds/bed';
+import { findFreePosition } from '@/features/beds/bed';
+import type { Bed } from '@/features/beds/bed';
+
 import { copyAreaPlan, MAX_AREAS } from './areaPlan';
 import type { BedAreaPlan, PlanArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';

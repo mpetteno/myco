@@ -1,5 +1,6 @@
-import { photoError } from '../../shared/photos/photoStorage';
-import { getSupabaseClient } from '../../shared/supabase/client';
+import { photoError } from '@/shared/photos/photoStorage';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { catalogueError } from './catalogueErrors';
 import { cropChanges, cropDetailsPayload } from './cropEditor';
 import type { CropDraft } from './cropEditor';

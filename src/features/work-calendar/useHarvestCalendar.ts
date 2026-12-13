@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { regionalCalendar } from '../catalogue-reference/plantingCalendar';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import { loadReferenceData } from '../catalogue-reference/referenceRepository';
-import type { GardenSummary } from '../gardens/gardenDocument';
-import { dayKey, parseDay } from '../history/gardenHistory';
-import type { GardenEventSnapshot } from '../history/gardenHistory';
-import { loadGardenEvent } from '../history/historyRepository';
+import { regionalCalendar } from '@/features/catalogue-reference/plantingCalendar';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
+import type { GardenSummary } from '@/features/gardens/gardenDocument';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { loadGardenEvent } from '@/features/history/historyRepository';
+
 import { monthGridDates } from './calendarMonth';
 import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from './harvestModel';
 import type { HarvestBed, HarvestMatch } from './harvestModel';

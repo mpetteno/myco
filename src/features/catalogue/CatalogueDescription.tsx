@@ -1,4 +1,4 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function CatalogueDescription({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useI18n();

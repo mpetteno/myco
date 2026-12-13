@@ -1,8 +1,9 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { GardenDocument } from '../gardens/gardenDocument';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { draftActivityBed, orderDraftActivities, scopeLabel } from './draftActivityPlan';
 import type { Suggestion } from './draftActivityPlan';
 

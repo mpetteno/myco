@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { AppUser, AuthPort } from '../../features/auth/authPort';
-import { useAuthService } from '../../features/auth/AuthServiceContext';
+import type { AppUser, AuthPort } from '@/features/auth/authPort';
+import { useAuthService } from '@/features/auth/AuthServiceContext';
+
 import { I18nProvider } from './I18nProvider';
 import type { InterfaceLanguage } from './userLanguage';
 

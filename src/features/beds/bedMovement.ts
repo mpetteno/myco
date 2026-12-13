@@ -1,5 +1,6 @@
-import type { GardenDimensions } from '../garden/garden';
-import { snapToGridCm } from '../garden/garden';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { snapToGridCm } from '@/features/garden/garden';
+
 import type { LayoutFootprint } from './bed';
 import { bedsOverlap, isInsideGarden } from './bed';
 

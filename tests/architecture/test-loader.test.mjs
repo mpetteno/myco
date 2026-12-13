@@ -25,6 +25,7 @@ test('built code gets the stand-in for the Supabase client from any folder and a
     'relative with extension': (folder) => `${relative(folder, client)}.ts`,
     'deeper folder': (folder) => relative(folder, client),
     absolute: () => client,
+    alias: () => '@/shared/supabase/client',
   };
   globalThis.__mycoAuthClient = { fixture: true };
   for (const [index, [name, specifier]] of Object.entries(spellings).entries()) {

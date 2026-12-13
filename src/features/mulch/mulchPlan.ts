@@ -1,9 +1,10 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import type { BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
-import type { MulchType } from '../mulch-catalogue/mulchCatalogue';
-import { validMulchMeasurement, validMulchEstimateSettings } from '../mulch-catalogue/mulchCatalogue';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+import type { MulchType } from '@/features/mulch-catalogue/mulchCatalogue';
+import { validMulchMeasurement, validMulchEstimateSettings } from '@/features/mulch-catalogue/mulchCatalogue';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import { mulchEstimateSettings } from './mulchEstimate';
 
 export const PLANT_CLEARANCE_RADIUS_CM = 5;

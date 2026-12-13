@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Group, Rect, Text } from 'react-konva';
 
-import { canvasPalette } from '../appearance/canvasPalette';
+import { canvasPalette } from '@/features/appearance/canvasPalette';
+
 import type { Bed } from './bed';
 
 type BedLabelProps = {

@@ -1,11 +1,11 @@
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { PlanArea } from '../area-editor/areaPlan';
-import type { BedBounds } from '../beds/bed';
-import type { GardenEventSnapshot } from '../history/gardenHistory';
-import { compareEvents } from '../history/gardenHistory';
-import { previewAreaPlan } from '../planting/patternGeometry';
-import type { PlantSnapshot } from '../planting/plantingPlan';
-import { plantedPatternComponents } from '../planting/rowPattern';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import type { PlanArea } from '@/features/area-editor/areaPlan';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { compareEvents } from '@/features/history/gardenHistory';
+import { previewAreaPlan } from '@/features/planting/patternGeometry';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+import { plantedPatternComponents } from '@/features/planting/rowPattern';
 
 export type GroundObservation = BedBounds & {
   plant: PlantSnapshot;

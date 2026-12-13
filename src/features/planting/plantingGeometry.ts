@@ -1,8 +1,9 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan, PatternRowArea } from '../area-editor/areaPlan';
-import type { GardenDimensions } from '../garden/garden';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan, PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import { patternComponentColors, plantingPlanColors } from './patternColors';
 import type { CropColorMap } from './patternColors';
 import { previewAreaPlan } from './patternGeometry';

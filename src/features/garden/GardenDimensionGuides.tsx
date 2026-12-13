@@ -1,8 +1,9 @@
 import { Group, Line, Text } from 'react-konva';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { canvasPalette } from '../appearance/canvasPalette';
-import type { PlanCamera } from '../plan-camera/planCamera';
+import { canvasPalette } from '@/features/appearance/canvasPalette';
+import type { PlanCamera } from '@/features/plan-camera/planCamera';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import type { GardenDimensions } from './garden';
 
 type Props = {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { useI18n } from '../i18n/I18nProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { Button } from './Button';
 import { useScopedId } from './FieldScope';
 import { NumberField } from './NumberField';

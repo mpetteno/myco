@@ -1,7 +1,7 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import type { PlantOutcome } from '../garden-timeline/plantOutcomes';
-import type { GardenDocument } from '../gardens/gardenDocument';
+import type { PlantOutcome } from '@/features/garden-timeline/plantOutcomes';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 
 export type GardenEventDetails = { date: string; title: string; notes: string };
 export type GardenEvent = GardenEventDetails & {

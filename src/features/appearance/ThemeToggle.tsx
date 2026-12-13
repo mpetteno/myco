@@ -1,4 +1,5 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { useTheme } from './useTheme';
 
 export function ThemeToggle() {

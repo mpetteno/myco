@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { Disclosure } from '../../shared/ui/Disclosure';
-import { EditorSidebar } from '../../shared/ui/EditorSidebar';
-import { BedAreaScopeField } from '../bed-editor/BedAreaScopeField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { parseDay } from '../history/gardenHistory';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { remainingInSeedbed } from '../seedbed/recordedSeedbed';
-import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
-import { SeedbedEventDetails } from '../seedbed/RecordedSeedbedView';
-import type { WorkEntry } from '../work-calendar/workModel';
+import { BedAreaScopeField } from '@/features/bed-editor/BedAreaScopeField';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { parseDay } from '@/features/history/gardenHistory';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { remainingInSeedbed } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
+import { SeedbedEventDetails } from '@/features/seedbed/RecordedSeedbedView';
+import type { WorkEntry } from '@/features/work-calendar/workModel';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Disclosure } from '@/shared/ui/Disclosure';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+
 import { completedDraftWork, describeGround, draftBedAreas } from './draftHistory';
 import type { DraftHistoryScope, useDraftHistory } from './draftHistory';
 import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';

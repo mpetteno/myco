@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { TextField } from '../../shared/ui/TextField';
-import { gardenStorageError } from '../gardens/gardenErrors';
+import { gardenStorageError } from '@/features/gardens/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { TextField } from '@/shared/ui/TextField';
+
 import { listGardenMembers, shareGarden, unshareGarden } from './sharingRepository';
 import type { GardenMember } from './sharingRepository';
 

@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { usePageBackAction } from '../../shared/navigation/PageBackNavigation';
-import { BackButton } from '../../shared/ui/BackButton';
-import { Button } from '../../shared/ui/Button';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { usePageBackAction } from '@/shared/navigation/PageBackNavigation';
+import { BackButton } from '@/shared/ui/BackButton';
+import { Button } from '@/shared/ui/Button';
+
 import { GardenCreateForm } from './GardenCreateForm';
 import type { GardenDocument, GardenSummary } from './gardenDocument';
 import { storageErrorText, gardenStorageError } from './gardenErrors';

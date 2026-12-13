@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { FieldScope } from '../../shared/ui/FieldScope';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { FieldScope } from '@/shared/ui/FieldScope';
+
 import { CatalogueLanguageDialog } from './CatalogueLanguageDialog';
 import { isTranslatableCatalogueField } from './catalogueTranslation';
 import { useCatalogueText } from './CatalogueTranslationsProvider';

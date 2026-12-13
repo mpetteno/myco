@@ -1,5 +1,5 @@
-import type { RotationRule } from '../catalogue-reference/referenceModel';
-import type { PlantSnapshot } from '../planting/plantingPlan';
+import type { RotationRule } from '@/features/catalogue-reference/referenceModel';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
 
 type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
 export const automaticFamilyPredecessor = (familyId: string | undefined) =>

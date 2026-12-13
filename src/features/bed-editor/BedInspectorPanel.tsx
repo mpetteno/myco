@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { EditorSidebar } from '../../shared/ui/EditorSidebar';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
 type Props = {
   title: string;

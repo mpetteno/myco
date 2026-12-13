@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
-import { PhotoField } from '../../shared/photos/PhotoField';
-import { downloadPhoto } from '../../shared/photos/photoRepository';
-import { photoError } from '../../shared/photos/photoStorage';
-import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
-import { Button } from '../../shared/ui/Button';
-import { NumberField } from '../../shared/ui/NumberField';
-import { SelectField } from '../../shared/ui/SelectField';
-import { TextField } from '../../shared/ui/TextField';
-import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
-import { CatalogueBack } from '../catalogue/CatalogueBack';
-import { catalogueErrorMessage } from '../catalogue/catalogueErrors';
+import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { stageCataloguePhoto } from '@/features/catalogue-photos/cataloguePhotoRepository';
+import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
+import { catalogueErrorMessage } from '@/features/catalogue/catalogueErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { PhotoField } from '@/shared/photos/PhotoField';
+import { downloadPhoto } from '@/shared/photos/photoRepository';
+import { photoError } from '@/shared/photos/photoStorage';
+import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
+import { Button } from '@/shared/ui/Button';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextField } from '@/shared/ui/TextField';
+
 import { MonthField } from './MonthField';
 import { referenceSections, validSeedbedGrowingDays, validSeedbedSurvival } from './referenceModel';
 import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './referenceModel';

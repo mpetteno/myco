@@ -1,9 +1,10 @@
-import type { Bed } from '../beds/bed';
-import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
-import type { FrozenGroundWork } from '../ground-work/groundWork';
-import type { GardenEventSnapshot, GardenEvent } from '../history/gardenHistory';
-import { compareEvents, dayKey, parseDay } from '../history/gardenHistory';
-import type { GardenTask } from '../work-calendar/workModel';
+import type { Bed } from '@/features/beds/bed';
+import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
+import type { FrozenGroundWork } from '@/features/ground-work/groundWork';
+import type { GardenEventSnapshot, GardenEvent } from '@/features/history/gardenHistory';
+import { compareEvents, dayKey, parseDay } from '@/features/history/gardenHistory';
+import type { GardenTask } from '@/features/work-calendar/workModel';
+
 import type { ActivityChange } from './draftActivityPlan';
 import type { TransplantBatch } from './transplantPositions';
 

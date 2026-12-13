@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenDimensions } from '../garden/garden';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import type { Bed, BedBounds, LayoutFootprint } from './bed';
 import { BedAlignmentGuides } from './BedAlignmentGuides';
 import { BedDistanceGuides } from './BedDistanceGuides';

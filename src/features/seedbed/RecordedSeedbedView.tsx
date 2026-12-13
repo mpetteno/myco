@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { NumberField } from '../../shared/ui/NumberField';
-import { SelectField } from '../../shared/ui/SelectField';
-import { Sheet } from '../../shared/ui/Sheet';
-import { TextAreaField } from '../../shared/ui/TextAreaField';
-import { TextField } from '../../shared/ui/TextField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import type { NoteTarget } from '../garden-notes/noteModel';
-import { timelineError } from '../garden-timeline/timelineRepository';
-import { dayKey, parseDay } from '../history/gardenHistory';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import type { NoteTarget } from '@/features/garden-notes/noteModel';
+import { timelineError } from '@/features/garden-timeline/timelineRepository';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+import { Sheet } from '@/shared/ui/Sheet';
+import { TextAreaField } from '@/shared/ui/TextAreaField';
+import { TextField } from '@/shared/ui/TextField';
+
 import { remainingInSeedbed, validActual } from './recordedSeedbed';
 import type { SeedbedAdjustment, SeedbedEvent } from './recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from './seedbed';

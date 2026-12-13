@@ -1,10 +1,11 @@
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { PlanArea } from '../area-editor/areaPlan';
-import type { Bed, BedBounds } from '../beds/bed';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { patternComponents } from '../planting/rowPattern';
-import { seedbedLinkKey } from '../seedbed/seedbed';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import type { PlanArea } from '@/features/area-editor/areaPlan';
+import type { Bed, BedBounds } from '@/features/beds/bed';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { patternComponents } from '@/features/planting/rowPattern';
+import { seedbedLinkKey } from '@/features/seedbed/seedbed';
+
 import type { ActivityChange } from './draftActivityPlan';
 
 const bounds = ({ xCm, yCm, widthCm, lengthCm }: BedBounds) => ({ xCm, yCm, widthCm, lengthCm });

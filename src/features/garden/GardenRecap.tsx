@@ -1,14 +1,15 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { formatArea } from '../../shared/units/area';
-import { formatGrams } from '../../shared/units/mass';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { capacityLitres, coverageCapacityFraction, defaultCompostDepthCm } from '../composters/composter';
-import { CompostWeightBasis, createCompostQuantityFormatter } from '../composters/CompostQuantity';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { MulchEstimateSummary } from '../mulch/MulchEstimateSummary';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { capacityLitres, coverageCapacityFraction, defaultCompostDepthCm } from '@/features/composters/composter';
+import { CompostWeightBasis, createCompostQuantityFormatter } from '@/features/composters/CompostQuantity';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { MulchEstimateSummary } from '@/features/mulch/MulchEstimateSummary';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatArea } from '@/shared/units/area';
+import { formatGrams } from '@/shared/units/mass';
+
 import { getGardenRecap } from './summarizeGarden';
 
 export function GardenRecap({

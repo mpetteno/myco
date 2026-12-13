@@ -1,9 +1,10 @@
-import { english } from '../../shared/i18n/i18n';
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { plantOutcomeFromRecord } from '../garden-timeline/plantOutcomes';
-import { validateGarden } from '../gardens/gardenDocument';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { plantOutcomeFromRecord } from '@/features/garden-timeline/plantOutcomes';
+import { validateGarden } from '@/features/gardens/gardenDocument';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { english } from '@/shared/i18n/i18n';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { GardenEvent, GardenEventSnapshot } from './gardenHistory';
 
 type RecordRow = {

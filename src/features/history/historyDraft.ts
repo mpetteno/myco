@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 
-import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
+import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
+
 import type { GardenEventDetails, GardenEventSnapshot } from './gardenHistory';
 
 export type HistoryDraft = {

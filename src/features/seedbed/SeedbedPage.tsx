@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { Sheet } from '../../shared/ui/Sheet';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import type { GardenLocation } from '../gardens/gardenLocation';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import type { GardenLocation } from '@/features/gardens/gardenLocation';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { ManualSowingForm } from './ManualSowingForm';
 import { bufferedSowingSources, seedbedLinkKey, summarizeSeedbed } from './seedbed';
 import type { SeedbedGroup, SeedbedPlant } from './seedbed';

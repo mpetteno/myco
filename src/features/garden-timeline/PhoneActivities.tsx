@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 
-import type { TranslationKey } from '../../shared/i18n/i18n';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { parseDay } from '../history/gardenHistory';
-import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
-import { SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
-import { TaskWorkPreview } from '../work-calendar/TaskWorkFields';
-import type { WorkEntry } from '../work-calendar/workModel';
+import { parseDay } from '@/features/history/gardenHistory';
+import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
+import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
+import { TaskWorkPreview } from '@/features/work-calendar/TaskWorkFields';
+import type { WorkEntry } from '@/features/work-calendar/workModel';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import { GreenManureCutAdvice } from './GreenManureAdvice';

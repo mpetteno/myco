@@ -1,7 +1,8 @@
-import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import { companionAdvice } from '../catalogue/catalogue';
-import type { Catalogue } from '../catalogue/catalogue';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
+import { companionAdvice } from '@/features/catalogue/catalogue';
+import type { Catalogue } from '@/features/catalogue/catalogue';
+
 import type { PlantingAdvice } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 

@@ -1,10 +1,12 @@
 // The plants of a plan's rows: every point, row guide, crop region and spacing warning,
 // built from the row layouts of a plan that passed its checks. See docs/areas.md.
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { checkAreaPlan } from '../area-editor/areaPlanValidation';
-import type { BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
+
+import { checkAreaPlan } from '@/features/area-editor/areaPlanValidation';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import type { Band } from './patternLayout';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey } from './plantingPlan';

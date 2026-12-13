@@ -1,5 +1,6 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { Bed } from '../beds/bed';
+import type { Bed } from '@/features/beds/bed';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import type { Composter } from './composter';
 import { Capacity, ComposterCoverage } from './ComposterCapacity';
 

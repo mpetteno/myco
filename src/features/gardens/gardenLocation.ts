@@ -1,4 +1,4 @@
-import { english } from '../../shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
 
 export const supportedRegions = [
   'IT-21',

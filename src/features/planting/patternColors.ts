@@ -1,6 +1,7 @@
-import { canvasPalette } from '../appearance/canvasPalette';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import type { Bed } from '../beds/bed';
+import { canvasPalette } from '@/features/appearance/canvasPalette';
+import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
+import type { Bed } from '@/features/beds/bed';
+
 import type { PlantSnapshot } from './plantingPlan';
 import type { RowPattern } from './rowPattern';
 import { patternComponents } from './rowPattern';

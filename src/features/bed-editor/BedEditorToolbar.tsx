@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useFieldPrefix } from '../../shared/ui/FieldScope';
-import { DraftHistoryButton } from '../garden-timeline/DraftHistoryButton';
+import { DraftHistoryButton } from '@/features/garden-timeline/DraftHistoryButton';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useFieldPrefix } from '@/shared/ui/FieldScope';
 
 export type BedEditorTool = 'area' | 'bed' | 'recap' | 'suggestions';
 type BedEditorToolbarProps = {

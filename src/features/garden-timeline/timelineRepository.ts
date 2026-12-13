@@ -1,13 +1,14 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { validateGarden } from '../gardens/gardenDocument';
-import { GardenStorageError } from '../gardens/gardenErrors';
-import type { GardenEventDetails, GardenEventSnapshot } from '../history/gardenHistory';
-import { parseHistorySnapshot } from '../history/historyRepository';
-import { isSeedbedPlanType } from '../seedbed/recordedSeedbed';
-import type { SeedbedActual } from '../seedbed/recordedSeedbed';
-import { taskFromRow, loadWork } from '../work-calendar/taskRepository';
-import type { TaskDetails } from '../work-calendar/workModel';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { validateGarden } from '@/features/gardens/gardenDocument';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import type { GardenEventDetails, GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { parseHistorySnapshot } from '@/features/history/historyRepository';
+import { isSeedbedPlanType } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedActual } from '@/features/seedbed/recordedSeedbed';
+import { taskFromRow, loadWork } from '@/features/work-calendar/taskRepository';
+import type { TaskDetails } from '@/features/work-calendar/workModel';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { ActivityReview, ScheduleRow } from './draftActivityPlan';
 import type { GardenDraft, GardenDraftSummary, DraftSource, PlannedTask } from './gardenTimeline';
 import type { PlantOutcomeInput } from './plantOutcomes';

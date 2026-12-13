@@ -1,11 +1,12 @@
-import type { Translator } from '../../shared/i18n/i18n';
-import type { BedBounds } from '../beds/bed';
-import { effectiveGuidance } from '../catalogue-reference/referenceModel';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import { shiftDay } from '../garden-timeline/gardenTimeline';
-import type { PlantSnapshot } from '../planting/plantingPlan';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import type { DateRange } from '../suggestions/activityTiming';
+import type { BedBounds } from '@/features/beds/bed';
+import { effectiveGuidance } from '@/features/catalogue-reference/referenceModel';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import { shiftDay } from '@/features/garden-timeline/gardenTimeline';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import type { DateRange } from '@/features/suggestions/activityTiming';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import type { GroundCatalogue } from './groundRepository';
 import { convertAmount, compatibleUnits, doseTotal, validAmount } from './groundWork';
 import type {

@@ -1,6 +1,6 @@
-export { CataloguePage } from '../../../src/features/catalogue/CataloguePage';
-export { GardensWorkspace } from '../../../src/features/gardens/GardensWorkspace';
+export { CataloguePage } from '@/features/catalogue/CataloguePage';
+export { GardensWorkspace } from '@/features/gardens/GardensWorkspace';
 
-export { GrowingCalendar } from '../../../src/features/catalogue-reference/GrowingCalendar';
-export { CatalogueTranslationsProvider } from '../../../src/features/catalogue-localization/CatalogueTranslationsProvider';
-export { I18nProvider } from '../../../src/shared/i18n/I18nProvider';
+export { GrowingCalendar } from '@/features/catalogue-reference/GrowingCalendar';
+export { CatalogueTranslationsProvider } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+export { I18nProvider } from '@/shared/i18n/I18nProvider';

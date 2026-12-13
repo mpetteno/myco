@@ -1,16 +1,17 @@
 import { useContext, useState } from 'react';
 
-import { useDarkMode } from '../../shared/hooks/useDarkMode';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { NumberField } from '../../shared/ui/NumberField';
-import { SelectField } from '../../shared/ui/SelectField';
-import { Sheet } from '../../shared/ui/Sheet';
-import type { PatternRowArea } from '../area-editor/areaPlan';
-import { addRowComponent, removeRowComponent, reorderRowComponent } from '../area-editor/rowPatternEdits';
-import type { useBedEditor } from '../bed-editor/useBedEditor';
-import type { Bed } from '../beds/bed';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import type { PatternRowArea } from '@/features/area-editor/areaPlan';
+import { addRowComponent, removeRowComponent, reorderRowComponent } from '@/features/area-editor/rowPatternEdits';
+import type { useBedEditor } from '@/features/bed-editor/useBedEditor';
+import type { Bed } from '@/features/beds/bed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { useDarkMode } from '@/shared/hooks/useDarkMode';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import { CropColorContext } from './CropColorContext';
 import { CropCultivarFields } from './CropCultivarFields';
 import { mixedCropColor, patternComponentColors } from './patternColors';

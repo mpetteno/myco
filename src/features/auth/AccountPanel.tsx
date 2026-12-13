@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { InterfaceLanguage } from '../../shared/i18n/userLanguage';
-import { useUserLanguage } from '../../shared/i18n/UserLanguageProvider';
-import { Button } from '../../shared/ui/Button';
-import { SelectField } from '../../shared/ui/SelectField';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
+import { useUserLanguage } from '@/shared/i18n/UserLanguageProvider';
+import { Button } from '@/shared/ui/Button';
+import { SelectField } from '@/shared/ui/SelectField';
+
 import { authErrorMessage } from './authErrors';
 import type { AppUser } from './authPort';
 import { useAuthService } from './AuthServiceContext';

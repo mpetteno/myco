@@ -1,12 +1,13 @@
 import { useContext } from 'react';
 
-import { useDarkMode } from '../../shared/hooks/useDarkMode';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { formatArea } from '../../shared/units/area';
-import { rowAreas } from '../area-editor/areaPlan';
-import type { BedAreaPlan } from '../area-editor/areaPlan';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import type { GardenDimensions } from '../garden/garden';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan } from '@/features/area-editor/areaPlan';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import type { GardenDimensions } from '@/features/garden/garden';
+import { useDarkMode } from '@/shared/hooks/useDarkMode';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatArea } from '@/shared/units/area';
+
 import { actualClearances, getAreaMeasurements } from './areaMeasurements';
 import { CropColorContext } from './CropColorContext';
 import { mixedCropColor, patternComponentColors, plantingPlanColors } from './patternColors';

@@ -1,11 +1,11 @@
-import { rowAreas } from '../area-editor/areaPlan';
-import type { Bed } from '../beds/bed';
-import type { GardenEvent } from '../history/gardenHistory';
-import { previewPlanting } from '../planting/plantingGeometry';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { patternComponents } from '../planting/rowPattern';
-import type { SeedbedEvent, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
-import type { SeedbedPlant } from '../seedbed/seedbed';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { Bed } from '@/features/beds/bed';
+import type { GardenEvent } from '@/features/history/gardenHistory';
+import { previewPlanting } from '@/features/planting/plantingGeometry';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { patternComponents } from '@/features/planting/rowPattern';
+import type { SeedbedEvent, SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedPlant } from '@/features/seedbed/seedbed';
 
 export type PlantOutcomeKind = 'picked' | 'harvested' | 'dead';
 export type PlantOutcomeGroupInput = { cropKey: string; positions: string[]; weightGrams: number | null };

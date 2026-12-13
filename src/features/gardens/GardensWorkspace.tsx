@@ -1,16 +1,17 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { WorkspaceNavigation, WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
-import type { Destination } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { FieldScope } from '../../shared/ui/FieldScope';
-import { Sheet } from '../../shared/ui/Sheet';
-import type { AppUser } from '../auth/authPort';
-import { AuthShell } from '../auth/AuthShell';
-import { CataloguePage } from '../catalogue/CataloguePage';
-import { GardenTimelinePage } from '../garden-timeline/GardenTimelinePage';
+import type { AppUser } from '@/features/auth/authPort';
+import { AuthShell } from '@/features/auth/AuthShell';
+import { CataloguePage } from '@/features/catalogue/CataloguePage';
+import { GardenTimelinePage } from '@/features/garden-timeline/GardenTimelinePage';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { WorkspaceNavigation, WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { FieldScope } from '@/shared/ui/FieldScope';
+import { Sheet } from '@/shared/ui/Sheet';
+
 import type { SavedGarden } from './gardenDocument';
 import { GardensPicker } from './GardensPicker';
 import { useGardens } from './useGardens';

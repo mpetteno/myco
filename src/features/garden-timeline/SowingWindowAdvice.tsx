@@ -1,8 +1,9 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { formatPlanningDay, formatPlanningRange } from '../suggestions/activityTiming';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { formatPlanningDay, formatPlanningRange } from '@/features/suggestions/activityTiming';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
 import type { SowingWindow } from './transplantReadiness';
 
 type Shortcut = { id: string; kind: 'add' | 'open'; suggestedDay?: string; onUse: () => void };

@@ -1,4 +1,4 @@
-import { parseDay } from '../history/gardenHistory';
+import { parseDay } from '@/features/history/gardenHistory';
 
 export function monthGridDates(month: string) {
   const first = parseDay(`${month}-01`)!;

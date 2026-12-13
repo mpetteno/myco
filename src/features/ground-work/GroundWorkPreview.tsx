@@ -1,5 +1,6 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { PlannedTask } from '../garden-timeline/gardenTimeline';
+import type { PlannedTask } from '@/features/garden-timeline/gardenTimeline';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { formatAmount, groundApplication } from './groundWork';
 
 export function GroundWorkPreview({ task, compact = false }: { task: PlannedTask; compact?: boolean }) {

@@ -1,4 +1,5 @@
-import type { TranslationKey } from '../../shared/i18n/i18n';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+
 import type { GardenDocument, SavedGarden } from './gardenDocument';
 import { gardenStorageError } from './gardenErrors';
 

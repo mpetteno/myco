@@ -1,5 +1,5 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { NumberField } from '../../shared/ui/NumberField';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { NumberField } from '@/shared/ui/NumberField';
 
 type SpacingFieldsProps = {
   plant: string;

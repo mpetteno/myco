@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { usePhoneLayout } from '../../shared/hooks/usePhoneLayout';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { PageBackScope, usePageBackRegistry } from '../../shared/navigation/PageBackNavigation';
-import { WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { EditorScreen } from '../../shared/ui/EditorScreen';
-import { FieldScope } from '../../shared/ui/FieldScope';
-import { PageHeader } from '../../shared/ui/PageHeader';
-import { ThemeToggle } from '../appearance/ThemeToggle';
-import type { AppUser } from '../auth/authPort';
-import { GrowingCalendar } from '../catalogue-reference/GrowingCalendar';
-import type { SavedGarden } from '../gardens/gardenDocument';
+import { ThemeToggle } from '@/features/appearance/ThemeToggle';
+import type { AppUser } from '@/features/auth/authPort';
+import { GrowingCalendar } from '@/features/catalogue-reference/GrowingCalendar';
+import type { SavedGarden } from '@/features/gardens/gardenDocument';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { EditorScreen } from '@/shared/ui/EditorScreen';
+import { FieldScope } from '@/shared/ui/FieldScope';
+import { PageHeader } from '@/shared/ui/PageHeader';
+
 import { CalendarSync } from './CalendarSync';
 import { WorkCalendar } from './WorkCalendar';
 import type { TimelineWorkCalendar } from './WorkCalendar';

@@ -1,13 +1,14 @@
-import { savedMulchPlan } from '../area-editor/areaPlan';
-import { plantingWindow, regionalCalendar } from '../catalogue-reference/plantingCalendar';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import type { GardenSummary } from '../gardens/gardenDocument';
-import { compareEvents } from '../history/gardenHistory';
-import type { GardenEventSnapshot } from '../history/gardenHistory';
-import { isLivingMulch } from '../mulch-catalogue/mulchCatalogue';
-import type { MulchType } from '../mulch-catalogue/mulchCatalogue';
-import type { PlantSnapshot } from '../planting/plantingPlan';
-import { areaPlants } from '../suggestions/groundHistory';
+import { savedMulchPlan } from '@/features/area-editor/areaPlan';
+import { plantingWindow, regionalCalendar } from '@/features/catalogue-reference/plantingCalendar';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { GardenSummary } from '@/features/gardens/gardenDocument';
+import { compareEvents } from '@/features/history/gardenHistory';
+import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { isLivingMulch } from '@/features/mulch-catalogue/mulchCatalogue';
+import type { MulchType } from '@/features/mulch-catalogue/mulchCatalogue';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+import { areaPlants } from '@/features/suggestions/groundHistory';
+
 import type { WorkEvent } from './workModel';
 
 type HarvestSource = { role: 'crop'; plant: PlantSnapshot } | { role: 'mulch'; material: MulchType };

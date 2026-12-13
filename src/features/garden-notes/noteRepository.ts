@@ -1,7 +1,8 @@
-import type { TranslationKey } from '../../shared/i18n/i18n';
-import { downloadPhoto, uploadStagedPhoto } from '../../shared/photos/photoRepository';
-import { photoError } from '../../shared/photos/photoStorage';
-import { getSupabaseClient } from '../../shared/supabase/client';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepository';
+import { photoError } from '@/shared/photos/photoStorage';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from './noteModel';
 const pageSize = 20;
 type NoteRow = {

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
 import type { Catalogue, CompanionRule, CompanionTarget, PlantFamily, PlantType } from './catalogue';
 import { CatalogueEntryRow } from './CatalogueEntryRow';
 

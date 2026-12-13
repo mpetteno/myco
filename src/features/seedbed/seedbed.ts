@@ -1,12 +1,12 @@
-import { rowAreas } from '../area-editor/areaPlan';
-import type { PatternRowArea } from '../area-editor/areaPlan';
-import type { Bed } from '../beds/bed';
-import { seedbedSurvivalPercent } from '../catalogue-reference/referenceModel';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import { areaPlantCounts, previewPlanting } from '../planting/plantingGeometry';
-import type { PlantingPreview } from '../planting/plantingGeometry';
-import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '../planting/plantingPlan';
-import type { PlantSnapshot } from '../planting/plantingPlan';
+import { rowAreas } from '@/features/area-editor/areaPlan';
+import type { PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { Bed } from '@/features/beds/bed';
+import { seedbedSurvivalPercent } from '@/features/catalogue-reference/referenceModel';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import { areaPlantCounts, previewPlanting } from '@/features/planting/plantingGeometry';
+import type { PlantingPreview } from '@/features/planting/plantingGeometry';
+import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/features/planting/plantingPlan';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
 
 export type SeedbedPlant = Pick<
   PlantSnapshot,

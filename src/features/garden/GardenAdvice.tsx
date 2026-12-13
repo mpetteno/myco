@@ -1,34 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { EditorSidebar } from '../../shared/ui/EditorSidebar';
-import { SelectField } from '../../shared/ui/SelectField';
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { BedAreaPlan, PlanArea } from '../area-editor/areaPlan';
-import type { Bed } from '../beds/bed';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import type { Catalogue } from '../catalogue/catalogue';
-import { loadCatalogue } from '../catalogue/catalogueRepository';
-import { ActivityReadiness, ActivityWindow } from '../garden-timeline/ActivityTimingAdvice';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import type { BedAreaPlan, PlanArea } from '@/features/area-editor/areaPlan';
+import type { Bed } from '@/features/beds/bed';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import type { Catalogue } from '@/features/catalogue/catalogue';
+import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
+import { ActivityReadiness, ActivityWindow } from '@/features/garden-timeline/ActivityTimingAdvice';
 import {
   activityKey,
   activitySuggestions,
   orderSeedbedBeforeTransplants,
   scopeLabel,
-} from '../garden-timeline/draftActivityPlan';
-import type { ActivityReview, Scope, Suggestion } from '../garden-timeline/draftActivityPlan';
-import { activityPlants, draftActivityTiming, plantingActivity } from '../garden-timeline/draftActivityTiming';
-import type { DraftSource } from '../garden-timeline/gardenTimeline';
-import { reviewDraftActivities } from '../garden-timeline/timelineRepository';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { dayKey, parseDay } from '../history/gardenHistory';
-import type { SeedMixture } from '../seed-mixtures/seedMixture';
-import { loadSeedMixtures } from '../seed-mixtures/seedMixtureRepository';
-import type { SeedbedEvent } from '../seedbed/recordedSeedbed';
-import { AdviceDate, AdviceReasons, CropChoices } from '../suggestions/CropAdvice';
-import { useBedSuggestions } from '../suggestions/useBedSuggestions';
-import { usePlanningReferences } from '../suggestions/usePlanningReferences';
+} from '@/features/garden-timeline/draftActivityPlan';
+import type { ActivityReview, Scope, Suggestion } from '@/features/garden-timeline/draftActivityPlan';
+import { activityPlants, draftActivityTiming, plantingActivity } from '@/features/garden-timeline/draftActivityTiming';
+import type { DraftSource } from '@/features/garden-timeline/gardenTimeline';
+import { reviewDraftActivities } from '@/features/garden-timeline/timelineRepository';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import type { SeedMixture } from '@/features/seed-mixtures/seedMixture';
+import { loadSeedMixtures } from '@/features/seed-mixtures/seedMixtureRepository';
+import type { SeedbedEvent } from '@/features/seedbed/recordedSeedbed';
+import { AdviceDate, AdviceReasons, CropChoices } from '@/features/suggestions/CropAdvice';
+import { useBedSuggestions } from '@/features/suggestions/useBedSuggestions';
+import { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { SelectField } from '@/shared/ui/SelectField';
 
 export const gardenAdviceButton = 'garden-advice-button';
 export const gardenAdvicePanel = 'garden-advice';

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { formatPlanningDay, isRecommendedDay } from '../suggestions/activityTiming';
-import type { ActivityTiming } from '../suggestions/activityTiming';
-import { WorkMonthGrid } from '../work-calendar/WorkMonthGrid';
+import { formatPlanningDay, isRecommendedDay } from '@/features/suggestions/activityTiming';
+import type { ActivityTiming } from '@/features/suggestions/activityTiming';
+import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
 import { ActivityWindow } from './ActivityTimingAdvice';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
 import type { TransplantArea, TransplantBatch } from './transplantPositions';

@@ -1,19 +1,17 @@
-import { italianCatalogueTransferMessages } from '../../features/catalogue/catalogueTransferMessages';
-import { italianComposterMessages } from '../../features/composters/composterMessages';
-import { italianNoteMessages } from '../../features/garden-notes/noteMessages';
-import { italianGreenManureMessages } from '../../features/garden-timeline/greenManureMessages';
-import { italianPhoneMessages } from '../../features/garden-timeline/phoneMessages';
-import { italianPlantOutcomeMessages } from '../../features/garden-timeline/plantOutcomeMessages';
-import { italianGroundMessages } from '../../features/ground-work/groundMessages';
-import { italianGuideMessages } from '../../features/guide/guideMessages';
-import { italianMulchMessages } from '../../features/mulch/mulchMessages';
-import { italianSeedbedMessages } from '../../features/seedbed/seedbedMessages';
-import { italianPlanningMessages } from '../../features/suggestions/planningMessages';
-import {
-  italianAdviceReferenceMessages,
-  italianSuggestionMessages,
-} from '../../features/suggestions/suggestionMessages';
-import { italianTaskWorkMessages } from '../../features/work-calendar/taskWorkMessages';
+import { italianCatalogueTransferMessages } from '@/features/catalogue/catalogueTransferMessages';
+import { italianComposterMessages } from '@/features/composters/composterMessages';
+import { italianNoteMessages } from '@/features/garden-notes/noteMessages';
+import { italianGreenManureMessages } from '@/features/garden-timeline/greenManureMessages';
+import { italianPhoneMessages } from '@/features/garden-timeline/phoneMessages';
+import { italianPlantOutcomeMessages } from '@/features/garden-timeline/plantOutcomeMessages';
+import { italianGroundMessages } from '@/features/ground-work/groundMessages';
+import { italianGuideMessages } from '@/features/guide/guideMessages';
+import { italianMulchMessages } from '@/features/mulch/mulchMessages';
+import { italianSeedbedMessages } from '@/features/seedbed/seedbedMessages';
+import { italianPlanningMessages } from '@/features/suggestions/planningMessages';
+import { italianAdviceReferenceMessages, italianSuggestionMessages } from '@/features/suggestions/suggestionMessages';
+import { italianTaskWorkMessages } from '@/features/work-calendar/taskWorkMessages';
+
 import { italianCatalogueMessages } from './catalogueMessages';
 import { italianEditorMessages } from './editorMessages';
 import { en } from './en';

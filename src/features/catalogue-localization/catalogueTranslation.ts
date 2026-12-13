@@ -1,9 +1,9 @@
-import type { Translator } from '../../shared/i18n/i18n';
-import { english } from '../../shared/i18n/i18n';
-import type { PlanArea, SeedSelection } from '../area-editor/areaPlan';
-import type { MulchType } from '../mulch-catalogue/mulchCatalogue';
-import type { PlantSnapshot } from '../planting/plantingPlan';
-import { plantedPatternComponents } from '../planting/rowPattern';
+import type { PlanArea, SeedSelection } from '@/features/area-editor/areaPlan';
+import type { MulchType } from '@/features/mulch-catalogue/mulchCatalogue';
+import type { PlantSnapshot } from '@/features/planting/plantingPlan';
+import { plantedPatternComponents } from '@/features/planting/rowPattern';
+import type { Translator } from '@/shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
 
 export const catalogueEntities = [
   'plant_families',

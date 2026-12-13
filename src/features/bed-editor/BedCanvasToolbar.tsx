@@ -1,7 +1,7 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useScopedId } from '../../shared/ui/FieldScope';
-import { CanvasControl, CanvasNavigation } from '../plan-camera/CanvasNavigation';
-import type { CameraCommand } from '../plan-camera/planCamera';
+import { CanvasControl, CanvasNavigation } from '@/features/plan-camera/CanvasNavigation';
+import type { CameraCommand } from '@/features/plan-camera/planCamera';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useScopedId } from '@/shared/ui/FieldScope';
 
 type Props = {
   selected: boolean;

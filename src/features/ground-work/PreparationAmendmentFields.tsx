@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { Select } from '../../shared/ui/SelectField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { effectiveGuidance } from '../catalogue-reference/referenceModel';
-import type { Suggestion } from '../garden-timeline/draftActivityPlan';
-import type { GardenEventSnapshot } from '../history/gardenHistory';
-import { loadSuggestionHistory } from '../history/historyRepository';
-import type { usePlanningReferences } from '../suggestions/usePlanningReferences';
-import type { WorkItem } from '../work-calendar/taskWork';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { effectiveGuidance } from '@/features/catalogue-reference/referenceModel';
+import type { Suggestion } from '@/features/garden-timeline/draftActivityPlan';
+import type { GardenEventSnapshot } from '@/features/history/gardenHistory';
+import { loadSuggestionHistory } from '@/features/history/historyRepository';
+import type { usePlanningReferences } from '@/features/suggestions/usePlanningReferences';
+import type { WorkItem } from '@/features/work-calendar/taskWork';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Select } from '@/shared/ui/SelectField';
+
 import type { useGroundCatalogue } from './groundRepository';
 import {
   addAmendmentTodo,

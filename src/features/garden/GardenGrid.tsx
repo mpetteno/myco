@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Shape } from 'react-konva';
 
-import { canvasPalette } from '../appearance/canvasPalette';
+import { canvasPalette } from '@/features/appearance/canvasPalette';
+
 import { GRID_SIZE_CM } from './garden';
 import type { GardenDimensions } from './garden';
 

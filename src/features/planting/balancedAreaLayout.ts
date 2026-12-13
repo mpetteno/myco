@@ -1,6 +1,7 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import type { BedBounds } from '../beds/bed';
+import type { BedBounds } from '@/features/beds/bed';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import { effectiveClearances } from './plantClearances';
 import type { ClearanceArea } from './plantClearances';
 import type { RowDirection } from './plantingPlan';

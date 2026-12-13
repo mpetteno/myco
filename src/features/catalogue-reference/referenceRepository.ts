@@ -1,8 +1,9 @@
-import { photoError } from '../../shared/photos/photoStorage';
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { catalogueError } from '../catalogue/catalogueErrors';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { catalogueError } from '@/features/catalogue/catalogueErrors';
+import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { photoError } from '@/shared/photos/photoStorage';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { referenceTables } from './referenceModel';
 import type { ReferenceTable, ReferenceRow, ReferenceData } from './referenceModel';
 

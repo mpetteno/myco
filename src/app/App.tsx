@@ -1,12 +1,12 @@
-import { AuthScreen } from '../features/auth/AuthScreen';
-import { AuthShell } from '../features/auth/AuthShell';
-import { PasswordChangeScreen } from '../features/auth/PasswordChangeScreen';
-import { useAuthSession } from '../features/auth/useAuthSession';
-import { CatalogueTranslationsProvider } from '../features/catalogue-localization/CatalogueTranslationsProvider';
-import { GardensWorkspace } from '../features/gardens/GardensWorkspace';
-import { useI18n } from '../shared/i18n/I18nProvider';
-import { UserLanguageProvider } from '../shared/i18n/UserLanguageProvider';
-import { Button } from '../shared/ui/Button';
+import { AuthScreen } from '@/features/auth/AuthScreen';
+import { AuthShell } from '@/features/auth/AuthShell';
+import { PasswordChangeScreen } from '@/features/auth/PasswordChangeScreen';
+import { useAuthSession } from '@/features/auth/useAuthSession';
+import { CatalogueTranslationsProvider } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { GardensWorkspace } from '@/features/gardens/GardensWorkspace';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { UserLanguageProvider } from '@/shared/i18n/UserLanguageProvider';
+import { Button } from '@/shared/ui/Button';
 
 export function App() {
   const { t } = useI18n();

@@ -1,4 +1,5 @@
-import { parseDay } from '../history/gardenHistory';
+import { parseDay } from '@/features/history/gardenHistory';
+
 import imported from './moonPhases.json';
 
 export type PrimaryMoonPhase = 'new' | 'firstQuarter' | 'full' | 'lastQuarter';

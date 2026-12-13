@@ -1,11 +1,11 @@
-import { english } from '../../shared/i18n/i18n';
-import type { Translator } from '../../shared/i18n/i18n';
-import { bedsOverlap, findFreePosition } from '../beds/bed';
-import type { Bed, LayoutFootprint } from '../beds/bed';
-import type { BedPosition } from '../beds/bedMovement';
-import { GRID_SIZE_CM, snapToGridCm } from '../garden/garden';
-import type { GardenDimensions } from '../garden/garden';
-import type { GardenDocument } from '../gardens/gardenDocument';
+import { bedsOverlap, findFreePosition } from '@/features/beds/bed';
+import type { Bed, LayoutFootprint } from '@/features/beds/bed';
+import type { BedPosition } from '@/features/beds/bedMovement';
+import { GRID_SIZE_CM, snapToGridCm } from '@/features/garden/garden';
+import type { GardenDimensions } from '@/features/garden/garden';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { english } from '@/shared/i18n/i18n';
+import type { Translator } from '@/shared/i18n/i18n';
 
 export type ComposterShape =
   | { shape: 'cube'; sideCm: number }

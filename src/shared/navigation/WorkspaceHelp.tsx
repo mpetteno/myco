@@ -1,7 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { GuidePage } from '../../features/guide/GuidePage';
+import { GuidePage } from '@/features/guide/GuidePage';
+
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
 

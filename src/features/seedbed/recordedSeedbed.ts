@@ -1,7 +1,8 @@
-import type { Bed } from '../beds/bed';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import type { GardenDocument } from '../gardens/gardenDocument';
-import { plantSelectionKey } from '../planting/plantingPlan';
+import type { Bed } from '@/features/beds/bed';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import type { GardenDocument } from '@/features/gardens/gardenDocument';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+
 import { bufferedSowingSources, MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
 import type { SeedbedGroup, SeedbedLink, SeedbedPlant } from './seedbed';
 

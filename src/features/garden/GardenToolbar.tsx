@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { Button } from '../../shared/ui/Button';
-import { useScopedId } from '../../shared/ui/FieldScope';
-import { DraftHistoryButton } from '../garden-timeline/DraftHistoryButton';
+import { DraftHistoryButton } from '@/features/garden-timeline/DraftHistoryButton';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { useScopedId } from '@/shared/ui/FieldScope';
+
 import type { GardenDimensions } from './garden';
 import { gardenAdviceButton, gardenAdvicePanel } from './GardenAdvice';
 import type { GardenPanel } from './GardenPanels';

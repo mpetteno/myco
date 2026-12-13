@@ -1,7 +1,7 @@
-import { english } from '../../shared/i18n/i18n';
-import type { TranslationKey } from '../../shared/i18n/i18n';
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { english } from '@/shared/i18n/i18n';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+import { getSupabaseClient } from '@/shared/supabase/client';
 
 export type CatalogueRemovalKind =
   | 'mulch_type'

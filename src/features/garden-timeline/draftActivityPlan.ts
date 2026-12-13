@@ -1,15 +1,16 @@
-import type { Translator } from '../../shared/i18n/i18n';
-import { areaPlanFromBed } from '../area-editor/areaPlan';
-import type { Bed } from '../beds/bed';
-import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
-import type { FrozenGroundWork, GroundWork, ProductUnit } from '../ground-work/groundWork';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import { patternComponents } from '../planting/rowPattern';
-import type { RowPattern } from '../planting/rowPattern';
-import { seedbedPlanLines } from '../seedbed/recordedSeedbed';
-import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
-import { seedbedLinkKey } from '../seedbed/seedbed';
-import type { ActivityType, TaskDetails } from '../work-calendar/workModel';
+import { areaPlanFromBed } from '@/features/area-editor/areaPlan';
+import type { Bed } from '@/features/beds/bed';
+import type { GardenDocument, SavedGarden } from '@/features/gardens/gardenDocument';
+import type { FrozenGroundWork, GroundWork, ProductUnit } from '@/features/ground-work/groundWork';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import { patternComponents } from '@/features/planting/rowPattern';
+import type { RowPattern } from '@/features/planting/rowPattern';
+import { seedbedPlanLines } from '@/features/seedbed/recordedSeedbed';
+import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
+import { seedbedLinkKey } from '@/features/seedbed/seedbed';
+import type { ActivityType, TaskDetails } from '@/features/work-calendar/workModel';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
 import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';

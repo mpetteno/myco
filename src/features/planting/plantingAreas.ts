@@ -1,6 +1,6 @@
-import { findFreePosition } from '../beds/bed';
-import type { BedBounds } from '../beds/bed';
-import type { GardenDimensions } from '../garden/garden';
+import { findFreePosition } from '@/features/beds/bed';
+import type { BedBounds } from '@/features/beds/bed';
+import type { GardenDimensions } from '@/features/garden/garden';
 
 export function freeArea(size: GardenDimensions, areas: BedBounds[]): BedBounds | null {
   const widths = [

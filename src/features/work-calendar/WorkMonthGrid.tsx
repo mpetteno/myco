@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { dayKey, parseDay } from '../history/gardenHistory';
+import { dayKey, parseDay } from '@/features/history/gardenHistory';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { monthGridDates } from './calendarMonth';
 import type { WorkEntry } from './workModel';
 

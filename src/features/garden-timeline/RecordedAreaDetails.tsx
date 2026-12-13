@@ -1,14 +1,14 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { formatArea } from '../../shared/units/area';
-import { formatGrams } from '../../shared/units/mass';
-import { sowingQuantity } from '../area-editor/areaPlan';
-import type { PlanArea } from '../area-editor/areaPlan';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { MulchLayerAmount } from '../mulch/MulchEstimateSummary';
-import type { PlantingPreview } from '../planting/plantingGeometry';
-import { plantedPatternComponents } from '../planting/rowPattern';
-import type { RowPattern } from '../planting/rowPattern';
-import type { SeedbedChange } from '../seedbed/recordedSeedbed';
+import { sowingQuantity } from '@/features/area-editor/areaPlan';
+import type { PlanArea } from '@/features/area-editor/areaPlan';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { MulchLayerAmount } from '@/features/mulch/MulchEstimateSummary';
+import type { PlantingPreview } from '@/features/planting/plantingGeometry';
+import { plantedPatternComponents } from '@/features/planting/rowPattern';
+import type { RowPattern } from '@/features/planting/rowPattern';
+import type { SeedbedChange } from '@/features/seedbed/recordedSeedbed';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatArea } from '@/shared/units/area';
+import { formatGrams } from '@/shared/units/mass';
 
 const patternName = {
   single: 'editor.singleCrop',

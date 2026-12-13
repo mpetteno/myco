@@ -1,10 +1,10 @@
-import type { Catalogue, PlantType, PlantCultivar } from '../catalogue/catalogue';
+import type { Catalogue, PlantType, PlantCultivar } from '@/features/catalogue/catalogue';
 import {
   DEFAULT_BORDER_DISTANCE_CM,
   effectiveSpacing,
   effectiveCultivar,
   validateBorderDistanceCm,
-} from '../catalogue/catalogue';
+} from '@/features/catalogue/catalogue';
 
 export const DEFAULT_AREA_ROWS = 2;
 export const MAX_PREVIEW_PLANTS = 20000;

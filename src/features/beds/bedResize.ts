@@ -1,6 +1,7 @@
-import { areasFit } from '../area-editor/areaPlan';
-import { GRID_SIZE_CM, snapToGridCm } from '../garden/garden';
-import type { GardenDimensions } from '../garden/garden';
+import { areasFit } from '@/features/area-editor/areaPlan';
+import { GRID_SIZE_CM, snapToGridCm } from '@/features/garden/garden';
+import type { GardenDimensions } from '@/features/garden/garden';
+
 import { bedsOverlap, isInsideGarden } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
 import type { BedPosition } from './bedMovement';

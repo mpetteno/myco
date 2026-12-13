@@ -1,4 +1,4 @@
-import type { InterfaceLanguage } from '../../shared/i18n/userLanguage';
+import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 
 // Myco's view of an account and the auth operations the app needs. The rest of
 // the app depends on these, never on an auth provider's own types. The Supabase

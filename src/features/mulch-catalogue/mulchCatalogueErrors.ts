@@ -1,4 +1,4 @@
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
 
 export function mulchCatalogueError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;

@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { SelectField } from '../../shared/ui/SelectField';
-import { TextField } from '../../shared/ui/TextField';
-import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextField } from '@/shared/ui/TextField';
+
 import { targetKey } from './catalogue';
 import type { CompanionRule, CompanionTarget, PlantFamily, PlantType, PlantCultivar, RuleDetails } from './catalogue';
 import { CatalogueBack } from './CatalogueBack';

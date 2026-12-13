@@ -1,7 +1,8 @@
 import type { Session, User } from '@supabase/supabase-js';
 
-import { interfaceLanguages, parseInterfaceLanguage } from '../../shared/i18n/userLanguage';
-import { getSupabaseClient } from '../../shared/supabase/client';
+import { interfaceLanguages, parseInterfaceLanguage } from '@/shared/i18n/userLanguage';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import type { AppSession, AppUser, AuthPort } from './authPort';
 
 // The only place that knows Supabase's account shape.

@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from 'react';
 
-import { useI18n } from '../i18n/I18nProvider';
-import { Button } from '../ui/Button';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
 import { PhotoCamera } from './PhotoCamera';
 import { PhotoPreview } from './PhotoPreview';
 

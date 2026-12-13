@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { usePhoneLayout } from '../hooks/usePhoneLayout';
-import { useVisualViewport } from '../hooks/useVisualViewport';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 
 type EditorScreenProps = {
   header: ReactNode;

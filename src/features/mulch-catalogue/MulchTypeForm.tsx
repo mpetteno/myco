@@ -1,17 +1,18 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
-import { Button } from '../../shared/ui/Button';
-import { NumberField } from '../../shared/ui/NumberField';
-import { SelectField } from '../../shared/ui/SelectField';
-import { TextField } from '../../shared/ui/TextField';
-import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { CatalogueBack } from '../catalogue/CatalogueBack';
-import { storageErrorText } from '../gardens/gardenErrors';
-import { mulchEstimateSettings } from '../mulch/mulchEstimate';
+import { CatalogueLanguageField } from '@/features/catalogue-localization/CatalogueLanguageField';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
+import { storageErrorText } from '@/features/gardens/gardenErrors';
+import { mulchEstimateSettings } from '@/features/mulch/mulchEstimate';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { Button } from '@/shared/ui/Button';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextField } from '@/shared/ui/TextField';
+
 import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from './mulchCatalogue';
 import { validateMulchDetails, validMulchMeasurement } from './mulchCatalogue';
 import { mulchCatalogueError } from './mulchCatalogueErrors';

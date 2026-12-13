@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { formatPlanningDay } from '../suggestions/activityTiming';
-import type { ActivityType } from '../work-calendar/workModel';
-import { WorkMonthGrid } from '../work-calendar/WorkMonthGrid';
+import { formatPlanningDay } from '@/features/suggestions/activityTiming';
+import type { ActivityType } from '@/features/work-calendar/workModel';
+import { WorkMonthGrid } from '@/features/work-calendar/WorkMonthGrid';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { focusDraftActivity } from './DraftActivityGroups';
 import { dayInMonth } from './gardenTimeline';
 

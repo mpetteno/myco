@@ -1,9 +1,9 @@
-import { seedbedGrowingDays } from '../catalogue-reference/referenceModel';
-import type { ReferenceData } from '../catalogue-reference/referenceModel';
-import { parseDay } from '../history/gardenHistory';
-import { plantSelectionKey } from '../planting/plantingPlan';
-import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
-import type { DateRange, ReadinessConstraint } from '../suggestions/activityTiming';
+import { seedbedGrowingDays } from '@/features/catalogue-reference/referenceModel';
+import type { ReferenceData } from '@/features/catalogue-reference/referenceModel';
+import { parseDay } from '@/features/history/gardenHistory';
+import { plantSelectionKey } from '@/features/planting/plantingPlan';
+import type { SeedbedPlanLine } from '@/features/seedbed/recordedSeedbed';
+import type { DateRange, ReadinessConstraint } from '@/features/suggestions/activityTiming';
 
 type Destination = SeedbedPlanLine['sources'][number];
 export type PlannedSowing = { id: string; date: string; title: string; lines: SeedbedPlanLine[]; batchId?: string };

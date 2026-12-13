@@ -1,9 +1,11 @@
 // How the rows of an area are laid out: where the rows fall across the area and where each
 // crop's plants fall along a row. Plants are counted here, before any point is built, so a
 // plan that does not fit or holds too many plants is refused cheaply. See docs/areas.md.
-import type { Translator } from '../../shared/i18n/i18n';
-import { patternMinimum } from '../area-editor/areaPlan';
-import type { PatternRowArea } from '../area-editor/areaPlan';
+
+import { patternMinimum } from '@/features/area-editor/areaPlan';
+import type { PatternRowArea } from '@/features/area-editor/areaPlan';
+import type { Translator } from '@/shared/i18n/i18n';
+
 import { balancedAreaLayout } from './balancedAreaLayout';
 import { effectiveClearances } from './plantClearances';
 import { MAX_PREVIEW_PLANTS } from './plantingPlan';

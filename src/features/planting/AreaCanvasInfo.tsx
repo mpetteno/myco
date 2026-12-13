@@ -1,6 +1,7 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { PatternRowArea } from '../area-editor/areaPlan';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import type { PatternRowArea } from '@/features/area-editor/areaPlan';
+import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import type { AreaMeasurement } from './areaMeasurements';
 import { patternComponents } from './rowPattern';
 

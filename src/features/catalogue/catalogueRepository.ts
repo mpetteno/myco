@@ -1,5 +1,6 @@
-import { getSupabaseClient } from '../../shared/supabase/client';
-import { GardenStorageError } from '../gardens/gardenErrors';
+import { GardenStorageError } from '@/features/gardens/gardenErrors';
+import { getSupabaseClient } from '@/shared/supabase/client';
+
 import { DEFAULT_BORDER_DISTANCE_CM, orderedTargets, validateDetails, validatePlantDetails } from './catalogue';
 import type {
   Catalogue,
