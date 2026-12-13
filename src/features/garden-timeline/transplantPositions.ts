@@ -1,4 +1,3 @@
-import { areaPlanFromBed } from '../area-editor/areaPlan';
 import type { PatternRowArea } from '../area-editor/areaPlanV6';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { previewAreaPlanV6 } from '../planting/patternGeometry';
@@ -52,26 +51,22 @@ export function transplantSourceCounts(
 export function transplantArea(garden: GardenDocument, { bedId, areaId }: TransplantScope): TransplantArea | undefined {
   const bed = garden.beds.find((bed) => bed.id === bedId);
   if (!bed || !areaId) return;
-  try {
-    const saved = (bed.areaPlan ?? areaPlanFromBed(bed)).areas.find((area) => area.id === areaId);
-    if (!saved || saved.kind !== 'rows') return;
-    let area: PatternRowArea;
-    if ('pattern' in saved) area = saved;
-    else {
-      const { plant, plantSpacingCm, ...row } = saved;
-      area = {
-        ...row,
-        rowDirection: row.rowDirection ?? 'length',
-        rowCount: row.rowCount ?? null,
-        pattern: { kind: 'single', plant, plantSpacingCm },
-      };
-    }
-    const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = area;
-    const preview = previewAreaPlanV6({ version: 6, respectAreaSpacing: false, areas: [template] }, bed);
-    if (!preview.error) return { area, points: preview.points };
-  } catch {
-    // Older overlapping planting and mulch plans cannot be projected as row areas.
+  const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
+  if (!saved || saved.kind !== 'rows') return;
+  let area: PatternRowArea;
+  if ('pattern' in saved) area = saved;
+  else {
+    const { plant, plantSpacingCm, ...row } = saved;
+    area = {
+      ...row,
+      rowDirection: row.rowDirection ?? 'length',
+      rowCount: row.rowCount ?? null,
+      pattern: { kind: 'single', plant, plantSpacingCm },
+    };
   }
+  const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = area;
+  const preview = previewAreaPlanV6({ version: 6, respectAreaSpacing: false, areas: [template] }, bed);
+  if (!preview.error) return { area, points: preview.points };
 }
 
 export function positionsForCrop(points: PatternPoint[], cropKey: string) {

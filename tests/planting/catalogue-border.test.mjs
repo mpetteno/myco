@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { areaV2, bed, planV5, planV4 } from './fixtures.mjs';
+import { areaV2, bed, planV5 } from './fixtures.mjs';
 
 const model = await loadModule('tests/planting/modules.ts', 'catalogue-border');
 after(cleanupModules);
@@ -30,13 +30,8 @@ test('plant-type border distance is captured with the reference and remains inde
     before.rowGuides.map((row) => row.x1Cm),
     [35, 65],
   );
-  assert.deepEqual(model.planAreaMargins(plan, area), { alongCm: 35, acrossCm: 35 });
+  assert.deepEqual(model.effectiveClearances(area), { top: 35, right: 35, bottom: 35, left: 35 });
   catalogue.plants[0].borderDistanceCm = 5;
   assert.deepEqual(model.previewPlanting(plan, bed), before);
   assert.equal(model.snapshotPlant(catalogue.plants[0], catalogue).borderDistanceCm, 5);
-  assert.equal(
-    model.areaRowLayout(planV4({ areas: [area] }), area, bed).rowPosition(0),
-    20,
-    'older formats retain their original margins',
-  );
 });

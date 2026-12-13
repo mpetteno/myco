@@ -13,7 +13,7 @@ export { rotationAdvice } from '../catalogue/rotationRules';
 import type { BedAreaPlan } from '../area-editor/areaPlan';
 import type { Bed, BedBounds } from '../beds/bed';
 import type { GardenLocation } from '../gardens/gardenLocation';
-import { areaRowLayout } from '../planting/areaRowLayout';
+import { balancedAreaLayout } from '../planting/balancedAreaLayout';
 import { defaultRowDirection, plantLabel, snapshotPlant } from '../planting/plantingPlan';
 import type { PlantSnapshot } from '../planting/plantingPlan';
 import type { SeedMixture } from '../seed-mixtures/seedMixture';
@@ -261,18 +261,14 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       if (selected && !mixed && !mixture && selected.kind !== 'broadcast') {
         if (!plant.plantSpacingCm || !plant.rowSpacingCm) reasons.push({ code: 'suggestions.spacingUnknown' });
         else {
-          const layout = areaRowLayout(
-            { version: 5, respectAreaSpacing: false, areas: [], advice: [] },
-            {
-              ...selected,
-              plant,
-              plantSpacingCm: plant.plantSpacingCm,
-              rowSpacingCm: plant.rowSpacingCm,
-              rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
-              rowCount: selected.kind === 'rows' ? selected.rowCount : 2,
-            },
-            bed,
-          );
+          const layout = balancedAreaLayout({
+            ...selected,
+            plant,
+            plantSpacingCm: plant.plantSpacingCm,
+            rowSpacingCm: plant.rowSpacingCm,
+            rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
+            rowCount: selected.kind === 'rows' ? selected.rowCount : 2,
+          });
           if (layout.error || !layout.columns || !layout.rows)
             reasons.push({ code: 'suggestions.noFit', caution: true });
         }

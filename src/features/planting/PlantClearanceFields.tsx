@@ -22,7 +22,7 @@ export function PlantClearanceFields({
   const minimum = cropMinimumClearance(area),
     values = effectiveClearances(area);
   const prefix = useScopedId('plant-clearance');
-  const invalid = validateClearances(area, plan.version);
+  const invalid = validateClearances(area);
   const actual = actualClearances(invalid ? [] : getAreaMeasurements(plan, area, bed), area);
   return (
     <details className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">

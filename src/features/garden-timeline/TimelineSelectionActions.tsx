@@ -1,7 +1,5 @@
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
-import { calendarActivityTitle } from '../work-calendar/activityTitle';
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import { GreenManureCutAdvice } from './GreenManureAdvice';
@@ -25,20 +23,17 @@ export function TimelineSelectionActions({
   compact?: boolean;
 }) {
   const { t } = useI18n();
-  const display = useCatalogueText();
   const task = inspection.kind === 'planned' ? inspection.task : undefined;
   return (
     <div className="space-y-2">
       {summary === 'full' && inspection.kind === 'recorded' && (
         <p className="text-sm break-words">
-          {t('workspace.effective', { date: inspection.event.date })} ·{' '}
-          {calendarActivityTitle(inspection.task, inspection.event.title, t, display.plant)}
+          {t('workspace.effective', { date: inspection.event.date })} · {inspection.event.title}
         </p>
       )}
       {summary !== 'none' && !compact && task && (
         <p className="text-sm break-words">
-          {calendarActivityTitle(task, task.title, t, display.plant)} ·{' '}
-          {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}
+          {task.title} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}
           {task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}
         </p>
       )}

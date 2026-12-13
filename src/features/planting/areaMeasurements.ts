@@ -1,5 +1,5 @@
 import type { GardenDimensions } from '../garden/garden';
-import { areaRowLayout } from './areaRowLayout';
+import { balancedAreaLayout } from './balancedAreaLayout';
 import { effectiveClearances } from './plantClearances';
 import { previewPlanting } from './plantingGeometry';
 import type { BedPlantingPlan, PlantingArea } from './plantingPlan';
@@ -120,7 +120,7 @@ export function getAreaMeasurements(
     }
     return measurements;
   }
-  const layout = areaRowLayout(plan, area, bed);
+  const layout = balancedAreaLayout(area);
   if (
     layout.error ||
     layout.rows < 1 ||
@@ -155,35 +155,17 @@ export function getAreaMeasurements(
       warning: recommendedCm !== null && distanceCm < recommendedCm,
     });
   }
-  const rowMargin =
-    plan.version === 5 && area.plant.borderDistanceCm !== undefined
-      ? area.plant.borderDistanceCm
-      : area.plant.rowSpacingCm === null
-        ? null
-        : area.plant.rowSpacingCm / 2;
-  const plantMargin =
-    plan.version === 5 && area.plant.borderDistanceCm !== undefined
-      ? area.plant.borderDistanceCm
-      : area.plant.plantSpacingCm === null
-        ? null
-        : area.plant.plantSpacingCm / 2;
   const near = alongOrigin + alongSize * 0.25,
     far = alongOrigin + alongSize * 0.75;
   const centre = alongOrigin + alongSize / 2;
   const margins = effectiveClearances(area);
-  add(
-    'row-start',
-    'border',
-    point(near, acrossOrigin),
-    point(near, firstRow),
-    plan.version === 5 ? (alongWidth ? margins.top : margins.left) : rowMargin,
-  );
+  add('row-start', 'border', point(near, acrossOrigin), point(near, firstRow), alongWidth ? margins.top : margins.left);
   add(
     'row-end',
     'border',
     point(far, lastRow),
     point(far, acrossOrigin + acrossSize),
-    plan.version === 5 ? (alongWidth ? margins.bottom : margins.right) : rowMargin,
+    alongWidth ? margins.bottom : margins.right,
   );
   const midRow = (firstRow + lastRow) / 2;
   add(
@@ -191,14 +173,14 @@ export function getAreaMeasurements(
     'border',
     point(alongOrigin, midRow),
     point(alongStart, midRow),
-    plan.version === 5 ? (alongWidth ? margins.left : margins.top) : plantMargin,
+    alongWidth ? margins.left : margins.top,
   );
   add(
     'plant-end',
     'border',
     point(lastPlant, midRow),
     point(alongOrigin + alongSize, midRow),
-    plan.version === 5 ? (alongWidth ? margins.right : margins.bottom) : plantMargin,
+    alongWidth ? margins.right : margins.bottom,
   );
   for (let index = 1; index < rows; index++)
     add(

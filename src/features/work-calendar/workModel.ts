@@ -89,24 +89,18 @@ export function validateTask(details: TaskDetails, t: Translator = english) {
 export const isWorkOnlyCompletion = (task: GardenTask) =>
   !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
-export function combineWork(
-  tasks: GardenTask[],
-  events: WorkEvent[],
-  today = dayKey(),
-  titleFor?: (task: GardenTask, stored: string) => string,
-): WorkEntry[] {
+export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = dayKey()): WorkEntry[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const linked = new Set(tasks.map((task) => task.completionEventId).filter(Boolean));
   const result: WorkEntry[] = tasks.map((task) => {
     const event = task.completionEventId ? byId.get(task.completionEventId) : undefined;
     const completed = task.status === 'completed';
-    const storedTitle = event?.title ?? task.title;
     return {
       id: `task:${task.id}`,
       gardenId: task.gardenId,
       bedId: task.bedId || undefined,
       bedName: event?.bedName ?? task.bedName,
-      title: titleFor?.(task, storedTitle) ?? storedTitle,
+      title: event?.title ?? task.title,
       notes: event?.notes ?? (completed ? (task.completedNotes ?? '') : task.notes),
       date: completed ? (event?.date ?? task.completedDate!) : task.plannedDate,
       status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,

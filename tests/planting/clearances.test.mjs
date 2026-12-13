@@ -3,23 +3,19 @@ import { test, after } from 'node:test';
 
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { rows, broadcast, areaPlan, bed } from './area-fixtures.mjs';
-import { areaV2, planV3, planV4, planV5 } from './fixtures.mjs';
+import { areaV2, planV5 } from './fixtures.mjs';
 const model = await loadModule('tests/planting/modules.ts', 'clearances');
 const areas = await loadModule('tests/planting/area-modules.ts', 'clearance-areas');
 after(cleanupModules);
 const preview = (area) => model.previewPlanting(planV5({ areas: [area] }), { ...bed, widthCm: 300, lengthCm: 400 });
 
-test('absent and default clearances retain existing positions, counts and legacy layouts', () => {
+test('absent and default clearances retain existing positions and counts', () => {
   for (const rowDirection of ['length', 'width'])
     for (const rowCount of [null, 1, 2, 4]) {
       const area = areaV2({ rowDirection, rowCount });
       const before = preview(area),
         explicit = preview({ ...area, clearancesCm: { top: 15, right: 15, bottom: 15, left: 15 } });
       assert.deepEqual(before, explicit);
-      for (const legacy of [planV3, planV4]) {
-        assert.ok(model.previewPlanting(legacy({ areas: [area] }), bed).points.length);
-        assert.ok(model.validatePlantingPlan(legacy({ areas: [{ ...area, clearancesCm: {} }] }), bed));
-      }
     }
 });
 
@@ -47,12 +43,12 @@ test('asymmetric minimums stay on bed axes in both row directions and survive ar
 
 test('manual rows compress to respect minima, automatic rows recalculate, and impossible layouts fail', () => {
   const area = areaV2({ rowCount: 2, clearancesCm: { left: 50, right: 15 } });
-  const layout = model.areaRowLayout(planV5(), area, bed);
+  const layout = model.balancedAreaLayout(area);
   assert.equal(layout.rowStep, 35);
   assert.equal(layout.rows, 2);
   assert.deepEqual([layout.rowPosition(0), layout.rowPosition(1)], [50, 85]);
   const auto = { ...area, rowCount: null };
-  assert.equal(model.areaRowLayout(planV5(), auto, bed).rows, 1);
+  assert.equal(model.balancedAreaLayout(auto).rows, 1);
   for (const value of [
     { ...area, widthCm: 65 },
     { ...auto, widthCm: 60 },

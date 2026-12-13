@@ -6,12 +6,10 @@ import { Button } from '../../shared/ui/Button';
 import { FilterSheet } from '../../shared/ui/FilterSheet';
 import { SelectField } from '../../shared/ui/SelectField';
 import { Sheet } from '../../shared/ui/Sheet';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import type { GardenSummary, SavedGarden } from '../gardens/gardenDocument';
 import { storageErrorText } from '../gardens/gardenErrors';
 import { listGardens } from '../gardens/gardenRepository';
 import { dayKey, parseDay } from '../history/gardenHistory';
-import { calendarActivityTitle } from './activityTitle';
 import { HarvestAgenda } from './HarvestAgenda';
 import { taskError } from './taskRepository';
 import { TaskWorkPreview } from './TaskWorkFields';
@@ -47,7 +45,6 @@ export function WorkCalendar({
   timeline: TimelineWorkCalendar;
 }) {
   const { t, locale } = useI18n();
-  const display = useCatalogueText();
   const phone = usePhoneLayout();
   const statusLabel = (status: WorkEntry['status']) =>
     t(status === 'planned' ? 'calendar.statusPlanned' : `timeline.${status}`);
@@ -125,9 +122,7 @@ export function WorkCalendar({
       active = false;
     };
   }, [garden.id, scope, selectedKey, refresh, visible, timeline.revision]);
-  const entries = combineWork(data.tasks, data.events, today, (task, stored) =>
-    calendarActivityTitle(task, stored, t, display.plant),
-  );
+  const entries = combineWork(data.tasks, data.events, today);
   const baseFilters = { gardenIds: ids, bed, status, activity, month, day: '', allDates: true };
   const filtered = filterWork(entries, { ...baseFilters, day, allDates }).sort((a, b) => b.date.localeCompare(a.date));
   const calendarEntries = filterWork(entries, baseFilters);

@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import { cleanupModules, loadModule } from '../auth/helpers.mjs';
 import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
-import { bed, plan, planV2, planV3, planV4, planV5, snapshot } from './fixtures.mjs';
+import { bed, planV5, snapshot } from './fixtures.mjs';
 import { patternArea, patternPlan } from './pattern-fixtures.mjs';
 
 const model = await loadModule('tests/planting/pattern-modules.ts', 'planting-db');
@@ -134,7 +134,7 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
   const oversized = cropPlan(area({ ...huge, rowCount: null, plantSpacingCm: 0.5, rowSpacingCm: 0.5 }));
   assert.equal(await agree(oversized, huge), false);
   // Plans from before version 6, stored on the bed or as an older area plan, are not accepted.
-  for (const legacy of [plan(), planV2(), planV3(), planV4(), planV5()]) {
+  for (const legacy of [1, 2, 3, 4, 5].map((version) => planV5({ version }))) {
     assert.equal(
       (
         await db.query('select private.valid_area_plans($1) as valid', [

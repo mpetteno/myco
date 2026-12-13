@@ -309,19 +309,7 @@ function BedCropIdeas({
   const { t } = useI18n();
   const display = useCatalogueText();
   const [areaId, setAreaId] = useState(areaChoice ?? '');
-  const plan = useMemo(() => {
-    try {
-      return areaPlanFromBed(bed);
-    } catch {
-      return undefined;
-    }
-  }, [bed]);
-  if (!plan)
-    return (
-      <p role="status" className="text-sm">
-        {t('planning.bedUnavailable')}
-      </p>
-    );
+  const plan = useMemo(() => areaPlanFromBed(bed), [bed]);
   const area = plan.areas.find((area) => area.id === areaId);
   return (
     <div className="space-y-3">

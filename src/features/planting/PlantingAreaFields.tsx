@@ -3,7 +3,7 @@ import { Button } from '../../shared/ui/Button';
 import { NumberField } from '../../shared/ui/NumberField';
 import type { Catalogue } from '../catalogue/catalogue';
 import type { GardenDimensions } from '../garden/garden';
-import { areaRowLayout } from './areaRowLayout';
+import { balancedAreaLayout } from './balancedAreaLayout';
 import { CropCultivarFields } from './CropCultivarFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
 import type { BedPlantingPlan, PlantingArea } from './plantingPlan';
@@ -29,7 +29,7 @@ export function PlantingAreaFields({
   showRowLayout = true,
 }: PlantingAreaFieldsProps) {
   const { t } = useI18n();
-  const layout = area.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? areaRowLayout(plan, area, bed) : null;
+  const layout = area.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? balancedAreaLayout(area) : null;
   return (
     <fieldset className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>

@@ -18,13 +18,11 @@ export function PlantingSummary({
   preview,
   advice,
   bed,
-  showLegacySpacingWarnings = true,
 }: {
   plan: BedPlantingPlan;
   preview: PlantingPreview;
   advice: PlantingAdvice[];
   bed: GardenDimensions;
-  showLegacySpacingWarnings?: boolean;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -58,9 +56,6 @@ export function PlantingSummary({
                 plants: preview.counts[index]?.plants ?? 0,
                 rows: preview.counts[index]?.rows ?? 0,
               })}
-              {preview.counts[index]?.emptyRows
-                ? t('editor.emptyRowCount', { count: preview.counts[index].emptyRows })
-                : ''}
               {area.pattern && area.pattern.kind !== 'single' && (
                 <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
                   {areaPlantCounts(plan, preview, index).map((component) => (
@@ -97,12 +92,6 @@ export function PlantingSummary({
           </li>
         ))}
       </ul>
-      {showLegacySpacingWarnings && preview.counts.some((count) => count.emptyRows) && (
-        <p className="text-amber-800 dark:text-amber-400">{t('editor.emptyRowsWarning')}</p>
-      )}
-      {showLegacySpacingWarnings && !plan.respectAreaSpacing && (
-        <p className="text-amber-800 dark:text-amber-400">{t('editor.spacingOverride')}</p>
-      )}
       {advice
         .filter((item) => item.relationship !== 'unknown')
         .map((item, index) => {

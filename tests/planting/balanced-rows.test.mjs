@@ -17,7 +17,7 @@ test('two rows keep the requested spacing and maximise balanced border gaps unti
     const area = areaV2({ widthCm, rowCount: 2 });
     const draft = planV5({ areas: [area] });
     const size = { ...bed, widthCm };
-    const layout = model.areaRowLayout(draft, area, size);
+    const layout = model.balancedAreaLayout(area);
     assert.deepEqual([layout.rowPosition(0), layout.rowPosition(1)], expected);
     assert.equal(layout.error, null);
     const preview = model.previewPlanting(draft, size);
@@ -34,12 +34,11 @@ test('two rows keep the requested spacing and maximise balanced border gaps unti
 
 test('resizing keeps spacing as a target and restores it when the area grows again', () => {
   const area = areaV2({ rowCount: 3 });
-  const draft = planV5({ areas: [area] });
   const narrow = { ...area, widthCm: 80 };
-  const compressed = model.areaRowLayout(draft, narrow, bed);
+  const compressed = model.balancedAreaLayout(narrow);
   assert.deepEqual([0, 1, 2].map(compressed.rowPosition), [15, 40, 65]);
   assert.equal(compressed.rowStep, 25);
-  const wider = model.areaRowLayout(draft, { ...area, widthCm: 140 }, { ...bed, widthCm: 140 });
+  const wider = model.balancedAreaLayout({ ...area, widthCm: 140 });
   assert.deepEqual([0, 1, 2].map(wider.rowPosition), [30, 70, 110]);
   assert.equal(area.rowSpacingCm, 40);
 });
@@ -74,12 +73,33 @@ test('automatic counts, single rows, fractional spacing and explicit overrides r
     [{ rowCount: 2, rowSpacingCm: 20 }, [40, 60]],
     [{ rowCount: 4 }, [15, 40, 60, 85]],
   ]) {
-    const area = areaV2(values),
-      draft = planV5({ areas: [area] });
-    const layout = model.areaRowLayout(draft, area, bed);
+    const area = areaV2(values);
+    const layout = model.balancedAreaLayout(area);
     assert.deepEqual(
       Array.from({ length: layout.rows }, (_, index) => layout.rowPosition(index)),
       expected,
     );
   }
+});
+
+test('tight rows produce warning measurements and guides while the plan remains applicable', () => {
+  const area = areaV2({ rowCount: 4 });
+  const draft = planV5({ areas: [area] });
+  const preview = model.previewPlanting(draft, bed);
+  const measurements = model.getAreaMeasurements(draft, area, bed);
+  assert.equal(preview.error, null);
+  assert.equal(preview.counts[0].rows, 4);
+  assert.ok(measurements.filter((item) => item.kind === 'row-gap').every((item) => item.warning));
+  assert.ok(preview.rowGuides.every((row) => row.warning));
+  assert.ok(measurements.filter((item) => item.kind === 'border').every((item) => !item.warning));
+  const safe = areaV2({ rowCount: 2 });
+  assert.ok(model.getAreaMeasurements(planV5({ areas: [safe] }), safe, bed).every((item) => !item.warning));
+});
+
+test('measurements remain bounded and malformed spacing does not produce invalid drawing coordinates', () => {
+  const area = areaV2({ widthCm: 100, lengthCm: 200, rowCount: 13 });
+  const draft = planV5({ areas: [area] });
+  assert.ok(model.visibleAreaMeasurements(model.getAreaMeasurements(draft, area, bed)).length <= 8);
+  assert.deepEqual(model.getAreaMeasurements(draft, { ...area, plantSpacingCm: 0 }, bed), []);
+  assert.deepEqual(model.getAreaMeasurements(draft, { ...area, rowCount: 0 }, bed), []);
 });

@@ -110,24 +110,6 @@ export const uiMessages = {
   'catalogue.unknownCultivar': 'Unknown cultivar',
   'catalogue.mixtureUnavailable': 'Saved mixture is unavailable.',
   'catalogue.searchMulch': 'Search mulch types',
-  'legacyMulch.independent':
-    'Mulch areas are independent of planting areas. Drag them or their handles on the 5 cm grid. Every layer leaves 5 cm of uncovered soil around each plant.',
-  'legacyMulch.loading': 'Loading mulch types…',
-  'legacyMulch.addArea': 'Add mulch area',
-  'legacyMulch.noTypes': 'No mulch types are available.',
-  'legacyMulch.selectedArea': 'Selected mulch area',
-  'legacyMulch.chooseArea': 'Choose an area',
-  'legacyMulch.openArea': 'Open area editor',
-  'legacyMulch.removeArea': 'Remove selected mulch area',
-  'legacyMulch.refresh': 'Refresh mulch references',
-  'legacyMulch.planHelp':
-    'Planting and mulch changes save automatically to the plan. Use up to 12 areas and 8 layers per area. Each area needs at least one layer; remove the area to leave its soil uncovered.',
-  'legacyMulch.bottomToTop': 'Layers · bottom to top',
-  'legacyMulch.lower': '↓ Lower',
-  'legacyMulch.higher': '↑ Higher',
-  'legacyMulch.preview': 'Preview layer {number}',
-  'legacyMulch.addLayer': 'Add layer on top',
-  'legacyMulch.showTop': 'Show top layers',
   'workspace.menu': 'Menu',
   'workspace.loading': 'Loading…',
   'calendar.conflict': 'This task or saved garden changed. Reload and review before trying again.',
@@ -145,9 +127,6 @@ export const uiMessages = {
   'seasonal.retryHelp': 'Use Refresh calendar to try again.',
   'seasonal.backProfiles': 'Back to calendar profiles',
   'seasonal.backCoverage': 'Back to regional coverage',
-  'legacyMulch.areaName': 'Area name',
-  'legacyMulch.previewHelp': '{width} × {length} cm. The top layer is visible unless you preview another layer.',
-  'legacyMulch.layerBottom': 'Layer {number} (bottom)',
   'calendar.activityCount': '{count} activity',
   'calendar.activitiesCount': '{count} activities',
   'catalogue.invalidSpacing': 'Spacing must be a positive distance in cm, or left empty.',
@@ -174,8 +153,6 @@ export const uiMessages = {
   'history.invalidLayout': 'This history event contains an unsupported or invalid layout.',
   'history.editBedConflict':
     'This bed conflicts with the recorded garden on that date. Start a new draft from the intended calendar date and check its position and size.',
-  'legacyMulch.noSpace': 'No free mulch space. Resize or remove an existing mulch area first.',
-  'legacyMulch.defaultArea': 'Mulch area {number}',
 };
 
 export const italianUiMessages = {
@@ -294,24 +271,6 @@ export const italianUiMessages = {
   'catalogue.unknownCultivar': 'Varietà sconosciuta',
   'catalogue.mixtureUnavailable': 'La miscela salvata non è disponibile.',
   'catalogue.searchMulch': 'Cerca tipi di pacciamatura',
-  'legacyMulch.independent':
-    'Le aree di pacciamatura sono indipendenti dalle aree coltivate. Trascina le aree o le maniglie sulla griglia da 5 cm. Ogni strato lascia 5 cm di terreno scoperto attorno a ogni pianta.',
-  'legacyMulch.loading': 'Caricamento dei tipi di pacciamatura…',
-  'legacyMulch.addArea': 'Aggiungi area di pacciamatura',
-  'legacyMulch.noTypes': 'Nessun tipo di pacciamatura disponibile.',
-  'legacyMulch.selectedArea': 'Area di pacciamatura selezionata',
-  'legacyMulch.chooseArea': 'Scegli un’area',
-  'legacyMulch.openArea': 'Apri l’editor dell’area',
-  'legacyMulch.removeArea': 'Rimuovi l’area di pacciamatura selezionata',
-  'legacyMulch.refresh': 'Aggiorna il catalogo della pacciamatura',
-  'legacyMulch.planHelp':
-    'Le modifiche alle colture e alla pacciamatura si salvano automaticamente nel piano. Puoi usare fino a 12 aree con 8 strati ciascuna. Ogni area richiede almeno uno strato. Per lasciare il terreno scoperto, rimuovi l’area.',
-  'legacyMulch.bottomToTop': 'Strati · dal basso verso l’alto',
-  'legacyMulch.lower': '↓ Abbassa',
-  'legacyMulch.higher': '↑ Alza',
-  'legacyMulch.preview': 'Anteprima strato {number}',
-  'legacyMulch.addLayer': 'Aggiungi uno strato sopra',
-  'legacyMulch.showTop': 'Mostra gli strati superiori',
   'workspace.menu': 'Menu',
   'workspace.loading': 'Caricamento…',
   'calendar.conflict': 'L’attività o l’orto salvato sono cambiati. Ricarica e controlla i dati prima di riprovare.',
@@ -329,10 +288,6 @@ export const italianUiMessages = {
   'seasonal.retryHelp': 'Seleziona Aggiorna il calendario per riprovare.',
   'seasonal.backProfiles': 'Torna ai profili del calendario',
   'seasonal.backCoverage': 'Torna alla copertura regionale',
-  'legacyMulch.areaName': 'Nome dell’area',
-  'legacyMulch.previewHelp':
-    '{width} × {length} cm. Vedi lo strato superiore finché non selezioni l’anteprima di un altro strato.',
-  'legacyMulch.layerBottom': 'Strato {number} (inferiore)',
   'record.bedLabel': 'Proda',
   'validation.eventDate': 'Scegli una data valida per l’evento.',
   'validation.eventTitle': 'Inserisci un titolo da 1 a 120 caratteri.',
@@ -386,9 +341,6 @@ export const italianUiMessages = {
   'history.invalidLayout': 'Questa registrazione contiene una disposizione non supportata o non valida.',
   'history.editBedConflict':
     'La proda è in conflitto con l’orto registrato in quella data. Apri una nuova bozza dalla data desiderata e controlla posizione e dimensioni.',
-  'legacyMulch.noSpace':
-    'Non c’è spazio libero per la pacciamatura. Prima ridimensiona o rimuovi un’area di pacciamatura esistente.',
-  'legacyMulch.defaultArea': 'Area di pacciamatura {number}',
 };
 
 export const calendarSyncMessages = {

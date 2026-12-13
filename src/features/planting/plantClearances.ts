@@ -19,12 +19,11 @@ export function effectiveClearances(area: PlantingArea): Record<ClearanceSide, n
   >;
 }
 
-export function validateClearances(area: PlantingArea, version: number, t: Translator = english): string | null {
+export function validateClearances(area: PlantingArea, t: Translator = english): string | null {
   if (area.clearancesCm === undefined) return null;
   const values = area.clearancesCm,
     minimum = cropMinimumClearance(area);
   if (
-    (version !== 5 && version !== 6) ||
     !values ||
     typeof values !== 'object' ||
     Array.isArray(values) ||

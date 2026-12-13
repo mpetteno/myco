@@ -38,7 +38,6 @@ import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
 import type { SeedbedActual, SeedbedEvent } from '../seedbed/recordedSeedbed';
 import { loadRecordedSeedbed, recordSeedbedAdjustment } from '../seedbed/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '../seedbed/RecordedSeedbedView';
-import { calendarActivityTitle } from '../work-calendar/activityTitle';
 import { CalendarPage } from '../work-calendar/CalendarPage';
 import { useCalendarToday } from '../work-calendar/useHarvestCalendar';
 import { combineWork, isWorkOnlyCompletion } from '../work-calendar/workModel';
@@ -1307,7 +1306,7 @@ export function GardenTimelinePage(props: Props) {
               ? `${metadata.name} · ${draft.title}`
               : metadata.name
           : inspection.kind === 'planned'
-            ? `${t('timeline.planned', { date: inspection.date })} · ${calendarActivityTitle(inspection.task, inspection.task.title, t, display.plant)}`
+            ? `${t('timeline.planned', { date: inspection.date })} · ${inspection.task.title}`
             : t(inspection.date === dayKey() ? 'workspace.current' : 'workspace.past', { date: inspection.date });
     const title =
       context.title ??
@@ -1387,10 +1386,7 @@ export function GardenTimelinePage(props: Props) {
     else setInspectionCalendar(true);
   }
 
-  const entries = useMemo(
-    () => combineWork(tasks, events, today, (task, stored) => calendarActivityTitle(task, stored, t, display.plant)),
-    [tasks, events, today, t, display],
-  );
+  const entries = useMemo(() => combineWork(tasks, events, today), [tasks, events, today]);
   const targets = useMemo(
     () =>
       noteTargets(

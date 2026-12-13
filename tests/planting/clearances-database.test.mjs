@@ -5,7 +5,7 @@ import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
 import { rows, broadcast, areaPlan, bed } from './area-fixtures.mjs';
-import { planV3, areaV2 } from './fixtures.mjs';
+import { planV5, areaV2 } from './fixtures.mjs';
 const model = await loadModule('tests/planting/area-modules.ts', 'clearances-db');
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',
@@ -98,7 +98,7 @@ test('database rejects malformed overrides, crop-minimum violations, unsupported
     { ...bed, areaPlan: saved(broadcast({ clearancesCm: { top: 20 } })) },
     { ...bed, areaPlan: areaPlan(rows({ clearancesCm: {} })) },
     { ...bed, areaPlan: { ...saved(rows({ clearancesCm: {} })), version: 4 } },
-    { ...bed, plantingPlan: planV3({ areas: [areaV2({ clearancesCm: {} })] }) },
+    { ...bed, plantingPlan: planV5({ version: 3, areas: [areaV2({ clearancesCm: {} })] }) },
     {
       ...bed,
       widthCm: 200,

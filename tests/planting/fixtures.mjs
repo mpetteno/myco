@@ -20,36 +20,7 @@ export const area = (values = {}) => ({
   rowSpacingCm: 40,
   ...values,
 });
-export const plan = (values = {}) => ({
-  version: 1,
-  rowDirection: 'length',
-  respectAreaSpacing: true,
-  areas: [area()],
-  advice: [],
-  ...values,
-});
 export const areaV2 = (values = {}) => area({ rowDirection: 'length', rowCount: null, ...values });
-export const planV2 = (values = {}) => ({
-  version: 2,
-  respectAreaSpacing: true,
-  areas: [areaV2()],
-  advice: [],
-  ...values,
-});
-export const planV3 = (values = {}) => ({
-  version: 3,
-  respectAreaSpacing: true,
-  areas: [areaV2()],
-  advice: [],
-  ...values,
-});
-export const planV4 = (values = {}) => ({
-  version: 4,
-  respectAreaSpacing: true,
-  areas: [areaV2({ rowCount: 2 })],
-  advice: [],
-  ...values,
-});
 export const planV5 = (values = {}) => ({
   version: 5,
   respectAreaSpacing: true,

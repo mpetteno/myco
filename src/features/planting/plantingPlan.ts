@@ -13,9 +13,6 @@ import { validateClearances } from './plantClearances';
 import { validPlantPositionId } from './rowPattern';
 import type { RowPattern } from './rowPattern';
 
-export const LEGACY_PLANT_EDGE_CM = 15;
-export const FIXED_AREA_MARGIN_CM = 20;
-export const MIN_AREA_MARGIN_CM = 15;
 export const DEFAULT_AREA_ROWS = 2;
 const MAX_PLANTING_AREAS = 12;
 export const MAX_PREVIEW_PLANTS = 20000;
@@ -57,8 +54,7 @@ export type PlantingAdvice = {
   secondPlant?: PlantSnapshot;
 };
 export type BedPlantingPlan = {
-  version: 1 | 2 | 3 | 4 | 5 | 6;
-  rowDirection?: RowDirection;
+  version: 5 | 6;
   respectAreaSpacing: boolean;
   areas: PlantingArea[];
   advice: PlantingAdvice[];
@@ -115,8 +111,7 @@ export function validatePlantingPlan(
   if (!value || typeof value !== 'object') return t('planting.validation.invalidPlanting');
   const plan = value as BedPlantingPlan;
   if (
-    ![1, 2, 3, 4, 5].includes(plan.version) ||
-    (plan.version === 1 && !['width', 'length'].includes(plan.rowDirection ?? '')) ||
+    plan.version !== 5 ||
     typeof plan.respectAreaSpacing !== 'boolean' ||
     !Array.isArray(plan.areas) ||
     plan.areas.length < 1 ||
@@ -145,10 +140,9 @@ export function validatePlantingPlan(
     )
       return t('planting.validation.plantingFields');
     if (
-      plan.version >= 2 &&
-      (!['width', 'length'].includes(area.rowDirection ?? '') ||
-        (area.rowCount !== null &&
-          (!Number.isSafeInteger(area.rowCount) || area.rowCount! < 1 || area.rowCount! > MAX_PREVIEW_PLANTS)))
+      !['width', 'length'].includes(area.rowDirection ?? '') ||
+      (area.rowCount !== null &&
+        (!Number.isSafeInteger(area.rowCount) || area.rowCount! < 1 || area.rowCount! > MAX_PREVIEW_PLANTS))
     )
       return t('planting.validation.rowCount');
     const plant = area.plant;
@@ -178,7 +172,7 @@ export function validatePlantingPlan(
       return t('planting.validation.cultivarReference');
     if ('borderDistanceCm' in plant && validateBorderDistanceCm(plant.borderDistanceCm!))
       return t('planting.validation.borderReference');
-    const clearanceError = validateClearances(area, plan.version, t);
+    const clearanceError = validateClearances(area, t);
     if (clearanceError) return clearanceError;
     if (
       area.occupiedPlantPositions !== undefined &&

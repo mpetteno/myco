@@ -25,7 +25,6 @@ export function balancedAreaLayout(area: PlantingArea, t: Translator = english) 
   // Keep the chosen spacing until a border reaches the saved plant minimum.
   const rowSpan = rows > 1 ? Math.min((rows - 1) * targetRowStep, acrossSpan) : 0;
   const rowStep = rows > 1 ? Math.floor(rowSpan / (rows - 1) / 5) * 5 : targetRowStep;
-  const maxRowStep = rows > 1 ? Math.ceil(rowSpan / (rows - 1) / 5) * 5 : targetRowStep;
   const rowStart = acrossOrigin + acrossNear + Math.round((acrossSpan - rowSpan) / 10) * 5;
   const rowPosition = (index: number) =>
     rowStart + (rows > 1 ? Math.round((index * (rowSpan / 5)) / (rows - 1)) * 5 : 0);
@@ -48,9 +47,6 @@ export function balancedAreaLayout(area: PlantingArea, t: Translator = english) 
     rowPosition,
     plantStep,
     rowStep,
-    maxRowStep,
     error,
-    gapX: alongWidth ? plantStep : rowStep,
-    gapY: alongWidth ? rowStep : plantStep,
   };
 }

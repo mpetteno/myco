@@ -327,16 +327,11 @@ export const editorMessages = {
     'Recorded garden, {width} cm wide and {length} cm long, with a 5 cm grid and {count} {beds}. {selected}Use arrow keys to select a bed and Escape to deselect. Choose Inspect bed to see its areas. Wheel or pinch to zoom; use Pan to move the view.',
   'editor.canvasGarden':
     'Garden, {width} cm wide and {length} cm long, with a 5 cm grid and {count} {beds}. {selected}Use arrow keys to select a bed, Enter to edit, and Escape to deselect. Wheel or pinch to zoom; use Pan to move the view.',
-  'editor.emptyRowsWarning':
-    'Some rows are empty after spacing checks against earlier areas. Adjust the areas or override cross-area spacing to fill them.',
-  'editor.spacingOverride':
-    'Spacing checks between different areas are overridden. Plants near their boundaries may be closer than recommended.',
   'editor.unknownCompanions':
     'Some combinations have no companion information. Missing information is treated as unknown.',
   'editor.caution': 'Caution',
   'editor.companion': 'Companion suggestion',
   'editor.actualClearances': 'Actual clearances: {values}',
-  'editor.emptyRowCount': ' ({count} empty)',
   'editor.areaNumber': 'Area {number}',
   'editor.areaPlantCount': '{plants} plants in {rows} rows',
   'editor.bedTotals': '{plants} plants · {areas} {label}',
@@ -696,16 +691,11 @@ export const italianEditorMessages = {
     'Orto registrato largo {width} cm e lungo {length} cm, con griglia di 5 cm e {count} {beds}. {selected}Usa le frecce per selezionare una proda ed Esc per deselezionare. Scegli Esamina proda per vederne le aree. Rotella o pizzico per lo zoom; usa Sposta per muovere la vista.',
   'editor.canvasGarden':
     'Orto largo {width} cm e lungo {length} cm, con griglia di 5 cm e {count} {beds}. {selected}Usa le frecce per selezionare una proda, Invio per modificarla ed Esc per deselezionare. Rotella o pizzico per lo zoom; usa Sposta per muovere la vista.',
-  'editor.emptyRowsWarning':
-    'Alcune file sono vuote dopo i controlli delle distanze rispetto alle aree precedenti. Modifica le aree o consenti un’eccezione alle distanze tra aree.',
-  'editor.spacingOverride':
-    'I controlli delle distanze tra aree diverse sono disattivati. Le piante vicine ai bordi potrebbero essere più ravvicinate del consigliato.',
   'editor.unknownCompanions':
     'Per alcune combinazioni mancano informazioni sulle consociazioni. L’assenza di informazioni non implica compatibilità.',
   'editor.caution': 'Attenzione',
   'editor.companion': 'Consiglio di consociazione',
   'editor.actualClearances': 'Distanze effettive dai bordi: {values}',
-  'editor.emptyRowCount': ' ({count} vuote)',
   'editor.areaNumber': 'Area {number}',
   'editor.areaPlantCount': 'Piante: {plants} · File: {rows}',
   'editor.bedTotals': '{plants} piante · {areas} {label}',

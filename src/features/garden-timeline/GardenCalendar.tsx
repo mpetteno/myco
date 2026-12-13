@@ -7,11 +7,9 @@ import { Button } from '../../shared/ui/Button';
 import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { FilterSheet } from '../../shared/ui/FilterSheet';
 import { SelectField } from '../../shared/ui/SelectField';
-import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import type { GardenSummary } from '../gardens/gardenDocument';
 import { compareEvents, parseDay } from '../history/gardenHistory';
 import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
-import { calendarActivityTitle } from '../work-calendar/activityTitle';
 import { HarvestAgenda } from '../work-calendar/HarvestAgenda';
 import { TaskWorkPreview } from '../work-calendar/TaskWorkFields';
 import { useCalendarToday, useHarvestCalendar } from '../work-calendar/useHarvestCalendar';
@@ -74,7 +72,6 @@ export function GardenCalendar({
   bedId,
 }: Props) {
   const { t, locale } = useI18n();
-  const display = useCatalogueText();
   const phone = usePhoneLayout();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
@@ -155,8 +152,7 @@ export function GardenCalendar({
   const selectedEntry = daily.find((entry) =>
     record ? entry.event?.id === record.id : task && entry.task?.id === task.id,
   );
-  const selectionTitle =
-    selectedEntry?.title ?? calendarActivityTitle(task, record?.title ?? task?.title ?? '', t, display.plant);
+  const selectionTitle = selectedEntry?.title ?? record?.title ?? task?.title ?? '';
   const versionLabel = record
     ? t('workspace.effective', { date: record.date })
     : inspection.kind === 'seedbed'

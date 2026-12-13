@@ -89,13 +89,7 @@ export function BedRecap({
           </section>
           <section aria-label={t('editor.areaRecap')} className="space-y-2">
             <h3 className="font-semibold">{t('editor.plantRows')}</h3>
-            <PlantingSummary
-              bed={bed}
-              plan={rows}
-              preview={preview}
-              advice={advice}
-              showLegacySpacingWarnings={false}
-            />
+            <PlantingSummary bed={bed} plan={rows} preview={preview} advice={advice} />
           </section>
         </>
       )}

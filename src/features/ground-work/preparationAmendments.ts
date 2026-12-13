@@ -72,14 +72,9 @@ export function preparationAmendmentScope(garden: GardenDocument, activity: Sugg
   if (activity.type === 'layout' && !newBed && !areasChanged.size) return;
 
   const wholeBed = !activity.areaId && (activity.type === 'prepare_ground' || newBed);
-  let areas: AmendmentScope['areas'] = [];
-  try {
-    areas = areaPlanFromBed(bed)
-      .areas.map((area, index) => ({ area, number: index + 1 }))
-      .filter(({ area }) => (activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id)));
-  } catch {
-    // Legacy, overlapping area geometry still permits manual work on the whole bed.
-  }
+  const areas = areaPlanFromBed(bed)
+    .areas.map((area, index) => ({ area, number: index + 1 }))
+    .filter(({ area }) => (activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id)));
   if (wholeBed || areas.length) return { bed, wholeBed, areas };
 }
 

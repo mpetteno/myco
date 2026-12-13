@@ -29,15 +29,11 @@ export function activityPlants(garden: GardenDocument, row: Suggestion): TimingP
   if (row.type !== 'planting') return [];
   return garden.beds
     .filter((bed) => !row.bedId || row.bedId === bed.id)
-    .flatMap((bed) => {
-      try {
-        return areaPlanFromBed(bed)
-          .areas.filter((area) => !row.areaId || row.areaId === area.id)
-          .flatMap(areaPlants);
-      } catch {
-        return [];
-      }
-    });
+    .flatMap((bed) =>
+      areaPlanFromBed(bed)
+        .areas.filter((area) => !row.areaId || row.areaId === area.id)
+        .flatMap(areaPlants),
+    );
 }
 
 export function draftActivityTiming(

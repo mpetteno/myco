@@ -40,24 +40,31 @@ schema did.
 
 - **Version 5 area plans in memory.** The client still uses the version 5 shape
   as the normal form it validates through. The database accepts only version 6,
-  and the editor always saves 6. The shape survives in:
+  and the editor always saves 6. Versions 1 to 4 are gone. The version 5 shape
+  survives in:
   - the `BedAreaPlan.version: 5 | 6` type;
   - the version 5 branch of `validateAreaPlan` and `upgradeAreaPlanToV6`;
-  - `plan.version === 5` branches in `planting/areaMeasurements.ts` and `planting/spacingMargins.ts`;
-  - `BedPlantingPlan` (versions 1 to 6) in `planting/plantingPlan.ts`.
-- **Row-level transplant UI in the draft planner:**
+  - `BedPlantingPlan` (versions 5 and 6) in `planting/plantingPlan.ts` and the
+    version 5 loop of `previewPlanting` in `planting/plantingGeometry.ts`.
+- **Transplants without chosen positions.** A transplant is normally scheduled
+  with the positions it fills (`transplantBatch`). The older form, one
+  transplant for a whole area or for one crop of it, is still accepted by
+  `private.schedule_activities`, and the planner still builds it when
+  `transplantArea` cannot lay out the area. The code for that form is therefore
+  reachable and stays:
   - `renderTransplantSowing`, `TransplantSowingAdvice`, `SowingWindowAdvice`;
-  - transplant removal through `stageRemoval` and `Removal.positionsOnly`.
+  - transplant removal through `stageRemoval` and `Removal.positionsOnly`;
+  - the `legacy` flag of `positionReservations` in
+    `garden-timeline/draftActivityPlan.ts`, which marks an area as fully
+    reserved by such a transplant;
+  - unplanning a transplant that covers several crops.
 
-  These are reachable only when `transplantArea` returns nothing for a
-  transplant row, and no test covers them now.
-- **Probably unreachable branches.** In `DraftActivityPlanner.tsx`,
-  `SeedbedChange.sow` is now always paired with `countOnly`, so the
-  `sow && …` arm in the `garden` memo and `sow ||` in `newTransplantScopes`
-  look unreachable.
-- **Optional field that is always present.** `transplantReservations?` and its
-  fallback in `positionReservations` remain, although `review_garden_draft`
-  always returns the field.
+  No test covers the first two now. To remove the form, first make the
+  database refuse a transplant without `transplantBatch`, then delete these.
+- **Garden coordinates.** `GardenLocation` and `private.check_garden_location`
+  still accept `enteredLocation`, `latitude` and `longitude`. The app never
+  writes them; it keeps them on a garden that already has them. Decide whether
+  to keep them for future geocoding or remove them from both sides.
 - **Unused message keys.** About 56 i18n keys have no literal reference in the
   code (for example `ground.*`, `phase.*`, `catalogue.*`, `workspace.*`). Some
   are used through built-up keys, so check each before deleting.

@@ -3523,7 +3523,7 @@ test('draft review schedules area planting and mulch on independently chosen dat
   assert.match(agenda()[0].textContent, /Mulch/);
 });
 
-test('Plan shortens existing default titles and preserves custom titles containing the bed name', async (t) => {
+test('Plan shows saved titles as written and the place of a preparation separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const area = patternArea('single', { lengthCm: 100 });
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
@@ -3534,10 +3534,10 @@ test('Plan shortens existing default titles and preserves custom titles containi
     JSON.stringify([
       {
         ...scoped,
-        id: 'legacy-draft',
+        id: 'saved-draft',
         activityType: 'planting',
         activityKey: JSON.stringify(['planting', bed.id, area.id, null, null]),
-        title: 'Planting · Herbs · Area 1',
+        title: 'Planting · Area 1',
       },
       {
         ...scoped,
@@ -3556,23 +3556,23 @@ test('Plan shortens existing default titles and preserves custom titles containi
     tasks: [
       {
         ...scoped,
-        id: 'legacy-task',
+        id: 'scheduled-task',
         gardenId: garden.id,
         sourceDraftId: 'draft-a',
         activityType: 'mulch',
         status: 'planned',
-        title: 'Mulch · Herbs · Area 1',
+        title: 'Mulch · Area 1',
         version: 1,
         order: 1,
       },
       {
         ...scoped,
-        id: 'legacy-preparation',
+        id: 'scheduled-preparation',
         gardenId: garden.id,
         sourceDraftId: 'draft-a',
         activityType: 'prepare_ground',
         status: 'planned',
-        title: 'Prepare ground · Area 1',
+        title: 'Prepare ground',
         version: 1,
         order: 2,
       },
@@ -3580,38 +3580,32 @@ test('Plan shortens existing default titles and preserves custom titles containi
   });
   await editDraft();
   await click('Plan draft');
-  assert.equal(document.querySelector('#legacy-draft legend').textContent, 'Planting · Area 1');
+  assert.equal(document.querySelector('#saved-draft legend').textContent, 'Planting · Area 1');
   assert.equal(document.querySelector('#custom-draft legend').textContent, 'Water gently · Herbs · Area 1');
   assert.equal(activityRow('Layout work').querySelector('legend').textContent, 'Layout work');
-  assert.equal(document.querySelector('#legacy-preparation h4').textContent, 'Prepare ground');
+  assert.equal(document.querySelector('#scheduled-preparation h4').textContent, 'Prepare ground');
   const preparationEntry = rowButton(draftCalendar(), 'Prepare ground');
   assert.equal(preparationEntry.textContent, 'Prepare ground');
   assert.equal(
     document.getElementById(preparationEntry.getAttribute('aria-describedby')).textContent,
     'Herbs · Area 1',
   );
-  assert.equal(document.querySelector('#legacy-task h4').textContent, 'Mulch · Area 1');
-  assert.equal(f().tasks[0].title, 'Mulch · Herbs · Area 1');
+  assert.equal(document.querySelector('#scheduled-task h4').textContent, 'Mulch · Area 1');
 });
 
-test('both calendars shorten previously scheduled default titles and show location separately', async (t) => {
+test('both calendars show scheduled titles as saved and the location separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   globalThis.__page = { store: { gardens: [fixture.garden] } };
   t.after(() => {
     delete globalThis.__page;
   });
-  const titles = [
-    'Prepare ground · Area 1',
-    'Layout work · Herbs · Area 1',
-    'Transplant · Type A · Herbs · Area 1',
-    'Water gently · Herbs · Area 1',
-  ];
+  const titles = ['Prepare ground', 'Layout work', 'Transplant · Type A · Area 1', 'Water gently · Herbs · Area 1'];
   const types = ['prepare_ground', 'layout', 'transplant', 'care'];
   await open({
     ...fixture,
     tasks: titles.map((title, index) => ({
-      id: `legacy-${index}`,
+      id: `scheduled-${index}`,
       title,
       gardenId: garden.id,
       sourceDraftId: 'draft-a',
@@ -3628,24 +3622,19 @@ test('both calendars shorten previously scheduled default titles and show locati
       ...(index === 2 ? { seedbedPlan: [{ plant: fixture.plant, planned: 1, buffer: 0, sources: [] }] } : {}),
     })),
   });
-  const expected = ['Prepare ground', 'Layout work', 'Transplant · Type A · Area 1', titles[3]];
   await calendar();
   assert.deepEqual(
     agenda().map((item) => item.querySelector('strong').textContent),
-    expected,
+    titles,
   );
   await click('Open full calendar');
   const articles = visible('section[aria-label="Work agenda"] li > h3');
   assert.deepEqual(
     articles.map((node) => node.textContent),
-    [...expected, 'Record existing'],
+    [...titles, 'Record existing'],
     visible('section[aria-label="Work agenda"]')[0]?.textContent,
   );
   assert.match(articles[0].closest('li').textContent, /Garden · Herbs · Area 1/);
-  assert.deepEqual(
-    f().tasks.map((task) => task.title),
-    titles,
-  );
 });
 
 test('Garden Advice opens a single reviewed activity and schedules a chosen day from the lunar calendar', async (t) => {

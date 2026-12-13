@@ -1,5 +1,5 @@
 import type { Translator } from '../../shared/i18n/i18n';
-import { areaPlanFromBed, savedRowPlan } from '../area-editor/areaPlan';
+import { areaPlanFromBed } from '../area-editor/areaPlan';
 import type { Bed } from '../beds/bed';
 import type { GardenDocument, SavedGarden } from '../gardens/gardenDocument';
 import type { FrozenGroundWork, GroundWork, ProductUnit } from '../ground-work/groundWork';
@@ -55,7 +55,7 @@ export type ActivityReview = {
   proposals: Suggestion[];
   related: RelatedActivity[];
   recorded?: boolean;
-  transplantReservations?: (Scope & { id: string; changes?: ActivityChange[] })[];
+  transplantReservations: (Scope & { id: string; changes?: ActivityChange[] })[];
 };
 export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
   areaId?: string;
@@ -131,11 +131,7 @@ export function draftActivityBed(activity: Suggestion) {
 }
 
 export function scopeAreas(bed: Bed) {
-  try {
-    return areaPlanFromBed(bed).areas.map(({ id }) => id);
-  } catch {
-    return savedRowPlan(bed)?.areas.map(({ id }) => id) ?? [];
-  }
+  return areaPlanFromBed(bed).areas.map(({ id }) => id);
 }
 
 export function scopeLabel(garden: GardenDocument, base: GardenDocument, { bedId, areaId }: Scope, t: Translator) {
@@ -237,10 +233,7 @@ function coversSowingAfterUnlink(proposed: SeedbedPlanLine[], saved: SeedbedPlan
 }
 
 export function positionReservations(review: ActivityReview, scope: Scope, exceptId?: string) {
-  const changes = (
-    review.transplantReservations ??
-    review.related.filter((row) => row.status === 'planned' && row.type === 'transplant')
-  ).flatMap((row) =>
+  const changes = review.transplantReservations.flatMap((row) =>
     row.id === exceptId
       ? []
       : (row.changes ?? []).filter((change) => change.bed === scope.bedId && change.area === scope.areaId),

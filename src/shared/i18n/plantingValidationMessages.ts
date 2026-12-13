@@ -61,10 +61,6 @@ export const plantingValidationMessages = {
     'Minimum clearances must use multiples of 5 cm and be at least the saved crop minimum ({minimum} cm).',
   'planting.validation.fit': 'Area {name}: planting does not fit its minimum clearances and the 5 cm grid{rows}.',
   'planting.validation.withRows': ' with {count} rows',
-  'planting.validation.legacyFit':
-    'Area {name}: {count} rows do not fit with {across} cm side margins and {along} cm end margins.',
-  'planting.validation.oldFit':
-    'Area {name}: {count} rows requested, but only {maximum} fit inside the 15 cm bed clearance and 5 cm grid.',
   'planting.validation.bedGrid': 'Bed dimensions must use the 5 cm grid.',
   'planting.validation.resizeFit': 'The areas need more space for their plants and the 5 cm grid. {error}',
   'planting.validation.eachFit': 'Each planting area must still fit its plants.',
@@ -140,10 +136,6 @@ export const italianPlantingValidationMessages = {
   'planting.validation.fit':
     'Area {name}: l’impianto non rispetta le distanze minime dai bordi e la griglia di 5 cm{rows}.',
   'planting.validation.withRows': ' con {count} file',
-  'planting.validation.legacyFit':
-    'Area {name}: {count} file non entrano con margini laterali di {across} cm e margini alle estremità di {along} cm.',
-  'planting.validation.oldFit':
-    'Area {name}: richieste {count} file, ma ne entrano solo {maximum} rispettando i 15 cm dai bordi della proda e la griglia di 5 cm.',
   'planting.validation.bedGrid': 'Le dimensioni della proda devono rispettare la griglia di 5 cm.',
   'planting.validation.resizeFit': 'Le aree richiedono più spazio per le piante e la griglia di 5 cm. {error}',
   'planting.validation.eachFit': 'Ogni area di impianto deve mantenere spazio sufficiente per le piante.',

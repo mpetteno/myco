@@ -8,7 +8,6 @@ export const planningMessages = {
   'planning.chooseBed': 'Choose a bed to see crop ideas.',
   'planning.chooseArea': 'Choose an area to see crop ideas.',
   'planning.emptyBeds': 'Add a bed to get crop ideas for its ground.',
-  'planning.bedUnavailable': 'Planting areas for this bed could not be read.',
   'planning.reviewFailed': 'Upcoming work could not be loaded. You can still browse crop ideas.',
   'planning.staleActivity':
     'This activity has changed or is already scheduled. Return to Advice to review the latest draft.',
@@ -123,7 +122,6 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.chooseBed': 'Scegli una proda per vedere le idee di coltivazione.',
   'planning.chooseArea': 'Scegli un’area per vedere le idee di coltivazione.',
   'planning.emptyBeds': 'Aggiungi una proda per ricevere consigli sul suo terreno.',
-  'planning.bedUnavailable': 'Impossibile leggere le aree di coltivazione di questa proda.',
   'planning.reviewFailed':
     'Impossibile caricare i lavori da programmare. Puoi comunque vedere le idee di coltivazione.',
   'planning.staleActivity':
