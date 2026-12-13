@@ -64,10 +64,7 @@ export type SuggestionResult = {
 export function suggest(input: SuggestionInput): SuggestionResult {
   const { bed, plan, catalogue, references, location, date, history } = input;
   const selected = plan.areas.find((a) => a.id === input.selectedId);
-  const mixedPattern =
-    selected?.kind === 'rows' && 'pattern' in selected && selected.pattern.kind !== 'single'
-      ? selected.pattern
-      : undefined;
+  const mixedPattern = selected?.kind === 'rows' && selected.pattern.kind !== 'single' ? selected.pattern : undefined;
   const mixed = !!mixedPattern;
   const component = mixedPattern
     ? input.componentId

@@ -12,14 +12,14 @@ export const unplanted = (values = {}) => ({
   mulch: [],
   ...values,
 });
-export const rows = (values = {}) =>
+// A row of one crop. `plant` and `plantSpacingCm` are shorthand for its pattern.
+export const rows = ({ plant = { ...snapshot }, plantSpacingCm = 30, ...values } = {}) =>
   unplanted({
     kind: 'rows',
-    plant: { ...snapshot },
     rowDirection: 'length',
     rowCount: 2,
-    plantSpacingCm: 30,
     rowSpacingCm: 40,
+    pattern: { kind: 'single', plant, plantSpacingCm },
     ...values,
   });
 export const mixture = () => ({
@@ -41,4 +41,11 @@ export const broadcast = (values = {}) =>
     densityUnit: 'g_m2',
     ...values,
   });
-export const areaPlan = (...areas) => ({ version: 5, respectAreaSpacing: false, areas });
+export const areaPlan = (...areas) => ({ version: 6, respectAreaSpacing: false, areas });
+// The shape from before patterns existed: the crop sits on the row and the plan is version 5.
+// The app no longer builds it; the database must refuse it.
+export const plainRows = (values = {}) => {
+  const { pattern, ...row } = rows(values);
+  return { ...row, plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm };
+};
+export const plainPlan = (...areas) => ({ version: 5, respectAreaSpacing: false, areas });

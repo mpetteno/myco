@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { rows, broadcast, areaPlan } from './area-fixtures.mjs';
 import { patternArea, patternPlan, component, bed } from './pattern-fixtures.mjs';
 const model = await loadModule('tests/planting/pattern-modules.ts', 'pattern-geometry');
 after(cleanupModules);
@@ -78,28 +77,6 @@ test('specification fixtures preserve single rows and generate alternating rows 
       );
       assert.ok(result.points.every((point) => point.xCm % 5 === 0 && point.yCm % 5 === 0));
       if (rowCount === 3) assert.equal(result.warnings.filter((w) => w.kind === 'row-spacing').length, 2);
-    }
-});
-
-test('explicit upgrades preserve inputs and format-5 single positions including asymmetric clearances', () => {
-  for (const rowDirection of ['width', 'length'])
-    for (const rowCount of [null, 1, 2, 3]) {
-      const old = areaPlan(
-        rows({ rowDirection, rowCount, clearancesCm: { left: 20, bottom: 25 } }),
-        broadcast({ id: 'broadcast', xCm: 100, widthCm: 50 }),
-      );
-      const original = structuredClone(old),
-        size = { widthCm: 150, lengthCm: 200 };
-      const next = model.upgradeAreaPlanToV6(old, size);
-      const legacy = model.previewPlanting(model.rowPlan(old), size),
-        current = model.previewAreaPlanV6(next, size);
-      assert.equal(current.error, null);
-      assert.deepEqual(
-        current.points.map(({ xCm, yCm, rowIndex }) => ({ xCm, yCm, rowIndex })),
-        legacy.points.map(({ xCm, yCm, rowIndex }) => ({ xCm, yCm, rowIndex })),
-      );
-      assert.deepEqual(old, original);
-      assert.deepEqual(next.areas[1], old.areas[1]);
     }
 });
 
@@ -195,7 +172,7 @@ test('malformed patterns, impossible fits and aggregate candidate limits fail wi
 test('copying creates fresh IDs and editor projections preserve format-6 geometry', () => {
   const plan = patternPlan(patternArea('alternating')),
     original = structuredClone(plan),
-    copy = model.copyAreaPlanV6(plan);
+    copy = model.copyAreaPlan(plan);
   assert.notEqual(copy.areas[0].id, plan.areas[0].id);
   assert.notEqual(copy.areas[0].pattern.entries[0].id, plan.areas[0].pattern.entries[0].id);
   assert.deepEqual(plan, original);
@@ -398,7 +375,7 @@ test('mixed crop colors distinguish all eight selections, including cultivars, a
     assert.ok(preview.rowGuides.every((guide) => guide.cropColorIndex !== undefined));
     const reversed = { ...area.pattern, entries: [...area.pattern.entries].reverse() };
     assert.deepEqual(model.patternComponentColors(reversed), colors, 'reordering entries keeps their colors');
-    const copied = model.copyAreaPlanV6(plan).areas[0].pattern;
+    const copied = model.copyAreaPlan(plan).areas[0].pattern;
     assert.deepEqual(
       copied.entries.map((entry) => model.patternComponentColors(copied).get(entry.id)),
       area.pattern.entries.map((entry) => colors.get(entry.id)),

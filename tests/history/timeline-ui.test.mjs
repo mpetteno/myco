@@ -67,7 +67,7 @@ const garden = {
   updatedAt: '2026-11-24',
 };
 const coverPlan = (mulch) => ({
-  version: 5,
+  version: 6,
   respectAreaSpacing: false,
   areas: [
     {
@@ -2341,7 +2341,7 @@ test('area focus, selection and edits survive opening History while area resize 
       {
         ...garden.beds[0],
         areaPlan: {
-          version: 5,
+          version: 6,
           respectAreaSpacing: false,
           areas: [
             {
@@ -2357,16 +2357,19 @@ test('area focus, selection and edits survive opening History while area resize 
               rowDirection: 'length',
               rowCount: 2,
               rowSpacingCm: 40,
-              plantSpacingCm: 30,
-              plant: {
-                id: 'type-a',
-                name: 'Lettuce',
-                familyId: 'family-a',
-                familyName: 'Vegetables',
-                typeVersion: 1,
-                familyVersion: 1,
+              pattern: {
+                kind: 'single',
                 plantSpacingCm: 30,
-                rowSpacingCm: 40,
+                plant: {
+                  id: 'type-a',
+                  name: 'Lettuce',
+                  familyId: 'family-a',
+                  familyName: 'Vegetables',
+                  typeVersion: 1,
+                  familyVersion: 1,
+                  plantSpacingCm: 30,
+                  rowSpacingCm: 40,
+                },
               },
             },
           ],
@@ -3178,9 +3181,8 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
     purpose: 'crop',
     rowDirection: 'width',
     rowSpacingCm: 25,
-    plantSpacingCm: 15,
     rowCount: 1,
-    plant,
+    pattern: { kind: 'single', plant, plantSpacingCm: 15 },
     mulch: [],
   };
   const broadcast = {
@@ -3197,7 +3199,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
     sowing: { kind: 'crop', plant },
     mulch: [],
   };
-  const bed = { ...garden.beds[0], areaPlan: { version: 5, respectAreaSpacing: false, areas: [rows, broadcast] } };
+  const bed = { ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: false, areas: [rows, broadcast] } };
   await open({ historyEvents: [record('layout', '2026-01-01', { ...garden, beds: [bed] })] });
   await click('Select fixture bed');
   await click('Inspect bed');

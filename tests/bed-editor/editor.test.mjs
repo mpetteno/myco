@@ -1375,8 +1375,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
     },
   ];
   const recorded = areaPlan(
-    { ...first, plant: { ...first.plant, name: 'Recorded lettuce' } },
-    { ...neighbor, plant: { ...neighbor.plant, id: 'recorded-neighbor', name: 'Recorded fennel' } },
+    rows({ id: 'target', plant: { ...snapshot, name: 'Recorded lettuce' } }),
+    rows({ id: 'neighbor', xCm: 100, plant: { ...snapshot, id: 'recorded-neighbor', name: 'Recorded fennel' } }),
   );
   await openBed(currentBed, {
     ...options,
@@ -1411,7 +1411,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   await act(async () => card().querySelector('button').click());
   const fixture = globalThis.__editorFixture;
   assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
-  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.plant.id, neighbor.plant.id);
+  assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.plant.id, neighbor.pattern.plant.id);
   assert.equal(card().textContent, recommendation);
   assert.match(preview.textContent, /Last recorded crops · Recorded lettuce/);
   assert.equal(fixture.eventWrites, undefined);
@@ -1576,7 +1576,7 @@ test('window focus refreshes suggestions, including corrected and deleted observ
   ];
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(suggestionsPanel().textContent, /Old cropRecorded Jan 1, 2020.*100% of the ground/s);
-  fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].plant.name = 'Corrected crop';
+  fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].pattern.plant.name = 'Corrected crop';
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(suggestionsPanel().textContent, /Corrected cropRecorded/);
   fixture.historyEvents = [];
@@ -2532,7 +2532,7 @@ test('a missing saved seed mixture appears once in the fallback options', async 
 
 test('Suggestions displays automatic family cautions and explicit exceptions without saving; interval warnings remain visible', async () => {
   const options = suggestionOptions();
-  const previous = rows({ plant: { ...rows().plant, id: 'old-crop', name: 'Previous crop' } });
+  const previous = rows({ plant: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
   options.historyEvents = [
     {
       id: 'old-event',

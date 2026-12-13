@@ -53,20 +53,9 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
   if (!bed || !areaId) return;
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
   if (!saved || saved.kind !== 'rows') return;
-  let area: PatternRowArea;
-  if ('pattern' in saved) area = saved;
-  else {
-    const { plant, plantSpacingCm, ...row } = saved;
-    area = {
-      ...row,
-      rowDirection: row.rowDirection ?? 'length',
-      rowCount: row.rowCount ?? null,
-      pattern: { kind: 'single', plant, plantSpacingCm },
-    };
-  }
-  const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = area;
+  const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = saved;
   const preview = previewAreaPlanV6({ version: 6, respectAreaSpacing: false, areas: [template] }, bed);
-  if (!preview.error) return { area, points: preview.points };
+  if (!preview.error) return { area: saved, points: preview.points };
 }
 
 export function positionsForCrop(points: PatternPoint[], cropKey: string) {

@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
-import { rows, broadcast, areaPlan, bed } from './area-fixtures.mjs';
+import { rows, broadcast, areaPlan, plainPlan, plainRows, bed } from './area-fixtures.mjs';
 import { planV5, areaV2 } from './fixtures.mjs';
 const model = await loadModule('tests/planting/area-modules.ts', 'clearances-db');
 const owner = '11111111-1111-4111-8111-111111111111',
@@ -13,8 +13,6 @@ const owner = '11111111-1111-4111-8111-111111111111',
 const draftId = crypto.randomUUID();
 let db, garden;
 const asUser = (id) => actAs(db, id);
-// The fixtures build rows with plain crop fields; saved plans are always version 6.
-const saved = (...areas) => model.patternDraft(areaPlan(...areas));
 before(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
@@ -51,7 +49,7 @@ test('client and database agree on asymmetric minima, capacity and row direction
             rowCount,
             clearancesCm: { top: 30, left: 50, bottom: 20 },
           });
-          const document = { ...bed, widthCm, lengthCm, areaPlan: saved(area) };
+          const document = { ...bed, widthCm, lengthCm, areaPlan: areaPlan(area) };
           const valid = !model.validateAreaPlan(document.areaPlan, document);
           assert.equal(
             await serverValid(document),
@@ -69,7 +67,7 @@ test('client and database agree on asymmetric minima, capacity and row direction
     rowSpacingCm: 5,
     clearancesCm: { top: 4950, right: 4950, bottom: 4950, left: 4950 },
   });
-  const document = { ...bed, ...size, areaPlan: saved(tight) };
+  const document = { ...bed, ...size, areaPlan: areaPlan(tight) };
   assert.equal(model.validateAreaPlan(document.areaPlan, document), null);
   assert.equal(await serverValid(document), true);
 });
@@ -90,26 +88,26 @@ test('database rejects malformed overrides, crop-minimum violations, unsupported
     { unexpected: 20 },
   ]) {
     const area = rows({ clearancesCm });
-    const document = { ...bed, areaPlan: saved(area) };
+    const document = { ...bed, areaPlan: areaPlan(area) };
     assert.ok(model.validateAreaPlan(document.areaPlan, document));
     assert.equal(await serverValid(document), false, JSON.stringify(clearancesCm));
   }
   for (const document of [
-    { ...bed, areaPlan: saved(broadcast({ clearancesCm: { top: 20 } })) },
-    { ...bed, areaPlan: areaPlan(rows({ clearancesCm: {} })) },
-    { ...bed, areaPlan: { ...saved(rows({ clearancesCm: {} })), version: 4 } },
+    { ...bed, areaPlan: areaPlan(broadcast({ clearancesCm: { top: 20 } })) },
+    { ...bed, areaPlan: plainPlan(plainRows({ clearancesCm: {} })) },
+    { ...bed, areaPlan: { ...areaPlan(rows({ clearancesCm: {} })), version: 4 } },
     { ...bed, plantingPlan: planV5({ version: 3, areas: [areaV2({ clearancesCm: {} })] }) },
     {
       ...bed,
       widthCm: 200,
-      areaPlan: saved(
+      areaPlan: areaPlan(
         rows({ widthCm: 60, rowCount: null, clearancesCm: { left: 50 } }),
         rows({ id: 'other', xCm: 60, widthCm: 140 }),
       ),
     },
   ])
     assert.equal(await serverValid(document), false);
-  assert.equal(await serverValid({ ...bed, areaPlan: saved(rows({ clearancesCm: {} })) }), true);
+  assert.equal(await serverValid({ ...bed, areaPlan: areaPlan(rows({ clearancesCm: {} })) }), true);
 });
 
 test('owners and shared editors round-trip clearances; invalid saves change nothing and unrelated users cannot change the garden', async () => {
@@ -129,7 +127,7 @@ test('owners and shared editors round-trip clearances; invalid saves change noth
   const stored = async () =>
     (await db.query('select document,version from public.garden_drafts where id=$1', [draftId])).rows[0];
   await asUser(owner);
-  const document = [{ ...bed, areaPlan: saved(rows({ clearancesCm: { left: 50, top: 30 } })) }];
+  const document = [{ ...bed, areaPlan: areaPlan(rows({ clearancesCm: { left: 50, top: 30 } })) }];
   const first = await save(document, null);
   assert.equal(first.version, 1);
   assert.deepEqual(first.document.beds, document);

@@ -29,12 +29,7 @@ export function RecordedAreaDetails({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const pattern: RowPattern | undefined =
-    area.kind !== 'rows'
-      ? undefined
-      : 'pattern' in area
-        ? area.pattern
-        : { kind: 'single', plant: area.plant, plantSpacingCm: area.plantSpacingCm };
+  const pattern = area.kind === 'rows' ? area.pattern : undefined;
   const quantity = area.kind === 'broadcast' ? sowingQuantity(area) : undefined;
   const format = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 4 });
   return (

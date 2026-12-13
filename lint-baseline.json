@@ -3,7 +3,7 @@
   "eslint(max-lines)": 34,
   "eslint(max-lines-per-function)": 91,
   "eslint(max-params)": 39,
-  "eslint(no-nested-ternary)": 229,
+  "eslint(no-nested-ternary)": 228,
   "import(no-cycle)": 20,
   "react(immutability)": 1,
   "react(no-array-index-key)": 15,

@@ -26,7 +26,9 @@ type AreaBase = BedBounds & {
   mulch: MulchLayer[];
   groundWork?: GroundWork[];
 };
-export type RowArea = AreaBase & Omit<PlantingArea, 'pattern'> & { kind: 'rows' };
+// A row with its crop fields beside it instead of in a pattern. No plan holds one:
+// it is the normal form the shared validator works on.
+export type PlainRowArea = AreaBase & Omit<PlantingArea, 'pattern'> & { kind: 'rows' };
 export type BroadcastArea = AreaBase & {
   kind: 'broadcast';
   sowing: SeedSelection;
@@ -35,29 +37,24 @@ export type BroadcastArea = AreaBase & {
 };
 // Left where a draft removed the planting; the editor cannot create this kind.
 export type UnplantedArea = AreaBase & { kind: 'unplanted'; prepared: true };
-export type LegacyPlanArea = RowArea | BroadcastArea | UnplantedArea;
-export type PlanArea = LegacyPlanArea | PatternRowArea;
-// Saved plans are always version 6. Version 5 exists only in memory: it is the
-// shape a row has while it is being edited (plain crop fields instead of a
-// pattern) and the normal form the shared validator works on.
-export type BedAreaPlan = { version: 5 | 6; respectAreaSpacing: false; areas: PlanArea[]; groundWork?: GroundWork[] };
+export type PlainPlanArea = PlainRowArea | BroadcastArea | UnplantedArea;
+type PlainAreaPlan = { version: 5; respectAreaSpacing: false; areas: PlainPlanArea[] };
+export type PlanArea = PatternRowArea | BroadcastArea | UnplantedArea;
+export type BedAreaPlan = { version: 6; respectAreaSpacing: false; areas: PlanArea[]; groundWork?: GroundWork[] };
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: 6, respectAreaSpacing: false, areas: [] });
 // Display names always follow the most specific saved planting selection.
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
-    if ('pattern' in area) {
-      const names = plantedPatternComponents(
-        area.pattern,
-        area.pendingTransplantCropKeys,
-        area.occupiedPlantPositions,
-      ).map((entry) => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'));
-      if (!names.length) return t('editor.unplanted');
-      return area.pattern.kind === 'single'
-        ? names[0]
-        : `${t(area.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
-    }
-    return area.plant.cultivarName || area.plant.name;
+    const names = plantedPatternComponents(
+      area.pattern,
+      area.pendingTransplantCropKeys,
+      area.occupiedPlantPositions,
+    ).map((entry) => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'));
+    if (!names.length) return t('editor.unplanted');
+    return area.pattern.kind === 'single'
+      ? names[0]
+      : `${t(area.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
   }
   if (area.kind === 'broadcast')
     return area.sowing.kind === 'crop'
@@ -77,15 +74,22 @@ export function rowPlan(plan: BedAreaPlan): BedPlantingPlan {
     respectAreaSpacing: false,
     advice: [],
     areas: plan.areas
-      .filter((area): area is RowArea | PatternRowArea => area.kind === 'rows')
+      .filter((area): area is PatternRowArea => area.kind === 'rows')
       .map((area) => {
         const { kind, purpose, mulch, name, ...row } = area;
-        if ('pattern' in row) {
-          const first = patternComponents(row.pattern)[0];
-          return { ...row, plant: first.plant, plantSpacingCm: first.plantSpacingCm };
-        }
-        return row;
+        const first = patternComponents(row.pattern)[0];
+        return { ...row, plant: first.plant, plantSpacingCm: first.plantSpacingCm };
       }),
+  };
+}
+function plainRowPlan(plan: PlainAreaPlan): BedPlantingPlan {
+  return {
+    version: plan.version,
+    respectAreaSpacing: false,
+    advice: [],
+    areas: plan.areas
+      .filter((area): area is PlainRowArea => area.kind === 'rows')
+      .map(({ kind, purpose, mulch, name, ...row }) => row),
   };
 }
 export function areaMulchPlan(plan: BedAreaPlan, label: (area: PlanArea) => string = areaLabel): BedMulchPlan {
@@ -113,7 +117,7 @@ export function savedRowPlan(bed: Bed) {
 export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string) {
   return bed.areaPlan ? areaMulchPlan(bed.areaPlan, label) : undefined;
 }
-export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions) {
+export function areasFit(plan: BedAreaPlan | PlainAreaPlan | undefined, bed: GardenDimensions) {
   return (
     !plan ||
     plan.areas.every(
@@ -143,7 +147,7 @@ function validPlant(plant: PlantSnapshot, bed: GardenDimensions) {
 }
 export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): string | null {
   if (!value || typeof value !== 'object') return t('planting.validation.invalidPlan');
-  const plan = value as BedAreaPlan;
+  const plan = value as BedAreaPlan | PlainAreaPlan;
   if (plan.version === 6) return validateAreaPlanV6(value, bed, t);
   if (
     plan.version !== 5 ||
@@ -153,10 +157,9 @@ export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Trans
   )
     return t('planting.validation.areaLimit');
   if (plan.respectAreaSpacing !== false) return t('planting.validation.ownSpacing');
-  const legacy = plan as BedAreaPlan & { areas: LegacyPlanArea[] };
   const ids = new Set<string>(),
     layerIds = new Set<string>();
-  for (const area of legacy.areas) {
+  for (const area of plan.areas) {
     if (area && 'pattern' in area) return t('planting.validation.format6Required');
     if (
       !area ||
@@ -263,7 +266,7 @@ export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Trans
     ids.add(area.id);
   }
   if (!areasFit(plan, bed)) return t('planting.validation.areaInside');
-  const rows = rowPlan(plan);
+  const rows = plainRowPlan(plan);
   if (rows.areas.length) {
     const preview = previewPlanting(rows, bed, undefined, t);
     if (preview.error) return preview.error;
@@ -300,16 +303,12 @@ export function sowingQuantity(area: BroadcastArea) {
 export function resizePlanAreas(plan: BedAreaPlan, id: string, bounds: BedBounds, bed: GardenDimensions) {
   const areas = resizeAreas(plan.areas, id, bounds, bed);
   if (!areas) return null;
-  if (plan.version === 6) return validateAreaPlan({ ...plan, areas }, bed) ? null : areas;
-  const projected = rowPlan({ ...plan, areas });
-  if (!projected.areas.length) return areas;
-  const preview = previewPlanting(projected, bed);
-  return preview.error || preview.counts.some((item) => !item.plants) ? null : areas;
+  return validateAreaPlan({ ...plan, areas }, bed) ? null : areas;
 }
 export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
   const copy = structuredClone(plan);
   copy.areas = copy.areas.map((area) => {
-    if (area.kind === 'rows' && 'pattern' in area && area.pattern.kind !== 'single')
+    if (area.kind === 'rows' && area.pattern.kind !== 'single')
       for (const entry of area.pattern.entries) entry.id = crypto.randomUUID();
     return {
       ...area,

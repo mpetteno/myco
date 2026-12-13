@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
-import { areaPlan, rows, broadcast } from './area-fixtures.mjs';
+import { plainPlan, plainRows, broadcast } from './area-fixtures.mjs';
 import { patternArea, patternPlan, component, bed } from './pattern-fixtures.mjs';
 const model = await loadModule('tests/planting/pattern-modules.ts', 'pattern-db');
 const owner = '11111111-1111-4111-8111-111111111111',
@@ -155,8 +155,8 @@ test('pattern rows sit beside broadcast areas; legacy fields and overlapping bou
   assert.equal(await serverValid(document), true);
   assert.equal(await serverValid({ ...document, plantingPlan: {} }), false);
   // Plans saved before patterns existed describe a row with plain crop fields.
-  assert.equal(await serverValid({ ...bed, areaPlan: areaPlan(rows()) }), false);
-  assert.equal(await serverValid({ ...bed, areaPlan: { ...areaPlan(rows()), version: 6 } }), false);
+  assert.equal(await serverValid({ ...bed, areaPlan: plainPlan(plainRows()) }), false);
+  assert.equal(await serverValid({ ...bed, areaPlan: { ...plainPlan(plainRows()), version: 6 } }), false);
   assert.equal(await serverValid({ ...bed, areaPlan: { ...patternPlan(patternArea('single')), version: 5 } }), false);
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(patternArea('single')) }), true);
   const overlap = structuredClone(document);
@@ -213,7 +213,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   const invalid = structuredClone(beds);
   invalid[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
   await rejected(save(invalid, 1), '22023');
-  await rejected(save([{ ...bed, areaPlan: areaPlan(rows()) }], 1), '22023');
+  await rejected(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '22023');
   assert.equal((await db.query('select version from public.garden_drafts where id=$1', [draftId])).rows[0].version, 1);
   await asUser(editor);
   const changed = structuredClone(beds);

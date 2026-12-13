@@ -30,9 +30,8 @@ the complete pattern independently in each half and requires both halves to fit.
 
 `previewAreaPlanV6` returns plant identity, component counts, guides, warnings and
 occupancy regions. `validateAreaPlanV6` validates a complete document.
-Section allocation uses exact integer arithmetic. `rowPlan` provides a transient
-projection for canvas and summary consumers, retaining each row pattern; it is
-never persisted.
+`rowPlan` provides a transient projection for canvas and summary consumers,
+retaining each row pattern; it is never persisted.
 
 A bed has one `areaPlan` document. The editor always saves format 6, and the
 database accepts no other version:
@@ -41,11 +40,10 @@ database accepts no other version:
 { version: 6, respectAreaSpacing: false, areas: PlanArea[] }
 ```
 
-In memory the client also uses a version 5 shape, in which a single-crop row
-holds plain `plant` and `plantSpacingCm` fields instead of a pattern. It is the
-normal form the shared validator works on. `patternDraft` wraps such a row in a
-`single` pattern without changing its positions, so the plan is version 6 when
-it is saved.
+A row always holds a `pattern`, in the editor as in the saved plan; a row of
+one crop holds a `single` pattern. Only the validator still rewrites a
+single-crop row with plain `plant` and `plantSpacingCm` fields (`PlainRowArea`)
+to run its older checks; see [Follow-ups](follow-ups.md).
 
 Every area has a stable ID, rectangle in bed coordinates, purpose
 (`crop` or `green_manure`) and an ordered `mulch` array. Its planting `kind` is:

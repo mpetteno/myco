@@ -6,8 +6,8 @@ import { Button } from '../../shared/ui/Button';
 import { NumberField } from '../../shared/ui/NumberField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { Sheet } from '../../shared/ui/Sheet';
-import { addRowComponent, removeRowComponent, reorderRowComponent, rowPattern } from '../area-editor/rowPatternEdits';
-import type { EditableRow } from '../area-editor/rowPatternEdits';
+import type { PatternRowArea } from '../area-editor/areaPlanV6';
+import { addRowComponent, removeRowComponent, reorderRowComponent } from '../area-editor/rowPatternEdits';
 import type { useBedEditor } from '../bed-editor/useBedEditor';
 import type { Bed } from '../beds/bed';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
@@ -25,14 +25,14 @@ export function RowPatternFields({
   bed,
   editor,
 }: {
-  area: EditableRow;
+  area: PatternRowArea;
   bed: Bed;
   editor: ReturnType<typeof useBedEditor>;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const { draft } = editor,
-    pattern = rowPattern(area),
+    { pattern } = area,
     components = patternComponents(pattern);
   const dark = useDarkMode(),
     colors = patternComponentColors(pattern, useContext(CropColorContext));
@@ -142,14 +142,11 @@ export function RowPatternFields({
           catalogue={draft.catalogue}
           onPlant={draft.choosePlant}
           onChange={(values) => {
-            if (!('pattern' in area)) draft.updateArea(area.id, values);
-            else {
-              const { plantSpacingCm, ...common } = values;
-              draft.updateArea(area.id, {
-                ...common,
-                ...(plantSpacingCm !== undefined ? { pattern: { ...pattern, plantSpacingCm } } : {}),
-              });
-            }
+            const { plantSpacingCm, ...common } = values;
+            draft.updateArea(area.id, {
+              ...common,
+              ...(plantSpacingCm !== undefined ? { pattern: { ...pattern, plantSpacingCm } } : {}),
+            });
           }}
         />
       )}

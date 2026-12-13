@@ -1,8 +1,7 @@
 import type { Translator } from '../../shared/i18n/i18n';
 import { areaPlanFromBed } from '../area-editor/areaPlan';
 import type { PlanArea } from '../area-editor/areaPlan';
-import { rowPattern } from '../area-editor/rowPatternEdits';
-import type { EditableRow } from '../area-editor/rowPatternEdits';
+import type { PatternRowArea } from '../area-editor/areaPlanV6';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { plantSelectionKey } from '../planting/plantingPlan';
@@ -12,15 +11,15 @@ import type { SeedbedPlanLine, SeedbedPlanType } from '../seedbed/recordedSeedbe
 import { seedbedLinkKey, seedbedRecommendation, MAX_MANUAL_SEEDS } from '../seedbed/seedbed';
 import type { ManualSowing } from '../seedbed/seedbed';
 
-function removeFromArea(area: EditableRow, crops: ReadonlySet<string>): PlanArea {
-  const pattern = rowPattern(area);
+function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>): PlanArea {
+  const { pattern } = area;
   const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.plant)));
   if (!entries.length) {
     const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = area;
     return { id, name, xCm, yCm, widthCm, lengthCm, mulch, kind: 'unplanted', purpose: 'crop', prepared: true };
   }
   // Only mixed rows can have both removed and retained crops.
-  if (!('pattern' in area) || pattern.kind === 'single') return area;
+  if (pattern.kind === 'single') return area;
   const [first] = entries;
   let next: RowPattern;
   if (new Set(entries.map((entry) => plantSelectionKey(entry.plant))).size === 1) {
@@ -120,7 +119,7 @@ export function removeDraftPlanting(
       const crops = targets.get(area.id);
       if (!crops) return [area];
       if (area.kind !== 'rows') throw new Error(t('timeline.sowingRemovalChanged'));
-      const present = new Set(patternComponents(rowPattern(area)).map((entry) => plantSelectionKey(entry.plant)));
+      const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.plant)));
       if ([...crops].some((crop) => !present.has(crop))) throw new Error(t('timeline.sowingRemovalChanged'));
       targets.delete(area.id);
       const next = removeFromArea(area, crops);

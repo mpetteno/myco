@@ -29,7 +29,7 @@ test('bed resizing scales shared edges, gaps and attached mulch without changing
     assert.equal(first.lengthCm, lengthCm);
     assert.equal(second.lengthCm, lengthCm);
     assert.equal(first.rowCount, 2);
-    assert.equal(first.plantSpacingCm, 30);
+    assert.equal(first.pattern.plantSpacingCm, 30);
     assert.deepEqual(first.mulch, saved.areaPlan.areas[0].mulch);
     assert.deepEqual(second.sowing, saved.areaPlan.areas[1].sowing);
     assert.equal(second.density, saved.areaPlan.areas[1].density);
@@ -39,7 +39,7 @@ test('bed resizing scales shared edges, gaps and attached mulch without changing
 });
 
 test('minimum row clearances and chosen rows stop shrinking atomically; broadcast areas can shrink to one cell', () => {
-  const source = { ...bed, areaPlan: areaPlan(rows({ plant: { ...rows().plant, borderDistanceCm: 15 } })) };
+  const source = { ...bed, areaPlan: areaPlan(rows({ plant: { ...rows().pattern.plant, borderDistanceCm: 15 } })) };
   assert.equal(model.resizeBedContents(source, { ...source, widthCm: 35, lengthCm: 30 }).error, null);
   for (const dimensions of [
     { widthCm: 30, lengthCm: 30 },

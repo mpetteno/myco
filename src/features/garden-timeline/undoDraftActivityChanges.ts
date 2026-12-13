@@ -1,7 +1,5 @@
 import { areaPlanFromBed } from '../area-editor/areaPlan';
 import type { PlanArea } from '../area-editor/areaPlan';
-import { patternDraft } from '../area-editor/areaPlanV6';
-import { rowPattern } from '../area-editor/rowPatternEdits';
 import type { Bed, BedBounds } from '../beds/bed';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { plantSelectionKey } from '../planting/plantingPlan';
@@ -10,8 +8,6 @@ import { seedbedLinkKey } from '../seedbed/seedbed';
 import type { ActivityChange } from './draftActivityPlan';
 
 const bounds = ({ xCm, yCm, widthCm, lengthCm }: BedBounds) => ({ xCm, yCm, widthCm, lengthCm });
-
-const unifiedPlan = (bed: Bed) => patternDraft(areaPlanFromBed(bed));
 
 function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
   const common = { id: area.id, name: area.name, ...bounds(area), mulch: area.mulch };
@@ -22,9 +18,9 @@ function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
 }
 
 function restoreAreas(bed: Bed, previous: Bed | undefined, changes: ActivityChange[]): Bed {
-  const plan = unifiedPlan(bed);
+  const plan = areaPlanFromBed(bed);
   const areas = new Map<string, PlanArea>(plan.areas.map((area) => [area.id, area]));
-  const baseAreas = new Map(previous ? unifiedPlan(previous).areas.map((area) => [area.id, area]) : []);
+  const baseAreas = new Map(previous ? areaPlanFromBed(previous).areas.map((area) => [area.id, area]) : []);
   for (const { facet, area: id, before, after } of changes) {
     if (!id) continue;
     const former = baseAreas.get(id);
@@ -80,9 +76,9 @@ export function undoDraftActivityChanges(
   if (seedbed?.links.length) {
     for (const id of checkSeedbedLinks) {
       const bed = beds.get(id);
-      for (const area of bed ? unifiedPlan(bed).areas : []) {
+      for (const area of bed ? areaPlanFromBed(bed).areas : []) {
         if (area.kind !== 'rows') continue;
-        for (const { plant } of patternComponents(rowPattern(area))) {
+        for (const { plant } of patternComponents(area.pattern)) {
           validLinks.add(seedbedLinkKey({ bedId: id, areaId: area.id, cropKey: plantSelectionKey(plant) }));
         }
       }

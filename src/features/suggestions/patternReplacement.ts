@@ -26,10 +26,8 @@ export function replacePatternCrop(
 ): PatternReplacement {
   const area = plan.areas.find((area) => area.id === areaId);
   if (
-    plan.version !== 6 ||
     !area ||
     area.kind !== 'rows' ||
-    !('pattern' in area) ||
     area.pattern.kind === 'single' ||
     !area.pattern.entries.some((entry) => entry.id === componentId)
   )

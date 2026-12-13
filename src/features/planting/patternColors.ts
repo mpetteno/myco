@@ -67,8 +67,7 @@ export function gardenCropIdentities(beds: readonly Bed[]): CropIdentity[] {
   return beds.flatMap((bed) => {
     const crops: CropIdentity[] = [];
     for (const area of bed.areaPlan?.areas ?? []) {
-      if (area.kind === 'rows')
-        crops.push(...('pattern' in area ? patternComponents(area.pattern).map((entry) => entry.plant) : [area.plant]));
+      if (area.kind === 'rows') crops.push(...patternComponents(area.pattern).map((entry) => entry.plant));
       if (area.kind === 'broadcast')
         crops.push(
           ...(area.sowing.kind === 'crop'

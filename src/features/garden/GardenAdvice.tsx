@@ -6,7 +6,6 @@ import { EditorSidebar } from '../../shared/ui/EditorSidebar';
 import { SelectField } from '../../shared/ui/SelectField';
 import { areaPlanFromBed } from '../area-editor/areaPlan';
 import type { BedAreaPlan, PlanArea } from '../area-editor/areaPlan';
-import { rowPattern } from '../area-editor/rowPatternEdits';
 import type { Bed } from '../beds/bed';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import type { Catalogue } from '../catalogue/catalogue';
@@ -378,7 +377,7 @@ function AreaCropIdeas({
     mixtures: [],
     error: false,
   });
-  const pattern = area.kind === 'rows' ? rowPattern(area) : undefined;
+  const pattern = area.kind === 'rows' ? area.pattern : undefined;
   const mixed = pattern && pattern.kind !== 'single' ? pattern : undefined;
   const component = mixed?.entries.find((entry) => entry.id === componentId) ?? mixed?.entries[0];
   const advice = useBedSuggestions(

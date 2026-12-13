@@ -11,8 +11,7 @@ import {
   validateAreaPlan,
 } from '../area-editor/areaPlan';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '../area-editor/areaPlan';
-import { patternDraft } from '../area-editor/areaPlanV6';
-import { changeRowPattern, rowPattern, splitPlanArea } from '../area-editor/rowPatternEdits';
+import { changeRowPattern, splitPlanArea } from '../area-editor/rowPatternEdits';
 import type { Bed, BedBounds, BedPlans } from '../beds/bed';
 import type { Catalogue } from '../catalogue/catalogue';
 import { catalogueError } from '../catalogue/catalogueErrors';
@@ -59,9 +58,8 @@ export function useBedEditor({
   initialAreaId?: string;
 }) {
   const { t } = useI18n();
-  const [initial] = useState(() => patternDraft(areaPlanFromBed(bed)));
-  // An edit may build a row with plain crop fields; every stored state is format 6.
-  const edits = useUndoState<BedAreaPlan>(initial, patternDraft);
+  const [initial] = useState(() => areaPlanFromBed(bed));
+  const edits = useUndoState<BedAreaPlan>(initial);
   const plan = edits.value,
     setPlan = edits.setValue;
   const [savedKey, setSavedKey] = useState(() => JSON.stringify(plan));
@@ -106,10 +104,7 @@ export function useBedEditor({
   }, [userId, attempt]);
   const selected = plan.areas.find((area) => area.id === selectedId);
   const [suggestionTarget, setSuggestionTarget] = useState<{ areaId: string; componentId: string } | null>(null);
-  const mixedPattern =
-    selected?.kind === 'rows' && 'pattern' in selected && selected.pattern.kind !== 'single'
-      ? selected.pattern
-      : undefined;
+  const mixedPattern = selected?.kind === 'rows' && selected.pattern.kind !== 'single' ? selected.pattern : undefined;
   const suggestionComponentId = mixedPattern
     ? suggestionTarget?.areaId === selectedId &&
       mixedPattern.entries.some((entry) => entry.id === suggestionTarget.componentId)
@@ -200,25 +195,18 @@ export function useBedEditor({
         ...(selected.sowing.kind === 'mixture' ? { density: 0, densityUnit: 'g_m2' as const } : {}),
       });
     if (selected.kind === 'rows') {
-      if ('pattern' in selected) {
-        if (selected.pattern.kind !== 'single') return;
-        updateArea(selected.id, {
-          pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
-          rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0),
-        });
-      } else
-        updateArea(selected.id, {
-          plant,
-          plantSpacingCm: plant.plantSpacingCm ?? 0,
-          rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0),
-        });
+      if (selected.pattern.kind !== 'single') return;
+      updateArea(selected.id, {
+        pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
+        rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0),
+      });
     }
   }
   function applySuggestion(suggestion: PlantingSuggestion, areaId = selected?.id, componentId = suggestionComponentId) {
     const target = plan.areas.find((area) => area.id === areaId);
     if (!target || target.id !== suggestion.areaId) return;
     const action = suggestion.action;
-    if (target.kind === 'rows' && rowPattern(target).kind !== 'single') {
+    if (target.kind === 'rows' && target.pattern.kind !== 'single') {
       if (
         !action ||
         action.purpose !== 'crop' ||
@@ -325,8 +313,8 @@ export function useBedEditor({
     const plant =
       selected.kind === 'rows'
         ? (
-            patternComponents(rowPattern(selected)).find((entry) => entry.id === retainedId) ??
-            patternComponents(rowPattern(selected))[0]
+            patternComponents(selected.pattern).find((entry) => entry.id === retainedId) ??
+            patternComponents(selected.pattern)[0]
           ).plant
         : selected.kind === 'broadcast' && selected.sowing.kind === 'crop'
           ? selected.sowing.plant
@@ -339,11 +327,10 @@ export function useBedEditor({
       next = {
         ...base,
         kind,
-        plant,
-        plantSpacingCm: plant.plantSpacingCm ?? 0,
         rowSpacingCm: plant.rowSpacingCm ?? 5,
         rowDirection: defaultRowDirection(bed),
         rowCount: DEFAULT_AREA_ROWS,
+        pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
       };
     } else {
       if (!plant) {
@@ -413,11 +400,10 @@ export function useBedEditor({
       area = {
         ...base,
         kind: 'rows',
-        plant,
-        plantSpacingCm: plant.plantSpacingCm ?? 0,
         rowSpacingCm: plant.rowSpacingCm ?? 5,
         rowDirection: defaultRowDirection(bed),
         rowCount: DEFAULT_AREA_ROWS,
+        pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
       };
     else if (mixtures[0] && catalogue) {
       try {
@@ -532,7 +518,7 @@ export function useBedEditor({
   }
   function resetFromBed(next: Bed) {
     setResizingId(null);
-    const value = patternDraft(areaPlanFromBed(next));
+    const value = areaPlanFromBed(next);
     edits.reset(value);
     setSelectedId(null);
     setSavedKey(JSON.stringify(value));

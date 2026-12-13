@@ -211,7 +211,7 @@ test('amendment advice checks crop guidance and physically overlapping cover as 
   const compost = { id: 'compost', name: 'Compost', preparation_kind: 'compost', rate_amount: 1200, rate_unit: 'g' };
   const manure = { id: 'manure', name: 'Manure', preparation_kind: 'manure', rate_amount: 1.2, rate_unit: 'kg' };
   const catalogue = { categories: [compost, manure], rates: [] };
-  const care = { plant_type_id: area.plant.id, cultivar_id: null, organic_feed_level: 'medium' };
+  const care = { plant_type_id: area.pattern.plant.id, cultivar_id: null, organic_feed_level: 'medium' };
   const recorded = (date, xCm) =>
     event({
       date,
@@ -239,8 +239,8 @@ test('amendment advice checks crop guidance and physically overlapping cover as 
   const later = model.amendmentHistory([recorded('2026-03-10', 0)], '2026-03-10');
   assert.equal(model.amendmentAdvice(targets, catalogue, { plant_guidance: [care] }, later), undefined);
 
-  const cultivar = { ...area.plant, cultivarId: 'variety', cultivarName: 'Variety' };
-  const cultivarBed = { ...targetBed, areaPlan: areaPlan({ ...area, plant: cultivar }) };
+  const cultivar = { ...area.pattern.plant, cultivarId: 'variety', cultivarName: 'Variety' };
+  const cultivarBed = { ...targetBed, areaPlan: areaPlan({ ...area, pattern: { ...area.pattern, plant: cultivar } }) };
   const cultivarTargets = model.amendmentTargets(
     { bed: cultivarBed, wholeBed: false, areas: [{ area: cultivarBed.areaPlan.areas[0], number: 1 }] },
     [],
@@ -315,11 +315,11 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
       translations: [
         {
           entity: 'plant_types',
-          entry_id: row.plant.id,
+          entry_id: row.pattern.plant.id,
           locale: 'it',
           version: 1,
           source_version: 1,
-          source_fields: { name: row.plant.name },
+          source_fields: { name: row.pattern.plant.name },
           fields: { name: 'Basilico' },
         },
         {

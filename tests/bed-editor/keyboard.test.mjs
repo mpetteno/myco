@@ -158,7 +158,7 @@ test('areas copy their planting snapshots and ordered mulch independently, and u
   assert.equal(pasted.lengthCm, 80, 'copy retains the original geometry');
   assert.equal(pasted.yCm % 5, 0);
   assert.equal(pasted.xCm % 5, 0);
-  assert.deepEqual(pasted.pattern.plant, source().plant);
+  assert.deepEqual(pasted.pattern.plant, source().pattern.plant);
   assert.notEqual(pasted.id, 'area-a');
   assert.deepEqual(
     pasted.mulch.map((layer) => layer.material),
@@ -371,7 +371,7 @@ test('mixed areas copy component and mulch snapshots independently and Undo/Redo
   assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan, globalThis.__editorCanvas.plan);
 });
 
-test('pasting mixed rows into a format-5 bed upgrades its existing rows and Undo keeps format 6', async () => {
+test('pasting mixed rows into another bed keeps its single-crop row, and Undo and Redo keep the plan format', async () => {
   const area = patternArea('alternating', { lengthCm: 80 }),
     other = {
       ...bed,

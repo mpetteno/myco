@@ -17,7 +17,7 @@ export function BedAreaControls({
   return (
     <details open className="space-y-3">
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t('editor.areaActions')}</summary>
-      {draft.selected?.kind === 'rows' && 'pattern' in draft.selected && draft.selected.pattern.kind !== 'single' && (
+      {draft.selected?.kind === 'rows' && draft.selected.pattern.kind !== 'single' && (
         <p className="text-xs text-stone-600 dark:text-stone-400">{t('editor.splitHelp')}</p>
       )}
       <Button variant="secondary" disabled={!onCopyArea} onClick={onCopyArea}>

@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
 import { straw } from '../mulch/fixtures.mjs';
-import { areaPlan, rows, broadcast, unplanted, bed } from '../planting/area-fixtures.mjs';
+import { areaPlan, rows, broadcast, unplanted, plainPlan, plainRows, bed } from '../planting/area-fixtures.mjs';
 import { planV5 } from '../planting/fixtures.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
 import { seedCatalogue } from './catalogue-fixture.mjs';
@@ -13,8 +13,6 @@ const admin = '11111111-1111-4111-8111-111111111111',
 let db, crop, otherCrop, cultivar, garden;
 const asUser = (id) => actAs(db, id);
 const sqlError = (promise, code) => assert.rejects(promise, (error) => error.code === code);
-// The fixtures build rows with plain crop fields; saved plans are always version 6.
-const saved = (...areas) => model.patternDraft(areaPlan(...areas));
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -116,35 +114,35 @@ test('only catalogue admins write mixtures; readers browse and use them, and ano
 
 test('client and database agree on area validation for all methods, snapshots, mulch and malformed input', async () => {
   await actAs(db);
-  const plant = rows().plant;
+  const plant = rows().pattern.plant;
   const cases = [
-    { ...saved(rows()), respectAreaSpacing: true },
-    saved(broadcast({ purpose: 'crop' })),
-    saved(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant }, densityUnit: 'seeds_m2' })),
-    saved(broadcast({ sowing: { kind: 'crop', plant } })),
-    saved(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant } })),
-    saved(),
-    saved(rows()),
-    saved(broadcast()),
-    saved(unplanted({ prepared: true })),
-    saved(unplanted({ prepared: true, mulch: [{ id: 'layer', material: straw }] })),
-    saved(rows({ widthCm: 50 }), broadcast({ id: 'sown', xCm: 50, widthCm: 50 })),
+    { ...areaPlan(rows()), respectAreaSpacing: true },
+    areaPlan(broadcast({ purpose: 'crop' })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant }, densityUnit: 'seeds_m2' })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', plant } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant } })),
+    areaPlan(),
+    areaPlan(rows()),
+    areaPlan(broadcast()),
+    areaPlan(unplanted({ prepared: true })),
+    areaPlan(unplanted({ prepared: true, mulch: [{ id: 'layer', material: straw }] })),
+    areaPlan(rows({ widthCm: 50 }), broadcast({ id: 'sown', xCm: 50, widthCm: 50 })),
     null,
     {},
-    { ...saved(), areas: [null] },
-    saved(unplanted()),
-    saved(unplanted({ prepared: true, xCm: 1 })),
-    saved(unplanted({ prepared: true, purpose: 'wrong' })),
-    saved(unplanted({ prepared: true, purpose: 'green_manure' })),
-    saved(rows({ plantSpacingCm: 0 })),
-    saved(rows({ purpose: 'green_manure' })),
-    saved(rows({ plant: null })),
-    saved(broadcast({ density: 0 })),
-    saved(broadcast({ densityUnit: 'seeds_m2' })),
-    saved(broadcast({ sowing: { kind: 'crop', plant: {} } })),
-    saved(unplanted({ prepared: true, mulch: [{ id: 'bad', material: {} }] })),
-    saved(unplanted({ prepared: true }), unplanted({ prepared: true, id: 'overlap' })),
-    saved(
+    { ...areaPlan(), areas: [null] },
+    areaPlan(unplanted()),
+    areaPlan(unplanted({ prepared: true, xCm: 1 })),
+    areaPlan(unplanted({ prepared: true, purpose: 'wrong' })),
+    areaPlan(unplanted({ prepared: true, purpose: 'green_manure' })),
+    areaPlan(rows({ plantSpacingCm: 0 })),
+    areaPlan(rows({ purpose: 'green_manure' })),
+    areaPlan(rows({ plant: null })),
+    areaPlan(broadcast({ density: 0 })),
+    areaPlan(broadcast({ densityUnit: 'seeds_m2' })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', plant: {} } })),
+    areaPlan(unplanted({ prepared: true, mulch: [{ id: 'bad', material: {} }] })),
+    areaPlan(unplanted({ prepared: true }), unplanted({ prepared: true, id: 'overlap' })),
+    areaPlan(
       unplanted({
         prepared: true,
         mulch: [
@@ -165,11 +163,12 @@ test('client and database agree on area validation for all methods, snapshots, m
 
 test('the database accepts only version 6 area plans', async () => {
   await actAs(db);
-  for (const version of [1, 2, 3, 4, 5]) assert.equal(await serverValid({ ...areaPlan(rows()), version }), false);
-  assert.equal(await serverValid({ ...saved(rows()), version: 5 }), false);
-  assert.equal(await serverValid(saved(rows())), true);
+  for (const version of [1, 2, 3, 4, 5])
+    for (const plan of [plainPlan(plainRows()), areaPlan(rows())])
+      assert.equal(await serverValid({ ...plan, version }), false);
+  assert.equal(await serverValid(areaPlan(rows())), true);
   for (const key of ['plantingPlan', 'mulchPlan']) {
-    const beds = [{ ...bed, areaPlan: saved(unplanted({ prepared: true })), [key]: planV5() }];
+    const beds = [{ ...bed, areaPlan: areaPlan(unplanted({ prepared: true })), [key]: planV5() }];
     assert.equal(
       (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify(beds)])).rows[0].valid,
       false,
@@ -194,8 +193,8 @@ test('area plans are checked when a draft is saved and when it is recorded', asy
       'Plan',
       document(plan),
     ]);
-  await sqlError(saveDraft(null, saved(broadcast({ density: 0 }))), '22023');
-  const draft = (await saveDraft(null, saved(broadcast()))).rows[0];
+  await sqlError(saveDraft(null, areaPlan(broadcast({ density: 0 }))), '22023');
+  const draft = (await saveDraft(null, areaPlan(broadcast()))).rows[0];
   const record = (
     await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
       garden,

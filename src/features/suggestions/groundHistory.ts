@@ -19,11 +19,9 @@ export type GroundObservation = BedBounds & {
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
   if (area.kind === 'rows' && area.occupiedPlantPositions?.length === 0) return [];
   return area.kind === 'rows'
-    ? 'pattern' in area
-      ? plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
-          .map((entry) => entry.plant)
-          .filter((plant) => plant.id)
-      : [area.plant]
+    ? plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
+        .map((entry) => entry.plant)
+        .filter((plant) => plant.id)
     : area.kind === 'broadcast'
       ? area.sowing.kind === 'crop'
         ? [area.sowing.plant]
@@ -64,7 +62,7 @@ export function groundHistory(events: GardenEventSnapshot[], date: string): Grou
     const next = new Map<string, GroundObservation>();
     for (const bed of event.document.beds) {
       const plan = areaPlanFromBed(bed);
-      const regions = plan.version === 6 ? previewAreaPlanV6(plan, bed).regions : null;
+      const regions = previewAreaPlanV6(plan, bed).regions;
       for (const area of plan.areas) {
         const bounds = {
           xCm: bed.xCm + area.xCm,
@@ -73,7 +71,7 @@ export function groundHistory(events: GardenEventSnapshot[], date: string): Grou
           lengthCm: area.lengthCm,
         };
         const occupied =
-          regions && area.kind === 'rows'
+          area.kind === 'rows'
             ? regions
                 .filter((region) => region.areaId === area.id)
                 .map((region) => ({

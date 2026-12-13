@@ -44,12 +44,13 @@ schema did.
 
 ## Dead or legacy client code
 
-- **Version 5 area plans in memory.** The client still uses the version 5 shape
-  as the normal form it validates through. The database accepts only version 6,
-  and the editor always saves 6. Versions 1 to 4 are gone. The version 5 shape
-  survives in:
-  - the `BedAreaPlan.version: 5 | 6` type;
-  - the version 5 branch of `validateAreaPlan` and `upgradeAreaPlanToV6`;
+- **Version 5 plans inside the validator.** Every plan the app holds is version
+  6 and every row holds a pattern. The validator still copies a plan to the
+  version 5 shape, with plain crop fields on a single-crop row, to run its
+  older checks. That shape survives in:
+  - `PlainRowArea` and the version 5 branch of `validateAreaPlan` in
+    `area-editor/areaPlan.ts`, which still accepts a version 5 plan passed to
+    it directly;
   - `BedPlantingPlan` (versions 5 and 6) in `planting/plantingPlan.ts` and the
     version 5 loop of `previewPlanting` in `planting/plantingGeometry.ts`.
 - **Transplants without chosen positions.** A transplant is normally scheduled

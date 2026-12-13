@@ -1,49 +1,19 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
 import type { GardenDimensions } from '../garden/garden';
-import type { GroundWork } from '../ground-work/groundWork';
 import type { RowDirection } from '../planting/plantingPlan';
 import type { RowPattern } from '../planting/rowPattern';
 import { patternComponents, validPlantPositionId, validateRowPattern } from '../planting/rowPattern';
-import type { BroadcastArea, RowArea, BedAreaPlan, LegacyPlanArea, UnplantedArea } from './areaPlan';
+import type { BedAreaPlan, PlainPlanArea, PlainRowArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlan';
 
-export type PatternRowArea = Omit<RowArea, 'plant' | 'plantSpacingCm' | 'rowDirection' | 'rowCount'> & {
+export type PatternRowArea = Omit<PlainRowArea, 'plant' | 'plantSpacingCm' | 'rowDirection' | 'rowCount'> & {
   rowDirection: RowDirection;
   rowCount: number | null;
   pattern: RowPattern;
   pendingTransplantCropKeys?: string[];
   occupiedPlantPositions?: string[];
 };
-export type BedAreaPlanV6 = {
-  version: 6;
-  respectAreaSpacing: false;
-  groundWork?: GroundWork[];
-  areas: (PatternRowArea | BroadcastArea | UnplantedArea)[];
-};
-export type VersionedAreaPlan = BedAreaPlan | BedAreaPlanV6;
-
-/** Explicit upgrade for a future pattern edit. Merely opening a plan must not call this. */
-export function upgradeAreaPlanToV6(plan: BedAreaPlan, bed: GardenDimensions): BedAreaPlanV6 {
-  const error = validateAreaPlan(plan, bed);
-  if (error || plan.version !== 5)
-    throw new Error(error ?? 'Convert legacy planting to format 5 before adding a pattern.');
-  return {
-    version: 6,
-    respectAreaSpacing: false,
-    areas: structuredClone(plan.areas).map((area) => {
-      if (area.kind !== 'rows') return area;
-      if ('pattern' in area) return area;
-      const { plant, plantSpacingCm, ...common } = area;
-      return {
-        ...common,
-        rowDirection: area.rowDirection!,
-        rowCount: area.rowCount!,
-        pattern: { kind: 'single' as const, plant, plantSpacingCm },
-      };
-    }),
-  };
-}
 
 export function patternMinimum(area: PatternRowArea): number {
   return Math.max(...patternComponents(area.pattern).map((entry) => entry.plant.borderDistanceCm ?? 15));
@@ -57,10 +27,10 @@ export function validateAreaPlanV6Structure(
   t: Translator = english,
 ): string | null {
   if (!value || typeof value !== 'object') return t('planting.validation.invalidPlan');
-  const plan = value as BedAreaPlanV6;
+  const plan = value as BedAreaPlan;
   if (plan.version !== 6 || plan.respectAreaSpacing !== false || !Array.isArray(plan.areas) || plan.areas.length > 12)
     return t('planting.validation.invalidFormat6');
-  const normalized: LegacyPlanArea[] = [];
+  const normalized: PlainPlanArea[] = [];
   for (const area of plan.areas) {
     if (!area || typeof area !== 'object') return t('planting.validation.invalidArea');
     if (area.kind === 'rows') {
@@ -99,35 +69,4 @@ export function validateAreaPlanV6Structure(
     }
   }
   return validateAreaPlan({ version: 5, respectAreaSpacing: false, areas: normalized }, bed, t);
-}
-
-export function copyAreaPlanV6(plan: BedAreaPlanV6): BedAreaPlanV6 {
-  const copy = structuredClone(plan);
-  for (const area of copy.areas) {
-    area.id = crypto.randomUUID();
-    for (const layer of area.mulch) layer.id = crypto.randomUUID();
-    if (area.kind === 'rows' && area.pattern.kind !== 'single')
-      for (const entry of area.pattern.entries) entry.id = crypto.randomUUID();
-  }
-  return copy;
-}
-
-/** Draft conversion also preserves incomplete fields for correction and Undo. */
-export function patternDraft(plan: BedAreaPlan): BedAreaPlan {
-  if (plan.version === 6 && plan.areas.every((area) => area.kind !== 'rows' || 'pattern' in area)) return plan;
-  return {
-    ...plan,
-    version: 6,
-    respectAreaSpacing: false,
-    areas: plan.areas.map((area) => {
-      if (area.kind !== 'rows' || 'pattern' in area) return area;
-      const { plant, plantSpacingCm, ...common } = area;
-      return {
-        ...common,
-        rowDirection: area.rowDirection ?? 'length',
-        rowCount: area.rowCount ?? null,
-        pattern: { kind: 'single' as const, plant, plantSpacingCm },
-      };
-    }),
-  };
 }

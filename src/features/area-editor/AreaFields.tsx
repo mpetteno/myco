@@ -22,7 +22,6 @@ import { patternComponents } from '../planting/rowPattern';
 import { RowPatternFields } from '../planting/RowPatternFields';
 import { sowingQuantity } from './areaPlan';
 import type { AreaKind, AreaPurpose } from './areaPlan';
-import { rowPattern } from './rowPatternEdits';
 
 export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
   const { t, locale } = useI18n();
@@ -32,8 +31,8 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
   const [conversion, setConversion] = useState<'broadcast' | 'green_manure' | null>(null),
     [retained, setRetained] = useState('');
   if (!area) return null;
-  const mixed = area.kind === 'rows' && rowPattern(area).kind !== 'single';
-  const entries = area.kind === 'rows' ? patternComponents(rowPattern(area)) : [];
+  const mixed = area.kind === 'rows' && area.pattern.kind !== 'single';
+  const entries = area.kind === 'rows' ? patternComponents(area.pattern) : [];
   const requestConversion = (next: 'broadcast' | 'green_manure') => {
     setRetained(entries[0]?.id ?? '');
     setConversion(next);

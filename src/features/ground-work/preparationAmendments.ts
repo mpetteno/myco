@@ -93,7 +93,7 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
     if (area.purpose === 'crop' && area.kind === 'rows') {
-      const plants = 'pattern' in area ? patternComponents(area.pattern).map((entry) => entry.plant) : [area.plant];
+      const plants = patternComponents(area.pattern).map((entry) => entry.plant);
       crops.push(...areaPlants(area).map((plant) => ({ plant, transplant: false })));
       crops.push(
         ...plants

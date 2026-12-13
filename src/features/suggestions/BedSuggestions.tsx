@@ -7,7 +7,6 @@ import { Disclosure } from '../../shared/ui/Disclosure';
 import { SelectField } from '../../shared/ui/SelectField';
 import { MAX_AREAS } from '../area-editor/areaPlan';
 import type { PlanArea } from '../area-editor/areaPlan';
-import { rowPattern } from '../area-editor/rowPatternEdits';
 import type { useBedEditor } from '../bed-editor/useBedEditor';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { AdviceDate, AdviceReasons, CropCare, CropChoices, CropName, CropWindows } from './CropAdvice';
@@ -16,7 +15,7 @@ import { GroundRotationHistory, isGroundNotice } from './GroundRotationHistory';
 import type { PlantingSuggestion, SuggestionResult } from './suggestionEngine';
 
 function mixedPattern(area?: PlanArea) {
-  const pattern = area?.kind === 'rows' ? rowPattern(area) : undefined;
+  const pattern = area?.kind === 'rows' ? area.pattern : undefined;
   return pattern?.kind === 'single' ? undefined : pattern;
 }
 

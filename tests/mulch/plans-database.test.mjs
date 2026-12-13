@@ -36,8 +36,6 @@ const rejected = (promise, code) => assert.rejects(promise, (error) => error.cod
 const layers = (...materials) =>
   materials.map((material, index) => ({ id: `layer-${index}`, material: { ...material } }));
 const covered = (values = {}) => unplanted({ prepared: true, mulch: layers(straw, chips), ...values });
-// The fixtures build rows with plain crop fields; saved plans are always version 6.
-const saved = (...areas) => model.patternDraft(areaPlan(...areas));
 const scene = (...beds) => ({ name: 'Existing garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
 const save = async (beds, version) =>
   (
@@ -57,12 +55,12 @@ const serverValid = async (beds) =>
 
 test('owners and shared editors save planting and ordered mulch layers together; a stale save changes nothing', async () => {
   await asUser(owner);
-  const planted = { ...bed, areaPlan: saved(rows({ mulch: layers(straw, chips) })) };
+  const planted = { ...bed, areaPlan: areaPlan(rows({ mulch: layers(straw, chips) })) };
   const first = await save([planted], null);
   assert.equal(first.version, 1);
   assert.deepEqual(first.document.beds, [planted]);
   await asUser(editor);
-  const changed = { ...bed, areaPlan: saved(rows({ mulch: layers(straw, chips).reverse() })) };
+  const changed = { ...bed, areaPlan: areaPlan(rows({ mulch: layers(straw, chips).reverse() })) };
   const result = await save([changed], 1);
   assert.equal(result.version, 2);
   assert.deepEqual(result.document.beds[0], changed);
@@ -99,23 +97,23 @@ test('database and client reject off-grid, cropped, overlapping, duplicate and m
     strips,
     [covered({ mulch: Array.from({ length: 9 }, (_, index) => ({ id: `layer-${index}`, material: chips })) })],
   ];
-  assert.equal(model.validateAreaPlan(saved(...strips.slice(1)), bed), null);
-  assert.equal(await serverValid([{ ...bed, areaPlan: saved(...strips.slice(1)) }]), true);
+  assert.equal(model.validateAreaPlan(areaPlan(...strips.slice(1)), bed), null);
+  assert.equal(await serverValid([{ ...bed, areaPlan: areaPlan(...strips.slice(1)) }]), true);
   for (const areas of invalid) {
-    const plan = saved(...areas);
+    const plan = areaPlan(...areas);
     assert.ok(model.validateAreaPlan(plan, bed), JSON.stringify(areas));
     assert.equal(await serverValid([{ ...bed, areaPlan: plan }]), false, JSON.stringify(areas));
   }
   const narrow = { ...bed, widthCm: 95 };
-  assert.ok(model.validateAreaPlan(saved(covered()), narrow));
-  assert.equal(await serverValid([{ ...narrow, areaPlan: saved(covered()) }]), false);
+  assert.ok(model.validateAreaPlan(areaPlan(covered()), narrow));
+  assert.equal(await serverValid([{ ...narrow, areaPlan: areaPlan(covered()) }]), false);
   // Mulch saved beside the plan, as older versions of the app did, is not accepted.
   assert.equal(await serverValid([{ ...bed, mulchPlan: mulchPlan() }]), false);
   await asUser(owner);
   const before = await stored();
   for (const beds of [
-    [{ ...bed, areaPlan: saved(covered({ xCm: 1 })) }],
-    [{ ...narrow, areaPlan: saved(covered()) }],
+    [{ ...bed, areaPlan: areaPlan(covered({ xCm: 1 })) }],
+    [{ ...narrow, areaPlan: areaPlan(covered()) }],
     [{ ...bed, mulchPlan: mulchPlan() }],
   ])
     await rejected(save(beds, before.version), '22023');
@@ -130,7 +128,7 @@ test('client and database agree on adjacent areas with independent, repeatable m
       mulch: Array.from({ length: index }, (_, i) => ({ id: `first-${i}`, material: chips })),
     });
     const second = covered({ id: 'other', xCm: 50, widthCm: 50, mulch: [{ id: 'second', material: chips }] });
-    const plan = saved(first, second);
+    const plan = areaPlan(first, second);
     assert.equal(model.validateAreaPlan(plan, bed), null);
     assert.equal(await serverValid([{ ...bed, areaPlan: plan }]), true);
   }
@@ -139,7 +137,7 @@ test('client and database agree on adjacent areas with independent, repeatable m
 test('mulch-only plans can be saved and cleared; revoked editors and anonymous users cannot reach the garden or its validation', async () => {
   await asUser(owner);
   const { version } = await stored();
-  const mulched = await save([{ ...bed, areaPlan: saved(covered()) }], version);
+  const mulched = await save([{ ...bed, areaPlan: areaPlan(covered()) }], version);
   assert.equal(mulched.version, version + 1);
   assert.equal(mulched.document.beds[0].areaPlan.areas[0].mulch.length, 2);
   const cleared = await save([bed], version + 1);
@@ -147,7 +145,7 @@ test('mulch-only plans can be saved and cleared; revoked editors and anonymous u
   assert.deepEqual(cleared.document.beds, [bed]);
   await db.query('select public.unshare_garden($1,$2)', [gardenId, editor]);
   await asUser(editor);
-  await rejected(save([{ ...bed, areaPlan: saved(covered()) }], version + 2), '42501');
+  await rejected(save([{ ...bed, areaPlan: areaPlan(covered()) }], version + 2), '42501');
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
   assert.equal((await db.query('select id from public.garden_drafts where id=$1', [draftId])).rows.length, 0);
   // Validators are internal: the API roles reach them only through saves.

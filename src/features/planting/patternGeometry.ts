@@ -1,6 +1,7 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
-import type { BedAreaPlanV6, PatternRowArea } from '../area-editor/areaPlanV6';
+import type { BedAreaPlan } from '../area-editor/areaPlan';
+import type { PatternRowArea } from '../area-editor/areaPlanV6';
 import { patternMinimum, validateAreaPlanV6Structure } from '../area-editor/areaPlanV6';
 import type { BedBounds } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
@@ -125,7 +126,7 @@ export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Tran
   });
   const invalid = validateAreaPlanV6Structure(value, bed, t);
   if (invalid) return fail(invalid);
-  const plan = value as BedAreaPlanV6;
+  const plan = value as BedAreaPlan;
   const areas = plan.areas.filter((area): area is PatternRowArea => area.kind === 'rows');
   const layouts = areas.map((area) => layout(area, t));
   let candidates = 0;

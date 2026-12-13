@@ -137,14 +137,14 @@ test('area labels derive from crop, cultivar or mixture rather than old custom n
     model.areaLabel(
       rows({
         ...named,
-        plant: { ...rows().plant, cultivarId: 'early', cultivarName: 'Early variety', cultivarVersion: 1 },
+        plant: { ...rows().pattern.plant, cultivarId: 'early', cultivarName: 'Early variety', cultivarVersion: 1 },
       }),
     ),
     'Early variety',
   );
   assert.equal(model.areaLabel(broadcast(named)), 'Green manure mix');
   assert.equal(
-    model.areaLabel(broadcast({ ...named, purpose: 'crop', sowing: { kind: 'crop', plant: rows().plant } })),
+    model.areaLabel(broadcast({ ...named, purpose: 'crop', sowing: { kind: 'crop', plant: rows().pattern.plant } })),
     'Type A',
   );
   const covered = rows({ ...named, mulch: [{ id: 'layer', material: straw }] });
@@ -152,7 +152,7 @@ test('area labels derive from crop, cultivar or mixture rather than old custom n
 });
 
 test('area spacing is independent and preserves border distances', () => {
-  const plant = { ...rows().plant, rowSpacingCm: 100, borderDistanceCm: 15 };
+  const plant = { ...rows().pattern.plant, rowSpacingCm: 100, borderDistanceCm: 15 };
   const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, plant });
   const second = { ...structuredClone(first), id: 'second', xCm: 50 };
   const plan = areaPlan(first, second);
@@ -163,8 +163,5 @@ test('area spacing is independent and preserves border distances', () => {
   );
   assert.equal(model.validateAreaPlan(plan, bed), null);
   assert.ok(preview.points.every((point) => point.xCm === 25 || point.xCm === 75));
-  assert.equal(
-    model.validateAreaPlan({ ...plan, respectAreaSpacing: true }, bed),
-    'Each area uses its own row and border spacing.',
-  );
+  assert.equal(model.validateAreaPlan({ ...plan, respectAreaSpacing: true }, bed), 'Invalid format-6 area plan.');
 });

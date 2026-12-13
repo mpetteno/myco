@@ -51,21 +51,21 @@ const plant = (id = 'crop', familyId = 'family') => ({
   borderDistanceCm: 15,
 });
 const bounds = { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
-const area = (values = {}) => ({
+// A row of one crop; `plant` is shorthand for the crop of its pattern.
+const area = ({ plant: crop = plant(), ...values } = {}) => ({
   ...bounds,
   id: 'area',
   name: '',
   purpose: 'crop',
   kind: 'rows',
-  plant: plant(),
   rowCount: 2,
   rowDirection: 'length',
-  plantSpacingCm: 20,
   rowSpacingCm: 30,
+  pattern: { kind: 'single', plant: crop, plantSpacingCm: 20 },
   mulch: [],
   ...values,
 });
-const plan = (...areas) => ({ version: 5, respectAreaSpacing: false, areas });
+const plan = (...areas) => ({ version: 6, respectAreaSpacing: false, areas });
 const bed = (values = {}) => ({ ...bounds, id: 'bed', name: 'Bed', areaPlan: plan(area()), ...values });
 const event = (id, date, beds, values = {}) => ({
   id,
@@ -228,8 +228,9 @@ test('draft seedbeds sum marked row counts by cultivar and keep manual seeds whe
   const [first, second] = mixed.pattern.entries;
   second.plant = { ...first.plant, cultivarId: 'cultivar', cultivarName: 'Cultivar', cultivarVersion: 1 };
   mixed.pattern.entries.push({ ...first, id: 'repeated-crop' });
+  const { pattern: _rows, ...ground } = area();
   const broadcast = {
-    ...area(),
+    ...ground,
     id: 'broadcast',
     kind: 'broadcast',
     purpose: 'crop',
