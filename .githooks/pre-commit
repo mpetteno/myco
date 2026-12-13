@@ -19,7 +19,11 @@ grep -Fxv -f "$lists/unstaged" "$lists/staged" > "$lists/whole" || true
 grep -Fx -f "$lists/unstaged" "$lists/staged" > "$lists/partial" || true
 
 if [ -s "$lists/whole" ]; then
-  tr '\n' '\0' < "$lists/whole" | xargs -0 "$oxfmt" --no-error-on-unmatched-pattern > /dev/null
+  # Silent when it works; the formatter's message (a syntax error, say) when it does not.
+  if ! output=$(tr '\n' '\0' < "$lists/whole" | xargs -0 "$oxfmt" --no-error-on-unmatched-pattern 2>&1); then
+    printf '%s\n' "$output" >&2
+    exit 1
+  fi
   tr '\n' '\0' < "$lists/whole" | xargs -0 git add --
 fi
 
