@@ -12,6 +12,7 @@ import { MAX_AREAS } from '../area-editor/areaPlan';
 import { AreaPlanCanvas } from '../area-editor/AreaPlanCanvas';
 import type { AreaFocus } from '../area-editor/areaViewport';
 import type { AreaClipboard } from '../area-editor/useAreaClipboard';
+import type { AppUser } from '../auth/authPort';
 import type { Bed, BedDetails, BedPlans } from '../beds/bed';
 import { resizeBedContents } from '../beds/resizeBedContents';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
@@ -64,7 +65,7 @@ type BedPageProps = {
   getCurrent: () => SavedGarden;
   onEditorContextChange?: (context: 'garden' | 'bed' | 'area') => void;
   onOpenCalendar?: () => void;
-  user?: import('../auth/authPort').AppUser;
+  user?: AppUser;
   historyDraft?: boolean;
   onValidityChange?: (valid: boolean) => void;
 };

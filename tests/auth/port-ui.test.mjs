@@ -1,8 +1,9 @@
+// The app reaches auth only through AuthPort, so any implementation can stand in
+// for Supabase. These tests drive the real screens with a fake one.
+
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-// The app reaches auth only through AuthPort, so any implementation can stand in
-// for Supabase. These tests drive the real screens with a fake one.
 import { after, afterEach, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 

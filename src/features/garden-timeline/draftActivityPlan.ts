@@ -167,6 +167,7 @@ export function scopedSeedbed(garden: GardenDocument, type: 'seedbed_sowing' | '
 const workKey = (change: ActivityChange) =>
   JSON.stringify([change.facet === 'prepare-area' ? 'area' : change.facet, change.bed, change.area, change.cropKey]);
 // A buffered sowing still covers the same transplant target if the catalogue rate later changes.
+/* oxlint-disable typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough */
 const seedbedKey = (lines: SeedbedPlanLine[]) =>
   JSON.stringify(
     lines
@@ -178,6 +179,7 @@ const seedbedKey = (lines: SeedbedPlanLine[]) =>
       ])
       .sort(),
   );
+/* oxlint-enable typescript/require-array-sort-compare */
 
 const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
 

@@ -9,7 +9,6 @@ const owner = '11111111-1111-4111-8111-111111111111',
   outsider = '33333333-3333-4333-8333-333333333333';
 const bed = { id: 'a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
 const doc = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed] };
-const empty = { ...doc, beds: [] };
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 const today = '2026-11-25';
 let db, garden, other;

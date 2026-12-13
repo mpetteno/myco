@@ -252,6 +252,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
       }
   const points = (value) => model.previewAreaPlanV6(value, bed).points.map(({ xCm, yCm }) => ({ xCm, yCm }));
   assert.deepEqual(points(cropPlan()), points(cropPlan(area({ plant: { ...snapshot, borderDistanceCm: 15 } }))));
+  // oxlint-disable-next-line no-loss-of-precision -- deliberately past the largest safe integer
   for (const borderDistanceCm of [null, 0, -5, 12, 12.5, '15', 9007199254740995]) {
     const value = cropPlan(area({ plant: { ...snapshot, borderDistanceCm } }));
     assert.ok(model.validateAreaPlanV6(value, bed), String(borderDistanceCm));

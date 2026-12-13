@@ -85,6 +85,7 @@ test('database rejects malformed overrides, crop-minimum violations, unsupported
     { right: -5 },
     { bottom: 17.5 },
     { left: 16 },
+    // oxlint-disable-next-line no-loss-of-precision -- deliberately past the largest safe integer
     { left: 9007199254740995 },
     { unexpected: 20 },
   ]) {

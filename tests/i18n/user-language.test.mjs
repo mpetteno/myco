@@ -16,7 +16,7 @@ window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement: h, useState, useEffect } = await import('react'),
+const { act, createElement: h, useEffect } = await import('react'),
   { createRoot } = await import('react-dom/client');
 mkdirSync('node_modules/.tmp', { recursive: true });
 const directory = mkdtempSync(resolve('node_modules/.tmp/myco-user-language-'));

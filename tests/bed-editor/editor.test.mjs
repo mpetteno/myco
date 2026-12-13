@@ -2579,12 +2579,6 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
 
-function documentNode(selector) {
-  const node = globalThis.document.querySelector(selector);
-  assert.ok(node, selector);
-  return node;
-}
-
 const mixedOptions = () => ({
   catalogue: {
     isAdmin: false,

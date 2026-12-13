@@ -189,12 +189,6 @@ async function click(text) {
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
 }
-async function clickIn(headingId, label) {
-  const section = document.getElementById(headingId).closest('section');
-  const target = [...section.querySelectorAll('button')].find((item) => item.textContent.trim() === label);
-  assert.ok(target, `Missing ${label} in ${headingId}`);
-  await act(async () => target.click());
-}
 async function change(id, value) {
   if (id === 'catalogue-section') {
     const labels = {
@@ -362,18 +356,6 @@ async function open(Component, props, data = fixture()) {
   root = createRoot(document.getElementById('root'));
   await act(async () => root.render(createElement(Component, props)));
 }
-const sections = [
-  'families',
-  'plants',
-  'plant_cultivars',
-  'seed_mixtures',
-  'calendar_profiles',
-  'calendar_coverage',
-  'plant_calendar_entries',
-  'materials',
-  'mulch_categories',
-];
-
 test('grouped navigation protects unsaved edits, handles failed saves, and permits discard', async () => {
   let backs = 0;
   const data = fixture();

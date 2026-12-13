@@ -9,16 +9,16 @@ export type AppUser = { id: string; email: string | null; language: InterfaceLan
 export type AppSession = { user: AppUser };
 
 export type AuthPort = {
-  signIn(email: string, password: string): Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   // `redirectTo` is where an email confirmation link returns.
-  signUp(email: string, password: string, redirectTo: string): Promise<{ needsConfirmation: boolean }>;
+  signUp: (email: string, password: string, redirectTo: string) => Promise<{ needsConfirmation: boolean }>;
   // Ends the session on this device.
-  signOut(): Promise<void>;
+  signOut: () => Promise<void>;
   // Reports the restored session, then every change. A newer change always wins
   // over a slower restore. Returns a function that stops observing.
-  observeSession(onSession: (session: AppSession | null) => void, onError: () => void): () => void;
+  observeSession: (onSession: (session: AppSession | null) => void, onError: () => void) => () => void;
   // Saves the interface language for the signed-in account, which must be `userId`.
-  updateLanguage(userId: string, language: InterfaceLanguage): Promise<AppUser>;
+  updateLanguage: (userId: string, language: InterfaceLanguage) => Promise<AppUser>;
   // Sets the signed-in account's password and clears `mustChangePassword`.
-  changePassword(password: string): Promise<AppUser>;
+  changePassword: (password: string) => Promise<AppUser>;
 };

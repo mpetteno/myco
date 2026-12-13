@@ -52,7 +52,7 @@ export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: Bed[]
     },
   ];
 
-  function useCloser(index: number, other: Bed, start: PointCm, end: PointCm) {
+  function keepCloser(index: number, other: Bed, start: PointCm, end: PointCm) {
     const distanceCm = Math.abs(end.xCm - start.xCm) + Math.abs(end.yCm - start.yCm);
     if (distanceCm < guides[index].distanceCm) {
       guides[index] = { ...guides[index], kind: 'bed', target: other.name, distanceCm, start, end };
@@ -71,13 +71,13 @@ export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: Bed[]
     // A side gap is measured only where the two beds face one another.
     if (sharedTop < sharedBottom) {
       const yCm = (sharedTop + sharedBottom) / 2;
-      if (otherRight <= bed.xCm) useCloser(0, other, { xCm: otherRight, yCm }, { xCm: bed.xCm, yCm });
-      if (other.xCm >= rightCm) useCloser(1, other, { xCm: rightCm, yCm }, { xCm: other.xCm, yCm });
+      if (otherRight <= bed.xCm) keepCloser(0, other, { xCm: otherRight, yCm }, { xCm: bed.xCm, yCm });
+      if (other.xCm >= rightCm) keepCloser(1, other, { xCm: rightCm, yCm }, { xCm: other.xCm, yCm });
     }
     if (sharedLeft < sharedRight) {
       const xCm = (sharedLeft + sharedRight) / 2;
-      if (otherBottom <= bed.yCm) useCloser(2, other, { xCm, yCm: otherBottom }, { xCm, yCm: bed.yCm });
-      if (other.yCm >= bottomCm) useCloser(3, other, { xCm, yCm: bottomCm }, { xCm, yCm: other.yCm });
+      if (otherBottom <= bed.yCm) keepCloser(2, other, { xCm, yCm: otherBottom }, { xCm, yCm: bed.yCm });
+      if (other.yCm >= bottomCm) keepCloser(3, other, { xCm, yCm: bottomCm }, { xCm, yCm: other.yCm });
     }
   }
   return guides;

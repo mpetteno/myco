@@ -1,6 +1,6 @@
 import { outcomeLayout } from '../../src/features/garden-timeline/plantOutcomes.ts';
 import { plantSelectionKey } from '../../src/features/planting/plantingPlan.ts';
-import { isSeedbedPlanType, seedbedPlanLines } from '../../src/features/seedbed/recordedSeedbed.ts';
+import { isSeedbedPlanType } from '../../src/features/seedbed/recordedSeedbed.ts';
 
 const f = () => globalThis.__editorFixture;
 const clone = (value) => structuredClone(value);
@@ -254,7 +254,7 @@ export async function recordPlantOutcome(layout, bedId, outcome, id, title) {
   return clone(event);
 }
 
-export const recordDraft = async (source, details, bedId, id, request) => {
+export const recordDraft = async (source, details, bedId, id) => {
   const composters = recordedLayout(source.garden.id, details.date)?.document.composters;
   const event = {
     id,

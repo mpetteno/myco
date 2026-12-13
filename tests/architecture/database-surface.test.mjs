@@ -1,10 +1,11 @@
-import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
 // Guards the shape of the database API. `public` is what PostgREST exposes, so
 // it holds only what the app calls; validators, helpers and trigger functions
 // live in `private`. Nothing is reachable without signing in.
 // See docs/database.md, "Schemas and privileges".
+
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { after, before, test } from 'node:test';
 
 import { createDatabase } from '../support/database.mjs';
