@@ -1,3 +1,4 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueDescription } from './CatalogueDescription';
 import { removeCatalogueEntry } from './catalogueRemoval';
 import { CatalogueRemovalDialog } from './CatalogueRemovalDialog';
@@ -19,6 +20,7 @@ import { CompanionRuleForm } from './CompanionRuleForm';
 
 export function PlantCataloguePanel({ userId, section, onEditingChange }: { userId: string; section: CatalogueSection; onEditingChange?: (editing: boolean) => void }) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const phone = usePhoneLayout();
   const [removing, setRemoving] = useState<CatalogueSelection>();
   const [data, setData] = useState<Catalogue | null>(null);
@@ -78,7 +80,7 @@ export function PlantCataloguePanel({ userId, section, onEditingChange }: { user
     <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('catalogue.planningGuidance')}</p>
   </>;
   return <div className="space-y-4">
-    {data.isAdmin && removing && section !== 'companions' && <CatalogueRemovalDialog name={(removing as PlantFamily | PlantType).name} removesCropGuidance={section === 'plants'}
+    {data.isAdmin && removing && section !== 'companions' && <CatalogueRemovalDialog name={display.name(section === 'families' ? 'plant_families' : 'plant_types', removing as PlantFamily | PlantType)} removesCropGuidance={section === 'plants'}
       onCancel={() => setRemoving(undefined)} onRemove={() => removeCatalogueEntry(section === 'families' ? 'plant_family' : 'plant_type', removing)}
       onRemoved={() => {
         const key = section === 'families' ? 'families' : 'plants';

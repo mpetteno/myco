@@ -19,9 +19,9 @@ the saved draft with today's recorded garden and suggests layout, planting,
 mulch, and seedbed work. The draft calendar sits beside the bed groups on desktop
 and above them on phones. It shows chosen, suggested, scheduled, and recorded dates
 and lists work with no date under **Undated**. The month grid uses short activity
-names or counts on narrow screens. Select a day for full details. A bed’s header
-shows how many activities still need planning out of its total and turns green
-when all its activities are planned.
+names or counts on narrow screens. Select a day for full details. A bed's
+header shows how much work still needs planning. **All planned** means every
+activity is scheduled or completed. **All completed** means all were recorded.
 
 Choose a date and use **Schedule** to save one activity, or **Schedule activities**
 to save the draft’s activities together. **Record done** confirms one finished
@@ -80,13 +80,12 @@ Use **Unplan** on the cutting activity before removing its pending sowing.
 ## Work instructions and completion
 
 New plans generate editable recaps and checklists from the reviewed draft.
-Planting uses saved counts, components and broadcast quantities; mulch uses saved
-layers. Care and harvest instructions ask the user to assess what is needed.
-Changing scope retains manual instructions; Generate explicitly replaces them
-from the reviewed draft. Generated instructions become part of the task when
-you schedule. Edits to an existing task save with that task. Generated sentences
-currently use English. The calendar, activity forms and checklist controls
-support Italian.
+Planting uses saved counts, components and broadcast quantities. Mulch uses
+saved layers. Care and harvest instructions ask you to assess what is needed.
+Changing scope retains manual instructions. **Generate** regenerates the work
+from the reviewed draft. Newly generated work uses the active interface
+language and available catalogue translations. Scheduling saves the reviewed
+text with the task. Existing saved instructions can be edited in the task form.
 
 Checking instructions records progress without completing the activity. After
 implementing a scheduled arrangement, select it in Calendar and choose **Record done**.
@@ -121,12 +120,28 @@ bed’s activities and whole-garden work. **Open full calendar** provides Work a
 Seasonal guidance. In **Drafts**, open **History** for recorded crops, mulch,
 and completed work while keeping the draft drawing editable.
 
-**Show month grid** reveals the month picker. The activities list follows the selected date, and its filters apply to the list and the month markers. Select a planned
-activity to see its frozen arrangement. Today shows the actual state as of
-today. Linked completions appear once and overdue status follows the local date.
+**Show month grid** reveals the month picker. The inspection calendar's
+activity list follows the selected date, and its filters apply to the list
+and month markers. Select a planned activity to see its frozen arrangement.
+**Today** returns to the current recorded state. Linked completions appear
+once and overdue status follows the local date.
+
+Open the full **Work** calendar for an agenda that starts with the current
+garden. Use **Gardens** to include selected or all accessible gardens, then
+filter by bed, status or activity type. The list shows the newest dates first.
+Use **All dates**, **Whole month** or a day on the grid to change the date
+range. Use the activity's controls to inspect, edit, cancel or complete it.
+
+Use **Plan activity** to open the draft planner for the selected date. If
+there is no open draft, choose one first. In the planner, **Add activity**
+lets you enter an activity with its own scope, title, notes and checklist
+alongside the proposed layout work.
+On phones, **Filters** and **Tools** group the full calendar's controls,
+and the garden's [Activities tab](history.md#phone-workspace) provides a
+shorter agenda for the current garden.
 
 The inspection canvases allow bed/area selection, focus, pan/zoom, mulch and
-summaries, with no layout mutations. **Correct record** opens the Drafts editor in
+summaries. Today's bed map also lets you record plant outcomes. **Correct record** opens the Drafts editor in
 explicit correction mode. Save correction changes only that record; Cancel
 requires confirmation for local changes. Later records and drafts stay unchanged.
 
@@ -152,20 +167,58 @@ activity suggests a date 10–15 days before the earliest transplant batch
 with plants assigned, or before the earliest chosen direct-sowing date for a
 bed without transplants. Open the preparation activity to see the suggestion
 and choose the date to put on the draft calendar.
+
+Bed preparation can suggest one soil amendment using catalogue crop guidance,
+the planned footprint and recorded history. Direct sowings and upcoming
+transplants are included, even before a transplant date is chosen. The
+planner can suggest an amendment for the full bed or a specific area and
+estimates a quantity from the category rate and surface area. Review the
+quantity before adding the editable work item. You can also choose a
+category, optionally name a product, and enter an amount manually. These
+entries are saved in the activity checklist.
+
 Review the scope, product, dose and timing before scheduling. Preparation that
 changes the layout uses the frozen area change reviewed in Plan. The catalogue
 provides [product and preparation references](catalogues.md#products-and-preparation).
 
-The full Work calendar also shows harvest guidance derived from recorded crops,
-their catalogue windows and the applicable recorded layout. Check plants in the
-garden before harvesting. **Seasonal guidance** shows recurring windows from the
-catalogue. Both views calculate guidance when opened. To put work on the calendar,
-save an activity. To log the harvest as done, explicitly record it.
+**In harvest season** in the full Work calendar uses the applicable recorded
+layout and regional catalogue windows. It includes matching crops and living
+mulch and lists their beds. Future dates use the latest recorded layout
+available as of today. Check plants in the garden before harvesting.
+**Seasonal guidance** shows recurring catalogue windows. Both views
+calculate guidance when opened. Save an activity to schedule work.
+
+## Record pickings, harvests and plant losses
+
+Open today's **Actual state**, select a bed and choose **Inspect bed**. On a
+phone, open the bed from **Recap**, then choose **View bed map**. Use **Select
+plants** and choose a planted row area. Select occupied positions on the map,
+or use **Select all**, the crop selectors or **Select by row**.
+
+| Action | What it records |
+| --- | --- |
+| **Record picking** | A picking from the chosen plants. Their positions stay occupied for future pickings. |
+| **Mark harvested** | A final harvest that clears the selected positions. |
+| **Mark dead** | A plant loss that clears the selected positions. |
+
+Choose today or an earlier occurrence date and optionally add a comment.
+Pickings and final harvests accept an optional weight in whole grams for each
+selected crop or cultivar. A single batch can cover multiple crops in the same
+row area. The activity uses your occurrence date. Position removals apply to
+the current recorded layout and preserve earlier layouts. If the current
+layout changed, reload plant positions and review the selection before saving.
+
+Open the completed entry in **Activities** or **Calendar** for its details.
+**Plant statistics** in garden and bed summaries and area details show recorded
+transplants, harvests, losses, picking records and weights overall and by crop.
+Garden totals also include seeds sown in the seedbed. Picking counts measure
+recorded batches, and final harvest and loss counts measure plants.
 
 ## Calendar sync
 
 The garden owner can open the full **Calendar → Work → Calendar sync** and
-choose which activity types and statuses to include. **Enable sync** saves
+choose which activity types and statuses to include. On phones, open
+**Tools** in Work to reach **Calendar sync**. **Enable sync** saves
 the subscription and shows a link to add in Google Calendar or Apple Calendar.
 Use **Save sync settings** to change what an existing subscription includes.
 
@@ -180,7 +233,8 @@ Calendar apps may retain events they already downloaded. See
 
 Use the full [migration chain](deployment.md#apply-the-sql-schema). Migration 046
 introduces independently dated and scoped draft activities, 049 adds unplanning,
-050 adds paired green manure work, and 055–060 extend ground work and related
-preparation. Draft editing, work review and recording have separate write paths.
+050 adds paired green manure work, 055–060 extend ground work, 078–079 add
+position-based plant outcomes, and 080 supplies category rates for amendment
+estimates. Draft editing, work review and recording have separate write paths.
 See [architecture](architecture.md#persistence-and-state-ownership) for the
 repositories and authority of each record.

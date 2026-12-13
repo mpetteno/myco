@@ -85,7 +85,17 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
       let choices = field.choices?.map((value) => ({ value, label: text(value) }));
       if (field.reference) choices = data[field.reference].filter((row) => field.reference !== 'plant_cultivars' || row.plant_type_id === values.plant_type_id).map((row) => ({ value: row.id, label: display.field(field.reference!, row.id, 'name', String(row.name)) }));
       if (field.type === 'boolean') choices = [{ value: 'true', label: text('Yes') }, { value: 'false', label: text('No') }];
-      if (field.key.endsWith('_target')) choices = [...data.plant_families.map((row) => ({ value: `family:${row.id}`, label: `${row.name} · ${text(t('catalogue.label.family'))}` })), ...data.plant_cultivars.map((row) => ({ value: `cultivar:${row.id}`, label: `${row.name} · ${text('Cultivar')}` })), ...data.plant_types.map((row) => ({ value: `plant:${row.id}`, label: `${row.name} · ${text('Crop')}` }))];
+      if (field.key.endsWith('_target')) {
+        const targets = [
+          { entity: 'plant_families', kind: 'family', label: 'Family' },
+          { entity: 'plant_cultivars', kind: 'cultivar', label: 'Cultivar' },
+          { entity: 'plant_types', kind: 'plant', label: 'Crop' },
+        ] as const;
+        choices = targets.flatMap(({ entity, kind, label }) => data[entity].map((row) => ({
+          value: `${kind}:${row.id}`,
+          label: `${display.field(entity, row.id, 'name', String(row.name), row.version)} · ${text(label)}`,
+        })));
+      }
       if (choices) return <SelectField key={field.key} {...props} onChange={(e) => change(field, e.target.value)}><option value="">{text(field.required ? 'Choose' : t('catalogue.label.inherit_or_unknown'))}</option>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</SelectField>;
       if (field.type === 'number') return <NumberField unit="" key={field.key} {...props} min={field.min} max={field.max} step={field.step ?? 'any'} onChange={(e) => change(field, e.target.value)} />;
       return <CatalogueLanguageField key={field.key} entity={table} current={savedEntry} field={field.key} label={props.label} sourceValue={values[field.key]} disabled={pending}><TextField {...props} maxLength={field.key === 'name' ? 100 : 2000} onChange={(e) => change(field, e.target.value)} /></CatalogueLanguageField>;

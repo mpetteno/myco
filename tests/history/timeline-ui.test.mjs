@@ -2421,8 +2421,8 @@ test('both calendars shorten previously scheduled default titles and show locati
   assert.deepEqual(agenda().map(item => item.querySelector('strong').textContent), expected);
   await click('Open full calendar');
   const articles = visible('section[aria-label="Work agenda"] li > h3');
-  assert.deepEqual(articles.map(node => node.textContent), ['Record existing', ...expected], visible('section[aria-label="Work agenda"]')[0]?.textContent);
-  assert.match(articles[1].closest('li').textContent, /Garden · Herbs · Area 1/);
+  assert.deepEqual(articles.map(node => node.textContent), [...expected, 'Record existing'], visible('section[aria-label="Work agenda"]')[0]?.textContent);
+  assert.match(articles[0].closest('li').textContent, /Garden · Herbs · Area 1/);
   assert.deepEqual(f().tasks.map(task => task.title), titles);
 });
 
@@ -2947,6 +2947,85 @@ test('bed preparation for direct-sown crops follows a chosen sowing date', async
   assert.equal(planDay(manual, '2026-04-04').getAttribute('aria-pressed'), 'true');
   await act(async () => rowButton(sowing, 'Clear date').click());
   assert.equal(rowButton(preparation, 'Use suggested date'), undefined);
+});
+
+test('one amendment for an undated transplant and manual products stay in the preparation checklist', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const fixture = transplantReadinessFixture();
+  const tomato = { ...fixture.plant, name: 'Tomato' };
+  const transplant = { ...fixture.area, pattern: { ...fixture.area.pattern, plant: tomato },
+    pendingTransplantCropKeys: [tomato.id], occupiedPlantPositions: [] };
+  const bean = { ...tomato, id: 'bean', name: 'Bean' };
+  const nearby = patternArea('single', { id: 'beans', yCm: 100, lengthCm: 150,
+    pattern: { ...transplant.pattern, plant: bean } });
+  const bed = { ...fixture.bed, lengthCm: 250, areaPlan: patternPlan(transplant, nearby) };
+  fixture.garden.beds = [bed];
+  fixture.drafts[0].document.beds = [bed];
+  fixture.references.plant_guidance[0].organic_feed_level = 'abundant';
+  fixture.references.plant_guidance[0].feed_in_planting_hole = true;
+  fixture.references.plant_guidance.push({ plant_type_id: bean.id, cultivar_id: null, organic_feed_level: 'low' });
+  fixture.activityProposals[0].changes[0].after = { pattern: transplant.pattern };
+  fixture.activityProposals.push({ type: 'layout', bedId: bed.id,
+    changes: [{ facet: 'bed', bed: bed.id, area: null, before: null, after: bed }] });
+  const catalogue = { products: [], rates: [], categories: [
+    { id: 'compost', name: 'Compost', preparation_kind: 'compost', rate_amount: 1200, rate_unit: 'g' },
+    { id: 'fertilizer', name: 'Fertilizer', preparation_kind: 'fertilizer', rate_amount: 100, rate_unit: 'g' },
+  ] };
+  await open({ ...fixture, groundCatalogue: catalogue });
+  await editDraft();
+  await click('Plan draft');
+  const preparation = () => activityRow('Layout work');
+  const amendments = () => preparation().querySelector('[aria-label="Soil amendments"]');
+  const labelField = (root, label) => [...root.querySelectorAll('label')].find(item => item.textContent.startsWith(label))
+    .querySelector('input,select');
+  assert.equal(amendments().querySelectorAll('h5').length, 1);
+  assert.match(amendments().textContent, /Compost for Herbs · Area 1 · 1 m²/);
+  assert.match(amendments().textContent, /feeding in the planting hole for Tomato/);
+  assert.equal(labelField(amendments(), 'Total amount').value, '1200');
+  await act(async () => rowButton(amendments(), 'Apply suggestion').click());
+  assert.match(amendments().textContent, /Suggestion added to the checklist/);
+  const manual = amendments().querySelector('details');
+  await act(async () => manual.querySelector('summary').click());
+  await change(labelField(manual, 'Category'), 'fertilizer');
+  await change(labelField(manual, 'Treatment area'), nearby.id);
+  assert.equal(labelField(manual, 'Total amount').value, '150');
+  await change(labelField(manual, 'Total amount'), '30');
+  await change(labelField(manual, 'Product name'), 'Local blend');
+  await act(async () => {
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    assert.equal(labelField(manual, 'Total amount').dispatchEvent(enter), false);
+  });
+
+  const work = () => preparation().querySelector('fieldset[aria-label="Work to do"]');
+  const item = text => [...work().querySelectorAll('ol li textarea')].find(input => input.value.includes(text));
+  assert.match(item('finished plant compost').value, /1,200 g.*Area 1/);
+  assert.match(item('Local blend').value, /30 g.*Area 2/);
+  const edited = 'Spread 1 kg of my compost in Area 1';
+  await change(item('finished plant compost'), edited);
+  await act(async () => item(edited).closest('li').querySelector('input').click());
+  await act(async () => work().querySelector('button').click());
+  assert.equal(item(edited).closest('li').querySelector('input').checked, true);
+  assert.ok(item('Local blend'));
+
+  await click('Save draft changes');
+  await click('Back to draft');
+  await click('Plan draft');
+  assert.ok(item(edited));
+  const date = '2026-03-10';
+  await choosePlanDate(preparation(), date);
+  await act(async () => rowButton(preparation(), 'Schedule').click());
+  const [scheduled] = f().tasks;
+  assert.ok(scheduled.workItems.some(item => item.text === edited && item.done));
+  assert.ok(scheduled.workItems.some(item => item.text.includes('Local blend')));
+  const scheduledCard = document.getElementById(scheduled.id);
+  await act(async () => rowButton(scheduledCard, 'Unplan').click());
+  assert.ok(item(edited));
+  assert.ok(item('Local blend'));
+  await act(async () => rowButton(preparation(), 'Record done').click());
+  await act(async () => field('I confirm').click());
+  await submit();
+  assert.equal(f().tasks[0].status, 'completed');
+  assert.deepEqual(f().tasks[0].workItems, scheduled.workItems);
 });
 
 test('Plan draft chooses establishment and plans only explicitly requested seedbed sowing', async t => {

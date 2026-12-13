@@ -1,3 +1,4 @@
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { CatalogueBack } from './CatalogueBack';
@@ -16,6 +17,7 @@ type CompanionRuleFormProps = { families: PlantFamily[]; plants: PlantType[]; cu
 
 export function CompanionRuleForm({ families, plants, cultivars = [], fixedTarget, current, onSave, onCancel, cancelLabel, readOnly = false }: CompanionRuleFormProps) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const [first, setFirst] = useState(current ? targetKey(current.first) : fixedTarget ? targetKey(fixedTarget) : '');
   const [second, setSecond] = useState(current ? targetKey(current.second) : '');
   const [relationship, setRelationship] = useState<CompanionRule['relationship']>(current?.relationship ?? 'companion');
@@ -25,9 +27,16 @@ export function CompanionRuleForm({ families, plants, cultivars = [], fixedTarge
   const [message, setMessage] = useState('');
   const busy = useRef(false);
   const targets: { value: CompanionTarget; label: string }[] = [
-    ...cultivars.map((item) => ({ value: { kind: 'cultivar' as const, id: item.id }, label: `${plants.find((crop) => crop.id === item.plantTypeId)?.name ?? ''} · ${item.name}` })),
-    ...families.map((family) => ({ value: { kind: 'family' as const, id: family.id }, label: family.name })),
-    ...plants.map((plant) => ({ value: { kind: 'plant' as const, id: plant.id }, label: `${plant.name} (${families.find((family) => family.id === plant.familyId)?.name ?? t('catalogue.label.family')})` })),
+    ...cultivars.map((item) => {
+      const crop = plants.find((plant) => plant.id === item.plantTypeId);
+      const name = display.name('plant_cultivars', item);
+      return { value: { kind: 'cultivar' as const, id: item.id }, label: crop ? `${display.name('plant_types', crop)} · ${name}` : name };
+    }),
+    ...families.map((family) => ({ value: { kind: 'family' as const, id: family.id }, label: display.name('plant_families', family) })),
+    ...plants.map((plant) => {
+      const family = families.find((item) => item.id === plant.familyId);
+      return { value: { kind: 'plant' as const, id: plant.id }, label: `${display.name('plant_types', plant)} (${family ? display.name('plant_families', family) : t('catalogue.label.family')})` };
+    }),
   ];
   const options = <><option value="">{t('catalogue.chooseLinkedPlant')}</option>
     <optgroup label={t('translation.families')}>{targets.filter((item) => item.value.kind === 'family').map((item) => <option key={targetKey(item.value)} value={targetKey(item.value)}>{item.label}</option>)}</optgroup>
@@ -47,13 +56,13 @@ export function CompanionRuleForm({ families, plants, cultivars = [], fixedTarge
   }
   return <form ref={formRef} onSubmit={submit} className="space-y-4">
     <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
-    <h3 className="font-semibold">{current?.id ? 'Edit' : 'Add'} companion rule</h3>
+    <h3 className="font-semibold">{t(!current ? 'translation.addRule' : readOnly ? 'translation.rule' : 'translation.editRule')}</h3>
     <SelectField id="companion-first" label={t('translation.target')} value={first} required disabled={pending || readOnly || !!fixedTarget} onChange={(event) => setFirst(event.target.value)}>{options}</SelectField>
     <SelectField id="companion-second" label={t('catalogue.companionTarget')} value={second} required disabled={pending || readOnly} onChange={(event) => setSecond(event.target.value)}>{options}</SelectField>
     <SelectField id="companion-relationship" label={t('translation.rule')} value={relationship} disabled={pending || readOnly} onChange={(event) => setRelationship(event.target.value as CompanionRule['relationship'])}>
       <option value="companion">{t('catalogue.companionSuggestion')}</option><option value="caution">{t('translation.caution')}</option>
     </SelectField>
-    <CatalogueLanguageField entity={'companion_rules'} current={current} field="notes" label={t('translation.reason')} sourceValue={notes} disabled={pending} readOnly={readOnly}><TextField id="companion-notes" label={t('translation.reason')} maxLength={2000} value={notes} disabled={pending || readOnly} onChange={(event) => setNotes(event.target.value)} /></CatalogueLanguageField>
+    <CatalogueLanguageField entity={'companion_rules'} current={current} field="notes" label={t('translation.reason')} sourceValue={notes} disabled={pending} readOnly={readOnly}><TextField id="companion-notes" label={t('translation.reason')} maxLength={2000} value={readOnly && current ? display.field('companion_rules', current.id, 'notes', notes, current.version) : notes} disabled={pending || readOnly} onChange={(event) => setNotes(event.target.value)} /></CatalogueLanguageField>
     <p className="text-xs text-stone-600 dark:text-stone-400">{t('translation.ruleHelp')}</p>
     <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
     <p role="status" className="text-sm empty:hidden">{message}</p>

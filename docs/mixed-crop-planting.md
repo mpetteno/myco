@@ -1,6 +1,7 @@
 # Mixed crop planting specification
 
-24 November 2026 · Implementation specification · Within-row patterns implemented and verified live
+This guide covers current row-pattern behavior and format-6 compatibility.
+Historical verification results below refer to the November 2026 rollout.
 
 Row areas support a single crop, alternating whole rows, or alternating plants
 within each row. Use separate areas for spatial crop blocks. Row sections are
@@ -330,6 +331,13 @@ description. Copy/paste and the new split area receive fresh component, area and
 mulch-layer IDs; the original half keeps its IDs. Undo restores the whole edit.
 
 ## Counts and advice
+
+The draft reports the full planned pattern. Actual state uses its saved
+occupied positions after partial transplants, final harvests or losses.
+Recording one crop's transplanted positions leaves the other crop's positions
+available for its own activity. Outcome batches can select positions from
+several crops in the same row area. See
+[plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).
 
 Use one shared preview result for canvas points, row guides, measurements,
 validation, summaries, mulch clearances and generated work. Points carry area,

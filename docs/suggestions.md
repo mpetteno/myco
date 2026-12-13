@@ -234,7 +234,13 @@ continues to mean unknown rather than safe rotation.
 ## Care and reliability
 
 Care sections show catalogue sunlight, feeding, watering, and planting-depth
-guidance. A calendar harvest window does not establish crop ripeness. Uncovered
+guidance. The planner can suggest a first watering date from the planting date
+and estimate a total when the crops share a documented rate. For mixed areas
+with different rates, review the crop-by-crop guidance. Bed preparation
+suggestions use the planned footprint and recorded history. See
+[preparation and maintenance](activities.md#preparation-maintenance-and-harvest).
+
+A calendar harvest window does not establish crop ripeness. Uncovered
 or unassigned ground in the working plan prompts consideration of mulch or
 green manure; it does not establish today's physical soil condition. Watering
 and feeding are never labelled overdue without task records.

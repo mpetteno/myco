@@ -34,7 +34,7 @@ The planner centres rows and plants while respecting this minimum; rows move
 closer only when necessary. Plant references capture the border distance, so
 editing the catalogue does not rewrite saved plans or history.
 
-Companion rules connect any pair of families or plant types. They can record a
+Companion rules connect families, crops or cultivars. They can record a
 companion suggestion or a caution, with optional explanatory notes. The same
 pair applies in both directions, so reversed duplicates are rejected. Rules
 between the same family are also supported. Missing rules mean unknown.
@@ -46,9 +46,9 @@ disagree, caution takes priority and both rules remain available for explanation
 
 Each edit uses its loaded version. A stale save or revoked administrator role
 shows an error and keeps the form open. Return to the catalogue and refresh to
-load the latest entries. Families, crops and companion rules support creation and
-editing. Cultivars and mulch types also support administrator removal as described
-below. Saved planting and history references retain their captured identities.
+load the latest entries. When **Remove** is available, the administrator must
+confirm the named entry and resolve any dependencies. Saved planting and history
+references retain their captured identities.
 
 ## Database and administrators
 
@@ -82,31 +82,16 @@ No secret key or role is stored in the frontend, auth metadata or local storage.
 
 ## Planting guidance
 
-The catalogue stores reference guidance. [Bed planting plans](planting.md) retain
-the spacing and guidance used when applied, so catalogue edits do not silently
-rewrite existing plans. Planning exceptions belong to the plan and may override
-recommendations without editing this shared catalogue. Dated activities remain
-separate work; [layout history](history.md) retains these plans in saved events.
+New row areas start with two rows along the bed's longer axis. The editor uses
+the selected crop or cultivar's spacing and border reference. You can change
+the row count, use automatic rows or override spacing in your draft. Each
+area fits its own rows and edge clearances. Follow the [planting guide](planting.md)
+for geometry and [mixed crop patterns](mixed-crop-planting.md) for spacing
+between crops in a shared area.
 
-Agreed defaults:
-
-- Use the larger spacing requirement between different plant types and adjacent rows.
-- Centre rows at the chosen spacing, maximising balanced border gaps with a 15 cm minimum. Compress row spacing only when needed to keep that minimum.
-- Choose row direction independently per area, defaulting to the bed's longest dimension.
-- Start new areas with 2 rows; allow a different explicit count or automatic spacing.
-- Present companion suggestions and warnings with a way to proceed despite guidance.
-- Store plant points relative to their bed and distinguish planned from actual dates.
-- Support different mulch areas and ordered layers of different materials.
-- Leave a 5 cm radius of uncovered soil around active plant points in each mulch layer.
-
-The catalogue helpers resolve family defaults, symmetric companion advice and
-the larger spacing recommendation. The planner provides row previews, counts,
-planting areas and explicit spacing overrides. [Dated activities](activities.md)
-distinguish planned work from completed bed checkpoints. Garden snapshots are
-available in [layout history](history.md). The
-[mulch catalogue](mulch.md) now defines reusable materials with the same
-administrator role. Bed plans now support independent mulch areas and ordered
-layers, with 5 cm clearances around plants.
+Bed layouts capture the references in use when saved. Refresh a draft's area
+references to adopt current catalogue values. The [mulch guide](mulch.md)
+covers how each area's layers and material references affect its plan.
 
 ## Verification
 
@@ -330,7 +315,8 @@ rewrite saved area composition or history. See [Unified areas](areas.md).
 
 ## Navigation and growing calendar
 
-The top-right **Menu** contains **Gardens**, **Catalogue**, Help and Account.
+The top-right **Menu** contains **Gardens**, **Catalogue**, **Help** and
+**Account**, plus **Calendar** when a garden is open.
 **Seasonal guidance** belongs to the current garden: use the editor’s **Calendar → Open full calendar → Seasonal guidance**. It waits for pending saves and identifies
 the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
@@ -403,9 +389,10 @@ Living mulch opens the matching crop or cultivar with normal permissions and pre
 
 The Work view contains dated tasks and completed records across accessible
 gardens, without changing the active editor. Seasonal guidance remains regional.
-Its explicit **Plan an activity** action only prefills a task form; saving a task
-and confirming its completion are separate actions. Calendar-profile grouped
-editing remains a later improvement. See [dated planning](activities.md).
+Its **Plan an activity** action opens work planning with a suggested title.
+Choose or create a draft if prompted. Schedule the activity from the planner,
+then confirm completion after carrying it out. See
+[dated planning](activities.md).
 
 ## Content languages
 
@@ -416,6 +403,9 @@ Administrators can edit both languages and save them atomically; readers can
 inspect them without write controls. The original entry form stays mounted and
 keeps its unsaved fields. Save new or changed original text before translating it.
 Scientific names, codes, numeric fields and search inputs remain canonical.
+Supported editable fields show a translated preview beneath the original.
+Relationship options use translated labels where available. Companion rule
+search matches the displayed labels and notes as well as saved source text.
 
 The interface language is chosen in **Menu → Account** and stored in the current
 user's Supabase Auth metadata. English, Italian and browser-language mode are
@@ -434,18 +424,25 @@ Migrations `202611240038_catalogue_translations.sql` and
 24 November 2026. They add administrator-only atomic RPCs, authenticated read
 views and initial translations of the existing catalogue without changing its
 original data. New entries use original-text fallback until translated.
+Migration 081 fills in English and Italian for six existing growing-calendar
+notes while preserving translations already saved for those entries.
 
 ## Products and preparation
 
 **Catalogue → Products** contains product entries and categories used for
 ground work and crop care. Products can carry notes, dose information and
-preparation guidance. Categories and preparation rates provide reusable choices
-for the draft editor. Signed-in users can browse these references. Catalogue
-administrators manage entries, translations, rates and photos.
+preparation guidance. Signed-in users can browse these references. Catalogue
+administrators can edit, archive and restore products, configure product
+categories, and manage translations and photos. Archived products remain
+visible on existing work that references them. Use a crop or cultivar's
+preparation rates to configure a category or product rate for that selection.
 
 Migrations 055 and 057 add products, categories, rules and preparation rates.
-Migration 061 adds translation storage for product content. Preparation and
-maintenance use these references when proposing activities. See
+Migration 061 adds translation storage for product content. Migration 080
+identifies starter fertilizer, manure, compost and soil-amendment categories
+by their preparation role and fills in missing starter rates. These mass
+rates are estimates per square metre. Preparation and maintenance use
+catalogue references when proposing activities. See
 [work planning](activities.md#preparation-maintenance-and-harvest).
 
 ## Cultivar and product photos

@@ -22,10 +22,18 @@ export function CatalogueEntries({ data, section, search, onEdit, onGuidance, on
     actions={<><Button variant="secondary" data-detail-entry={entry.id} aria-label={t(data.isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: title })} onClick={open}>{t(data.isAdmin ? 'catalogue.edit' : 'translation.view')}</Button>
       {data.isAdmin && onRemove && <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name: title })} onClick={() => onRemove(entry)}>{t('catalogue.remove')}</Button>}
     </>} />;
-  const targetName = (target: CompanionTarget) => target.kind === 'family'
-    ? `${data.families.find((item) => item.id === target.id)?.name ?? t('catalogue.unknownFamily')} (family)`
-    : target.kind === 'cultivar' ? `${data.cultivars?.find((item) => item.id === target.id)?.name ?? t('catalogue.unknownCultivar')} (cultivar)`
-    : `${data.plants.find((item) => item.id === target.id)?.name ?? t('catalogue.unknownPlant')} (plant type)`;
+  const targetName = (target: CompanionTarget) => {
+    if (target.kind === 'family') {
+      const item = data.families.find((row) => row.id === target.id);
+      return `${item ? familyName(item) : t('catalogue.unknownFamily')} (${t('catalogue.label.family')})`;
+    }
+    if (target.kind === 'cultivar') {
+      const item = data.cultivars?.find((row) => row.id === target.id);
+      return `${item ? display.name('plant_cultivars', item) : t('catalogue.unknownCultivar')} (${t('catalogue.label.cultivar')})`;
+    }
+    const item = data.plants.find((row) => row.id === target.id);
+    return `${item ? cropName(item) : t('catalogue.unknownPlant')} (${t('catalogue.label.crop')})`;
+  };
   let cards: ReactNode[];
   if (section === 'families') {
     const matches = data.families.filter((item) => match(`${item.name} ${familyName(item)} ${display.field('plant_families', item.id, 'notes', item.notes)}`))
@@ -37,7 +45,11 @@ export function CatalogueEntries({ data, section, search, onEdit, onGuidance, on
     cards = matches.map((item) => card(item, cropName(item), onOpen ? () => onOpen(item, matches) : onGuidance ? () => onGuidance(item) : undefined));
   } else {
     cards = data.rules.map((entry) => ({ entry, title: `${targetName(entry.first)} + ${targetName(entry.second)}` }))
-      .filter(({ entry, title }) => match(`${title} ${entry.relationship} ${entry.notes}`))
+      .filter(({ entry, title }) => {
+        const relationship = t(entry.relationship === 'companion' ? 'catalogue.companionSuggestion' : 'translation.caution');
+        const notes = display.field('companion_rules', entry.id, 'notes', entry.notes, entry.version);
+        return match(`${title} ${relationship} ${entry.relationship} ${notes} ${entry.notes}`);
+      })
       .sort((a, b) => a.title.localeCompare(b.title, locale))
       .map(({ entry, title }) => card(entry, title));
   }

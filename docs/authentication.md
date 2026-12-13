@@ -1,8 +1,8 @@
 # Email/password accounts
 
 The app requires a Supabase account before opening the garden editor. Sign-in,
-sign-up, session restoration and sign-out are implemented. Saved gardens require
-the [garden storage migrations](saved-gardens.md). Owners can also
+sign-up, session restoration and sign-out are implemented. Set up the database
+with the [deployment migration chain](deployment.md#apply-the-sql-schema). Owners can also
 [share gardens](sharing.md) with existing users by confirmed email address.
 
 ## Using an account
@@ -16,8 +16,9 @@ the [garden storage migrations](saved-gardens.md). Owners can also
   automatically through the Supabase client.
 - Existing users sign in with email and password. Supabase keeps the session
   across reloads and refreshes it through its client library.
-- Open **Menu → Account** to see the current email and sign out of this
-  device. Other device sessions remain signed in.
+- Open **Menu → Account** to see the current email, choose the
+  [interface language](localization.md#shipped-interface-languages) or sign out
+  of this device. Other device sessions stay signed in.
 
 Garden layouts save to the signed-in account. Sign-out waits for pending saves;
 if a save fails, resolve it before signing out. Switching accounts clears editor

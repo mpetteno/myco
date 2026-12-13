@@ -83,6 +83,9 @@ before(async () => {
   await installStorageFixture(db);
   for (const file of (await readdir('supabase/migrations')).filter(name => name.endsWith('.sql')).sort()) {
     const sql = await readFile('supabase/migrations/' + file, 'utf8');
+    if (file.includes('080_')) {
+      await db.exec("update public.product_categories set rate_amount=0.15,rate_unit='kg' where name='Fertilizer'");
+    }
     await db.exec(file.includes('021_') ? `do $migration$ begin
       ${sql.replace(/^begin;\s*/, '').replace(/\s*commit;\s*$/, '')}
       end; $migration$;` : sql);
@@ -90,6 +93,17 @@ before(async () => {
   await user(owner);
 });
 after(() => db.close());
+
+test('starter amendment rates fill missing values and preserve a configured rate', async () => {
+  const { rows } = await db.query(`select preparation_kind,rate_amount::float as amount,rate_unit as unit
+    from public.product_categories where preparation_kind is not null order by preparation_kind`);
+  assert.deepEqual(rows, [
+    { preparation_kind: 'compost', amount: 1200, unit: 'g' },
+    { preparation_kind: 'fertilizer', amount: 0.15, unit: 'kg' },
+    { preparation_kind: 'manure', amount: 1200, unit: 'g' },
+    { preparation_kind: 'soil_amendment', amount: 450, unit: 'g' },
+  ]);
+});
 
 test('closing a draft requires completed work and preserves the draft and activity records', async () => {
   const garden = await createGarden();
@@ -865,9 +879,13 @@ test('resizing an area clears incompatible planting as an explicit preparation s
   const info = await review(draft);
   assert.deepEqual(info.proposals.map(row => row.type), ['layout', 'planting']);
   assert.equal(info.proposals[0].changes[0].facet, 'prepare-area');
-  const [prepare, plant] = await schedule(draft, info, [work('layout', '2026-03-02', areaScope),
+  const amendment = { id: 'bed-amendment-advice:compost', text: 'Apply 720 g of finished plant compost in Area 1.', done: false };
+  const [prepare, plant] = await schedule(draft, info, [{ ...work('layout', '2026-03-02', areaScope), workItems: [amendment] },
     work('planting', plantingDate, areaScope)]);
-  const prepared = (await scene(await done(prepare, '2026-03-02'))).beds[0].areaPlan.areas[0];
+  assert.deepEqual(prepare.work_items, [amendment]);
+  const completed = await done(prepare, '2026-03-02');
+  assert.deepEqual(completed.work_items, [amendment]);
+  const prepared = (await scene(completed)).beds[0].areaPlan.areas[0];
   assert.equal(prepared.kind, 'unplanted');
   assert.equal(prepared.widthCm, 60);
   assert.deepEqual(prepared.mulch, layers);

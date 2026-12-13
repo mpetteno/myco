@@ -50,6 +50,11 @@ source and independent translation revisions. Inherited guidance can be inspecte
 without changing the parent plant's translations; save an own override first to
 translate it separately.
 
+On supported fields, a preview below the original shows what the active
+interface language displays when it differs, including an intentionally empty
+translation. Relationship selectors and lists display available translated
+family, crop and cultivar names, while saving the selected entry's ID.
+
 Administrators can edit both supported languages. Switching content language
 retains both drafts; **Save translations** saves all changed languages for the
 entry atomically, closes the dialog and updates displayed labels. Other original
@@ -70,8 +75,7 @@ translations and captured garden/history documents are retained unchanged.
 
 ## Supabase storage and rollout
 
-Migrations **038** and **039** were applied and verified on live Supabase on
-24 November 2026. There are 12 per-entity translation tables, with real foreign
+Migrations **038** and **061** define 14 per-entity translation tables with foreign
 keys to the original entries and a unique `(entry_id, locale)` key. Deleting a
 catalogue entry cascades its translations; saved garden references remain
 independent snapshots.
@@ -83,6 +87,8 @@ independent snapshots.
 | Calendar profiles | `name`, `notes` |
 | Care guidance | `watering_notes` |
 | Planting depths, calendar activities, companion/rotation rules | `notes` |
+| Products | `name`, `notes` |
+| Product categories | `name` |
 
 Each translation has its own revision, the source revision and captured source
 fields. Translation writes never change canonical entry revisions. Spacing,
@@ -98,13 +104,11 @@ locks/checks the original revision and the independent translation revision.
 `myco_save_catalogue_translations` saves the edited languages atomically.
 Unsupported entities/locales/fields and invalid text lengths are rejected.
 
-Migration 039 contains 133 reviewed, exact source-text mappings from the existing
-catalogue. It inserts English and Italian display records without overwriting
-existing translations or changing horticultural facts. The live result is **583
-translation records per language**, covering all nonempty localizable fields
-among **833 source entries**. Entries whose only localizable fields are empty need
-no translation record. Existing scientific names and all original catalogue data
-remain unchanged. Unknown/new source text keeps its original fallback.
+Migration 039 seeds English and Italian display records from exact source-text
+mappings. Migration 081 adds translations for six existing growing-calendar
+notes. The backfills preserve existing translations and original growing facts.
+New or unmatched source text displays the original until an available
+translation applies. See [migration order](deployment.md#apply-the-sql-schema).
 
 The rollout compared all **26 pre-existing public tables**, including complete
 garden plans and history, inside the applying transaction; it also checked old
@@ -119,10 +123,9 @@ fixtures. Local evidence is retained in `local/MIGRATIONS_038_039_VERIFICATION.j
 
 `CatalogueTranslationsProvider` loads both languages after sign-in, independently
 of the browser locale, and shares the cache across the catalogue and editors.
-Reads paginate with stable entity/entry/language order. Opening the translation
-section refreshes source revisions after ordinary catalogue edits. Missing storage
-or a failed request leaves original catalogue text readable, with retry feedback
-in the translation section.
+Reads paginate with stable entity/entry/language order. Opening **Catalogue
+languages** refreshes source revisions after ordinary catalogue edits. Original
+text stays readable if the request fails, and the dialog offers a retry.
 
 `useCatalogueText()` resolves labels at render time. Lists/search, planting
 selectors, mixed-pattern labels/legends, mulch choices, summaries, seasonal
@@ -169,6 +172,9 @@ their English message and conflict flag.
 Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
 The seed mapping belongs to a database migration; runtime display reads stored
 translations by identity. Catalogue source/import provenance remains untouched.
+
+The [in-app Help](../src/features/guide/GuidePage.tsx) loads the matching English
+or Italian topic text. Keep topic coverage aligned between both languages.
 
 Newly generated recaps and checklists use the active interface language.
 Quantities use the locale’s number formatting. Crop, variety, seed-mixture and

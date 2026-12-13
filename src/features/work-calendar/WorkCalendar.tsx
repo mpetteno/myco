@@ -101,7 +101,8 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenHisto
   const entries = combineWork(data.tasks, events, today, (task, stored) => calendarActivityTitle(task, stored, t, display.plant))
     .filter(entry => !editor?.bedId || !entry.bedId || entry.bedId === editor.bedId);
   const baseFilters = { gardenIds: ids, bed, status, activity, month, day: '', allDates: true };
-  const filtered = filterWork(entries, { ...baseFilters, day, allDates });
+  const filtered = filterWork(entries, { ...baseFilters, day, allDates })
+    .sort((a, b) => b.date.localeCompare(a.date));
   const calendarEntries = filterWork(entries, baseFilters);
   const harvest = useHarvestCalendar({ userId, visible: visible && !loading && data.planningAvailable !== undefined,
     gardens: scopedGardens, events: data.events, month, day, today, bedKey: bed });

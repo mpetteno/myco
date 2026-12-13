@@ -125,3 +125,42 @@ test('reapplying the content seed preserves administrator translations and their
   assert.deepEqual(await translations(), before);
   assert.deepEqual(await canonical(), source);
 });
+
+test('calendar note backfill covers both locales and preserves existing translations and source entries', async () => {
+  await db.exec('reset role');
+  const notes = [
+    ['transplant', 'plant', 'Transplant after the last frost, once temperatures are consistently warm.', 'Trapiantare dopo l’ultima gelata, quando le temperature si mantengono miti.'],
+    ['direct_sowing', 'seed', 'Sow outdoors once the soil has warmed and frost risk has passed.', 'Seminare all’aperto quando il terreno si è riscaldato e il rischio di gelate è passato.'],
+    ['seedbed_sowing', 'seed', 'Start in a heated seedbed.', 'Seminare in un semenzaio riscaldato.'],
+    ['transplant', 'seed', 'For the spring-sown crop, transplant about six weeks after sowing.', 'Per la coltura seminata in primavera, trapiantare circa sei settimane dopo la semina.'],
+    ['transplant', 'crown', 'Timing depends on the variety and planting stock.', 'Il periodo di trapianto dipende dalla varietà e dal materiale di propagazione.'],
+    ['seedbed_sowing', 'plant', 'Sow under cover when starting from seed.', 'Se si parte dal seme, seminare al riparo.'],
+  ];
+  const profile = (await db.query("insert into public.calendar_profiles(name,code) values('Calendar note fixture','calendar-note-fixture') returning id")).rows[0].id;
+  const entries = [];
+  for (const [activity, method, source, italian] of notes) {
+    const { rows: [entry] } = await db.query(
+      'insert into public.plant_calendar_entries(plant_type_id, calendar_profile_id, activity, planting_method, notes) values($1,$2,$3,$4,$5) returning id, version, notes',
+      [crop, profile, activity, method, source],
+    );
+    entries.push({ ...entry, italian });
+  }
+  const [custom] = entries;
+  const customNote = 'Traduzione personalizzata.';
+  await db.query(`insert into public.plant_calendar_entries_translations(entry_id,locale,fields,source_fields,source_version,version)
+    values($1,'it',$2,$3,$4,3)`, [custom.id, { notes: customNote }, { notes: custom.notes }, custom.version]);
+  const migration = await readFile('supabase/migrations/202611240081_italian_calendar_notes.sql', 'utf8');
+  await db.exec(migration);
+  await db.exec(migration);
+  await asUser(reader);
+  for (const entry of entries) {
+    const { rows } = await db.query(`select locale, fields, source_fields, source_version, version
+      from public.catalogue_translations where entity='plant_calendar_entries' and entry_id=$1 order by locale`, [entry.id]);
+    assert.deepEqual(rows, [
+      { locale: 'en', fields: { notes: entry.notes }, source_fields: { notes: entry.notes }, source_version: entry.version, version: 1 },
+      { locale: 'it', fields: { notes: entry === custom ? customNote : entry.italian }, source_fields: { notes: entry.notes }, source_version: entry.version, version: entry === custom ? 3 : 1 },
+    ]);
+    const result = await db.query('select notes, version from public.plant_calendar_entries where id=$1', [entry.id]);
+    assert.deepEqual(result.rows[0], { notes: entry.notes, version: entry.version });
+  }
+});

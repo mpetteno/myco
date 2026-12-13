@@ -3,6 +3,7 @@ import { usePhotoDraft } from '../../shared/photos/usePhotoDraft';
 import { downloadPhoto, photoError } from '../../shared/photos/photoStorage';
 import { stageCataloguePhoto } from '../catalogue-photos/cataloguePhotoRepository';
 import { CatalogueLanguageField } from '../catalogue-localization/CatalogueLanguageField';
+import { isTranslatableCatalogueField } from '../catalogue-localization/catalogueTranslation';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { CatalogueBack } from './CatalogueBack';
 import { useScopedId, useFieldPrefix } from '../../shared/ui/FieldScope';
@@ -99,11 +100,14 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
   }
   function field(spec: Field, values: Record<string, string>, change: (key: string, value: string) => void, prefix: string, inherited?: unknown) {
     const draftRow = draft?.rows.find(row => row.key === prefix);
-    const sourceRow = prefix === 'details' ? owner : (draft?.rows.find(row => row.key === prefix)?.original ?? draft?.rows.find(row => row.key === prefix)?.source ?? (prefix === 'care' ? baseCare : undefined));
-    const entity = prefix === 'details' ? cultivarId ? 'plant_cultivars' : 'plant_types' : draft?.rows.find(row => row.key === prefix)?.table;
-    const value = !admin && sourceRow && entity && ['name','notes','watering_notes'].includes(spec.key) ? display.field(entity, sourceRow.id, spec.key, values[spec.key] ?? '') : values[spec.key] ?? '';
+    const ownRow = prefix === 'details' ? owner : draftRow?.original;
+    const sourceRow = ownRow ?? draftRow?.source ?? (prefix === 'care' ? baseCare : undefined);
+    const entity = prefix === 'details' ? cultivarId ? 'plant_cultivars' : 'plant_types' : draftRow?.table;
+    const original = values[spec.key] ?? '';
+    const value = !admin && sourceRow && entity && isTranslatableCatalogueField(entity, spec.key) && (ownRow || draftRow?.source)
+      ? display.field(entity, sourceRow.id, spec.key, original, sourceRow.version) : original;
     const props = { id: `${fieldPrefix}${prefix}-${spec.key}`, label: text(spec.label), value, required: spec.required, disabled: !admin || pending || needsRefresh };
-    const inheritedLabel = inherited == null ? text('Unknown') : typeof inherited === 'boolean' ? text(inherited ? 'Yes' : 'No') : text(String(inherited));
+    const inheritedLabel = inherited === '' ? '' : inherited == null ? text('Unknown') : typeof inherited === 'boolean' ? text(inherited ? 'Yes' : 'No') : text(String(inherited));
     const emptyLabel = cultivarId ? `${t('catalogue.useCrop')}: ${inheritedLabel}` : text('Unknown');
     if (spec.key === 'moon_preference') return <SelectField key={spec.key} {...props} label={t('planning.moonPreference')} onChange={event => change(spec.key, event.target.value)}>
       {cultivarId && <option value="">{t('planning.inheritMoon', { phase: t(inherited === 'waxing' || inherited === 'waning' ? `planning.${inherited}` : 'planning.any') })}</option>}
@@ -119,8 +123,15 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
       ? spec.key === seedbedSurvivalKey ? t('planning.seedbedSurvivalDefault', { rate: DEFAULT_SEEDBED_SURVIVAL }) : ''
       : `${t('catalogue.inherited')}: ${inheritedLabel}`;
     if (spec.type === 'number') return <NumberField key={spec.key} {...props} unit="" min={spec.min} max={spec.max} step={spec.step ?? 'any'} placeholder={placeholder} onChange={(e) => change(spec.key, e.target.value)} />;
-    const languageTarget = { entity: entity ?? '', current: sourceRow, field: spec.key, label: props.label, sourceValue: !admin || (prefix !== 'details' && !draftRow?.original) ? String(sourceRow?.[spec.key] ?? values[spec.key] ?? '') : values[spec.key] ?? '', disabled: pending || needsRefresh, readOnly: !admin || (prefix !== 'details' && !draftRow?.original) };
-    if (spec.key.includes('notes')) return <CatalogueLanguageField key={spec.key} {...languageTarget} className="sm:col-span-2"><label htmlFor={props.id} className="block space-y-2 text-sm font-medium sm:col-span-2"><span>{props.label}</span>
+    const inheritedWatering = spec.key === 'watering_notes' && cultivarId && !original && care.original?.watering_notes == null ? baseCare : undefined;
+    const languageRow = inheritedWatering ?? sourceRow;
+    const editsOriginal = admin && !!ownRow && !inheritedWatering;
+    const languageTarget = {
+      entity: entity ?? '', current: languageRow, field: spec.key, label: props.label,
+      sourceValue: editsOriginal ? original : String(languageRow?.[spec.key] ?? original),
+      disabled: pending || needsRefresh, readOnly: !editsOriginal,
+    };
+    if (spec.key.includes('notes')) return <CatalogueLanguageField key={spec.key} {...languageTarget} className="sm:col-span-2" showPreview={admin && !!draftRow?.source}><label htmlFor={props.id} className="block space-y-2 text-sm font-medium sm:col-span-2"><span>{props.label}</span>
       <textarea {...props} aria-label={props.label} maxLength={2000} rows={3} placeholder={placeholder} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-green-600 dark:border-stone-700 dark:bg-stone-950" onChange={(e) => change(spec.key, e.target.value)} />
     </label></CatalogueLanguageField>;
     return <CatalogueLanguageField key={spec.key} {...languageTarget}><TextField {...props} maxLength={spec.key === 'name' ? 100 : 200} placeholder={placeholder} onChange={(e) => change(spec.key, e.target.value)} /></CatalogueLanguageField>;
@@ -172,7 +183,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
   return <form ref={formRef} onSubmit={submit} className="space-y-5 pb-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <CatalogueBack onBack={onBack} disabled={pending} />
-      <span className="text-xs text-stone-500">{cultivarId ? `${text('Cultivar')} · ${crop.name}` : `${text('Crop')} · ${family?.name ?? ''}`}</span>
+      <span className="text-xs text-stone-500">{cultivarId ? `${text('Cultivar')} · ${display.field('plant_types', crop.id, 'name', String(crop.name), crop.version)}` : `${text('Crop')} · ${family ? display.field('plant_families', family.id, 'name', String(family.name), family.version) : ''}`}</span>
     </div>
     <div><h3 ref={detailHeading} tabIndex={-1} className="text-2xl font-semibold tracking-tight">{display.field(cultivarId ? 'plant_cultivars' : 'plant_types', owner.id, 'name', String(owner.name ?? name))}</h3><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{admin ? t('catalogue.editPageHint') : t('catalogue.readPageHint')}</p></div>
     {navigation && <fieldset disabled={pending || needsRefresh}>{navigation(catalogue)}</fieldset>}
@@ -189,7 +200,12 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
         value={photo.value} download={downloadPhoto} onChange={value => { setMessage(''); photo.change(value); }}
         onBlocked={photo.setBlocked} readOnly={!admin} disabled={pending || needsRefresh} />}
     </Section>
-    <Section id="crop-care-heading" title={text(t('translation.care'))}><div className="grid gap-4 sm:grid-cols-2">{referenceSections.plant_guidance.fields.filter((spec) => !spec.reference).map((spec) => field(spec, care.values, (key, value) => valueChanged(care, key, value), 'care', cultivarId ? baseCare?.[spec.key] : undefined))}</div></Section>
+    <Section id="crop-care-heading" title={text(t('translation.care'))}><div className="grid gap-4 sm:grid-cols-2">{referenceSections.plant_guidance.fields.filter((spec) => !spec.reference).map((spec) => {
+      const inherited = cultivarId ? baseCare?.[spec.key] : undefined;
+      const inheritedValue = spec.key === 'watering_notes' && baseCare && typeof inherited === 'string'
+        ? display.field('plant_guidance', baseCare.id, spec.key, inherited, baseCare.version) : inherited;
+      return field(spec, care.values, (key, value) => valueChanged(care, key, value), 'care', inheritedValue);
+    })}</div></Section>
     <Section id="crop-depths-heading" title={text('Planting depths')} description={t('catalogue.depthPageHint')}>
       <div className="space-y-3">{draft.rows.filter((row) => row.table === 'plant_depths').map((row) => <div key={row.key} className="grid items-start gap-3 rounded-lg bg-stone-50 p-3 sm:grid-cols-[8rem_1fr_2fr] dark:bg-stone-950">
         <span className="pt-3 text-sm font-medium">{text(row.values.planting_method)}</span>

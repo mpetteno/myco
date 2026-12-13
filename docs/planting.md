@@ -62,6 +62,10 @@ Splitting an area copies its chosen direction and row settings. The view can tur
 screen, while the dimensions and row directions keep the bed's original axes.
 Coloured plant points and dashed row guides show the current arrangement. Total
 and per-area plant/row counts update after area gestures and spacing changes.
+The draft previews intended planting positions. In **Actual state**, a partially
+transplanted row area shows the positions recorded so far. A final harvest or
+plant loss clears selected positions without shifting the remaining plants.
+See [plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).
 The bed editor has a visible 5 cm grid over both the bare bed and its planting
 areas, in light and dark themes.
 The area name and live dimensions sit in a fixed-height bar above the canvas.

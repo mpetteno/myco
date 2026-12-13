@@ -74,8 +74,8 @@ job runs every five minutes.
 Check that browser requests go to `myco-dev`. Sign in and open the copied garden.
 Compare its drafts, history, sharing and photos, then make a disposable change in
 dev and check that it stays there. Test photo cleanup and generate a dev calendar
-link. Verify the copied garden and keep a manual backup before manually deleting
-the production garden. Apply future migrations and function changes to dev first.
+link. Keep a recoverable backup of the copied garden. Apply future migrations and
+function changes to dev first.
 Promote the tested code and backend changes through the normal production release.
 
 ### Free-tier limits and recovery
@@ -123,7 +123,7 @@ migration is unnecessary.
 The tracked [migration directory](../supabase/migrations/) defines the schema
 and supported upgrades. For a fresh Supabase project, apply each complete file
 once in filename order, through
-[079](../supabase/migrations/202611240079_plant_outcome_batches.sql)
+[081](../supabase/migrations/202611240081_italian_calendar_notes.sql)
 for this checkout. Use a database administrator and a method that respects the
 transactions in the files. The browser app and the Cloudflare build do not apply
 them. For an existing environment, inspect its applied migration history and
@@ -150,6 +150,8 @@ contains targeted SQL for specific earlier changes.
 | 075 | Dated seedbed batches and saved sowing links for transplants |
 | 076–077 | Italian catalogue bed terminology and seedbed survival guidance |
 | 078–079 | Plant outcomes, dated picking and removal batches, and recorded harvest weights |
+| 080 | Starter bed preparation amendment rates and stable amendment category roles |
+| 081 | English and Italian translations for six existing growing-calendar notes, preserving existing translations |
 
 Historical live checks in feature docs describe dated rollouts. Verify the
 target database and deployed frontend before relying on any migration being
@@ -206,8 +208,9 @@ verifies the URL signature on reads and uses the caller's Supabase session for
 settings changes. Treat the full subscription URL as a credential, including
 where request URLs are captured in platform logs.
 
-On the test frontend, open a garden you own and go to **Calendar → Calendar
-sync**. Enable sync, copy the link, then use **Other calendars → From URL** on
+On the test frontend, open a garden you own and go to **Calendar → Work →
+Calendar sync**. On phones, open **Tools** in Work to find it. Enable sync,
+copy the link, then use **Other calendars → From URL** on
 Google Calendar desktop or **Add Subscription Calendar** in Apple Calendar.
 On a Mac, use **File → New Calendar Subscription**. With both apps subscribed,
 reschedule an activity, complete it, and change a filter. Wait for each app's
@@ -228,11 +231,18 @@ publishing the frontend. The normal Supabase project URL serves the feed.
 | Production branch | `main` |
 | Root directory | Repository root |
 | Build command | `npm run build` |
-| Output directory | `dist` |
-| Node | 26 |
+| Static assets directory | `dist` |
+| Build variable | `NODE_VERSION=26` |
 | Frontend environment | The two public Supabase variables above, set per environment |
 
-Configure the production URL in the production Supabase Auth settings. Run `npm test` and `npm run build` before publishing.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as build variables
+so Vite can embed them in the frontend. Verify the Worker's deployment
+configuration serves the contents of `dist`. [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) ·
+[Build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/) ·
+[Static assets configuration](https://developers.cloudflare.com/workers/static-assets/binding/)
+
+Configure the production URL in the production Supabase Auth settings. Run
+`npm test`, `npm run typecheck` and `npm run build` before publishing.
 Check the **Workers Builds: myco** check on the release commit and verify the
 production app against the target database.
 
@@ -246,9 +256,15 @@ production app against the target database.
   date and that an older record remains inspectable.
 - Record a seedbed event, try a note photo and a catalogue photo, then confirm
   that an unattached or retired test upload is collected by cleanup.
-- Check the desktop and phone layouts in a real browser. Physical keyboards,
-  mobile camera capture and future Capacitor shells need device verification.
+- Schedule and partially complete a transplant batch. Log a picking and a
+  final harvest from the recorded bed. Check the occupied positions, activity
+  dates and plant statistics. Verify one owner-managed calendar subscription
+  and that resetting its link revokes the previous URL.
+- In Italian, open a growing-calendar note, preview a translated catalogue
+  field and generate a work checklist. Review the preparation amendment
+  estimate in a draft with a supported crop.
+- Check the desktop and phone layouts in a real browser. Verify keyboard
+  navigation and photo capture on a physical device.
 
-References include [Cloudflare React build settings](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/),
-[Supabase public API keys](https://supabase.com/docs/guides/getting-started/api-keys)
-and [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).
+[Supabase public API keys](https://supabase.com/docs/guides/getting-started/api-keys) ·
+[Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)

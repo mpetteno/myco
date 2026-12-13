@@ -7,6 +7,7 @@ import { build } from 'vite';
 mkdirSync('node_modules/.tmp', { recursive: true });
 const directory = mkdtempSync(resolve('node_modules/.tmp/myco-editor-'));
 const catalogue = join(directory, 'catalogue.mjs');
+const ground = join(directory, 'ground.mjs');
 const mulch = join(directory, 'mulch.mjs');
 const mixtures = join(directory, 'mixtures.mjs');
 const patterns = join(directory, 'patterns.mjs');
@@ -36,6 +37,11 @@ export const completeTask=async()=>{throw Error('Unexpected task completion')};`
 writeFileSync(catalogue, `export const loadCatalogue = async () => globalThis.__editorFixture.catalogue;
   export const saveFamily = async () => { throw Error('Unexpected catalogue write'); };
   export const savePlant = saveFamily; export const saveRule = saveFamily;`);
+writeFileSync(ground, `export const useGroundCatalogue = () => ({
+  data: globalThis.__editorFixture.groundCatalogue, loading: false, error: false, retry: () => {},
+});
+export const saveGroundCatalogue = async () => { throw Error('Unexpected product catalogue write'); };
+export const removePreparationRate = saveGroundCatalogue;`);
 writeFileSync(mulch, `export const loadMulchCatalogue = async () => globalThis.__editorFixture.mulchCatalogue ?? { types: [], isAdmin: false };
   export const removeMulchType = async () => { throw Error('Unexpected mulch catalogue removal'); };
   export const saveMulchType = async () => { throw Error('Unexpected mulch catalogue write'); };`);
@@ -137,6 +143,7 @@ export const editorFixturePlugin = (realCanvas = false) => ({ name: 'editor-fixt
       if (source.endsWith('/composterRepository')) return resolve('tests/history/timeline-fixture.mjs');
       if (source.endsWith('/rowPatternRepository')) return patterns;
       if (source.endsWith('/referenceRepository')) return references;
+      if (source.endsWith('/groundRepository')) return ground;
       if (source.endsWith('/catalogueRepository')) return catalogue;
       if (source.endsWith('/mulchCatalogueRepository')) return mulch;
       if (source.endsWith('/seedMixtureRepository')) return mixtures;

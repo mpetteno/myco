@@ -3,10 +3,12 @@
 ## Garden identity and draft layouts
 
 After signing in, create a garden with a name, width and length in centimetres.
-The new garden starts without beds. Use the garden picker to create or open
+Choose a supported region for regional guidance. An optional city gives the
+location a display label. The new garden starts without beds. Use the garden picker to create or open
 another garden, and **Garden settings** to manage the current garden's name,
-location, sharing or deletion. Duplicate names are allowed. The app opens the
-most recently updated accessible garden on reload.
+location, sharing or deletion. Duplicate names are allowed. The current tab
+remembers the last opened garden and view. When no accessible garden is
+remembered, the app opens the most recently updated accessible garden.
 
 The `gardens` table holds the identity, owner, initial dimensions, version,
 location and legacy layout fields. Editable layouts are named drafts with their
@@ -48,8 +50,10 @@ A retry after a successful deletion is safe.
 
 Composters have independent positions and bin definitions. They can extend
 outside the garden rectangle when they fit without overlaps. Open the garden
-map in Actual State to add a composter. Select a bin to edit or remove it and
-to see its details and fill history. Fill readings are
+map in **Actual state** and use **Add composter**. Choose a cube or cylinder
+and enter its dimensions. The details show its capacity and fill history.
+Select the bin on the map or open it from phone **Recap**. Choose a new fill
+level in 20 percentage-point steps and use **Save fill level**. Fill readings are
 separate dated observations written through `record_garden_composter_fill`.
 Migrations 051–052 introduce the geometry and readings, and 059 keeps
 composters independent of ordinary draft-work changes. Direct draft recording
@@ -72,10 +76,12 @@ keep their observation dates and saved labels when their targets disappear
 from the current layout. The browser resizes new photos to a maximum of
 1,600 pixels on their longest edge and encodes them as WebP where supported.
 
-Open **Notes** in Actual state for the garden notebook. The sidebar Add note
-action and selected-item controls can prefill the garden, bed, area, composter,
-seedbed or crop group. Notes use their own dates, targets and saved labels.
-Use the notebook filters to find observations even after an item was removed.
+Open **Notes** in Actual state or on the phone tab bar. **Add note** and
+contextual note actions can prefill the garden, bed, area, composter, seedbed
+or crop group. Enter the observation date, choose an optional category, write
+the note and optionally take or choose a photo. Use **Edit note** or
+**Delete note** on the saved note. Use the notebook filters to find observations even after an item
+was removed.
 
 The browser stages uploads before attaching them to a saved note. Access ends
 when the note no longer refers to the image. Unattached and retired uploads are

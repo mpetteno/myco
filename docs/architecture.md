@@ -13,9 +13,10 @@ Paths below are relative to the repository root.
 | --- | --- | --- |
 | Startup and account | `src/main.tsx`, `src/app/App.tsx` | `features/auth` gates the workspace. `shared/supabase/client.ts` creates the authenticated client. |
 | Garden selection and navigation | `features/gardens/GardensWorkspace.tsx`, `useGardens.ts` | The workspace holds the active garden and navigation trail. `shared/navigation` provides the menu and contextual Back behavior. |
-| Actual state and Drafts | `features/garden-timeline/GardenTimelinePage.tsx` | `GardenInspectionPage.tsx` displays recorded or frozen snapshots. `GardenDraftPage.tsx` manages the picker and editable layout. `timelineRepository.ts` calls the draft and activity RPCs. |
+| Actual state and Drafts | `features/garden-timeline/GardenTimelinePage.tsx` | `GardenInspectionPage.tsx` displays recorded or frozen snapshots. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. `GardenDraftPage.tsx` manages the picker and editable layout. `timelineRepository.ts` calls the draft and activity RPCs. |
 | Layout editing | `features/garden/GardenPage.tsx`, `features/bed-editor/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `beds`, `area-editor`, `planting` and `mulch` hold geometry and model rules. `plan-camera` holds view transforms. |
-| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `work-calendar` builds the full work and harvest views. `history` handles recorded events and corrections. |
+| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `ground-work/preparationAmendments.ts` derives preparation suggestions. `work-calendar` builds the full work and harvest views. `history` handles recorded events and corrections. |
+| Plant outcomes | `features/garden-timeline/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome_batch` validates the current scene and records the outcome. |
 | Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx` | `seedbed` links destinations and records quantities. `suggestions` computes contextual advice using catalogue, location, date and history. |
 | Catalogue | `features/catalogue/CataloguePage.tsx` | `catalogue-reference`, `seed-mixtures`, `mulch-catalogue` and `ground-work` manage specialist references. `catalogue-localization` and `catalogue-photos` layer on translated content and photos. |
 | Observations | `features/garden-notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | Notes and fill readings use their own repositories. `shared/photos` handles browser image preparation and display. |
@@ -35,6 +36,7 @@ must release shortcut handling and avoid competing for focus or field IDs.
 | Crop ideas | `useBedSuggestions` loads reference data and recorded history. `suggest` evaluates the current draft and advice date in the browser. The ranked shortlist, reasons and advice date are temporary. Applying a suggestion uses the normal draft save path. |
 | Scheduling review | `review_garden_draft_activities` compares the saved draft revision with recorded state. The browser builds proposals and timing guidance from that review. Saved unscheduled dates, instructions and planner rows use browser local storage scoped to user, garden and draft. Scheduling persists the reviewed activities and frozen arrangement. Unplanning can return work to the local review. |
 | Scheduled and recorded work | Planned tasks and their snapshots live in `garden_tasks`. Completion and direct recording create or update records through transactional RPCs. `garden_layout_events` stores dated snapshots, including scoped bed records. Inspection uses the effective scene at the selected date. |
+| Plant outcomes | `garden_layout_events.plant_outcome` holds the occurrence date and crop-grouped positions, counts and optional weights. Removal snapshots apply at the current layout date. Activity lists use the occurrence date. Statistics combine active outcome records, completed transplants and seedbed events. |
 | Seedbed | Draft demand is derived from linked areas plus manual sowing. Actual balances follow dated sowing, transplant, loss and discard events. Completion of a transplant records both the garden change and seedbed deductions. |
 | Calendar views and sync | Work reads saved tasks and recorded events. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and subscription identity. The Edge Function generates the feed when requested. |
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, theme is per device. |
@@ -60,8 +62,9 @@ For the actions that trigger each save, see
   require reload/review. Use the latest saved revision before scheduling or
   recording. Garden metadata and draft versions protect different writes.
 - Completing scheduled work uses its frozen change and applicable recorded scene.
-  Editing the source draft must leave that change intact. Corrections target one
-  record, retain recovery data and leave later records and other drafts intact.
+  Keep the frozen scope stable through later draft edits. Corrections target one
+  record and retain a recovery copy. Plant outcomes validate against the current
+  layout revision and retain the occurrence date separately from the snapshot date.
 - Use stable catalogue and geometry identifiers, including in mixed patterns and
   when a catalogue row is removed. Apply translations at display time.
   A locale change should preserve current fields, selection and Undo.
@@ -71,7 +74,7 @@ For the actions that trigger each save, see
 
 ## Verify changes
 
-Run `npm test` and `npm run build` from the repository root. To focus on one
+Run `npm test`, `npm run typecheck` and `npm run build` from the repository root. To focus on one
 domain, use `node --test tests/history/draft-activity-planner-database.test.mjs`
 or choose another suite in `tests/`. Tests import TypeScript through fixtures.
 They cover model geometry, jsdom interactions, mocked Supabase requests and real
@@ -86,10 +89,6 @@ exercise a fresh migration chain and representative existing documents. Use
 a test Supabase project to verify Auth, roles, Storage, and deployed RPCs where
 those services are affected. See [deployment](deployment.md) for release smoke checks.
 
-At the December 2026 documentation review, the Node.js 26 test run passed all
-749 tests and the production build succeeded. Vite reported the existing
-large-chunk warning. These checks used local fixtures.
-
 ## Carrying work to another harness
 
 A clean clone contains the app, migrations, tests and these guides. The previous
@@ -100,11 +99,6 @@ Those source files and previous reports require a separate transfer if needed.
 Use `.env.example` to recreate browser configuration for the appropriate
 project. Confirm its deployment and migration state independently.
 
-The owner's local backlog carried forward during this review included completing
-Italian coverage (especially generated work instructions), physical-device
-testing and a recap/notes-first layout review, code maintainability work, a
-separate development backend and ongoing catalogue curation. The repository
-includes the [read-only calendar subscription](deployment.md#deploy-calendar-sync).
-Native Capacitor packaging and offline sync are outside
-the current browser implementation. No production or device verification was
-performed during this documentation refresh.
+See the [dev backend setup](deployment.md#run-myco-locally-with-supabase-dev)
+for isolated testing and the [UI/UX archive](ui-ux-review.md) for historical
+design and browser checks.

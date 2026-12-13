@@ -99,6 +99,10 @@ It supplies editable starter settings. Saved layers retain their settings.
 Select **Use current catalogue settings** to adopt a different estimate type
 or default depth for a saved layer.
 
+On the garden or bed canvas, toggle mulch visibility to inspect the crop
+layout underneath. Use the bed or garden summary to review materials and
+estimated quantities for the displayed arrangement.
+
 ## Categories and living mulch
 
 After migration `202611170018_catalogue_guidance.sql`, materials belong to organic,

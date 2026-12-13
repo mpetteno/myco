@@ -98,7 +98,7 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
   const groups = [...categories.map((category) => ({ id: category.id, name: display.name('mulch_categories', category), living: category.code === 'living', items: matches.filter((item) => item.categoryId === category.id) })),
     { id: 'unclassified', name: t('catalogue.unclassified'), living: false, items: matches.filter((item) => !categories.some((category) => category.id === item.categoryId)) }];
   return <div className="space-y-4">
-    {data.isAdmin && removing && <CatalogueRemovalDialog key={removing.id} name={removing.name}
+    {data.isAdmin && removing && <CatalogueRemovalDialog key={removing.id} name={name(removing)}
       onCancel={() => setRemoving(null)} onRemove={() => removeMulchType(removing)} onRemoved={() => {
         setData((current) => current ? { ...current, types: current.types.filter((item) => item.id !== removing.id) } : current);
         setRemoving(null); setMessage(t('catalogue.removed'));
@@ -115,10 +115,10 @@ export function MulchCataloguePanel({ userId, onEditingChange }: { userId: strin
           <Button variant="secondary" data-detail-entry={item.id} aria-label={t(data.isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: display.material(item, false) })} onClick={() => {
             detailScroll.remember(); setEditing({ current: item, sequence: group.items.map((entry) => entry.id), formKey: item.id }); setMessage('');
           }}>{t(data.isAdmin ? 'catalogue.edit' : 'translation.view')}</Button>
-          {data.isAdmin && <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name: item.name })}
+          {data.isAdmin && <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name: name(item) })}
             onClick={() => { setRemoving(item); setMessage(''); }}>{t('catalogue.remove')}</Button>}
         </> : plantTarget(item) ? <Button variant="secondary" data-detail-entry={item.id}
-          aria-label={t(item.cultivarId ? 'catalogue.openCultivar' : 'catalogue.openCrop', { name: item.name })} onClick={() => {
+          aria-label={t(item.cultivarId ? 'catalogue.openCultivar' : 'catalogue.openCrop', { name: name(item) })} onClick={() => {
             const target = plantTarget(item);
             if (!target) return;
             detailScroll.remember();

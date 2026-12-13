@@ -21,6 +21,16 @@ export const englishGuide = {
       ],
       keywords: 'new vegetable plot rename dimensions location region city delete remove',
     },
+    phone: {
+      title: 'Find your way around on a phone',
+      summary: 'Recap opens the latest recorded garden, with its beds, composters and recent completed work.',
+      details: [
+        'Choose View garden map or Seedbed to inspect the recorded state. Open a bed from the list to see its areas, or choose View bed map to use the drawing.',
+        'Open Activities for overdue, today and upcoming work, or switch to Completed. Open a planned activity to read instructions, preview the layout or record it when the work is done.',
+        'Use Notes for the garden notebook. Garden actions on Recap opens Drafts and Garden settings. The full calendar is in Menu → Calendar.',
+      ],
+      keywords: 'mobile phone recap map tabs overview garden actions agenda',
+    },
     sharing: {
       title: 'Share a garden and recover saves',
       summary: 'Owners can grant editing access by email. Myco autosaves valid draft edits and asks you to review conflicts when someone else has saved a newer version.',
@@ -39,6 +49,7 @@ export const englishGuide = {
         'Choose Drafts, select a draft, then choose Go to draft. Created by starts with your drafts. Choose another author or Everyone to find shared drafts.',
         'New draft starts from today’s recorded layout or an empty garden. Use New draft from this version when inspecting a specific arrangement, or Duplicate draft to copy the active draft.',
         'Select the active draft name to reopen the picker. From there you can rename or delete a draft, inspect its scheduled activities, or record the draft without scheduling.',
+        'After recording work and finishing any pending activities, choose Close draft. Use Reopen draft under Closed drafts to work on it again.',
         'Valid edits save to the draft as you work. Scheduled activities and completed records keep their own saved arrangements when you edit or delete the source draft.',
       ],
       keywords: 'version working design plan alternative duplicate copy autosave creator',
@@ -94,6 +105,7 @@ export const englishGuide = {
       details: [
         'Select an area and choose Add mulch layer. Pick a material and use Lower or Higher to arrange up to eight layers from bottom to top. Remove the last layer to leave the area without mulch.',
         'Myco leaves a 5 cm radius clear around each row plant. The top layer is the visible surface.',
+        'Check the layer estimate. Bulk materials use depth to estimate litres, and sheet materials use square metres. The bed and garden summaries total each material.',
         'Organic and synthetic materials come from Catalogue → Mulch. Living mulch comes from eligible crops and cultivars. A living mulch layer records the cover you chose without adding plant positions or scheduling work.',
       ],
       keywords: 'straw compost leaves wood chips fabric ground cover organic synthetic living material layers order',
@@ -104,6 +116,7 @@ export const englishGuide = {
       details: [
         'In Plan draft, choose Transplant for a row area. Pick each date in the same card, select its positions, and enter how many seedlings come from the seedbed.',
         'Use Plan sowing if you still need to sow the home-grown seedlings. In Seedbed planning, add a manual sowing for a crop without a destination or add extra seeds as a buffer.',
+        'Use an existing sowing to link several transplant dates to the same batch. When survival guidance is available, review the suggested extra seeds before scheduling a new batch.',
         'In Record done, confirm which positions you transplanted and how many seedlings came from the seedbed. Use Record loss or discard in Actual state → Seedbed for separate stock adjustments.',
       ],
       keywords: 'nursery seedlings tray propagation germination start indoors balance inventory buffer surplus seeding',
@@ -132,14 +145,25 @@ export const englishGuide = {
       ],
       keywords: 'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
     },
+    preparation: {
+      title: 'Plan bed preparation and crop maintenance',
+      summary: 'Open the bed preparation activity in Plan draft to review timing, ground history and any amendment suggestion.',
+      details: [
+        'The bed preparation date covers the whole bed. Myco suggests dates 10–15 days before the earliest assigned transplant, or before the earliest chosen direct sowing if the bed has no transplants.',
+        'Review the amendment suggestion and its amount for the bed or area. Apply it to add an editable checklist item, or enter a category and amount yourself.',
+        'Open Maintenance to check irrigation advice. Where guidance is available, the planner can suggest a first watering date and estimate how much water the area needs.',
+      ],
+      keywords: 'soil preparation amendment compost manure fertilizer rate dose irrigation feed watering checklist',
+    },
     calendar: {
       title: 'Browse the calendar and harvest guidance',
       summary: 'Calendar shows dated work and lets you inspect the garden over time. Seasonal guidance shows the recurring growing windows for the region.',
       details: [
         'In Actual state, open Calendar, choose a date or use Show month grid. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
-        'Use Open full calendar or Menu → Calendar. In Work, filter by garden, bed, status or activity. Today returns to the current date. In harvest season flags crops to check for ripeness.',
+        'Use Open full calendar or Menu → Calendar. In Work, filter by garden, bed, status or activity. Use All dates, view a month or select one day. The list shows the newest dates first. In harvest season flags crops to check for ripeness.',
+        'Use Plan activity in Work to start planning for the selected date. Pick a draft if you have none open, then review the proposed work or add your own activity.',
         'In Seasonal guidance, browse the monthly or annual view and filter by crop, variety or activity. In this garden limits the list to its crops. If local coverage is missing, choose an available reference calendar.',
-        'Garden owners can save a read-only Calendar sync subscription in Work. The feed uses saved activities. Google Calendar and Apple Calendar update their copies on their own refresh schedules.',
+        'Garden owners can enable Calendar sync in Work and add the read-only link to Google Calendar or Apple Calendar. On phones, find Calendar sync under Tools. Use Reset link to replace the URL or Disable sync to revoke it.',
       ],
       keywords: 'work agenda events month annual planner dates harvest season readiness ripeness growing window',
     },
@@ -154,13 +178,35 @@ export const englishGuide = {
       ],
       keywords: 'past history revise fix restore correction deletion actual dates archived snapshot inspection',
     },
+    outcomes: {
+      title: 'Record pickings, final harvests and plant losses',
+      summary: 'Use today’s recorded bed map to log an outcome for occupied positions in a row area.',
+      details: [
+        'Open the recorded bed and choose Select plants. Select an area, then choose positions on the map or use Select all, a crop selector or Select by row.',
+        'Use Record picking to keep the plants active. Mark harvested and Mark dead clear the selected positions from the current layout.',
+        'Choose today or an earlier date and add an optional comment. For a picking or final harvest, you can enter the weight in grams for each crop.',
+        'Find the completed record in Activities or Calendar. Plant statistics in garden and bed summaries and area details show recorded totals and a breakdown by crop.',
+      ],
+      keywords: 'yield weight grams picking harvest die dead plant survival loss statistics occupied positions',
+    },
+    observations: {
+      title: 'Keep notes and track composters',
+      summary: 'Record dated observations with an optional photo. Manage composters and fill readings from the recorded garden.',
+      details: [
+        'Open Notes or use Add note in the garden, bed, area, composter or seedbed. Choose the observation date, location and optional category. Write the note and take or choose a photo if you want one.',
+        'Use the notebook filters to find saved observations. Use the edit or delete action on a note. Its saved location label stays available if that item is removed.',
+        'Open the garden map in Actual state and choose Add composter. Select a bin to see capacity and fill history, change its details or remove it. Choose a percentage and use Save fill level.',
+      ],
+      keywords: 'journal notebook observations photo image camera upload filter compost bin cylinder fill volume',
+    },
     catalogue: {
       title: 'Browse and manage the catalogue',
-      summary: 'Catalogue is shared across gardens. Browse Plants and Mulch for the references used in plans and advice. Catalogue administrators manage entries.',
+      summary: 'Catalogue is shared across gardens. Browse Plants, Mulch and Products for references used in plans and advice. Catalogue administrators manage entries.',
       details: [
         'Open Menu → Catalogue. Search families, crops, cultivars, seed mixtures or mulch materials. Follow related entries or use Previous and Next to browse the current list.',
         'Crop entries include spacing and may include care, planting depth, companions, rotation, seasonal windows and moon preferences. Crops can inherit spacing from their family, and cultivars can inherit settings from their crop.',
         'Administrators can add, edit and remove entries with the available actions. Existing dependencies may block removal. Use the globe beside a text field to manage its English and Italian text after saving the original entry.',
+        'A supported field shows the active-language preview beneath the original when they differ. Administrators can add a photo to a cultivar or product.',
         'Saved layouts and records keep the catalogue values they captured. To apply newer references to a draft, use the reference controls in the area editor.',
       ],
       keywords: 'reference catalog admin permissions botanical plant family cultivar variety companion rotation mulch translation locale',

@@ -53,8 +53,10 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
     if (field.reference) { const item = data![field.reference].find(item => item.id === value); return item ? display.field(field.reference, item.id, 'name', String(item.name)) : text('Unknown'); }
     if (field.key.endsWith('_target')) {
       const prefix = field.key.startsWith('current') ? 'current' : 'previous';
-      const family = row[`${prefix}_family_id`];
-      return String((row[`${prefix}_cultivar_id`] ? data!.plant_cultivars.find((item) => item.id === row[`${prefix}_cultivar_id`]) : family ? data!.plant_families.find((item) => item.id === family) : data!.plant_types.find((item) => item.id === row[`${prefix}_plant_id`]))?.name ?? text('Unknown'));
+      const entity = row[`${prefix}_cultivar_id`] ? 'plant_cultivars' : row[`${prefix}_family_id`] ? 'plant_families' : 'plant_types';
+      const target = row[`${prefix}_cultivar_id`] ?? row[`${prefix}_family_id`] ?? row[`${prefix}_plant_id`];
+      const item = data![entity].find((item) => item.id === target);
+      return item ? display.field(entity, item.id, 'name', String(item.name), item.version) : text('Unknown');
     }
     if (value === null || value === undefined) return text(t('catalogue.label.inherit_or_unknown'));
     if (typeof value === 'boolean') return text(value ? 'Yes' : 'No');
@@ -68,7 +70,7 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
     rows.sort((a, b) => title(a).localeCompare(title(b), locale));
   }
   return <div className="space-y-4">
-    {data.isAdmin && removing && <CatalogueRemovalDialog key={removing.id} name={String(removing.name)} removesGuidance={section === 'plant_cultivars'}
+    {data.isAdmin && removing && <CatalogueRemovalDialog key={removing.id} name={title(removing)} removesGuidance={section === 'plant_cultivars'}
       onCancel={() => setRemoving(undefined)} onRemove={() => section === 'mulch_categories' ? removeCatalogueEntry('mulch_category', removing) : removeCultivar(removing)} onRemoved={() => {
         setRemoving(undefined); setMessage(t('catalogue.removed'));
         if (section === 'mulch_categories') setData((current) => current && ({ ...current, mulch_categories: current.mulch_categories.filter((item) => item.id !== removing.id) }));
@@ -89,7 +91,7 @@ export function ReferenceCataloguePanel({ userId, section: controlledSection, in
       }}>{t(data.isAdmin ? 'catalogue.edit' : 'translation.view')}</Button>
         : data.isAdmin && <Button variant="secondary" onClick={() => setEditing({ current: row })}>{t('catalogue.edit')}</Button>}
       {data.isAdmin && ['plant_cultivars', 'mulch_categories'].includes(section) && <Button type="button" variant="danger"
-        aria-label={t('catalogue.removeNamed', { name: String(row.name) })}
+        aria-label={t('catalogue.removeNamed', { name: title(row) })}
         onClick={() => { setRemoving(row); setMessage(''); }}>{t('catalogue.remove')}</Button>}
     </>} />)}</ul>
     {!rows.length && <p>{t('catalogue.noEntries')}</p>}

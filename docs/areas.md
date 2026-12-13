@@ -49,7 +49,8 @@ Section allocation uses exact integer arithmetic. `rowPlan` provides a transient
 projection for canvas and summary consumers, retaining each row pattern; it is
 never persisted as an extra legacy plan.
 
-A bed has one `areaPlan` document:
+A bed has one `areaPlan` document. Current drafts use format 5 for single-crop
+plans and format 6 when mixed patterns are enabled. The format-5 shape is
 
 ```ts
 { version: 5, respectAreaSpacing: false, areas: PlanArea[] }
@@ -65,6 +66,13 @@ Every area has a stable ID, rectangle in bed coordinates, purpose
   Density always uses `g_m2` (grams per m²), for crops and mixtures. The editor
   shows g/m² on the density field and has no unit selector. Quantity is density
   × area in m². Mixture component weights use the saved percentages.
+- `unplanted`: a bare area in the recorded state or a legacy document, which
+  can retain mulch. A layout or preparation activity can establish the footprint
+  before planting is recorded.
+
+Recorded row areas can also carry occupied-position IDs. Partial transplants
+and plant outcomes use those IDs to retain the original pattern while showing
+the plants present in the recorded area.
 
 **Green manure** always uses a seed mixture with broadcast sowing. Broadcast sowing can also use Harvest
 crop purpose. A

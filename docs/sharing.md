@@ -1,7 +1,6 @@
 # Garden sharing
 
-Apply `supabase/migrations/202611160002_garden_sharing.sql` after the saved-garden
-migration. See [database setup](saved-gardens.md). Each migration is applied once.
+Sharing uses the schema in the [deployment migration chain](deployment.md#apply-the-sql-schema).
 
 ## Using sharing
 
@@ -11,10 +10,11 @@ its email must be confirmed. Email matching ignores case and surrounding spaces.
 Adding an existing editor again has no effect. The owner always retains access.
 This flow sends no email and does not create pending signup invitations.
 
-The panel lists editors by their current account email. **Remove** revokes that
-user's access. Editors can see an explanation of their permissions, but cannot
-view or change the sharing roster. Everyone with access can edit the garden's
-name and its drafts, including their dimensions and beds. Only the owner can add or remove editors.
+On phones, reach **Garden settings** through **Garden actions** on Recap.
+The owner sees editors by their current account email and can use **Remove**
+to revoke access. Owners and editors can edit the garden settings and drafts,
+schedule and record work, and manage notes. The owner manages membership,
+garden deletion and [calendar sync](activities.md#calendar-sync).
 
 Recipients can open the garden picker to see gardens marked **Shared · Can edit**.
 The picker refreshes on opening and has a **Refresh gardens** action. The initial

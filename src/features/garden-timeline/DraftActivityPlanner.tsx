@@ -5,6 +5,9 @@ import { Button } from '../../shared/ui/Button';
 import { Select } from '../../shared/ui/SelectField';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
 import { validateGarden } from '../gardens/gardenDocument';
+import { PreparationAmendments, useAmendmentHistory } from '../ground-work/PreparationAmendmentFields';
+import { useGroundCatalogue } from '../ground-work/groundRepository';
+import { preparationAmendmentScope, retainAmendmentTodos } from '../ground-work/preparationAmendments';
 import { dayKey, parseDay } from '../history/gardenHistory';
 import type { GardenEventDetails } from '../history/gardenHistory';
 import { plantSelectionKey } from '../planting/plantingPlan';
@@ -539,6 +542,12 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
   }
   const visibleRows = editableRows.filter(showDraftRow).flatMap(row => [row, ...pairedCut(row)]);
   const allRows = [...visibleRows, ...hiddenRows.filter(showDraftRow).flatMap(row => [row, ...pairedCut(row)])];
+  const amendmentScopes = new Map(allRows.flatMap(row => {
+    const scope = preparationAmendmentScope(garden, rowActivity(row));
+    return scope ? [[row.id, scope] as const] : [];
+  }));
+  const amendmentCatalogue = useGroundCatalogue(userId, amendmentScopes.size > 0);
+  const amendmentHistory = useAmendmentHistory(garden.id, `${review.baseId}:${review.baseVersion}`, amendmentScopes.size > 0);
   const visibleIds = new Set(visibleRows.map(row => row.id));
   const activeCutSowings = new Set([
     ...[...related, ...completedCuts].map(row => row.greenManureCut?.sowingId),
@@ -623,6 +632,8 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
       ...row, seedbedPlan: transplantSupplyLines(row.seedbedPlan, row.transplantBatch, row.completedTransplantSeedbedCount),
     } : row, date: row.completedDate ?? row.date })),
   ].filter(({ activity }) => ['transplant', 'direct_sowing'].includes(plantingActivity(activity) ?? ''));
+  const amendmentTransplants = outdoor.flatMap(({ activity }) =>
+    activity.type === 'transplant' && !('status' in activity && activity.status === 'completed') ? [activity] : []);
   const transplantDestinations = new Set(outdoor.flatMap(({ activity }) => activity.type === 'transplant'
     ? sowingDestinations(activity.seedbedPlan ?? []).map(({ key }) => key) : []));
 
@@ -1807,6 +1818,7 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
     const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
     const canRemoveCrops = seedbed === 'seedbed_sowing' && !row.sowingBatchId && !!source.draftId && !!row.seedbedPlan?.length;
     const activity = rowActivity(row);
+    const amendmentScope = amendmentScopes.get(row.id);
     const greenArea = review.greenManurePlanning ? greenManureArea(garden, activity) : undefined;
     const isPlanting = !!plantingActivity(activity);
     const transplant = transplantPlans.get(row.id);
@@ -1949,6 +1961,11 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
               changeRow(row.id, { seedbedPlan: [{ ...line, planned: count, buffer: count }] });
           }} />
       </label>)}
+      {amendmentScope && <PreparationAmendments key={`${row.bedId}:${row.areaId ?? ''}`}
+        scope={amendmentScope} transplants={amendmentTransplants}
+        through={row.plannedDate && row.plannedDate < today ? row.plannedDate : today}
+        catalogue={amendmentCatalogue} reference={reference} history={amendmentHistory}
+        items={row.workItems ?? []} onChange={workItems => changeRow(row.id, { workItems })} />}
       <details className="text-sm">
         <summary className="min-h-11 cursor-pointer content-center">{t('timeline.activityDetails')}</summary>
         <div className="space-y-3">
@@ -1961,8 +1978,10 @@ function ReviewSchedule({ source: initialSource, review: initialReview, today, u
           {seedbed ? <SeedbedPlanPreview type={seedbed} lines={(batch ? transplantBatchLines(row.seedbedPlan, batch) : row.seedbedPlan) ?? []} /> : <TaskWorkFields
             work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }} pending={pending}
             recapId={`activity-recap-${row.id}`} onChange={work => changeRow(row.id, work)}
-            onGenerate={() => changeRow(row.id, row.greenManureCut ? greenManureCutWork(row.greenManureCut.profile, t)
-              : workFor(row.suggestion ?? { type: row.activityType, bedId: row.bedId, areaId: row.areaId }))} />}
+            onGenerate={() => {
+              const work = row.greenManureCut ? greenManureCutWork(row.greenManureCut.profile, t) : workFor(activity);
+              changeRow(row.id, retainAmendmentTodos(work, row.workItems ?? []));
+            }} />}
           {canRemoveCrops && <div className="inline-block">
             <Button type="button" variant="danger" onClick={() => stageRemoval(row, true)}>{t('timeline.removeSowingCropsFromDraft')}</Button>
           </div>}

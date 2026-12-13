@@ -1,13 +1,27 @@
 # Garden inspection and named drafts
 
-Each garden has two pages. **Actual state** shows the actual state and dated activities.
-**Drafts** lets you design arrangements and plan each draft's seedbed. The
-**Garden / Seedbed** buttons sit in the center of the header, followed by the
-**Actual state / Drafts** selector. The selected view carries across both pages.
-From a bed, use **Back to garden** to reach the selectors. The canvas fills
-the remaining screen, with camera controls and contextual actions at the bottom. Garden name, location, sharing and owner-only deletion are available in
-**Garden settings** in the bottom garden actions, separately from draft layout settings.
-On smaller screens, the app menu contains theme selection and draft Undo and Redo.
+**Actual state** shows the recorded garden and its dated activities. **Drafts**
+holds editable arrangements and seedbed plans. On the drawing screens, use
+**Garden / Seedbed** to switch canvases and **Actual state / Drafts** to switch
+versions. From a bed, use **Back to garden** to reach the garden-level controls.
+Camera controls and contextual actions sit below the drawing.
+
+## Phone workspace
+
+The phone workspace opens on **Recap** for a newly opened garden. It shows
+the latest recorded date, crop and plant totals, recent completed work, and
+lists of beds and composters when available.
+
+- Use **View garden map** or **Seedbed** to inspect the recorded drawing or
+  stock. Open a bed from the list to see its area details, notes and statistics.
+  **View bed map** opens the drawing. **Edit bed** takes you to the draft flow.
+- Open **Activities** for **Active** work grouped under Overdue, Today and
+  Upcoming, or switch to **Completed**. Open an entry to read its instructions,
+  preview the arrangement or record planned work that has an attached snapshot.
+  The full calendar is available through **Menu → Calendar**.
+- Open **Notes** for the garden notebook, or use **Add note** and **View notes**
+  at a specific location. From Recap, **Garden actions** opens **Drafts** or
+  **Garden settings**.
 
 ## Recorded state by date
 
@@ -24,7 +38,7 @@ selectable. A planned version is labelled with its date, title, status and scope
 the last day of the target month. Completed tasks linked to history appear once;
 a removed linked record is explained without making the task incomplete.
 
-Inspection is read-only, including its bed and area views. Choose **Inspect bed**
+Choose **Inspect bed**
 after selecting a bed, then select an area on the drawing to open **Area details**
 in place of **Summary** or **Calendar**. Details follow the layout on screen and
 show its planting method, crop or seed mix, saved spacing or seeding rate, and mulch
@@ -33,9 +47,11 @@ Escape to clear selection. On phones, **Hide controls** closes the panel and kee
 area highlighted. **Summary** and **Bed summary** open beside the canvas on desktop
 and below it on phones, in both **Actual state** and **Drafts**. In **Actual state**,
 open **Calendar** or **Summary** to switch between their panels. Selection, pan/zoom,
-area focus, mulch display and summaries do not create saves or Undo entries. Double-clicking
-a bed opens its read-only inspection. **Open full calendar** opens Work and
+area focus, mulch display and summaries do not create saves or Undo entries.
+Double-click a bed to inspect it. **Open full calendar** opens Work and
 Seasonal guidance with a Back action to the same editor and panel.
+Use the action controls on today's recorded map to add observations, manage
+composters or [record plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).
 
 ## Drafts: design and schedule
 
@@ -79,6 +95,10 @@ change each activity will apply. Until then, **Save draft changes** keeps the
 unscheduled work review in this browser. Later edits or deletion of the draft
 leave scheduled snapshots intact. See [What Myco calculates and saves](data-lifecycle.md).
 
+Use **Close draft** in the picker once the draft has completed work and no
+pending scheduled activities. Use **Closed drafts → Reopen draft** to resume
+work. The picker also links to the draft's scheduled and recorded activities.
+
 Actual state/Drafts browsing preserves invalid and unapplied fields. Changing draft or
 garden, creating a copy, planning, entering correction and leaving the workspace
 resolve pending fields/saves first. Sign-out and browser unload protect incomplete
@@ -88,9 +108,11 @@ are displayed during normal persistence.
 ## Implement and record
 
 Select the activity in Calendar and choose **Record done**. Review the
-actual completion date and notes, then confirm. Planting, mulching, and layout
+actual completion date and notes, then confirm. Planting, mulching and layout
 work each apply their own change. Seedbed entries use recorded quantities.
-Care and harvest are logged in Calendar.
+Care and general harvest are logged in Calendar. For a picking, final harvest
+or loss at specific positions, use the
+[plant outcome controls](activities.md#record-pickings-harvests-and-plant-losses).
 
 Existing whole-garden and bed activities retain their original completion
 behavior. **Attach draft to activity** links an older activity to a named draft
@@ -108,7 +130,9 @@ seedlings to a date. Choose **Plan sowing** if you still need to sow them.
 Set the sowing date in the crop’s **Seedbed sowing** card. The same card can hold
 several dates. To share a batch across transplant dates, choose **Use existing
 sowing** on each transplant date. The **Seedbed planning** grid uses one square
-per seed.
+per seed. When the catalogue has a seedbed survival estimate, the planner can
+suggest sowing extra seeds to cover expected losses. Review the estimate and
+the actual seedlings available before transplanting.
 
 Use **Add manual sowing** to plan seeds for a crop without a destination. Extra
 seeds for a crop already linked to garden areas appear as a buffer in the same
@@ -131,8 +155,8 @@ those quantities together. Area details show the plants recorded as of that day.
 In **Actual state → Seedbed**, **Record loss or discard** adjusts the balance for a
 crop or cultivar on the selected date. Use the calendar to see what remained on
 earlier dates. Pending and cancelled activities never affect the balance.
-Apply migration `202611240045_recorded_seedbeds.sql` after 044 before deploying
-the recording workflow.
+See the [migration chain](deployment.md#apply-the-sql-schema) for the recorded
+ledger, individually dated sowings and transplants, and survival guidance.
 
 ## Correct and delete history
 
