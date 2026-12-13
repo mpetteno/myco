@@ -6,10 +6,11 @@ import { validateAreaPlan } from './areaPlan';
 import type { GardenDimensions } from '../garden/garden';
 import type { RowDirection } from '../planting/plantingPlan';
 import type { RowPattern } from '../planting/rowPattern';
-import { patternComponents, validateRowPattern } from '../planting/rowPattern';
+import { patternComponents, validPlantPositionId, validateRowPattern } from '../planting/rowPattern';
 
 export type PatternRowArea = Omit<RowArea, 'plant' | 'plantSpacingCm' | 'rowDirection' | 'rowCount'> & {
-  rowDirection: RowDirection; rowCount: number | null; pattern: RowPattern;
+  rowDirection: RowDirection; rowCount: number | null; pattern: RowPattern; pendingTransplantCropKeys?: string[];
+  occupiedPlantPositions?: string[];
 };
 export type BedAreaPlanV6 = { version: 6; respectAreaSpacing: false; groundWork?: GroundWork[]; areas: (PatternRowArea | BroadcastArea | UnplantedArea)[] };
 export type VersionedAreaPlan = BedAreaPlan | BedAreaPlanV6;
@@ -19,7 +20,6 @@ export function upgradeAreaPlanToV6(plan: BedAreaPlan, bed: GardenDimensions): B
   const error = validateAreaPlan(plan, bed);
   if (error || plan.version !== 5) throw new Error(error ?? 'Convert legacy planting to format 5 before adding a pattern.');
   return { version: 6, respectAreaSpacing: false, areas: structuredClone(plan.areas).map(area => {
-    if (area.kind === 'unplanted' && !area.prepared) throw new Error('Choose a planting method first.');
     if (area.kind !== 'rows') return area;
     if ('pattern' in area) return area;
     const { plant, plantSpacingCm, ...common } = area;
@@ -44,6 +44,9 @@ export function validateAreaPlanV6Structure(value: unknown, bed: GardenDimension
       if ('plant' in area || 'plantSpacingCm' in area) return t('planting.validation.patternSelections');
       const invalid = validateRowPattern(area.pattern, t);
       if (invalid) return invalid;
+      if (area.occupiedPlantPositions !== undefined && (!Array.isArray(area.occupiedPlantPositions) ||
+        area.occupiedPlantPositions.length > 20000 || !area.occupiedPlantPositions.every(validPlantPositionId) ||
+        new Set(area.occupiedPlantPositions).size !== area.occupiedPlantPositions.length)) return t('planting.validation.invalidArea');
       if (!['width', 'length'].includes(area.rowDirection) || (area.rowCount !== null && (!Number.isSafeInteger(area.rowCount) || area.rowCount < 1 || area.rowCount > 20000))
         || !Number.isFinite(area.rowSpacingCm) || area.rowSpacingCm <= 0 || area.rowSpacingCm > Number.MAX_SAFE_INTEGER - 5) return t('planting.validation.rowSettings');
       const { pattern, ...common } = area;

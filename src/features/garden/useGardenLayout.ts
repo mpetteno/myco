@@ -10,8 +10,6 @@ import { canResizeBed } from '../beds/bedResize';
 import { getPastedBed } from '../beds/bedOperations';
 import type { GardenDimensions } from './garden';
 import type { GardenDocument } from '../gardens/gardenDocument';
-import { previewPlanting } from '../planting/plantingGeometry';
-import { validateMulchPlan } from '../mulch/mulchPlan';
 import { emptySeedbed } from '../seedbed/seedbed';
 import type { DraftSeedbed } from '../seedbed/seedbed';
 import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '../composters/composter';
@@ -148,21 +146,10 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
       const invalid = validateAreaPlan(plans.areaPlan, bed, t);
       if (invalid) return invalid;
     }
-    if (plans.plantingPlan) {
-      const preview = previewPlanting(plans.plantingPlan, bed, undefined, t);
-      if (preview.error) return preview.error;
-      if (preview.points.length === 0) return t('editor.noPlantsFit');
-    }
-    if (plans.mulchPlan) {
-      const error = validateMulchPlan(plans.mulchPlan, bed, t);
-      if (error) return error;
-    }
     setBeds(snapshot.current.beds.map((item) => {
       if (item.id !== bedId) return item;
-      const { areaPlan: previousAreas, plantingPlan: previous, mulchPlan: previousMulch, ...details } = item;
-      if (plans.areaPlan) return { ...details, areaPlan: plans.areaPlan };
-      return { ...details, ...(plans.plantingPlan ? { plantingPlan: plans.plantingPlan } : {}),
-        ...(plans.mulchPlan ? { mulchPlan: plans.mulchPlan } : {}) };
+      const { areaPlan: previousAreas, ...details } = item;
+      return plans.areaPlan ? { ...details, areaPlan: plans.areaPlan } : details;
     }));
     return null;
   }

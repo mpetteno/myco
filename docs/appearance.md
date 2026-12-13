@@ -1,8 +1,9 @@
 # Appearance
 
 Use the sun/moon button in the top bar to switch between light and dark mode.
-It is available in the garden, bed and focused area editors, history, sign-in
-and catalogue/settings sheets. The choice is saved on this device, independently
+It is available in the garden, bed and focused area editors, inspection views,
+sign-in and the phone workspace. On compact editor screens it may be in **Menu**.
+The choice is saved in this browser, independently
 of garden data. Before choosing, Myco follows the device's colour scheme;
 a manual choice takes precedence over later system changes. Storage being
 unavailable does not prevent toggling during the current session.
@@ -13,7 +14,7 @@ when reopening in dark mode. The root `data-theme` attribute controls Tailwind's
 updates Konva alongside the interface; selecting a palette does not edit a plan
 or record history. Another tab's theme choice also updates this tab.
 
-## Palette for review
+## Interface and canvas palette
 
 The palette draws from oyster mushrooms, birch, bark, moss and chanterelles.
 Colours are defined in `src/app/styles.css` (Tailwind scales) and

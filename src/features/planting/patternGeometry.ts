@@ -5,12 +5,13 @@ import type { GardenDimensions } from '../garden/garden';
 import type { BedAreaPlanV6, PatternRowArea } from '../area-editor/areaPlanV6';
 import { patternMinimum, validateAreaPlanV6Structure } from '../area-editor/areaPlanV6';
 import type { PlantSnapshot } from './plantingPlan';
+import { plantSelectionKey } from './plantingPlan';
 import { balancedAreaLayout } from './balancedAreaLayout';
 import { effectiveClearances } from './plantClearances';
-import { allocateSectionLengths, gridDistance, inRowComponentIndex, patternComponents } from './rowPattern';
+import { allocateSectionLengths, gridDistance, inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
 import type { RowComponent } from './rowPattern';
 
-export type PatternPoint = { xCm: number; yCm: number; areaId: string; rowIndex: number; componentId: string; plant: PlantSnapshot };
+export type PatternPoint = { xCm: number; yCm: number; areaId: string; rowIndex: number; componentId: string; plant: PlantSnapshot; positionId: string };
 export type PatternGuide = { areaId: string; rowIndex: number; componentId: string; x1Cm: number; y1Cm: number; x2Cm: number; y2Cm: number };
 export type PatternWarning = { areaId: string; rowIndex: number; componentIds: string[];
   kind: 'row-spacing' | 'plant-spacing' | 'transition-spacing'; actualCm: number; recommendedCm: number };
@@ -72,6 +73,7 @@ export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Tran
   const result: PatternPreview = { points: [], rowGuides: [], regions: [], warnings: [], counts: [], error: null };
   for (const [index, area] of areas.entries()) {
     const item = layouts[index], entries = patternComponents(area.pattern);
+    const componentIndices = new Map(entries.map(({ id }, index) => [id, index]));
     const count = { areaId: area.id, plants: 0, rows: item.rows, components: entries.map(entry => ({ componentId: entry.id, plant: entry.plant, plants: 0 })) };
     result.counts.push(count);
     const coords = (along: number, across: number) => item.alongWidth ? { xCm: along, yCm: across } : { xCm: across, yCm: along };
@@ -93,9 +95,11 @@ export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Tran
         const acrossStart = rowIndex ? (item.rowPosition(rowIndex - 1) + across) / 2 : item.alongWidth ? area.yCm : area.xCm;
         const acrossEnd = rowIndex + 1 < item.rows ? (across + item.rowPosition(rowIndex + 1)) / 2 : item.alongWidth ? area.yCm + area.lengthCm : area.xCm + area.widthCm;
         for (let column = 0; column < b.count; column++) {
-          const entry = entries[inRowComponentIndex(sequence, rowIndex, column, entries.length)];
+          const componentIndex = inRowComponentIndex(sequence, rowIndex, column, entries.length);
+          const entry = entries[componentIndex];
           const along = b.start + column * b.step, point = coords(along, across);
-          result.points.push({ ...point, areaId: area.id, rowIndex, componentId: entry.id, plant: entry.plant });
+          result.points.push({ ...point, areaId: area.id, rowIndex, componentId: entry.id, plant: entry.plant,
+            positionId: plantPositionId(rowIndex, componentIndex, column) });
           count.plants++; count.components.find(component => component.componentId === entry.id)!.plants++;
           region({ ...b, entry, intervalStart: column ? along - b.step / 2 : b.intervalStart,
             intervalEnd: column + 1 < b.count ? along + b.step / 2 : b.intervalEnd }, acrossStart, acrossEnd);
@@ -114,7 +118,11 @@ export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Tran
       const across = item.rowPosition(rowIndex);
       const selectedBands = area.pattern.kind === 'alternating' ? [item.bands[rowIndex % entries.length]] : item.bands;
       for (const b of selectedBands) {
-        for (let column = 0; column < b.count; column++) result.points.push({ ...coords(b.start + column * b.step, across), areaId: area.id, rowIndex, componentId: b.entry.id, plant: b.entry.plant });
+        const componentIndex = componentIndices.get(b.entry.id)!;
+        for (let column = 0; column < b.count; column++) result.points.push({
+          ...coords(b.start + column * b.step, across), areaId: area.id, rowIndex, componentId: b.entry.id, plant: b.entry.plant,
+          positionId: plantPositionId(rowIndex, componentIndex, column),
+        });
         count.plants += b.count; count.components.find(component => component.componentId === b.entry.id)!.plants += b.count;
         if (b.count) {
           const start = coords(b.start, across), end = coords(b.end, across);
@@ -137,7 +145,58 @@ export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Tran
     if (area.pattern.kind !== 'alternating') for (const b of item.bands) region(b,
       item.alongWidth ? area.yCm : area.xCm, item.alongWidth ? area.yCm + area.lengthCm : area.xCm + area.widthCm);
   }
-  return result;
+  const pendingComponents = new Map(areas.filter(area => area.pendingTransplantCropKeys?.length).map(area => [
+    area.id, new Set(patternComponents(area.pattern)
+      .filter(({ plant }) => area.pendingTransplantCropKeys?.includes(plantSelectionKey(plant))).map(({ id }) => id)),
+  ]));
+  const occupied = new Map(areas.flatMap(area => area.occupiedPlantPositions === undefined ? []
+    : [[area.id, new Set(area.occupiedPlantPositions)] as const]));
+  if (!pendingComponents.size && !occupied.size) return result;
+  const planted = ({ areaId, componentId }: { areaId: string; componentId: string }) =>
+    !pendingComponents.get(areaId)?.has(componentId);
+  const points = result.points.filter(point => planted(point) && (occupied.get(point.areaId)?.has(point.positionId) ?? true));
+  const occupiedCounts = new Map<string, { rows: Set<number>; components: Map<string, number> }>();
+  for (const point of points) {
+    if (!occupied.has(point.areaId)) continue;
+    const item = occupiedCounts.get(point.areaId) ?? { rows: new Set<number>(), components: new Map<string, number>() };
+    item.rows.add(point.rowIndex);
+    item.components.set(point.componentId, (item.components.get(point.componentId) ?? 0) + 1);
+    occupiedCounts.set(point.areaId, item);
+  }
+  const fullCounts = new Map(result.counts.map(count =>
+    [count.areaId, new Map(count.components.map(component => [component.componentId, component.plants]))]));
+  const fullComponent = ({ areaId, componentId }: { areaId: string; componentId: string }) =>
+    planted({ areaId, componentId }) && (!occupied.has(areaId) ||
+      fullCounts.get(areaId)?.get(componentId) === occupiedCounts.get(areaId)?.components.get(componentId));
+  const occupiedAreas = new Map(areas.filter(area => occupied.has(area.id)).map(area => [area.id, area]));
+  const partialRegions = points.filter(point => occupied.has(point.areaId) && !fullComponent(point))
+    .map(({ xCm, yCm, areaId, componentId, plant }) => {
+      const area = occupiedAreas.get(areaId)!;
+      const left = Math.max(area.xCm, xCm - 2.5), top = Math.max(area.yCm, yCm - 2.5);
+      return { areaId, componentId, plant, xCm: left, yCm: top,
+        widthCm: Math.min(area.xCm + area.widthCm, xCm + 2.5) - left,
+        lengthCm: Math.min(area.yCm + area.lengthCm, yCm + 2.5) - top };
+    });
+  return {
+    ...result,
+    points,
+    rowGuides: result.rowGuides.filter(fullComponent),
+    regions: [...result.regions.filter(fullComponent), ...partialRegions],
+    warnings: result.warnings.filter(({ areaId, componentIds }) => componentIds.every(componentId => fullComponent({ areaId, componentId }))),
+    counts: result.counts.map(count => {
+      if (occupied.has(count.areaId)) {
+        const item = occupiedCounts.get(count.areaId);
+        const components = count.components.flatMap(component => {
+          const plants = item?.components.get(component.componentId);
+          return plants ? [{ ...component, plants }] : [];
+        });
+        return { ...count, rows: item?.rows.size ?? 0, components, plants: components.reduce((total, component) => total + component.plants, 0) };
+      }
+      if (!pendingComponents.has(count.areaId)) return count;
+      const components = count.components.filter(({ componentId }) => planted({ areaId: count.areaId, componentId }));
+      return { ...count, components, plants: components.reduce((total, component) => total + component.plants, 0) };
+    }),
+  };
 }
 
 export function validateAreaPlanV6(value: unknown, bed: GardenDimensions, t: Translator = english): string | null {

@@ -7,6 +7,34 @@ const model = await loadModule('tests/planting/pattern-modules.ts', 'pattern-geo
 after(cleanupModules);
 const preview = (area, size = area) => model.previewAreaPlanV6(patternPlan(area), size);
 
+test('partially transplanted crops show only completed slots without shifting the pattern', () => {
+  for (const kind of ['alternating', 'in-row', 'sections']) {
+    const area = patternArea(kind);
+    const full = preview(area);
+    const remaining = area.pattern.entries[1];
+    const partial = preview({ ...area, pendingTransplantCropKeys: [remaining.plant.id] });
+    assert.equal(partial.error, null);
+    assert.deepEqual(partial.points, full.points.filter(point => point.componentId !== remaining.id));
+    assert.deepEqual(partial.regions, full.regions.filter(region => region.componentId !== remaining.id));
+    assert.deepEqual(partial.counts[0].components, full.counts[0].components.filter(entry => entry.componentId !== remaining.id));
+  }
+});
+
+test('confirmed positions retain their coordinates and only occupied rows count in recorded summaries', () => {
+  for (const kind of ['single', 'alternating', 'in-row', 'sections']) {
+    const area = patternArea(kind);
+    const full = preview(area);
+    const selected = [full.points[0], full.points[2]];
+    const partial = preview({ ...area, occupiedPlantPositions: selected.map(point => point.positionId) });
+    assert.deepEqual(partial.points, selected);
+    assert.equal(partial.counts[0].plants, 2);
+    assert.equal(partial.counts[0].rows, 1);
+    assert.ok(partial.regions.every(region => selected.some(point =>
+      point.componentId === region.componentId && point.xCm >= region.xCm && point.xCm <= region.xCm + region.widthCm &&
+      point.yCm >= region.yCm && point.yCm <= region.yCm + region.lengthCm)));
+  }
+});
+
 test('specification fixtures preserve single rows and generate alternating rows and sections in both orientations', () => {
   for (const direction of ['length', 'width']) for (const [kind, rowCount, expected] of [['single', 2, [12]], ['alternating', 2, [9, 6]], ['alternating', 3, [18, 6]], ['sections', 2, [8, 6]]]) {
     const area = patternArea(kind, { rowCount, rowDirection: direction, ...(direction === 'width' ? { widthCm: 200, lengthCm: 100 } : {}) });
@@ -265,7 +293,5 @@ test('garden area outlines merge shared and partial edges and retain the bed ext
   assert.deepEqual(model.bedAreaBoundaries({...current,areaPlan:patternPlan({...first,widthCm:200})}),[]);
   const moved={...second,xCm:110,widthCm:90};
   assert.ok(model.bedAreaBoundaries({...current,areaPlan:patternPlan(first,moved)}).some(segment=>segment.join(',')==='110,0,110,100'));
-  const legacy={...current,areaPlan:undefined,plantingPlan:model.rowPlan(current.areaPlan)};
-  assert.deepEqual(model.bedAreaBoundaries(legacy),model.bedAreaBoundaries(current));
   assert.deepEqual(current.areaPlan,patternPlan(first,second,third));
 });

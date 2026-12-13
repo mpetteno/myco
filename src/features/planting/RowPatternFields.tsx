@@ -37,12 +37,10 @@ export function RowPatternFields({ area, bed, editor }: { area: EditableRow; bed
       if (kind === 'single' && pattern.kind !== 'single') { setRetained(components[0].id); setConfirmSingle(true); }
       else draft.changePattern(kind);
     }}>
-      <option value="single">{t('editor.singleCrop')}</option><option value="alternating" disabled={!draft.patternAvailable}>{t('editor.alternatingRows')}</option>
-      <option value="in-row" disabled={!draft.patternAvailable || !draft.inRowAvailable}>{t('editor.inRow')}</option>
+      <option value="single">{t('editor.singleCrop')}</option><option value="alternating">{t('editor.alternatingRows')}</option>
+      <option value="in-row">{t('editor.inRow')}</option>
       {pattern.kind === 'sections' && <option value="sections" disabled>{t('editor.savedSections')}</option>}
     </SelectField>
-    {!draft.patternAvailable&&<p role="status" className="text-sm text-stone-600 dark:text-stone-400">{t('editor.mixedUnavailable')}</p>}
-    {draft.patternAvailable&&!draft.inRowAvailable&&<p role="status" className="text-sm text-stone-600 dark:text-stone-400">{t('editor.inRowUnavailable')}</p>}
     {pattern.kind === 'sections' && <p className="text-sm text-stone-600 dark:text-stone-400">{t('editor.savedSectionsHelp')}</p>}
     {pattern.kind === 'in-row' && <>
       <SelectField id="in-row-sequence" label={t('editor.arrangement')} value={pattern.sequence} onChange={event => update({ ...pattern, sequence: event.target.value as InRowSequence })}>
@@ -71,7 +69,7 @@ export function RowPatternFields({ area, bed, editor }: { area: EditableRow; bed
       <ol className="space-y-3">{pattern.entries.map((entry,index) => <li key={entry.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
         <p className="flex items-center gap-2 text-sm font-semibold"><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{backgroundColor:colorFor(entry.id)}} />
           {pattern.kind === 'sections' ? t('editor.section') : pattern.kind === 'in-row' ? t('editor.sequenceEntry') : t('editor.rowEntry')} {index+1}{totals?.components ? ` · ${t('editor.plants', { count: totals.components.find(component=>component.componentId===entry.id)?.plants ?? 0 })}` : ''}</p>
-        {draft.catalogue && <CropCultivarFields catalogue={draft.catalogue} idPrefix={`pattern-${entry.id}`} plant={entry.plant.id?entry.plant:undefined} onPlant={key => {
+        {draft.catalogue && <CropCultivarFields searchable catalogue={draft.catalogue} idPrefix={`pattern-${entry.id}`} plant={entry.plant.id?entry.plant:undefined} onPlant={key => {
           const plant=draft.plantFor(key);if(!plant)return;
           const entries=pattern.entries.map(item=>item.id===entry.id?{...item,plant,plantSpacingCm:plant.plantSpacingCm??0}:item);
           const next=pattern.kind==='sections'?{...pattern,entries:entries as RowSection[]}:{...pattern,entries};

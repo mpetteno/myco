@@ -1,28 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { getSupabaseClient } from '../../shared/supabase/client';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 import { activityTypes } from './workModel';
-import type { ActivityType } from './workModel';
+import { calendarFeedUrl, subscriptionRequest } from './calendarSyncRepository';
+import type { Action, Filters, Subscription } from './calendarSyncRepository';
 
 const statuses = ['planned', 'completed'] as const;
-type Status = typeof statuses[number];
-type Filters = { statuses: Status[]; activityTypes: ActivityType[] };
-type Subscription = Filters & { id: string; token: string };
-type Action = 'load' | 'save' | 'reset' | 'disable';
 const defaults: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };
 
 function toggle<T>(values: T[], item: T) {
   return values.includes(item) ? values.filter(value => value !== item) : [...values, item];
-}
-
-async function subscriptionRequest(gardenId: string, action: Action, expectedId?: string, filters?: Filters) {
-  const { data, error } = await getSupabaseClient().functions.invoke<Subscription>('calendar-sync', {
-    body: { gardenId, action, expectedId, ...filters },
-  });
-  if (error) throw error;
-  return data;
 }
 
 export function CalendarSync({ gardenId, gardenName, onClose }: { gardenId: string; gardenName: string; onClose: () => void }) {
@@ -50,9 +38,7 @@ export function CalendarSync({ gardenId, gardenName, onClose }: { gardenId: stri
     return () => { active = false; };
   }, [gardenId, retry]);
 
-  const link = subscription
-    ? (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, '') + '/functions/v1/calendar-sync/' + subscription.token + '.ics'
-    : '';
+  const link = subscription ? calendarFeedUrl(subscription.token) : '';
 
   async function change(action: Exclude<Action, 'load'>) {
     setPending(true);

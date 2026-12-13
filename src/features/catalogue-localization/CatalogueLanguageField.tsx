@@ -4,15 +4,30 @@ import { createPortal } from 'react-dom';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { FieldScope } from '../../shared/ui/FieldScope';
 import { isTranslatableCatalogueField } from './catalogueTranslation';
+import { useCatalogueText } from './CatalogueTranslationsProvider';
 import { CatalogueLanguageDialog } from './CatalogueLanguageDialog';
 
 export type CatalogueLanguageTarget = {
   entity: string; current?: {id: string; version: number}; field: string; label: string;
   sourceValue: string; disabled?: boolean; readOnly?: boolean;
 };
-export function CatalogueLanguageField({children, className = '', ...target}: CatalogueLanguageTarget & {children: ReactNode; className?: string}) {
-  if (!isTranslatableCatalogueField(target.entity,target.field)) return children;
-  return <div className={`flex min-w-0 items-end gap-2 ${className}`}><div className="min-w-0 flex-1">{children}</div><CatalogueLanguageButton {...target}/></div>;
+export function CatalogueLanguageField({ children, className = '', showPreview = false, ...target }: CatalogueLanguageTarget & {
+  children: ReactNode; className?: string; showPreview?: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const display = useCatalogueText();
+  if (!isTranslatableCatalogueField(target.entity, target.field)) return children;
+  const preview = target.current && (!target.readOnly || showPreview)
+    ? display.field(target.entity, target.current.id, target.field, target.sourceValue) : target.sourceValue;
+  return <div className={`min-w-0 ${className}`}>
+    <div className="flex min-w-0 items-end gap-2">
+      <div className="min-w-0 flex-1">{children}</div>
+      <CatalogueLanguageButton {...target} />
+    </div>
+    {preview !== target.sourceValue && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-600 dark:text-stone-400" lang={locale}>
+      {preview ? t('translation.sessionPreview', { value: preview }) : t('translation.sessionPreviewEmpty')}
+    </p>}
+  </div>;
 }
 export function CatalogueLanguageButton({entity,current,field,label,sourceValue,disabled,readOnly}: CatalogueLanguageTarget) {
   const { t } = useI18n();

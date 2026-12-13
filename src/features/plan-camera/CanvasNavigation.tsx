@@ -18,6 +18,7 @@ const icons = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   settings: 'M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 4v4m9 2v4m-12 2v4',
   planting: 'M12 21v-9m0 4c0-5-3-8-8-8 0 5 3 8 8 8Zm0-3c0-5 3-8 8-8 0 5-3 8-8 8Z',
+  'select-plants': 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5m-8-9 3 3 5-6',
   mulch: 'm3 9 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5',
 };
 

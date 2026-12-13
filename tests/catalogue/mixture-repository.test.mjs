@@ -19,8 +19,8 @@ test('mixtures load crop/cultivar components in composition order and save atomi
   assert.equal(mixtures[0].version, 4); assert.deepEqual(mixtures[0].components, [{ plantTypeId: 'crop', cultivarId: 'cultivar', percentage: 100 }]);
   const requests = fixture(() => ({ data: 'mix' }));
   await repo.saveSeedMixture(details, { id: 'mix', version: 4 });
-  assert.equal(requests.length, 1); assert.equal(requests[0].url.pathname, '/rest/v1/rpc/myco_save_seed_mixture');
-  assert.deepEqual(requests[0].body, { mixture_id: 'mix', expected_version: 4, details: { name: 'Cover mix', notes: 'Notes' }, components: [{ plant_type_id: 'crop', cultivar_id: null, weight_percent: 100 }] });
+  assert.equal(requests.length, 1); assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_seed_mixture');
+  assert.deepEqual(requests[0].body, { p_mixture_id: 'mix', p_expected_version: 4, p_details: { name: 'Cover mix', notes: 'Notes' }, p_components: [{ plant_type_id: 'crop', cultivar_id: null, weight_percent: 100 }] });
 });
 test('invalid totals make no request; conflicts, revoked permissions and missing data surface to the form', async () => {
   const requests = fixture(() => ({ data: null }));
@@ -30,5 +30,4 @@ test('invalid totals make no request; conflicts, revoked permissions and missing
     fixture(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repo.saveSeedMixture(details), message);
   }
-  fixture(() => ({ data: { code: '42P01' }, status: 400 })); await assert.rejects(repo.loadSeedMixtures(), /not available/);
 });

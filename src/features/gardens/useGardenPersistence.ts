@@ -2,9 +2,8 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { SavedGarden, GardenDocument } from './gardenDocument';
 import { GardenSaveQueue } from './GardenSaveQueue';
-import { saveGarden } from './gardenRepository';
 
-export function useGardenPersistence(initial: SavedGarden, onSaved: (garden: SavedGarden) => void, save: (current: SavedGarden,document: GardenDocument) => Promise<SavedGarden> = saveGarden) {
+export function useGardenPersistence(initial: SavedGarden, onSaved: (garden: SavedGarden) => void, save: (current: SavedGarden,document: GardenDocument) => Promise<SavedGarden>) {
   const { t } = useI18n();
   const [queue] = useState(() => new GardenSaveQueue(initial, save, onSaved));
   const status = useSyncExternalStore(queue.subscribe, queue.getSnapshot);

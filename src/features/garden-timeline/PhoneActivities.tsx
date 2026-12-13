@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { calendarActivityTitle } from '../work-calendar/activityTitle';
 import type { TranslationKey } from '../../shared/i18n/i18n';
 import { Button } from '../../shared/ui/Button';
 import { parseDay } from '../history/gardenHistory';
@@ -11,6 +13,7 @@ import { GreenManureCutAdvice } from './GreenManureAdvice';
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import { TimelinePreview } from './TimelinePreview';
+import { PlantOutcomeDetails } from './PlantStatistics';
 
 export function phoneDate(day: string, locale: string) {
   const date = parseDay(day);
@@ -65,6 +68,7 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
   onRecord: (inspection: GardenInspection) => void; recordPending: boolean; seedbedEvents?: SeedbedEvent[];
 }) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const [detail, setDetail] = useState<{ entry: WorkEntry; value?: GardenInspection }>();
   const [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState(false);
@@ -81,7 +85,8 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
   const inspection = loaded ?? (detail?.entry === entry ? detail.value : undefined);
   const task = inspection && inspection.kind !== 'empty' ? inspection.task : undefined;
   const work = task ?? entry.task;
-  const canRecord = inspection?.kind === 'planned' && task?.status === 'planned' && task.hasSnapshot && !entry.historyRemoved;
+  const outcome = inspection?.kind === 'recorded' ? inspection.event.plantOutcome : entry.event?.plantOutcome;
+  const canRecord = inspection?.kind === 'planned' && task?.status === 'planned' && !entry.historyRemoved;
   const seedbedPlan = inspection?.kind === 'planned' && task?.seedbedPlan?.length &&
     (task.activityType === 'seedbed_sowing' || task.activityType === 'transplant') ? { lines: task.seedbedPlan, type: task.activityType } as const : undefined;
   const canPreview = !!inspection && (inspection.kind === 'seedbed' || !!inspectionDocument(inspection));
@@ -92,13 +97,15 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
   return <div className="space-y-5">
     <div className="space-y-2">
       <p className="text-sm font-semibold text-green-800 dark:text-green-400">{t(status)} · {t(`timeline.${entry.activityType}`)}</p>
-      <h2 className="break-words text-2xl leading-tight font-semibold">{task?.title ?? entry.title}</h2>
+      <h2 className="break-words text-2xl leading-tight font-semibold">
+        {task && task.title !== entry.task?.title ? calendarActivityTitle(task, task.title, t, display.plant) : entry.title}
+      </h2>
       <p className="break-words text-sm text-stone-700 dark:text-stone-300">
         {phoneDate(inspection?.date ?? entry.date, locale)} · {work?.bedName ?? entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
         {work?.areaNumber && ` · ${t('editor.areaNumber', { number: work.areaNumber })}`}
       </p>
     </div>
-    <section className="space-y-3">
+    {outcome ? <PlantOutcomeDetails outcome={outcome} notes={notes} showDate={false} /> : <section className="space-y-3">
       <h3 className="font-semibold">{t('phone.instructions')}</h3>
       {notes && <p className="whitespace-pre-wrap break-words text-sm">{notes}</p>}
       {work && <TaskWorkPreview work={work} open />}
@@ -107,7 +114,7 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
         sowingDate={task.greenManureSownOn ?? ''} cutDate={task.plannedDate} nextCropDate={task.greenManureCut.nextCropDate} />}
       {!notes && !work?.workRecap && !work?.workItems?.length && !seedbedPlan && !task?.greenManureCut &&
         <p className="text-sm text-stone-600 dark:text-stone-300">{t('phone.noInstructions')}</p>}
-    </section>
+    </section>}
     {completedNotes && completedNotes !== notes && <section className="space-y-2">
       <h3 className="font-semibold">{t('timeline.completed')}</h3>
       <p className="whitespace-pre-wrap break-words text-sm">{completedNotes}</p>
@@ -118,7 +125,6 @@ export function PhoneActivityDetail({ entry, load, loaded, onRecord, recordPendi
         <Button type="button" variant="secondary" onClick={() => { setDetail(undefined); setRetry(value => value + 1); }}>{t('translation.retry')}</Button>
       </div> : null}
     {canRecord && <Button disabled={recordPending} onClick={() => onRecord(inspection)}>{t('timeline.done')}</Button>}
-    {inspection?.kind === 'planned' && task?.status === 'planned' && !task.hasSnapshot && <p className="text-sm">{t('workspace.planSourceMissing')}</p>}
     {canPreview && <>
       <Button variant="secondary" aria-expanded={preview} onClick={() => setPreview(!preview)}>{t('workspace.preview')}</Button>
       {preview && <div className="flex h-96 min-w-0 overflow-hidden rounded-xl border border-stone-200 dark:border-stone-700">

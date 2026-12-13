@@ -7,7 +7,7 @@ const repository = await loadModule('tests/catalogue/modules.ts', 'catalogue-rep
 after(cleanupModules);
 const familyRow = { id: 'family-a', name: 'Family A', notes: '', plant_spacing_cm: 30, row_spacing_cm: 40, version: 1 };
 const plantRow = { ...familyRow, id: 'plant-a', name: 'Type A', family_id: familyRow.id, plant_spacing_cm: null, border_distance_cm: 25 };
-const ruleRow = { id: 'rule-a', family_a_id: familyRow.id, plant_a_id: null, family_b_id: null, plant_b_id: plantRow.id,
+const ruleRow = { id: 'rule-a', family_a_id: familyRow.id, plant_type_a_id: null, family_b_id: null, plant_type_b_id: plantRow.id,
   relationship: 'companion', notes: '', version: 1 };
 const details = { name: ' Family A ', notes: '', plantSpacingCm: 30, rowSpacingCm: 40, borderDistanceCm: 25 };
 function fixture(handler) {
@@ -56,7 +56,7 @@ test('writes trimmed family and plant details and protects updates with the load
 test('canonicalizes companion pairs and writes suggestions and warnings without hard restrictions', async () => {
   const requests = fixture(() => ({ data: ruleRow }));
   await repository.saveRule({ first: { kind: 'plant', id: plantRow.id }, second: { kind: 'family', id: familyRow.id }, relationship: 'caution', notes: ' Optional warning ' });
-  assert.deepEqual(requests[0].body, { family_a_id: familyRow.id, plant_a_id: null, family_b_id: null, plant_b_id: plantRow.id,
+  assert.deepEqual(requests[0].body, { family_a_id: familyRow.id, plant_type_a_id: null, family_b_id: null, plant_type_b_id: plantRow.id,
     cultivar_a_id: null, cultivar_b_id: null, relationship: 'caution', notes: 'Optional warning' });
 });
 
@@ -78,8 +78,8 @@ test('cultivar companion endpoints are canonicalized, persisted and loaded disti
   const requests = fixture(() => ({ data: row }));
   const saved = await repository.saveRule({ first: { kind: 'plant', id: plantRow.id }, second: { kind: 'cultivar', id: 'variety' }, relationship: 'companion', notes: '' });
   assert.equal(requests[0].body.cultivar_a_id, 'variety');
-  assert.equal(requests[0].body.plant_a_id, null);
+  assert.equal(requests[0].body.plant_type_a_id, null);
   assert.equal(requests[0].body.family_a_id, null);
-  assert.equal(requests[0].body.plant_b_id, plantRow.id);
+  assert.equal(requests[0].body.plant_type_b_id, plantRow.id);
   assert.deepEqual(saved.first, { kind: 'cultivar', id: 'variety' });
 });

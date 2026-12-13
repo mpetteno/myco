@@ -39,7 +39,7 @@ const {act,createElement}=await import('react'),{createRoot}=await import('react
 const result=await build({configFile:false,envFile:false,logLevel:'silent',plugins:[{name:'reference-fixtures',enforce:'pre',resolveId(source){if(source.endsWith('/referenceRepository'))return repository;if(source.endsWith('/catalogueRepository'))return catalogueRepository;if(source.endsWith('/cropEditorRepository'))return cropEditorRepository;}}],build:{write:false,minify:false,lib:{entry:'tests/catalogue/reference-ui-modules.ts',formats:['es']},rolldownOptions:{external:['react','react-dom','react/jsx-runtime']}}});
 const output=(Array.isArray(result)?result[0]:result).output;
 const file=join(directory,'ui.mjs');await writeFile(file,output.find((item)=>item.type==='chunk').code);
-const {ReferenceCataloguePanel,GardenCreateForm,GardenLocationForm}=await import(pathToFileURL(file).href);
+const {ReferenceCataloguePanel,GrowingCalendar,GardenCreateForm,GardenLocationForm,I18nProvider,CatalogueTranslationsProvider}=await import(pathToFileURL(file).href);
 let root;
 afterEach(async()=>{if(root)await act(async()=>root.unmount());root=null;});
 after(async()=>{dom.window.close();await rm(directory,{recursive:true,force:true});});
@@ -102,4 +102,68 @@ test('existing garden saves region-only metadata and preserves legacy coordinate
   await change('garden-location-region','');assert.equal(button('Save location').disabled,true);
   await change('garden-location-city','');await change('garden-location-region','IT-52');await click('Save location');
   assert.deepEqual(saved[2],{countryCode:'IT',regionCode:'IT-52',displayName:'Toscana'});
+});
+
+test('changing the session language updates cultivar details, inherited guidance and catalogue removal names', async () => {
+  const data = {
+    ...empty(), isAdmin: false,
+    plant_families: [{ id: 'mallow', name: 'Mallow family', version: 1 }],
+    plant_types: [{ id: 'okra', name: 'Okra', family_id: 'mallow', version: 1 }],
+    plant_cultivars: [{ id: 'okra-variety', name: 'Okra variety', plant_type_id: 'okra', version: 1 }],
+    plant_guidance: [
+      { id: 'care', plant_type_id: 'okra', cultivar_id: null, watering_notes: 'Water regularly.', version: 1 },
+      { id: 'own-care', plant_type_id: 'okra', cultivar_id: 'okra-variety', watering_notes: null, tolerates_shade: false, version: 1 },
+    ],
+    calendar_profiles: [{ id: 'calendar', name: 'Growing calendar', version: 1 }],
+    plant_calendar_entries: [
+      { id: 'sowing', plant_type_id: 'okra', cultivar_id: null, calendar_profile_id: 'calendar', activity: 'seedbed_sowing', planting_method: 'seed', notes: 'Start in a heated seedbed.', version: 1 },
+    ],
+    calendar_windows: [{ id: 'window', calendar_entry_id: 'sowing', start_month: 1, end_month: 12, version: 1 }],
+  };
+  const translations = { entries: [], isAdmin: true, translations: [
+    ['plant_families', 'mallow', 'name', 'Famiglia delle malve'],
+    ['plant_types', 'okra', 'name', 'Gombo'],
+    ['plant_cultivars', 'okra-variety', 'name', 'Varietà di gombo'],
+    ['plant_guidance', 'care', 'watering_notes', 'Annaffiare regolarmente.'],
+    ['plant_calendar_entries', 'sowing', 'notes', 'Seminare in un semenzaio riscaldato.'],
+  ].map(([entity, entry_id, field, value]) => ({ entity, entry_id, locale: 'it', source_version: 1, version: 1, fields: { [field]: value } })) };
+  globalThis.__referenceUI = { data, writes: [], removals: [] };
+  root = createRoot(document.getElementById('root'));
+  const render = (locale, Component = ReferenceCataloguePanel, key = 'catalogue') => act(async () => root.render(
+    createElement(I18nProvider, { locale }, createElement(CatalogueTranslationsProvider, { userId: 'reader', initial: translations },
+      createElement(Component, { key, userId: 'reader', section: 'plant_cultivars' }))),
+  ));
+  await render('it');
+  assert.match(document.body.textContent, /Varietà di gombo/);
+  const openVariety = document.querySelector('[data-detail-entry="okra-variety"]');
+  await act(async () => openVariety.click());
+  assert.match(document.body.textContent, /Varietà · Gombo/);
+  assert.match(document.getElementById('care-watering_notes').placeholder, /Annaffiare regolarmente\./);
+  assert.equal(document.getElementById('calendar-sowing-notes').value, 'Seminare in un semenzaio riscaldato.');
+  await render('en');
+  assert.match(document.body.textContent, /Cultivar · Okra/);
+  assert.match(document.getElementById('care-watering_notes').placeholder, /Water regularly\./);
+  assert.equal(document.getElementById('calendar-sowing-notes').value, 'Start in a heated seedbed.');
+
+  await render('it', GrowingCalendar, 'seasonal');
+  assert.match(document.body.textContent, /Seminare in un semenzaio riscaldato\./);
+  await render('en', GrowingCalendar, 'seasonal');
+  assert.match(document.body.textContent, /Start in a heated seedbed\./);
+
+  data.isAdmin = true;
+  await render('it', ReferenceCataloguePanel, 'admin-preview');
+  await act(async () => document.querySelector('[data-detail-entry="okra-variety"]').click());
+  assert.equal(document.getElementById('details-name').value, 'Okra variety');
+  assert.match(document.body.textContent, /In questa sessione: Varietà di gombo/);
+  assert.match(document.body.textContent, /In questa sessione: Seminare in un semenzaio riscaldato\./);
+
+  await render('it', ReferenceCataloguePanel, 'admin');
+  const remove = document.querySelector('button[aria-label*="Varietà di gombo"]:not([data-detail-entry])');
+  assert.ok(remove);
+  await act(async () => remove.click());
+  assert.match(document.querySelector('dialog').textContent, /Varietà di gombo/);
+  await render('en', ReferenceCataloguePanel, 'admin');
+  assert.match(document.querySelector('dialog').textContent, /Okra variety/);
+  assert.deepEqual(globalThis.__referenceUI.writes, []);
+  assert.deepEqual(globalThis.__referenceUI.removals, []);
 });

@@ -4,8 +4,12 @@ import type { ScheduleRow } from './draftActivityPlan';
 import type { DraftSource } from './gardenTimeline';
 import { isGreenManureProfile } from './greenManurePlan';
 import type { GreenManureDraft } from './greenManurePlan';
+import { isTransplantBatch } from './transplantPositions';
+import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 
-export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & { id: string; activityKey?: string; greenManureDraft?: GreenManureDraft };
+export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
+  id: string; activityKey?: string; greenManureDraft?: GreenManureDraft; sowingPlan?: SeedbedPlanLine[];
+};
 
 function storageKey(userId: string, gardenId: string, draftId?: string) {
   return `myco-draft-plan:${JSON.stringify([userId, gardenId, draftId])}`;
@@ -22,6 +26,14 @@ function isPlanRow(value: unknown): value is SavedPlanRow {
     typeof row.bedId === 'string' && (row.areaId === undefined || typeof row.areaId === 'string') &&
     typeof row.plannedDate === 'string' && (!row.plannedDate || !!parseDay(row.plannedDate)) &&
     (row.activityKey === undefined || typeof row.activityKey === 'string') && activityTypes.includes(row.activityType) &&
+    (row.transplantCropKey === undefined || (row.activityType === 'transplant' && typeof row.transplantCropKey === 'string')) &&
+    (row.transplantBatch === undefined || (row.activityType === 'transplant' && isTransplantBatch(row.transplantBatch))) &&
+    (row.sowingBatchId === undefined || (row.activityType === 'seedbed_sowing' && typeof row.sowingBatchId === 'string' &&
+      Array.isArray(row.sowingPlan) && row.sowingPlan.length === 1 && row.sowingPlan.every(line =>
+        line && typeof line.plant?.id === 'string' && typeof line.plant.name === 'string' &&
+        Number.isSafeInteger(line.planned) && line.planned > 0 && Number.isSafeInteger(line.buffer) &&
+        Array.isArray(line.sources) && line.sources.every(source => typeof source?.bedId === 'string' &&
+          typeof source.areaId === 'string' && Number.isSafeInteger(source.count))))) &&
     (row.greenManureDraft === undefined || (isGreenManureProfile(row.greenManureDraft?.profile) &&
       typeof row.greenManureDraft.cutDate === 'string' && (!row.greenManureDraft.cutDate || !!parseDay(row.greenManureDraft.cutDate)) &&
       validOptionalDate(row.greenManureDraft.nextCropDate) &&
@@ -41,7 +53,9 @@ export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow
     return Array.isArray(saved) ? saved.filter(isPlanRow).map(row => ({
       id: row.id, activityType: row.activityType, activityKey: row.activityKey, bedId: row.bedId, areaId: row.areaId,
       plannedDate: row.plannedDate, title: row.title, notes: row.notes, workRecap: row.workRecap, workItems: row.workItems,
-      greenManureDraft: row.greenManureDraft, greenManureCut: row.greenManureCut,
+      greenManureDraft: row.greenManureDraft, greenManureCut: row.greenManureCut, transplantCropKey: row.transplantCropKey,
+      transplantBatch: row.transplantBatch,
+      sowingBatchId: row.sowingBatchId, sowingPlan: row.sowingPlan,
     })) : [];
   } catch {
     return [];

@@ -8,6 +8,7 @@ import { MAX_PREVIEW_PLANTS, validatePlantingPlan } from './plantingPlan';
 import type { BedPlantingPlan, PlantPoint } from './plantingPlan';
 import { areaRowLayout } from './areaRowLayout';
 import { plantingAreaColors, plantingPlanColors } from './patternColors';
+import { plantPositionId } from './rowPattern';
 import type { CropColorMap } from './patternColors';
 export { gridSpacingCm } from './areaRowLayout';
 
@@ -50,12 +51,15 @@ export function previewPlanting(plan: BedPlantingPlan, bed: GardenDimensions, sc
   const buckets = new Map<string, PlantPoint[]>(), points: PlantPoint[] = [], rowGuides: PlantRowGuide[] = [];
   for (const [areaIndex, layout] of layouts.entries()) {
     const { alongWidth, alongStart, alongEnd, plantStep, columns, rows, rowPosition } = layout;
+    const savedPositions = plan.areas[areaIndex].occupiedPlantPositions;
+    const occupied = savedPositions && new Set(savedPositions);
     for (let rowIndex = 0; rowIndex < rows && columns > 0; rowIndex++) {
       const across = rowPosition(rowIndex);
       let populated = false;
       for (let column = 0; column < columns; column++) {
         const along = alongStart + column * plantStep;
-        const point: PlantPoint = { xCm: alongWidth ? along : across, yCm: alongWidth ? across : along, areaIndex, rowIndex, cropColorIndex: colors[areaIndex] };
+        const positionId = plantPositionId(rowIndex, 0, column);
+        const point: PlantPoint = { xCm: alongWidth ? along : across, yCm: alongWidth ? across : along, areaIndex, rowIndex, positionId, cropColorIndex: colors[areaIndex] };
         const bucketX = Math.floor(point.xCm / maxX), bucketY = Math.floor(point.yCm / maxY);
         let conflict = false;
         if (plan.respectAreaSpacing) for (let dx = -1; dx <= 1 && !conflict; dx++) for (let dy = -1; dy <= 1 && !conflict; dy++) {
@@ -67,11 +71,12 @@ export function previewPlanting(plan: BedPlantingPlan, bed: GardenDimensions, sc
           });
         }
         if (conflict) continue;
-        points.push(point); counts[areaIndex].plants++; populated = true;
         const key = `${bucketX}:${bucketY}`, bucket = buckets.get(key) ?? [];
         bucket.push(point); buckets.set(key, bucket);
+        if (occupied && !occupied.has(positionId)) continue;
+        points.push(point); counts[areaIndex].plants++; populated = true;
       }
-      if (populated || plan.version >= 2) {
+      if (populated || (!occupied && plan.version >= 2)) {
         counts[areaIndex].rows++;
         if (!populated) counts[areaIndex].emptyRows = (counts[areaIndex].emptyRows ?? 0) + 1;
         const reference = plan.areas[areaIndex].plant.rowSpacingCm;
@@ -86,5 +91,7 @@ export function previewPlanting(plan: BedPlantingPlan, bed: GardenDimensions, sc
 }
 
 export function areaPlantCounts(plan: BedPlantingPlan, preview: PlantingPreview, index: number) {
-  return preview.counts[index]?.components ?? [{ componentId: 'single', plant: plan.areas[index].plant, plants: preview.counts[index]?.plants ?? 0 }];
+  const area = plan.areas[index];
+  if (area.occupiedPlantPositions?.length === 0) return [];
+  return preview.counts[index]?.components ?? [{ componentId: 'single', plant: area.plant, plants: preview.counts[index]?.plants ?? 0 }];
 }

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { areaPlan, broadcast } from '../planting/area-fixtures.mjs';
+import { areaPlan, broadcast, rows } from '../planting/area-fixtures.mjs';
 import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
-import { bed, snapshot, areaV2, planV5 } from '../planting/fixtures.mjs';
-import { mulchArea, mulchPlan, straw } from '../mulch/fixtures.mjs';
+import { bed, snapshot } from '../planting/fixtures.mjs';
+import { straw } from '../mulch/fixtures.mjs';
 
 const { harvestMatches, harvestSnapshotsByDay } = await loadModule('tests/history/work-modules.ts', 'harvest-calendar-model');
 after(cleanupModules);
@@ -33,19 +33,18 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
   const beds = [
     { ...bed, id: 'mixed', name: 'Mixed', areaPlan: patternPlan(mixed) },
     { ...bed, id: 'broadcast', name: 'Broadcast', areaPlan: areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant: late } })) },
-    { ...bed, id: 'legacy', name: 'Legacy', plantingPlan: planV5({ areas: [areaV2({ plant: early })] }), mulchPlan: mulchPlan({ areas: [
-      mulchArea({ xCm: 5, layers: [{ id: 'living', material: living }, { id: 'straw', material: straw }] }),
-    ] }) },
+    { ...bed, id: 'rows', name: 'Rows', areaPlan: areaPlan(rows({ plant: early,
+      mulch: [{ id: 'living', material: living }, { id: 'straw', material: straw }] })) },
     { ...bed, id: 'cover', areaPlan: areaPlan(broadcast()) },
   ];
   const record = { date, document: { beds } };
   const simplify = matches => matches.map(match => [match.role, match.role === 'crop' ? match.plant.cultivarId ?? match.plant.id : match.material.id,
     match.beds.map(location => location.id)]);
   assert.deepEqual(simplify(harvestMatches(garden, record, 12, references)), [
-    ['crop', 'crop-a', ['mixed']], ['crop', 'late', ['mixed', 'broadcast']], ['mulch', 'old-mulch', ['legacy']],
+    ['crop', 'crop-a', ['mixed']], ['crop', 'late', ['mixed', 'broadcast']], ['mulch', 'old-mulch', ['rows']],
   ]);
   assert.deepEqual(simplify(harvestMatches(garden, record, 1, references)), simplify(harvestMatches(garden, record, 12, references)));
-  assert.deepEqual(simplify(harvestMatches(garden, record, 11, references)), [['crop', 'early', ['legacy']]]);
+  assert.deepEqual(simplify(harvestMatches(garden, record, 11, references)), [['crop', 'early', ['rows']]]);
   assert.deepEqual(harvestMatches(garden, record, 2, references), []);
   assert.deepEqual(harvestMatches({ ...garden, location: { countryCode: 'IT', regionCode: 'IT-62' } }, record, 12, references), []);
 });

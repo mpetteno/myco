@@ -21,7 +21,7 @@ after(() => { dom.window.close(); cleanupEditor(); });
 const openSelectedArea = () => act(async () => globalThis.__editorCanvas.onSelect(globalThis.__editorCanvas.plan.areas[0].id));
 const selectedArea = () => globalThis.__editorCanvas.plan.areas.find(area => area.id === globalThis.__editorCanvas.selectedId);
 const button = label => [...document.querySelectorAll('button')].find(item => item.textContent.trim() === label || item.getAttribute('aria-label') === label);
-async function click(label) { if (label === 'Calendar' && !button(label)) await act(async()=>globalThis.__gardenCanvas.onSelect(null)); const target = button(label); assert.ok(target, `Missing ${label}`); assert.equal(target.disabled, false); await act(async () => target.click()); }
+async function click(label) { const target = button(label); assert.ok(target, `Missing ${label}`); assert.equal(target.disabled, false); await act(async () => target.click()); }
 async function key(value, modifiers = { ctrlKey: true }, target = window) {
   const event = new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true, ...modifiers });
   await act(async () => target.dispatchEvent(event)); return event;
@@ -73,7 +73,7 @@ test('areas copy their planting snapshots and ordered mulch independently, and u
   const pasted = structuredClone(selectedArea());
   assert.equal(pasted.yCm, 90); assert.equal(pasted.lengthCm, 80, 'copy retains the original geometry');
   assert.equal(pasted.yCm % 5, 0); assert.equal(pasted.xCm % 5, 0);
-  assert.deepEqual(pasted.plant, source().plant); assert.notEqual(pasted.id, 'area-a');
+  assert.deepEqual(pasted.pattern.plant, source().plant); assert.notEqual(pasted.id, 'area-a');
   assert.deepEqual(pasted.mulch.map(layer => layer.material), [straw, chips]);
   assert.ok(pasted.mulch.every((layer, index) => layer.id !== source().mulch[index].id));
   await key('z'); assert.equal(globalThis.__editorCanvas.plan.areas.length, 1);
@@ -95,6 +95,35 @@ test('focused areas support copy/paste and the same undo/redo history as the bed
   await key('y'); assert.equal(globalThis.__editorCanvas.plan.areas.length, 2);
   await act(async () => globalThis.__editorCanvas.onOpenArea({ kind: 'planting', id }));
   await click('Fit bed'); await key('z'); assert.equal(globalThis.__editorCanvas.plan.areas.length, 1);
+});
+
+test('Backspace and Delete remove only the selected area and keep deletion undoable', async () => {
+  const first = source(), second = rows({ id: 'area-b', yCm: 80, lengthCm: 80 });
+  await open([{ ...bed, areaPlan: areaPlan(first, second) }]); await click('Edit bed'); await openSelectedArea();
+  const search = document.getElementById('planting-search');
+  assert.ok(search);
+  assert.equal((await key('Backspace', {}, search)).defaultPrevented, false);
+  for (const modifiers of [{ repeat: true }, { isComposing: true }, { shiftKey: true }, { ctrlKey: true }]) {
+    assert.equal((await key('Backspace', modifiers)).defaultPrevented, false);
+  }
+  const dialog = document.createElement('dialog');
+  document.body.append(dialog);
+  dialog.showModal();
+  try {
+    assert.equal((await key('Backspace', {})).defaultPrevented, false);
+  } finally {
+    dialog.close();
+    dialog.remove();
+  }
+  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal((await key('Backspace', {})).defaultPrevented, true);
+  assert.deepEqual(globalThis.__editorCanvas.plan.areas.map((area) => area.id), [second.id]);
+  assert.equal((await key('Backspace', {})).defaultPrevented, false);
+  await key('z'); await openSelectedArea(); await click('Focus area');
+  assert.equal((await key('Delete', {})).defaultPrevented, true);
+  assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.map((area) => area.id), [second.id]);
+  await key('z');
+  assert.deepEqual(globalThis.__editorCanvas.plan.areas[0].mulch, first.mulch);
 });
 
 test('an area can be copied to another bed without sharing nested mixture data or mulch IDs', async () => {
@@ -136,12 +165,12 @@ test('text inputs, select controls, editable elements, composition and modified 
   assert.deepEqual(globalThis.__editorCanvas.plan, before);
 });
 
-test('modal confirmations and read-only bed history block shortcuts in editors behind them', async () => {
-  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await openSelectedArea(); await key('c'); await click('Clear area plan');
+test('modal confirmations block shortcuts in editors behind them', async () => {
+  await open([{ ...bed, areaPlan: areaPlan(source()) }]); await click('Edit bed'); await openSelectedArea(); await key('c');
+  await act(async () => globalThis.__editorCanvas.onSelect(null)); await click('Delete all areas');
   assert.ok(document.querySelector('dialog[open]'));
-  for (const shortcut of ['c', 'v', 'z', 'y']) assert.equal((await key(shortcut)).defaultPrevented, false);
-  await click('Keep areas'); await click('Calendar');await click([...document.querySelectorAll('[aria-label="Month calendar"] button')].find(b=>b.getAttribute('aria-label')?.includes('activities')).getAttribute('aria-label'));
-  for (const shortcut of ['c', 'v', 'z', 'y']) assert.equal((await key(shortcut)).defaultPrevented, false);
+  for (const shortcut of ['c', 'v', 'z', 'y', 'Delete', 'Backspace']) assert.equal((await key(shortcut, shortcut.length === 1 ? { ctrlKey: true } : {})).defaultPrevented, false);
+  await click('Keep areas');
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
 
@@ -155,18 +184,6 @@ test('undo and redo coalesce safely behind a pending garden autosave', async () 
   assert.equal(globalThis.__gardenCanvas.beds[0].xCm, 0);
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].xCm, 0);
   await key('y'); assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].xCm, 50);
-});
-
-test('historical drafts handle their own shortcuts without the current garden editor intercepting them', async () => {
-  await open();
-  await act(async () => globalThis.__gardenCanvas.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
-  const saved = structuredClone(globalThis.__editorFixture.saves.at(-1));
-  await click('Calendar'); await click('Add past garden edit'); await click('Select fixture bed');
-  await key('c'); await key('v'); assert.equal(globalThis.__gardenCanvas.beds.length, 2);
-  await key('z'); assert.equal(globalThis.__gardenCanvas.beds.length, 1);
-  await key('y'); assert.equal(globalThis.__gardenCanvas.beds.length, 2);
-  assert.deepEqual(globalThis.__editorFixture.saves.at(-1), saved);
-  assert.equal(globalThis.__editorFixture.historyEdits?.length ?? 0, 0);
 });
 
 test('the area limit blocks paste even when there is geometrically free space', async () => {

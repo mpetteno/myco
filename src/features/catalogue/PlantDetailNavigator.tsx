@@ -11,13 +11,13 @@ import { loadCatalogue, saveFamily } from './catalogueRepository';
 import { catalogueErrorMessage } from './catalogueErrors';
 import type { Catalogue, PlantFamily } from './catalogue';
 
-export type PlantDetailTarget = { kind: 'family' | 'crop'; id: string; name: string }
-  | { kind: 'cultivar'; id: string; cropId: string; name: string };
+export type PlantDetailTarget = ({ kind: 'family' | 'crop' } | { kind: 'cultivar'; cropId: string })
+  & { id: string; name: string; version?: number };
 type Props = { userId: string; initial: PlantDetailTarget; siblings: PlantDetailTarget[]; catalogue?: Catalogue;
   onBack: () => void; onEditingChange?: (editing: boolean) => void };
-const familyTargets = (data: Catalogue): PlantDetailTarget[] => data.families.map((family) => ({ kind: 'family', id: family.id, name: family.name }));
-const cropTargets = (data: Catalogue, familyId: string): PlantDetailTarget[] => data.plants.filter((crop) => crop.familyId === familyId).map((crop) => ({ kind: 'crop', id: crop.id, name: crop.name }));
-const cultivarTargets = (data: Catalogue, cropId: string): PlantDetailTarget[] => (data.cultivars ?? []).filter((cultivar) => cultivar.plantTypeId === cropId).map((cultivar) => ({ kind: 'cultivar', id: cultivar.id, cropId, name: cultivar.name }));
+const familyTargets = (data: Catalogue): PlantDetailTarget[] => data.families.map(({ id, name, version }) => ({ kind: 'family', id, name, version }));
+const cropTargets = (data: Catalogue, familyId: string): PlantDetailTarget[] => data.plants.filter((crop) => crop.familyId === familyId).map(({ id, name, version }) => ({ kind: 'crop', id, name, version }));
+const cultivarTargets = (data: Catalogue, cropId: string): PlantDetailTarget[] => (data.cultivars ?? []).filter((cultivar) => cultivar.plantTypeId === cropId).map(({ id, name, version }) => ({ kind: 'cultivar', id, cropId, name, version }));
 
 // Detail navigation owns only the current browsing sequence; the originating list stays mounted.
 export function PlantDetailNavigator(props: Props) {
@@ -26,7 +26,7 @@ export function PlantDetailNavigator(props: Props) {
     : <WorkspaceNavigation destination="catalogue" onNavigate={props.onBack}><PlantDetailContent {...props} /></WorkspaceNavigation>;
 }
 function PlantDetailContent({ userId, initial, siblings: initialSiblings, catalogue: initialCatalogue, onBack, onEditingChange }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
   const [target, setTarget] = useState(initial);
@@ -64,25 +64,27 @@ function PlantDetailContent({ userId, initial, siblings: initialSiblings, catalo
     if (navigation) navigation.request(action); else action();
   }
   function links(data: Catalogue) {
+    const name = (entry: PlantDetailTarget) => display.name(entry.kind === 'family' ? 'plant_families' : entry.kind === 'crop' ? 'plant_types' : 'plant_cultivars', entry);
+    const compare = (a: PlantDetailTarget, b: PlantDetailTarget) => name(a).localeCompare(name(b), locale);
     const crop = data.plants.find((item) => item.id === (target.kind === 'cultivar' ? target.cropId : target.id));
     const family = data.families.find((item) => item.id === (target.kind === 'family' ? target.id : crop?.familyId));
     const index = siblings.findIndex((item) => item.kind === target.kind && item.id === target.id);
     const previous = index > 0 ? siblings[index - 1] : undefined;
     const next = index >= 0 ? siblings[index + 1] : undefined;
-    const children = target.kind === 'family' ? cropTargets(data, target.id) : target.kind === 'crop' ? cultivarTargets(data, target.id) : [];
+    const children = (target.kind === 'family' ? cropTargets(data, target.id) : target.kind === 'crop' ? cultivarTargets(data, target.id) : []).sort(compare);
     return <div className="space-y-3">
       <CatalogueSiblingNavigation onPrevious={previous ? () => open(previous, siblings, data) : undefined}
         onNext={next ? () => open(next, siblings, data) : undefined} />
       <nav aria-label={t('catalogue.relatedEntries')} className="space-y-2">
         {target.kind !== 'family' && family && <Button type="button" variant="secondary" aria-label={t('catalogue.openFamily', { name: display.name('plant_families', family) })}
-          onClick={() => open({ kind: 'family', id: family.id, name: family.name }, familyTargets(data), data)}>{t('catalogue.parentFamily', { name: display.name('plant_families', family) })}</Button>}
+          onClick={() => open({ kind: 'family', id: family.id, name: family.name }, familyTargets(data).sort(compare), data)}>{t('catalogue.parentFamily', { name: display.name('plant_families', family) })}</Button>}
         {target.kind === 'cultivar' && crop && <Button type="button" variant="secondary" aria-label={t('catalogue.openCrop', { name: display.name('plant_types', crop) })}
-          onClick={() => open({ kind: 'crop', id: crop.id, name: crop.name }, cropTargets(data, crop.familyId), data)}>{t('catalogue.parentCrop', { name: display.name('plant_types', crop) })}</Button>}
+          onClick={() => open({ kind: 'crop', id: crop.id, name: crop.name }, cropTargets(data, crop.familyId).sort(compare), data)}>{t('catalogue.parentCrop', { name: display.name('plant_types', crop) })}</Button>}
         {target.kind !== 'cultivar' && <details>
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t(target.kind === 'family' ? 'catalogue.relatedCrops' : 'catalogue.relatedCultivars', { count: children.length })}</summary>
           {children.length ? <ul className="space-y-2">{children.map((child) => <li key={child.id}><Button type="button" variant="secondary"
-            aria-label={t(child.kind === 'crop' ? 'catalogue.openCrop' : 'catalogue.openCultivar', { name: child.name })}
-            onClick={() => open(child, children, data)}>{display.field(child.kind === 'family' ? 'plant_families' : child.kind === 'crop' ? 'plant_types' : 'plant_cultivars', child.id, 'name', child.name)}</Button></li>)}</ul>
+            aria-label={t(child.kind === 'crop' ? 'catalogue.openCrop' : 'catalogue.openCultivar', { name: name(child) })}
+            onClick={() => open(child, children, data)}>{name(child)}</Button></li>)}</ul>
             : <p className="text-sm text-stone-600 dark:text-stone-400">{t(target.kind === 'family' ? 'catalogue.noRelatedCrops' : 'catalogue.noRelatedCultivars')}</p>}
         </details>}
       </nav>

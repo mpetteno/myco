@@ -5,11 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "dev:remote": "vite --host 0.0.0.0 --mode remote",
+    "deploy:frontend": "wrangler deploy",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset && node scripts/db/migrate.mjs up && node scripts/db/migrate.mjs setting catalogue_import_enabled true && node scripts/db/create-admin.mjs",
+    "db:admin": "node scripts/db/create-admin.mjs",
+    "db:migrate": "node scripts/db/migrate.mjs up",
+    "db:status": "node scripts/db/migrate.mjs status",
+    "db:new": "node scripts/db/new-migration.mjs",
+    "db:check-portable": "MYCO_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54330/postgres MYCO_PLATFORM=postgres node scripts/db/migrate.mjs up",
+    "functions:serve": "supabase functions serve --env-file supabase/functions/.env",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b && tsc -p supabase/functions/tsconfig.json",
-    "sync:edge-deps": "node scripts/sync-edge-deps.mjs",
-    "postinstall": "npm run sync:edge-deps",
-    "test": "node --test tests/i18n/*.test.mjs tests/auth/*.test.mjs tests/appearance/*.test.mjs tests/gardens/*.test.mjs tests/catalogue/*.test.mjs tests/planting/*.test.mjs tests/bed-editor/*.test.mjs tests/mulch/*.test.mjs tests/history/*.test.mjs",
+    "test": "node --test tests/architecture/*.test.mjs tests/i18n/*.test.mjs tests/auth/*.test.mjs tests/appearance/*.test.mjs tests/gardens/*.test.mjs tests/catalogue/*.test.mjs tests/planting/*.test.mjs tests/bed-editor/*.test.mjs tests/mulch/*.test.mjs tests/history/*.test.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
@@ -29,8 +38,11 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "jsdom": "31.0.0",
+    "pg": "8.23.1",
+    "supabase": "3.6.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "wrangler": "4.173.1"
   }
 }

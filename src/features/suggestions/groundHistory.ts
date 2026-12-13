@@ -1,4 +1,4 @@
-import { patternComponents } from '../planting/rowPattern';
+import { plantedPatternComponents } from '../planting/rowPattern';
 import { previewAreaPlanV6 } from '../planting/patternGeometry';
 import type { BedBounds } from '../beds/bed';
 import type { GardenEventSnapshot } from '../history/gardenHistory';
@@ -11,7 +11,9 @@ export type GroundObservation = BedBounds & { plant: PlantSnapshot; since: strin
   endedAt?: string; eventId: string; order: number };
 
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
-  return area.kind === 'rows' ? 'pattern' in area ? patternComponents(area.pattern).map(entry => entry.plant).filter(plant => plant.id) : [area.plant] : area.kind === 'broadcast'
+  if (area.kind === 'rows' && area.occupiedPlantPositions?.length === 0) return [];
+  return area.kind === 'rows' ? 'pattern' in area ? plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
+    .map(entry => entry.plant).filter(plant => plant.id) : [area.plant] : area.kind === 'broadcast'
     ? area.sowing.kind === 'crop' ? [area.sowing.plant] : area.sowing.mixture.components.map((c) => c.plant) : [];
 }
 export function intersection(a: BedBounds, b: BedBounds): BedBounds | null {

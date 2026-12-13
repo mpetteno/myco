@@ -3,7 +3,7 @@ import { useCatalogueText } from '../catalogue-localization/CatalogueTranslation
 import { CatalogueDescription } from '../catalogue/CatalogueDescription';
 import { CatalogueEntryRow } from '../catalogue/CatalogueEntryRow';
 import { CatalogueRemovalDialog } from '../catalogue/CatalogueRemovalDialog';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
+import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { CatalogueBack } from '../catalogue/CatalogueBack';
 import { useFormLeave } from '../../shared/navigation/WorkspaceNavigation';
@@ -21,7 +21,7 @@ import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from './se
 import { validateSeedMixture } from './seedMixture';
 
 export function SeedMixturePanel({ userId, onEditingChange }: { userId: string; onEditingChange?: (editing: boolean) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [removing, setRemoving] = useState<SeedMixture>();
   const [message, setMessage] = useState('');
@@ -47,9 +47,11 @@ export function SeedMixturePanel({ userId, onEditingChange }: { userId: string; 
         setData({ catalogue, mixtures }); setEditing({ current: saved });
       };
     }} />;
-  const matches = mixtures.filter((mixture) => `${mixture.name} ${display.name('seed_mixtures', mixture)} ${display.field('seed_mixtures', mixture.id, 'notes', mixture.notes)}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const name = (mixture: SeedMixture) => display.name('seed_mixtures', mixture);
+  const matches = mixtures.filter((mixture) => `${mixture.name} ${name(mixture)} ${display.field('seed_mixtures', mixture.id, 'notes', mixture.notes)}`.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)))
+    .sort((a, b) => name(a).localeCompare(name(b), locale));
   return <div className="space-y-4">
-    {catalogue.isAdmin && removing && <CatalogueRemovalDialog name={removing.name} onCancel={() => setRemoving(undefined)}
+    {catalogue.isAdmin && removing && <CatalogueRemovalDialog name={name(removing)} onCancel={() => setRemoving(undefined)}
       onRemove={() => removeCatalogueEntry('seed_mixture', removing)} onRemoved={() => {
         setData((current) => current && ({ ...current, mixtures: current.mixtures.filter((item) => item.id !== removing.id) }));
         setRemoving(undefined); setMessage(t('catalogue.removed'));
@@ -61,7 +63,7 @@ export function SeedMixturePanel({ userId, onEditingChange }: { userId: string; 
     {catalogue.isAdmin && <Button disabled={!catalogue.plants.length} onClick={() => setEditing({})}>{t('translation.addMixture')}</Button>}
     <ul className="space-y-3">{matches.map((mixture) => <CatalogueEntryRow key={mixture.id} title={display.name('seed_mixtures', mixture)} actions={<>
       <Button variant="secondary" aria-label={t(catalogue.isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: display.name('seed_mixtures', mixture) })} onClick={() => setEditing({ current: mixture })}>{t(catalogue.isAdmin ? 'catalogue.edit' : 'translation.view')}</Button>
-      {catalogue.isAdmin && <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name: mixture.name })} onClick={() => setRemoving(mixture)}>{t('catalogue.remove')}</Button>}
+      {catalogue.isAdmin && <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name: name(mixture) })} onClick={() => setRemoving(mixture)}>{t('catalogue.remove')}</Button>}
     </>} />)}</ul>
     {!matches.length && <p className="text-sm">{t('translation.noMixtures')}</p>}
     <Button variant="secondary" onClick={() => setAttempt(attempt + 1)}>{t('catalogue.refresh')}</Button>

@@ -69,27 +69,24 @@ several batches match, select the one supplying the transplant. When there’s
 no destination match, any unassigned batch of the same crop or cultivar can be
 linked explicitly.
 
-Both calendars show **Possible days** in blue using the next regional window
-and the activity’s own moon preference. Green **Suggested days** also fit the
-estimated seedling readiness or sowing window. Days in both sets have green
-fill and a blue outline. Changing the linked activity’s date updates the green
-suggestions and flags a previously selected day outside the recommendation.
-If the date or growing range is missing, the batch choice is unresolved, or
-the windows do not overlap, the blue days remain available for manual selection.
+Plan uses chosen, scheduled, or recorded transplant dates to suggest dates for
+the seedbed batches supplying those transplants. In the transplant calendar,
+assign plants to a date to make it part of the plan. The seedbed calendar
+highlights the selected batch’s suggested sowing date in amber.
+A sowing date can trigger a readiness warning for transplanting. Changing the
+outdoor date updates linked calendars and flags dates that fall outside the
+new recommendation. You can still choose a date manually.
 
-After choosing a sowing date, **Add transplant** adds the matching activity for
-the destination with its suggested date. If that activity is already in Plan
-with a blank date, **Use suggested transplant date** fills it in.
-
-Choosing a transplant date also shows the estimated seedbed sowing window for
-each crop or cultivar. Plan counts back from the transplant date using the
+Plan estimates the seedbed sowing window for each crop or cultivar by counting
+back from the transplant date using the
 maximum and minimum growing times. When a sowing batch supplies multiple
-dated transplants in the draft, its calendar looks for days that fit all of
-them. The suggestion uses the regional sowing window and the same moon and
-weekend preferences. From the transplant, **Add seedbed sowing** adds the
-matching batch to Plan with its suggested date. If the batch is already in
-Plan with a blank date, **Use suggested sowing date** fills it in. Confirm
-the remaining activities with **Schedule**.
+transplants in the draft, its calendar looks for days that fit the transplant
+dates you’ve chosen. The suggestion uses the regional sowing window and the
+same moon and weekend preferences. From a transplant that uses the draft’s seedbed,
+**Open seedbed sowing** takes you to its matching batch. **Add seedbed sowing**
+brings the batch into a focused planner view. The shortcut fills a blank date
+when a suggestion is available. You can also choose the date manually.
+Confirm activities separately with **Schedule** or together with **Schedule activities**.
 
 Plan adds activities automatically from draft editor changes. Use **Add
 activity** to enter work manually. **Remove from schedule** stages an activity
@@ -101,10 +98,8 @@ planting and mulch revert to the corresponding recorded values.
 Removing a sowing updates its draft seedbed quantities. The crop can still be
 transplanted using available seedlings.
 
-Removing a transplant stages removal of its crop from the draft area. When you
-save, Plan deletes the area if it has no crops or mulch left. A pending sowing
-keeps its date and seeds, and the seeds for the removed destination become
-unassigned. Already scheduled sowings retain their saved plan.
+Removing a transplant batch returns its positions to the pool you can schedule.
+To change the crops planned for the area, edit the draft layout.
 
 To edit the planting itself, open **Title, notes and instructions** on an
 unscheduled sowing and choose **Remove crops from draft**. Plan lists the crops,
@@ -117,16 +112,13 @@ sowing to transplanting. Cultivars inherit both values unless they specify their
 own range. The starter ranges come from the growing-time estimates in
 [Rutgers Cooperative Extension FS787, Table 3](https://extension.rutgers.edu/fs787).
 Adjust the ranges for local conditions and check seedling readiness before
-transplanting. Apply migration `202611240048_seedbed_transplant_growing_time.sql`
-before deploying the updated planner.
+transplanting.
 
 The calendar includes [U.S. Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases)
 for 2025–2035. The app maps primary phases to the garden’s day in Europe/Rome
 and determines waxing or waning at local noon. Run
 `node scripts/import-moon-phases.mjs 2025 2035` to refresh the bundled data,
 or pass a new inclusive year range to extend coverage.
-Apply migration `202611240047_planting_moon_preferences.sql` before deploying
-the updated app.
 
 ## Choosing plants and green manure
 
@@ -208,7 +200,7 @@ not overlap. Partial overlaps are shown as a percentage of the target area.
 Each seed-mixture component contributes to crop history.
 
 Only completed, nondeleted records on or before the advice date participate.
-Frozen display snapshots and legacy bed-scoping rules are respected. Unchanged
+Each record supplies its saved scene of the whole garden. Unchanged
 checkpoints extend one crop observation rather than creating new sowing events.
 The latest preceding crop is resolved independently for overlapping portions.
 
@@ -239,7 +231,13 @@ continues to mean unknown rather than safe rotation.
 ## Care and reliability
 
 Care sections show catalogue sunlight, feeding, watering, and planting-depth
-guidance. A calendar harvest window does not establish crop ripeness. Uncovered
+guidance. The planner can suggest a first watering date from the planting date
+and estimate a total when the crops share a documented rate. For mixed areas
+with different rates, review the crop-by-crop guidance. Bed preparation
+suggestions use the planned footprint and recorded history. See
+[preparation and maintenance](activities.md#preparation-maintenance-and-harvest).
+
+A calendar harvest window does not establish crop ripeness. Uncovered
 or unassigned ground in the working plan prompts consideration of mulch or
 green manure; it does not establish today's physical soil condition. Watering
 and feeding are never labelled overdue without task records.
@@ -250,5 +248,5 @@ Snapshots and reference data are paginated. Late responses are discarded after
 leaving or switching gardens. A history or reference failure has its own retry
 and does not block plan editing or turn missing evidence into favourable advice.
 
-Suggestions and date overrides are not persisted. Saved plan and history formats
-remain unchanged. Advice is available in English and Italian.
+Suggestions and date overrides are not persisted. Advice is available in
+English and Italian.

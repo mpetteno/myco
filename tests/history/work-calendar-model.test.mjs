@@ -1,5 +1,6 @@
 import {areaPlan,rows,broadcast} from '../planting/area-fixtures.mjs';
 import {bed} from '../planting/fixtures.mjs';
+import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 import {straw} from '../mulch/fixtures.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,6 +64,67 @@ test('completed task work and unchecked progress survive history correction and 
   const result=model.combineWork([done],[event({title:'Corrected',deleted:true})])[0];assert.equal(result.status,'completed');assert.equal(result.task.workRecap,'Original scope');assert.equal(result.task.workItems[0].done,false);
 });
 
+test('amendment advice checks crop guidance and physically overlapping cover as of preparation', () => {
+  const area = rows({ widthCm: 50, lengthCm: 100 });
+  const targetBed = { ...bed, areaPlan: areaPlan(area) };
+  const scope = model.preparationAmendmentScope({ beds: [targetBed] },
+    { type: 'layout', bedId: bed.id, areaId: area.id, changes: [{ bed: bed.id, area: area.id, facet: 'prepare-area' }] });
+  const targets = model.amendmentTargets(scope, []);
+  const compost = { id: 'compost', name: 'Compost', preparation_kind: 'compost', rate_amount: 1200, rate_unit: 'g' };
+  const manure = { id: 'manure', name: 'Manure', preparation_kind: 'manure', rate_amount: 1.2, rate_unit: 'kg' };
+  const catalogue = { categories: [compost, manure], rates: [] };
+  const care = { plant_type_id: area.plant.id, cultivar_id: null, organic_feed_level: 'medium' };
+  const recorded = (date, xCm) => event({ date, order: 1, document: { beds: [
+    { ...targetBed, xCm, areaPlan: areaPlan({ ...area, mulch: [{ id: 'compost', material: { ...straw, name: 'Compost' } }] }) },
+  ] } });
+
+  assert.equal(model.amendmentAdvice(targets, catalogue, null), undefined);
+  assert.equal(model.amendmentAdvice(targets, catalogue, { plant_guidance: [{ ...care, organic_feed_level: 'low' }] }), undefined);
+  const earlier = model.amendmentHistory([recorded('2026-03-05', 100), recorded('2026-03-10', 0)], '2026-03-09');
+  const advice = model.amendmentAdvice(targets, catalogue, { plant_guidance: [care] }, earlier);
+  assert.equal(advice.category.id, 'compost');
+  assert.equal(model.estimatedAmendmentGrams(model.amendmentRate(advice.category), advice.target.bounds), 600);
+  const later = model.amendmentHistory([recorded('2026-03-10', 0)], '2026-03-10');
+  assert.equal(model.amendmentAdvice(targets, catalogue, { plant_guidance: [care] }, later), undefined);
+
+  const cultivar = { ...area.plant, cultivarId: 'variety', cultivarName: 'Variety' };
+  const cultivarBed = { ...targetBed, areaPlan: areaPlan({ ...area, plant: cultivar }) };
+  const cultivarTargets = model.amendmentTargets({ bed: cultivarBed, wholeBed: false,
+    areas: [{ area: cultivarBed.areaPlan.areas[0], number: 1 }] }, []);
+  const specific = model.amendmentAdvice(cultivarTargets, catalogue, { plant_guidance: [
+    care, { ...care, cultivar_id: cultivar.cultivarId, preparation_category_id: manure.id },
+  ] }, later);
+  assert.equal(specific.category.id, 'manure');
+  assert.equal(specific.explicit, true);
+  assert.equal(model.amendmentRate(manure), 1200);
+});
+
+test('replacing one amendment suggestion preserves manual work and repeated application preserves progress', () => {
+  const original = { id: 'clear', text: 'Clear the bed', done: true };
+  const manual = model.addAmendmentTodo([original], 'Apply 200 g of my compost');
+  const first = model.addAmendmentTodo(manual, 'Apply 300 g of compost', 'bed-amendment-advice:compost');
+  first[2].done = true;
+  assert.equal(model.addAmendmentTodo(first, 'Apply 300 g of compost', 'bed-amendment-advice:compost'), first);
+  const replacement = model.addAmendmentTodo(first, 'Apply 20 g of fertilizer', 'bed-amendment-advice:fertilizer');
+  assert.deepEqual(replacement.slice(0, 2), manual);
+  assert.deepEqual(replacement[2], { id: 'bed-amendment-advice:fertilizer', text: 'Apply 20 g of fertilizer', done: false });
+});
+
+test('amendment targets include pending and scheduled transplants without counting cleared crop positions', () => {
+  const mixed = patternArea();
+  const [cleared, pending] = mixed.pattern.entries.map(entry => entry.plant);
+  const area = { ...mixed, occupiedPlantPositions: [], pendingTransplantCropKeys: [pending.id] };
+  const targetBed = { ...bed, areaPlan: patternPlan(area) };
+  const scope = model.preparationAmendmentScope({ beds: [targetBed] }, { type: 'prepare_ground', bedId: bed.id, areaId: area.id });
+  const batch = { type: 'transplant', transplantBatch: { source: 'external' }, seedbedPlan: [{
+    plant: cleared, sources: [{ bedId: bed.id, areaId: area.id }],
+  }] };
+  assert.deepEqual(model.amendmentTargets(scope, [])[0].crops, [{ plant: pending, transplant: true }]);
+  assert.deepEqual(model.amendmentTargets(scope, [batch, batch])[0].crops, [
+    { plant: pending, transplant: true }, { plant: cleared, transplant: true },
+  ]);
+});
+
 test('Italian work uses saved catalogue translations, quantities and scope without changing the saved plan', () => {
   const row = rows();
   const sowing = broadcast({ id: 'sowing', widthCm: 50, lengthCm: 100, xCm: 100 });
@@ -78,7 +140,7 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
   ] }, language.locale);
 
   const planting = model.generateTaskWork(garden, '', 'planting', undefined, { ...language, display });
-  assert.match(planting.workRecap, /^My garden · 1 aiuola/m);
+  assert.match(planting.workRecap, /^My garden · 1 proda/m);
   assert.match(planting.workItems[0].text, /^Pianta \d+ piante di Basilico in My bed · Area 1/);
   const sow = model.generateTaskWork(garden, bed.id, 'planting', sowing.id, { ...language, display });
   assert.deepEqual(sow.workItems.map(item => item.text), ['Semina 6 g di Miscela da sovescio in My bed · Area 2 (0,5 m²).']);

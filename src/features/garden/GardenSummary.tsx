@@ -5,6 +5,7 @@ import { BedInspectorPanel } from '../bed-editor/BedInspectorPanel';
 import type { Bed } from '../beds/bed';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import { GardenRecap } from './GardenRecap';
+import type { ReactNode } from 'react';
 
 const buttonId = 'garden-recap-button';
 
@@ -27,13 +28,13 @@ export function GardenSummaryButton({ bedSelected, open, onToggle, disabled }: {
   </Button>;
 }
 
-export function GardenSummaryPanel({ garden, bed, onClose }: {
-  garden: GardenDocument; bed?: Bed; onClose: () => void;
+export function GardenSummaryPanel({ garden, bed, onClose, afterCrops }: {
+  garden: GardenDocument; bed?: Bed; onClose: () => void; afterCrops?: ReactNode;
 }) {
   const { t } = useI18n();
   return <BedInspectorPanel title={bed ? t('editor.namedSummary', { name: bed.name }) : t('editor.gardenSummary')}
     open phoneFull focusTarget={buttonId} onClose={onClose}>
-    <GardenRecap scope={bed ? 'bed' : 'garden'}
+    <GardenRecap scope={bed ? 'bed' : 'garden'} afterCrops={afterCrops}
       garden={bed ? { ...garden, name: bed.name, dimensions: bed, beds: [bed] } : garden} />
   </BedInspectorPanel>;
 }

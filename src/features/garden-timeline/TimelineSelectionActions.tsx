@@ -1,11 +1,13 @@
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import { calendarActivityTitle } from '../work-calendar/activityTitle';
 import { Button } from '../../shared/ui/Button';
 import { inspectionDocument } from './gardenTimeline';
 import type { GardenInspection } from './gardenTimeline';
 import type { TimelineAction } from './TimelineDialog';
 import { GreenManureCutAdvice } from './GreenManureAdvice';
 
-export type SelectionAction = TimelineAction | 'attach' | 'startCorrection';
+export type SelectionAction = TimelineAction | 'startCorrection';
 
 export function TimelineSelectionActions({ inspection, busy, onAction, summary = 'full', manageLayout = true, compact = false }: {
   inspection: GardenInspection;
@@ -16,18 +18,19 @@ export function TimelineSelectionActions({ inspection, busy, onAction, summary =
   compact?: boolean;
 }) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const task = inspection.kind === 'planned' ? inspection.task : undefined;
   return <div className="space-y-2">
     {summary === 'full' && inspection.kind === 'recorded' && <p className="break-words text-sm">
-      {t('workspace.effective', { date: inspection.event.date })} · {inspection.event.title}
+      {t('workspace.effective', { date: inspection.event.date })} · {calendarActivityTitle(inspection.task, inspection.event.title, t, display.plant)}
     </p>}
-    {summary !== 'none' && !compact && task && <p className="break-words text-sm">{task.title} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}{task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}</p>}
+    {summary !== 'none' && !compact && task && <p className="break-words text-sm">{calendarActivityTitle(task, task.title, t, display.plant)} · {t('workspace.versionScope', { name: task.bedName ?? t('timeline.whole') })}{task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}</p>}
     {!compact && task?.status === 'planned' && task.greenManureCut && <GreenManureCutAdvice profile={task.greenManureCut.profile}
       sowingDate={task.greenManureSownOn ?? ''} cutDate={task.plannedDate} nextCropDate={task.greenManureCut.nextCropDate} />}
-    {task?.status === 'planned' && (task.hasSnapshot
-      ? <>{!compact && <Button disabled={busy} onClick={() => onAction('done', inspection)}>{t('timeline.done')}</Button>}
-        <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', inspection)}>{t('timeline.reschedule')}</Button></>
-      : manageLayout && <Button disabled={busy} onClick={() => onAction('attach', inspection)}>{t('workspace.attachAction')}</Button>)}
+    {task?.status === 'planned' && <>
+      {!compact && <Button disabled={busy} onClick={() => onAction('done', inspection)}>{t('timeline.done')}</Button>}
+      <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', inspection)}>{t('timeline.reschedule')}</Button>
+    </>}
     {manageLayout && inspectionDocument(inspection) && <Button variant="secondary" disabled={busy} onClick={() => onAction('copy', inspection)}>
       {t(task ? 'workspace.copyPlan' : 'workspace.fromVersion')}
     </Button>}

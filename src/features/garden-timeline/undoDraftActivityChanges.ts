@@ -11,10 +11,7 @@ import type { ActivityChange } from './draftActivityPlan';
 
 const bounds = ({ xCm, yCm, widthCm, lengthCm }: BedBounds) => ({ xCm, yCm, widthCm, lengthCm });
 
-function unifiedPlan(bed: Bed) {
-  const plan = patternDraft(areaPlanFromBed(bed));
-  return { ...plan, areas: plan.areas.map(area => area.kind === 'unplanted' ? { ...area, prepared: true as const } : area) };
-}
+const unifiedPlan = (bed: Bed) => patternDraft(areaPlanFromBed(bed));
 
 function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
   const common = { id: area.id, name: area.name, ...bounds(area), mulch: area.mulch };
@@ -41,8 +38,7 @@ function restoreAreas(bed: Bed, previous: Bed | undefined, changes: ActivityChan
       areas.set(id, { ...current, mulch: former?.mulch ?? [] });
     }
   }
-  const { plantingPlan: _planting, mulchPlan: _mulch, ...details } = bed;
-  return { ...details, areaPlan: { ...plan, areas: [...areas.values()] } };
+  return { ...bed, areaPlan: { ...plan, areas: [...areas.values()] } };
 }
 
 export function undoDraftActivityChanges(document: GardenDocument, base: GardenDocument, changes: ActivityChange[]): GardenDocument {

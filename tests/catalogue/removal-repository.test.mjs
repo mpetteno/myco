@@ -15,14 +15,14 @@ function fixture(code) {
 test('all removal kinds submit the loaded ID and revision through their scoped RPC', async () => {
   const requests = fixture();
   for (const kind of ['plant_family', 'plant_type', 'seed_mixture', 'mulch_category', 'cultivar', 'mulch_type']) await removeCatalogueEntry(kind, { id: 'entry', version: 4 });
-  assert.deepEqual(requests.map(request => request.url.pathname.split('/').at(-1)), ['myco_remove_plant_family', 'myco_remove_plant_type', 'myco_remove_seed_mixture', 'myco_remove_mulch_category', 'myco_remove_cultivar', 'myco_remove_mulch_type']);
-  assert.ok(requests.every(request => request.body.entry_id === 'entry' && request.body.expected_version === 4));
+  assert.deepEqual(requests.map(request => request.url.pathname.split('/').at(-1)), ['remove_plant_family', 'remove_plant_type', 'remove_seed_mixture', 'remove_mulch_category', 'remove_cultivar', 'remove_mulch_type']);
+  assert.ok(requests.every(request => request.body.p_entry_id === 'entry' && request.body.p_expected_version === 4));
 });
-test('removal errors explain dependency, access, stale-data and missing-migration failures', async () => {
+test('removal errors explain dependency, access and stale-data failures', async () => {
   for (const [kind, message] of [['plant_family', /used by crops/], ['plant_type', /used by cultivars/], ['mulch_category', /used by materials/]]) {
     fixture('23503'); await assert.rejects(removeCatalogueEntry(kind, { id: 'entry', version: 1 }), message);
   }
-  for (const [code, message] of [['42501', /Only catalogue administrators/], ['40001', /changed|removed/], ['PGRST202', /not available/]]) {
+  for (const [code, message] of [['42501', /Only catalogue administrators/], ['40001', /changed|removed/]]) {
     fixture(code); await assert.rejects(removeCatalogueEntry('seed_mixture', { id: 'entry', version: 1 }), message);
   }
 });

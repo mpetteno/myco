@@ -5,12 +5,12 @@ import { resolve,join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { JSDOM } from 'jsdom';
-const dom=new JSDOM('<div id="root"></div>');globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+const dom=new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const {act,createElement}=await import('react'),{createRoot}=await import('react-dom/client');
 const directory=mkdtempSync(resolve('node_modules/.tmp/garden-store-'));
 const stub=join(directory,'repository.mjs');
 writeFileSync(stub,`export const listGardens=async()=>globalThis.__gardens.listGate??structuredClone(globalThis.__gardens.documents);
-export const loadGarden=async id=>structuredClone(globalThis.__gardens.documents.find(g=>g.id===id));
+export const loadGarden=async id=>{if(id===globalThis.__gardens.deniedId)throw {code:'42501'};return structuredClone(globalThis.__gardens.documents.find(g=>g.id===id));};
 export const createGarden=async()=>{throw Error('Unexpected creation')};
 export const deleteGarden=async garden=>{globalThis.__gardens.deletions.push(garden);await globalThis.__gardens.remove?.();globalThis.__gardens.documents=globalThis.__gardens.documents.filter(g=>g.id!==garden.id)};`);
 const entry=join(directory,'entry.ts');writeFileSync(entry,`export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/useGardens.ts'))}`);
@@ -34,4 +34,41 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
   await act(async()=>store.remember(first));assert.deepEqual(store.gardens.map(g=>g.id),['second']);
   await act(async()=>store.choose('second'));assert.equal(store.active.id,'second');
   await act(async()=>root.unmount());
+});
+
+test('reload restores the chosen garden for that user and falls back when access is lost', async () => {
+  window.sessionStorage.clear();
+  const first = { id: 'first', name: 'Garden', beds: [] };
+  const second = { id: 'second', name: 'Other garden', beds: [] };
+  globalThis.__gardens = { documents: [first, second] };
+  let store;
+  let root;
+  function Probe({ owner }) { store = useGardens(owner); return null; }
+  async function mount(owner) {
+    if (root) await act(async () => root.unmount());
+    root = createRoot(document.getElementById('root'));
+    await act(async () => root.render(createElement(Probe, { owner })));
+  }
+  try {
+    await mount('owner');
+    assert.equal(store.active.id, first.id);
+    await act(async () => store.choose(second.id));
+    await mount('someone-else');
+    assert.equal(store.active.id, first.id);
+    await mount('owner');
+    assert.equal(store.active.id, second.id);
+    globalThis.__gardens.documents = [second, first];
+    globalThis.__gardens.deniedId = second.id;
+    await mount('owner');
+    assert.equal(store.active.id, first.id);
+    assert.deepEqual(store.gardens.map(garden => garden.id), [first.id]);
+    globalThis.__gardens.deniedId = undefined;
+    await act(async () => store.choose(second.id));
+    globalThis.__gardens.documents = [first];
+    await mount('owner');
+    assert.equal(store.active.id, first.id);
+  } finally {
+    await act(async () => root.unmount());
+    window.sessionStorage.clear();
+  }
 });

@@ -1,5 +1,6 @@
 import { english } from '../../shared/i18n/i18n';
 import type { Translator } from '../../shared/i18n/i18n';
+import { validPlantPositionId } from './rowPattern';
 import type { RowPattern } from './rowPattern';
 import type { BedBounds } from '../beds/bed';
 import type { Catalogue, PlantType, PlantCultivar } from '../catalogue/catalogue';
@@ -11,7 +12,7 @@ export const LEGACY_PLANT_EDGE_CM = 15;
 export const FIXED_AREA_MARGIN_CM = 20;
 export const MIN_AREA_MARGIN_CM = 15;
 export const DEFAULT_AREA_ROWS = 2;
-export const MAX_PLANTING_AREAS = 12;
+const MAX_PLANTING_AREAS = 12;
 export const MAX_PREVIEW_PLANTS = 20000;
 export type RowDirection = 'width' | 'length';
 export type PlantSnapshot = { id: string; name: string; familyId: string; familyName: string;
@@ -19,21 +20,15 @@ export type PlantSnapshot = { id: string; name: string; familyId: string; family
 // pattern is used only by the transient format-6 row projection; saved unified rows
 // keep crop selections inside their pattern, without duplicate plant fields.
 export type PlantingArea = BedBounds & { id: string; plant: PlantSnapshot; plantSpacingCm: number;
-  pattern?: RowPattern; rowSpacingCm: number; rowDirection?: RowDirection; rowCount?: number | null; clearancesCm?: PlantClearances };
+  pattern?: RowPattern; pendingTransplantCropKeys?: string[]; occupiedPlantPositions?: string[];
+  rowSpacingCm: number; rowDirection?: RowDirection; rowCount?: number | null; clearancesCm?: PlantClearances };
 export type PlantingAdvice = { firstAreaId: string; secondAreaId: string;
   relationship: 'companion' | 'caution' | 'unknown'; notes: string; firstPlant?: PlantSnapshot; secondPlant?: PlantSnapshot };
 export type BedPlantingPlan = { version: 1 | 2 | 3 | 4 | 5 | 6; rowDirection?: RowDirection; respectAreaSpacing: boolean;
   areas: PlantingArea[]; advice: PlantingAdvice[] };
-export type PlantPoint = { xCm: number; yCm: number; areaIndex: number; rowIndex: number; componentId?: string; plant?: PlantSnapshot; colorKey?: string; cropColorIndex?: number };
+export type PlantPoint = { xCm: number; yCm: number; areaIndex: number; rowIndex: number; positionId?: string; componentId?: string; plant?: PlantSnapshot; colorKey?: string; cropColorIndex?: number };
 
 export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }): RowDirection => bed.widthCm >= bed.lengthCm ? 'width' : 'length';
-
-export function editablePlantingPlan(bed: { widthCm: number; lengthCm: number }, saved?: BedPlantingPlan, preserveVersion = false): BedPlantingPlan {
-  if (!saved) return { version: 5, respectAreaSpacing: true, areas: [], advice: [] };
-  const copy = structuredClone(saved);
-  return { version: preserveVersion ? copy.version : 5, ...(preserveVersion && copy.rowDirection ? { rowDirection: copy.rowDirection } : {}), respectAreaSpacing: copy.respectAreaSpacing, advice: copy.advice,
-    areas: copy.areas.map((area) => ({ ...area, rowDirection: area.rowDirection ?? copy.rowDirection ?? defaultRowDirection(bed), rowCount: area.rowCount ?? null })) };
-}
 
 export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?: PlantCultivar): PlantSnapshot {
   const family = catalogue.families.find((item) => item.id === plant.familyId)!;
@@ -43,7 +38,7 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
     ...effectiveSpacing(effective, catalogue.families) };
 }
 
-export function plantingAreasFit(plan: BedPlantingPlan | undefined, size: { widthCm: number; lengthCm: number }) {
+function plantingAreasFit(plan: BedPlantingPlan | undefined, size: { widthCm: number; lengthCm: number }) {
   return !plan || plan.areas.every((area) => area.xCm >= 0 && area.yCm >= 0
     && area.xCm <= size.widthCm - area.widthCm && area.yCm <= size.lengthCm - area.lengthCm);
 }
@@ -70,6 +65,9 @@ export function validatePlantingPlan(value: unknown, size: { widthCm: number; le
     if ('borderDistanceCm' in plant && validateBorderDistanceCm(plant.borderDistanceCm!)) return t('planting.validation.borderReference');
     const clearanceError = validateClearances(area, plan.version, t);
     if (clearanceError) return clearanceError;
+    if (area.occupiedPlantPositions !== undefined && (!Array.isArray(area.occupiedPlantPositions) ||
+      area.occupiedPlantPositions.length > MAX_PREVIEW_PLANTS || !area.occupiedPlantPositions.every(validPlantPositionId) ||
+      new Set(area.occupiedPlantPositions).size !== area.occupiedPlantPositions.length)) return t('planting.validation.invalidArea');
     if (plan.areas.some((other) => other && ids.has(other.id) && area.xCm < other.xCm + other.widthCm && area.xCm + area.widthCm > other.xCm
       && area.yCm < other.yCm + other.lengthCm && area.yCm + area.lengthCm > other.yCm)) return t('planting.validation.plantingOverlap');
     ids.add(area.id);

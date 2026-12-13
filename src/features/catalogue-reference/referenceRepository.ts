@@ -1,7 +1,7 @@
 import { getSupabaseClient } from '../../shared/supabase/client';
 import { photoError } from '../../shared/photos/photoStorage';
 import { catalogueError } from '../catalogue/catalogueErrors';
-import { removeCatalogueEntry } from '../catalogue/catalogueRemoval';
+import { removeCatalogueEntry } from '../catalogue/catalogueRemovalRepository';
 import { GardenStorageError } from '../gardens/gardenErrors';
 import { referenceTables } from './referenceModel';
 import type { ReferenceTable, ReferenceRow, ReferenceData } from './referenceModel';
@@ -29,7 +29,7 @@ export async function saveReference(table: ReferenceTable, payload: Record<strin
   if (!referenceTables.includes(table)) throw new GardenStorageError('Unknown catalogue section.');
   const client = getSupabaseClient();
   if (table === 'plant_calendar_entries') {
-    const { data, error } = await client.rpc('myco_save_calendar_entry', { entry_id: current?.id ?? null, expected_version: current?.version ?? null, details: payload, windows: windows ?? [] });
+    const { data, error } = await client.rpc('save_calendar_entry', { p_entry_id: current?.id ?? null, p_expected_version: current?.version ?? null, p_details: payload, p_windows: windows ?? [] });
     if (error) throw catalogueError(error);
     return data as ReferenceRow;
   }

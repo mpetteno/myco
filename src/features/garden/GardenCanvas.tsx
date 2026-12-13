@@ -11,6 +11,7 @@ import { BedDrawing } from '../beds/BedDrawing';
 import type { BedPosition } from '../beds/bedMovement';
 import type { GardenDimensions } from './garden';
 import { GardenGrid } from './GardenGrid';
+import { GardenDimensionGuides } from './GardenDimensionGuides';
 import { getLayoutBounds } from './gardenViewport';
 import { usePlanCamera } from '../plan-camera/usePlanCamera';
 import type { CameraCommand } from '../plan-camera/planCamera';
@@ -37,13 +38,14 @@ type GardenCanvasProps = {
   onSetup: () => void;
   allowReadOnlyOpen?: boolean;
   allowReadOnlyComposterMove?: boolean;
+  showDimensions?: boolean;
   readOnly?: boolean; editableBedId?: string;
   cameraCommand?: CameraCommand; panning?: boolean;
 };
 
 export function GardenCanvas({ dimensions, beds, composters = noComposters, onMoveComposter, onMoveBed, onResizeBed, onResizeBlocked,
   selectedId, onSelect, onEditBed, onSetup, editableBedId, resizing = false, readOnly = false, cameraCommand, panning = false,
-  allowReadOnlyOpen = false, allowReadOnlyComposterMove = false }: GardenCanvasProps) {
+  allowReadOnlyOpen = false, allowReadOnlyComposterMove = false, showDimensions = false }: GardenCanvasProps) {
   const { t } = useI18n();
   const cropColors = useGardenCropColors(beds);
   const { ref, sizePx } = useElementSize();
@@ -106,6 +108,7 @@ export function GardenCanvas({ dimensions, beds, composters = noComposters, onMo
                 dark={dark} view={view} canvasWidthPx={sizePx.width} selected={item.id === selectedId} movable={canMoveComposter}
                 onSelect={activate => select(item.id, activate)}
                 onMove={position => { if (canMoveComposter && !camera.blocked.current) onMoveComposter?.(item.id, position); }} />)}
+              {showDimensions && <GardenDimensionGuides dimensions={dimensions} view={view} dark={dark} />}
             </Layer>
           </Stage>
         ) : !dimensions ? (

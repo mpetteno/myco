@@ -13,14 +13,18 @@ actions write shared data or dated history.
 - [Authentication](authentication.md) covers email/password, redirects and email delivery.
 - [Saved gardens](saved-gardens.md) covers storage, save conflicts, composters and Notes.
 - [Sharing](sharing.md) covers owner-managed editor access.
-- [Deployment](deployment.md) covers migrations, Cloudflare Pages, image cleanup and release checks.
+- [Deployment](deployment.md) covers the local Docker stack, migrations,
+  catalogue transfer, the ordered GitHub Actions deploy (migrations, Edge
+  Functions, Cloudflare frontend) and release checks.
+- [Database](database.md) maps the schemas, tables, the functions the app
+  calls, the layout format and error codes.
 
 ## Garden workflows
 
-- [Actual state and Drafts](history.md) covers named drafts, snapshot inspection,
-  seedbed balances and historical corrections.
+- [Actual state and Drafts](history.md) covers phone navigation, named drafts,
+  snapshot inspection, seedbed batches, balances and historical corrections.
 - [Planning and recording work](activities.md) covers suggested activities,
-  dates, unplanning, direct recording, care, completion and calendar sync.
+  dates, unplanning, completion, preparation, plant outcomes and calendar sync.
 - [Bed planting](planting.md) covers the editor, row placement, summaries and geometry.
 - [Unified areas](areas.md) covers area formats, minimum clearances, resizing and persistence.
 - [Mixed crop planting](mixed-crop-planting.md) specifies supported patterns,
@@ -39,5 +43,5 @@ actions write shared data or dated history.
 ## Historical reference
 
 The [UI/UX review](ui-ux-review.md) records earlier findings, fixes and rollout
-checks in chronological order. Use the feature guides and current source for
-today's labels, behavior and schema requirements.
+checks in chronological order. For task help inside the app, open **Menu → Help**.
+Its searchable topics follow the language selected in **Account**.

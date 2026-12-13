@@ -4,7 +4,7 @@ import type { BedAreaPlan, PlanArea } from '../area-editor/areaPlan';
 import { productUnits, validAmount } from './productCatalogue';
 import type { Product, ProductUnit } from './productCatalogue';
 
-export { categoryName, formatAmount, productUnits, validAmount } from './productCatalogue';
+export { formatAmount, productUnits, validAmount } from './productCatalogue';
 export type { PreparationRate, Product, ProductCategory, ProductUnit } from './productCatalogue';
 
 export type Dose = { amount: number; unit: ProductUnit; basis: 'fixed' | 'area' };

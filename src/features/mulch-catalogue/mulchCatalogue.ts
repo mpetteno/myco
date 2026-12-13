@@ -5,7 +5,9 @@ import type { Translator } from '../../shared/i18n/i18n';
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
 export type MulchEstimateSettings = { estimateMode?: MulchEstimateMode; defaultDepthCm?: number };
-export type MulchType = MulchEstimateSettings & { id: string; name: string; notes: string; version: number; categoryId?: string | null; categoryCode?: string; plantTypeId?: string | null; cultivarId?: string | null; available?: boolean };
+// The role marks the one material the app itself places: the cuttings a green manure leaves behind.
+export type MulchRole = 'green_manure_cuttings';
+export type MulchType = MulchEstimateSettings & { id: string; name: string; notes: string; version: number; categoryId?: string | null; categoryCode?: string; plantTypeId?: string | null; cultivarId?: string | null; role?: MulchRole; available?: boolean };
 export type MulchDetails = MulchEstimateSettings & Pick<MulchType, 'name' | 'notes' | 'categoryId' | 'plantTypeId' | 'cultivarId'>;
 export type MulchCatalogue = { types: MulchType[]; categories?: MulchCategory[]; plants?: Catalogue; isAdmin: boolean };
 

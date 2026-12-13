@@ -5,9 +5,6 @@ import type { GardenLocation } from './gardenLocation';
 import type { Bed } from '../beds/bed';
 import { bedsOverlap, isInsideGarden } from '../beds/bed';
 import type { GardenDimensions } from '../garden/garden';
-import { previewPlanting } from '../planting/plantingGeometry';
-import { validatePlantingPlan } from '../planting/plantingPlan';
-import { validateMulchPlan } from '../mulch/mulchPlan';
 import { validDraftSeedbed } from '../seedbed/seedbed';
 import type { DraftSeedbed } from '../seedbed/seedbed';
 import { validateComposters } from '../composters/composter';
@@ -37,19 +34,7 @@ export function validateGarden(document: GardenDocument, t: Translator = english
     }
     if (document.beds.some((other) => ids.has(other.id) && bedsOverlap(bed, other))) return t('workspace.overlappingBeds');
     if (bed.areaPlan !== undefined) {
-      if (bed.plantingPlan !== undefined || bed.mulchPlan !== undefined) return t('workspace.duplicateAreaPlan');
       const invalid = validateAreaPlan(bed.areaPlan, bed, t);
-      if (invalid) return invalid;
-    }
-    if (bed.plantingPlan !== undefined) {
-      const invalid = validatePlantingPlan(bed.plantingPlan, bed, t);
-      if (invalid) return invalid;
-      const preview = previewPlanting(bed.plantingPlan, bed, undefined, t);
-      if (preview.error) return preview.error;
-      if (preview.points.length === 0) return t('workspace.emptyPlantingPlan');
-    }
-    if (bed.mulchPlan !== undefined) {
-      const invalid = validateMulchPlan(bed.mulchPlan, bed, t);
       if (invalid) return invalid;
     }
     ids.add(bed.id);

@@ -1,7 +1,6 @@
 # Garden sharing
 
-Apply `supabase/migrations/202611160002_garden_sharing.sql` after the saved-garden
-migration. See [database setup](saved-gardens.md). Each migration is applied once.
+Sharing uses the schema in the [deployment migration chain](deployment.md#migrations).
 
 ## Using sharing
 
@@ -11,10 +10,11 @@ its email must be confirmed. Email matching ignores case and surrounding spaces.
 Adding an existing editor again has no effect. The owner always retains access.
 This flow sends no email and does not create pending signup invitations.
 
-The panel lists editors by their current account email. **Remove** revokes that
-user's access. Editors can see an explanation of their permissions, but cannot
-view or change the sharing roster. Everyone with access can edit the garden's
-name and its drafts, including their dimensions and beds. Only the owner can add or remove editors.
+On phones, reach **Garden settings** through **Garden actions** on Recap.
+The owner sees editors by their current account email and can use **Remove**
+to revoke access. Owners and editors can edit the garden settings and drafts,
+schedule and record work, and manage notes. The owner manages membership,
+garden deletion and [calendar sync](activities.md#calendar-sync).
 
 Recipients can open the garden picker to see gardens marked **Shared · Can edit**.
 The picker refreshes on opening and has a **Refresh gardens** action. The initial
@@ -32,8 +32,9 @@ gardens still available to that user.
 `public.garden_members` stores `(garden_id, user_id)` with a unique primary key
 and cascading foreign keys. Users may read only their own membership records.
 There are no client mutation grants on this table. Garden read/update policies
-allow either ownership or an existing membership, while ownership, identity and
-version columns retain their original write restrictions.
+allow either ownership or an existing membership. Clients can update only a
+garden's name and location; the ownership, identity and version columns are not
+writable.
 
 Three authenticated database functions handle access:
 
@@ -45,14 +46,14 @@ Each checks the caller's ownership before accessing users or memberships. They
 use `SECURITY DEFINER` with an empty search path and fully qualified relations
 to keep the auth directory private and prevent direct client membership writes.
 Sharing changes lock the garden row to serialize mutations. They do not change
-the layout's saved version. Anonymous callers cannot execute these functions.
+the garden's saved version. Anonymous callers cannot execute these functions.
 
 See the Supabase documentation on [database function security](https://supabase.com/docs/guides/database/functions)
 and [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
 ## Verification
 
-`npm test` applies both migrations in isolated PostgreSQL and tests owner sharing,
+`npm test` applies the migrations in isolated PostgreSQL and tests owner sharing,
 duplicate additions, confirmed-email lookup, editor layout changes, stale saves,
 denied sharing operations, direct membership mutation, private user data,
 anonymous/outsider access, and immediate revocation. Repository tests exercise the

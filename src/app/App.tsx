@@ -4,6 +4,7 @@ import { CatalogueTranslationsProvider } from '../features/catalogue-localizatio
 import { GardensWorkspace } from '../features/gardens/GardensWorkspace';
 import { AuthScreen } from '../features/auth/AuthScreen';
 import { AuthShell } from '../features/auth/AuthShell';
+import { PasswordChangeScreen } from '../features/auth/PasswordChangeScreen';
 import { useAuthSession } from '../features/auth/useAuthSession';
 import { Button } from '../shared/ui/Button';
 
@@ -18,5 +19,6 @@ export function App() {
     </AuthShell>
   );
   if (!auth.session) return <AuthScreen />;
+  if (auth.session.user.mustChangePassword) return <PasswordChangeScreen email={auth.session.user.email} />;
   return <UserLanguageProvider key={auth.session.user.id} user={auth.session.user}><CatalogueTranslationsProvider userId={auth.session.user.id}><GardensWorkspace user={auth.session.user} /></CatalogueTranslationsProvider></UserLanguageProvider>;
 }

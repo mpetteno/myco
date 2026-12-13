@@ -6,7 +6,7 @@ import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 import type { DateRange, ReadinessConstraint } from '../suggestions/activityTiming';
 
 type Destination = SeedbedPlanLine['sources'][number];
-export type PlannedSowing = { id: string; date: string; title: string; lines: SeedbedPlanLine[] };
+export type PlannedSowing = { id: string; date: string; title: string; lines: SeedbedPlanLine[]; batchId?: string };
 export type SowingWindow = {
   plant: SeedbedPlanLine['plant'];
   transplantDate: string;
@@ -54,16 +54,19 @@ function sowingOptions(sowings: PlannedSowing[], cropKey: string, destination: D
 }
 
 export function transplantBatches(lines: SeedbedPlanLine[], sowings: PlannedSowing[], references: ReferenceData | null,
-  selections: Record<string, string>, referencesLoaded: boolean): TransplantBatch[] {
+  selections: Record<string, string>, referencesLoaded: boolean, explicitBatchId?: string): TransplantBatch[] {
   return lines.flatMap(({ plant, sources }) => {
     const cropKey = plantSelectionKey(plant);
     const growingTime = references && seedbedGrowingDays(references, plant.id, plant.cultivarId);
     return (sources.length ? sources : [undefined]).flatMap(destination => {
       const key = seedbedDestinationKey(plant, destination);
       const { linked, unassigned } = sowingOptions(sowings, cropKey, destination);
-      const options = linked.length ? linked : unassigned;
+      const options = explicitBatchId ? sowings.filter(sowing => (sowing.batchId ?? sowing.id) === explicitBatchId)
+        .flatMap(({ id, date, title, lines }) => lines.some(line => plantSelectionKey(line.plant) === cropKey)
+          ? [{ id, date, title, destinations: lines.flatMap(line => line.sources) }] : [])
+        : linked.length ? linked : unassigned;
       if (!options.length) return [];
-      const selected = linked.length === 1 ? linked[0] : options.find(option => option.id === selections[key]);
+      const selected = explicitBatchId ? options[0] : linked.length === 1 ? linked[0] : options.find(option => option.id === selections[key]);
       const batch = { key, plant, destination, options, selected, requiresSelection: linked.length > 1 };
       if (!selected) return [{ ...batch, issue: batch.requiresSelection ? 'chooseBatch' : undefined }];
       if (!parseDay(selected.date)) return [{ ...batch, issue: 'undated' }];

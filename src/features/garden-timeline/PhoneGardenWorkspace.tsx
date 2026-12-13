@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { ReactNode } from 'react';
+import type { AppUser } from '../auth/authPort';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { WorkspaceNav } from '../../shared/navigation/WorkspaceNavigation';
 import { PageHeader } from '../../shared/ui/PageHeader';
@@ -29,7 +30,7 @@ type NoteView = { target: NoteTarget; mode: PhoneNoteMode };
 type Props = {
   visible: boolean;
   active: boolean;
-  user: User;
+  user: AppUser;
   garden: SavedGarden;
   gardenName: string;
   recordedDate?: string;
@@ -39,6 +40,7 @@ type Props = {
   workError: boolean;
   entries: WorkEntry[];
   seedbedEvents?: SeedbedEvent[];
+  plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
   targets: NoteTarget[];
   externalNoteRevision: number;
   locationsUnavailable: boolean;
@@ -58,7 +60,7 @@ type Props = {
 };
 
 export function PhoneGardenWorkspace({ visible, active, user, garden, gardenName, recordedDate, recapLoading, recapError, workLoaded, workError,
-  entries, seedbedEvents, targets, externalNoteRevision, locationsUnavailable, today, refreshing, recordPending, settings, onChooseGarden,
+  entries, seedbedEvents, plantStatistics, targets, externalNoteRevision, locationsUnavailable, today, refreshing, recordPending, settings, onChooseGarden,
   onDrafts, onEditBed, onCalendar, onRefresh, onMap, onComposter, loadActivity, onRecord }: Props) {
   const { t, locale } = useI18n();
   const [tab, setTab] = useState<Tab>('recap');
@@ -181,9 +183,10 @@ export function PhoneGardenWorkspace({ visible, active, user, garden, gardenName
         </div>}
         {recordedDate ? <>
           <p className="text-sm font-medium">{t('workspace.effective', { date: phoneDate(recordedDate, locale) })}</p>
-          <GardenRecap garden={garden} phone afterCrops={recentWork} />
+          <GardenRecap garden={garden} phone afterCrops={<>{plantStatistics?.()}{recentWork}</>} />
         </> : <>
           {workLoaded && !workError && !recapLoading && !recapError && <p className="text-sm">{t('phone.noRecordedGarden')}</p>}
+          {plantStatistics?.()}
           {recentWork}
         </>}
         {recordedDate && garden.beds.length > 0 && <section className="space-y-2">
@@ -244,7 +247,8 @@ export function PhoneGardenWorkspace({ visible, active, user, garden, gardenName
           {bed ? <>
             <PhoneNoteActions target={{ kind: 'bed', id: bed.id, label: bed.name }} onOpen={openNotes} />
             <GardenRecap garden={{ ...garden, name: bed.name, dimensions: bed, beds: [bed] }} scope="bed" phone
-              afterCrops={<PhoneBedAreas key={bed.id} bed={bed} onNotes={openNotes} />} />
+              afterCrops={<>{plantStatistics?.(bed.id)}<PhoneBedAreas key={bed.id} bed={bed} onNotes={openNotes}
+                areaStatistics={areaId => plantStatistics?.(bed.id, areaId)} /></>} />
             <Button variant="secondary" onClick={() => { focusOnReturn.current = activeElement(); onEditBed({ id: bed.id, name: bed.name }); }}>
               {t('editor.editBed')}
             </Button>

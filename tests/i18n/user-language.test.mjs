@@ -28,7 +28,7 @@ function Editor(){const{t}=m.useI18n(),edits=m.useUndoState({text:'Initial'});us
  h('p',{id:'translated-label'},t('editor.addBed')),h('input',{id:'editor-field',value:edits.value.text,onChange:event=>edits.setValue({text:event.target.value})}),
  h('button',{onClick:edits.undo,disabled:!edits.canUndo},'Undo fixture'));
 }
-async function render(current=fixture.user,menu=false){root??=createRoot(document.getElementById('root'));renderUser=(value=current)=>root.render(h(m.UserLanguageProvider,{key:value.id,user:value},h(m.WorkspaceNavigation,{destination:'gardens',onNavigate:()=>{},user:value},menu?h(m.WorkspaceNav):h(m.AccountPanel,{user:value}),h(Editor))));await act(async()=>renderUser());}
+async function render(current=fixture.user,menu=false){root??=createRoot(document.getElementById('root'));renderUser=(account=current)=>{const value=m.toAppUser(account);root.render(h(m.UserLanguageProvider,{key:value.id,user:value},h(m.WorkspaceNavigation,{destination:'gardens',onNavigate:()=>{},user:value},menu?h(m.WorkspaceNav):h(m.AccountPanel,{user:value}),h(Editor))));};await act(async()=>renderUser());}
 const button=label=>[...document.querySelectorAll('button')].find(item=>item.textContent.trim()===label||item.getAttribute('aria-label')===label);
 async function click(label){assert.ok(button(label),label);await act(async()=>button(label).click());}
 async function change(id,value){await act(async()=>{const field=document.getElementById(id);assert.ok(field,id);Object.getOwnPropertyDescriptor(field.tagName==='SELECT'?window.HTMLSelectElement.prototype:window.HTMLInputElement.prototype,'value').set.call(field,value);field.dispatchEvent(new Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));});}
@@ -36,7 +36,7 @@ async function change(id,value){await act(async()=>{const field=document.getElem
 test('Account offers English, Italian and browser language and saves a per-user metadata key without remounting drafts',async()=>{
  setup();await render();assert.equal(document.getElementById('account-interface-language').value,'en');
  await change('editor-field','Open draft');await change('account-interface-language','it');
- assert.equal(document.documentElement.lang,'it');assert.equal(document.getElementById('translated-label').textContent,'Aggiungi aiuola');
+ assert.equal(document.documentElement.lang,'it');assert.equal(document.getElementById('translated-label').textContent,'Aggiungi proda');
  assert.equal(document.getElementById('editor-field').value,'Open draft');assert.equal(fixture.mounts,1);
  assert.deepEqual(fixture.updates,[{data:{ui_language:'it'}}]);assert.equal(fixture.user.user_metadata.display_name,'Existing name');
  await click('Undo fixture');assert.equal(document.getElementById('editor-field').value,'Initial');
@@ -61,7 +61,7 @@ test('browser defaults and account metadata updates stay isolated by user',async
  fixture.user=user('second','en');await act(async()=>renderUser(fixture.user));assert.equal(document.documentElement.lang,'en');assert.equal(document.getElementById('account-interface-language').value,'en');assert.equal(fixture.updates.length,0);
 });
 test('language persistence rejects signed-out or switched users and unsupported values before updating metadata',async()=>{
- setup();await assert.rejects(m.saveUserLanguage('other','it'),/account changed/);assert.equal(fixture.updates.length,0);
- await assert.rejects(m.saveUserLanguage('gardener','fr'),/Unsupported/);assert.equal(fixture.updates.length,0);
- fixture.sessionError=Error('Session unavailable');await assert.rejects(m.saveUserLanguage('gardener','it'),/Session unavailable/);assert.equal(fixture.updates.length,0);
+ setup();await assert.rejects(m.supabaseAuth.updateLanguage('other','it'),/account changed/);assert.equal(fixture.updates.length,0);
+ await assert.rejects(m.supabaseAuth.updateLanguage('gardener','fr'),/Unsupported/);assert.equal(fixture.updates.length,0);
+ fixture.sessionError=Error('Session unavailable');await assert.rejects(m.supabaseAuth.updateLanguage('gardener','it'),/Session unavailable/);assert.equal(fixture.updates.length,0);
 });

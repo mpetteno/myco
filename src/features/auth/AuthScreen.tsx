@@ -4,11 +4,12 @@ import type { FormEvent } from 'react';
 import { Button } from '../../shared/ui/Button';
 import { TextField } from '../../shared/ui/TextField';
 import { authErrorMessage } from './authErrors';
-import { signIn, signUp } from './authService';
+import { useAuthService } from './AuthServiceContext';
 import { AuthShell } from './AuthShell';
 
 export function AuthScreen() {
   const { t } = useI18n();
+  const auth = useAuthService();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,7 +33,7 @@ export function AuthScreen() {
     setPending(true);
     try {
       if (signingUp) {
-        const result = await signUp(email.trim(), password);
+        const result = await auth.signUp(email.trim(), password, new URL(window.location.pathname, window.location.origin).href);
         if (result.needsConfirmation) {
           setMode('signin');
           setPassword('');
@@ -40,7 +41,7 @@ export function AuthScreen() {
           setNotice(t('auth.confirmEmail'));
         }
       } else {
-        await signIn(email.trim(), password);
+        await auth.signIn(email.trim(), password);
       }
     } catch (problem) {
       setError(authErrorMessage(problem, t));

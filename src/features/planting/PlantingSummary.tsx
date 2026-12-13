@@ -3,7 +3,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useContext } from 'react';
 import { CropColorContext } from './CropColorContext';
 import { areaPlantCounts } from './plantingGeometry';
-import { patternComponents } from './rowPattern';
+import { plantedPatternComponents } from './rowPattern';
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
 import type { BedPlantingPlan, PlantingAdvice } from './plantingPlan';
 import type { PlantingPreview } from './plantingGeometry';
@@ -21,7 +21,7 @@ export function PlantingSummary({ plan, preview, advice, bed, showLegacySpacingW
     <ul className="space-y-1">
       {plan.areas.map((area, index) => <li key={area.id} className="flex items-start gap-2">
         {(!area.pattern || area.pattern.kind === 'single') && <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: mixedCropColor(plantingAreaColors(area,cropColors).get('single')!, dark) }} />}
-        <span className="min-w-0 break-words">{t('editor.areaNumber', { number: index + 1 })}: {area.pattern ? patternComponents(area.pattern).map(entry=>display.plant(entry.plant)).join(' → ') : display.plant(area.plant)} · {t('editor.areaPlantCount', { plants: preview.counts[index]?.plants ?? 0, rows: preview.counts[index]?.rows ?? 0 })}{preview.counts[index]?.emptyRows ? t('editor.emptyRowCount', { count: preview.counts[index].emptyRows }) : ''}
+        <span className="min-w-0 break-words">{t('editor.areaNumber', { number: index + 1 })}: {area.pattern ? plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions).map(entry=>display.plant(entry.plant)).join(' → ') : display.plant(area.plant)} · {t('editor.areaPlantCount', { plants: preview.counts[index]?.plants ?? 0, rows: preview.counts[index]?.rows ?? 0 })}{preview.counts[index]?.emptyRows ? t('editor.emptyRowCount', { count: preview.counts[index].emptyRows }) : ''}
           {area.pattern&&area.pattern.kind!=='single'&&<span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">{areaPlantCounts(plan,preview,index).map(component=><span key={component.componentId} className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{backgroundColor:mixedCropColor(plantingAreaColors(area,cropColors).get(component.componentId)!,dark)}} />
             {display.plant(component.plant)}: {component.plants}

@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { loadReferenceData } from '../catalogue-reference/referenceRepository';
 import type { ReferenceData } from '../catalogue-reference/referenceModel';
 
-export function usePlanningReferences(userId: string) {
+export function usePlanningReferences(userId: string | undefined) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ references: ReferenceData | null; error: boolean; loaded: boolean }>({
     references: null, error: false, loaded: false,
   });
   useEffect(() => {
+    if (!userId) return;
     let active = true;
     setState({ references: null, error: false, loaded: false });
     void loadReferenceData(userId).then(references => {

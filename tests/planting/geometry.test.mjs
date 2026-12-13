@@ -19,7 +19,7 @@ test('legacy plans retain their original 5 cm clearance and global row direction
   assert.equal(model.previewPlanting(plan({ areas: [area({ widthCm: 5, lengthCm: 5 })] }), { widthCm: 5, lengthCm: 5 }).points.length, 0);
 });
 
-test('version-2 plans keep 15 cm bed clearance and editable plans preserve their direction', () => {
+test('version-2 plans keep 15 cm bed clearance', () => {
   assert.equal(model.defaultRowDirection(bed), 'length');
   assert.equal(model.defaultRowDirection({ widthCm: 200, lengthCm: 100 }), 'width');
   const preview = model.previewPlanting(planV2(), bed);
@@ -29,9 +29,6 @@ test('version-2 plans keep 15 cm bed clearance and editable plans preserve their
     assert.ok(point.xCm >= 15 && point.xCm <= 85 && point.yCm >= 15 && point.yCm <= 185);
     assert.equal(point.xCm % 5, 0); assert.equal(point.yCm % 5, 0);
   }
-  const upgraded = model.editablePlantingPlan(bed, plan());
-  assert.equal(upgraded.version, 5); assert.equal(upgraded.areas[0].rowDirection, 'length');
-  assert.equal(model.previewPlanting(upgraded, bed).points.length, 12);
 });
 
 test('chosen row counts spread evenly on the grid and a single row is centred', () => {
@@ -94,16 +91,13 @@ test('uses the larger spacing between neighbouring areas and allows explicitly o
   assert.equal(relaxed.error, null);
 });
 
-test('areas can split, move and resize without overlap; resizing the bed preserves saved areas', () => {
+test('areas can split without overlap and enlarging the bed does not expand saved areas', () => {
   const halves = model.splitArea(area(), 'area-b');
   assert.equal(halves[0].lengthCm + halves[1].lengthCm, 200);
   assert.equal(halves[1].yCm, 100);
   assert.equal(model.validatePlantingPlan(plan({ areas: halves }), bed), null);
   assert.equal(model.freeArea(bed, [area()]), null);
   assert.ok(model.freeArea(bed, [halves[0]]));
-  const planted = { ...bed, plantingPlan: plan() };
-  assert.equal(model.canResizeBed({ ...planted, widthCm: 95 }, { widthCm: 500, lengthCm: 500 }, [planted]), false);
-  assert.equal(model.canResizeBed({ ...planted, widthCm: 150 }, { widthCm: 500, lengthCm: 500 }, [planted]), true);
   assert.equal(model.previewPlanting(plan(), { widthCm: 150, lengthCm: 250 }).points.length, 21, 'enlarging the bed does not silently expand saved areas');
 });
 
@@ -126,15 +120,4 @@ test('invalid inputs and oversized plans fail promptly without partial counts or
   const preview = model.previewPlanting(plan({ areas: [area({ ...huge, plantSpacingCm: 5, rowSpacingCm: 5 })] }), huge);
   assert.match(preview.error, /exceeds/); assert.equal(preview.points.length, 0);
   assert.deepEqual(preview.counts, [{ plants: 0, rows: 0 }]);
-});
-
-test('copy/paste creates an independent plan with remapped area and advice identities', () => {
-  const areas = model.splitArea(area(), 'area-b');
-  const original = plan({ areas, advice: [{ firstAreaId: 'area-a', secondAreaId: 'area-b', relationship: 'caution', notes: 'Fixture' }] });
-  const pasted = model.getPastedBed({ ...bed, plantingPlan: original }, { widthCm: 500, lengthCm: 500 }, [bed], 'bed-copy');
-  assert.notEqual(pasted.plantingPlan.areas[0].id, original.areas[0].id);
-  assert.equal(pasted.plantingPlan.advice[0].firstAreaId, pasted.plantingPlan.areas[0].id);
-  pasted.plantingPlan.areas[0].plant.name = 'Changed copy';
-  assert.equal(original.areas[0].plant.name, 'Type A');
-  assert.equal(model.validatePlantingPlan(pasted.plantingPlan, pasted), null);
 });

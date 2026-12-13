@@ -6,7 +6,7 @@ import { bed, areaV2, planV3, planV4 } from './fixtures.mjs';
 const model = await loadModule('tests/planting/modules.ts', 'spacing-margins');
 after(cleanupModules);
 
-test('fixed 20 cm margins stay independent of catalogue spacing and survive resizing in both directions', () => {
+test('fixed 20 cm margins stay independent of catalogue spacing in both directions', () => {
   for (const rowDirection of ['length', 'width']) {
     const area = areaV2({ rowDirection, rowCount: 2,
       plant: { ...areaV2().plant, plantSpacingCm: 80, rowSpacingCm: 100 } });
@@ -20,9 +20,6 @@ test('fixed 20 cm margins stay independent of catalogue spacing and survive resi
     assert.equal(origin + size - layout.rowPosition(1), 20);
     const measurements = model.getAreaMeasurements(draft, resized, bed);
     assert.ok(measurements.filter((item) => item.kind === 'border').every((item) => item.distanceCm >= 20));
-    assert.equal(model.canResizePlantingArea(draft, area, resized, bed), true);
-    const tooSmall = rowDirection === 'length' ? { ...area, widthCm: 40 } : { ...area, lengthCm: 40 };
-    assert.equal(model.canResizePlantingArea(draft, area, tooSmall, bed), false);
   }
 });
 
@@ -48,8 +45,6 @@ test('moving and resizing preserve relative margins while a fixed row count adju
   const shifted = { ...narrower, xCm: 10, yCm: 20, lengthCm: 180 };
   const moved = model.areaRowLayout(draft, shifted, bed);
   assert.deepEqual([moved.rowPosition(0) - shifted.xCm, shifted.xCm + shifted.widthCm - moved.rowPosition(2)], [20, 20]);
-  assert.equal(model.canResizePlantingArea(draft, area, narrower, bed), true);
-  assert.equal(model.canResizePlantingArea(draft, area, { ...area, widthCm: 45 }, bed), false);
 });
 
 test('automatic spacing balances unused space and both row directions keep area-relative clearance', () => {

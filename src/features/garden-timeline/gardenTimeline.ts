@@ -4,7 +4,8 @@ import type { Bed } from '../beds/bed';
 import type { GardenEventSnapshot, GardenEvent } from '../history/gardenHistory';
 import { compareEvents, dayKey, parseDay } from '../history/gardenHistory';
 import type { GardenTask } from '../work-calendar/workModel';
-import type { SeedbedPlanLine } from '../seedbed/recordedSeedbed';
+import type { ActivityChange } from './draftActivityPlan';
+import type { TransplantBatch } from './transplantPositions';
 
 export type GardenDraftSummary = { id: string; gardenId: string; title: string; version: number; createdAt: string; updatedAt: string; closedAt?: string; createdBy?: string; creatorLabel?: string };
 export type GardenDraft = GardenDraftSummary & { document: GardenDocument };
@@ -12,8 +13,10 @@ export function formatDraftDate(createdAt: string, locale: string) {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
-export type PlannedTask = GardenTask & { hasSnapshot?: boolean; plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; plannedSourceKind?: 'working' | 'draft'; seedbedPlan?: SeedbedPlanLine[]; greenManureSownOn?: string;
-  groundWork?: FrozenGroundWork; actualProductAmount?: number; groundAnchorChanged?: boolean };
+export type PlannedTask = GardenTask & { plannedSnapshot?: GardenDocument; sourceDraftId?: string; plannedSourceVersion?: number; greenManureSownOn?: string;
+  activityChanges?: ActivityChange[]; groundWork?: FrozenGroundWork; actualProductAmount?: number; groundAnchorChanged?: boolean;
+  transplantBatch?: TransplantBatch; completedTransplantPositions?: string[]; completedTransplantCount?: number;
+  completedTransplantSeedbedCount?: number; sowingBatchId?: string };
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name, dimensions: structuredClone(dimensions), beds: structuredClone(beds), ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
   ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),

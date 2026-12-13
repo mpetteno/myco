@@ -78,6 +78,7 @@ export const referenceMessages = {
   "catalogue.option.IT-62": "Lazio"
 } as const;
 const keys: Record<string, TranslationKey> = {
+  "Seed-to-transplant survival (%)": "planning.seedbedSurvivalPercent",
   "Sowing to transplant, minimum days": "planning.seedbedGrowingMinDays",
   "Sowing to transplant, maximum days": "planning.seedbedGrowingMaxDays",
   "Rotation interval (years)": "catalogue.label.rotation_interval_years",

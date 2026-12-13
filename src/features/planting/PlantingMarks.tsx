@@ -14,7 +14,10 @@ export function plantColor(key: string, dark = false) {
   return areaColor(hash, dark);
 }
 
-export function PlantingMarks({ points, pixelsPerCm, showRows = false, rowGuides, dark }: { dark: boolean; points: PlantPoint[]; pixelsPerCm: number; showRows?: boolean; rowGuides?: PlantRowGuide[] }) {
+export function PlantingMarks({ points, pixelsPerCm, showRows = false, rowGuides, dark, selection }: {
+  dark: boolean; points: PlantPoint[]; pixelsPerCm: number; showRows?: boolean; rowGuides?: PlantRowGuide[];
+  selection?: { areaIndex: number; positions: ReadonlySet<string> };
+}) {
   return <Shape listening={false} sceneFunc={(context) => {
     const radiusCm = 2.5 / pixelsPerCm;
     if (showRows) {
@@ -44,6 +47,21 @@ export function PlantingMarks({ points, pixelsPerCm, showRows = false, rowGuides
         context.arc(point.xCm, point.yCm, radiusCm, 0, Math.PI * 2);
       }
       context.fillStyle = key; context.fill();
+    }
+    if (selection?.positions.size) {
+      const radius = 7 / pixelsPerCm;
+      context.beginPath();
+      for (const point of points) {
+        if (point.areaIndex !== selection.areaIndex || !point.positionId || !selection.positions.has(point.positionId)) continue;
+        context.moveTo(point.xCm + radius, point.yCm);
+        context.arc(point.xCm, point.yCm, radius, 0, Math.PI * 2);
+      }
+      context.strokeStyle = dark ? '#111827' : '#fff';
+      context.lineWidth = 5 / pixelsPerCm;
+      context.stroke();
+      context.strokeStyle = dark ? '#86efac' : '#166534';
+      context.lineWidth = 2.5 / pixelsPerCm;
+      context.stroke();
     }
   }} />;
 }
