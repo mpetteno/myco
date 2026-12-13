@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { bed } from '../planting/fixtures.mjs';
-import { chips, mulchArea, mulchPlan } from './fixtures.mjs';
+import { chips, mulchArea, mulchPlan } from '../support/fixtures/mulch.mjs';
+import { bed } from '../support/fixtures/planting.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const model = await loadModule('tests/mulch/modules.ts', 'mulch-plans');
 after(cleanupModules);

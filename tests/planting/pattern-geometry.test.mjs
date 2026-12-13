@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { patternArea, patternPlan, component, bed } from './pattern-fixtures.mjs';
+import { patternArea, patternPlan, component, bed } from '../support/fixtures/patterns.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 const model = await loadModule('tests/planting/pattern-modules.ts', 'pattern-geometry');
 after(cleanupModules);
 const preview = (area, size = area) => model.previewAreaPlan(patternPlan(area), size);

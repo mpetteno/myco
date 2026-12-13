@@ -107,11 +107,21 @@ is already provider-free.
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
 `npm run format` applies the one code format; the pre-commit hook and format on save do the same. To focus on one
 domain, use `node --test tests/history/draft-activity-planner-database.test.mjs`
-or choose another suite in `tests/`. Tests import TypeScript through fixtures.
-They cover model geometry, jsdom interactions, mocked Supabase requests and real
-migration SQL exercised in PGlite. Database tests build their database with
-`tests/support/database.mjs`, which applies the platform contract and every
-migration. TypeScript and bundling are separate checks from the tests.
+or choose another suite in `tests/`. They cover model geometry, jsdom
+interactions, mocked Supabase requests and real migration SQL exercised in
+PGlite. What the tests share lives in `tests/support/`:
+
+- `loader.mjs` builds a piece of the app with Vite and imports it; every test
+  that needs app code goes through it. Built code never gets the real Supabase
+  client: the loader swaps in a stand-in, found by the file an import leads to,
+  so it holds wherever a module is moved.
+- `editor.mjs` loads the garden workspace with stand-ins for its repositories.
+- `database.mjs` builds a database from the platform contract and every
+  migration.
+- `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
+  more than one area.
+
+TypeScript and bundling are separate checks from the tests.
 
 For interaction changes, exercise a desktop and narrow browser view with an
 isolated garden. Follow Drafts → bed → area → Actual state → Drafts, including

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { after, afterEach, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
-import { build } from 'vite';
+
+import { buildModule, cleanupModules } from '../support/loader.mjs';
 
 const dom = new JSDOM('<meta name="theme-color"><div id="root"></div>', { url: 'http://localhost/' });
 globalThis.window = dom.window;
@@ -13,21 +13,7 @@ globalThis.document = dom.window.document;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
-mkdirSync('node_modules/.tmp', { recursive: true });
-const directory = mkdtempSync(resolve('node_modules/.tmp/myco-theme-'));
-const result = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry: 'tests/appearance/modules.ts', formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react/jsx-runtime'] },
-  },
-});
-const file = join(directory, 'theme.mjs');
-writeFileSync(file, (Array.isArray(result) ? result[0] : result).output.find((item) => item.type === 'chunk').code);
+const file = await buildModule('tests/appearance/modules.ts', 'theme', { external: ['react', 'react/jsx-runtime'] });
 let root,
   version = 0;
 afterEach(async () => {
@@ -36,7 +22,7 @@ afterEach(async () => {
 });
 after(() => {
   dom.window.close();
-  rmSync(directory, { recursive: true, force: true });
+  cleanupModules();
 });
 const fresh = () => import(`${pathToFileURL(file).href}?instance=${version++}`);
 

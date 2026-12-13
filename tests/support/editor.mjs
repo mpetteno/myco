@@ -1,12 +1,10 @@
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+// Loads the garden workspace for the UI tests with stand-ins for every repository
+// and, unless a test asks for the real one, for the canvas.
+import { writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
-import { build } from 'vite';
+import { cleanupModules, loadModule, moduleDirectory as directory } from './loader.mjs';
 
-// Keep React external so the component and the DOM renderer share one instance.
-mkdirSync('node_modules/.tmp', { recursive: true });
-const directory = mkdtempSync(resolve('node_modules/.tmp/myco-editor-'));
 const catalogue = join(directory, 'catalogue.mjs');
 const ground = join(directory, 'ground.mjs');
 const mulch = join(directory, 'mulch.mjs');
@@ -139,11 +137,11 @@ export const editorFixturePlugin = (realCanvas = false) => ({
   name: 'editor-fixtures',
   enforce: 'pre',
   resolveId(source) {
-    if (source.endsWith('/preparePhoto')) return resolve('tests/gardens/notes-ui-fixture.mjs');
-    if (source.endsWith('/noteRepository')) return resolve('tests/gardens/notes-ui-fixture.mjs');
-    if (source.endsWith('/timelineRepository')) return resolve('tests/history/timeline-fixture.mjs');
-    if (source.endsWith('/recordedSeedbedRepository')) return resolve('tests/history/timeline-fixture.mjs');
-    if (source.endsWith('/composterRepository')) return resolve('tests/history/timeline-fixture.mjs');
+    if (source.endsWith('/preparePhoto')) return resolve('tests/support/fixtures/notes-ui.mjs');
+    if (source.endsWith('/noteRepository')) return resolve('tests/support/fixtures/notes-ui.mjs');
+    if (source.endsWith('/timelineRepository')) return resolve('tests/support/fixtures/timeline.mjs');
+    if (source.endsWith('/recordedSeedbedRepository')) return resolve('tests/support/fixtures/timeline.mjs');
+    if (source.endsWith('/composterRepository')) return resolve('tests/support/fixtures/timeline.mjs');
     if (source.endsWith('/referenceRepository')) return references;
     if (source.endsWith('/groundRepository')) return ground;
     if (source.endsWith('/catalogueRepository')) return catalogue;
@@ -159,22 +157,10 @@ export const editorFixturePlugin = (realCanvas = false) => ({
   },
 });
 
-export async function loadEditor() {
-  const result = await build({
-    configFile: false,
-    envFile: false,
-    logLevel: 'silent',
+// React stays out of the bundle so the components and the test's renderer share one copy.
+export const loadEditor = () =>
+  loadModule('tests/bed-editor/modules.ts', 'editor', {
     plugins: [editorFixturePlugin()],
-    build: {
-      write: false,
-      minify: false,
-      lib: { entry: 'tests/bed-editor/modules.ts', formats: ['es'] },
-      rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
-    },
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
-  const output = (Array.isArray(result) ? result[0] : result).output;
-  const file = join(directory, 'editor.mjs');
-  writeFileSync(file, output.find((item) => item.type === 'chunk').code);
-  return import(pathToFileURL(file).href);
-}
-export const cleanupEditor = () => rmSync(directory, { recursive: true, force: true });
+export const cleanupEditor = cleanupModules;

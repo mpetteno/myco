@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { areaPlan, rows } from '../planting/area-fixtures.mjs';
-import { bed, snapshot } from '../planting/fixtures.mjs';
+import { areaPlan, rows } from '../support/fixtures/areas.mjs';
+import { bed, snapshot } from '../support/fixtures/planting.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const { getGardenRecap } = await loadModule('src/features/garden/summarizeGarden.ts', 'garden-recap');
 after(cleanupModules);

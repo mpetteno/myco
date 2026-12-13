@@ -3,7 +3,7 @@ import { test, after } from 'node:test';
 
 import { createClient } from '@supabase/supabase-js';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 const repo = await loadModule('tests/catalogue/reference-modules.ts', 'reference-repository');
 after(cleanupModules);
 function fixture(handler) {

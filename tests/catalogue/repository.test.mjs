@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { createClient } from '@supabase/supabase-js';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const repository = await loadModule('tests/catalogue/modules.ts', 'catalogue-repository');
 after(cleanupModules);

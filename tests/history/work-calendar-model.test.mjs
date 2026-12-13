@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { straw } from '../mulch/fixtures.mjs';
-import { areaPlan, rows, broadcast } from '../planting/area-fixtures.mjs';
-import { bed } from '../planting/fixtures.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+import { areaPlan, rows, broadcast } from '../support/fixtures/areas.mjs';
+import { straw } from '../support/fixtures/mulch.mjs';
+import { patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
+import { bed } from '../support/fixtures/planting.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 const model = await loadModule('tests/history/work-modules.ts', 'work-model');
 after(cleanupModules);
 const task = (values = {}) => ({

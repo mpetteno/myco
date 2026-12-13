@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 import { actAs, createDatabase } from '../support/database.mjs';
-import { seedCatalogue } from './catalogue-fixture.mjs';
+import { seedCatalogue } from '../support/fixtures/catalogue.mjs';
 
 // Two databases built from the same migrations: `source` plays production with a
 // filled catalogue, `target` a local/dev database that imports its export.

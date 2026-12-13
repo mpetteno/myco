@@ -1,28 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { resolve, join } from 'node:path';
 import { after, test } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
-import { build } from 'vite';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
-mkdirSync('node_modules/.tmp', { recursive: true });
-const directory = mkdtempSync(resolve('node_modules/.tmp/myco-i18n-'));
-const result = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry: 'tests/i18n/modules.ts', formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react/jsx-runtime'] },
-  },
-});
-const file = join(directory, 'i18n.mjs');
-writeFileSync(file, (Array.isArray(result) ? result[0] : result).output.find((item) => item.type === 'chunk').code);
-const module = await import(pathToFileURL(file).href);
-after(() => rmSync(directory, { recursive: true, force: true }));
+const module = await loadModule('tests/i18n/modules.ts', 'i18n', { external: ['react', 'react/jsx-runtime'] });
+after(cleanupModules);
 // Fixture translations exercise the extension API alongside shipped suggestion messages.
 const messages = {
   ...module.catalogues,

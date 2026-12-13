@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 
-import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
+import { seedCatalogue } from '../support/fixtures/catalogue.mjs';
 
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',

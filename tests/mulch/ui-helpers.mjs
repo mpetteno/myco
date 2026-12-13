@@ -1,11 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
-import { build } from 'vite';
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../support/loader.mjs';
 
-mkdirSync('node_modules/.tmp', { recursive: true });
-const directory = mkdtempSync(resolve('node_modules/.tmp/myco-mulch-'));
 const repository = join(directory, 'repository.mjs');
 writeFileSync(
   repository,
@@ -31,11 +28,8 @@ export const saveMulchType = async (details, current) => {
 };`,
 );
 
-export async function loadPanel() {
-  const result = await build({
-    configFile: false,
-    envFile: false,
-    logLevel: 'silent',
+export const loadPanel = () =>
+  loadModule('src/features/mulch-catalogue/MulchCataloguePanel.tsx', 'panel', {
     plugins: [
       {
         name: 'mulch-fixtures',
@@ -45,16 +39,6 @@ export async function loadPanel() {
         },
       },
     ],
-    build: {
-      write: false,
-      minify: false,
-      lib: { entry: 'src/features/mulch-catalogue/MulchCataloguePanel.tsx', formats: ['es'] },
-      rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
-    },
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
-  const output = (Array.isArray(result) ? result[0] : result).output;
-  const file = join(directory, 'panel.mjs');
-  writeFileSync(file, output.find((item) => item.type === 'chunk').code);
-  return import(pathToFileURL(file).href);
-}
-export const cleanupPanel = () => rmSync(directory, { recursive: true, force: true });
+export const cleanupPanel = cleanupModules;

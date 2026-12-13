@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { createClient } from '@supabase/supabase-js';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 const api = await loadModule('tests/history/work-modules.ts', 'work-repository');
 after(cleanupModules);
 const row = {

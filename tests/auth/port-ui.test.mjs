@@ -2,46 +2,21 @@
 // for Supabase. These tests drive the real screens with a fake one.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { resolve, join } from 'node:path';
 import { after, afterEach, test } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
-import { build } from 'vite';
+
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost:5173/' });
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event'])
   globalThis[key] = dom.window[key];
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-mkdirSync('node_modules/.tmp', { recursive: true });
-const directory = mkdtempSync(resolve('node_modules/.tmp/myco-auth-port-'));
-const client = join(directory, 'client.mjs');
-writeFileSync(client, 'export const getSupabaseClient=()=>{throw new Error("The Supabase client must not be used");};');
-const result = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
-  plugins: [
-    {
-      name: 'auth-port-fixture',
-      enforce: 'pre',
-      resolveId(source) {
-        if (source.endsWith('/supabase/client')) return client;
-      },
-    },
-  ],
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry: 'tests/auth/port-ui-modules.ts', formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
-  },
+const m = await loadModule('tests/auth/port-ui-modules.ts', 'auth-port', {
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+  supabaseClient: '(() => {throw new Error("The Supabase client must not be used");})()',
 });
-const file = join(directory, 'auth-port.mjs');
-writeFileSync(file, (Array.isArray(result) ? result[0] : result).output.find((item) => item.type === 'chunk').code);
-const m = await import(pathToFileURL(file).href);
 let root;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
@@ -49,7 +24,7 @@ afterEach(async () => {
 });
 after(() => {
   dom.window.close();
-  rmSync(directory, { recursive: true, force: true });
+  cleanupModules();
 });
 
 const account = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };

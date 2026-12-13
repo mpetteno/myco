@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule, tick } from './helpers.mjs';
+import { tick } from '../support/async.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const { supabaseAuth, toAppUser } = await loadModule('src/features/auth/authRepository.ts', 'session');
 const observeAuthSession = supabaseAuth.observeSession;

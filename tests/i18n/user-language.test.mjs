@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { resolve, join } from 'node:path';
 import { after, afterEach, test } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
-import { build } from 'vite';
+
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'HTMLSelectElement', 'Event'])
   globalThis[key] = dom.window[key];
@@ -18,33 +16,10 @@ window.HTMLDialogElement.prototype.close = function () {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h, useEffect } = await import('react'),
   { createRoot } = await import('react-dom/client');
-mkdirSync('node_modules/.tmp', { recursive: true });
-const directory = mkdtempSync(resolve('node_modules/.tmp/myco-user-language-'));
-const stub = join(directory, 'client.mjs');
-writeFileSync(stub, 'export const getSupabaseClient=()=>globalThis.__languageFixture.client;');
-const result = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
-  plugins: [
-    {
-      name: 'language-fixture',
-      enforce: 'pre',
-      resolveId(source) {
-        if (source.endsWith('/supabase/client')) return stub;
-      },
-    },
-  ],
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry: 'tests/i18n/user-language-modules.ts', formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
-  },
+const m = await loadModule('tests/i18n/user-language-modules.ts', 'language', {
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+  supabaseClient: 'globalThis.__languageFixture.client',
 });
-const file = join(directory, 'language.mjs');
-writeFileSync(file, (Array.isArray(result) ? result[0] : result).output.find((item) => item.type === 'chunk').code);
-const m = await import(pathToFileURL(file).href);
 let root, fixture, renderUser;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
@@ -52,7 +27,7 @@ afterEach(async () => {
 });
 after(() => {
   dom.window.close();
-  rmSync(directory, { recursive: true, force: true });
+  cleanupModules();
 });
 const user = (id = 'gardener', language = 'en') => ({
   id,

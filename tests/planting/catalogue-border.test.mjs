@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { areaPlan, rows } from './area-fixtures.mjs';
-import { bed } from './fixtures.mjs';
+import { areaPlan, rows } from '../support/fixtures/areas.mjs';
+import { bed } from '../support/fixtures/planting.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const model = await loadModule('tests/planting/modules.ts', 'catalogue-border');
 after(cleanupModules);

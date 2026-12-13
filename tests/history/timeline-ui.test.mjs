@@ -3,9 +3,9 @@ import { test, afterEach, after } from 'node:test';
 
 import { JSDOM } from 'jsdom';
 
-import { loadEditor, cleanupEditor } from '../bed-editor/helpers.mjs';
-import { mulchArea } from '../mulch/fixtures.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+import { loadEditor, cleanupEditor } from '../support/editor.mjs';
+import { mulchArea } from '../support/fixtures/mulch.mjs';
+import { patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
 for (const key of [
   'window',

@@ -3,10 +3,10 @@
 // the client validates and previews each one, and plan-corpus-database.test.mjs
 // how the database judges it. Those records must not change unnoticed.
 
-import { chips, straw } from '../mulch/fixtures.mjs';
-import { broadcast, mixture, unplanted } from './area-fixtures.mjs';
-import { bed, snapshot } from './fixtures.mjs';
-import { component, patternArea, patternPlan } from './pattern-fixtures.mjs';
+import { broadcast, mixture, unplanted } from '../support/fixtures/areas.mjs';
+import { chips, straw } from '../support/fixtures/mulch.mjs';
+import { component, patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
+import { bed, snapshot } from '../support/fixtures/planting.mjs';
 
 const KINDS = ['single', 'alternating', 'in-row'];
 const DIRECTIONS = ['length', 'width'];

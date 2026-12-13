@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
-import { bed, patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
+import { seedCatalogue } from '../support/fixtures/catalogue.mjs';
+import { bed, patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
 
 const [owner, editor, outsider] = Array.from({ length: 3 }, () => crypto.randomUUID());
 const dimensions = { widthCm: 200, lengthCm: 300 };

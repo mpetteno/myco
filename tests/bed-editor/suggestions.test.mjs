@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+import { patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 const {
   replacePatternCrop,
   previewAreaPlan,

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule, tick } from '../auth/helpers.mjs';
+import { tick } from '../support/async.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const { GardenSaveQueue, GardenStorageError } = await loadModule('tests/gardens/modules.ts', 'queue');
 after(cleanupModules);

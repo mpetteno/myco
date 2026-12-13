@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
+import { seedCatalogue } from '../support/fixtures/catalogue.mjs';
 
 const [owner, editor, outsider] = Array.from({ length: 3 }, () => crypto.randomUUID());
 const notesBucket = 'garden-note-images';

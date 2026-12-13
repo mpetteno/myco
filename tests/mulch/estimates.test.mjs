@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { chips, mulchArea, straw } from './fixtures.mjs';
+import { chips, mulchArea, straw } from '../support/fixtures/mulch.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const { estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulchEstimates } = await loadModule(
   'src/features/mulch/mulchEstimate.ts',

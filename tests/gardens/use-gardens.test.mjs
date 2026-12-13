@@ -1,18 +1,17 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { after, test } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
-import { build } from 'vite';
+
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../support/loader.mjs';
 const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react'),
   { createRoot } = await import('react-dom/client');
-const directory = mkdtempSync(resolve('node_modules/.tmp/garden-store-'));
 const stub = join(directory, 'repository.mjs');
 writeFileSync(
   stub,
@@ -23,10 +22,7 @@ export const deleteGarden=async garden=>{globalThis.__gardens.deletions.push(gar
 );
 const entry = join(directory, 'entry.ts');
 writeFileSync(entry, `export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/useGardens.ts'))}`);
-const result = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
+const { useGardens } = await loadModule(entry, 'store', {
   plugins: [
     {
       name: 'store-fixture',
@@ -36,19 +32,11 @@ const result = await build({
       },
     },
   ],
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry, formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react/jsx-runtime'] },
-  },
+  external: ['react', 'react/jsx-runtime'],
 });
-const file = join(directory, 'store.mjs');
-writeFileSync(file, (Array.isArray(result) ? result[0] : result).output.find((i) => i.type === 'chunk').code);
-const { useGardens } = await import(pathToFileURL(file).href);
 after(() => {
   dom.window.close();
-  rmSync(directory, { recursive: true, force: true });
+  cleanupModules();
 });
 
 test('failed deletion keeps the active garden; success and late refreshes cannot restore a deleted garden', async () => {

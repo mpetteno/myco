@@ -4,9 +4,11 @@ import { after, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cleanupModules, loadModule } from './helpers.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
-const { TextField } = await loadModule('src/shared/ui/TextField.tsx', 'fields', { sharedReact: true });
+const { TextField } = await loadModule('src/shared/ui/TextField.tsx', 'fields', {
+  external: ['react', 'react/jsx-runtime'],
+});
 const renderField = (props) => renderToStaticMarkup(createElement(TextField, props));
 after(cleanupModules);
 

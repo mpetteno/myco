@@ -1,6 +1,6 @@
-import { outcomeLayout } from '../../src/features/garden-timeline/plantOutcomes.ts';
-import { plantSelectionKey } from '../../src/features/planting/plantingPlan.ts';
-import { isSeedbedPlanType } from '../../src/features/seedbed/recordedSeedbed.ts';
+import { outcomeLayout } from '../../../src/features/garden-timeline/plantOutcomes.ts';
+import { plantSelectionKey } from '../../../src/features/planting/plantingPlan.ts';
+import { isSeedbedPlanType } from '../../../src/features/seedbed/recordedSeedbed.ts';
 
 const f = () => globalThis.__editorFixture;
 const clone = (value) => structuredClone(value);

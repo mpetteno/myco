@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { straw } from '../mulch/fixtures.mjs';
-import { areaPlan, rows, broadcast, unplanted, plainPlan, plainRows, bed } from '../planting/area-fixtures.mjs';
-import { planV5 } from '../planting/fixtures.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
-import { seedCatalogue } from './catalogue-fixture.mjs';
+import { areaPlan, rows, broadcast, unplanted, plainPlan, plainRows, bed } from '../support/fixtures/areas.mjs';
+import { seedCatalogue } from '../support/fixtures/catalogue.mjs';
+import { straw } from '../support/fixtures/mulch.mjs';
+import { planV5 } from '../support/fixtures/planting.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 const model = await loadModule('tests/planting/area-modules.ts', 'areas-db');
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';

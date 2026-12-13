@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { createClient } from '@supabase/supabase-js';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 const { removeCatalogueEntry } = await loadModule('tests/catalogue/removal-modules.ts', 'catalogue-removal');
 after(cleanupModules);
 function fixture(code) {

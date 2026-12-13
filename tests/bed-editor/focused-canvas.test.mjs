@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
-import { build } from 'vite';
 
-import { areaPlan, rows } from '../planting/area-fixtures.mjs';
-import { bed } from '../planting/fixtures.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+import { areaPlan, rows } from '../support/fixtures/areas.mjs';
+import { patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
+import { bed } from '../support/fixtures/planting.mjs';
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../support/loader.mjs';
 
-mkdirSync('node_modules/.tmp', { recursive: true });
-const directory = mkdtempSync(resolve('node_modules/.tmp/myco-focused-'));
 const dom = new JSDOM('<div id="root"></div>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -48,10 +45,7 @@ writeFileSync(
   entry,
   `export * from ${JSON.stringify(resolve('src/features/plan-camera/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/garden/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/area-editor/AreaPlanCanvas.tsx'))};`,
 );
-const result = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
+const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await loadModule(entry, 'canvas', {
   plugins: [
     {
       name: 'focus-surfaces',
@@ -75,23 +69,11 @@ const result = await build({
       },
     },
   ],
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry, formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
-  },
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
-writeFileSync(
-  join(directory, 'canvas.mjs'),
-  (Array.isArray(result) ? result[0] : result).output.find((item) => item.type === 'chunk').code,
-);
-const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await import(
-  pathToFileURL(join(directory, 'canvas.mjs')).href
-);
 after(() => {
   dom.window.close();
-  rmSync(directory, { recursive: true, force: true });
+  cleanupModules();
 });
 
 test('current area canvas shows resize handles only in explicit Resize mode', async () => {

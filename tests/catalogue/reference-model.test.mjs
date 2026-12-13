@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 const model = await loadModule('tests/catalogue/reference-modules.ts', 'reference-model');
 after(cleanupModules);
 const crop = {

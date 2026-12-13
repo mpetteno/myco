@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
-import { bed, snapshot } from '../planting/fixtures.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+import { patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
+import { bed, snapshot } from '../support/fixtures/planting.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const { lifecycleStatistics, outcomeLayout, plantOutcomeFromRecord, plantAtPointer, combineWork } = await loadModule(
   'tests/history/modules.ts',

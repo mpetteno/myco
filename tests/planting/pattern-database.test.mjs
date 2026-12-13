@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { seedCatalogue } from '../catalogue/catalogue-fixture.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
-import { plainPlan, plainRows, broadcast } from './area-fixtures.mjs';
-import { patternArea, patternPlan, component, bed } from './pattern-fixtures.mjs';
+import { plainPlan, plainRows, broadcast } from '../support/fixtures/areas.mjs';
+import { seedCatalogue } from '../support/fixtures/catalogue.mjs';
+import { patternArea, patternPlan, component, bed } from '../support/fixtures/patterns.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 const model = await loadModule('tests/planting/pattern-modules.ts', 'pattern-db');
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',

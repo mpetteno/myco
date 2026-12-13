@@ -1,4 +1,4 @@
-import { snapshot, bed } from './fixtures.mjs';
+import { snapshot, bed } from './planting.mjs';
 export { bed };
 export const unplanted = (values = {}) => ({
   id: 'area-a',

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 import { readRecords, recording, writeRecords } from './plan-corpus-records.mjs';
 import { planCorpus } from './plan-corpus.mjs';
 

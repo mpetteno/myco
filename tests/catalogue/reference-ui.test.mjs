@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { test, after, afterEach } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
-import { build } from 'vite';
-const directory = await mkdtemp(resolve('node_modules/.tmp/reference-ui-'));
+
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../support/loader.mjs';
 const repository = join(directory, 'repository.mjs');
 await writeFile(
   repository,
@@ -52,10 +51,14 @@ window.HTMLDialogElement.prototype.close = function () {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react'),
   { createRoot } = await import('react-dom/client');
-const result = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
+const {
+  ReferenceCataloguePanel,
+  GrowingCalendar,
+  GardenCreateForm,
+  GardenLocationForm,
+  I18nProvider,
+  CatalogueTranslationsProvider,
+} = await loadModule('tests/catalogue/reference-ui-modules.ts', 'ui', {
   plugins: [
     {
       name: 'reference-fixtures',
@@ -67,24 +70,8 @@ const result = await build({
       },
     },
   ],
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry: 'tests/catalogue/reference-ui-modules.ts', formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
-  },
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
-const output = (Array.isArray(result) ? result[0] : result).output;
-const file = join(directory, 'ui.mjs');
-await writeFile(file, output.find((item) => item.type === 'chunk').code);
-const {
-  ReferenceCataloguePanel,
-  GrowingCalendar,
-  GardenCreateForm,
-  GardenLocationForm,
-  I18nProvider,
-  CatalogueTranslationsProvider,
-} = await import(pathToFileURL(file).href);
 let root;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
@@ -92,7 +79,7 @@ afterEach(async () => {
 });
 after(async () => {
   dom.window.close();
-  await rm(directory, { recursive: true, force: true });
+  cleanupModules();
 });
 const button = (text) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === text);
 async function click(text) {

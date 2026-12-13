@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { test, after, afterEach } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
-import { build } from 'vite';
 
-const directory = await mkdtemp(resolve('node_modules/.tmp/catalogue-page-'));
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../support/loader.mjs';
+
 const fixtures = {
   cataloguePhotoRepository: `
     export const stageCataloguePhoto = async (id, file) => {
@@ -142,32 +141,19 @@ window.HTMLDialogElement.prototype.close = function () {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const built = await build({
-  configFile: false,
-  envFile: false,
-  logLevel: 'silent',
-  plugins: [
-    {
-      name: 'page-fixtures',
-      enforce: 'pre',
-      resolveId(source) {
-        return Object.entries(aliases).find(([name]) => source.endsWith('/' + name))?.[1];
+const { CataloguePage, GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } =
+  await loadModule('tests/catalogue/page-ui-modules.ts', 'ui', {
+    plugins: [
+      {
+        name: 'page-fixtures',
+        enforce: 'pre',
+        resolveId(source) {
+          return Object.entries(aliases).find(([name]) => source.endsWith('/' + name))?.[1];
+        },
       },
-    },
-  ],
-  build: {
-    write: false,
-    minify: false,
-    lib: { entry: 'tests/catalogue/page-ui-modules.ts', formats: ['es'] },
-    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
-  },
-});
-const output = (Array.isArray(built) ? built[0] : built).output;
-const file = join(directory, 'ui.mjs');
-await writeFile(file, output.find((item) => item.type === 'chunk').code);
-const { CataloguePage, GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = await import(
-  pathToFileURL(file).href
-);
+    ],
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
+  });
 let root;
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
@@ -176,7 +162,7 @@ afterEach(async () => {
 });
 after(async () => {
   dom.window.close();
-  await rm(directory, { recursive: true, force: true });
+  cleanupModules();
 });
 const button = (text) =>
   [...document.querySelectorAll('button')].find(

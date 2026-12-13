@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { bed } from '../planting/fixtures.mjs';
 import { actAs, createDatabase } from '../support/database.mjs';
-import { seedCatalogue } from './catalogue-fixture.mjs';
+import { seedCatalogue } from '../support/fixtures/catalogue.mjs';
+import { bed } from '../support/fixtures/planting.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';

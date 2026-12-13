@@ -3,11 +3,11 @@ import { after, afterEach, test } from 'node:test';
 
 import { JSDOM } from 'jsdom';
 
-import { straw, chips } from '../mulch/fixtures.mjs';
-import { broadcast, areaPlan, rows } from '../planting/area-fixtures.mjs';
-import { bed, snapshot } from '../planting/fixtures.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
-import { loadEditor, cleanupEditor } from './helpers.mjs';
+import { loadEditor, cleanupEditor } from '../support/editor.mjs';
+import { broadcast, areaPlan, rows } from '../support/fixtures/areas.mjs';
+import { straw, chips } from '../support/fixtures/mulch.mjs';
+import { patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
+import { bed, snapshot } from '../support/fixtures/planting.mjs';
 
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
 for (const key of [

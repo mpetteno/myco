@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { loadModule, cleanupModules } from '../auth/helpers.mjs';
-import { straw } from '../mulch/fixtures.mjs';
-import { areaPlan, broadcast, rows } from '../planting/area-fixtures.mjs';
-import { bed, snapshot } from '../planting/fixtures.mjs';
-import { patternArea, patternPlan } from '../planting/pattern-fixtures.mjs';
+import { areaPlan, broadcast, rows } from '../support/fixtures/areas.mjs';
+import { straw } from '../support/fixtures/mulch.mjs';
+import { patternArea, patternPlan } from '../support/fixtures/patterns.mjs';
+import { bed, snapshot } from '../support/fixtures/planting.mjs';
+import { loadModule, cleanupModules } from '../support/loader.mjs';
 
 const { harvestMatches, harvestSnapshotsByDay } = await loadModule(
   'tests/history/work-modules.ts',

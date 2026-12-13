@@ -1,44 +1,5 @@
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-
+// A signed-in account and a Supabase client whose auth server is answered by the test.
 import { createClient } from '@supabase/supabase-js';
-import { build } from 'vite';
-
-const directory = mkdtempSync(join(tmpdir(), 'myco-auth-tests-'));
-const stub = join(directory, 'client.mjs');
-writeFileSync(stub, 'export const getSupabaseClient = () => globalThis.__mycoAuthClient;');
-
-export async function loadModule(entry, name, { sharedReact = false } = {}) {
-  const result = await build({
-    configFile: false,
-    envFile: false,
-    logLevel: 'silent',
-    plugins: sharedReact
-      ? [
-          {
-            name: 'shared-test-react',
-            enforce: 'pre',
-            resolveId(id) {
-              if (id === 'react' || id === 'react/jsx-runtime') return { id: import.meta.resolve(id), external: true };
-            },
-          },
-        ]
-      : [],
-    resolve: { alias: { '../../shared/supabase/client': stub, '../supabase/client': stub } },
-    build: { write: false, minify: false, lib: { entry, formats: ['es'] } },
-  });
-  const output = (Array.isArray(result) ? result[0] : result).output;
-  const file = join(directory, `${name}.mjs`);
-  writeFileSync(file, output.find((item) => item.type === 'chunk').code);
-  return import(pathToFileURL(file).href);
-}
-
-export function cleanupModules() {
-  rmSync(directory, { recursive: true, force: true });
-}
-export const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 export const user = {
   id: '11111111-1111-4111-8111-111111111111',

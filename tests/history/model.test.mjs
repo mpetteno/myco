@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule } from '../auth/helpers.mjs';
+import { cleanupModules, loadModule } from '../support/loader.mjs';
 
 const model = await loadModule('tests/history/modules.ts', 'history-model');
 after(cleanupModules);
