@@ -13,12 +13,15 @@ import { TaskWorkFields } from '../work-calendar/TaskWorkFields';
 import { generateTaskWork } from '../work-calendar/taskWork';
 import type { GardenEventDetails } from '../history/gardenHistory';
 import { dayKey, validateEventDetails } from '../history/gardenHistory';
+import { plantSelectionKey } from '../planting/plantingPlan';
+import { usePlanningReferences } from '../suggestions/usePlanningReferences';
 import { timelineError } from './timelineRepository';
 import type { PlannedTask } from './gardenTimeline';
 import { SeedbedCompletionFields, SeedbedPlanPreview } from '../seedbed/SeedbedActivityFields';
 import type { ActualFields } from '../seedbed/SeedbedActivityFields';
-import { isSeedbedPlanType, seedbedPlanLines, validActual } from '../seedbed/recordedSeedbed';
-import type { SeedbedActual } from '../seedbed/recordedSeedbed';
+import { bufferedSowingPlan, isSeedbedPlanType, seedbedPlanLines, validActual } from '../seedbed/recordedSeedbed';
+import type { SeedbedActual, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
+import { MAX_DESTINATION_SEEDS, seedbedLinkKey, seedbedRecommendation } from '../seedbed/seedbed';
 import { GreenManureCutAdvice } from './GreenManureAdvice';
 import { greenManureCutWork } from './greenManurePlan';
 import { groundApplication, validAmount } from '../ground-work/groundWork';
@@ -27,10 +30,12 @@ import { TransplantPositionPicker } from './TransplantPositionPicker';
 import { homeGrownCount, transplantArea } from './transplantPositions';
 
 export type TimelineAction = 'copy' | 'rename' | 'plan' | 'done' | 'correct' | 'revise' | 'cancel' | 'remove' | 'deleteRecord';
-export function TimelineDialog({ action, garden, date, title, notes = '', task, inline = false, bedId = '', pastCompletion = false, onClose, onSubmit }: {
+export function TimelineDialog({ action, garden, date, title, notes = '', task, inline = false, bedId = '', userId,
+  pastCompletion = false, onClose, onSubmit }: {
   action: TimelineAction; garden: SavedGarden; date: string; title: string; notes?: string; task?: PlannedTask; inline?: boolean; bedId?: string;
-  pastCompletion?: boolean; onClose: () => void;
-  onSubmit: (details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[], actualProductAmount?: number) => Promise<void>;
+  pastCompletion?: boolean; userId?: string; onClose: () => void;
+  onSubmit: (details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[],
+    actualProductAmount?: number, seedbedPlan?: SeedbedPlanLine[]) => Promise<void>;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -45,8 +50,23 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
   const application = action === 'done' && task?.groundWork?.product ? groundApplication(task.groundWork.work) : undefined;
   const [productAmount, setProductAmount] = useState('');
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
-  const seedbedLines = useMemo(() => seedbedType && action === 'plan' ? seedbedPlanLines(garden, seedbedType, details.bedId)
+  const planningSowing = action === 'plan' && seedbedType === 'seedbed_sowing';
+  const reference = usePlanningReferences(planningSowing ? userId : undefined);
+  const [sowingOverrides, setSowingOverrides] = useState<Record<string, number>>({});
+  const rawSeedbedLines = useMemo(() => seedbedType && action === 'plan' ? seedbedPlanLines(garden, seedbedType, details.bedId)
     : task?.seedbedPlan ?? [], [seedbedType, action, garden, details.bedId, task]);
+  const seedbedLines = useMemo(() => {
+    if (!planningSowing) return rawSeedbedLines;
+    const links = new Map(garden.seedbed?.links.map(link => [seedbedLinkKey(link), link]));
+    return bufferedSowingPlan(rawSeedbedLines, links, reference.references).map(line => {
+      const cropKey = plantSelectionKey(line.plant);
+      const sources = line.sources.map(source => {
+        const override = sowingOverrides[seedbedLinkKey({ ...source, cropKey })];
+        return override === undefined ? source : { ...source, count: override };
+      });
+      return { ...line, sources, planned: line.buffer + sources.reduce((total, source) => total + source.count, 0) };
+    });
+  }, [garden.seedbed, planningSowing, rawSeedbedLines, reference.references, sowingOverrides]);
   const transplant = action === 'done' ? task?.transplantBatch : undefined;
   const transplantLayout = useMemo(() => transplant && task
     ? transplantArea(task.plannedSnapshot ?? garden, task) : undefined, [transplant, task, garden]);
@@ -73,6 +93,12 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
     if (action === 'plan' && seedbedType && !seedbedLines.length) {
       setError(t(seedbedType === 'transplant' ? 'seedbed.noTransplantPlan' : 'seedbed.empty')); return false;
     }
+    if (planningSowing && userId && !reference.loaded && seedbedLines.some(line => line.sources.length)) {
+      setError(t('seedbed.loadingSurvival')); return false;
+    }
+    if (planningSowing && seedbedLines.some(line => !validActual(line.planned))) {
+      setError(t('seedbed.checkQuantities')); return false;
+    }
     if (transplant && (!transplantLayout || !positions.length)) {
       setError(t('timeline.invalidTransplantPositions')); return false;
     }
@@ -98,11 +124,12 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
       setError(t('ground.invalid')); return false;
     }
     submitting.current=true;setPending(true);setError('');
-    try { await onSubmit(details,record,task,actual,actualProductAmount); return true; }
+    try { await onSubmit(details,record,task,actual,actualProductAmount, action === 'plan' && seedbedType ? seedbedLines : undefined); return true; }
     catch(problem){const failure=timelineError(problem);setError(failure.translationKey?t(failure.translationKey):failure.message);return false;}
     finally{submitting.current=false;setPending(false);}
   }
   const dirty = JSON.stringify(details) !== JSON.stringify(initialDetails.current) || confirmed || !!productAmount
+    || (planningSowing && Object.keys(sowingOverrides).length > 0)
     || positions.length !== (transplant?.positions.length ?? 0)
     || actualHomeGrown !== String(plannedHomeGrown)
     || actualFields.some((field, index) => field.actual !== String(task?.seedbedPlan?.[index]?.planned) || field.lost || field.discarded);
@@ -137,6 +164,37 @@ export function TimelineDialog({ action, garden, date, title, notes = '', task, 
             {types.map(type => <option key={type} value={type}>{t(`timeline.${type}`)}</option>)}
           </Select>
         </label>
+        {planningSowing && reference.error && <div className="space-y-2 text-sm">
+          <p role="status">{t('suggestions.referencesFailed')}</p>
+          <Button type="button" width="auto" variant="secondary" onClick={reference.retry}>{t('suggestions.retry')}</Button>
+        </div>}
+        {planningSowing && seedbedLines.filter(line => line.sources.length > 0).map(line => {
+          const cropKey = plantSelectionKey(line.plant);
+          return <fieldset key={cropKey} className="space-y-2">
+            <legend>{display.plant(line.plant)}</legend>
+            {line.sources.map(source => {
+              const key = seedbedLinkKey({ ...source, cropKey });
+              const recommendation = source.transplantTarget && seedbedRecommendation(source.transplantTarget, line.plant, reference.references);
+              return <div key={key} className="text-sm">
+                <label className="block">
+                  {t('timeline.seedbedSeedsFor', { area: `${source.bedName} · ${t('editor.areaNumber', { number: source.areaNumber })}` })}
+                  <input type="number" min={1} max={MAX_DESTINATION_SEEDS} step={1} className={field}
+                    disabled={!!userId && !reference.loaded} value={source.count} onChange={event => {
+                      const count = Number(event.target.value);
+                      if (Number.isSafeInteger(count) && count >= 1 && count <= MAX_DESTINATION_SEEDS)
+                        setSowingOverrides(current => ({ ...current, [key]: count }));
+                    }} />
+                </label>
+                {recommendation && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
+                {sowingOverrides[key] !== undefined && <Button type="button" width="auto" variant="secondary" onClick={() =>
+                  setSowingOverrides(current => {
+                    const { [key]: _override, ...rest } = current;
+                    return rest;
+                  })}>{t('seedbed.useSuggestedQuantity')}</Button>}
+              </div>;
+            })}
+          </fieldset>;
+        })}
         {seedbedType ? <SeedbedPlanPreview lines={seedbedLines} type={seedbedType} />
           : <TaskWorkFields pending={pending} work={{ workRecap: details.workRecap ?? '', workItems: details.workItems ?? [] }}
             onChange={work => setDetails({ ...details, ...work })} onGenerate={() => setDetails({ ...details,

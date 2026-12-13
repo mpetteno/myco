@@ -26,13 +26,14 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
   const crops = new Map<string, {
     plant: SeedbedPlanLine['plant'];
     buffer: number;
-    sources: Map<string, SeedbedPlanLine['sources'][number]>;
+    sources: Map<string, SeedbedPlanLine['sources'][number] & { sowing: boolean }>;
   }>();
-  for (const { plant, buffer, sources } of removals.flatMap(row => row.seedbedPlan ?? [])) {
+  for (const { plant, buffer, sources, sowing } of removals.flatMap(row =>
+    (row.seedbedPlan ?? []).map(line => ({ ...line, sowing: row.activityType === 'seedbed_sowing' })))) {
     const key = plantSelectionKey(plant);
     const crop = crops.get(key) ?? { plant, buffer: 0, sources: new Map() };
     crop.buffer = Math.max(crop.buffer, buffer);
-    for (const source of sources) crop.sources.set(JSON.stringify([source.bedId, source.areaId]), source);
+    for (const source of sources) crop.sources.set(JSON.stringify([source.bedId, source.areaId]), { ...source, sowing });
     crops.set(key, crop);
   }
 
@@ -46,7 +47,8 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
     <ul className="space-y-2 text-sm">{[...crops].map(([key, { plant, buffer, sources }]) => <li key={key}>
       <strong>{display.plant(plant)}</strong>
       {!!sources.size && <ul className="pl-3">{[...sources].map(([id, source]) => <li key={id}>
-        {t('seedbed.sourceArea', { bed: source.bedName, area: source.areaNumber, count: source.count })}
+        {t(source.sowing ? 'seedbed.sowingSourceArea' : 'seedbed.sourceArea',
+          { bed: source.bedName, area: source.areaNumber, count: source.count })}
       </li>)}</ul>}
       {buffer > 0 && <p>{t('timeline.sowingRemovalExtras', { count: buffer })}</p>}
     </li>)}</ul>

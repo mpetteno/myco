@@ -3,28 +3,36 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { Button } from '../../shared/ui/Button';
 import { Sheet } from '../../shared/ui/Sheet';
 import { useCatalogueText } from '../catalogue-localization/CatalogueTranslationsProvider';
+import type { ReferenceData } from '../catalogue-reference/referenceModel';
 import type { GardenDocument } from '../gardens/gardenDocument';
 import type { GardenLocation } from '../gardens/gardenLocation';
 import { SeedbedGrid } from './SeedbedGrid';
 import { SeedbedAdvice } from './SeedbedAdvice';
 import { ManualSowingForm } from './ManualSowingForm';
-import { summarizeSeedbed } from './seedbed';
+import { bufferedSowingSources, seedbedLinkKey, summarizeSeedbed } from './seedbed';
 import type { SeedbedGroup, SeedbedPlant } from './seedbed';
 
 type Props = {
   draft: GardenDocument;
+  references: ReferenceData | null;
   location?: GardenLocation;
   userId: string;
   disabled: boolean;
   onSave: (plant: SeedbedPlant, seeds: number) => void | Promise<boolean>;
 };
 
-export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props) {
+export function SeedbedPage({ draft, references, location, userId, disabled, onSave }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ group?: SeedbedGroup }>();
   const [adviceKey, setAdviceKey] = useState<string>();
-  const summary = useMemo(() => summarizeSeedbed(draft.beds, draft.seedbed), [draft.beds, draft.seedbed]);
+  const summary = useMemo(() => {
+    const links = new Map(draft.seedbed?.links.map(link => [seedbedLinkKey(link), link]));
+    return summarizeSeedbed(draft.beds, draft.seedbed).map(group => {
+      const sources = bufferedSowingSources(group.plant, group.sources, links, references);
+      return { ...group, sources, linked: sources.reduce((total, source) => total + source.count, 0) };
+    });
+  }, [draft.beds, draft.seedbed, references]);
   const groups = [...summary].sort((a, b) => display.plant(a.plant).localeCompare(display.plant(b.plant), locale));
   const seeds = groups.reduce((total, group) => total + group.linked + group.manual, 0);
   return <section data-draft-seedbed className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -48,7 +56,7 @@ export function SeedbedPage({ draft, location, userId, disabled, onSave }: Props
             <summary className="min-h-11 cursor-pointer py-3">{t('seedbed.gardenAreas')}</summary>
             <ul className="space-y-1 pb-2">
               {group.sources.map(source => <li key={JSON.stringify([source.bedId, source.areaId])}>
-                {t('seedbed.sourceArea', { bed: source.bedName, area: source.areaNumber, count: source.count })}
+                {t('seedbed.sowingSourceArea', { bed: source.bedName, area: source.areaNumber, count: source.count })}
               </li>)}
             </ul>
           </details>}

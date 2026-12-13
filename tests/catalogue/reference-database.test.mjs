@@ -226,12 +226,13 @@ test('catalogue moon preferences default, override and clear through the same re
   } finally { await db.exec('rollback'); }
 });
 
-test('the catalogue editor saves or clears growing ranges and accepts legacy guidance edits', async () => {
+test('the catalogue editor saves or clears seedbed guidance and accepts legacy guidance edits', async () => {
   await asUser(admin);
   await db.exec('begin');
   try {
+    await db.query('insert into public.plant_guidance (plant_type_id,cultivar_id) values ($1,$2) on conflict do nothing', [crop, cultivar]);
     const read = async () => (await db.query('select * from public.plant_guidance where cultivar_id=$1', [cultivar])).rows[0];
-    const save = async range => {
+    const save = async guidance => {
       const current = await read();
       const owner = (await db.query('select * from public.plant_cultivars where id=$1', [cultivar])).rows[0];
       const parent = (await db.query('select version from public.plant_types where id=$1', [crop])).rows[0];
@@ -240,15 +241,23 @@ test('the catalogue editor saves or clears growing ranges and accepts legacy gui
         crop, cultivar, owner.version, parent.version, pick(owner, ['name','notes','plant_spacing_cm','row_spacing_cm','border_distance_cm','living_mulch_enabled']),
         [{ table: 'plant_guidance', id: current.id, version: current.version, remove: false, windows: [], details: {
           ...pick(current, ['plant_type_id','cultivar_id','sun_requirement','tolerates_shade','rotation_years','organic_feed_level',
-            'feed_in_planting_hole','monthly_feed','reduce_water_before_harvest','stop_water_before_harvest','watering_notes']), ...range,
+            'feed_in_planting_hole','monthly_feed','reduce_water_before_harvest','stop_water_before_harvest','watering_notes']), ...guidance,
         } }],
       ]);
     };
-    await save({ seedbed_transplant_min_days: 28, seedbed_transplant_max_days: 35 });
+    await save({ seedbed_transplant_min_days: 28, seedbed_transplant_max_days: 35, seedbed_survival_percent: 70 });
     await save({});
     assert.equal((await read()).seedbed_transplant_max_days, 35, 'legacy edits preserve a saved estimate');
-    await save({ seedbed_transplant_min_days: null, seedbed_transplant_max_days: null });
+    assert.equal((await read()).seedbed_survival_percent, 70);
+    await save({ seedbed_transplant_min_days: null, seedbed_transplant_max_days: null, seedbed_survival_percent: null });
     assert.equal((await read()).seedbed_transplant_min_days, null);
+    assert.equal((await read()).seedbed_survival_percent, null);
+    await db.query(`insert into public.plant_guidance (plant_type_id,cultivar_id,seedbed_survival_percent) values ($1,null,95)
+      on conflict (plant_type_id,cultivar_id) do update set seedbed_survival_percent=excluded.seedbed_survival_percent`, [crop]);
+    assert.equal((await db.query('select seedbed_survival_percent from public.plant_guidance where plant_type_id=$1 and cultivar_id is null', [crop])).rows[0].seedbed_survival_percent, 95);
+    await db.exec('savepoint invalid_survival');
+    await invalid(save({ seedbed_survival_percent: 101 }));
+    await db.exec('rollback to invalid_survival');
     await invalid(save({ seedbed_transplant_min_days: 30, seedbed_transplant_max_days: 20 }));
   } finally { await db.exec('rollback'); }
 });

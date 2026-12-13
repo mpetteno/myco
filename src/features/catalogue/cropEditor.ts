@@ -1,6 +1,6 @@
 import type { Catalogue, CompanionTarget } from './catalogue';
 import { orderedTargets, targetKey } from './catalogue';
-import { effectiveCalendar, plantingMethods, referenceSections, seedbedGrowingDayKeys } from '../catalogue-reference/referenceModel';
+import { effectiveCalendar, plantingMethods, referenceSections, seedbedGrowingDayKeys, seedbedSurvivalKey } from '../catalogue-reference/referenceModel';
 import type { ReferenceData, ReferenceRow } from '../catalogue-reference/referenceModel';
 
 export type EditorTable = 'plant_guidance' | 'plant_depths' | 'companion_rules' | 'rotation_rules' | 'plant_calendar_entries';
@@ -84,7 +84,8 @@ export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string
     if (row.table === 'plant_guidance') {
       const growingDaysChanged = seedbedGrowingDayKeys.some(key => row.values[key] !== before?.values[key]);
       details = Object.fromEntries(referenceSections.plant_guidance.fields.filter(field => !field.reference &&
-        (growingDaysChanged || !seedbedGrowingDayKeys.some(key => key === field.key))).map((field) => {
+        (growingDaysChanged || !seedbedGrowingDayKeys.some(key => key === field.key)) &&
+        (field.key !== seedbedSurvivalKey || row.values[field.key] !== before?.values[field.key])).map((field) => {
         const value = row.values[field.key];
         return [field.key, value === '' ? null : field.type === 'boolean' ? value === 'true' : field.type === 'number' ? Number(value) : value];
       }));

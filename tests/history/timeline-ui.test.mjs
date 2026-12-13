@@ -860,15 +860,15 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   const tiles = () => [...document.querySelectorAll('[data-draft-seedbed] > div > ul > li')];
   const grid = () => tiles()[0].querySelector('[data-linked-cells]');
   assert.equal(tiles().length, 1);
-  assert.equal(grid().dataset.linkedCells, '20');
+  assert.equal(grid().dataset.linkedCells, '25');
   await click('Add buffer');
   await change(field('Extra seeds'), '4');
   await submit();
   assert.equal(grid().dataset.manualCells, '4');
-  assert.match(tiles()[0].textContent, /24 seeds to sow/);
-  assert.match(tiles()[0].textContent, /20 for garden areas/);
+  assert.match(tiles()[0].textContent, /29 seeds to sow/);
+  assert.match(tiles()[0].textContent, /25 for garden areas/);
   assert.match(tiles()[0].textContent, /\+4 buffer/);
-  assert.match(tiles()[0].querySelector('details').textContent, /Herbs · Area 2 · 8 plants/);
+  assert.match(tiles()[0].querySelector('details').textContent, /Herbs · Area 2 · 10 seeds/);
 
   await click('Back to draft');
   await click('Select fixture bed');
@@ -877,12 +877,12 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   await click('Back to garden');
   await click('Plan draft');
   await click('Seedbed planning');
-  assert.equal(grid().dataset.linkedCells, '24');
+  assert.equal(grid().dataset.linkedCells, '30');
   assert.equal(grid().dataset.manualCells, '4');
   await click('Back to draft');
   await click('Undo');
   await click('Plan draft');
-  assert.equal(grid().dataset.linkedCells, '20');
+  assert.equal(grid().dataset.linkedCells, '25');
   await click('Back to draft');
   await chooser();
   await editDraft('draft-b');
@@ -940,7 +940,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await act(async () => rowButton(card, 'Plan activity').click());
     await change(field('Title'), title);
     await choosePlanDate(planRows()[0], date);
-    assert.match(currentForm().textContent, type === 'seedbed_sowing' ? /16 seeds to sow/ : /12 planned transplants/);
+    assert.match(currentForm().textContent, type === 'seedbed_sowing' ? /19 seeds to sow/ : /12 planned transplants/);
     await submit();
     await switchPage('inspect');
     await calendar();
@@ -958,7 +958,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
   };
 
   await schedule('seedbed_sowing', 'Sow spring crops', '2026-03-01');
-  assert.match(visible('[aria-label="Planned quantities"]')[0].textContent, /16 seeds to sow/);
+  assert.match(visible('[aria-label="Planned quantities"]')[0].textContent, /19 seeds to sow/);
   await click('Back to day view');
   assert.equal(visible('[aria-label="Planned quantities"]').length, 0);
   assert.equal(stock(), null);
@@ -2573,6 +2573,11 @@ test('Garden Advice retains its order while Plan puts cultivar transplants befor
     bedId: bed.id, areaId: id, cropKey: `${plant.id}:${plant.cultivarId}`,
   })), manual: [] };
   const references = adviceReferences();
+  references.plant_guidance.push(
+    { plant_type_id: 'type-a', cultivar_id: null, seedbed_survival_percent: 60 },
+    { plant_type_id: 'type-a', cultivar_id: 'early', seedbed_survival_percent: 100 },
+    { plant_type_id: 'type-a', cultivar_id: 'late', seedbed_survival_percent: null },
+  );
   for (const [cultivar, activity, month] of [
     ['early', 'seedbed_sowing', 5], ['early', 'transplant', 3], ['late', 'seedbed_sowing', 4], ['late', 'transplant', 6],
   ]) {
@@ -2598,6 +2603,8 @@ test('Garden Advice retains its order while Plan puts cultivar transplants befor
   assert.match(rows[1].textContent, /Transplant.*Type A · Late/s);
   assert.match(rows[2].querySelector('legend').textContent, /Seedbed sowing · Type A · Early/);
   assert.match(rows[3].querySelector('legend').textContent, /Seedbed sowing · Type A · Late/);
+  assert.match(rows[2].textContent, /6 seedlings needed · 100% survival · 6 seeds suggested/);
+  assert.match(rows[3].textContent, /6 seedlings needed · 60% survival · 10 seeds suggested/);
   assert.ok(rows.every(row => row.querySelector('details[open] > section[aria-label="Month calendar"]')));
   await act(async () => startInSeedbed(rows[0]).click());
   assert.equal(startInSeedbed(rows[0]).checked, false);
@@ -2628,6 +2635,43 @@ function transplantReadinessFixture() {
   }];
   return { garden: doc, drafts: [saved], references, activityProposals, plant, bed, area };
 }
+
+test('seedbed suggestions round up, allow persistent destination overrides, and leave scheduled sowings intact', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const fixture = transplantReadinessFixture();
+  fixture.area.lengthCm = 780;
+  for (const doc of [fixture.garden, fixture.drafts[0].document]) {
+    doc.dimensions.lengthCm = 900;
+    doc.beds = [{ ...fixture.bed, lengthCm: 800, areaPlan: patternPlan(fixture.area) }];
+  }
+  await open(fixture);
+  await editDraft();
+  await click('Plan draft');
+  const sowing = () => activityRow('Seedbed sowing');
+  const count = () => sowing().querySelector('input[type="number"]');
+  const reopen = async () => {
+    await click('Back to draft');
+    await click('Plan draft');
+  };
+  assert.match(sowing().textContent, /52 seedlings needed · 80% survival · 65 seeds suggested/);
+  assert.equal(count().value, '65');
+  await change(count(), '60');
+  await click('Save draft changes');
+  await reopen();
+  assert.equal(count().value, '60');
+  assert.equal(f().drafts[0].document.seedbed.links[0].sowCount, 60);
+  await act(async () => rowButton(sowing(), 'Use suggested seed count').click());
+  assert.equal(count().value, '65');
+  await click('Save draft changes');
+  assert.equal(f().drafts[0].document.seedbed.links[0].sowCount, undefined);
+  await choosePlanDate(sowing(), '2026-03-22');
+  await act(async () => rowButton(sowing(), 'Schedule').click());
+  assert.equal(f().tasks[0].seedbedPlan[0].planned, 65);
+  f().references.plant_guidance[0].seedbed_survival_percent = 100;
+  await reopen();
+  assert.equal(planRows().filter(row => row.querySelector('legend').textContent.startsWith('Seedbed sowing')).length, 0);
+  assert.equal(f().tasks[0].seedbedPlan[0].planned, 65);
+});
 
 test('a transplant batch can be scheduled, reopened on a phone, and partially recorded', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
@@ -2929,7 +2973,7 @@ test('Plan draft chooses establishment and plans only explicitly requested seedb
   await act(async () => rowButton(transplant(), 'Plan sowing').click());
   assert.ok(cards().some(card => card.querySelector('summary').textContent.startsWith('Seedbed sowing')));
   await click('Save draft changes');
-  assert.equal(f().drafts[0].document.seedbed.links[0].sowCount, 3);
+  assert.equal(f().drafts[0].document.seedbed.links[0].sowTarget, 3);
   assert.equal(f().tasks.length, 0);
 });
 
@@ -2991,7 +3035,7 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
   await submit();
   const sowings = f().tasks.filter(task => task.activityType === 'seedbed_sowing');
   const transplants = f().tasks.filter(task => task.activityType === 'transplant');
-  assert.deepEqual(sowings.map(task => task.seedbedPlan[0].planned), [10, 10]);
+  assert.deepEqual(sowings.map(task => task.seedbedPlan[0].planned), [13, 13]);
   assert.notEqual(sowings[0].plannedDate, sowings[1].plannedDate);
   assert.deepEqual(transplants.map(task => task.transplantBatch.sowingBatchId), sowings.map(task => task.sowingBatchId));
 
@@ -3090,10 +3134,21 @@ test('a linked sowing can be dated manually when the crop has no seedbed growing
   await act(async () => rowButton(transplant, 'Plan sowing').click());
   const sowing = card('Seedbed sowing');
   assert.equal(rowButton(sowing, 'Use suggested date'), undefined);
+  const seeds = sowing.querySelector('input[type="number"]');
+  assert.equal(seeds.value, '4');
+  await change(seeds, '6');
   await choosePlanDate(sowing, '2026-03-12');
-  await act(async () => rowButton(sowing, 'Schedule').click());
+  await click('Save draft changes');
+  await click('Back to draft');
+  await click('Plan draft');
+  const restored = card('Seedbed sowing');
+  await act(async () => restored.querySelector('summary').click());
+  assert.equal(restored.querySelector('input[type="number"]').value, '6');
+  await act(async () => rowButton(restored, 'Schedule').click());
   assert.equal(f().tasks[0].plannedDate, '2026-03-12');
-  assert.equal(f().tasks[0].seedbedPlan[0].planned, 3);
+  assert.equal(f().tasks[0].seedbedPlan[0].planned, 6);
+  await act(async () => rowButton(card('Seedbed sowing'), 'Add sowing batch').click());
+  assert.equal(card('Seedbed sowing').querySelector('input[type="number"]').value, '4');
 });
 
 test('transplants for one mixed area have independent dates, actions and seedbed controls', async t => {
@@ -3391,7 +3446,7 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   await click('Record done');
   assert.equal(document.querySelector('dialog[open]'), null);
   assert.deepEqual(f().tasks.map(task => [task.activityType, task.status, task.completedDate]), [['seedbed_sowing', 'completed', day()]]);
-  assert.equal(f().seedbedEvents[0].changes[0].sown, 6);
+  assert.equal(f().seedbedEvents[0].changes[0].sown, 8);
   assert.equal(activityRow('Transplant').querySelector('textarea').value, 'Keep these transplant notes.');
   assert.equal(startInSeedbed(activityRow('Transplant')).disabled, true);
   assert.match(activityRow('Transplant').textContent, /This seedbed sowing has been recorded/);
@@ -3693,7 +3748,9 @@ test('a focused transplant adds the matching seedbed batch with the suggested da
   const [sowingWrite, transplantWrite] = f().planWrites.map(({ details }) => details);
   assert.deepEqual([sowingWrite.activityType, sowingWrite.plannedDate, sowingWrite.bedId], ['seedbed_sowing', '2026-03-28', '']);
   assert.equal(transplantWrite.plannedDate, '2026-05-05');
-  assert.deepEqual(sowingWrite.seedbedPlan, transplantWrite.seedbedPlan);
+  assert.equal(transplantWrite.seedbedPlan[0].planned, 6);
+  assert.equal(sowingWrite.seedbedPlan[0].planned, 8);
+  assert.equal(sowingWrite.seedbedPlan[0].sources[0].transplantTarget, 6);
 });
 
 test('adding a shared seedbed batch from a focused transplant accounts for the other scheduled date', async t => {

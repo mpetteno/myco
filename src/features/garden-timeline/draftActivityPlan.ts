@@ -121,9 +121,10 @@ export function scopedSeedbed(garden: GardenDocument, type: 'seedbed_sowing' | '
 
 const workKey = (change: ActivityChange) => JSON.stringify([change.facet === 'prepare-area' ? 'area' : change.facet,
   change.bed, change.area, change.cropKey]);
+// A buffered sowing still covers the same transplant target if the catalogue rate later changes.
 const seedbedKey = (lines: SeedbedPlanLine[]) => JSON.stringify(lines.map(line => [
-  line.plant.id, line.plant.cultivarId, line.planned, line.buffer,
-  line.sources.map(source => [source.bedId, source.areaId, source.count]).sort(),
+  line.plant.id, line.plant.cultivarId, line.buffer,
+  line.sources.map(source => [source.bedId, source.areaId, source.transplantTarget ?? source.count]).sort(),
 ]).sort());
 
 const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
@@ -151,7 +152,8 @@ function coversSowingAfterUnlink(proposed: SeedbedPlanLine[], saved: SeedbedPlan
     return saved.some(line => plantSelectionKey(line.plant) === cropKey && line.buffer === buffer &&
       line.sources.some(({ bedId, areaId }) => !links.has(seedbedLinkKey({ bedId, areaId, cropKey }))) &&
       sources.every(source => line.sources.some(savedSource =>
-        savedSource.bedId === source.bedId && savedSource.areaId === source.areaId && savedSource.count >= source.count)));
+        savedSource.bedId === source.bedId && savedSource.areaId === source.areaId &&
+        (savedSource.transplantTarget ?? savedSource.count) >= source.count)));
   });
 }
 

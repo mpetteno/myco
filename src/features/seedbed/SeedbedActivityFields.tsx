@@ -15,7 +15,8 @@ export function SeedbedPlanPreview({ lines, type }: { lines: SeedbedPlanLine[]; 
       {line.buffer > 0 && line.sources.length > 0 && <span> · {t('seedbed.bufferCount', { count: line.buffer })}</span>}
       {line.sources.length > 0 && <ul className="pl-3">
         {line.sources.map(source => <li key={JSON.stringify([source.bedId, source.areaId])}>
-          {t('seedbed.sourceArea', { bed: source.bedName, area: source.areaNumber, count: source.count })}
+          {t(type === 'seedbed_sowing' ? 'seedbed.sowingSourceArea' : 'seedbed.sourceArea',
+            { bed: source.bedName, area: source.areaNumber, count: source.count })}
         </li>)}
       </ul>}
     </li>)}</ul>

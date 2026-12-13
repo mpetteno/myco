@@ -1,8 +1,9 @@
 import type { GardenDocument } from '../gardens/gardenDocument';
 import type { Bed } from '../beds/bed';
+import type { ReferenceData } from '../catalogue-reference/referenceModel';
 import { plantSelectionKey } from '../planting/plantingPlan';
-import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
-import type { SeedbedGroup, SeedbedPlant } from './seedbed';
+import { bufferedSowingSources, MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
+import type { SeedbedGroup, SeedbedLink, SeedbedPlant } from './seedbed';
 
 export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
 export type SeedbedAdjustment = 'loss' | 'discard';
@@ -32,6 +33,13 @@ export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, b
   return summarizeSeedbed(draft.beds, draft.seedbed).map(group => ({
     plant: seedbedPlant(group.plant), planned: group.linked + group.manual, buffer: group.manual, sources: group.sources,
   }));
+}
+
+export function bufferedSowingPlan(lines: SeedbedPlanLine[], links: ReadonlyMap<string, SeedbedLink>, references: ReferenceData | null) {
+  return lines.map(line => {
+    const sources = bufferedSowingSources(line.plant, line.sources, links, references);
+    return { ...line, planned: line.buffer + sources.reduce((total, source) => total + source.count, 0), sources };
+  });
 }
 
 export function remainingInSeedbed(events: SeedbedEvent[], date: string) {

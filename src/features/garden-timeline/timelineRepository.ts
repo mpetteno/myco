@@ -154,10 +154,11 @@ export async function loadTimelineWork(ids: string[]) {
   const byId = new Map(metadata.map(row=>[String(row.id),row]));
   return { ...base, tasks:base.tasks.map(value=>{const row=byId.get(value.id);return { ...value,hasSnapshot:!!row?.has_snapshot,sourceDraftId:row?.source_draft_id?String(row.source_draft_id):undefined,plannedSourceVersion:row?.planned_source_version?Number(row.planned_source_version):undefined,plannedSourceKind:row?.planned_source_kind as PlannedTask['plannedSourceKind'] };}) };
 }
-export async function planDraft(source: DraftSource, details: TaskDetails, current: PlannedTask | undefined, id: string, requestId: string): Promise<PlannedTask> {
+export async function planDraft(source: DraftSource, details: TaskDetails, current: PlannedTask | undefined, id: string, requestId: string,
+  seedbedPlan?: SeedbedPlanLine[]): Promise<PlannedTask> {
   const type = details.activityType;
   const bedId = type === 'seedbed_sowing' ? '' : details.bedId;
-  const seedbed = isSeedbedPlanType(type) ? seedbedPlanLines(source.garden, type, bedId) : undefined;
+  const seedbed = isSeedbedPlanType(type) ? seedbedPlan ?? seedbedPlanLines(source.garden, type, bedId) : undefined;
   const { data, error } = await getSupabaseClient().rpc(seedbed ? 'plan_garden_seedbed_task' : 'plan_garden_draft', {
     p_garden_id:details.gardenId,p_draft_id:source.draftId??null,p_draft_version:source.version,p_task_id:id,p_expected_version:current?.version??null,p_request_id:requestId,
     p_bed_id:bedId||null,p_activity_type:type,p_planned_date:details.plannedDate,p_title:details.title,p_notes:details.notes,

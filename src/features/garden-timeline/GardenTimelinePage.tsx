@@ -47,7 +47,7 @@ import { TimelinePreview } from './TimelinePreview';
 import { DraftHistoryPanel } from './DraftHistoryPanel';
 import { useDraftHistory } from './draftHistory';
 import { isSeedbedOnlyActivity } from '../seedbed/recordedSeedbed';
-import type { SeedbedActual, SeedbedEvent } from '../seedbed/recordedSeedbed';
+import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '../seedbed/recordedSeedbed';
 import type { SaveSeedbedAdjustment } from '../seedbed/RecordedSeedbedView';
 import { loadRecordedSeedbed, recordSeedbedAdjustment } from '../seedbed/recordedSeedbedRepository';
 import { PhoneGardenWorkspace } from './PhoneGardenWorkspace';
@@ -749,12 +749,13 @@ export function GardenTimelinePage(props: Props) {
     }
   }
 
-  async function submit(details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[]) {
+  async function submit(details: TaskDetails, event: GardenEventDetails, target?: PlannedTask, actual?: SeedbedActual[],
+    _actualProductAmount?: number, seedbedPlan?: SeedbedPlanLine[]) {
     if (!action) return;
     const current = action.garden;
     const selected = draftRef.current;
     const source = selected && { draftId: selected.id, version: current.version, title: selected.title, garden: current };
-    const requestKey = JSON.stringify([action, details, event, target?.id, target?.version, actual]);
+    const requestKey = JSON.stringify([action, details, event, target?.id, target?.version, actual, seedbedPlan]);
     let created: GardenDraft | undefined;
     switch (action.kind) {
       case 'copy': {
@@ -777,7 +778,7 @@ export function GardenTimelinePage(props: Props) {
       }
       case 'plan': {
         if (!source) break;
-        const value = await planDraft(source, details, target, target?.id ?? token(`task:${requestKey}`), token(requestKey));
+        const value = await planDraft(source, details, target, target?.id ?? token(`task:${requestKey}`), token(requestKey), seedbedPlan);
         setAttachment(undefined);
         setTasks(previous => [...previous.filter(item => item.id !== value.id), value]);
         break;
@@ -1055,7 +1056,7 @@ export function GardenTimelinePage(props: Props) {
       void refresh(false, false);
     }} /> : action && <TimelineDialog key={JSON.stringify([action.kind, action.garden.id, action.date, action.garden.version, action.task?.id, action.record?.id])}
     action={action.kind} garden={action.garden} title={action.title} date={action.date} notes={action.notes}
-    bedId={action.bedId} task={action.task} inline={standalonePlanner || (!!action.surface && ['copy', 'rename', 'revise'].includes(action.kind))}
+    bedId={action.bedId} task={action.task} userId={props.user.id} inline={standalonePlanner || (!!action.surface && ['copy', 'rename', 'revise'].includes(action.kind))}
     onClose={() => setAction(undefined)} onSubmit={submit} />;
   const inline = action?.surface && ['copy', 'rename', 'revise'].includes(action.kind) ? action.surface : undefined;
 

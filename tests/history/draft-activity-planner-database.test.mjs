@@ -586,6 +586,24 @@ test('equal sowing batches on separate dates retain independent quantities and s
   assert.deepEqual(related.filter(row => row.type === 'seedbed_sowing').map(row => row.sowingBatchId).sort(), [firstBatch, secondBatch].sort());
 });
 
+test('seedbed sowing can store a quantity above the transplant position limit', async () => {
+  const { pattern, ...bounds } = cropArea;
+  const plant = pattern.plant;
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const draft = await save(garden, layout([cropArea, neighbour], { seedbed: {
+    links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, sowCount: 25000 }], manual: [],
+  } }));
+  const sow = count => work('seedbed_sowing', baselineDate, { bedId: '', seedbedPlan: [{
+    plant, planned: count, buffer: 0, sources: [
+      { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count },
+    ],
+  }] });
+  const info = await review(draft);
+  await assert.rejects(schedule(draft, info, [sow(2000001)]), { code: 'P4502' });
+  const [task] = await schedule(draft, info, [sow(25000)]);
+  assert.equal(task.seedbed_plan[0].planned, 25000);
+});
+
 test('seedbed position completion is atomic and different crops retain distinct positions', async () => {
   const area = { ...cropArea, pattern: { ...patternArea('in-row').pattern, sequence: 'shifted' } };
   const { pattern, ...bounds } = area;

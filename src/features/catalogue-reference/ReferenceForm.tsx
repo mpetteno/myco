@@ -17,7 +17,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { referenceText } from './referenceText';
 import { catalogueErrorMessage } from '../catalogue/catalogueErrors';
 import { saveReference } from './referenceRepository';
-import { referenceSections, validSeedbedGrowingDays } from './referenceModel';
+import { referenceSections, validSeedbedGrowingDays, validSeedbedSurvival } from './referenceModel';
 import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from './referenceModel';
 
 export function ReferenceForm({ table, data, current, initial, fixedValues = {}, cancelLabel, onCancel, onSaved }: { table: ReferenceTable; data: ReferenceData; current?: ReferenceRow; initial?: ReferenceRow; fixedValues?: Record<string, string>; cancelLabel?: string; onCancel: () => void; onSaved: (row: ReferenceRow) => void }) {
@@ -46,6 +46,7 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
     event.preventDefault();
     if (pending || photo.blocked) return;
     if (table === 'plant_guidance' && !validSeedbedGrowingDays(values)) { setError(t('planning.seedbedGrowingDaysInvalid')); return; }
+    if (table === 'plant_guidance' && !validSeedbedSurvival(values)) { setError(t('planning.seedbedSurvivalInvalid')); return; }
     setPending(true); setError('');
     try {
       const payload: Record<string, unknown> = {};
@@ -86,7 +87,7 @@ export function ReferenceForm({ table, data, current, initial, fixedValues = {},
       if (field.type === 'boolean') choices = [{ value: 'true', label: text('Yes') }, { value: 'false', label: text('No') }];
       if (field.key.endsWith('_target')) choices = [...data.plant_families.map((row) => ({ value: `family:${row.id}`, label: `${row.name} · ${text(t('catalogue.label.family'))}` })), ...data.plant_cultivars.map((row) => ({ value: `cultivar:${row.id}`, label: `${row.name} · ${text('Cultivar')}` })), ...data.plant_types.map((row) => ({ value: `plant:${row.id}`, label: `${row.name} · ${text('Crop')}` }))];
       if (choices) return <SelectField key={field.key} {...props} onChange={(e) => change(field, e.target.value)}><option value="">{text(field.required ? 'Choose' : t('catalogue.label.inherit_or_unknown'))}</option>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</SelectField>;
-      if (field.type === 'number') return <NumberField unit="" key={field.key} {...props} min={field.min} step={field.step ?? 'any'} onChange={(e) => change(field, e.target.value)} />;
+      if (field.type === 'number') return <NumberField unit="" key={field.key} {...props} min={field.min} max={field.max} step={field.step ?? 'any'} onChange={(e) => change(field, e.target.value)} />;
       return <CatalogueLanguageField key={field.key} entity={table} current={savedEntry} field={field.key} label={props.label} sourceValue={values[field.key]} disabled={pending}><TextField {...props} maxLength={field.key === 'name' ? 100 : 2000} onChange={(e) => change(field, e.target.value)} /></CatalogueLanguageField>;
     })}
     {table === 'plant_cultivars' && <PhotoField path={typeof savedEntry?.photo_path === 'string' ? savedEntry.photo_path : null}

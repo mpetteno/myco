@@ -34,13 +34,13 @@ export const unplanDraftActivity = async (source, current) => {
   f().tasks = f().tasks.filter(task => task.id !== current.id);
   await f().unplanResponse?.();
 };
-export const planDraft=async(source,details,current,id,request)=>{
+export const planDraft=async(source,details,current,id,request,seedbedPlan)=>{
   await f().planSave?.();f().planWrites??=[];f().planWrites.push(clone({source,details,current,id,request}));
   const garden=source.draftId?f().drafts.find(value=>value.id===source.draftId).document:f().currentGarden??source.garden;
   const saved={...clone(details),id,version:(current?.version??0)+1,order:1,status:'planned',hasSnapshot:true,plannedSnapshot:clone({name:garden.name,dimensions:garden.dimensions,beds:garden.beds}),sourceDraftId:source.draftId,plannedSourceVersion:source.version};
   if (isSeedbedPlanType(details.activityType)) {
     saved.bedId = details.activityType === 'seedbed_sowing' ? '' : details.bedId;
-    saved.seedbedPlan = clone(seedbedPlanLines(garden, details.activityType, saved.bedId));
+    saved.seedbedPlan = clone(seedbedPlan ?? seedbedPlanLines(garden, details.activityType, saved.bedId));
   }
   f().tasks=[...(f().tasks??[]).filter(value=>value.id!==id),saved];return clone(saved);
 };

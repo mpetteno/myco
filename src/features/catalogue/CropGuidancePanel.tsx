@@ -16,7 +16,7 @@ import { NumberField } from '../../shared/ui/NumberField';
 import { SelectField } from '../../shared/ui/SelectField';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { loadReferenceData } from '../catalogue-reference/referenceRepository';
-import { referenceSections, validSeedbedGrowingDays } from '../catalogue-reference/referenceModel';
+import { DEFAULT_SEEDBED_SURVIVAL, referenceSections, seedbedSurvivalKey, validSeedbedGrowingDays, validSeedbedSurvival } from '../catalogue-reference/referenceModel';
 import type { ReferenceData, Field } from '../catalogue-reference/referenceModel';
 import { referenceText } from '../catalogue-reference/referenceText';
 import { loadCatalogue } from './catalogueRepository';
@@ -115,8 +115,10 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
     if (choices) return <SelectField key={spec.key} {...props} onChange={(e) => change(spec.key, e.target.value)}>
       {(!spec.required || spec.reference) && <option value="">{spec.required ? text('Choose') : emptyLabel}</option>}{choices.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
     </SelectField>;
-    const placeholder = inherited == null || inherited === '' ? '' : `${t('catalogue.inherited')}: ${inheritedLabel}`;
-    if (spec.type === 'number') return <NumberField key={spec.key} {...props} unit="" min={spec.min} step={spec.step ?? 'any'} placeholder={placeholder} onChange={(e) => change(spec.key, e.target.value)} />;
+    const placeholder = inherited == null || inherited === ''
+      ? spec.key === seedbedSurvivalKey ? t('planning.seedbedSurvivalDefault', { rate: DEFAULT_SEEDBED_SURVIVAL }) : ''
+      : `${t('catalogue.inherited')}: ${inheritedLabel}`;
+    if (spec.type === 'number') return <NumberField key={spec.key} {...props} unit="" min={spec.min} max={spec.max} step={spec.step ?? 'any'} placeholder={placeholder} onChange={(e) => change(spec.key, e.target.value)} />;
     const languageTarget = { entity: entity ?? '', current: sourceRow, field: spec.key, label: props.label, sourceValue: !admin || (prefix !== 'details' && !draftRow?.original) ? String(sourceRow?.[spec.key] ?? values[spec.key] ?? '') : values[spec.key] ?? '', disabled: pending || needsRefresh, readOnly: !admin || (prefix !== 'details' && !draftRow?.original) };
     if (spec.key.includes('notes')) return <CatalogueLanguageField key={spec.key} {...languageTarget} className="sm:col-span-2"><label htmlFor={props.id} className="block space-y-2 text-sm font-medium sm:col-span-2"><span>{props.label}</span>
       <textarea {...props} aria-label={props.label} maxLength={2000} rows={3} placeholder={placeholder} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-green-600 dark:border-stone-700 dark:bg-stone-950" onChange={(e) => change(spec.key, e.target.value)} />
@@ -134,6 +136,7 @@ export function CropGuidancePanel({ userId, cropId, cultivarId, name, onBack, on
     event.preventDefault();
     if (busy.current || !admin || !dirty || needsRefresh || photo.blocked) return;
     if (!validSeedbedGrowingDays(care.values)) { setError(t('planning.seedbedGrowingDaysInvalid')); return; }
+    if (!validSeedbedSurvival(care.values)) { setError(t('planning.seedbedSurvivalInvalid')); return; }
     busy.current = true; setPending(true); setError(''); setMessage('');
     try {
       const photoPath = cultivarId ? await photo.resolve(stageCataloguePhoto) : undefined;

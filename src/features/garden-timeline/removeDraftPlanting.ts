@@ -3,11 +3,12 @@ import type { PlanArea } from '../area-editor/areaPlan';
 import { rowPattern } from '../area-editor/rowPatternEdits';
 import type { EditableRow } from '../area-editor/rowPatternEdits';
 import type { GardenDocument } from '../gardens/gardenDocument';
+import type { ReferenceData } from '../catalogue-reference/referenceModel';
 import { plantSelectionKey } from '../planting/plantingPlan';
 import { patternComponents } from '../planting/rowPattern';
 import type { RowPattern } from '../planting/rowPattern';
 import type { SeedbedPlanLine, SeedbedPlanType } from '../seedbed/recordedSeedbed';
-import { seedbedLinkKey, MAX_MANUAL_SEEDS } from '../seedbed/seedbed';
+import { seedbedLinkKey, seedbedRecommendation, MAX_MANUAL_SEEDS } from '../seedbed/seedbed';
 import type { ManualSowing } from '../seedbed/seedbed';
 import type { Translator } from '../../shared/i18n/i18n';
 
@@ -35,7 +36,7 @@ function removeFromArea(area: EditableRow, crops: ReadonlySet<string>): PlanArea
 type Removal = { activityType: SeedbedPlanType; seedbedPlan: SeedbedPlanLine[]; removeCrops?: boolean };
 
 export function removeDraftPlanting(document: GardenDocument, removals: readonly Removal[],
-  savedSowings: readonly SeedbedPlanLine[], t: Translator): GardenDocument {
+  savedSowings: readonly SeedbedPlanLine[], t: Translator, references: ReferenceData | null): GardenDocument {
   const seedbed = document.seedbed;
   if (!seedbed) throw new Error(t('timeline.sowingRemovalChanged'));
 
@@ -71,7 +72,8 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
         if (activityType === 'transplant') {
           eligibleToDelete.add(JSON.stringify([bedId, areaId]));
           if (!previous.transplantOnly && !removedLinks.has(link) && !savedSources.has(link) && !explicitSowingRemovals.has(link)) {
-            unassigned.set(cropKey, { plant, seeds: (unassigned.get(cropKey)?.seeds ?? 0) + count });
+            const seeds = previous.sowCount ?? seedbedRecommendation(previous.sowTarget ?? count, plant, references).count;
+            unassigned.set(cropKey, { plant, seeds: (unassigned.get(cropKey)?.seeds ?? 0) + seeds });
           }
         }
         removedLinks.add(link);
