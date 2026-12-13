@@ -108,7 +108,7 @@ function compare(files, history) {
 
 function report({ pending, changed, unknown, latest }, history) {
   console.log(`Applied: ${history.size}${latest ? ` (latest ${latest})` : ''}`);
-  for (const file of changed) warn(`${file.name} changed after it was applied. Put the change in a new migration instead.`);
+  for (const file of changed) warn(`${file.name} changed after it was applied and is not applied again. Recreate this database, or put the change in a new migration (docs/deployment.md).`);
   for (const row of unknown) warn(`Version ${row.version} (${row.name}) is applied but has no file here.`);
   for (const file of pending) {
     const early = latest && file.version < latest ? ' (older than the latest applied version)' : '';

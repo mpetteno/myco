@@ -150,13 +150,15 @@ test('mulch estimate settings are validated and respect catalogue permissions', 
   for (const bad of [
     { ...layer, depthCm: '2' }, { ...layer, depthCm: 0 }, { ...layer, depthCm: -1 }, { ...layer, depthCm: null },
     { ...layer, material: sheet, depthCm: 2 }, { ...layer, material: { ...sheet, defaultDepthCm: 5 } },
-    { ...layer, material: { ...layer.material, name: 'cartone' }, depthCm: 2 },
     { ...layer, material: { ...bulk, defaultDepthCm: '5' } },
     { ...layer, material: { ...bulk, estimateMode: 'other' } },
     { ...layer, material: { ...bulk, categoryCode: 'living' } },
   ]) {
     await assert.rejects(save(garden, layout([{ ...cropArea, mulch: [bad] }])), { code: '22023' });
   }
+  // A material with no estimate mode is measured as bulk, whatever it is called.
+  const unset = [{ ...layer, material: { ...layer.material, name: 'cartone' }, depthCm: 2 }];
+  assert.deepEqual((await save(garden, layout([{ ...cropArea, mulch: unset }]))).document.beds[0].areaPlan.areas[0].mulch, unset);
 });
 
 test('composter geometry is validated, recorded in Actual State, and preserved during bed work', async () => {

@@ -428,11 +428,11 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
 });
 
 
-test('mixed canvas resizing preserves camera and pattern weights, shrinks neighbours and stops before rows fail',async()=>{
+test('mixed canvas resizing preserves camera and patterns, shrinks neighbours and stops before rows fail',async()=>{
   for(const size of [{width:1000,height:600},{width:360,height:740}]){
     globalThis.__focusSize=size;globalThis.__focusHandles=[];
     const root=createRoot(document.getElementById('root')),commits=[];
-    const area=patternArea('sections'),other=patternArea('alternating',{id:'other',xCm:100});
+    const area=patternArea('in-row'),other=patternArea('alternating',{id:'other',xCm:100});
     const plan=patternPlan(area,other),props={bed:{...bed,widthCm:200},plan,selectedId:area.id,focus:{kind:'planting',id:area.id},resizing:true,onSelect(){},onBounds(id,bounds){commits.push(bounds)}};
     await act(async()=>root.render(createElement(AreaPlanCanvas,props)));
     const camera=cameraSnapshot(),handle=globalThis.__focusHandles.find(item=>item.x===100&&item.y===100);assert.ok(handle);
@@ -442,7 +442,7 @@ test('mixed canvas resizing preserves camera and pattern weights, shrinks neighb
     node.position({x:170,y:100});await act(async()=>handle.onDragMove({target:node}));
     assert.equal(globalThis.__focusShown.widthCm,110);assert.equal(node.x(),110);
     await act(async()=>handle.onDragEnd({target:node}));assert.equal(commits.at(-1).widthCm,110);
-    assert.deepEqual(plan.areas[0].pattern.entries.map(entry=>entry.lengthWeight),[1,1]);
+    assert.deepEqual(plan.areas[0].pattern,patternArea('in-row').pattern);
     await act(async()=>root.unmount());
   }
 });

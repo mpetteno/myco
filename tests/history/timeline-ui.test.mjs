@@ -3916,7 +3916,7 @@ test('saving a shared sowing removal preserves other cultivars, mulch, and unaff
   const fixture = transplantReadinessFixture();
   const early = { ...fixture.plant, cultivarId: 'early', cultivarName: 'Early', cultivarVersion: 1 };
   const late = { ...fixture.plant, cultivarId: 'late', cultivarName: 'Late', cultivarVersion: 1 };
-  const mixed = patternArea('sections', { mulch: mulchArea().layers });
+  const mixed = patternArea('alternating', { mulch: mulchArea().layers });
   mixed.pattern.entries[0].plant = early;
   mixed.pattern.entries[1].plant = late;
   const second = patternArea('single', { id: 'second', yCm: 200, lengthCm: 100 });

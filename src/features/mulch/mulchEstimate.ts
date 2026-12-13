@@ -9,18 +9,6 @@ type Settings = { estimateMode: MulchEstimateMode; defaultDepthCm?: number };
 type Unit = 'L' | 'm²';
 type Estimate = { unit: Unit; quantity: number | null; weightKg: number | null };
 
-// Keep the migration's starter settings available to snapshots saved before estimating fields existed.
-const legacyStarterSettings = new Map<string, Settings>([
-  ['leaves', { estimateMode: 'bulk', defaultDepthCm: 5 }],
-  ['fieno', { estimateMode: 'bulk', defaultDepthCm: 5 }],
-  ['paglia', { estimateMode: 'bulk', defaultDepthCm: 5 }],
-  ["sfalci d'erba", { estimateMode: 'bulk', defaultDepthCm: 0.5 }],
-  ['corteccia', { estimateMode: 'bulk', defaultDepthCm: 8 }],
-  ['compost', { estimateMode: 'bulk', defaultDepthCm: 3 }],
-  ['cartone', { estimateMode: 'sheet' }],
-  ['telo sintetico', { estimateMode: 'sheet' }],
-]);
-
 // Approximate as-applied densities in kg/m³ (bulk) and sheet weights in kg/m².
 const bulkDensities = new Map<string, number>([
   ['leaves', 135],
@@ -48,10 +36,8 @@ export function mulchEstimateSettings(material: MulchType): Settings | undefined
     estimateMode: material.estimateMode,
     ...(material.defaultDepthCm !== undefined && { defaultDepthCm: material.defaultDepthCm }),
   };
-  const name = material.name.trim().toLowerCase();
-  const starterCategory = name === 'telo sintetico' ? 'synthetic' : 'organic';
-  return (material.categoryCode == null || material.categoryCode === starterCategory ? legacyStarterSettings.get(name) : undefined)
-    ?? { estimateMode: 'bulk' };
+  // A material with no estimate mode is measured as bulk, with no default depth.
+  return { estimateMode: 'bulk' };
 }
 
 export function estimateMulchLayer(area: Pick<BedBounds, 'widthCm' | 'lengthCm'>, layer: MulchLayer): Estimate | undefined {

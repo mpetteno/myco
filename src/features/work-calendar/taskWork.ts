@@ -77,7 +77,6 @@ export function generateTaskWork(garden: SavedGarden, bedId: string, activity: A
             const quantity = component.plants === undefined ? crop : t(component.plants === 1 ? 'work.cropPlant' : 'work.cropPlants', { crop, count: number(component.plants) });
             const entry = { number: number(componentIndex + 1) };
             const arrangement = area.pattern?.kind === 'alternating' ? t('work.rowEntry', entry)
-              : area.pattern?.kind === 'sections' ? t('work.sectionEntry', entry)
               : area.pattern?.kind === 'in-row' ? t('work.inRowEntry', { ...entry, sequence: t(`work.sequence.${area.pattern.sequence}`) })
               : t('work.savedRows');
             add(t('work.plant', { quantity, location, arrangement }));

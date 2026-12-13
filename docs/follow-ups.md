@@ -35,11 +35,6 @@ schema did.
   `record_garden_seedbed_adjustment` accept dates in the future.
 - **Plan removal.** A draft can clear a bed's plan once it has a version 6
   plan. The old schema refused that; decide whether it should.
-- **Starter mulch names.** `private.valid_mulch_layer` and
-  `src/features/mulch/mulchEstimate.ts` (`legacyStarterSettings`) treat
-  materials named `cartone` and `telo sintetico` as sheets when they have no
-  estimate mode. Once every production material has `estimate_mode` set, drop
-  both rules.
 
 ## Dead or legacy client code
 
@@ -50,9 +45,6 @@ schema did.
   - the version 5 branch of `validateAreaPlan` and `upgradeAreaPlanToV6`;
   - `plan.version === 5` branches in `planting/areaMeasurements.ts` and `planting/spacingMargins.ts`;
   - `BedPlantingPlan` (versions 1 to 6) in `planting/plantingPlan.ts`.
-- **`sections` row pattern.** The database and the client still accept the
-  `sections` pattern, although the editor cannot create one. Keep it or remove
-  it from both sides.
 - **Row-level transplant UI in the draft planner:**
   - `renderTransplantSowing`, `TransplantSowingAdvice`, `SowingWindowAdvice`;
   - transplant removal through `stageRemoval` and `Removal.positionsOnly`.

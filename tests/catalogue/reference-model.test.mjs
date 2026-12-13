@@ -77,6 +77,4 @@ test('calendar normalization preserves every month for every pair of month range
   }
   assert.deepEqual(model.normalizeWindows([]),[]);
   assert.throws(()=>model.normalizeWindows([{start_month:0,end_month:3}]));
-  assert.equal(model.calendarNote('Feb-Mar',[{start_month:2,end_month:3}]),'');
-  assert.equal(model.calendarNote('Feb-Mar (from crowns)',[{start_month:2,end_month:3}]),'Feb-Mar (from crowns)');
 });

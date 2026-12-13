@@ -57,7 +57,7 @@ export function catalogueText(data: TranslationData, locale: string) {
         const names = plantedPatternComponents(value.pattern, value.pendingTransplantCropKeys, value.occupiedPlantPositions).map(entry => !entry.plant.id ? t('editor.chooseCrop') : entry.plant.cultivarId && entry.plant.cultivarName
           ? field('plant_cultivars', entry.plant.cultivarId, 'name', entry.plant.cultivarName, entry.plant.cultivarVersion) : field('plant_types', entry.plant.id, 'name', entry.plant.name, entry.plant.typeVersion));
         if (!names.length) return t('editor.unplanted');
-        return value.pattern.kind === 'single' ? names[0] : `${t(value.pattern.kind === 'alternating' ? 'editor.alternatingRows' : value.pattern.kind === 'in-row' ? 'editor.alternatingPlants' : 'editor.savedSections')} · ${names.join(' → ')}`;
+        return value.pattern.kind === 'single' ? names[0] : `${t(value.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
       }
       return value.plant.cultivarId && value.plant.cultivarName ? field('plant_cultivars', value.plant.cultivarId, 'name', value.plant.cultivarName, value.plant.cultivarVersion) : field('plant_types', value.plant.id, 'name', value.plant.name, value.plant.typeVersion);
     }

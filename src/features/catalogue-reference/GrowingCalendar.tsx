@@ -12,7 +12,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { loadReferenceData } from './referenceRepository';
 import { effectiveCalendar } from './referenceModel';
 import type { CalendarActivity, ReferenceData, ReferenceRow } from './referenceModel';
-import { calendarNote, formatWindows, monthInWindow, monthName } from './calendarMonths';
+import { formatWindows, monthInWindow, monthName } from './calendarMonths';
 import { referenceText } from './referenceText';
 import { MonthField } from './MonthField';
 import { CropGuidancePanel } from '../catalogue/CropGuidancePanel';
@@ -108,7 +108,7 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: { userId: 
         <p className="text-sm font-medium">{referenceText(t, String(entry.activity))} · {referenceText(t, String(entry.planting_method))}{owner.cultivarId && <span className="ml-2 text-xs text-stone-500">{entry.cultivar_id ? t('seasonal.varietyOverride') : t('seasonal.inherited')}</span>}</p>
         <p className="text-sm">{formatWindows(windows(entry), locale) || t('catalogue.noWindows')}</p>
         {annual && <div role="img" aria-label={formatWindows(windows(entry), locale) || t('catalogue.noWindows')} className="grid grid-cols-12 gap-0.5">{Array.from({ length: 12 }, (_, i) => <span key={i} title={monthName(i + 1, locale, 'long')} className={`rounded py-2 text-center text-[10px] sm:text-xs ${active(entry, i + 1) ? 'bg-green-200 font-semibold text-green-950 dark:bg-green-800 dark:text-green-50' : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'}`}>{monthName(i + 1, locale).slice(0,1)}</span>)}</div>}
-        {calendarNote(display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? '')), windows(entry)) && <p className="whitespace-pre-wrap text-sm text-stone-600 dark:text-stone-400">{calendarNote(display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? '')), windows(entry))}</p>}
+        {display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? '')) && <p className="whitespace-pre-wrap text-sm text-stone-600 dark:text-stone-400">{display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? ''))}</p>}
       </li>)}</ul>
       <Button variant="secondary" onClick={() => open(owner)}>{t('catalogue.viewDetails')}</Button>
       {onPlan && <Button variant="secondary" onClick={() => onPlan(t('seasonal.planFor', { name: owner.name }))}>{t('seasonal.plan')}</Button>}

@@ -35,10 +35,6 @@ export function getAreaMeasurements(plan: BedPlantingPlan, area: PlantingArea, b
       const adjacent = area.pattern?.kind==='alternating' ? [entries[(row-1)%entries.length],entries[row%entries.length]] : entries;
       add(`row-gap-${row}`,'row-gap',coords(centre,across[row-1]),coords(centre,across[row]),recommended(adjacent.map(entry=>entry.plant.rowSpacingCm)));
     }
-    if(area.pattern?.kind==='sections') for(let i=1;i<entries.length;i++) {
-      const before=points.filter(point=>point.rowIndex===0&&point.componentId===entries[i-1].id).at(-1), after=points.find(point=>point.rowIndex===0&&point.componentId===entries[i].id);
-      if(before&&after) add(`transition-${i}`,'plant-gap',before,after,recommended([entries[i-1].plant.plantSpacingCm,entries[i].plant.plantSpacingCm]));
-    }
     if(area.pattern?.kind==='in-row') {
       const firstRow = points.filter(point => point.rowIndex === 0);
       for (let i = 1; i < firstRow.length; i++) {

@@ -10,10 +10,10 @@ import { Sheet } from '../../shared/ui/Sheet';
 import { CropCultivarFields } from './CropCultivarFields';
 import { PlantingAreaFields } from './PlantingAreaFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
-import { addRowComponent, editSectionLength, removeRowComponent, reorderRowComponent, rowPattern, sectionLengths } from '../area-editor/rowPatternEdits';
+import { addRowComponent, removeRowComponent, reorderRowComponent, rowPattern } from '../area-editor/rowPatternEdits';
 import type { EditableRow } from '../area-editor/rowPatternEdits';
 import { gridDistance, inRowComponentIndex, patternComponents } from './rowPattern';
-import type { InRowSequence, RowPattern, RowSection } from './rowPattern';
+import type { InRowSequence, RowPattern } from './rowPattern';
 import type { Bed } from '../beds/bed';
 import type { useBedEditor } from '../bed-editor/useBedEditor';
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
@@ -39,9 +39,7 @@ export function RowPatternFields({ area, bed, editor }: { area: EditableRow; bed
     }}>
       <option value="single">{t('editor.singleCrop')}</option><option value="alternating">{t('editor.alternatingRows')}</option>
       <option value="in-row">{t('editor.inRow')}</option>
-      {pattern.kind === 'sections' && <option value="sections" disabled>{t('editor.savedSections')}</option>}
     </SelectField>
-    {pattern.kind === 'sections' && <p className="text-sm text-stone-600 dark:text-stone-400">{t('editor.savedSectionsHelp')}</p>}
     {pattern.kind === 'in-row' && <>
       <SelectField id="in-row-sequence" label={t('editor.arrangement')} value={pattern.sequence} onChange={event => update({ ...pattern, sequence: event.target.value as InRowSequence })}>
         <option value="repeat">{t('editor.repeat')}</option>
@@ -65,32 +63,31 @@ export function RowPatternFields({ area, bed, editor }: { area: EditableRow; bed
       else { const {plantSpacingCm,...common}=values; draft.updateArea(area.id,{...common,...(plantSpacingCm!==undefined?{pattern:{...pattern,plantSpacingCm}}:{})}); }
     }} />}
     {pattern.kind !== 'single' && <>
-      <p className="text-xs text-stone-600 dark:text-stone-400">{area.rowDirection === 'width' ? pattern.kind === 'sections' ? t('editor.sectionsLeft') : pattern.kind === 'in-row' ? t('editor.plantsLeft') : t('editor.sequenceTop') : pattern.kind === 'sections' ? t('editor.sectionsTop') : pattern.kind === 'in-row' ? t('editor.plantsTop') : t('editor.sequenceLeft')} {t('editor.bedAxes')}</p>
+      <p className="text-xs text-stone-600 dark:text-stone-400">{area.rowDirection === 'width' ? pattern.kind === 'in-row' ? t('editor.plantsLeft') : t('editor.sequenceTop') : pattern.kind === 'in-row' ? t('editor.plantsTop') : t('editor.sequenceLeft')} {t('editor.bedAxes')}</p>
       <ol className="space-y-3">{pattern.entries.map((entry,index) => <li key={entry.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
         <p className="flex items-center gap-2 text-sm font-semibold"><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{backgroundColor:colorFor(entry.id)}} />
-          {pattern.kind === 'sections' ? t('editor.section') : pattern.kind === 'in-row' ? t('editor.sequenceEntry') : t('editor.rowEntry')} {index+1}{totals?.components ? ` · ${t('editor.plants', { count: totals.components.find(component=>component.componentId===entry.id)?.plants ?? 0 })}` : ''}</p>
+          {pattern.kind === 'in-row' ? t('editor.sequenceEntry') : t('editor.rowEntry')} {index+1}{totals?.components ? ` · ${t('editor.plants', { count: totals.components.find(component=>component.componentId===entry.id)?.plants ?? 0 })}` : ''}</p>
         {draft.catalogue && <CropCultivarFields searchable catalogue={draft.catalogue} idPrefix={`pattern-${entry.id}`} plant={entry.plant.id?entry.plant:undefined} onPlant={key => {
           const plant=draft.plantFor(key);if(!plant)return;
           const entries=pattern.entries.map(item=>item.id===entry.id?{...item,plant,plantSpacingCm:plant.plantSpacingCm??0}:item);
-          const next=pattern.kind==='sections'?{...pattern,entries:entries as RowSection[]}:{...pattern,entries};
+          const next={...pattern,entries};
           const rowSpacingCm=area.rowSpacingCm>0?area.rowSpacingCm:entries.every(item=>item.plant.id&&item.plant.rowSpacingCm!==null)?Math.max(...entries.map(item=>item.plant.rowSpacingCm!)):0;
           update(next,{rowSpacingCm});
         }} />}
         <div className="flex items-end gap-2"><NumberField id={`pattern-spacing-${entry.id}`} label={t('editor.betweenPlants')} required min={0.000001} step="any" value={entry.plantSpacingCm||''} onChange={event=>{
           const entries=pattern.entries.map(item=>item.id===entry.id?{...item,plantSpacingCm:Number(event.target.value)}:item);
-          update(pattern.kind==='sections'?{...pattern,entries:entries as RowSection[]}:{...pattern,entries});
+          update({...pattern,entries});
         }} /><Button variant="secondary" disabled={!entry.plant.plantSpacingCm} aria-label={t('editor.resetEntrySpacing', { number: index+1 })} onClick={()=>{
           const entries=pattern.entries.map(item=>item.id===entry.id?{...item,plantSpacingCm:entry.plant.plantSpacingCm!}:item);
-          update(pattern.kind==='sections'?{...pattern,entries:entries as RowSection[]}:{...pattern,entries});
+          update({...pattern,entries});
         }}>{t('editor.reset')}</Button></div>
-        {pattern.kind==='sections'&&<NumberField id={`pattern-length-${entry.id}`} label={t('editor.length')} unit="cm" required min={5} step={5} value={sectionLengths(area)[index]||''} onChange={event=>update(editSectionLength(area,index,Number(event.target.value)))} />}
         <div className="grid grid-cols-3 gap-2">
           <Button variant="secondary" disabled={index===0} aria-label={t('editor.moveEntryEarlier', { number: index+1 })} onClick={()=>update(reorderRowComponent(pattern,index,-1))}>{t('editor.earlier')}</Button>
           <Button variant="secondary" disabled={index===pattern.entries.length-1} aria-label={t('editor.moveEntryLater', { number: index+1 })} onClick={()=>update(reorderRowComponent(pattern,index,1))}>{t('editor.later')}</Button>
           <Button variant="danger" disabled={pattern.entries.length<=2} aria-label={t('editor.removeEntry', { number: index+1 })} onClick={()=>update(removeRowComponent(area,index))}>{t('editor.remove')}</Button>
         </div>
       </li>)}</ol>
-      <Button variant="secondary" disabled={pattern.entries.length>=8} onClick={()=>update(addRowComponent(area))}>{pattern.kind==='sections'?t('editor.addSection'):pattern.kind==='in-row'?t('editor.addSequenceCrop'):t('editor.addRowEntry')}</Button>
+      <Button variant="secondary" disabled={pattern.entries.length>=8} onClick={()=>update(addRowComponent(area))}>{pattern.kind==='in-row'?t('editor.addSequenceCrop'):t('editor.addRowEntry')}</Button>
       {editor.preview.error&&<p role="status" className="text-sm text-red-700 dark:text-red-400">{t('editor.completePattern')}</p>}
       {[...new Map(warnings.map(warning=>[`${warning.kind}:${warning.actualCm}:${warning.recommendedCm}`,warning])).values()].map((warning,index)=><p key={index} role="status" className="text-sm text-red-700 dark:text-red-400">{t('editor.gapWarning', { kind: warning.kind==='row-spacing'?t('editor.rowGap'):warning.kind==='transition-spacing'?t('editor.cropGap'):t('editor.plantGap'), actual: warning.actualCm, recommended: warning.recommendedCm })}</p>)}
       <PlantClearanceFields area={projected} plan={editor.rows} bed={bed} onChange={values=>draft.updateArea(area.id,values)} />

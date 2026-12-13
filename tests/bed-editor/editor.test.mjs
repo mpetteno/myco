@@ -1539,16 +1539,8 @@ const mixedOptions = () => ({ catalogue: { isAdmin:false,rules:[],
 const currentArea = () => globalThis.__editorCanvas.plan.areas.find(area=>area.id===globalThis.__editorCanvas.selectedId);
 const latestPlan = () => globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
 async function makeMixed(kind='alternating') {
-  if (kind === 'sections') {
-    const saved = patternArea('sections');
-    saved.pattern.entries.forEach((entry,index) => { entry.plant = {...rows().plant, ...(index ? {id:'',name:''} : {})}; entry.plantSpacingCm = index ? 0 : 30; });
-    await openBed({...bed,areaPlan:patternPlan(saved)},mixedOptions());
-    assert.equal(document.querySelector('#row-pattern option[value="sections"]').disabled,true);
-  } else {
-    await openBed({...bed,areaPlan:areaPlan(rows())},mixedOptions());
-    assert.equal(document.querySelector('#row-pattern option[value="sections"]'),null);
-    await choose('row-pattern',kind);
-  }
+  await openBed({...bed,areaPlan:areaPlan(rows())},mixedOptions());
+  await choose('row-pattern',kind);
   const second=currentArea().pattern.entries[1];
   await choose(`pattern-${second.id}-crop`,'type-b');
 }
@@ -1568,27 +1560,21 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   assert.ok(globalThis.__editorFixture.saves.every(document=>document.beds[0].areaPlan.version===6));
 });
 
-test('section controls balance lengths, preserve entry IDs while reordering, and add/remove entries as Undo steps',async()=>{
-  await makeMixed('sections');
+test('entry controls preserve entry IDs while reordering, and add/remove entries as Undo steps',async()=>{
+  await makeMixed('in-row');
   const first=currentArea().pattern.entries[0],second=currentArea().pattern.entries[1];
-  await type(`pattern-length-${first.id}`,'120');
-  assert.equal(document.getElementById(`pattern-length-${second.id}`).value,'80');
-  assert.deepEqual(latestPlan().areas[0].pattern.entries.map(entry=>entry.lengthWeight),[24,16]);
   await click('Move entry 1 later');
   assert.deepEqual(currentArea().pattern.entries.map(entry=>entry.id),[second.id,first.id]);
-  await click('Add section');const added=currentArea().pattern.entries[2];
+  await click('Add crop to sequence');const added=currentArea().pattern.entries[2];
   assert.equal(latestPlan().areas[0].pattern.entries.length,2,'unset crop stays a draft');
   await choose(`pattern-${added.id}-crop`,'type-b');
   assert.equal(latestPlan().areas[0].pattern.entries.length,3);
   await click('Remove entry 3');assert.equal(currentArea().pattern.entries.length,2);
   await click('Undo');assert.equal(currentArea().pattern.entries[2].id,added.id);
-  const before=globalThis.__editorFixture.saves.length;
-  await type(`pattern-length-${added.id}`,'0');assert.equal(globalThis.__editorFixture.saves.length,before);
-  await click('Undo');assert.equal(currentArea().pattern.entries[2].id,added.id);
 });
 
 test('mixed pattern conversion reviews the retained crop, cancels safely and restores the arrangement with Undo',async()=>{
-  await makeMixed('sections');const saved=structuredClone(latestPlan());
+  await makeMixed();const saved=structuredClone(latestPlan());
   await choose('row-pattern','single');assert.ok(document.querySelector('dialog[open]'));
   await click('Keep mixed pattern');assert.deepEqual(latestPlan(),saved);
   await choose('row-pattern','single');await choose('pattern-retained-crop',currentArea().pattern.entries[1].id);await click('Use selected crop');
@@ -1613,7 +1599,7 @@ test('discarding an incomplete first mixed pattern restores the single crop with
 
 
 test('area Copy/Paste controls work without keyboard shortcuts and preserve mixed snapshots through Undo/Redo',async()=>{
-  const area=patternArea('sections');
+  const area=patternArea('alternating');
   await openBed({...bed,widthCm:200,areaPlan:patternPlan(area)},mixedOptions());
   await click('Copy area');await click('Paste area');
   const saved=structuredClone(latestPlan());assert.equal(saved.areas.length,2);
@@ -1623,8 +1609,8 @@ test('area Copy/Paste controls work without keyboard shortcuts and preserve mixe
   await click('Redo');assert.deepEqual(latestPlan(),saved);
 });
 
-test('numeric bed resizing scales mixed areas while retaining snapshots, section proportions and clearances',async()=>{
-  const area=patternArea('sections',{clearancesCm:{left:20}});
+test('numeric bed resizing scales mixed areas while retaining snapshots, patterns and clearances',async()=>{
+  const area=patternArea('alternating',{clearancesCm:{left:20}});
   await openBed({...bed,widthCm:200,lengthCm:300,areaPlan:patternPlan(area)},mixedOptions());
   await click('Settings');await type('bed-width','300');await type('bed-length','400');await click('Save bed');
   const saved=latestPlan().areas[0];assert.equal(saved.widthCm,150);assert.equal(saved.lengthCm,265);
@@ -1638,7 +1624,7 @@ const replacementOptions=()=>{
   options.catalogue.cultivars=[{id:'compact-c',plantTypeId:'type-c',name:'Compact C',version:1,notes:'',plantSpacingCm:10,rowSpacingCm:20,borderDistanceCm:15,livingMulchEnabled:null}];
   return options;
 };
-const replacementArea=(kind='sections')=>{
+const replacementArea=(kind='alternating')=>{
   const area=patternArea(kind);
   area.pattern.entries.forEach((entry,index)=>{entry.plant={...snapshot,id:index?'type-b':'type-a',name:index?'Type B':'Type A',borderDistanceCm:15};});
   return area;
@@ -1651,8 +1637,8 @@ async function replaceWith(name){
   await act(async()=>target.click());
 }
 
-test('Suggestions replaces only the chosen section snapshot and preserves spacing, layout, mulch and Undo/Redo',async()=>{
-  const area=replacementArea('sections');area.mulch=[{id:'kept-layer',material:straw}];area.clearancesCm={left:20};
+test('Suggestions replaces only the chosen entry snapshot and preserves spacing, layout, mulch and Undo/Redo',async()=>{
+  const area=replacementArea();area.mulch=[{id:'kept-layer',material:straw}];area.clearancesCm={left:20};
   await openBed({...bed,areaPlan:patternPlan(area)},replacementOptions());await click('Suggestions');
   assert.equal(document.getElementById('suggestion-component').value,'a');
   await choose('suggestion-component','b');assert.equal(globalThis.__editorFixture.saves.length,0,'selecting the advice target is write-free');
@@ -1713,7 +1699,6 @@ test('stale component actions cannot replace a changed target, changed pattern, 
 
 test('within-row controls default to Repeat, preserve crop identities, autosave schemes and support Undo/Redo',async()=>{
   await openBed({...bed,areaPlan:areaPlan(rows())},replacementOptions());
-  assert.equal(document.querySelector('#row-pattern option[value="sections"]'),null);
   const beforePattern=()=>{const order=[...document.querySelectorAll('select,input')].map(node=>node.id);assert.ok(order.indexOf('planting-area-direction')<order.indexOf('row-pattern'));assert.ok(order.indexOf('planting-row-count')<order.indexOf('row-pattern'));assert.equal(order.filter(id=>id==='planting-row-count').length,1);if(currentArea().pattern?.kind!=='single'&&currentArea().pattern){assert.ok(order.indexOf('planting-row-spacing')>=0&&order.indexOf('planting-row-spacing')<order.indexOf('row-pattern'));assert.equal(order.filter(id=>id==='planting-row-spacing').length,1);}};
   beforePattern();
   await choose('row-pattern','in-row');assert.equal(document.getElementById('in-row-sequence').value,'repeat');beforePattern();

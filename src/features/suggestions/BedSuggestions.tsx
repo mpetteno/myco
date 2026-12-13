@@ -30,8 +30,7 @@ function ComponentPicker({ id, pattern, value, onChange }: {
   return <SelectField id={id} label={t('suggestions.component')} value={value}
     onChange={event => onChange(event.target.value)}>
     {pattern.entries.map((entry, index) => <option key={entry.id} value={entry.id}>
-      {t(pattern.kind === 'sections' ? 'suggestions.section' : pattern.kind === 'in-row'
-        ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry', { number: index + 1, plant: display.plant(entry.plant) || '—' })}
+      {t(pattern.kind === 'in-row' ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry', { number: index + 1, plant: display.plant(entry.plant) || '—' })}
     </option>)}
   </SelectField>;
 }

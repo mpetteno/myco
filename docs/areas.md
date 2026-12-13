@@ -6,9 +6,7 @@ the patterns. In Harvest crop → Plant rows,
 choose Pattern, select two to eight crops/cultivars, and choose Repeat (default),
 Shifted or Mirrored for within-row planting. The number of rows is independent
 of the number of crops. Reorder entries and adjust their chosen plant distances;
-within-row positions use the largest chosen gap on the 5 cm grid. Row sections
-are not offered for new patterns; a saved plan that has them stays readable and
-editable.
+within-row positions use the largest chosen gap on the 5 cm grid.
 Incomplete or impossible edits stay in the draft while the last valid plan stays
 saved. Changing to Single crop or Broadcast sowing reviews which crop to keep;
 Green manure still requires a seed mixture and density.
@@ -74,22 +72,11 @@ crop purpose. A
 mixture is a separate catalogue composition of crops/cultivars, rather than a
 botanical hierarchy level. Seed mixtures are used only for Green manure.
 
-## Row sections and separate areas
+## Patterns and separate areas
 
-Use **separate areas** for new spatial crop blocks. Row sections are retained
-only for existing saved plans, with the following compatibility semantics.
-
-
-Row sections share one rectangular area. The same section sequence repeats along
-every row, with common row direction, row count, row distance, outside minimums
-and mulch layers. Each section has its own crop/cultivar and chosen plant spacing.
-Section lengths scale together when the area or bed changes size.
-
-Separate areas have independent rectangles, row settings, crop clearances and
-mulch. They can produce the same drawing when their geometry and settings match,
-but those row settings are not linked. Each area's border clearances apply at
-its own edges; sections use one shared crop-transition gap at internal boundaries.
-Consequently the two approaches can produce different endpoint positions/counts.
+Use **separate areas** for spatial crop blocks. Separate areas have independent
+rectangles, row settings, crop clearances and mulch, and each area's border
+clearances apply at its own edges.
 
 Use separate areas for carrots followed by an onion block, or crop blocks whose
 row count, direction, dimensions or mulch need to differ. Use within-row planting

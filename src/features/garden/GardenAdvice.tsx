@@ -198,7 +198,7 @@ function AreaCropIdeas({ bed, plan, area, date, location, userId, gardenId, revi
   return <div className="space-y-3 text-sm">
     {mixed && <SelectField id="advice-component" label={t('suggestions.component')} value={component?.id ?? ''} onChange={event => setComponentId(event.target.value)}>
       {mixed.entries.map((entry, index) => <option key={entry.id} value={entry.id}>
-        {t(mixed.kind === 'sections' ? 'suggestions.section' : mixed.kind === 'in-row' ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry',
+        {t(mixed.kind === 'in-row' ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry',
           { number: index + 1, plant: display.plant(entry.plant) || '—' })}
       </option>)}
     </SelectField>}

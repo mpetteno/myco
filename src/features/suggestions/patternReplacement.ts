@@ -22,7 +22,7 @@ export function replacePatternCrop(plan: BedAreaPlan, bed: GardenDimensions, are
   if (keys.every(key => current.plant[key] === plant[key])) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
   const replace = <T extends RowComponent>(entry: T): T => entry.id === componentId ? { ...entry, plant } : entry;
-  const updatedPattern = pattern.kind === 'sections' ? { ...pattern, entries: pattern.entries.map(replace) } : { ...pattern, entries: pattern.entries.map(replace) };
+  const updatedPattern = { ...pattern, entries: pattern.entries.map(replace) };
   const next: BedAreaPlan = { ...plan, areas: plan.areas.map(candidate => candidate.id === areaId ? {
     ...area, pattern: updatedPattern,
   } : candidate) };

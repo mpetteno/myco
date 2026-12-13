@@ -14,8 +14,7 @@ const patternName = {
   single: 'editor.singleCrop',
   alternating: 'editor.alternatingRows',
   'in-row': 'editor.alternatingPlants',
-  sections: 'editor.savedSections',
-} as const;
+} as const satisfies Record<RowPattern['kind'], string>;
 
 export function RecordedAreaDetails({ area, counts, transplants, showName = true }: {
   area: PlanArea; counts?: PlantingPreview['counts'][number]; transplants?: SeedbedChange[]; showName?: boolean;

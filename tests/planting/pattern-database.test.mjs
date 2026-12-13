@@ -27,10 +27,9 @@ before(async()=>{
 after(async()=>{await db.close();cleanupModules();});
 
 test('client and database agree on capacity across patterns, directions, row counts, grid sizes and clearances',async()=>{
-  for(const kind of ['single','alternating','sections','in-row']) for(const rowDirection of ['width','length']) for(const rowCount of [null,1,2,3,8])
+  for(const kind of ['single','alternating','in-row']) for(const rowDirection of ['width','length']) for(const rowCount of [null,1,2,3,8])
     for(const widthCm of [25,65,100,155]) for(const lengthCm of [30,105,200]) {
       const area=patternArea(kind,{rowDirection,rowCount,widthCm,lengthCm,clearancesCm:{left:20,bottom:25}});
-      if(kind==='sections') area.pattern.entries[1].lengthWeight=2;
       const document={...bed,widthCm,lengthCm,areaPlan:patternPlan(area)}, preview=model.previewAreaPlanV6(document.areaPlan,document);
       assert.equal(await serverValid(document),preview.error===null,JSON.stringify({kind,rowDirection,rowCount,widthCm,lengthCm,error:preview.error}));
       if(!preview.error) {
@@ -39,14 +38,7 @@ test('client and database agree on capacity across patterns, directions, row cou
     }
 });
 
-test('exact section allocation and repeated selections agree at odd boundaries and extreme weights',async()=>{
-  for(const weights of [[1,1],[1,2],[3,5],[Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER-1],[Number.MAX_SAFE_INTEGER,1]])
-    for(const lengthCm of [105,155,205,305]) {
-      const area=patternArea('sections',{lengthCm});area.pattern.entries.forEach((e,i)=>e.lengthWeight=weights[i]);
-      const document={...bed,lengthCm,areaPlan:patternPlan(area)}, preview=model.previewAreaPlanV6(document.areaPlan,document);
-      assert.equal(await serverValid(document),!preview.error,JSON.stringify({weights,lengthCm}));
-      if(!preview.error) assert.equal(await candidates(area),preview.points.length);
-    }
+test('a crop repeated within one pattern is accepted',async()=>{
   const a=component('a'), duplicate={...structuredClone(a),id:'second-a'};
   const area=patternArea('alternating',{widthCm:200,rowCount:5,pattern:{kind:'alternating',entries:[a,duplicate,component('b')]}});
   assert.equal(await serverValid({...bed,widthCm:200,areaPlan:patternPlan(area)}),true);
@@ -58,7 +50,7 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     a=>a.pattern.entries[0]=null,a=>a.pattern.entries[1].id='a',a=>delete a.pattern.entries[1].id,a=>a.pattern.entries[0].id=' '+('a'.repeat(128))+' ',
     a=>a.pattern.entries[1].plant.id='crop-a',a=>a.pattern.entries[0].plant.typeVersion=0,
     a=>a.pattern.entries[0].plant.cultivarId='missing-fields',a=>a.pattern.entries[0].plantSpacingCm='20',
-    a=>a.pattern.entries[0].plantSpacingCm=0,a=>a.pattern.entries[0].lengthWeight=1,
+    a=>a.pattern.entries[0].plantSpacingCm=0,a=>a.pattern.entries[0].extra=1,
     a=>a.rowCount=1,a=>a.rowCount=1.5,a=>delete a.rowCount,a=>a.rowSpacingCm=null,
     a=>a.clearancesCm=null,a=>a.clearancesCm={left:10},a=>a.clearancesCm={left:16},a=>a.clearancesCm={unknown:20},
     a=>a.plant={},a=>a.plantSpacingCm=20,a=>a.purpose='green_manure',a=>a.mulch=null,
@@ -68,11 +60,11 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     assert.ok(model.validateAreaPlanV6(document.areaPlan,bed),JSON.stringify(area));
     assert.equal(await serverValid(document),false,JSON.stringify(area));
   }
-  for(const weight of [0,-1,1.5,'1',null,9007199254740992]) {
-    const area=patternArea('sections');area.pattern.entries[0].lengthWeight=weight;
-    assert.equal(await serverValid({...bed,areaPlan:patternPlan(area)}),false);
-  }
-  const area=patternArea('sections',{widthCm:1000,lengthCm:1000,rowSpacingCm:5,rowCount:null});
+  // The retired `sections` pattern, in the shape it used to be saved in.
+  const retired=patternArea();retired.pattern={kind:'sections',entries:retired.pattern.entries.map(entry=>({...entry,lengthWeight:1}))};
+  assert.ok(model.validateAreaPlanV6(patternPlan(retired),bed));
+  assert.equal(await serverValid({...bed,areaPlan:patternPlan(retired)}),false);
+  const area=patternArea('alternating',{widthCm:1000,lengthCm:1000,rowSpacingCm:5,rowCount:null});
   area.pattern.entries.forEach(e=>e.plantSpacingCm=5);
   assert.equal(await serverValid({...bed,widthCm:1000,lengthCm:1000,areaPlan:patternPlan(area)}),false);
   const first=patternArea('alternating',{widthCm:500,lengthCm:1000,rowSpacingCm:5,rowCount:null});first.pattern.entries.forEach(e=>e.plantSpacingCm=5);
@@ -82,7 +74,7 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
 });
 
 test('pattern rows sit beside broadcast areas; legacy fields and overlapping bounds are rejected',async()=>{
-  const document={...bed,widthCm:200,areaPlan:patternPlan(patternArea('sections'),broadcast({id:'seed',xCm:100,widthCm:100}))};
+  const document={...bed,widthCm:200,areaPlan:patternPlan(patternArea('alternating'),broadcast({id:'seed',xCm:100,widthCm:100}))};
   assert.equal(model.validateAreaPlanV6(document.areaPlan,document),null);assert.equal(await serverValid(document),true);
   assert.equal(await serverValid({...document,plantingPlan:{}}),false);
   // Plans saved before patterns existed describe a row with plain crop fields.
@@ -95,7 +87,7 @@ test('pattern rows sit beside broadcast areas; legacy fields and overlapping bou
 });
 
 test('fractional chosen spacing, cultivar identity, missing references and the exact candidate limit agree',async()=>{
-  for(const kind of ['single','alternating','sections','in-row']) for(const plantSpacingCm of [0.1,7.5,25,31.1]) for(const rowSpacingCm of [5.1,33.3,50]) {
+  for(const kind of ['single','alternating','in-row']) for(const plantSpacingCm of [0.1,7.5,25,31.1]) for(const rowSpacingCm of [5.1,33.3,50]) {
     const area=patternArea(kind,{rowCount:null,rowSpacingCm,clearancesCm:{right:25,top:20}});
     if(kind==='single') area.pattern.plantSpacingCm=plantSpacingCm;
     else for(const entry of area.pattern.entries) entry.plantSpacingCm=plantSpacingCm;
@@ -124,7 +116,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   const beds=[{...bed,areaPlan:patternPlan(patternArea('in-row'))}];
   const first=await save(beds,null);
   assert.equal(first.version,1);assert.deepEqual(first.document.beds,beds);
-  const invalid=structuredClone(beds);invalid[0].areaPlan.areas[0].pattern.entries[0].lengthWeight=0;
+  const invalid=structuredClone(beds);invalid[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm=0;
   await rejected(save(invalid,1),'22023');
   await rejected(save([{...bed,areaPlan:areaPlan(rows())}],1),'22023');
   assert.equal((await db.query('select version from public.garden_drafts where id=$1',[draftId])).rows[0].version,1);
@@ -141,7 +133,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   assert.deepEqual(corrected.scene,historical);assert.equal(corrected.version,record.version+1);
   assert.deepEqual((await correct(historical,record.version,request)).rows[0],corrected,'record retries do not duplicate revisions');
   assert.equal((await db.query('select count(*)::int as count from public.garden_record_revisions where record_id=$1',[record.id])).rows[0].count,1);
-  const badRecord=structuredClone(historical);badRecord.beds[0].areaPlan.areas[0].pattern.entries[0].lengthWeight=0;
+  const badRecord=structuredClone(historical);badRecord.beds[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm=0;
   await rejected(correct(badRecord,corrected.version),'22023');
   assert.deepEqual((await db.query('select document from public.garden_drafts where id=$1',[draftId])).rows[0].document.beds,changed,'correcting a record does not replace the draft');
   await asUser(outsider);await rejected(save(beds,2),'42501');
@@ -161,7 +153,7 @@ test('within-row sequence schemas, chosen gaps, partial cycles and candidate cou
     assert.equal(await serverValid(document),!preview.error,JSON.stringify({sequence,rowCount,plantSpacingCm,lengthCm,error:preview.error}));
     if(!preview.error) assert.equal(await candidates(area),preview.points.length);
   }
-  for(const mutation of [a=>delete a.pattern.sequence,a=>a.pattern.sequence='unknown',a=>a.pattern.sequence=['repeat'],a=>a.pattern.extra=true,a=>a.pattern.entries[0].lengthWeight=1]) {
+  for(const mutation of [a=>delete a.pattern.sequence,a=>a.pattern.sequence='unknown',a=>a.pattern.sequence=['repeat'],a=>a.pattern.extra=true,a=>a.pattern.entries[0].extra=1]) {
     const area=patternArea('in-row');mutation(area);assert.equal(await serverValid({...bed,areaPlan:patternPlan(area)}),false);
   }
 });

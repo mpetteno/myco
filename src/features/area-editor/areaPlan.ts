@@ -39,7 +39,7 @@ export function areaLabel(area: PlanArea, t: Translator = english): string {
       const names = plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
         .map(entry => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'));
       if (!names.length) return t('editor.unplanted');
-      return area.pattern.kind === 'single' ? names[0] : `${t(area.pattern.kind === 'alternating' ? 'editor.alternatingRows' : area.pattern.kind === 'in-row' ? 'editor.alternatingPlants' : 'editor.savedSections')} · ${names.join(' → ')}`;
+      return area.pattern.kind === 'single' ? names[0] : `${t(area.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
     }
     return area.plant.cultivarName || area.plant.name;
   }

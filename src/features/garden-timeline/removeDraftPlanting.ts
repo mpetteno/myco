@@ -25,8 +25,6 @@ function removeFromArea(area: EditableRow, crops: ReadonlySet<string>): PlanArea
   let next: RowPattern;
   if (new Set(entries.map(entry => plantSelectionKey(entry.plant))).size === 1) {
     next = { kind: 'single', plant: first.plant, plantSpacingCm: first.plantSpacingCm };
-  } else if (pattern.kind === 'sections') {
-    next = { ...pattern, entries: pattern.entries.filter(entry => !crops.has(plantSelectionKey(entry.plant))) };
   } else {
     next = { ...pattern, entries };
   }

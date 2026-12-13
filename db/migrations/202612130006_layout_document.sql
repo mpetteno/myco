@@ -7,7 +7,7 @@
 --   areaPlan: { version: 6, respectAreaSpacing: false, areas: [...] }
 -- An area is one of
 --   rows       plants in rows, described by a pattern
---              (single, alternating, sections or in-row)
+--              (single, alternating or in-row)
 --   broadcast  a crop or a seed mixture sown by density
 --   unplanted  prepared ground
 -- and may carry up to eight mulch layers. Plants, mixtures and mulch materials
@@ -101,12 +101,6 @@ begin
   end if;
   if layer ? 'depthCm' then
     if living or mode = 'sheet' or jsonb_typeof(layer->'depthCm') is distinct from 'number' then return false; end if;
-    -- A material saved without an estimate mode is a sheet when it is one of the
-    -- two starter sheet materials; the app applies the same rule.
-    if mode is null and (
-      (lower(btrim(material->>'name')) = 'cartone' and coalesce(material->>'categoryCode', 'organic') = 'organic')
-      or (lower(btrim(material->>'name')) = 'telo sintetico' and coalesce(material->>'categoryCode', 'synthetic') = 'synthetic')
-    ) then return false; end if;
     value := (layer->>'depthCm')::numeric;
     if value <= 0 or value > 9007199254740991 then return false; end if;
   end if;
@@ -154,18 +148,16 @@ language plpgsql immutable set search_path = '' as $$
 declare
   pattern jsonb; entries jsonb; entry jsonb; plant jsonb; clearance jsonb;
   field text; side text; kind text; value numeric; minimum numeric := 15;
-  ids text[] := array[]::text[]; n integer; i integer; j integer; winner integer;
-  weights numeric[] := array[]::numeric[]; steps numeric[] := array[]::numeric[];
-  lengths numeric[] := array[]::numeric[]; remainders numeric[] := array[]::numeric[];
-  total_weight numeric := 0; cells numeric; remaining integer;
+  ids text[] := array[]::text[]; n integer; i integer;
+  steps numeric[] := array[]::numeric[];
   along_size numeric; across_size numeric; along_near numeric; along_far numeric;
   across_near numeric; across_far numeric; span numeric; row_step numeric;
   row_count numeric; chosen_rows numeric; count numeric; candidates numeric := 0;
-  near_cm numeric; far_cm numeric; gap numeric;
+  gap numeric;
 begin
   if jsonb_typeof(area) is distinct from 'object' or area ?| array['plant','plantSpacingCm'] then return -1; end if;
   pattern := area->'pattern'; kind := pattern->>'kind';
-  if jsonb_typeof(pattern) is distinct from 'object' or coalesce(kind,'') not in ('single','alternating','sections','in-row') then return -1; end if;
+  if jsonb_typeof(pattern) is distinct from 'object' or coalesce(kind,'') not in ('single','alternating','in-row') then return -1; end if;
   if kind='single' then
     if exists(select 1 from jsonb_object_keys(pattern) k where k not in ('kind','plant','plantSpacingCm')) then return -1; end if;
     entries := jsonb_build_array(pattern);
@@ -180,7 +172,7 @@ begin
   for entry in select jsonb_array_elements(entries) loop
     if jsonb_typeof(entry) is distinct from 'object' then return -1; end if;
     if kind<>'single' then
-      if exists(select 1 from jsonb_object_keys(entry) k where k not in ('id','plant','plantSpacingCm') and not (kind='sections' and k='lengthWeight'))
+      if exists(select 1 from jsonb_object_keys(entry) k where k not in ('id','plant','plantSpacingCm'))
         or jsonb_typeof(entry->'id') is distinct from 'string'
         or length(btrim(entry->>'id'))<1 or length(entry->>'id')>128 or entry->>'id'=any(ids) then return -1; end if;
       ids := array_append(ids,entry->>'id');
@@ -191,12 +183,6 @@ begin
     if value<=0 or value>9007199254740986 then return -1; end if;
     steps := array_append(steps,ceil(value/5)*5);
     minimum := greatest(minimum,coalesce((plant->>'borderDistanceCm')::numeric,15));
-    if kind='sections' then
-      if jsonb_typeof(entry->'lengthWeight') is distinct from 'number' then return -1; end if;
-      value := (entry->>'lengthWeight')::numeric;
-      if value<1 or value<>trunc(value) or value>9007199254740991 then return -1; end if;
-      weights := array_append(weights,value); total_weight := total_weight+value;
-    end if;
   end loop;
   if kind<>'single' and (select count(distinct jsonb_build_array(e->'plant'->'id',e->'plant'->'cultivarId')) from jsonb_array_elements(entries) e)<2 then return -1; end if;
   foreach field in array array['xCm','yCm','widthCm','lengthCm'] loop
@@ -242,28 +228,8 @@ begin
     if count<n then return -1; end if;
     return count*row_count;
   end if;
-  if kind='sections' then
-    cells := along_size/5;
-    for i in 1..n loop
-      lengths := array_append(lengths,div(cells*weights[i],total_weight));
-      remainders := array_append(remainders,mod(cells*weights[i],total_weight));
-    end loop;
-    remaining := (cells-(select sum(v) from unnest(lengths) v))::integer;
-    for j in 1..remaining loop
-      winner := 1;
-      for i in 2..n loop if remainders[i]>remainders[winner] then winner := i; end if; end loop;
-      lengths[winner] := lengths[winner]+1; remainders[winner] := -1;
-    end loop;
-  end if;
+  span := along_size-along_near-along_far;
   for i in 1..n loop
-    if kind='sections' then
-      if lengths[i]=0 then return -1; end if;
-      near_cm := along_near; far_cm := along_far;
-      if i>1 then gap := greatest(steps[i-1],steps[i]); near_cm := gap-floor(gap/10)*5; end if;
-      if i<n then gap := greatest(steps[i],steps[i+1]); far_cm := floor(gap/10)*5; end if;
-      span := lengths[i]*5-near_cm-far_cm;
-    else span := along_size-along_near-along_far;
-    end if;
     count := greatest(0,floor(span/steps[i])+1);
     if count=0 and (kind<>'single' or chosen_rows is not null or area ? 'clearancesCm') then return -1; end if;
     if kind='alternating' then candidates := candidates+count*(floor((row_count-i)/n)+1);
@@ -760,20 +726,18 @@ create function private.transplant_positions(area jsonb) returns table(position_
 language plpgsql immutable set search_path = '' as $$
 declare
   pattern jsonb := area->'pattern'; kind text := pattern->>'kind';
-  entries jsonb; steps numeric[]; weights numeric[]; lengths numeric[]; remainders numeric[];
+  entries jsonb; steps numeric[];
   counts integer[] := '{}';
   minimum numeric; along_size numeric; along_near numeric; along_far numeric; across_span numeric;
   rows integer; n integer; row_no integer; column_no integer; component integer;
-  span numeric; section_near numeric; section_far numeric; gap numeric;
-  cells numeric; total_weight numeric; remaining integer; winner integer;
+  gap numeric;
 begin
   if coalesce(private.pattern_row_candidates(area),0) not between 1 and 20000 then return; end if;
   entries := case when kind='single' then jsonb_build_array(pattern) else pattern->'entries' end;
   n := jsonb_array_length(entries);
   select max(coalesce((e#>>'{plant,borderDistanceCm}')::numeric,15)),
-    array_agg(ceil((e->>'plantSpacingCm')::numeric/5)*5 order by ord),
-    array_agg((e->>'lengthWeight')::numeric order by ord)
-    into minimum,steps,weights from jsonb_array_elements(entries) with ordinality as x(e,ord);
+    array_agg(ceil((e->>'plantSpacingCm')::numeric/5)*5 order by ord)
+    into minimum,steps from jsonb_array_elements(entries) with ordinality as x(e,ord);
   if area->>'rowDirection'='width' then
     along_size := (area->>'widthCm')::numeric;
     along_near := coalesce((area#>>'{clearancesCm,left}')::numeric,minimum);
@@ -794,33 +758,6 @@ begin
   if kind='in-row' then
     select max(step) into gap from unnest(steps) step;
     counts := array[floor((along_size-along_near-along_far)/gap)::integer+1];
-  elsif kind='sections' then
-    cells := along_size/5;
-    select sum(weight) into total_weight from unnest(weights) weight;
-    select array_agg(div(cells*weight,total_weight) order by ord),
-      array_agg(mod(cells*weight,total_weight) order by ord)
-      into lengths,remainders from unnest(weights) with ordinality as w(weight,ord);
-    remaining := (cells-(select sum(part) from unnest(lengths) part))::integer;
-    for i in 1..remaining loop
-      select ord::integer into winner from unnest(remainders) with ordinality as r(remainder,ord)
-        order by remainder desc,ord limit 1;
-      lengths[winner] := lengths[winner]+1;
-      remainders[winner] := -1;
-    end loop;
-    for i in 1..n loop
-      section_near := along_near;
-      section_far := along_far;
-      if i>1 then
-        gap := greatest(steps[i-1],steps[i]);
-        section_near := gap-floor(gap/10)*5;
-      end if;
-      if i<n then
-        gap := greatest(steps[i],steps[i+1]);
-        section_far := floor(gap/10)*5;
-      end if;
-      span := lengths[i]*5-section_near-section_far;
-      counts := array_append(counts,floor(span/steps[i])::integer+1);
-    end loop;
   else
     select array_agg(floor((along_size-along_near-along_far)/step)::integer+1 order by ord)
       into counts from unnest(steps) with ordinality as s(step,ord);

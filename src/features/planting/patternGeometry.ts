@@ -8,7 +8,7 @@ import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey } from './plantingPlan';
 import { balancedAreaLayout } from './balancedAreaLayout';
 import { effectiveClearances } from './plantClearances';
-import { allocateSectionLengths, gridDistance, inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
+import { gridDistance, inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
 import type { RowComponent } from './rowPattern';
 
 export type PatternPoint = { xCm: number; yCm: number; areaId: string; rowIndex: number; componentId: string; plant: PlantSnapshot; positionId: string };
@@ -33,16 +33,7 @@ function layout(area: PatternRowArea, t: Translator) {
   const rows = balancedAreaLayout(proxy, t), margins = effectiveClearances(proxy);
   const alongOrigin = rows.alongWidth ? area.xCm : area.yCm, alongSize = rows.alongWidth ? area.widthCm : area.lengthCm;
   const near = rows.alongWidth ? margins.left : margins.top, far = rows.alongWidth ? margins.right : margins.bottom;
-  let offset = alongOrigin;
-  const lengths = area.pattern.kind === 'sections' ? allocateSectionLengths(alongSize, area.pattern.entries.map(entry => entry.lengthWeight)) : [];
-  const bands = entries.map((entry, index) => {
-    if (area.pattern.kind !== 'sections') return band(entry, alongOrigin + near, alongOrigin + alongSize - far, alongOrigin, alongOrigin + alongSize);
-    const beforeGap = index ? Math.max(gridDistance(entries[index - 1].plantSpacingCm), gridDistance(entry.plantSpacingCm)) : 0;
-    const afterGap = index + 1 < entries.length ? Math.max(gridDistance(entries[index + 1].plantSpacingCm), gridDistance(entry.plantSpacingCm)) : 0;
-    const start = offset, end = offset + lengths[index]; offset = end;
-    return band(entry, start + (index ? beforeGap - Math.floor(beforeGap / 10) * 5 : near),
-      end - (index + 1 < entries.length ? Math.floor(afterGap / 10) * 5 : far), start, end);
-  });
+  const bands = entries.map(entry => band(entry, alongOrigin + near, alongOrigin + alongSize - far, alongOrigin, alongOrigin + alongSize));
   const alternating = area.pattern.kind === 'alternating';
   const inRowBand = area.pattern.kind === 'in-row'
     ? band({ ...first, plantSpacingCm: Math.max(...entries.map(entry => entry.plantSpacingCm)) }, alongOrigin + near, alongOrigin + alongSize - far, alongOrigin, alongOrigin + alongSize) : null;
@@ -136,10 +127,6 @@ export function previewAreaPlanV6(value: unknown, bed: GardenDimensions, t: Tran
       if (rowIndex + 1 < item.rows) {
         const adjacent = area.pattern.kind === 'alternating' ? [entries[rowIndex % entries.length], entries[(rowIndex + 1) % entries.length]] : entries;
         warn('row-spacing', item.rowPosition(rowIndex + 1) - across, adjacent.map(entry => entry.plant.rowSpacingCm), rowIndex, adjacent.map(entry => entry.id));
-      }
-      if (area.pattern.kind === 'sections') for (let i = 1; i < item.bands.length; i++) {
-        const before = item.bands[i - 1], after = item.bands[i];
-        warn('transition-spacing', after.start - before.end, [before.entry.plant.plantSpacingCm, after.entry.plant.plantSpacingCm], rowIndex, [before.entry.id, after.entry.id]);
       }
     }
     if (area.pattern.kind !== 'alternating') for (const b of item.bands) region(b,

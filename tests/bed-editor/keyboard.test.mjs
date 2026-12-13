@@ -197,7 +197,7 @@ test('the area limit blocks paste even when there is geometrically free space', 
 
 
 test('mixed areas copy component and mulch snapshots independently and Undo/Redo preserve pasted IDs', async()=>{
-  const area=patternArea('sections',{lengthCm:80,mulch:source().mulch});
+  const area=patternArea('alternating',{lengthCm:80,mulch:source().mulch});
   await open([{...bed,areaPlan:patternPlan(area)}]);await click('Edit bed'); await openSelectedArea();
   await key('c');await key('v');
   const pasted=structuredClone(selectedArea());
@@ -223,7 +223,7 @@ test('pasting mixed rows into a format-5 bed upgrades its existing rows and Undo
 });
 
 test('mixed split restarts the pattern with fresh IDs and rejects a further split that cannot fit',async()=>{
-  const area=patternArea('sections',{lengthCm:100});
+  const area=patternArea('in-row',{lengthCm:100});
   await open([{...bed,widthCm:200,areaPlan:patternPlan(area)}]);await click('Edit bed');await openSelectedArea();
   await click('Split selected area');
   const plan=structuredClone(globalThis.__editorCanvas.plan),second=plan.areas[1];

@@ -310,7 +310,6 @@ export function useBedEditor({ bed, userId, onSavePlan, beforeLeaving, onBack, s
 
   return { bed, userId, setGroundWork, draft: { plan, setPlan, selected, selectedId, setSelectedId: selectArea, catalogue, mixtures, loading, error: error || referenceError,
       setError, retry: () => setAttempt((value) => value + 1), updateArea, bounds, choosePlant, plantFor, changePattern: (kind: RowPattern['kind'], retainedId?: string) => { if (selected) {
-        if (kind === 'sections' && (selected.kind !== 'rows' || rowPattern(selected).kind !== 'sections')) return;
         setPlan(changeRowPattern(plan, selected.id, kind, retainedId));
       } }, changeKind, changePurpose, addArea, splitSelected, removeSelected },
     resizing, setResizing: (active: boolean) => setResizingId(active ? selectedId : null),

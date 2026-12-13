@@ -23,7 +23,3 @@ export function formatWindows(windows: readonly MonthWindow[], locale: string) {
   return normalizeWindows(windows).map((window) => window.start_month === window.end_month ? monthName(window.start_month, locale)
     : `${monthName(window.start_month, locale)}–${monthName(window.end_month, locale)}`).join('; ');
 }
-export function calendarNote(notes: string, windows: readonly MonthWindow[]) {
-  const legacy = [...windows].sort((a,b) => a.start_month - b.start_month).map((w) => `${monthName(w.start_month, 'en')}${w.start_month === w.end_month ? '' : `-${monthName(w.end_month, 'en')}`}`).join('; ');
-  return notes === legacy ? '' : notes;
-}

@@ -309,14 +309,14 @@ test('family fallback is reflected in candidate ranking and each green-manure co
 });
 
 
-const mixedInput=(kind='sections',values={})=>{
+const mixedInput=(kind='alternating',values={})=>{
   const selected=patternArea(kind,{id:'area'}), next=plan(selected);next.version=6;
   const options=input({bed:bed({lengthCm:200}),plan:next,selectedId:'area',catalogue:{isAdmin:false,families:[{...crop('family-a'),id:'family-a'}],plants:[crop('new','family-a')],rules:[]},...values});
   return options;
 };
 
 test('mixed suggestions target one stable entry and retain all configuration and point coordinates',()=>{
-  for(const kind of ['alternating','sections']) {
+  for(const kind of ['alternating','in-row']) {
     const options=mixedInput(kind),selected=options.plan.areas[0],component=selected.pattern.entries[1];options.componentId=component.id;
     const original=structuredClone(options.plan),suggestion=suggest(options).candidates.find(candidate=>candidate.id==='new');
     assert.equal(suggestion.action.componentId,component.id);assert.equal(suggestion.action.planKey,JSON.stringify(original));
@@ -352,7 +352,7 @@ test('mixed replacements use recorded companions outside the selected entry as d
   assert.deepEqual(after.candidates[0].reasons, before.candidates[0].reasons);
 });
 
-test('rotation advice and evidence percentages use only the selected section, in either orientation',()=>{
+test('rotation advice and evidence percentages use only the ground of the selected entry, in either orientation',()=>{
   for(const rowDirection of ['length','width']) {
     const options=mixedInput();options.componentId='b';
     options.plan.areas[0].rowDirection=rowDirection;

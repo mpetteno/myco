@@ -31,14 +31,12 @@ test('estimates add every layer across areas, group by material and unit, and fl
   assert.equal(formatMulchQuantity(0, 'm²', 'en'), '0 m²');
 });
 
-test('older snapshots use starter presets and living mulch continues without a material quantity', () => {
+test('a material with no estimate mode is bulk with no default depth, and living mulch has no material quantity', () => {
   const area = mulchArea();
-  for (const [name, expected] of [
-    ['paglia', { unit: 'L', quantity: 100, weightKg: 4 }], ["sfalci d'erba", { unit: 'L', quantity: 10, weightKg: 2.5 }],
-    ['cartone', { unit: 'm²', quantity: 2, weightKg: 1 }], ['Green manure cuttings', { unit: 'L', quantity: null, weightKg: null }],
-  ]) {
-    assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name } }), expected);
+  for (const name of ['paglia', 'cartone', 'Green manure cuttings']) {
+    assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name } }), { unit: 'L', quantity: null, weightKg: null });
   }
+  assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name: 'paglia' }, depthCm: 5 }), { unit: 'L', quantity: 100, weightKg: 4 });
   assert.deepEqual(estimateMulchLayer(area, { material: { ...straw, name: 'paglia', estimateMode: 'bulk' } }), { unit: 'L', quantity: null, weightKg: null });
   assert.equal(estimateMulchLayer(area, { material: { ...straw, plantTypeId: 'crop' } }), undefined);
 });
