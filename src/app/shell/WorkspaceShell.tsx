@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { AccountPanel } from '@/features/auth/AccountPanel';
+import { AccountPanel } from '@/features/account/AccountPanel';
 import { GuidePage } from '@/features/guide/GuidePage';
 import { WorkspacePanelsScope } from '@/shared/navigation/WorkspacePanelsScope';
 import type { WorkspacePanels } from '@/shared/navigation/WorkspacePanelsScope';

@@ -1,0 +1,164 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
+import type { ActivityTiming } from '@/domain/advice/activityTiming';
+import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
+import { ActivityWindow } from './ActivityTimingAdvice';
+
+export type SowingDate = {
+  id: string;
+  date: string;
+  count: number;
+  actual?: number;
+  status: 'draft' | 'scheduled' | 'completed' | 'cancelled';
+};
+
+const statusLabel = {
+  draft: 'timeline.calendarDraftSelection',
+  scheduled: 'timeline.activityScheduled',
+  completed: 'timeline.completed',
+  cancelled: 'timeline.cancelled',
+} as const;
+
+export function SowingDateCard({
+  today,
+  dates,
+  active,
+  timing,
+  disabled,
+  onSelect,
+  onDate,
+  onAdd,
+  children,
+}: {
+  today: string;
+  dates: SowingDate[];
+  active: SowingDate | undefined;
+  timing?: ActivityTiming;
+  disabled: boolean;
+  onSelect: (id: string) => void;
+  onDate: (id: string, date: string) => void;
+  onAdd: (date: string) => void;
+  children?: ReactNode;
+}) {
+  const { t, locale } = useI18n();
+  const [navigation, setNavigation] = useState<{ batch?: string; month: string; day?: string }>();
+  const current = navigation?.batch === active?.id ? navigation : undefined;
+  const day = current?.day ?? active?.date ?? '';
+  const suggestedDay = timing?.suggestedDay;
+  const month = current?.month ?? (day || suggestedDay || today).slice(0, 7);
+  const byDay = new Map<string, SowingDate[]>();
+  for (const entry of dates) {
+    if (!entry.date) continue;
+    const entries = byDay.get(entry.date) ?? [];
+    entries.push(entry);
+    byDay.set(entry.date, entries);
+  }
+  function selectDay(date: string) {
+    const other = byDay.get(date)?.find((entry) => entry.id !== active?.id);
+    if (other) onSelect(other.id);
+    else if (active?.status === 'draft') onDate(active.id, date);
+    setNavigation({ batch: other?.id ?? active?.id, month: date.slice(0, 7), day: date });
+  }
+  return (
+    <section className="space-y-3" aria-label={t('timeline.sowingDates')}>
+      {timing && <ActivityWindow timing={timing} details />}
+      <WorkMonthGrid
+        month={month}
+        day={day}
+        entries={[]}
+        onMonth={(month) => setNavigation({ batch: active?.id, month })}
+        onToday={() => setNavigation({ batch: active?.id, month: today.slice(0, 7), day: today })}
+        onDay={selectDay}
+        disabled={disabled}
+        compact
+        decorateDay={(date) => ({
+          tone:
+            date === suggestedDay ? 'suggested' : timing && isRecommendedDay(timing, date) ? 'recommended' : undefined,
+          label: [
+            formatPlanningDay(locale, date),
+            date === suggestedDay && t('timeline.sowingCalendarSuggestion'),
+            ...(byDay.get(date) ?? []).map(
+              (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
+            ),
+          ]
+            .filter(Boolean)
+            .join('. '),
+        })}
+        renderDayContent={(date) => {
+          const entries = byDay.get(date);
+          return (
+            entries && (
+              <span aria-hidden="true" className="block text-center text-xs">
+                {entries.reduce((total, entry) => total + (entry.actual ?? entry.count), 0).toLocaleString(locale)}
+              </span>
+            )
+          );
+        }}
+        legend={
+          <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
+            <p>{t('timeline.sowingCalendarHelp')}</p>
+            {suggestedDay && (
+              <p>
+                <span
+                  aria-hidden="true"
+                  className="me-1 inline-block size-2.5 rounded-xs bg-amber-100 ring-1 ring-amber-600 dark:bg-amber-950 dark:ring-amber-400"
+                />
+                {t('timeline.sowingCalendarSuggestion')}
+              </p>
+            )}
+          </div>
+        }
+      />
+      <ul className="flex flex-wrap gap-2">
+        {dates.map((entry) => (
+          <li key={entry.id}>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-pressed={entry.id === active?.id}
+              onClick={() => onSelect(entry.id)}
+              className="min-h-11 rounded-lg border px-3 text-left text-sm aria-pressed:border-green-700 aria-pressed:bg-green-50 dark:aria-pressed:bg-green-950"
+            >
+              {entry.date ? formatPlanningDay(locale, entry.date) : t('timeline.calendarUndated')} ·{' '}
+              {entry.actual === undefined
+                ? t('seedbed.plannedSeeds', { count: entry.count })
+                : t('seedbed.sownCount', { count: entry.actual })}
+              <span className="block text-xs">{t(statusLabel[entry.status])}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        {active?.status === 'draft' && suggestedDay && suggestedDay !== active.date && (
+          <Button
+            type="button"
+            width="auto"
+            variant="secondary"
+            disabled={disabled}
+            onClick={() => {
+              onDate(active.id, suggestedDay);
+              setNavigation({ batch: active.id, month: suggestedDay.slice(0, 7), day: suggestedDay });
+            }}
+          >
+            {t('planning.useSuggestedDate', { date: formatPlanningDay(locale, suggestedDay) })}
+          </Button>
+        )}
+        <Button
+          type="button"
+          width="auto"
+          variant="secondary"
+          disabled={disabled}
+          onClick={() => onAdd(current?.day && !byDay.has(current.day) ? current.day : '')}
+        >
+          {t('timeline.addSowingDate')}
+        </Button>
+      </div>
+      {children}
+    </section>
+  );
+}

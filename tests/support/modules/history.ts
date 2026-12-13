@@ -1,10 +1,10 @@
 export * from '@/domain/records/gardenHistory';
-export * from '@/features/history/historyRepository';
-export * from '@/features/area-editor/areaViewport';
+export * from '@/features/actual-state/historyRepository';
+export * from '@/features/layout-editor/area/areaViewport';
 
-export * from '@/features/history/historyEditingRepository';
+export * from '@/features/actual-state/historyEditingRepository';
 
-export { listDrafts, loadDraft } from '@/features/garden-timeline/timelineRepository';
+export { listDrafts, loadDraft } from '@/features/actual-state/timelineRepository';
 export { lifecycleStatistics, outcomeLayout, plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-export { plantAtPointer } from '@/features/planting/plantSelection';
+export { plantAtPointer } from '@/features/layout-editor/planting/plantSelection';
 export { combineWork } from '@/domain/activities/workModel';

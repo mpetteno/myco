@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { ReferenceCataloguePanel } from '@/features/catalogue-reference/ReferenceCataloguePanel';
-import { loadReferenceData } from '@/features/catalogue-reference/referenceRepository';
-import { GroundCataloguePanel } from '@/features/ground-work/GroundCataloguePanel';
-import { MulchCataloguePanel } from '@/features/mulch-catalogue/MulchCataloguePanel';
-import { SeedMixturePanel } from '@/features/seed-mixtures/SeedMixturePanel';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
@@ -17,8 +12,13 @@ import { FieldScope } from '@/shared/ui/FieldScope';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Select } from '@/shared/ui/SelectField';
 
-import { CatalogueTransferPanel } from './CatalogueTransferPanel';
-import { PlantCataloguePanel } from './PlantCataloguePanel';
+import { MulchCataloguePanel } from './mulch-materials/MulchCataloguePanel';
+import { PlantCataloguePanel } from './plants/PlantCataloguePanel';
+import { GroundCataloguePanel } from './products/GroundCataloguePanel';
+import { ReferenceCataloguePanel } from './reference/ReferenceCataloguePanel';
+import { loadReferenceData } from './reference/referenceRepository';
+import { SeedMixturePanel } from './seed-mixtures/SeedMixturePanel';
+import { CatalogueTransferPanel } from './transfer/CatalogueTransferPanel';
 
 const groups = [
   {

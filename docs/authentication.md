@@ -28,7 +28,7 @@ Passwords are submitted to Supabase and are not stored by the app.
 
 ## Code
 
-The app reaches auth only through `AuthPort` (`src/features/auth/authPort.ts`):
+The app reaches auth only through `AuthPort` (`src/features/account/authPort.ts`):
 sign-in, sign-up, sign-out, session observation and the interface-language
 update. Components read it with `useAuthService()` and receive Myco's `AppUser`
 (`id`, `email`, `language`; `src/shared/account/appUser.ts`), never Supabase's user type. `supabaseAuth` in

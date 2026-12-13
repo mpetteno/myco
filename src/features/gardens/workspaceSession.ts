@@ -1,5 +1,7 @@
-import type { GardenWorkspacePage, GardenWorkspaceView } from '@/features/garden-timeline/gardenInspection';
 import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
+
+export type GardenWorkspacePage = 'inspect' | 'drafts';
+export type GardenWorkspaceView = 'layout' | 'seedbed';
 
 type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
 

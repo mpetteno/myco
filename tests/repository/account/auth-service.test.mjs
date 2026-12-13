@@ -5,11 +5,11 @@ import { tick } from '../../support/async.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { makeAuthClient, user } from './auth-client.mjs';
 
-const { supabaseAuth: service } = await loadModule('src/features/auth/authRepository.ts', 'auth-repository');
+const { supabaseAuth: service } = await loadModule('src/features/account/authRepository.ts', 'auth-repository');
 const observeAuthSession = service.observeSession;
 const saveUserLanguage = service.updateLanguage;
 const redirect = 'http://localhost:5173/';
-const { authErrorMessage } = await loadModule('src/features/auth/authErrors.ts', 'errors');
+const { authErrorMessage } = await loadModule('src/features/account/authErrors.ts', 'errors');
 after(cleanupModules);
 
 test('confirmation-required signup does not unlock the editor and uses the app redirect', async () => {

@@ -13,7 +13,7 @@ export { resizePlanAreas } from '@/domain/layout/resizeAreas';
 export { splitPlanArea } from '@/domain/layout/rowPatternEdits';
 export { resizeBedContents } from '@/domain/layout/resizeBedContents';
 export { getAreaMeasurements } from '@/domain/layout/areaMeasurements';
-export { mixedCropColor } from '@/features/planting/patternColors';
+export { mixedCropColor } from '@/features/layout-editor/planting/patternColors';
 export { patternComponentColors } from '@/domain/layout/cropColors';
 export { createCropColorMap, cropColorKey, gardenCropIdentities } from '@/domain/layout/cropColors';
 export { getEditorAreaMeasurements } from '@/domain/layout/areaGapMeasurements';

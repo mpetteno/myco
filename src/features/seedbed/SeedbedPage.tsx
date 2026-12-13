@@ -5,7 +5,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { bufferedSowingSources, seedbedLinkKey, summarizeSeedbed } from '@/domain/seedbed/seedbed';
 import type { SeedbedGroup, SeedbedPlant } from '@/domain/seedbed/seedbed';
-import { useCatalogueText } from '@/features/catalogue-localization/CatalogueTranslationsProvider';
+import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';

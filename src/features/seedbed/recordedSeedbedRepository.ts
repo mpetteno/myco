@@ -1,6 +1,6 @@
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/garden-timeline/timelineRepository';
-import { taskFromRow } from '@/features/work-calendar/taskRepository';
+import { timelineError } from '@/features/actual-state/timelineRepository';
+import { taskFromRow } from '@/features/calendar/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 type SeedbedEventRow = {

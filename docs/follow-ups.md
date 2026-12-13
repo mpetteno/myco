@@ -10,7 +10,7 @@ an item when it is fixed or decided.
   a proposal-based sowing is unplanned while its transplant stays scheduled,
   the restored row shows the unbuffered count (for example 6 instead of 8), and
   scheduling it again saves 6 with no `transplantTarget`. In `unplan` in
-  `src/features/garden-timeline/DraftActivityPlanner.tsx`, the restored row
+  `src/features/planning/DraftActivityPlanner.tsx`, the restored row
   takes `suggestion?.seedbedPlan` and also gets a `sowingBatchId`, so
   `applySowingBuffer` skips it. The test "Unplan returns one activity to the
   editable draft and leaves the matching transplant scheduled" in
@@ -88,6 +88,33 @@ schema did.
 - **Unused message keys.** About 56 i18n keys have no literal reference in the
   code (for example `ground.*`, `phase.*`, `catalogue.*`, `workspace.*`). Some
   are used through built-up keys, so check each before deleting.
+
+## Code structure
+
+- **Nine feature areas import each other in a circle.** They are `actual-state`,
+  `advice`, `calendar`, `composters`, `drafts`, `garden-workspace`,
+  `layout-editor`, `planning` and `seedbed`: the `knot` list in
+  `tests/architecture/layers.test.mjs`. What ties them:
+  - the editors and Actual state draw the garden header and settings panel
+    (`garden-workspace/WorkspaceHeader.tsx`, `GardenSettingsPanel.tsx`), and
+    the workspace page draws the editors and Actual state;
+  - the record repositories (`actual-state/historyRepository.ts`,
+    `timelineRepository.ts`) are read by `advice`, `calendar`, `composters`,
+    `drafts`, `planning` and `seedbed`, and Actual state shows screens of
+    most of those;
+  - Actual state and the calendar reuse planning fields (`TaskWorkFields.tsx`,
+    `TransplantPositionPicker.tsx`, `GreenManureAdvice.tsx`,
+    `GroundWorkPreview.tsx`), and the planner opens
+    `actual-state/TimelineDialog.tsx`;
+  - the layout editor shows advice and draft-history parts, which use layout
+    editor parts in turn.
+
+  Giving the record repositories an area of their own, and moving the header
+  and the settings panel below the editors, would untie most of it.
+- **The menu gets the signed-in account from each screen.** Screens pass
+  `user` to `WorkspaceNav` so that it can open Account. The app shell knows
+  the account already and could supply it once, as it supplies the Account
+  screen itself (`app/shell/WorkspaceShell.tsx`).
 
 ## Documentation claims not verified
 

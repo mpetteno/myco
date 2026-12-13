@@ -1,5 +1,5 @@
 export * from '@/domain/activities/workModel';
-export * from '@/features/work-calendar/taskRepository';
+export * from '@/features/calendar/taskRepository';
 
 export * from '@/domain/activities/taskWork';
 export * from '@/domain/calendar/harvestModel';

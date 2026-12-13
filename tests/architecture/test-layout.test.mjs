@@ -38,6 +38,18 @@ test('database tests are grouped by the migration they exercise', () => {
   );
 });
 
+test('a test area carries the name of the source area it covers', () => {
+  const folders = (path) =>
+    readdirSync(path, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  const areas = (category) => [...new Set(inCategory(category).map((path) => path.split('/')[1]))];
+  const unknown = (category, known) => areas(category).filter((area) => ![...known, 'shared'].includes(area));
+  assert.deepEqual(unknown('unit', folders('src/domain')), []);
+  assert.deepEqual(unknown('ui', folders('src/features')), []);
+  assert.deepEqual(unknown('repository', folders('src/features')), []);
+});
+
 test('each category uses its own harness and no other', () => {
   const browser = ['jsdom'];
   const database = ['support/database.mjs'];

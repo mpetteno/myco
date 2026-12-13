@@ -13,18 +13,20 @@ Paths below are relative to the repository root.
 
 | Area | Start with | Follow the data |
 | --- | --- | --- |
-| Startup and account | `src/main.tsx`, `src/app/App.tsx` | `features/auth` gates the workspace. `shared/supabase/client.ts` creates the authenticated client. |
-| Garden selection and navigation | `features/gardens/GardensWorkspace.tsx`, `useGardens.ts` | The workspace holds the active garden and navigation trail. `shared/navigation` provides the menu and contextual Back behavior. |
-| Actual state and Drafts | `features/garden-timeline/GardenTimelinePage.tsx` | `GardenInspectionPage.tsx` displays recorded or frozen snapshots. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. `GardenDraftPage.tsx` manages the picker and editable layout. `timelineRepository.ts` calls the draft and activity RPCs. |
-| Layout editing | `features/garden/GardenPage.tsx`, `features/bed-editor/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `domain/layout` holds the geometry and model rules of beds, areas, planting and mulch. `plan-camera` holds view transforms. |
-| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `domain/activities/draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `domain/activities/preparationAmendments.ts` derives preparation suggestions. `work-calendar` builds the full work and harvest views from `domain/calendar`. `history` handles records and their corrections. |
-| Plant outcomes | `features/garden-timeline/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `domain/records/plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome` validates the current scene and records the outcome. |
-| Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx` | `domain/seedbed` links destinations and records quantities. `domain/advice` computes contextual advice using catalogue, location, date and history. |
-| Catalogue | `features/catalogue/CataloguePage.tsx` | `catalogue-reference`, `seed-mixtures`, `mulch-catalogue` and `ground-work` manage specialist references; their types and rules are in `domain/catalogue`. `catalogue-localization` and `catalogue-photos` layer on translated content and photos. |
-| Observations | `features/garden-notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | Notes and fill readings use their own repositories. `shared/photos` handles browser image preparation and display. |
+| Startup and account | `src/main.tsx`, `src/app/App.tsx` | `features/account` gates the workspace. `shared/supabase/client.ts` creates the authenticated client. |
+| Garden selection and navigation | `app/shell/GardensWorkspace.tsx`, `features/gardens/useGardens.ts` | The workspace holds the active garden and navigation trail. `shared/navigation` provides the menu and contextual Back behavior. |
+| Garden workspace | `features/garden-workspace/GardenTimelinePage.tsx` | The page switches between Actual state and Drafts and owns their shared state. `WorkspaceHeader.tsx` is the header of every garden screen. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. |
+| Actual state | `features/actual-state/GardenInspectionPage.tsx` | It displays recorded or frozen snapshots. `historyRepository.ts` reads and corrects records, and `timelineRepository.ts` calls the draft and activity RPCs. |
+| Drafts | `features/drafts/GardenDraftPage.tsx` | It manages the picker and the editable layout of a named draft. |
+| Layout editing | `features/layout-editor/garden/GardenPage.tsx`, `features/layout-editor/bed/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `domain/layout` holds the geometry and model rules of beds, areas, planting and mulch. `layout-editor/camera` holds view transforms. |
+| Work planning | `features/planning/DraftActivityPlanner.tsx` | `domain/activities/draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `domain/activities/preparationAmendments.ts` derives preparation suggestions. `features/calendar` builds the full work and harvest views from `domain/calendar`. |
+| Plant outcomes | `features/actual-state/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `domain/records/plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome` validates the current scene and records the outcome. |
+| Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx`, `features/advice` | `domain/seedbed` links destinations and records quantities. `domain/advice` computes contextual advice using catalogue, location, date and history. |
+| Catalogue | `features/catalogue/CataloguePage.tsx` | One folder for each part: `plants`, `reference`, `seed-mixtures`, `mulch-materials`, `products` and `transfer`; their types and rules are in `domain/catalogue`. `localization` and `photos` layer on translated content and photos. |
+| Observations | `features/notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | Notes and fill readings use their own repositories. `shared/photos` handles browser image preparation and display. |
 | UI conventions | `src/app/styles.css`, `src/shared/ui` | Shared controls and panels, keyboard utilities, English/Italian interface strings, theme and canvas palettes. The in-app Help content lives in `features/guide`. |
 
-Feature and shared paths in the table are under `src/`. Navigation is React
+Paths in the table that start with `app`, `features`, `domain` or `shared` are under `src/`. Navigation is React
 state within the workspace. It keeps draft editors mounted while inspecting
 actual state or visiting other workspace screens. Hidden or inactive editors
 must release shortcut handling and avoid competing for focus or field IDs.
@@ -35,8 +37,10 @@ must release shortcut handling and avoid competing for focus or field IDs.
 
 1. `app`: the composition root. `App.tsx` chooses the screen for the session,
    and `shell/WorkspaceShell.tsx` wires features into shared slots.
-2. `features`: screens, hooks and repositories, one folder per area. A feature
-   never imports `app`.
+2. `features`: screens, hooks and repositories, one folder for each area of
+   the app: `account`, `gardens`, `garden-workspace`, `actual-state`, `drafts`,
+   `layout-editor`, `planning`, `seedbed`, `composters`, `notes`, `calendar`,
+   `advice`, `catalogue` and `guide`. A feature never imports `app`.
 3. `domain`: what Myco saves and the rules about it, in plain TypeScript:
    types, geometry in centimetres, validation and derived values. No React, no
    canvas, no backend, so it would survive a rewrite of the screens. Its folders
@@ -50,7 +54,12 @@ View helpers stay with their feature even when they are plain TypeScript:
 viewport and camera maths, keyboard handling, palette colours, browser storage.
 
 `tests/architecture/layers.test.mjs` fails on an import that points upward and
-on a component or a React, canvas or backend import inside `domain`.
+on a component or a React, canvas or backend import inside `domain`. It also
+holds the list of which feature area imports which. A new pair fails the test
+until it is added with a reason, and a pair that disappears must be deleted, so
+the list only shrinks. Nine areas still import each other in a circle, because
+a screen of one shows parts of another; the test names them and
+[follow-ups](follow-ups.md) says what would untie them.
 When shared code has to show something a feature owns, the app passes it in.
 The workspace menu is the example: every screen header draws it, so it lives in
 `shared/navigation`, and `WorkspaceShell` supplies the Account and Help
@@ -97,7 +106,7 @@ those and nothing else:
   check that behaviour against the real SQL.
 - **`src/shared/supabase/`** holds the client.
 - **Auth** has an explicit interface, `AuthPort` in
-  `features/auth/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`;
+  `features/account/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`;
   declared in `shared/account/appUser.ts` so every layer can name it)
   and `AppSession`. The UI never sees the provider's user type. `supabaseAuth`
   in `authRepository.ts` implements it, and `AuthServiceProvider` lets tests or

@@ -6,7 +6,7 @@ import type { LayoutFootprint } from '@/domain/layout/bed';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import { composterBounds, getComposterMovePosition } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
-import type { PlanCamera } from '@/features/plan-camera/planCamera';
+import type { PlanCamera } from '@/features/layout-editor/camera/planCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 export function ComposterDrawing({
