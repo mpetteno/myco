@@ -219,8 +219,16 @@ into `dev`, and `dev` merges into `main`.
 Postgres 17 service container with the platform shim, and `db:status --strict`
 to prove a second run has nothing to do.
 
-`lint` runs `npm run format:check`. It never rewrites code: run
-`npm run format` locally and commit the result. `deploy` waits for both jobs.
+`lint` runs `npm run format:check` and `npm run lint`, and `deploy` waits for
+both jobs. CI never rewrites code: run `npm run format` locally and commit the
+result.
+
+`npm run lint` runs Oxlint with the rules in
+[`.oxlintrc.json`](../.oxlintrc.json). An error fails. Warnings are counted per
+rule against [`lint-baseline.json`](../lint-baseline.json): a count may not
+rise, and when it falls the job fails until `npm run lint:baseline` records the
+lower counts, so the baseline only shrinks. A rule whose count reaches zero is
+then made an error in `.oxlintrc.json`.
 
 `deploy` runs these steps in order and stops at the first failure:
 

@@ -104,7 +104,7 @@ is already provider-free.
 
 ## Verify changes
 
-Run `npm test`, `npm run typecheck`, `npm run format:check` and `npm run build` from the repository root.
+Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
 `npm run format` applies the one code format; the pre-commit hook and format on save do the same. To focus on one
 domain, use `node --test tests/history/draft-activity-planner-database.test.mjs`
 or choose another suite in `tests/`. Tests import TypeScript through fixtures.
