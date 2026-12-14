@@ -238,6 +238,7 @@ database both accept the first and refuse the second.
    The database tests run on that stand-in, so anything more fails them,
    except inside a PL/pgSQL function that no test calls. See
    [Moving off Supabase](architecture.md#moving-off-supabase).
-5. Add or update tests. Database tests build their database with
+5. Add or update tests in `tests/database/`, in the folder named after the
+   migration. Database tests build their database with
    [`tests/support/database.mjs`](../tests/support/database.mjs), which applies
    the Supabase stand-in and every migration.

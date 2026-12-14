@@ -13,10 +13,10 @@ decided.
   scheduling it again saves 6 with no `transplantTarget`. In `restoredRow` in
   `src/features/planning/hooks/useUnplan.ts`, the restored row
   takes `suggestion?.seedbedPlan` and also gets a `sowingBatchId`, so
-  `applySowingBuffer` skips it. The test "Unplan returns one activity to the
-  editable draft and leaves the matching transplant scheduled" in
-  `tests/ui/planning/planner.test.mjs` no longer compares counts; restore the
-  count assertion when this is fixed.
+  `applySowingBuffer` in `src/features/planning/hooks/usePlanView.ts` skips
+  it. The test "Unplan returns one activity to the editable draft and leaves
+  the matching transplant scheduled" in `tests/ui/planning/planner.test.mjs`
+  no longer compares counts; restore the count assertion when this is fixed.
 
 - **A tight gap flags only the first of its two rows.** When two rows are
   closer than the crop recommends, the preview marks the row guide of the first
@@ -29,8 +29,8 @@ decided.
   that named the catalogue recommendation for a single crop could not be
   reached and was removed; bring it back there if it is wanted.
 - **Suggestions judge the fit with the current crop's border distance.** For
-  a row that already holds a crop, `suggest` in
-  `domain/advice/suggestionEngine.ts` lays out a candidate crop with the border
+  a row that already holds a crop, `fitReasons` in
+  `domain/advice/suggestionReasons.ts` lays out a candidate crop with the border
   distance of the crop in the row, not the candidate's. A candidate with a
   larger border distance can be offered although it will not fit.
 - **Two ways to work out the actual clearances.** The clearance fields of a
@@ -39,7 +39,7 @@ decided.
   `getAreaMeasurements` (the whole plan, occupied positions only). The two can
   show different values for a row with cleared positions, or when another row
   of the bed is invalid.
-- **A pasted bed is named in English.** `pasteBed` in
+- **A pasted bed is named in English.** `getPastedBed` in
   `domain/layout/bedOperations.ts` names the copy "<name> copy" in every
   language. `target: 'Garden border'` in `domain/layout/bedClearances.ts` is
   English too, but nothing reads it.
@@ -112,8 +112,9 @@ schema did.
   `productTotals`, `cloneGroundWork`, `draftGroundWork`,
   `cloneDraftGroundWork`, `replaceGroundWork`, `groundWorkRows` and the types
   `BedPreparationInput` and `GroundWorkScope` have no caller,
-  `validGroundWork` is called by tests only, and `setGroundWork` of
-  `layout-editor/bed/hooks/useBedEditor.ts` is never called. Delete them, or bring
+  `validGroundWork` is called by tests only, and `setGroundWork`
+  (`layout-editor/bed/hooks/useAreaChanges.ts`, passed on by `useBedEditor.ts`)
+  is never called. Delete them, or bring
   the feature back: `copyAreaPlan` would then have to give copied rows new
   ids, which the database wants unique across a draft.
 - **Older plant outcome shape.** `plantOutcomeFromRecord` in
@@ -149,10 +150,12 @@ schema did.
 
   Giving the record repositories an area of their own, and moving the header
   and the settings panel below the editors, would untie most of it.
-- **The menu gets the signed-in account from each screen.** Screens pass
-  `user` to `WorkspaceNav` so that it can open Account. The app shell knows
-  the account already and could supply it once, as it supplies the Account
-  screen itself (`app/shell/WorkspaceShell.tsx`).
+- **Some screens still hand the menu the signed-in account.** `WorkspaceNav`
+  takes the account from the workspace navigation, which
+  `app/shell/GardensWorkspace.tsx` fills in once. Ten files still pass `user`
+  as well: seven in `garden-workspace` (its headers and screens),
+  `BedEditorHeader.tsx`, `GardenDesktopHeader.tsx` and
+  `GardenPhoneHeader.tsx`. They could stop passing it.
 - **Italian messages are not always beside their English.**
   `shared/i18n/en.ts` holds 136 messages of its own, whose Italian is spread
   over `catalogueMessages.ts`, `editorMessages.ts` and `uiMessages.ts`.
@@ -177,25 +180,28 @@ schema did.
   `domain/activities/preparationAmendments.ts` recognises a product category
   without a kind, and compost and green manure cuttings among the mulches,
   by name. A renamed entry stops matching without a message.
-- **Twenty effects set state as they start.** Nineteen begin a read and
-  first raise a loading flag or clear the last error: the four catalogue
-  panels, `CropGuidancePanel.tsx`, `GrowingCalendar.tsx`,
-  `CatalogueLanguageDialog.tsx`, `CatalogueTranslationsProvider.tsx`,
-  `GardenSharingPanel.tsx`, `GardensPicker.tsx`, `useGardens.ts`,
-  `useAuthSession.ts`, `CalendarSync.tsx`, `WorkCalendar.tsx`,
-  `usePlanningReferences.ts`, `useBedSuggestions.ts`, `SeedbedAdvice.tsx`,
-  `ManualSowingForm.tsx` and `layout-editor/bed/hooks/useBedEditor.ts`, which
-  also saves the plan from an effect and records the answer. Each shows
-  one render with the previous result before the flag is up. One shared
-  hook that keeps a result together with the request it answers would
-  make "loading" something worked out while rendering and end the
-  pattern. `react/set-state-in-effect` counts them until then.
+- **A few effects still set state as they start.** Most reads now put their
+  state back while rendering, with `shared/hooks/useChanged.ts` or by
+  comparing the request they answer. `react/set-state-in-effect` does not see
+  state set inside an effect event, or after an effect calls one, so these
+  remain:
+  - `calendar/hooks/useWorkLoad.ts` resets its load in its effect, on
+    purpose; its comment says why;
+  - `garden-workspace/hooks/useWorkspaceRefresh.ts` raises `refreshing` as
+    the first load of a garden starts;
+  - `CatalogueLanguageDialog.tsx` refreshes the shared translations, which
+    raises their loading flag;
+  - `layout-editor/bed/hooks/usePlanAutoSave.ts` saves the plan from an
+    effect and records the answer.
+
+  `account/hooks/useAuthSession.ts` also raises its loading flag in its
+  effect, on purpose. Its disable comment says why.
 - **The hooks of the plan draft share one wide value.** Each hook behind
   `planning/hooks/usePlanDraftController.ts` takes the whole `Plan`
   (`planDraftTypes.ts`): every piece of state, its setter and what is derived,
   so a hook can still set state another one owns. `refreshPlan`
   (`useDraftRefresh.ts`), `savePlan` (`useDraftSave.ts`), `adoptTasks`
-  (`useCalendarRows.ts`) and `unplan` (`useUnplan.ts`) are each 70 to 115
+  (`useCalendarRows.ts`) and `unplan` (`useUnplan.ts`) are each 70 to 120
   lines that read and set the same rows, review and seedbed changes. Cut into
   steps, each hook could take only what it reads and return the change it
   makes. The cards still set five pieces of the planner's state themselves
@@ -209,10 +215,7 @@ schema did.
   request, so a hook can still set state another one owns. The screens
   (`WorkspaceInspection.tsx`, `WorkspaceDrafts.tsx` and the others) take
   the whole `WorkspaceScreen` as one prop, which
-  `react-budgets/max-props` cannot count. `submit` (`useActionSubmit.ts`)
-  still takes five positional arguments, as `TimelineDialog` passes them,
-  and `beginDraft` (`useDraftChoice.ts`) seven; an options object would
-  name them at each call.
+  `react-budgets/max-props` cannot count.
 - **Each UI test file builds the app code for itself.** Thirty files share
   the three harnesses in `tests/support/ui/`, and each builds its bundle
   through `tests/support/loader.mjs`: about one second of processor time a
@@ -261,21 +264,17 @@ schema did.
   file costs nothing. `npm test` and CI run every category in one command,
   so this means running the unit category on its own; after that the advice
   tests can be split by area.
-- **The workspace menu and the sheet import each other.**
-  `shared/navigation/WorkspaceNav.tsx` opens the menu in a `Sheet`, and
-  `shared/ui/Sheet.tsx` shows the menu in its header: the two
-  `import/no-cycle` warnings. Handing the menu to the sheet through a context,
-  as `WorkspacePanelsScope.ts` hands it Account and Help, would break it.
 - **Three style rules nothing checks.** [Code style](code-style.md) asks for
   them in new code; older code was not brought in line and no count holds it:
-  - 38 component files import from a repository, 15 of them in the catalogue,
+  - 32 component files import from a repository, 16 of them in the catalogue,
     where a hook or the page should load and save;
-  - `useMemo` and `useCallback` are called 56 times in 31 files, and none
+  - `useMemo` and `useCallback` are called 56 times in 34 files, and none
     was checked against a measured cost;
   - casts (`as`) were not reviewed for a reason in a comment.
-- **Numbers written twice.** `8` in `layout-editor/bed/hooks/useBedEditor.ts`
-  beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 twice in
-  `catalogue/plants/utils/cropEditor.ts`; the phone media query in
+- **Numbers written twice.** `8` in `layout-editor/bed/hooks/useMulchLayers.ts`
+  beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 in
+  `targetWeights` (`catalogue/plants/utils/cropDraft.ts`) and twice more in
+  `companionAdvice` (`domain/catalogue/catalogue.ts`); the phone media query in
   `shared/hooks/usePhoneLayout.ts` and in `src/app/styles.css`.
 
 ## Documentation claims not verified
@@ -306,7 +305,8 @@ SQL:
     saved plan without a write.
 - **Contradicted by the code.** `catalogues.md` says relationship notes are not
   shown or edited in the relationship lists, but `CompanionRuleForm.tsx` has a
-  notes field and `RelationshipLists.tsx` offers translation for notes.
+  notes field and `RelationshipEntry.tsx`, a row of those lists, offers
+  translation for notes.
 - **Test coverage lists:** `areas.md` near line 205 and `planting.md` near
   lines 251 to 257.
 - **Structure:**

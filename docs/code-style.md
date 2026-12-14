@@ -21,7 +21,9 @@ Three things run them, so nobody has to remember:
 
 - The editor formats on save, with the Oxc extension that `.vscode/` recommends.
 - The pre-commit hook (`.githooks/pre-commit`, turned on by `npm install`)
-  formats the staged files and stops the commit on a lint error.
+  formats the staged files and stops the commit on a lint error in them. A
+  file that also has unstaged changes is only checked, not rewritten, so those
+  changes stay out of the commit. `git commit --no-verify` skips the hook once.
 - In CI the `lint` job runs `format:check` and `lint`, and the `validate` job
   runs the tests, the type check and the build
   (`.github/workflows/deploy.yml`). Nothing deploys unless both pass. CI never
@@ -58,7 +60,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 ## Files and names
 
 - A file is named for what it holds: `PascalCase.tsx` for a component,
-  `useThing.ts` for a hook, `thingRepository.ts` for backend access and
+  `useThing.ts` for a hook, `thingRepository.ts` for backend access,
+  `thingErrors.ts` for a file that turns backend errors into messages and
   `camelCase.ts` for other logic.
 - A feature area keeps its files in folders named for what they hold, as in
   [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md):
@@ -70,7 +73,10 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   one level deeper by topic: `planning/components/cards`, `rows`, `timing`
   and `work`; `garden-workspace/components/screens`, `phone` and `header`;
   `layout-editor/bed/components/drawing` and `inspector`. `domain` and
-  `shared` are not split this way. [`feature-folders.test.mjs`]
+  `shared` are not split this way. Every file of an area sits in one of these
+  folders. A `use….ts` file goes in `hooks`, a `…Repository.ts` or
+  `…Errors.ts` file in `api`, only `.tsx` files go in `components`, and a file
+  in `types` exports nothing but types. [`feature-folders.test.mjs`]
 - One exported component to a file, named like the file; see [React](#react).
   [lint: `react-budgets/component-file`]
 - Exports are named. `src` has no default export, no file that only re-exports
@@ -79,6 +85,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   `@/`, also between the type folders of one area
   (`@/features/planning/hooks/usePlanRows`). Which layer may import which is in
   [Architecture](architecture.md#layers). [lint; `layers.test.mjs`]
+- No two files import each other, directly or through a longer circle. Move
+  what both need into a third file, or pass it in. [lint: `import/no-cycle`]
 - Types are written with `type` and imported with `import type`. [lint]
 - A name says what the value is and carries its unit: `widthCm`,
   `GRID_SIZE_CM`. No abbreviations, except `t` for the translator.
@@ -155,6 +163,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   (`onClick`, `onSubmit`) is fine. [lint]
 - A `switch` over a set of values handles every value.
   [lint: `typescript/switch-exhaustiveness-check`]
+- A template string or `String()` never turns an object into text: it would
+  print as `[object Object]`. [lint: `typescript/restrict-template-expressions`,
+  `typescript/no-base-to-string`]
 - An empty `catch` holds a comment that says why nothing needs doing.
   [lint: `no-empty`]
 
@@ -167,7 +178,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   `utils`, a hook to `hooks`. A component's own props type, or the handle it
   gives through a ref, stays in its file and is exported from there.
   [lint: `react-budgets/component-file`]
-- A component takes at most eight props and holds at most six `useState`. Past
+- A component takes at most eight props, and a component or a hook holds at
+  most six `useState`. Past
   that, group the props by what they are about, split the component or pass
   children, and move state that belongs together into a reducer or a named
   hook. [lint: `react-budgets/max-props`,
@@ -204,15 +216,24 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   would show one render with the old state first. Work the value out while
   rendering when that is possible. When state has to be put back because
   something else changed (a form that follows the saved size, a selection that
-  belongs to one bed), ask `useChanged` (`shared/hooks/useChanged.ts`) while
+  belongs to one bed, a loading flag when a new read starts), ask
+  `useChanged` (`shared/hooks/useChanged.ts`) while
   rendering and set the component's own state in answer; React applies it
   before anything is shown. An effect is for what lies outside React: the
   page, a listener, storage, the network.
   [lint: `react/set-state-in-effect`]
 - Hooks are called at the top of a component or hook, and an effect lists what
   it reads. [lint: `react/rules-of-hooks`, `react/exhaustive-deps`]
+- When an effect needs the latest value of something that must not start it
+  again, such as the translator or a callback prop, it reads the value through
+  an effect event (`useEffectEvent`) instead of leaving it out of the list.
+  `react/set-state-in-effect` does not see state set inside an effect event,
+  or after an effect calls one, so review checks those effects.
+  [lint: `react/exhaustive-deps`]
 - No `useMemo` or `useCallback` by default. Add one for a cost that was
-  measured, or for a value that must stay the same between renders.
+  measured, or for a value that must stay the same between renders. One that
+  stays lists exactly what it reads.
+  [lint: `react/preserve-manual-memoization`]
 - A component gets its data and its actions as props. Loading and saving
   belong to a hook or to the page, and those call the repository.
 

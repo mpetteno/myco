@@ -11,25 +11,46 @@ each kind.
 
 The code is laid out like the app. Each area of the app has a folder in
 `src/features` with its screens, hooks and repositories, and the rules about
-what it saves are in `src/domain`. Paths below are from `src/`. How code is
+what it saves are in `src/domain`. A large screen only draws what one hook
+returns, and that hook puts smaller ones together. To follow a screen, open
+its component, then that hook. Paths below are from `src/`. How code is
 written, and what checks it, is in [Code style](code-style.md).
 
 | Area of the app | Screens start at | Rules and saved data | Backend access |
 | --- | --- | --- | --- |
-| Startup and account | `main.tsx`, `app/App.tsx`. `features/account/components/AuthShell.tsx` gates the workspace and `useAuthSession.ts` follows the session. | `shared/account/appUser.ts` | `features/account/api/authRepository.ts`, behind `authPort.ts` |
-| Gardens and navigation | `app/shell/GardensWorkspace.tsx` holds the open garden and the navigation trail. `features/gardens/hooks/useGardens.ts`, `GardensPicker.tsx`. `shared/navigation` provides the menu and contextual Back. | `domain/gardens` | `features/gardens/api/gardenRepository.ts`, `sharingRepository.ts`. `GardenSaveQueue.ts` sends the saves of a garden one at a time. |
-| Garden workspace | `features/garden-workspace/components/GardenTimelinePage.tsx` switches between Actual state and Drafts and draws what they share: `WorkspaceInspection.tsx`, `WorkspaceDrafts.tsx`, `WorkspaceFullCalendar.tsx`, `WorkspaceStandalonePlanner.tsx`, `WorkspacePhoneRecap.tsx`. `useWorkspaceController.ts` puts together the hooks that hold the workspace's state (`useWorkspaceState.ts`, `useDraftState.ts`, `useWorkspaceRequests.ts`), the steps every action is made of (`useWorkspaceSteps.ts`), the actions (`useInspectionMoves.ts`, `useWorkspaceMoves.ts`, `useWorkspaceRefresh.ts`, `useDraftChoice.ts`, `useCorrectionFlow.ts`, `useActionSubmit.ts` with `useDraftSubmits.ts` and `useRecordSubmits.ts`, `useWorkspaceSaves.ts`) and what each screen shows (`useWorkspaceScreens.ts`); their shared types are in `workspaceTypes.ts`. `WorkspaceHeader.tsx` is the header of every garden screen, and reads the page through `workspacePageContext.ts`. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. | | The hooks call the repositories of the areas below. |
-| Actual state | `features/actual-state/components/GardenInspectionPage.tsx` displays recorded or frozen snapshots. `TimelinePreview.tsx`, `GardenCalendar.tsx`, `PlantOutcomeForm.tsx`. | `domain/records`: `plantOutcomes.ts` resolves occupied positions and adds up dated statistics. | `features/actual-state/api/historyRepository.ts` reads records, `historyEditingRepository.ts` corrects them, `draftRepository.ts` reads and saves drafts, `activityRepository.ts` reads activities and calls the functions that schedule, revise and complete them, and `timelineRepository.ts` records drafts and plant outcomes and turns refusal codes into errors. |
-| Drafts | `features/drafts/components/GardenDraftPage.tsx` manages the picker and the editable layout of a named draft. `DraftHistoryPanel.tsx`. | `domain/gardens/gardenDocument.ts` | `features/actual-state/api/draftRepository.ts` |
-| Layout editor | `features/layout-editor/garden/components/GardenPage.tsx` with `useGardenLayout.ts`, and `features/layout-editor/bed/components/BedPage.tsx` with `useBedEditor.ts`. `area`, `planting` and `mulch` hold the panels of a selected area, and `camera` the view transforms. | `domain/layout`: geometry in cm and the rules of beds, areas, planting and mulch. | The save that the page above passes in. |
-| Work planning | `features/planning/components/DraftActivityPlanner.tsx` reads the review of a draft, and `ReviewSchedule.tsx` draws its plan. `usePlanDraftController.ts` puts together the hooks that hold the plan's state (`usePlanRows.ts`, `usePlanState.ts`), derive from it (`usePlanView.ts`) and act on it (`useRowEdits.ts`, `useScopeEdits.ts`, `useDraftSave.ts`, `useDraftRefresh.ts`, `useCalendarRows.ts`, `useScheduling.ts`, `useRecording.ts`, `useUnplan.ts`, `useScheduledEdits.ts`); their shared types are in `planDraftTypes.ts`. Its cards (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`, `DraftRow.tsx` and their parts) read it through `plannerContext.ts`. `draftPlanStorage.ts` keeps the unscheduled rows in the browser. | `domain/activities`: `draftActivityPlan.ts` builds the unscheduled rows from the review; `plannerRows.ts`, `planCards.ts`, `planPositions.ts` and `planTransplants.ts` derive what the cards show; `preparationAmendments.ts` derives preparation suggestions. | `features/actual-state/api/activityRepository.ts`, `draftRepository.ts` |
+| Startup and account | `main.tsx` mounts `app/App.tsx` inside `app/shell/WorkspaceShell.tsx`. `App.tsx` reads the session from `features/account/hooks/useAuthSession.ts` and shows sign-in, a password change or the gardens. `features/account/components/AuthShell.tsx` is the frame of the sign-in screens. | `shared/account/appUser.ts` | `features/account/api/authRepository.ts`, behind `features/account/types/authPort.ts` |
+| Gardens and navigation | `app/shell/GardensWorkspace.tsx` shows the open garden, the garden picker or the catalogue. `app/shell/useWorkspaceDestination.ts` holds which screen is open and the trail Back follows. `features/gardens/hooks/useGardens.ts` holds the gardens and the open one, and `features/gardens/components/GardensPicker.tsx` lists them. `features/gardens/utils/workspaceSession.ts` remembers the screen and the open garden in the tab. `shared/navigation` provides the menu and contextual Back. | `domain/gardens` | `features/gardens/api/gardenRepository.ts`, `sharingRepository.ts`. `features/gardens/hooks/useGardenPersistence.ts` gives a garden editor its `utils/GardenSaveQueue.ts`, which sends the saves one at a time. |
+| Garden workspace | `features/garden-workspace/components/GardenTimelinePage.tsx` switches between Actual state and Drafts and draws what they share. Its screens are in `components/screens/`: `WorkspaceInspection.tsx`, `WorkspaceDrafts.tsx`, `WorkspaceDraftEditor.tsx`, `WorkspaceFullCalendar.tsx`, `WorkspaceStandalonePlanner.tsx`. `components/header/WorkspaceHeader.tsx` is the header of every garden screen. On a phone, `components/phone/WorkspacePhoneRecap.tsx` shows `PhoneGardenWorkspace.tsx`, with Recap, Activities and Notes. `hooks/useWorkspaceController.ts` puts together the hooks that hold the workspace's state (`useWorkspaceState.ts`, `useDraftState.ts`, `useWorkspaceRequests.ts`), the steps every action is made of (`useWorkspaceSteps.ts`), the actions (`useInspectionMoves.ts`, `useWorkspaceMoves.ts`, `useWorkspaceRefresh.ts`, `useDraftChoice.ts`, `useCorrectionFlow.ts`, `useActionSubmit.ts` with `useDraftSubmits.ts` and `useRecordSubmits.ts`, `useWorkspaceSaves.ts`) and what each screen shows (`useWorkspaceScreens.ts`). Their shared types are in `types/workspaceTypes.ts`. The headers read the page through `hooks/workspacePageContext.ts`. | | The hooks call the repositories of the areas below. `useWorkspaceSaves.ts` saves the open draft. |
+| Actual state | `features/actual-state/components/GardenInspectionPage.tsx` displays recorded or frozen snapshots, and `features/actual-state/hooks/useInspectionPage.ts` builds what it shows. `TimelineDialog.tsx` is the one dialog that changes a draft, a planned activity or a record, for example to mark work done or correct a record. `TimelinePreview.tsx`, `GardenCalendar.tsx`, `PlantOutcomeForm.tsx`. | `domain/records`: `plantOutcomes.ts` resolves occupied positions and adds up dated statistics. | `features/actual-state/api/historyRepository.ts` reads records, `historyEditingRepository.ts` corrects them, `draftRepository.ts` reads and saves drafts, `activityRepository.ts` reads activities and calls the functions that schedule, revise and complete them, and `timelineRepository.ts` records drafts and plant outcomes and turns refusal codes into errors. |
+| Drafts | `features/drafts/components/GardenDraftPage.tsx` shows the draft picker, or the editor of the chosen draft that the workspace's `WorkspaceDrafts.tsx` passes in. `DraftHistoryPanel.tsx` shows the recorded layouts, work and seedbed beside the editor. | `domain/gardens/gardenDocument.ts` | `features/actual-state/api/draftRepository.ts` |
+| Layout editor | `features/layout-editor/garden/components/GardenPage.tsx` mounts `GardenEditor.tsx`, which draws what `features/layout-editor/garden/hooks/useGardenEditor.ts` returns. That hook puts together `useGardenLayout.ts` (the document and its Undo), `useGardenView.ts` (selection and open panel), `useGardenCanvasState.ts` (camera and pan), `useGardenLeave.ts` and `useLocationEditor.ts`. With a bed open, `GardenBedEditor.tsx` shows `features/layout-editor/bed/components/BedPage.tsx`. Its plan and Undo are in `features/layout-editor/bed/hooks/useBedEditor.ts`, which puts together `useAreaSelection.ts`, `useAreaChanges.ts`, `usePlanAutoSave.ts` and `useBedLeave.ts`. `useBedPageTools.ts` picks the tool the inspector shows. `area`, `planting` and `mulch` hold the panels of a selected area, and `camera` the view transforms. | `domain/layout`: geometry in cm and the rules of beds, areas, planting and mulch. | The save that the page above passes in, through `features/gardens/hooks/useGardenPersistence.ts`. |
+| Work planning | `features/planning/components/DraftActivityPlanner.tsx` reads the review of a draft. It shows the plan with `ReviewSchedule.tsx`, or `RecordedPlan.tsx` once the draft is recorded. `features/planning/hooks/usePlanDraftController.ts` puts together the hooks that hold the plan's state (`usePlanRows.ts`, `usePlanState.ts`), derive from it (`usePlanView.ts`), move the focus (`usePlannerFocus.ts`) and act on it (`useRowEdits.ts`, `useScopeEdits.ts`, `useDraftSave.ts`, `useDraftRefresh.ts`, `useCalendarRows.ts`, `useScheduling.ts`, `useRecording.ts`, `useUnplan.ts`, `useScheduledEdits.ts`). Their shared types are in `features/planning/types/planDraftTypes.ts`. The cards in `components/cards/` (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`) and the rows in `components/rows/` (`DraftRow.tsx`) read the plan through `hooks/plannerContext.ts`. `utils/draftPlanStorage.ts` keeps the unscheduled rows in the browser. | `domain/activities`: `draftActivityPlan.ts` builds the unscheduled rows from the review; `plannerRows.ts`, `planCards.ts`, `planPositions.ts` and `planTransplants.ts` derive what the cards show; `preparationAmendments.ts` derives preparation suggestions. | `features/actual-state/api/activityRepository.ts`, `draftRepository.ts` |
 | Seedbed | `features/seedbed/components/SeedbedPage.tsx`, `RecordedSeedbed.tsx` | `domain/seedbed` links destinations and records quantities. | `features/seedbed/api/recordedSeedbedRepository.ts` |
-| Calendar | `features/calendar/components/CalendarPage.tsx`, `WorkCalendar.tsx`, `HarvestAgenda.tsx`, `CalendarSync.tsx` | `domain/calendar` | `features/calendar/api/taskRepository.ts`, `calendarSyncRepository.ts`; the feed is `supabase/functions/calendar-sync`. |
+| Calendar | `features/calendar/components/CalendarPage.tsx`, opened by the workspace's `WorkspaceFullCalendar.tsx`, switches between `WorkCalendar.tsx` and the seasonal `GrowingCalendar.tsx` of the catalogue. `WorkCalendar.tsx` draws the month and the agenda: `features/calendar/hooks/useWorkLoad.ts` loads the work, `useWorkFilters.ts` and `useCalendarRange.ts` hold what is shown, and `useHarvestCalendar.ts` finds the crops in season for `HarvestAgenda.tsx`. `CalendarSync.tsx` edits the feed through `useCalendarSubscription.ts`. | `domain/calendar` | `features/calendar/api/taskRepository.ts`, `calendarSyncRepository.ts`; the feed is `supabase/functions/calendar-sync`. |
 | Advice | `features/advice/components/BedSuggestions.tsx`, `GardenAdvice.tsx`, `useBedSuggestions.ts` | `domain/advice` computes advice in the browser from the catalogue, the location, the date and recorded history. | The repositories of the catalogue and of Actual state. |
 | Notes and composters | `features/notes/components/GardenNotes.tsx`, `features/composters/components/ComposterDetails.tsx` | `domain/notes`, `domain/layout/composter.ts` | `features/notes/api/noteRepository.ts`, `features/composters/api/composterRepository.ts`. `shared/photos` prepares, uploads and shows photos. |
-| Catalogue | `features/catalogue/components/CataloguePage.tsx`, with one folder for each part: `plants`, `reference`, `seed-mixtures`, `mulch-materials`, `products`, `transfer`, `localization` and `photos`. | `domain/catalogue` | A repository in the folder of each part. |
-| Help | `features/guide/components/GuidePage.tsx` and its content, one file for each language. | | |
+| Catalogue | `features/catalogue/components/CataloguePage.tsx`, with one folder for each part: `plants`, `reference`, `seed-mixtures`, `mulch-materials`, `products`, `transfer`, `localization` and `photos`. | `domain/catalogue` | A repository in the `api` folder of each part. `features/catalogue/api/` reads and saves the plant catalogue and removes entries. |
+| Help | `features/guide/components/GuidePage.tsx` and its content, one file for each language: `features/guide/utils/guideContent.en.ts` and `guideContent.it.ts`. | | |
 | Shared interface | `app/styles.css`; `shared/ui` for controls and panels, `shared/i18n` for English and Italian text, `shared/theme` for themes and canvas colours, `shared/keyboard` for shortcuts. | | `shared/supabase/client.ts` creates the signed-in client. |
+
+An edit in the garden editor takes one path to the database.
+`features/layout-editor/garden/hooks/useGardenLayout.ts` checks the change and
+keeps it in the Undo history (`shared/hooks/useUndoState.ts`, the last 20
+values). A valid change goes to `features/gardens/hooks/useGardenPersistence.ts`,
+whose `GardenSaveQueue.ts` sends one save at a time, each from the version the
+last one returned. The save is `draftSave` in
+`features/garden-workspace/hooks/useWorkspaceSaves.ts`, which calls `saveDraft`
+in `features/actual-state/api/draftRepository.ts`. The bed editor joins the
+same path: `features/layout-editor/bed/hooks/usePlanAutoSave.ts` hands each
+valid area plan to the garden layout. Undo and Redo only hand back an earlier
+value, which is checked and saved like any other edit.
+
+Work is recorded through one dialog,
+`features/actual-state/components/TimelineDialog.tsx`. In the workspace,
+`WorkspaceActionForm.tsx` opens it, and `useActionSubmit.ts` sends the answer
+to `useRecordSubmits.ts` or `useDraftSubmits.ts`. In a plan draft,
+`ReviewSchedule.tsx` opens it, and `features/planning/hooks/useRecording.ts`
+sends the answer. Both end in the repositories of `features/actual-state/api/`.
 
 Navigation is React state within the workspace. It keeps draft editors mounted
 while inspecting actual state or visiting other workspace screens. Hidden or
@@ -41,7 +62,8 @@ or field IDs.
 `src` has four layers, and a layer imports only from the layers below it:
 
 1. `app`: the composition root. `App.tsx` chooses the screen for the session,
-   and `shell/WorkspaceShell.tsx` wires features into shared slots.
+   `shell/GardensWorkspace.tsx` shows the open garden or the catalogue, and
+   `shell/WorkspaceShell.tsx` wires features into shared slots.
 2. `features`: screens, hooks and repositories, one folder for each area of
    the app: `account`, `gardens`, `garden-workspace`, `actual-state`, `drafts`,
    `layout-editor`, `planning`, `seedbed`, `composters`, `notes`, `calendar`,
@@ -54,11 +76,13 @@ or field IDs.
    follow the database migrations: `layout` (the garden document: beds, areas,
    planting, mulch, ground work, composters), `catalogue`, `records`,
    `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
-4. `shared`: the UI kit, hooks, navigation, messages, theme, error type and
-   backend client. It imports no feature and no domain file.
+4. `shared`: the UI kit, hooks, navigation, messages, theme, keyboard
+   shortcuts, photos, units, shared types such as `AppUser`, the error type
+   and the backend client. It imports no feature and no domain file.
 
-View helpers stay with their feature even when they are plain TypeScript:
-viewport and camera maths, keyboard handling, palette colours, browser storage.
+View helpers stay with their feature, in its `utils` folder, even when they
+are plain TypeScript: viewport and camera maths, keyboard handling, palette
+colours, browser storage.
 
 `tests/architecture/layers.test.mjs` fails on an import that points upward and
 on a component or a React, canvas or backend import inside `domain`. It also
@@ -70,7 +94,9 @@ a screen of one shows parts of another; the test names them and
 When shared code has to show something a feature owns, the app passes it in.
 The workspace menu is the example: every screen header draws it, so it lives in
 `shared/navigation`, and `WorkspaceShell` supplies the Account and Help
-screens it opens through `WorkspacePanelsScope`. A screen mounted outside the
+screens it opens through `WorkspacePanelsScope`. It also hands a full phone
+sheet the menu through `SheetMenuScope`, because the menu opens sheets itself
+and `shared/ui/Sheet.tsx` must not import it. A screen mounted outside the
 shell has a menu without those two entries, so UI tests mount through
 `tests/support/shell.mjs`.
 
@@ -94,7 +120,8 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 | Calendar views and sync | Work reads saved activities and records. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and subscription identity. The Edge Function generates the feed when requested. |
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, exposed to the app as `AppUser.language`; theme is per device. |
 | Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos use the private `garden-note-images` bucket. Catalogue photos use the private `catalogue-images` bucket. Both use the same cleanup job. |
-| Editor presentation | Camera, selection, clipboard, invalid form text and bounded Undo/Redo are editor state. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
+| Editor presentation | Camera, selection, clipboard, invalid form text and Undo/Redo of the last 20 values are editor state, held in memory. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
+| Where the workspace was left | `features/gardens/utils/workspaceSession.ts` keeps the open screen, the open garden and, for each garden, the page, view and draft last shown. It uses the tab's session storage, one set for each account. Nothing goes to the server. |
 
 For the actions that trigger each save, see
 [What Myco calculates and saves](data-lifecycle.md).
@@ -113,7 +140,8 @@ else:
   checker enforces that on every caller. Repositories have no separate
   interfaces because most behaviour lives in the database. The PGlite tests
   check that behaviour against the real SQL.
-- **`src/shared/supabase/`** holds the client.
+- **`src/shared/supabase/`** holds the client, the codes the database refuses
+  a request with (`errorCodes.ts`) and the paging rule (`paging.ts`).
 - **Auth** has an explicit interface, `AuthPort` in
   `features/account/types/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`,
   `mustChangePassword`;
@@ -177,7 +205,8 @@ this is the work, in the order it would be done:
   work in a shared garden. Owners control membership and deletion. Catalogue
   writes require separate administrator rights. Preserve RLS and RPC checks
   alongside UI gating.
-- Use the existing save queue, expected revisions and request identities.
+- Use the existing save queue (`GardenSaveQueue.ts`), expected revisions and
+  request identities, such as the tokens of `useWorkspaceRequests.ts`.
   Serialize writes and preserve recoverable edits after failure. Conflicts
   require reload/review. Use the latest saved revision before scheduling or
   recording. Garden metadata and draft versions protect different writes.
@@ -209,7 +238,13 @@ Tests are grouped by what they need to run, then by app area:
 | `tests/architecture/` | static rules about the code and the tests | `npm run test:architecture` |
 
 `tests/architecture/test-layout.test.mjs` fails when a test file sits outside
-these folders or uses another category's harness. To run one file, use
+these folders or uses another category's harness. It also checks the name of
+the area folder. A unit test's area is a folder of `src/domain`, a UI or
+repository test's area a folder of `src/features`, and either may be
+`shared`. A database test's folder is named after a migration:
+`202612130009_activities.sql` gives `tests/database/activities/`. Beside its
+tests, an area folder may hold the `*-modules.ts` files they build. To run
+one file, use
 `node --test tests/database/activities/draft-activity-planner.test.mjs`.
 What the tests share lives in `tests/support/`:
 
@@ -217,7 +252,11 @@ What the tests share lives in `tests/support/`:
   that needs app code goes through it. Built code never gets the real Supabase
   client: the loader swaps in a stand-in, found by the file an import leads to,
   so it holds wherever a module is moved.
-- `editor.mjs` loads the garden workspace with stand-ins for its repositories.
+- `editor.mjs` loads the garden workspace with stand-ins for its repositories
+  and, unless a test asks for the real one, for the canvas. Its build,
+  `editor-modules.ts`, also mounts the garden editor on its own through
+  `standalone-garden.tsx`, which saves into the test's fixture.
+- `async.mjs` holds `tick`, which waits for one turn of the event loop.
 - `shell.mjs` mounts a screen inside the app shell, as the app does.
 - `ui/` holds what the UI tests of one screen share: the jsdom page, the screen
   built with its stand-ins, and the helpers that drive it. `workspace.mjs` serves

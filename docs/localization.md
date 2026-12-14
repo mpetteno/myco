@@ -219,7 +219,7 @@ set, an `enum` and a class of static members.
 Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
 Runtime display reads stored translations by identity.
 
-The [in-app Help](../src/features/guide/GuidePage.tsx) loads the matching English
+The [in-app Help](../src/features/guide/components/GuidePage.tsx) loads the matching English
 or Italian topic text. Keep topic coverage aligned between both languages.
 
 Newly generated recaps and checklists use the active interface language.

@@ -76,7 +76,8 @@ To change the schema:
 2. Write the SQL between the generated `begin;` and `commit;`.
 3. `npm run db:migrate` applies only pending files. Your account, catalogue and
    gardens stay.
-4. Add or extend the PGlite tests in `tests/` and run `npm test`.
+4. Add or extend the PGlite tests in `tests/database/`, in the folder named
+   after the migration they exercise, and run `npm test`.
 
 `npm run db:status` lists applied and pending files. `npm run db:reset` proves
 a clean replay, but it also deletes your accounts, catalogue and gardens. It
@@ -119,6 +120,11 @@ another project from being used by mistake.
 
 Rules for migration files:
 
+- Create a file with `npm run db:new`. Its version is twelve digits, the date
+  and a four-digit counter, and no two files share one. Its name is lower-case
+  letters, digits and underscores. The runner refuses a folder that breaks
+  this, and `npm test` fails on it first
+  (`tests/architecture/migrations.test.mjs`).
 - The baseline files may be edited in place only while production does not
   exist on the baseline. The runner does not re-apply an edited file, so
   recreate every database that already applied it: `npm run db:reset` locally,
@@ -211,7 +217,8 @@ result.
 rule against [`lint-baseline.json`](../lint-baseline.json): a count may not
 rise, and when it falls the job fails until `npm run lint:baseline` records the
 lower counts, so the baseline only shrinks. A rule whose count reaches zero is
-then made an error in `.oxlintrc.json`.
+then made an error in `.oxlintrc.json`. Today every rule is an error and the
+baseline is empty.
 
 `deploy` runs these steps in order and stops at the first failure:
 
