@@ -172,8 +172,8 @@ test('readers browse cultivar guidance without management controls; admin errors
   await click('Save');
   assert.match(document.body.textContent, /changed/);
   assert.equal(document.getElementById('details-plant_spacing_cm').value, '130');
-  assert.equal(globalThis.__referenceUI.writes[0][4].details.row_spacing_cm, '');
-  assert.equal(globalThis.__referenceUI.writes[0][2], 1);
+  assert.equal(globalThis.__referenceUI.writes[0][1].draft.details.row_spacing_cm, '');
+  assert.equal(globalThis.__referenceUI.writes[0][0].version, 1);
 });
 
 test('cultivar removal is admin-only, reports living-mulch dependencies and is unavailable in other sections', async () => {

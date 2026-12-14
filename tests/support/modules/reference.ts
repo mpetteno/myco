@@ -6,6 +6,7 @@ export * from '@/domain/catalogue/mulchCatalogue';
 export * from '@/domain/gardens/gardenLocation';
 
 export * from '@/features/catalogue/plants/utils/cropEditor';
+export * from '@/features/catalogue/plants/utils/cropDraft';
 export * from '@/features/catalogue/plants/api/cropEditorRepository';
 
 export * from '@/domain/catalogue/calendarMonths';

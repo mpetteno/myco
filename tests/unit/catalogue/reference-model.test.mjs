@@ -204,13 +204,19 @@ test('linked lists deduplicate inherited targets using the most specific relatio
   assert.equal(draft.rows.find((row) => row.table === 'companion_rules').values.relationship, 'companion');
   assert.equal(draft.rows.filter((row) => row.table === 'rotation_rules').length, 1);
   assert.equal(draft.rows.find((row) => row.table === 'rotation_rules').values.relationship, 'favourable_after');
-  const moved = model.linkCropRelationship(draft, draft, 'companion_rules', 'plant:other', 'caution');
+  const moved = model.linkCropRelationship(draft, draft, 'companion_rules', {
+    target: 'plant:other',
+    relationship: 'caution',
+  });
   const changes = model.cropChanges(moved, draft, 'crop', 'variety');
   assert.equal(changes.length, 1);
   assert.equal(changes[0].id, null);
   assert.equal(changes[0].source_id, 'specific');
   assert.equal(changes[0].details.cultivar_a_id, 'variety');
-  assert.deepEqual(model.linkCropRelationship(moved, draft, 'companion_rules', 'plant:other', 'companion'), draft);
+  assert.deepEqual(
+    model.linkCropRelationship(moved, draft, 'companion_rules', { target: 'plant:other', relationship: 'companion' }),
+    draft,
+  );
   assert.deepEqual(
     model.removeCropRelationship(moved, draft, moved.rows.find((row) => row.table === 'companion_rules').key),
     draft,

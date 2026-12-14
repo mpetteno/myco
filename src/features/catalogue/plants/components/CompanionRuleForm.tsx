@@ -1,20 +1,16 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { targetKey } from '@/domain/catalogue/catalogue';
-import type {
-  CompanionRule,
-  CompanionTarget,
-  PlantFamily,
-  PlantType,
-  PlantCultivar,
-  RuleDetails,
-} from '@/domain/catalogue/catalogue';
+import type { CompanionRule, CompanionTarget, RuleDetails, Catalogue } from '@/domain/catalogue/catalogue';
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useEntrySave } from '@/features/catalogue/plants/hooks/useEntrySave';
+import { companionTargets, initialFirstTarget, ruleHeading } from '@/features/catalogue/plants/utils/companionTargets';
+import type { CompanionChoice } from '@/features/catalogue/plants/utils/companionTargets';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -23,10 +19,15 @@ import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
+// The option groups, in the order the lists show them.
+const targetGroups = [
+  ['family', 'translation.families'],
+  ['plant', 'catalogue.crops'],
+  ['cultivar', 'translation.cultivars'],
+] as const satisfies readonly (readonly [CompanionTarget['kind'], TranslationKey])[];
+
 type CompanionRuleFormProps = {
-  families: readonly PlantFamily[];
-  plants: readonly PlantType[];
-  cultivars?: readonly PlantCultivar[];
+  catalogue: Pick<Catalogue, 'families' | 'plants' | 'cultivars'>;
   fixedTarget?: CompanionTarget;
   current?: CompanionRule;
   onSave: (details: RuleDetails) => Promise<void>;
@@ -36,9 +37,7 @@ type CompanionRuleFormProps = {
 };
 
 export function CompanionRuleForm({
-  families,
-  plants,
-  cultivars = [],
+  catalogue,
   fixedTarget,
   current,
   onSave,
@@ -48,68 +47,15 @@ export function CompanionRuleForm({
 }: CompanionRuleFormProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [first, setFirst] = useState(current ? targetKey(current.first) : fixedTarget ? targetKey(fixedTarget) : '');
+  const [first, setFirst] = useState(() => initialFirstTarget(current, fixedTarget));
   const [second, setSecond] = useState(current ? targetKey(current.second) : '');
   const [relationship, setRelationship] = useState<CompanionRule['relationship']>(current?.relationship ?? 'companion');
   const [notes, setNotes] = useState(current?.notes ?? '');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const busy = useRef(false);
-  const targets: { value: CompanionTarget; label: string }[] = [
-    ...cultivars.map((item) => {
-      const crop = plants.find((plant) => plant.id === item.plantTypeId);
-      const name = display.name('plant_cultivars', item);
-      return {
-        value: { kind: 'cultivar' as const, id: item.id },
-        label: crop ? `${display.name('plant_types', crop)} · ${name}` : name,
-      };
-    }),
-    ...families.map((family) => ({
-      value: { kind: 'family' as const, id: family.id },
-      label: display.name('plant_families', family),
-    })),
-    ...plants.map((plant) => {
-      const family = families.find((item) => item.id === plant.familyId);
-      return {
-        value: { kind: 'plant' as const, id: plant.id },
-        label: `${display.name('plant_types', plant)} (${family ? display.name('plant_families', family) : t('catalogue.label.family')})`,
-      };
-    }),
-  ];
-  const options = (
-    <>
-      <option value="">{t('catalogue.chooseLinkedPlant')}</option>
-      <optgroup label={t('translation.families')}>
-        {targets
-          .filter((item) => item.value.kind === 'family')
-          .map((item) => (
-            <option key={targetKey(item.value)} value={targetKey(item.value)}>
-              {item.label}
-            </option>
-          ))}
-      </optgroup>
-      <optgroup label={t('catalogue.crops')}>
-        {targets
-          .filter((item) => item.value.kind === 'plant')
-          .map((item) => (
-            <option key={targetKey(item.value)} value={targetKey(item.value)}>
-              {item.label}
-            </option>
-          ))}
-      </optgroup>
-      <optgroup label={t('translation.cultivars')}>
-        {targets
-          .filter((item) => item.value.kind === 'cultivar')
-          .map((item) => (
-            <option key={targetKey(item.value)} value={targetKey(item.value)}>
-              {item.label}
-            </option>
-          ))}
-      </optgroup>
-    </>
-  );
   const [originalFields, setOriginalFields] = useState(() => JSON.stringify([first, second, relationship, notes]));
+  const save = useEntrySave();
+  const { pending } = save;
+  const targets = companionTargets(catalogue, display, t('catalogue.label.family'));
+  const options = <TargetOptions targets={targets} />;
   const formRef = useFormLeave({
     dirty: !readOnly && JSON.stringify([first, second, relationship, notes]) !== originalFields,
     pending,
@@ -118,34 +64,22 @@ export function CompanionRuleForm({
   });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || readOnly) return;
+    if (save.busy() || readOnly) return;
     const a = targets.find((item) => targetKey(item.value) === first)?.value;
     const b = targets.find((item) => targetKey(item.value) === second)?.value;
     if (!a || !b) {
-      setError(t('translation.bothTargets'));
+      save.fail(t('translation.bothTargets'));
       return;
     }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    try {
+    return save.run(async () => {
       await onSave({ first: a, second: b, relationship, notes });
       setOriginalFields(JSON.stringify([first, second, relationship, notes]));
-      setMessage(t('translation.catalogueSaved'));
-      return true;
-    } catch (problem) {
-      setError(catalogueErrorMessage(problem, t));
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
+    });
   }
   return (
     <form ref={formRef} onSubmit={submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
-      <h3 className="font-semibold">
-        {t(!current ? 'translation.addRule' : readOnly ? 'translation.rule' : 'translation.editRule')}
-      </h3>
+      <h3 className="font-semibold">{t(ruleHeading(current, readOnly))}</h3>
       <SelectField
         id="companion-first"
         label={t('translation.target')}
@@ -199,9 +133,9 @@ export function CompanionRuleForm({
         />
       </CatalogueLanguageField>
       <Hint>{t('translation.ruleHelp')}</Hint>
-      <ErrorText role="alert">{error}</ErrorText>
+      <ErrorText role="alert">{save.error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
-        {message}
+        {save.message}
       </p>
       {!readOnly && (
         <div data-phone-form-actions>
@@ -211,5 +145,26 @@ export function CompanionRuleForm({
         </div>
       )}
     </form>
+  );
+}
+
+// The linkable entries, grouped as families, crops and cultivars.
+function TargetOptions({ targets }: { targets: readonly CompanionChoice[] }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <option value="">{t('catalogue.chooseLinkedPlant')}</option>
+      {targetGroups.map(([kind, label]) => (
+        <optgroup key={kind} label={t(label)}>
+          {targets
+            .filter((item) => item.value.kind === kind)
+            .map((item) => (
+              <option key={targetKey(item.value)} value={targetKey(item.value)}>
+                {item.label}
+              </option>
+            ))}
+        </optgroup>
+      ))}
+    </>
   );
 }

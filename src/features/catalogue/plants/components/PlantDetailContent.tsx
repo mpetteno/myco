@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue, saveFamily } from '@/features/catalogue/api/catalogueRepository';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
-import { CatalogueSiblingNavigation } from '@/features/catalogue/components/CatalogueSiblingNavigation';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
-import { Hint } from '@/shared/ui/Hint';
 
 import { CropGuidancePanel } from './CropGuidancePanel';
+import { PlantDetailLinks } from './PlantDetailLinks';
 import { PlantEntryForm } from './PlantEntryForm';
 
 export function PlantDetailContent({
@@ -23,8 +21,7 @@ export function PlantDetailContent({
   onBack,
   onEditingChange,
 }: PlantDetailProps) {
-  const { t, locale } = useI18n();
-  const display = useCatalogueText();
+  const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
   const [target, setTarget] = useState(initial);
   const [siblings, setSiblings] = useState(initialSiblings);
@@ -41,6 +38,8 @@ export function PlantDetailContent({
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   }, []);
+  // The language at the time of failure words the message; a language change does not reload.
+  const failed = useEffectEvent((problem: unknown) => setError(catalogueErrorMessage(problem, t)));
   useEffect(() => {
     if (target.kind !== 'family' || catalogue) return;
     let alive = true;
@@ -49,7 +48,7 @@ export function PlantDetailContent({
         if (alive) setCatalogue(data);
       })
       .catch((problem) => {
-        if (alive) setError(catalogueErrorMessage(problem, t));
+        if (alive) failed(problem);
       });
     return () => {
       alive = false;
@@ -74,95 +73,7 @@ export function PlantDetailContent({
     if (navigation) navigation.request(action);
     else action();
   }
-  function links(data: Catalogue) {
-    const name = (entry: PlantDetailTarget) =>
-      display.name(
-        entry.kind === 'family' ? 'plant_families' : entry.kind === 'crop' ? 'plant_types' : 'plant_cultivars',
-        entry,
-      );
-    const compare = (a: PlantDetailTarget, b: PlantDetailTarget) => name(a).localeCompare(name(b), locale);
-    const crop = data.plants.find((item) => item.id === (target.kind === 'cultivar' ? target.cropId : target.id));
-    const family = data.families.find((item) => item.id === (target.kind === 'family' ? target.id : crop?.familyId));
-    const index = siblings.findIndex((item) => item.kind === target.kind && item.id === target.id);
-    const previous = index > 0 ? siblings[index - 1] : undefined;
-    const next = index >= 0 ? siblings[index + 1] : undefined;
-    const children = (
-      target.kind === 'family'
-        ? cropTargets(data, target.id)
-        : target.kind === 'crop'
-          ? cultivarTargets(data, target.id)
-          : []
-    ).sort(compare);
-    return (
-      <div className="space-y-3">
-        <CatalogueSiblingNavigation
-          onPrevious={previous ? () => open(previous, siblings, data) : undefined}
-          onNext={next ? () => open(next, siblings, data) : undefined}
-        />
-        <nav aria-label={t('catalogue.relatedEntries')} className="space-y-2">
-          {target.kind !== 'family' && family && (
-            <Button
-              type="button"
-              variant="secondary"
-              aria-label={t('catalogue.openFamily', { name: display.name('plant_families', family) })}
-              onClick={() =>
-                open({ kind: 'family', id: family.id, name: family.name }, familyTargets(data).sort(compare), data)
-              }
-            >
-              {t('catalogue.parentFamily', { name: display.name('plant_families', family) })}
-            </Button>
-          )}
-          {target.kind === 'cultivar' && crop && (
-            <Button
-              type="button"
-              variant="secondary"
-              aria-label={t('catalogue.openCrop', { name: display.name('plant_types', crop) })}
-              onClick={() =>
-                open(
-                  { kind: 'crop', id: crop.id, name: crop.name },
-                  cropTargets(data, crop.familyId).sort(compare),
-                  data,
-                )
-              }
-            >
-              {t('catalogue.parentCrop', { name: display.name('plant_types', crop) })}
-            </Button>
-          )}
-          {target.kind !== 'cultivar' && (
-            <details>
-              <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
-                {t(target.kind === 'family' ? 'catalogue.relatedCrops' : 'catalogue.relatedCultivars', {
-                  count: children.length,
-                })}
-              </summary>
-              {children.length ? (
-                <ul className="space-y-2">
-                  {children.map((child) => (
-                    <li key={child.id}>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        aria-label={t(child.kind === 'crop' ? 'catalogue.openCrop' : 'catalogue.openCultivar', {
-                          name: name(child),
-                        })}
-                        onClick={() => open(child, children, data)}
-                      >
-                        {name(child)}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Hint size="sm">
-                  {t(target.kind === 'family' ? 'catalogue.noRelatedCrops' : 'catalogue.noRelatedCultivars')}
-                </Hint>
-              )}
-            </details>
-          )}
-        </nav>
-      </div>
-    );
-  }
+  const links = (data: Catalogue) => <PlantDetailLinks data={data} target={target} siblings={siblings} onOpen={open} />;
   const key = `${target.kind}:${target.id}`;
   if (target.kind !== 'family')
     return (
@@ -225,16 +136,3 @@ export function PlantDetailContent({
     </div>
   );
 }
-
-const familyTargets = (data: Catalogue): PlantDetailTarget[] =>
-  data.families.map(({ id, name, version }) => ({ kind: 'family', id, name, version }));
-
-const cropTargets = (data: Catalogue, familyId: string): PlantDetailTarget[] =>
-  data.plants
-    .filter((crop) => crop.familyId === familyId)
-    .map(({ id, name, version }) => ({ kind: 'crop', id, name, version }));
-
-const cultivarTargets = (data: Catalogue, cropId: string): PlantDetailTarget[] =>
-  (data.cultivars ?? [])
-    .filter((cultivar) => cultivar.plantTypeId === cropId)
-    .map(({ id, name, version }) => ({ kind: 'cultivar', id, cropId, name, version }));

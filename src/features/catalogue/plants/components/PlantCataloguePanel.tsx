@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 
-import type { Catalogue, CompanionRule, PlantDetails, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
-import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
-import { loadCatalogue, saveFamily, savePlant, saveRule } from '@/features/catalogue/api/catalogueRepository';
+import type { PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntries } from '@/features/catalogue/components/CatalogueEntries';
 import type { CatalogueSection, CatalogueSelection } from '@/features/catalogue/components/CatalogueEntries';
-import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
+import { withSavedEntry, withoutEntry } from '@/features/catalogue/plants/utils/plantCatalogueEntries';
+import type { SavedList } from '@/features/catalogue/plants/utils/plantCatalogueEntries';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -19,9 +18,16 @@ import { Hint } from '@/shared/ui/Hint';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
-import { CompanionRuleForm } from './CompanionRuleForm';
+import { PlantCatalogueEditor } from './PlantCatalogueEditor';
 import { PlantDetailNavigator } from './PlantDetailNavigator';
-import { PlantEntryForm } from './PlantEntryForm';
+import { PlantRemovalDialog } from './PlantRemovalDialog';
+
+// The button that adds an entry to each section.
+const addLabels = {
+  families: 'translation.addFamily',
+  plants: 'translation.addCrop',
+  companions: 'translation.addRule',
+} as const satisfies Record<CatalogueSection, TranslationKey>;
 
 export function PlantCataloguePanel({
   userId,
@@ -33,43 +39,22 @@ export function PlantCataloguePanel({
   onEditingChange?: (editing: boolean) => void;
 }) {
   const { t } = useI18n();
-  const display = useCatalogueText();
   const phone = usePhoneLayout();
   const [removing, setRemoving] = useState<CatalogueSelection>();
-  const [data, setData] = useState<Catalogue | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<{ current?: CatalogueSelection } | null>(null);
   const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [guidanceEditing, setGuidanceEditing] = useState(false);
   const [message, setMessage] = useState('');
+  const { data, setData, loading, error, reload } = usePlantCatalogue(userId, () => {
+    setEditing(null);
+    setRemoving(undefined);
+  });
   const detailScroll = useDetailScroll(!detail && !editing && !loading);
   useEffect(() => {
     onEditingChange?.(!!editing || !!removing || guidanceEditing);
     return () => onEditingChange?.(false);
   }, [editing, removing, guidanceEditing, onEditingChange]);
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError('');
-    setEditing(null);
-    setRemoving(undefined);
-    void loadCatalogue(userId)
-      .then((next) => {
-        if (alive) setData(next);
-      })
-      .catch((problem) => {
-        if (alive) setError(catalogueErrorMessage(problem, t));
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, attempt]);
   if (loading)
     return (
       <p role="status" className="text-sm">
@@ -80,7 +65,7 @@ export function PlantCataloguePanel({
     return (
       <div className="space-y-3">
         <ErrorText role="alert">{error}</ErrorText>
-        <Button onClick={() => setAttempt((value) => value + 1)}>{t('translation.retry')}</Button>
+        <Button onClick={reload}>{t('translation.retry')}</Button>
       </div>
     );
 
@@ -93,58 +78,28 @@ export function PlantCataloguePanel({
         catalogue={data}
         onEditingChange={setGuidanceEditing}
         onBack={() => {
-          setLoading(true);
           detailScroll.restore();
           setDetail(undefined);
-          setEditing(null);
-          setAttempt((value) => value + 1);
+          reload();
         }}
       />
     );
 
-  function saved(key: 'families' | 'plants' | 'rules', entry: CatalogueSelection) {
-    setData((current) => {
-      if (!current) return current;
-      const entries = current[key] as readonly CatalogueSelection[];
-      const next = entries.some((item) => item.id === entry.id)
-        ? entries.map((item) => (item.id === entry.id ? entry : item))
-        : [...entries, entry];
-      if (key !== 'rules') next.sort((a, b) => ('name' in a ? a.name : '').localeCompare('name' in b ? b.name : ''));
-      return { ...current, [key]: next };
-    });
+  function saved(key: SavedList, entry: CatalogueSelection) {
+    setData((current) => withSavedEntry(current, key, entry));
     setEditing({ current: entry });
     setMessage(t('translation.catalogueSaved'));
   }
-  if (editing) {
-    if (section === 'companions')
-      return (
-        <CompanionRuleForm
-          readOnly={!data.isAdmin}
-          families={data.families}
-          plants={data.plants}
-          cultivars={data.cultivars}
-          current={editing.current as CompanionRule | undefined}
-          onCancel={() => setEditing(null)}
-          onSave={async (details) =>
-            saved('rules', await saveRule(details, editing.current as CompanionRule | undefined))
-          }
-        />
-      );
+  if (editing)
     return (
-      <PlantEntryForm
-        readOnly={!data.isAdmin}
-        kind={section === 'families' ? 'family' : 'plant'}
-        families={data.families}
-        current={editing.current as PlantFamily | PlantType | undefined}
+      <PlantCatalogueEditor
+        section={section}
+        data={data}
+        current={editing.current}
         onCancel={() => setEditing(null)}
-        onSave={async (details) =>
-          section === 'families'
-            ? saved('families', await saveFamily(details, editing.current as PlantFamily | undefined))
-            : saved('plants', await savePlant(details as PlantDetails, editing.current as PlantType | undefined))
-        }
+        onSaved={saved}
       />
     );
-  }
   const cannotAdd =
     section === 'plants'
       ? data.families.length === 0
@@ -160,19 +115,12 @@ export function PlantCataloguePanel({
   return (
     <div className="space-y-4">
       {data.isAdmin && removing && section !== 'companions' && (
-        <CatalogueRemovalDialog
-          name={display.name(
-            section === 'families' ? 'plant_families' : 'plant_types',
-            removing as PlantFamily | PlantType,
-          )}
-          removesCropGuidance={section === 'plants'}
+        <PlantRemovalDialog
+          section={section}
+          entry={removing as PlantFamily | PlantType}
           onCancel={() => setRemoving(undefined)}
-          onRemove={() => removeCatalogueEntry(section === 'families' ? 'plant_family' : 'plant_type', removing)}
           onRemoved={() => {
-            const key = section === 'families' ? 'families' : 'plants';
-            setData(
-              (current) => current && { ...current, [key]: current[key].filter((item) => item.id !== removing.id) },
-            );
+            setData((current) => withoutEntry(current, section, removing.id));
             setRemoving(undefined);
             setMessage(t('catalogue.removed'));
           }}
@@ -195,13 +143,7 @@ export function PlantCataloguePanel({
             setMessage('');
           }}
         >
-          {t(
-            section === 'families'
-              ? 'translation.addFamily'
-              : section === 'plants'
-                ? 'translation.addCrop'
-                : 'translation.addRule',
-          )}
+          {t(addLabels[section])}
         </Button>
       )}
       {data.isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
@@ -229,7 +171,7 @@ export function PlantCataloguePanel({
           setMessage('');
         }}
       />
-      <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
+      <Button variant="secondary" onClick={reload}>
         {t('catalogue.refresh')}
       </Button>
     </div>

@@ -111,7 +111,7 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   const draft = structuredClone(initial);
   draft.details.name = 'Renamed';
   const requests = fixture(() => ({ data: null }));
-  await repo.saveCropEditor('crop', undefined, 4, 4, draft, initial);
+  await repo.saveCropEditor({ cropId: 'crop', version: 4, cropVersion: 4 }, { draft, initial });
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_crop');
   assert.equal(requests[0].body.p_expected_version, 4);
@@ -122,7 +122,13 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   assert.deepEqual(requests[0].body.p_changes, []);
   assert.equal('p_set_photo' in requests[0].body, false, 'saving without a photo choice leaves the stored photo alone');
   fixture(() => ({ data: { code: '40001' }, status: 409 }));
-  await assert.rejects(repo.saveCropEditor('crop', undefined, 4, 4, draft, initial), /changed/);
+  await assert.rejects(
+    repo.saveCropEditor({ cropId: 'crop', version: 4, cropVersion: 4 }, { draft, initial }),
+    /changed/,
+  );
   fixture(() => ({ data: { code: '42501' }, status: 403 }));
-  await assert.rejects(repo.saveCropEditor('crop', undefined, 4, 4, draft, initial), /Only catalogue administrators/);
+  await assert.rejects(
+    repo.saveCropEditor({ cropId: 'crop', version: 4, cropVersion: 4 }, { draft, initial }),
+    /Only catalogue administrators/,
+  );
 });

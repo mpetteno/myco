@@ -10,13 +10,20 @@ import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
+/** The entry being saved, with the versions it was loaded at. */
+export type CropEntry = {
+  readonly cropId: string;
+  readonly cultivarId?: string;
+  readonly version: number;
+  readonly cropVersion: number;
+};
+
+/** The edited draft and the draft as it was loaded. */
+export type CropEdit = { readonly draft: CropDraft; readonly initial: CropDraft };
+
 export async function saveCropEditor(
-  cropId: string,
-  cultivarId: string | undefined,
-  version: number,
-  cropVersion: number,
-  draft: CropDraft,
-  initial: CropDraft,
+  { cropId, cultivarId, version, cropVersion }: CropEntry,
+  { draft, initial }: CropEdit,
   photoPath?: string | null,
 ): Promise<void> {
   // An undefined photo path leaves the cultivar's photo as it is; null removes it.
