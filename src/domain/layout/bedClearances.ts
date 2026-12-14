@@ -1,10 +1,11 @@
 import type { Bed } from './bed';
 import type { GardenDimensions } from './garden';
+import type { ClearanceSide } from './plantClearances';
 
 type PointCm = { xCm: number; yCm: number };
 
 export type BedClearance = {
-  side: 'left' | 'right' | 'top' | 'bottom';
+  side: ClearanceSide;
   kind: 'border' | 'bed';
   target: string;
   distanceCm: number;

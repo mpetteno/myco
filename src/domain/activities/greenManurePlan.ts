@@ -2,12 +2,22 @@ import type { DateRange } from '@/domain/advice/activityTiming';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import type { Suggestion } from './draftActivityPlan';
 import type { TaskWork } from './taskWork';
 
-export type GreenManureProfile = 'autumn' | 'spring';
+export const greenManureProfiles = ['autumn', 'spring'] as const;
+export type GreenManureProfile = (typeof greenManureProfiles)[number];
+/** The advice on when to sow and when to cut, for each season of sowing. */
+export const greenManureSowHelp = {
+  autumn: 'greenManure.sowHelp.autumn',
+  spring: 'greenManure.sowHelp.spring',
+} as const satisfies Record<GreenManureProfile, TranslationKey>;
+export const greenManureCutHelp = {
+  autumn: 'greenManure.cutHelp.autumn',
+  spring: 'greenManure.cutHelp.spring',
+} as const satisfies Record<GreenManureProfile, TranslationKey>;
 export type GreenManureDraft = {
   profile: GreenManureProfile;
   cutDate: string;
@@ -27,7 +37,7 @@ export function isGreenManureProfile(value: unknown): value is GreenManureProfil
 }
 
 export function greenManureCutWork(profile: GreenManureProfile, t: Translator) {
-  const instructions = [t(`greenManure.cutHelp.${profile}`), t('greenManure.cutWork')];
+  const instructions = [t(greenManureCutHelp[profile]), t('greenManure.cutWork')];
   return {
     workRecap: instructions.join('\n'),
     workItems: instructions.map((text, index) => ({ id: `green-manure-cut-${index}`, text, done: false })),

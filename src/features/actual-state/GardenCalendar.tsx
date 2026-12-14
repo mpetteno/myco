@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { activityTypes } from '@/domain/activities/workModel';
+import { activityTypes, activityTypeLabels, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import { compareEvents, parseDay } from '@/domain/records/gardenHistory';
@@ -160,7 +160,7 @@ export function GardenCalendar({
       ? t('draftHistory.seedbedWork')
       : task?.status === 'planned'
         ? t('timeline.planned', { date: inspection.date })
-        : task && t(`timeline.${task.status}`);
+        : task && t(workStatusLabels[task.status]);
   const layout = inspectionDocument(inspection);
   const hasVersion =
     !!layout ||
@@ -180,9 +180,9 @@ export function GardenCalendar({
         onChange={(event) => update({ ...values, status: event.target.value })}
       >
         <option value="">{t('workspace.allStatuses')}</option>
-        {(['planned', 'overdue', 'completed', 'cancelled'] as const).map((value) => (
+        {workStatuses.map((value) => (
           <option key={value} value={value}>
-            {t(value === 'planned' ? 'workspace.plannedStatus' : `timeline.${value}`)}
+            {t(workStatusLabels[value])}
           </option>
         ))}
       </SelectField>
@@ -195,7 +195,7 @@ export function GardenCalendar({
         <option value="">{t('workspace.allActivities')}</option>
         {activityTypes.map((value) => (
           <option value={value} key={value}>
-            {t(`timeline.${value}`)}
+            {t(activityTypeLabels[value])}
           </option>
         ))}
       </SelectField>
@@ -422,7 +422,7 @@ export function GardenCalendar({
                           <strong className="block break-words">{entry.title}</strong>
                           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
                             <span className={`rounded-full px-2 py-0.5 font-medium ${tone}`}>
-                              {t(entry.status === 'planned' ? 'workspace.plannedStatus' : `timeline.${entry.status}`)}
+                              {t(workStatusLabels[entry.status])}
                             </span>
                             <span>
                               {entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}

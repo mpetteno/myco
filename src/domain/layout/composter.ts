@@ -1,6 +1,6 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { bedsOverlap, findFreePosition } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
@@ -11,6 +11,11 @@ import type { GardenDimensions } from './garden';
 export type ComposterShape =
   | { shape: 'cube'; sideCm: number }
   | { shape: 'cylinder'; radiusCm: number; heightCm: number };
+/** The message that names each shape. */
+export const composterShapeLabels = {
+  cube: 'composter.cube',
+  cylinder: 'composter.cylinder',
+} as const satisfies Record<ComposterShape['shape'], TranslationKey>;
 export type ComposterDetails = ComposterShape & { name: string };
 export type Composter = ComposterDetails & BedPosition & { id: string };
 export const fillLevels = [0, 20, 40, 60, 80, 100] as const;

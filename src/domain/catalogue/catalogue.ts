@@ -1,10 +1,16 @@
 import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 export type CatalogueRecord = { id: string; name: string; notes: string; version: number };
 export type Spacing = { plantSpacingCm: number | null; rowSpacingCm: number | null };
 export type PlantFamily = CatalogueRecord & Spacing;
 export const moonPreferences = ['any', 'waxing', 'waning'] as const;
 export type MoonPreference = (typeof moonPreferences)[number];
+/** The message that names each preference. */
+export const moonPreferenceLabels = {
+  any: 'planning.any',
+  waxing: 'planning.waxing',
+  waning: 'planning.waning',
+} as const satisfies Record<MoonPreference, TranslationKey>;
 export type PlantType = CatalogueRecord &
   Spacing & {
     familyId: string;

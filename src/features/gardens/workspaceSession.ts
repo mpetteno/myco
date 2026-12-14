@@ -2,6 +2,8 @@ import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
 
 export type GardenWorkspacePage = 'inspect' | 'drafts';
 export type GardenWorkspaceView = 'layout' | 'seedbed';
+/** What the layout editor is showing: the whole garden, one bed, or one area of a bed. */
+export type EditorContext = 'garden' | 'bed' | 'area';
 
 type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
 

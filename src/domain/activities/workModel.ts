@@ -3,7 +3,7 @@ import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { validateWork } from './taskWork';
 import type { WorkItem } from './taskWork';
@@ -19,20 +19,37 @@ export const activityTypes = [
   'apply_product',
 ] as const;
 export type ActivityType = (typeof activityTypes)[number];
-export const activityLabels: Record<ActivityType, string> = {
-  layout: 'Layout work',
-  planting: 'Planting',
-  mulch: 'Mulch',
-  care: 'Care',
-  harvest: 'Harvest',
-  other: 'Other',
-  seedbed_sowing: 'Seedbed sowing',
-  transplant: 'Transplant',
-  seedbed_loss: 'Seedbed loss',
-  seedbed_discard: 'Seedbed discard',
-  prepare_ground: 'Prepare ground',
-  apply_product: 'Apply product',
-};
+/** The message that names each activity type. */
+export const activityTypeLabels = {
+  layout: 'timeline.layout',
+  planting: 'timeline.planting',
+  mulch: 'timeline.mulch',
+  care: 'timeline.care',
+  harvest: 'timeline.harvest',
+  other: 'timeline.other',
+  seedbed_sowing: 'timeline.seedbed_sowing',
+  transplant: 'timeline.transplant',
+  seedbed_loss: 'timeline.seedbed_loss',
+  seedbed_discard: 'timeline.seedbed_discard',
+  prepare_ground: 'timeline.prepare_ground',
+  apply_product: 'timeline.apply_product',
+} as const satisfies Record<ActivityType, TranslationKey>;
+
+/** What a planned activity can be; a calendar entry is also overdue once its date has passed. */
+export const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
+export type TaskStatus = (typeof taskStatuses)[number];
+/** The statuses a calendar subscription can include. */
+export const calendarStatuses = ['planned', 'completed'] as const;
+export type CalendarStatus = (typeof calendarStatuses)[number];
+export const workStatuses = ['planned', 'overdue', 'completed', 'cancelled'] as const;
+export type WorkStatus = (typeof workStatuses)[number];
+/** The message that names each status. */
+export const workStatusLabels = {
+  planned: 'calendar.statusPlanned',
+  overdue: 'timeline.overdue',
+  completed: 'timeline.completed',
+  cancelled: 'timeline.cancelled',
+} as const satisfies Record<WorkStatus, TranslationKey>;
 export type TaskDetails = {
   gardenId: string;
   bedId: string;
@@ -52,7 +69,7 @@ export type GardenTask = TaskDetails & {
   areaNumber?: number;
   draftActivity?: boolean;
   recordsLayout?: boolean;
-  status: 'planned' | 'completed' | 'cancelled';
+  status: TaskStatus;
   completedDate?: string;
   completedNotes?: string;
   completionEventId?: string;
@@ -69,7 +86,7 @@ export type WorkEntry = {
   title: string;
   notes: string;
   date: string;
-  status: 'planned' | 'overdue' | 'completed' | 'cancelled';
+  status: WorkStatus;
   activityType: ActivityType;
   task?: GardenTask;
   event?: WorkEvent;

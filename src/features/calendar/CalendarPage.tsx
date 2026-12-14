@@ -18,6 +18,7 @@ import { CalendarSync } from './CalendarSync';
 import { WorkCalendar } from './WorkCalendar';
 import type { TimelineWorkCalendar } from './WorkCalendar';
 
+type CalendarView = 'work' | 'seasonal';
 export function CalendarPage({
   user,
   garden,
@@ -35,13 +36,13 @@ export function CalendarPage({
 }) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
-  const [view, setView] = useState<'work' | 'seasonal'>('work'),
+  const [view, setView] = useState<CalendarView>('work'),
     [seasonalVisited, setSeasonalVisited] = useState(false);
   const [syncGardenId, setSyncGardenId] = useState<string>();
   const owner = garden.ownerId === user.id;
   const [planRequest, setPlanRequest] = useState<{ title: string; revision: number }>();
   const { back: detailBack, register } = usePageBackRegistry();
-  function changeView(next: 'work' | 'seasonal') {
+  function changeView(next: CalendarView) {
     if (next === 'seasonal') setSeasonalVisited(true);
     setView(next);
   }

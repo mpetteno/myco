@@ -12,6 +12,7 @@ import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from './BackButton';
 import { PageHeader } from './PageHeader';
 
+export type SheetPanel = 'account' | 'help';
 type SheetProps = {
   title: string;
   onClose: () => void;
@@ -24,7 +25,7 @@ type SheetProps = {
   bodyRef?: Ref<HTMLDivElement>;
   returnFocusId?: string;
   onNavigateAway?: () => void;
-  currentPanel?: 'account' | 'help';
+  currentPanel?: SheetPanel;
 };
 
 export function Sheet({

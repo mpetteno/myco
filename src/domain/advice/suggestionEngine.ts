@@ -15,7 +15,7 @@ import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { patternMinimum } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan, AreaPurpose } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { defaultRowDirection, plantLabel, snapshotPlant } from '@/domain/layout/plantingPlan';
@@ -40,9 +40,11 @@ export type PlantingSuggestion = {
   plants: PlantSnapshot[];
   areaId: string;
   reasons: SuggestionReason[];
-  season: 'now' | 'unknown' | 'outside' | 'unavailable';
-  action?: { selectionKey: string; purpose: 'crop' | 'green_manure'; componentId?: string; planKey?: string };
+  season: PlantingSeason;
+  action?: { selectionKey: string; purpose: AreaPurpose; componentId?: string; planKey?: string };
 };
+/** Whether the regional calendar says a crop can go in now. */
+export type PlantingSeason = 'now' | 'unknown' | 'outside' | 'unavailable';
 export type CareReference = { plant: PlantSnapshot; guidance: Record<string, unknown>; reasons: SuggestionReason[] };
 export type SuggestionInput = {
   bed: Bed;

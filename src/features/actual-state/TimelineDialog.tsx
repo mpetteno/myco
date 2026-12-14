@@ -5,7 +5,7 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
 import { generateTaskWork } from '@/domain/activities/taskWork';
 import { homeGrownCount, transplantArea } from '@/domain/activities/transplantPositions';
-import { layoutActivityTypes, validateTask } from '@/domain/activities/workModel';
+import { layoutActivityTypes, validateTask, activityTypeLabels } from '@/domain/activities/workModel';
 import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { groundApplication, validAmount } from '@/domain/layout/groundWork';
@@ -338,7 +338,7 @@ export function TimelineDialog({
               >
                 {types.map((type) => (
                   <option key={type} value={type}>
-                    {t(`timeline.${type}`)}
+                    {t(activityTypeLabels[type])}
                   </option>
                 ))}
               </Select>

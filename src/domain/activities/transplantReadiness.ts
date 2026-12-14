@@ -4,14 +4,30 @@ import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 
 type Destination = SeedbedPlanLine['sources'][number];
 export type PlannedSowing = { id: string; date: string; title: string; lines: SeedbedPlanLine[]; batchId?: string };
+/** Why no sowing window can be worked out for a transplant, with the message for each reason. */
+export const sowingWindowIssueMessages = {
+  missingRange: 'planning.sowingWindow.missingRange',
+  outsideCalendar: 'planning.sowingWindow.outsideCalendar',
+} as const satisfies Record<string, TranslationKey>;
+export type SowingWindowIssue = keyof typeof sowingWindowIssueMessages;
+/** Why a transplant cannot be linked to a sowing yet, with the message for each reason. */
+export const transplantBatchIssueMessages = {
+  chooseBatch: 'planning.transplantBatch.chooseBatch',
+  undated: 'planning.transplantBatch.undated',
+  missingRange: 'planning.transplantBatch.missingRange',
+  outsideCalendar: 'planning.transplantBatch.outsideCalendar',
+} as const satisfies Record<string, TranslationKey>;
+export type TransplantBatchIssue = keyof typeof transplantBatchIssueMessages;
+
 export type SowingWindow = {
   plant: SeedbedPlanLine['plant'];
   transplantDate: string;
   window?: DateRange;
-  issue?: 'missingRange' | 'outsideCalendar';
+  issue?: SowingWindowIssue;
 };
 type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { destinations: Destination[] };
 type TransplantBatch = {
@@ -22,7 +38,7 @@ type TransplantBatch = {
   selected?: SowingOption;
   requiresSelection: boolean;
   window?: DateRange;
-  issue?: 'chooseBatch' | 'undated' | 'missingRange' | 'outsideCalendar';
+  issue?: TransplantBatchIssue;
 };
 
 const sameDestination = (a: Destination, b: Destination) => a.bedId === b.bedId && a.areaId === b.areaId;

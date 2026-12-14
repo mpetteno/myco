@@ -1,6 +1,21 @@
+import { supportedRegions } from '@/domain/gardens/gardenLocation';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 import { moonPreferences } from './catalogue';
+import {
+  calendarActivities,
+  type CalendarActivity,
+  type FeedLevel,
+  feedLevels,
+  mulchCategoryCodes,
+  type PlantingMethod,
+  plantingMethods,
+  type RotationRelationship,
+  rotationRelationships,
+  type SunRequirement,
+  sunRequirements,
+  supportedCountries,
+} from './referenceOptions';
 
 export const referenceTables = [
   'plant_cultivars',
@@ -15,14 +30,12 @@ export const referenceTables = [
 export type ReferenceTable = (typeof referenceTables)[number];
 export type ReferenceRow = { id: string; version: number; [key: string]: unknown };
 export type GuidanceOwner = { plant_type_id: string; cultivar_id: string | null };
-export type PlantingMethod = 'seed' | 'crown' | 'bulb' | 'tuber' | 'sucker' | 'offset' | 'plant';
-export type CalendarActivity = 'seedbed_sowing' | 'direct_sowing' | 'transplant' | 'harvest';
 export type CareGuidance = ReferenceRow &
   GuidanceOwner & {
-    sun_requirement: 'full_sun' | 'sun_or_part_shade' | null;
+    sun_requirement: SunRequirement | null;
     tolerates_shade: boolean | null;
     rotation_years: number | null;
-    organic_feed_level: 'low' | 'medium' | 'abundant' | null;
+    organic_feed_level: FeedLevel | null;
     feed_in_planting_hole: boolean | null;
     monthly_feed: boolean | null;
     reduce_water_before_harvest: boolean | null;
@@ -55,7 +68,7 @@ export type RotationRule = ReferenceRow & {
   previous_plant_type_id: string | null;
   current_cultivar_id?: string | null;
   previous_cultivar_id?: string | null;
-  relationship: 'favourable_after' | 'avoid_after';
+  relationship: RotationRelationship;
   notes: string;
 };
 export type ReferenceData = {
@@ -94,7 +107,6 @@ const spacing: Field[] = [
   { key: 'row_spacing_cm', label: 'catalogue.label.row_spacing_cm', type: 'number', min: 0.01 },
   { key: 'border_distance_cm', label: 'catalogue.label.minimum_border_distance_cm', type: 'number', min: 5, step: 5 },
 ];
-export const plantingMethods = ['seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant'] as const;
 export const moonPreferenceField: Field = {
   key: 'moon_preference',
   label: 'planning.moonPreference',
@@ -127,13 +139,13 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     fields: [
       crop,
       cultivar,
-      { key: 'sun_requirement', label: 'catalogue.label.sunlight', choices: ['full_sun', 'sun_or_part_shade'] },
+      { key: 'sun_requirement', label: 'catalogue.label.sunlight', choices: sunRequirements },
       { key: 'tolerates_shade', label: 'catalogue.label.tolerates_shade', type: 'boolean' },
       { key: 'rotation_years', label: 'catalogue.label.rotation_interval_years', type: 'number', min: 1, step: 1 },
       {
         key: 'organic_feed_level',
         label: 'catalogue.label.organic_feed_level',
-        choices: ['low', 'medium', 'abundant'],
+        choices: feedLevels,
       },
       yesOrNo('feed_in_planting_hole', 'catalogue.label.feed_in_planting_hole'),
       yesOrNo('monthly_feed', 'catalogue.label.monthly_feeding'),
@@ -163,24 +175,11 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     label: 'catalogue.label.calendar_coverage',
     fields: [
       { key: 'calendar_profile_id', label: 'catalogue.label.calendar', reference: 'calendar_profiles', required: true },
-      { key: 'country_code', label: 'catalogue.label.country', choices: ['IT'], required: true },
+      { key: 'country_code', label: 'catalogue.label.country', choices: supportedCountries, required: true },
       {
         key: 'region_code',
         label: 'catalogue.label.region',
-        choices: [
-          'IT-21',
-          'IT-23',
-          'IT-25',
-          'IT-32',
-          'IT-34',
-          'IT-36',
-          'IT-42',
-          'IT-45',
-          'IT-52',
-          'IT-55',
-          'IT-57',
-          'IT-62',
-        ],
+        choices: supportedRegions,
         required: true,
       },
     ],
@@ -195,7 +194,7 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
         key: 'activity',
         label: 'catalogue.label.activity',
         required: true,
-        choices: ['seedbed_sowing', 'direct_sowing', 'transplant', 'harvest'],
+        choices: calendarActivities,
       },
       method,
       notes,
@@ -209,7 +208,7 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
       {
         key: 'relationship',
         label: 'catalogue.label.relationship',
-        choices: ['favourable_after', 'avoid_after'],
+        choices: rotationRelationships,
         required: true,
       },
       notes,
@@ -219,7 +218,7 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     label: 'catalogue.label.mulch_categories',
     fields: [
       name,
-      { key: 'code', label: 'catalogue.label.category', choices: ['organic', 'synthetic', 'living'], required: true },
+      { key: 'code', label: 'catalogue.label.category', choices: mulchCategoryCodes, required: true },
       notes,
     ],
   },

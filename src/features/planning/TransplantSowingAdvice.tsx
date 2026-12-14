@@ -1,5 +1,6 @@
 import { useId } from 'react';
 
+import { transplantBatchIssueMessages } from '@/domain/activities/transplantReadiness';
 import type { transplantBatches } from '@/domain/activities/transplantReadiness';
 import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
@@ -58,7 +59,7 @@ export function TransplantSowingAdvice({
               <p>{t('planning.linkedSowingDate', { date: formatPlanningDay(locale, selected.date) })}</p>
             )}
             {window && <p>{t('planning.seedlingReadyWindow', { range: formatPlanningRange(locale, window) })}</p>}
-            {issue && <p className="text-amber-800 dark:text-amber-300">{t(`planning.transplantBatch.${issue}`)}</p>}
+            {issue && <p className="text-amber-800 dark:text-amber-300">{t(transplantBatchIssueMessages[issue])}</p>}
           </div>
         );
       })}

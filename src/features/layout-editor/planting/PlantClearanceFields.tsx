@@ -2,7 +2,12 @@ import { actualClearances, getAreaMeasurements, layoutClearances } from '@/domai
 import { rowClearances, singleRowLayout } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import { clearanceSides, effectiveClearances, validateClearances } from '@/domain/layout/plantClearances';
+import {
+  clearanceSides,
+  effectiveClearances,
+  validateClearances,
+  clearanceSideLabels,
+} from '@/domain/layout/plantClearances';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -42,7 +47,7 @@ export function PlantClearanceFields({
           <div key={side} className="space-y-1">
             <NumberField
               id={`plant-clearance-${side}`}
-              label={t(`editor.${side}`)}
+              label={t(clearanceSideLabels[side])}
               min={minimum}
               step={5}
               required

@@ -2,13 +2,15 @@ import type { Catalogue, CompanionTarget } from '@/domain/catalogue/catalogue';
 import { orderedTargets, targetKey } from '@/domain/catalogue/catalogue';
 import {
   effectiveCalendar,
-  plantingMethods,
   referenceSections,
   seedbedGrowingDayKeys,
   seedbedSurvivalKey,
 } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { plantingMethods } from '@/domain/catalogue/referenceOptions';
+import type { RuleSide } from '@/domain/catalogue/rotationRules';
 
+export type RelationshipTable = Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;
 export type EditorTable =
   | 'plant_guidance'
   | 'plant_depths'
@@ -38,7 +40,7 @@ export type CropChange = {
 };
 const strings = (values: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value == null ? '' : String(value)]));
-const endpoint = (row: ReferenceRow, prefix: 'current' | 'previous') =>
+const endpoint = (row: ReferenceRow, prefix: RuleSide) =>
   row[`${prefix}_cultivar_id`]
     ? `cultivar:${row[`${prefix}_cultivar_id`]}`
     : row[`${prefix}_plant_type_id`]
@@ -312,7 +314,7 @@ export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string
 export function linkCropRelationship(
   draft: CropDraft,
   initial: CropDraft,
-  table: 'companion_rules' | 'rotation_rules',
+  table: RelationshipTable,
   target: string,
   relationship: string,
 ): CropDraft {

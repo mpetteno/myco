@@ -4,6 +4,8 @@ import type { Translator } from '@/shared/i18n/i18n';
 
 import type { PlantOutcome } from './plantOutcomes';
 
+/** What a record changed. */
+export type RecordKind = 'layout' | 'bed' | 'planting' | 'mulch';
 export type GardenEventDetails = { date: string; title: string; notes: string };
 export type GardenEvent = GardenEventDetails & {
   id: string;
@@ -13,7 +15,7 @@ export type GardenEvent = GardenEventDetails & {
   actorId: string | null;
   eventVersion?: number;
   updatedAt?: string;
-  kind?: 'layout' | 'bed' | 'planting' | 'mulch';
+  kind?: RecordKind;
   status?: 'planned' | 'completed';
   bedId?: string;
   plannedDate?: string;

@@ -178,13 +178,43 @@ and the guide's content. Code passes a message key and the screen translates it:
   Its `message` is the English text, for logs.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
-- A stored option, such as a planting method or a region, is translated through
-  the value-to-key table in `features/catalogue/reference/referenceText.ts`.
+- A stored option, such as a planting method or a region, names its message
+  through a table (see below).
 
 A plain `new Error('…')` with English text guards a case the interface does not
 lead to; its message is for the log. The app's name, each language's own name
 and unit symbols are the same in every language and stay in the markup.
 `tests/architecture/text.test.mjs` names any other text written in code.
+
+### A value names its message through a table
+
+A set of fixed values, such as note categories, task statuses or planting
+methods, is defined once: an `as const` list in `src/domain/`, with its type
+derived from the list. Beside it sits a table that gives each value its message:
+
+```ts
+export const feedLevels = ['low', 'medium', 'abundant'] as const;
+export type FeedLevel = (typeof feedLevels)[number];
+export const feedLevelLabels = {
+  low: 'catalogue.option.low',
+  medium: 'catalogue.option.medium',
+  abundant: 'catalogue.option.abundant',
+} as const satisfies Record<FeedLevel, TranslationKey>;
+```
+
+A screen writes `t(feedLevelLabels[level])`. A message key is never built from
+a value, as in ``t(`catalogue.option.${level}`)``: the compiler cannot see such
+a key, so a value added to the list would show no text and a message could be
+deleted while still in use. With the table, a value without a message does not
+compile. The reference catalogue's sets are in
+`domain/catalogue/referenceOptions.ts`; a set used by one area only may sit in
+that area's folder.
+
+`tests/architecture/messages.test.mjs` keeps the catalogs in step with the
+code: every message exists in both languages, is defined once in each, is named
+by some code, and no key is built from a template.
+`tests/architecture/value-sets.test.mjs` refuses the two other ways of writing a
+set, an `enum` and a class of static members.
 
 Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
 Runtime display reads stored translations by identity.

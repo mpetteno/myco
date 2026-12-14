@@ -1,7 +1,15 @@
 export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
 export type ProductUnit = (typeof productUnits)[number];
 type RateFields = { rate_amount?: number | null; rate_unit?: ProductUnit | null };
-export type AmendmentKind = 'fertilizer' | 'manure' | 'compost' | 'soil_amendment';
+export const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
+export type AmendmentKind = (typeof amendmentKinds)[number];
+/** The message that names the reference material each kind's starter rate is for. */
+export const amendmentReferenceLabels = {
+  fertilizer: 'amendment.reference.fertilizer',
+  manure: 'amendment.reference.manure',
+  compost: 'amendment.reference.compost',
+  soil_amendment: 'amendment.reference.soil_amendment',
+} as const satisfies Record<AmendmentKind, TranslationKey>;
 export type ProductCategory = RateFields & {
   id: string;
   name: string;
@@ -38,3 +46,4 @@ export type GroundCatalogue = {
   rates: PreparationRate[];
   isAdmin: boolean;
 };
+import type { TranslationKey } from '@/shared/i18n/i18n';

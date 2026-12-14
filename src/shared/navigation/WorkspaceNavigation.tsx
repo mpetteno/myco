@@ -6,6 +6,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
+import type { SheetPanel } from '@/shared/ui/Sheet';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { ScreenNavigationScope } from './ScreenNavigationScope';
@@ -181,7 +182,7 @@ export function WorkspaceNav({
   disabled?: boolean;
   beforeNavigate?: () => boolean;
   phoneMenu?: boolean;
-  currentPanel?: 'account' | 'help';
+  currentPanel?: SheetPanel;
 } = {}) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();

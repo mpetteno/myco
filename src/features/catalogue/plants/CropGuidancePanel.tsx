@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import {
@@ -33,7 +34,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { createCropDraft } from './cropEditor';
-import type { CropDraft, EditorRow } from './cropEditor';
+import type { CropDraft, EditorRow, RelationshipTable } from './cropEditor';
 import { saveCropEditor } from './cropEditorRepository';
 import { RelationshipLists } from './RelationshipLists';
 
@@ -256,13 +257,13 @@ export function CropGuidancePanel({
           {cultivarId && (
             <option value="">
               {t('planning.inheritMoon', {
-                phase: t(inherited === 'waxing' || inherited === 'waning' ? `planning.${inherited}` : 'planning.any'),
+                phase: t(moonPreferenceLabels[inherited === 'waxing' || inherited === 'waning' ? inherited : 'any']),
               })}
             </option>
           )}
-          {(['any', 'waxing', 'waning'] as const).map((phase) => (
+          {moonPreferences.map((phase) => (
             <option key={phase} value={phase}>
-              {t(`planning.${phase}`)}
+              {t(moonPreferenceLabels[phase])}
             </option>
           ))}
         </SelectField>
@@ -444,7 +445,7 @@ export function CropGuidancePanel({
       </div>
     );
   }
-  function relationships(table: 'companion_rules' | 'rotation_rules') {
+  function relationships(table: RelationshipTable) {
     return (
       <RelationshipLists
         table={table}

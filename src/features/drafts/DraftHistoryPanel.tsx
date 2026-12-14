@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { activityTypeLabels } from '@/domain/activities/workModel';
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
@@ -219,7 +220,7 @@ function SeedbedHistory({ seedbedEvents, seedbedError, today, refreshing, onRefr
               event.kind === 'loss' ? 'seedbed_loss' : event.kind === 'discard' ? 'seedbed_discard' : event.kind;
             return (
               <li key={event.id}>
-                <SeedbedEventDetails event={event} heading={`${t(`timeline.${type}`)} · ${date(event.date)}`} />
+                <SeedbedEventDetails event={event} heading={`${t(activityTypeLabels[type])} · ${date(event.date)}`} />
               </li>
             );
           }}
@@ -341,7 +342,11 @@ export function DraftHistoryPanel(props: Props) {
                       <p className="font-medium">{entry.title}</p>
                       <p className="text-xs text-stone-600 dark:text-stone-400">
                         {date(entry.date)} ·{' '}
-                        {t(`timeline.${entry.event?.kind === 'layout' && !entry.task ? 'layout' : entry.activityType}`)}
+                        {t(
+                          activityTypeLabels[
+                            entry.event?.kind === 'layout' && !entry.task ? 'layout' : entry.activityType
+                          ],
+                        )}
                         {' · '}
                         {entry.bedId
                           ? (entry.bedName ??

@@ -4,10 +4,10 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { linkCropRelationship, removeCropRelationship } from './cropEditor';
-import type { CropDraft, EditorTable } from './cropEditor';
+import type { CropDraft, RelationshipTable } from './cropEditor';
 
 type Props = {
-  table: Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;
+  table: RelationshipTable;
   draft: CropDraft;
   initial: CropDraft;
   targets: { value: string; label: string; familyId?: string }[];

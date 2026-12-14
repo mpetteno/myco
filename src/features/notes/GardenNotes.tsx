@@ -1,6 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { noteCategories, noteTargetKinds, targetKey, wholeGarden } from '@/domain/notes/noteModel';
+import {
+  noteCategories,
+  noteTargetKinds,
+  targetKey,
+  wholeGarden,
+  noteTargetKindLabels,
+  noteCategoryLabels,
+} from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -109,13 +116,13 @@ function NotesFeed({
           >
             <p className="text-sm font-semibold break-words">
               {!('label' in location)
-                ? t(`notes.${location.kind}`)
-                : `${t(`notes.${location.kind}`)} · ${location.label}`}
+                ? t(noteTargetKindLabels[location.kind])
+                : `${t(noteTargetKindLabels[location.kind])} · ${location.label}`}
               {!locationsUnavailable && !current && 'label' in location && ` · ${t('notes.removed')}`}
             </p>
             <p className="text-sm text-stone-600 dark:text-stone-300">
               <time dateTime={note.date}>{date ? dateFormat.format(date) : note.date}</time>
-              {note.category && ` · ${t(`notes.${note.category}`)}`}
+              {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
             <p className="break-words whitespace-pre-wrap">{note.body}</p>
             <NotePhoto path={note.imagePath} lazy={phone} />
@@ -296,7 +303,7 @@ export function GardenNotes({
           ? 'notes.delete'
           : 'notes.title';
   const subtitle = target
-    ? `${gardenName} · ${'label' in target ? target.label : t(`notes.${target.kind}`)}`
+    ? `${gardenName} · ${'label' in target ? target.label : t(noteTargetKindLabels[target.kind])}`
     : gardenName;
 
   const header = (
@@ -392,7 +399,7 @@ export function GardenNotes({
             <option value="">{t('notes.allTargetTypes')}</option>
             {noteTargetKinds.map((value) => (
               <option key={value} value={value}>
-                {t(`notes.${value}`)}
+                {t(noteTargetKindLabels[value])}
               </option>
             ))}
           </SelectField>
@@ -408,7 +415,7 @@ export function GardenNotes({
         <option value="uncategorized">{t('notes.uncategorized')}</option>
         {noteCategories.map((value) => (
           <option key={value} value={value}>
-            {t(`notes.${value}`)}
+            {t(noteCategoryLabels[value])}
           </option>
         ))}
       </SelectField>

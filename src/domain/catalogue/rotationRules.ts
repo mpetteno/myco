@@ -2,6 +2,8 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import type { RotationRule } from './referenceModel';
 
+/** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
+export type RuleSide = 'current' | 'previous';
 type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
 export const automaticFamilyPredecessor = (familyId: string | undefined) =>
   familyId?.trim() ? `family:${familyId}` : undefined;
@@ -9,7 +11,7 @@ export const automaticFamilyPredecessor = (familyId: string | undefined) =>
 // Explicit rules always take precedence over the calculated family fallback.
 // Preserve the existing specificity weights and caution-first tie breaking.
 export function rotationAdvice(current: RotationPlant, previous: RotationPlant, rules: RotationRule[]) {
-  const matches = (rule: RotationRule, prefix: 'current' | 'previous', plant: RotationPlant) =>
+  const matches = (rule: RotationRule, prefix: RuleSide, plant: RotationPlant) =>
     rule[`${prefix}_cultivar_id`]
       ? rule[`${prefix}_cultivar_id`] === plant.cultivarId
       : rule[`${prefix}_plant_type_id`]

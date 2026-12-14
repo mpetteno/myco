@@ -43,6 +43,7 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { calendarButtonId, calendarPanelId } from './GardenCalendar';
 import { inspectionDocument, inspectionKey } from './gardenInspection';
 import type { BedFocus, GardenInspection } from './gardenInspection';
+import type { BedTool } from './TimelinePreview';
 import { CompletedWork, ReadOnlyBed } from './TimelinePreview';
 import { TimelineSelectionActions } from './TimelineSelectionActions';
 import type { SelectionAction } from './TimelineSelectionActions';
@@ -137,7 +138,7 @@ export function GardenInspectionPage({
   const reviewingOutcome = !!outcome && (!!calendar || inspection.date !== dayKey());
   const areaId = task?.areaId ?? outcome?.areaId;
   const bedKey = `${key}:${areaId ?? ''}:${bedFocus?.id ?? ''}`;
-  const [bedTool, setBedTool] = useState<{ key: string; tool: 'summary' | 'area'; open: boolean }>();
+  const [bedTool, setBedTool] = useState<{ key: string; tool: BedTool; open: boolean }>();
   const activeBedTool = bedTool?.key === bedKey ? bedTool : undefined;
   useEffect(() => {
     setBedTool(undefined);

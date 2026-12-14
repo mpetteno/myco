@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { combineWork, filterWork, activityTypes } from '@/domain/activities/workModel';
+import {
+  combineWork,
+  filterWork,
+  activityTypes,
+  activityTypeLabels,
+  workStatusLabels,
+  workStatuses,
+} from '@/domain/activities/workModel';
 import type { GardenTask, WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
@@ -47,8 +54,7 @@ export function WorkCalendar({
 }) {
   const { t, locale } = useI18n();
   const phone = usePhoneLayout();
-  const statusLabel = (status: WorkEntry['status']) =>
-    t(status === 'planned' ? 'calendar.statusPlanned' : `timeline.${status}`);
+  const statusLabel = (status: WorkEntry['status']) => t(workStatusLabels[status]);
   const [scope, setScope] = useState('current'),
     [selected, setSelected] = useState<string[]>([garden.id]);
   const [gardens, setGardens] = useState<GardenSummary[]>([garden]);
@@ -230,7 +236,7 @@ export function WorkCalendar({
         onChange={(event) => changeFilters({ status: event.target.value })}
       >
         <option value="">{t('calendar.activeStatuses')}</option>
-        {(['planned', 'overdue', 'completed', 'cancelled'] as const).map((value) => (
+        {workStatuses.map((value) => (
           <option key={value} value={value}>
             {statusLabel(value)}
           </option>
@@ -245,7 +251,7 @@ export function WorkCalendar({
         <option value="">{t('calendar.allActivities')}</option>
         {activityTypes.map((type) => (
           <option key={type} value={type}>
-            {t(`timeline.${type}`)}
+            {t(activityTypeLabels[type])}
           </option>
         ))}
       </SelectField>
@@ -458,7 +464,7 @@ export function WorkCalendar({
                 <p
                   className={`font-medium ${entry.status === 'overdue' ? 'text-red-700 dark:text-red-300' : entry.status === 'completed' ? 'text-green-800 dark:text-green-300' : entry.status === 'planned' ? 'text-amber-800 dark:text-amber-300' : 'text-stone-500'}`}
                 >
-                  {statusLabel(entry.status)} · {entry.date} · {t(`timeline.${entry.activityType}`)}
+                  {statusLabel(entry.status)} · {entry.date} · {t(activityTypeLabels[entry.activityType])}
                   {(entry.event?.eventVersion ?? 1) > 1 && ` · ${t('calendar.corrected')}`}
                 </p>
                 <p className="break-words">

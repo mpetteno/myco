@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { createRegionLocation, supportedRegions } from '@/domain/gardens/gardenLocation';
+import { createRegionLocation, supportedRegions, regionLabels } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -36,7 +36,7 @@ export function GardenLocationFields({
         <option value="">{t('location.chooseRegion')}</option>
         {supportedRegions.map((code) => (
           <option key={code} value={code}>
-            {t(`catalogue.option.${code}`)}
+            {t(regionLabels[code])}
           </option>
         ))}
       </SelectField>

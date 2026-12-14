@@ -1,4 +1,5 @@
 import type { Bed, BedDetails } from '@/domain/layout/bed';
+import type { AdviceView } from '@/features/advice/adviceViews';
 import { BedSuggestions } from '@/features/advice/BedSuggestions';
 import { AdviceTabs, UpcomingWork } from '@/features/advice/GardenAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
@@ -26,8 +27,8 @@ type BedEditorInspectorProps = {
   onClose: () => void;
   areaDeletionDisabled: boolean;
   planning?: BedAdvicePlanning;
-  adviceView: 'upcoming' | 'cropIdeas';
-  onAdviceView: (view: 'upcoming' | 'cropIdeas') => void;
+  adviceView: AdviceView;
+  onAdviceView: (view: AdviceView) => void;
   historyRevision?: string;
   onSelectArea: (id: string | null) => void;
   onCopyArea?: () => void;

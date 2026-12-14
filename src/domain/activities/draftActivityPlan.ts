@@ -6,7 +6,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { seedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import type { Translator } from '@/shared/i18n/i18n';
 
@@ -156,7 +156,7 @@ export function activityAreaLabel(
   }
 }
 
-export function scopedSeedbed(garden: GardenDocument, type: 'seedbed_sowing' | 'transplant', scope: Scope) {
+export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, scope: Scope) {
   const lines = seedbedPlanLines(garden, type, scope.bedId);
   return scope.areaId ? lines.filter((line) => line.sources.some((source) => source.areaId === scope.areaId)) : lines;
 }

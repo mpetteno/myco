@@ -1,4 +1,4 @@
-import { targetKey } from '@/domain/notes/noteModel';
+import { targetKey, noteTargetKindLabels } from '@/domain/notes/noteModel';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -62,7 +62,7 @@ export function NoteLocationField({
           .filter((target) => !('id' in target))
           .map((target) => (
             <option key={target.kind} value={target.kind}>
-              {t(`notes.${target.kind}`)}
+              {t(noteTargetKindLabels[target.kind])}
             </option>
           ))}
         {!!beds.length && (

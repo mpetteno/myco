@@ -9,8 +9,9 @@ import {
   isRegionalDay,
 } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { moonPhaseForDay, moonPhaseOn } from '@/domain/advice/moonCalendar';
+import { moonPhaseForDay, moonPhaseOn, moonPhaseLabels, primaryMoonPhases } from '@/domain/advice/moonCalendar';
 import type { PrimaryMoonPhase } from '@/domain/advice/moonCalendar';
+import { moonPreferenceLabels } from '@/domain/catalogue/catalogue';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedEvent, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
@@ -117,7 +118,7 @@ export function ActivityTimingNotes({
   const { t } = useI18n();
   const lunarMessage =
     timing.lunar === 'preferred' && timing.preference
-      ? t('planning.moonPreferred', { phase: t(`planning.${timing.preference}`) })
+      ? t('planning.moonPreferred', { phase: t(moonPreferenceLabels[timing.preference]) })
       : timing.lunar === 'conflict'
         ? t('planning.moonConflict')
         : timing.lunar === 'noMatch'
@@ -224,7 +225,7 @@ export function ActivityDateAdvice({
       <p aria-live="polite" aria-atomic="true" className="text-sm empty:sr-only">
         {date &&
           (selectedPhase
-            ? t('planning.selectedMoonPhase', { phase: t(`planning.${selectedPhase}`) })
+            ? t('planning.selectedMoonPhase', { phase: t(moonPhaseLabels[selectedPhase]) })
             : t('planning.selectedMoonUnavailable'))}
       </p>
       <details className="space-y-2" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
@@ -255,7 +256,7 @@ export function ActivityDateAdvice({
                   possible ? t('planning.possibleDays') : '',
                   recommended ? recommendedLabel : '',
                   regional && !possible && !recommended ? t('planning.regionalDays') : '',
-                  phase ? t(`planning.${phase}`) : '',
+                  phase ? t(moonPhaseLabels[phase]) : '',
                 ]
                   .filter(Boolean)
                   .join(' · '),
@@ -293,10 +294,10 @@ export function ActivityDateAdvice({
                     {t('planning.regionalDays')}
                   </li>
                 )}
-                {Object.entries(phaseSymbols).map(([phase, symbol]) => (
+                {primaryMoonPhases.map((phase) => (
                   <li key={phase}>
-                    <span aria-hidden="true">{symbol} </span>
-                    {t(`planning.${phase as PrimaryMoonPhase}`)}
+                    <span aria-hidden="true">{phaseSymbols[phase]} </span>
+                    {t(moonPhaseLabels[phase])}
                   </li>
                 ))}
               </ul>

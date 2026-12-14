@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import type { WorkEntry } from '@/domain/activities/workModel';
+import { activityTypeLabels, workStatusLabels } from '@/domain/activities/workModel';
+import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { inspectionDocument } from '@/features/actual-state/gardenInspection';
@@ -148,19 +149,17 @@ export function PhoneActivityDetail({
   const canPreview = !!inspection && (inspection.kind === 'seedbed' || !!inspectionDocument(inspection));
   const notes = work?.notes || entry.notes;
   const completedNotes = work?.status === 'completed' ? work.completedNotes || entry.notes : undefined;
-  const status =
-    task?.status === 'cancelled'
-      ? 'timeline.cancelled'
-      : task?.status === 'completed' || entry.status === 'completed'
-        ? 'timeline.completed'
-        : entry.status === 'overdue'
-          ? 'timeline.overdue'
-          : 'calendar.statusPlanned';
+  const status: WorkStatus =
+    task?.status === 'cancelled' || task?.status === 'completed'
+      ? task.status
+      : entry.status === 'completed' || entry.status === 'overdue'
+        ? entry.status
+        : 'planned';
   return (
     <div className="space-y-5">
       <div className="space-y-2">
         <p className="text-sm font-semibold text-green-800 dark:text-green-400">
-          {t(status)} · {t(`timeline.${entry.activityType}`)}
+          {t(workStatusLabels[status])} · {t(activityTypeLabels[entry.activityType])}
         </p>
         <h2 className="text-2xl leading-tight font-semibold break-words">
           {task && task.title !== entry.task?.title ? task.title : entry.title}

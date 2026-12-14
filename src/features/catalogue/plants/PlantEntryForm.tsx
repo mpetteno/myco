@@ -7,6 +7,7 @@ import {
   parseSpacingCm,
   validateDetails,
   validatePlantDetails,
+  moonPreferenceLabels,
 } from '@/domain/catalogue/catalogue';
 import type { FamilyDetails, MoonPreference, PlantDetails, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
@@ -204,7 +205,7 @@ export function PlantEntryForm({
           >
             {moonPreferences.map((value) => (
               <option key={value} value={value}>
-                {t(`planning.${value}`)}
+                {t(moonPreferenceLabels[value])}
               </option>
             ))}
           </SelectField>

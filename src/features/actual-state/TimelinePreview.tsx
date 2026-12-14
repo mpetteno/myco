@@ -41,9 +41,10 @@ import type { OutcomeFields } from './PlantOutcomeActions';
 import { PlantOutcomeDetails } from './PlantStatistics';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 
+export type BedTool = 'summary' | 'area';
 type BedWorkspaceInspector = {
   summary: ReactNode;
-  tool: 'summary' | 'area';
+  tool: BedTool;
   open?: boolean;
   calendarOpen: boolean;
   reviewing: boolean;

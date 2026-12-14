@@ -1,4 +1,5 @@
 import { english } from '@/shared/i18n/i18n';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export const supportedRegions = [
   'IT-21',
@@ -14,7 +15,22 @@ export const supportedRegions = [
   'IT-57',
   'IT-62',
 ] as const;
-type RegionCode = (typeof supportedRegions)[number];
+export type RegionCode = (typeof supportedRegions)[number];
+/** The message that names each region. */
+export const regionLabels = {
+  'IT-21': 'catalogue.option.IT-21',
+  'IT-23': 'catalogue.option.IT-23',
+  'IT-25': 'catalogue.option.IT-25',
+  'IT-32': 'catalogue.option.IT-32',
+  'IT-34': 'catalogue.option.IT-34',
+  'IT-36': 'catalogue.option.IT-36',
+  'IT-42': 'catalogue.option.IT-42',
+  'IT-45': 'catalogue.option.IT-45',
+  'IT-52': 'catalogue.option.IT-52',
+  'IT-55': 'catalogue.option.IT-55',
+  'IT-57': 'catalogue.option.IT-57',
+  'IT-62': 'catalogue.option.IT-62',
+} as const satisfies Record<RegionCode, TranslationKey>;
 export type GardenLocation = {
   displayName: string;
   countryCode: string;
@@ -28,7 +44,7 @@ export type GardenLocation = {
 export function createRegionLocation(regionCode: string, city = ''): GardenLocation | undefined {
   const name = city.trim();
   if (!supportedRegions.some((region) => region === regionCode) || name.length > 100) return undefined;
-  const region = english(`catalogue.option.${regionCode as RegionCode}`);
+  const region = english(regionLabels[regionCode as RegionCode]);
   return {
     countryCode: 'IT',
     regionCode,

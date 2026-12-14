@@ -1,10 +1,24 @@
 import { parseDay } from '@/domain/records/gardenHistory';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 
 import imported from './moonPhases.json';
 
-export type PrimaryMoonPhase = 'new' | 'firstQuarter' | 'full' | 'lastQuarter';
+export const primaryMoonPhases = ['new', 'firstQuarter', 'full', 'lastQuarter'] as const;
+export type PrimaryMoonPhase = (typeof primaryMoonPhases)[number];
 export type MoonDirection = 'waxing' | 'waning';
 type IntermediateMoonPhase = 'waxingCrescent' | 'waxingGibbous' | 'waningGibbous' | 'waningCrescent';
+
+/** The message that names each phase. */
+export const moonPhaseLabels = {
+  new: 'planning.new',
+  firstQuarter: 'planning.firstQuarter',
+  full: 'planning.full',
+  lastQuarter: 'planning.lastQuarter',
+  waxingCrescent: 'planning.waxingCrescent',
+  waxingGibbous: 'planning.waxingGibbous',
+  waningGibbous: 'planning.waningGibbous',
+  waningCrescent: 'planning.waningCrescent',
+} as const satisfies Record<PrimaryMoonPhase | IntermediateMoonPhase, TranslationKey>;
 
 const phaseAfter: Record<PrimaryMoonPhase, IntermediateMoonPhase> = {
   new: 'waxingCrescent',

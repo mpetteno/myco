@@ -1,3 +1,4 @@
+import { sowingWindowIssueMessages } from '@/domain/activities/transplantReadiness';
 import type { SowingWindow } from '@/domain/activities/transplantReadiness';
 import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
@@ -65,7 +66,7 @@ export function SowingWindowAdvice({
           {noSuggestedDay && (
             <p>{t(noSuggestedDay === 'noOverlap' ? 'planning.sowingNoOverlap' : 'planning.sowingNoSuggestedDay')}</p>
           )}
-          {issue && <p className="text-amber-800 dark:text-amber-300">{t(`planning.sowingWindow.${issue}`)}</p>}
+          {issue && <p className="text-amber-800 dark:text-amber-300">{t(sowingWindowIssueMessages[issue])}</p>}
         </div>
       ))}
     </section>

@@ -1,16 +1,24 @@
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
-import type { CalendarActivity, ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 
 import { moonDirectionAtNoon } from './moonCalendar';
 import type { MoonDirection } from './moonCalendar';
 
 export type PlantingActivity = Exclude<CalendarActivity, 'harvest'>;
+/** The message that names each way of starting a crop. */
+export const plantingActivityLabels = {
+  seedbed_sowing: 'planning.seedbed_sowing',
+  direct_sowing: 'planning.direct_sowing',
+  transplant: 'planning.transplant',
+} as const satisfies Record<PlantingActivity, TranslationKey>;
 export type TimingPlant = Pick<
   PlantSnapshot,
   'id' | 'cultivarId' | 'name' | 'cultivarName' | 'typeVersion' | 'cultivarVersion'

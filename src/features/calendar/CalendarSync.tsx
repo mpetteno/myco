@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { activityTypes } from '@/domain/activities/workModel';
+import { activityTypes, activityTypeLabels, workStatusLabels, calendarStatuses } from '@/domain/activities/workModel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -8,7 +8,6 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { calendarFeedUrl, subscriptionRequest } from './calendarSyncRepository';
 import type { Action, Filters, Subscription } from './calendarSyncRepository';
 
-const statuses = ['planned', 'completed'] as const;
 const defaults: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };
 
 function toggle<T>(values: T[], item: T) {
@@ -142,7 +141,7 @@ export function CalendarSync({
             >
               <fieldset disabled={pending || !!confirm} className="space-y-1">
                 <legend className="font-semibold">{t('calendar.status')}</legend>
-                {statuses.map((status) => (
+                {calendarStatuses.map((status) => (
                   <label key={status} className="flex min-h-9 items-center gap-2">
                     <input
                       type="checkbox"
@@ -151,7 +150,7 @@ export function CalendarSync({
                         setFilters((current) => ({ ...current, statuses: toggle(current.statuses, status) }))
                       }
                     />
-                    {t(status === 'planned' ? 'calendar.statusPlanned' : 'timeline.completed')}
+                    {t(workStatusLabels[status])}
                   </label>
                 ))}
               </fieldset>
@@ -182,7 +181,7 @@ export function CalendarSync({
                         setFilters((current) => ({ ...current, activityTypes: toggle(current.activityTypes, type) }))
                       }
                     />
-                    {t(`timeline.${type}`)}
+                    {t(activityTypeLabels[type])}
                   </label>
                 ))}
               </fieldset>

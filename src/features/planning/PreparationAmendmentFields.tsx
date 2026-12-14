@@ -17,7 +17,7 @@ import {
 } from '@/domain/activities/preparationAmendments';
 import type { AmendmentAdvice, AmendmentScope, AmendmentTarget } from '@/domain/activities/preparationAmendments';
 import type { WorkItem } from '@/domain/activities/taskWork';
-import { formatAmount, validAmount } from '@/domain/catalogue/productCatalogue';
+import { formatAmount, validAmount, amendmentReferenceLabels } from '@/domain/catalogue/productCatalogue';
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -29,6 +29,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Select } from '@/shared/ui/SelectField';
 
+type WeightUnit = 'g' | 'kg';
 export function useAmendmentHistory(gardenId: string, revision: string, enabled: boolean) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ key: string; events?: GardenEventSnapshot[] }>();
@@ -222,7 +223,7 @@ function AmendmentEntry({
   const [areaId, setAreaId] = useState(targets[0]?.areaId ?? '');
   const [productName, setProductName] = useState('');
   const [override, setOverride] = useState<string>();
-  const [unit, setUnit] = useState<'g' | 'kg'>('g');
+  const [unit, setUnit] = useState<WeightUnit>('g');
   const [invalid, setInvalid] = useState(false);
   const [added, setAdded] = useState(false);
   const category = advice?.category ?? categories.find((category) => category.id === categoryId);
@@ -232,7 +233,7 @@ function AmendmentEntry({
   const unitFactor = unit === 'kg' ? 1000 : 1;
   const amount = override ?? (grams === undefined ? '' : String(Number((grams / unitFactor).toPrecision(8))));
   const kind = category && amendmentKind(category);
-  const material = kind && rate === amendmentStarterRates[kind] ? t(`amendment.reference.${kind}`) : undefined;
+  const material = kind && rate === amendmentStarterRates[kind] ? t(amendmentReferenceLabels[kind]) : undefined;
   const applied = !!advice && items.some((item) => item.id === advice.id);
   const hasSpace = amendmentTodoAvailable(items, advice?.id);
 
@@ -356,7 +357,7 @@ function AmendmentEntry({
                 className="mt-1 w-full"
                 value={unit}
                 onChange={(event) => {
-                  setUnit(event.target.value as 'g' | 'kg');
+                  setUnit(event.target.value as WeightUnit);
                   setInvalid(false);
                   setAdded(false);
                 }}

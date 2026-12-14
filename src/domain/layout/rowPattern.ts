@@ -1,5 +1,5 @@
 import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
@@ -7,6 +7,12 @@ import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 export type RowComponent = { id: string; plant: PlantSnapshot; plantSpacingCm: number };
 export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
 export type InRowSequence = (typeof IN_ROW_SEQUENCES)[number];
+/** The message that names each way of repeating a group of crops along a row. */
+export const inRowSequenceLabels = {
+  repeat: 'editor.repeat',
+  shifted: 'editor.shifted',
+  mirrored: 'editor.mirrored',
+} as const satisfies Record<InRowSequence, TranslationKey>;
 export type RowPattern =
   | { kind: 'single'; plant: PlantSnapshot; plantSpacingCm: number }
   | { kind: 'alternating'; entries: RowComponent[] }

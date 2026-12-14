@@ -4,11 +4,11 @@ import { rowAreas } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
 import type { BedBounds } from './bed';
 import type { GardenDimensions } from './garden';
+import type { ClearanceSide } from './plantClearances';
 import { previewPlanting } from './plantingGeometry';
 
 type Rectangle = BedBounds & { id: string };
-type Side = 'left' | 'right' | 'top' | 'bottom';
-type Extents = Record<Side, number>;
+type Extents = Record<ClearanceSide, number>;
 const axes = {
   left: { axis: 'xCm', size: 'widthCm', perp: 'yCm', perpSize: 'lengthCm', near: true, opposite: 'right' },
   right: { axis: 'xCm', size: 'widthCm', perp: 'yCm', perpSize: 'lengthCm', near: false, opposite: 'left' },
@@ -42,7 +42,7 @@ export function getEditorAreaMeasurements(
   }
   const selected = extents.get(area.id);
   if (!selected) return individual;
-  const sides: Record<string, Side> =
+  const sides: Record<string, ClearanceSide> =
     area.rowDirection === 'width'
       ? { 'row-start': 'top', 'row-end': 'bottom', 'plant-start': 'left', 'plant-end': 'right' }
       : { 'row-start': 'left', 'row-end': 'right', 'plant-start': 'top', 'plant-end': 'bottom' };

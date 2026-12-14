@@ -29,7 +29,6 @@ export const greenManureMessages = {
     'The area already has eight mulch layers. Make room for the cuttings before recording the cut.',
   'greenManure.cutUnavailable':
     'The linked green manure or sowing record has changed. Review the garden and the activities.',
-  'greenManure.completed': 'Completed green manure work',
   'greenManure.planAgain': 'Plan the cut again',
   'greenManure.confirmCut': 'The cover crop has stopped growing and I left the cuttings on the soil as mulch.',
 } as const;
@@ -65,7 +64,6 @@ export const italianGreenManureMessages: Record<keyof typeof greenManureMessages
   'greenManure.layerLimit': 'L’area ha già otto strati di pacciamatura. Fai spazio allo sfalcio prima di registrarlo.',
   'greenManure.cutUnavailable':
     'Il sovescio collegato o la relativa semina sono cambiati. Controlla l’orto e le attività.',
-  'greenManure.completed': 'Lavori di sovescio completati',
   'greenManure.planAgain': 'Pianifica di nuovo lo sfalcio',
   'greenManure.confirmCut': 'Il sovescio ha smesso di crescere e ho lasciato lo sfalcio sul terreno come pacciamatura.',
 };

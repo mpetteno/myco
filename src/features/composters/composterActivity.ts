@@ -1,13 +1,21 @@
+import { composterShapeLabels } from '@/domain/layout/composter';
 import type { ComposterDetails } from '@/domain/layout/composter';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { Translator, TranslationKey } from '@/shared/i18n/i18n';
 
 export type ComposterChange =
   | { kind: 'added' | 'moved' | 'removed'; bin: ComposterDetails }
   | { kind: 'edited'; bin: ComposterDetails; previous: ComposterDetails };
 
+const changeTitles = {
+  added: 'composter.activity.added',
+  moved: 'composter.activity.moved',
+  removed: 'composter.activity.removed',
+  edited: 'composter.activity.edited',
+} as const satisfies Record<ComposterChange['kind'], TranslationKey>;
+
 export function describeComposterChange(change: ComposterChange, t: Translator, locale: string) {
   const { bin, kind } = change;
-  const titleCharacters = Array.from(t(`composter.activity.${kind}`, { name: bin.name }));
+  const titleCharacters = Array.from(t(changeTitles[kind], { name: bin.name }));
   const longTitle = titleCharacters.length > 120;
   const title = longTitle ? `${titleCharacters.slice(0, 119).join('')}…` : titleCharacters.join('');
   const fieldValue = (field: string, value: string) => t('composter.activity.value', { field, value });
@@ -23,7 +31,7 @@ export function describeComposterChange(change: ComposterChange, t: Translator, 
   }
 
   if (kind === 'added') {
-    lines.push(fieldValue(t('composter.shape'), t(`composter.${bin.shape}`)));
+    lines.push(fieldValue(t('composter.shape'), t(composterShapeLabels[bin.shape])));
     lines.push(...dimensions(bin).map(([field, value]) => fieldValue(field, value)));
   }
 
@@ -33,7 +41,7 @@ export function describeComposterChange(change: ComposterChange, t: Translator, 
       if (before !== after) lines.push(t('composter.activity.fieldChange', { field, before, after }));
     }
     fieldChange(t('editor.name'), previous.name, bin.name);
-    fieldChange(t('composter.shape'), t(`composter.${previous.shape}`), t(`composter.${bin.shape}`));
+    fieldChange(t('composter.shape'), t(composterShapeLabels[previous.shape]), t(composterShapeLabels[bin.shape]));
     const before = dimensions(previous);
     const after = dimensions(bin);
     if (bin.shape === previous.shape) {

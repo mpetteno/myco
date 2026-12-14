@@ -3,11 +3,29 @@ import type { PlanArea } from '@/domain/layout/areaPlan';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export const noteCategories = ['observation', 'pest', 'growth', 'harvest', 'maintenance'] as const;
 export type NoteCategory = (typeof noteCategories)[number];
+/** The message that names each category. */
+export const noteCategoryLabels = {
+  observation: 'notes.observation',
+  pest: 'notes.pest',
+  growth: 'notes.growth',
+  harvest: 'notes.harvest',
+  maintenance: 'notes.maintenance',
+} as const satisfies Record<NoteCategory, TranslationKey>;
 export const noteTargetKinds = ['garden', 'bed', 'area', 'composter', 'seedbed', 'seedbed_crop'] as const;
 export type NoteTargetKind = (typeof noteTargetKinds)[number];
+/** The message that names each kind of thing a note can be about. */
+export const noteTargetKindLabels = {
+  garden: 'notes.garden',
+  bed: 'notes.bed',
+  area: 'notes.area',
+  composter: 'notes.composter',
+  seedbed: 'notes.seedbed',
+  seedbed_crop: 'notes.seedbed_crop',
+} as const satisfies Record<NoteTargetKind, TranslationKey>;
 export type NoteTarget =
   | { kind: 'garden' | 'seedbed' }
   | { kind: 'bed' | 'composter' | 'seedbed_crop'; id: string; label: string }

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { areaPlants } from '@/domain/advice/groundHistory';
 import { formatWindows, monthInWindow, monthName } from '@/domain/catalogue/calendarMonths';
 import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
-import type { CalendarActivity, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
@@ -22,6 +23,7 @@ import { ReferenceCataloguePanel } from './ReferenceCataloguePanel';
 import { loadReferenceData } from './referenceRepository';
 import { referenceText } from './referenceText';
 
+type CalendarSection = 'calendar_profiles' | 'calendar_coverage';
 export function GrowingCalendar({
   userId,
   location,
@@ -35,7 +37,7 @@ export function GrowingCalendar({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const [configuration, setConfiguration] = useState<'calendar_profiles' | 'calendar_coverage'>();
+  const [configuration, setConfiguration] = useState<CalendarSection>();
   const [data, setData] = useState<ReferenceData>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -340,7 +342,7 @@ function CalendarConfiguration({
   onBack,
 }: {
   userId: string;
-  section: 'calendar_profiles' | 'calendar_coverage';
+  section: CalendarSection;
   onBack: () => void;
 }) {
   const { t } = useI18n();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
 import { referenceSections, validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/referenceModel';
 import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
@@ -161,9 +162,9 @@ export function ReferenceForm({
             return (
               <SelectField key={field.key} {...props} onChange={(event) => change(field, event.target.value)}>
                 <option value="">{t('catalogue.useCrop')}</option>
-                {(['any', 'waxing', 'waning'] as const).map((phase) => (
+                {moonPreferences.map((phase) => (
                   <option key={phase} value={phase}>
-                    {t(`planning.${phase}`)}
+                    {t(moonPreferenceLabels[phase])}
                   </option>
                 ))}
               </SelectField>

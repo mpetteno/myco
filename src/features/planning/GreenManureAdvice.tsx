@@ -1,4 +1,9 @@
-import { greenManureCutWindow, isGreenManureProfile } from '@/domain/activities/greenManurePlan';
+import {
+  greenManureCutWindow,
+  isGreenManureProfile,
+  greenManureSowHelp,
+  greenManureCutHelp,
+} from '@/domain/activities/greenManurePlan';
 import type { greenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
 import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
@@ -54,7 +59,7 @@ export function GreenManureSowing({
       </ul>
       {plan && (
         <>
-          <p>{t(`greenManure.sowHelp.${plan.profile}`)}</p>
+          <p>{t(greenManureSowHelp[plan.profile])}</p>
           {!hasRegionalWindow && <p>{t('greenManure.manualSowing')}</p>}
         </>
       )}
@@ -80,7 +85,7 @@ export function GreenManureCutAdvice({
   return (
     <div className="space-y-2 text-sm">
       {window && <p>{t('greenManure.cutWindow', { range: formatPlanningRange(locale, window) })}</p>}
-      <p>{t(`greenManure.cutHelp.${profile}`)}</p>
+      <p>{t(greenManureCutHelp[profile])}</p>
       {window && onUseDate && (
         <div className="inline-block">
           <Button type="button" variant="secondary" onClick={() => onUseDate(window.start)}>

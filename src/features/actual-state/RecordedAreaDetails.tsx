@@ -1,7 +1,7 @@
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
-import { plantedPatternComponents } from '@/domain/layout/rowPattern';
+import { plantedPatternComponents, inRowSequenceLabels } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedChange } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
@@ -72,7 +72,7 @@ export function RecordedAreaDetails({
             {pattern.kind === 'in-row' && (
               <div>
                 <dt>{t('editor.arrangement')}</dt>
-                <dd>{t(`editor.${pattern.sequence}`)}</dd>
+                <dd>{t(inRowSequenceLabels[pattern.sequence])}</dd>
               </div>
             )}
             <div>

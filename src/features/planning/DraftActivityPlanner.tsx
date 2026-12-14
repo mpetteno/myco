@@ -50,10 +50,11 @@ import {
   sowingWindowsForTransplant,
   transplantBatches,
   transplantReadiness,
+  sowingWindowIssueMessages,
 } from '@/domain/activities/transplantReadiness';
 import type { SowingWindow } from '@/domain/activities/transplantReadiness';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
-import { plannedActivityTypes, validateTask } from '@/domain/activities/workModel';
+import { plannedActivityTypes, validateTask, activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '@/domain/advice/activityTiming';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
@@ -66,7 +67,7 @@ import {
   transplantCandidates,
   validActual,
 } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import {
   emptySeedbed,
   MAX_DESTINATION_SEEDS,
@@ -341,7 +342,7 @@ function manualDraftRows(saved: SavedPlanRow[], nextSource: DraftSource): Row[] 
 
 function scopedRowSeedbed(
   garden: DraftSource['garden'],
-  type: 'seedbed_sowing' | 'transplant',
+  type: SeedbedPlanType,
   row: Pick<Row, 'bedId' | 'areaId' | 'transplantCropKey'>,
 ) {
   const lines = scopedSeedbed(garden, type, row);
@@ -602,7 +603,7 @@ function ReviewSchedule({
       ? t('greenManure.cut')
       : greenManureArea(garden, activity)
         ? t('greenManure.sow')
-        : t(`timeline.${activity.type}`);
+        : t(activityTypeLabels[activity.type]);
     const scoped = activity.type !== 'seedbed_sowing' || !crop;
     const area = activity.bedId ? activityAreaLabel(garden, review.base, activity, t) : t('timeline.whole');
     const omitArea = !!activity.bedId && isPreparationActivity(activity.type);
@@ -2246,7 +2247,7 @@ function ReviewSchedule({
         : undefined;
     const suggested = estimate?.suggestedDay;
     const noSuggestion = window?.issue
-      ? t(`planning.sowingWindow.${window.issue}`)
+      ? t(sowingWindowIssueMessages[window.issue])
       : estimate?.issue === 'noReadinessOverlap'
         ? t('planning.sowingNoOverlap')
         : reference.loaded
@@ -2798,7 +2799,7 @@ function ReviewSchedule({
               >
                 {(['layout', ...plannedActivityTypes] as const).map((type) => (
                   <option key={type} value={type}>
-                    {t(`timeline.${type}`)}
+                    {t(activityTypeLabels[type])}
                   </option>
                 ))}
               </Select>

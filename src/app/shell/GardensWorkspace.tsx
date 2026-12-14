@@ -6,6 +6,7 @@ import { CataloguePage } from '@/features/catalogue/CataloguePage';
 import { GardenTimelinePage } from '@/features/garden-workspace/GardenTimelinePage';
 import { GardensPicker } from '@/features/gardens/GardensPicker';
 import { useGardens } from '@/features/gardens/useGardens';
+import type { EditorContext } from '@/features/gardens/workspaceSession';
 import { readDestination, writeDestination } from '@/features/gardens/workspaceSession';
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -22,7 +23,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
   const phone = usePhoneLayout();
   const [picking, setPicking] = useState(false);
   const [creatingGarden, setCreatingGarden] = useState(false);
-  const [editorContext, setEditorContext] = useState<'garden' | 'bed' | 'area'>('garden');
+  const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const [latestGarden, setLatestGarden] = useState<SavedGarden>();
   const rememberCurrentState = useCallback((garden: SavedGarden) => setLatestGarden(garden), []);
   const calendarGarden =

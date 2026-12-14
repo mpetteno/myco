@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 
-import { formatPlanningRange, regionalGrowingWindow } from '@/domain/advice/activityTiming';
+import { formatPlanningRange, regionalGrowingWindow, plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { PlantingActivity } from '@/domain/advice/activityTiming';
 import type { CareReference, PlantingSuggestion, SuggestionReason } from '@/domain/advice/suggestionEngine';
 import { referenceSections, seedbedGrowingDayKeys } from '@/domain/catalogue/referenceModel';
@@ -148,7 +148,8 @@ export function CropWindows({
       {windows.map(({ plant, activity, range }) => (
         <li key={`${plant.id}:${plant.cultivarId ?? ''}:${activity}`}>
           {candidate.plants.length > 1 && <span>{display.plant(plant)} · </span>}
-          <span className="font-medium">{t(`planning.${activity}`)}</span> · {formatPlanningRange(locale, range)}
+          <span className="font-medium">{t(plantingActivityLabels[activity])}</span> ·{' '}
+          {formatPlanningRange(locale, range)}
         </li>
       ))}
     </ul>

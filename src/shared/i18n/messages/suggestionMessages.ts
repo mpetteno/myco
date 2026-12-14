@@ -34,10 +34,8 @@ export const suggestionMessages = {
   'suggestions.add': 'Add area',
   'suggestions.chooseArea': 'Select or add an area to see planting choices for its ground.',
   'suggestions.empty': 'No planting references are available.',
-  'suggestions.current': 'Your current selection',
   'suggestions.candidates': 'Planting and green manure',
   'suggestions.greenManure': 'Green manure',
-  'suggestions.care': 'Care reference for {plant}',
   'suggestions.regionMissing': 'Set the garden region in Garden settings to enable seasonal advice.',
   'suggestions.calendarMissing': 'No growing calendar covers this garden region.',
   'suggestions.partialHistory':
@@ -63,8 +61,6 @@ export const suggestionMessages = {
   'suggestions.cover':
     'This working plan has uncovered or unassigned ground. Consider mulch or green manure where appropriate.',
   'suggestions.mulch': 'Review mulch settings',
-  'suggestions.recordedOnly':
-    'History dates are observations, not inferred sowing or harvest dates. Missing history does not establish safe rotation.',
   'suggestions.depth': '{method} depth: {depth} cm. {notes}',
   'suggestions.harvest':
     'The regional harvest window includes this month; this does not establish that this crop is ready.',
@@ -107,10 +103,8 @@ export const italianSuggestionMessages: Record<keyof typeof suggestionMessages, 
   'suggestions.add': 'Aggiungi area',
   'suggestions.chooseArea': 'Seleziona o aggiungi un’area per vedere le colture adatte al suo terreno.',
   'suggestions.empty': 'Nessun riferimento di coltivazione disponibile.',
-  'suggestions.current': 'La selezione attuale',
   'suggestions.candidates': 'Colture e sovescio',
   'suggestions.greenManure': 'Sovescio',
-  'suggestions.care': 'Indicazioni di cura per {plant}',
   'suggestions.regionMissing': 'Imposta la regione in Modifica giardino per attivare i consigli stagionali.',
   'suggestions.calendarMissing': 'Nessun calendario di coltivazione copre la regione del giardino.',
   'suggestions.partialHistory':
@@ -135,8 +129,6 @@ export const italianSuggestionMessages: Record<keyof typeof suggestionMessages, 
   'suggestions.cover':
     'Il piano contiene terreno scoperto o non assegnato. Valuta pacciamatura o sovescio dove opportuno.',
   'suggestions.mulch': 'Controlla la pacciamatura',
-  'suggestions.recordedOnly':
-    'Le date della cronologia sono osservazioni, non date dedotte di semina o raccolta. La mancanza di registrazioni non garantisce una rotazione sicura.',
   'suggestions.depth': 'Profondità per {method}: {depth} cm. {notes}',
   'suggestions.harvest':
     'Il calendario regionale include questo mese per la raccolta; non garantisce che la coltura sia pronta.',
@@ -147,7 +139,6 @@ export const italianSuggestionMessages: Record<keyof typeof suggestionMessages, 
 export const italianAdviceReferenceMessages = {
   'catalogue.label.sunlight': 'Esposizione',
   'catalogue.label.tolerates_shade': 'Tollera l’ombra',
-  'catalogue.label.rotation_interval_years': 'Intervallo di rotazione (anni)',
   'catalogue.label.organic_feed_level': 'Apporto di concime organico',
   'catalogue.label.feed_in_planting_hole': 'Concimazione nella buca di impianto',
   'catalogue.label.monthly_feeding': 'Concimazione mensile',

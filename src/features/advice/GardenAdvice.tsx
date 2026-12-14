@@ -9,6 +9,7 @@ import {
 import type { ActivityReview, Scope, Suggestion } from '@/domain/activities/draftActivityPlan';
 import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import { plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -27,6 +28,8 @@ import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SelectField } from '@/shared/ui/SelectField';
 
+import type { AdviceView } from './adviceViews';
+import { adviceViews, adviceViewLabels } from './adviceViews';
 import { AdviceDate, AdviceReasons, CropChoices } from './CropAdvice';
 import { useBedSuggestions } from './useBedSuggestions';
 import { usePlanningReferences } from './usePlanningReferences';
@@ -72,7 +75,7 @@ export function GardenAdvice({
   onOpenBed,
 }: Props) {
   const { t } = useI18n();
-  const [view, setView] = useState<'upcoming' | 'cropIdeas'>(selection ? 'cropIdeas' : 'upcoming');
+  const [view, setView] = useState<AdviceView>(selection ? 'cropIdeas' : 'upcoming');
   const [date, setDate] = useState(() => selection?.date ?? dayKey());
   const [bedChoice, setBedChoice] = useState(selection?.bedId);
   const bed = garden.beds.find((bed) => bed.id === (bedChoice ?? selectedBedId));
@@ -135,19 +138,13 @@ export function GardenAdvice({
   );
 }
 
-export function AdviceTabs({
-  view,
-  onChange,
-}: {
-  view: 'upcoming' | 'cropIdeas';
-  onChange: (view: 'upcoming' | 'cropIdeas') => void;
-}) {
+export function AdviceTabs({ view, onChange }: { view: AdviceView; onChange: (view: AdviceView) => void }) {
   const { t } = useI18n();
   return (
     <div className="grid grid-cols-2 gap-2">
-      {(['upcoming', 'cropIdeas'] as const).map((value) => (
+      {adviceViews.map((value) => (
         <Button key={value} variant="secondary" aria-pressed={view === value} onClick={() => onChange(value)}>
-          {t(`planning.${value}`)}
+          {t(adviceViewLabels[value])}
         </Button>
       ))}
     </div>
@@ -265,7 +262,7 @@ export function UpcomingWork({
         return (
           <article key={key} className="space-y-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700">
             <h3 className="text-sm font-semibold">
-              {t(`planning.${activity}`)}
+              {t(plantingActivityLabels[activity])}
               {plants.length > 0 && ` · ${plants.join(', ')}`}
             </h3>
             <p className="text-xs text-stone-600 dark:text-stone-400">{scopeLabel(garden, review.base, row, t)}</p>

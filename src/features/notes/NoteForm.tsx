@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { maxNoteLength, noteCategories } from '@/domain/notes/noteModel';
+import { maxNoteLength, noteCategories, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -143,7 +143,7 @@ export function NoteForm({
         <option value="">{t('notes.uncategorized')}</option>
         {noteCategories.map((value) => (
           <option key={value} value={value}>
-            {t(`notes.${value}`)}
+            {t(noteCategoryLabels[value])}
           </option>
         ))}
       </SelectField>
@@ -202,7 +202,7 @@ export function NoteForm({
             {bodyField}
             <p className="text-sm break-words text-stone-700 dark:text-stone-300">
               {t('phone.observedOn', {
-                location: 'label' in target ? target.label : t(`notes.${target.kind}`),
+                location: 'label' in target ? target.label : t(noteTargetKindLabels[target.kind]),
                 date: observed
                   ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(observed)
                   : date,

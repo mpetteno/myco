@@ -1,7 +1,6 @@
-import type { ActivityType } from '@/domain/activities/workModel';
+import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
-export type CalendarStatus = 'planned' | 'completed';
 export type Filters = { statuses: CalendarStatus[]; activityTypes: ActivityType[] };
 export type Subscription = Filters & { id: string; token: string };
 export type Action = 'load' | 'save' | 'reset' | 'disable';

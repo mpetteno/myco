@@ -1,14 +1,14 @@
 import type { Ref } from 'react';
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { GardenEventDetails, GardenEventSnapshot, RecordKind } from '@/domain/records/gardenHistory';
 
 export type HistoryDraft = {
   event?: GardenEventSnapshot;
   document: GardenDocument;
   details: GardenEventDetails;
   basis?: string;
-  kind: 'layout' | 'bed' | 'planting' | 'mulch';
+  kind: RecordKind;
   bedId?: string;
 };
 export type HistoryDraftBridge = {

@@ -3,7 +3,8 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import { monthInWindow } from './calendarMonths';
 import { effectiveCalendar } from './referenceModel';
-import type { CalendarActivity, ReferenceData } from './referenceModel';
+import type { ReferenceData } from './referenceModel';
+import type { CalendarActivity } from './referenceOptions';
 
 export function regionalCalendar(references: ReferenceData | null, location?: GardenLocation) {
   const coverage = references?.calendar_coverage.find(

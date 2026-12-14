@@ -15,6 +15,7 @@ import { GardenLocationForm } from '@/features/gardens/GardenLocationForm';
 import { saveGardenLocation } from '@/features/gardens/gardenRepository';
 import { GardenSaveFeedback } from '@/features/gardens/GardenSaveFeedback';
 import { useGardenPersistence } from '@/features/gardens/useGardenPersistence';
+import type { EditorContext } from '@/features/gardens/workspaceSession';
 import { useAreaClipboard } from '@/features/layout-editor/area/useAreaClipboard';
 import { BedForm } from '@/features/layout-editor/bed/BedForm';
 import { BedPage } from '@/features/layout-editor/bed/BedPage';
@@ -82,7 +83,7 @@ type GardenPageProps = {
   pickerOpen: boolean;
   onReload: () => Promise<void>;
   onDiscardChanges: () => void;
-  onEditorContextChange?: (context: 'garden' | 'bed' | 'area') => void;
+  onEditorContextChange?: (context: EditorContext) => void;
   onOpenCalendar?: () => void;
   onDeleteGarden?: (current: SavedGarden) => Promise<void>;
 };

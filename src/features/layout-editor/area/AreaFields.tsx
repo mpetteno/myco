@@ -23,17 +23,18 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
+type Conversion = 'broadcast' | 'green_manure';
 export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const { draft } = editor,
     area = draft.selected;
-  const [conversion, setConversion] = useState<'broadcast' | 'green_manure' | null>(null),
+  const [conversion, setConversion] = useState<Conversion | null>(null),
     [retained, setRetained] = useState('');
   if (!area) return null;
   const mixed = area.kind === 'rows' && area.pattern.kind !== 'single';
   const entries = area.kind === 'rows' ? patternComponents(area.pattern) : [];
-  const requestConversion = (next: 'broadcast' | 'green_manure') => {
+  const requestConversion = (next: Conversion) => {
     setRetained(entries[0]?.id ?? '');
     setConversion(next);
   };

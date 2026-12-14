@@ -4,13 +4,21 @@ import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '@/domain/la
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { previewPlanting, areaPlantCounts } from '@/domain/layout/plantingGeometry';
 import { plantLabel } from '@/domain/layout/plantingPlan';
+import type { InRowSequence } from '@/domain/layout/rowPattern';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { english } from '@/shared/i18n/i18n';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
 import type { ActivityType } from './workModel';
+
+// How a work recap words each way of repeating crops along a row.
+const sequencePhrases = {
+  repeat: 'work.sequence.repeat',
+  shifted: 'work.sequence.shifted',
+  mirrored: 'work.sequence.mirrored',
+} as const satisfies Record<InRowSequence, TranslationKey>;
 
 export type WorkItem = { id: string; text: string; done: boolean };
 export type TaskWork = { workRecap: string; workItems: WorkItem[] };
@@ -124,7 +132,7 @@ export function generateTaskWork(
               area.pattern.kind === 'alternating'
                 ? t('work.rowEntry', entry)
                 : area.pattern.kind === 'in-row'
-                  ? t('work.inRowEntry', { ...entry, sequence: t(`work.sequence.${area.pattern.sequence}`) })
+                  ? t('work.inRowEntry', { ...entry, sequence: t(sequencePhrases[area.pattern.sequence]) })
                   : t('work.savedRows');
             add(t('work.plant', { quantity, location, arrangement }));
           }

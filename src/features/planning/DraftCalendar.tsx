@@ -1,9 +1,11 @@
 import { useState } from 'react';
 
 import { dayInMonth } from '@/domain/activities/gardenTimeline';
+import { activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { formatPlanningDay } from '@/domain/advice/activityTiming';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { focusDraftActivity } from './DraftActivityGroups';
@@ -18,6 +20,10 @@ const statusLabels = {
 } as const;
 
 type CalendarActivity = ActivityType | 'direct_sowing';
+const activityLabels = {
+  ...activityTypeLabels,
+  direct_sowing: 'timeline.establishmentDirect',
+} as const satisfies Record<CalendarActivity, TranslationKey>;
 const activityColors: Partial<Record<CalendarActivity, string>> = {
   prepare_ground:
     'border-amber-500 bg-amber-100 text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100',
@@ -90,7 +96,7 @@ export function DraftCalendar({
               key={entry.id}
               className={`block rounded border-s-2 px-1 py-0.5 text-xs leading-tight font-medium wrap-anywhere ${activityColors[entry.activity] ?? neutralDay}`}
             >
-              {t(entry.activity === 'direct_sowing' ? 'timeline.establishmentDirect' : `timeline.${entry.activity}`)}
+              {t(activityLabels[entry.activity])}
             </span>
           ))}
         </span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import type { PlantingSeason } from '@/domain/advice/suggestionEngine';
 import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
@@ -7,9 +8,17 @@ import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { loadReferenceData } from '@/features/catalogue/reference/referenceRepository';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
+
+const seasonMessages = {
+  now: 'seedbed.inSeason',
+  unknown: 'seedbed.unknown',
+  outside: 'seedbed.outside',
+  unavailable: 'seedbed.unavailable',
+} as const satisfies Record<PlantingSeason, TranslationKey>;
 
 export function SeedbedAdvice({
   userId,
@@ -82,7 +91,7 @@ export function SeedbedAdvice({
               {t('suggestions.today')}
             </Button>
           </div>
-          <p>{t(season === 'now' ? 'seedbed.inSeason' : `seedbed.${season}`)}</p>
+          <p>{t(seasonMessages[season])}</p>
           {active.map((entry) => {
             const notes = display.field('plant_calendar_entries', entry.id, 'notes', entry.notes);
             return notes ? <p key={entry.id}>{notes}</p> : null;

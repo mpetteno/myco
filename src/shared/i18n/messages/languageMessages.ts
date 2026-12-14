@@ -1,8 +1,6 @@
 export const languageMessages = {
   'language.setting': 'Interface language',
   'language.system': 'Use browser language',
-  'language.english': 'English',
-  'language.italian': 'Italiano',
   'language.help':
     'Saved to your account and used on your other devices. Catalogue text follows this language when a translation is available.',
   'language.failed': 'Could not save your language. Your previous preference is still selected. Try again.',
@@ -27,8 +25,6 @@ export const languageMessages = {
 export const italianLanguageMessages: Record<keyof typeof languageMessages, string> = {
   'language.setting': 'Lingua dell’interfaccia',
   'language.system': 'Usa la lingua del browser',
-  'language.english': 'English',
-  'language.italian': 'Italiano',
   'language.help':
     'Memorizzata nel tuo account e usata sugli altri dispositivi. Il catalogo segue questa lingua quando è disponibile una traduzione.',
   'language.failed': 'Impossibile memorizzare la lingua. La preferenza precedente è ancora selezionata. Riprova.',
