@@ -258,9 +258,9 @@ schema did.
     `shared/ui/Sheet.tsx`, and the linter refuses a higher count.
 - **Three style rules nothing checks.** [Code style](code-style.md) asks for
   them in new code; older code was not brought in line and no count holds it:
-  - 34 component files import from a repository, 13 of them in the catalogue,
+  - 38 component files import from a repository, 15 of them in the catalogue,
     where a hook or the page should load and save;
-  - `useMemo` and `useCallback` are called 56 times in 30 files, and none
+  - `useMemo` and `useCallback` are called 56 times in 31 files, and none
     was checked against a measured cost;
   - casts (`as`) were not reviewed for a reason in a comment.
 - **Numbers written twice.** `8` in `layout-editor/bed/useBedEditor.ts`
