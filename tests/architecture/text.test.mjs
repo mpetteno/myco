@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
-const catalogs = /^src\/(?:shared\/i18n\/(?:messages\/|en\.ts$)|features\/guide\/guideContent\.)/;
+const catalogs = /^src\/(?:shared\/i18n\/(?:messages\/|en\.ts$)|features\/guide\/utils\/guideContent\.)/;
 const comment = /^\s*(?:\/\/|\/\*|\*)/;
 const literal = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
 // A sentence starts with a capitalised word and goes on for at least two more.
@@ -103,7 +103,7 @@ test('the check catches sentences, literal text attributes and words between tag
     'src/features/x/Menu.tsx': '<span>\n  Myco\n</span>\n<option value="it">Italiano</option>',
     'src/shared/i18n/messages/xMessages.ts': "'x.saved': 'Changes are saved as you work.',",
     'src/shared/i18n/en.ts': "'x.name': 'Name of the garden',",
-    'src/features/guide/guideContent.en.ts': "body: 'Draw the beds first, then add areas.',",
+    'src/features/guide/utils/guideContent.en.ts': "body: 'Draw the beds first, then add areas.',",
   };
   assert.deepEqual(
     strayText(Object.keys(files), (path) => files[path]),

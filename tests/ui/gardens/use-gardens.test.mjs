@@ -21,7 +21,7 @@ export const createGarden=async()=>{throw Error('Unexpected creation')};
 export const deleteGarden=async garden=>{globalThis.__gardens.deletions.push(garden);await globalThis.__gardens.remove?.();globalThis.__gardens.documents=globalThis.__gardens.documents.filter(g=>g.id!==garden.id)};`,
 );
 const entry = join(directory, 'entry.ts');
-writeFileSync(entry, `export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/useGardens.ts'))}`);
+writeFileSync(entry, `export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/hooks/useGardens.ts'))}`);
 const { useGardens } = await loadModule(entry, 'store', {
   plugins: [
     {

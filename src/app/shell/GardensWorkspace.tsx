@@ -1,13 +1,13 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { AuthShell } from '@/features/account/AuthShell';
-import { CataloguePage } from '@/features/catalogue/CataloguePage';
-import { GardenTimelinePage } from '@/features/garden-workspace/GardenTimelinePage';
-import { GardensPicker } from '@/features/gardens/GardensPicker';
-import { useGardens } from '@/features/gardens/useGardens';
-import type { EditorContext } from '@/features/gardens/workspaceSession';
-import { readDestination, writeDestination } from '@/features/gardens/workspaceSession';
+import { AuthShell } from '@/features/account/components/AuthShell';
+import { CataloguePage } from '@/features/catalogue/components/CataloguePage';
+import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
+import { GardensPicker } from '@/features/gardens/components/GardensPicker';
+import { useGardens } from '@/features/gardens/hooks/useGardens';
+import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
+import { readDestination, writeDestination } from '@/features/gardens/utils/workspaceSession';
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';

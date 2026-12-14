@@ -159,7 +159,7 @@ The message files, all in `src/shared/i18n/messages/`:
 - `languageMessages.ts`: Account preference and field-dialog messages.
 - One file for each other area, named after it: `seedbedMessages.ts`, `noteMessages.ts`, `mulchMessages.ts` and so on.
 
-`features/account/UserLanguageProvider.tsx` holds the signed-in account's
+`features/account/components/UserLanguageProvider.tsx` holds the signed-in account's
 preference, saves it and falls back to the browser language.
 
 Use `const { t, locale } = useI18n()` in components. Keep full sentences in the

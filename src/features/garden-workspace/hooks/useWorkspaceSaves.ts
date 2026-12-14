@@ -1,0 +1,148 @@
+// What the screens of the garden workspace save without a dialog of their own: a seedbed
+// adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
+// record saved while its day is still inspected is shown at once.
+
+import { documentOf } from '@/domain/activities/gardenTimeline';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { Composter } from '@/domain/layout/composter';
+import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
+import { recordPlantOutcome, saveDraft, timelineError } from '@/features/actual-state/api/timelineRepository';
+import { saveActualComposters } from '@/features/composters/api/composterRepository';
+import { describeComposterChange } from '@/features/composters/utils/composterActivity';
+import type { ComposterChange } from '@/features/composters/utils/composterActivity';
+import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import type { GardenSession } from '@/features/layout-editor/garden/components/GardenPage';
+import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
+import type { SaveSeedbedAdjustment } from '@/features/seedbed/components/RecordedSeedbedView';
+import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
+import type { InspectionMoves } from './useInspectionMoves';
+import type { WorkspaceRefresh } from './useWorkspaceRefresh';
+
+export type WorkspaceSaves = {
+  saveSeedbedAdjustment: SaveSeedbedAdjustment;
+  savePlantOutcome: (layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
+  /** Saves the composters. Resolves to the message of a failure, or null. */
+  saveComposters: (composters: readonly Composter[], change: ComposterChange) => Promise<string | null>;
+  draftSave: GardenSession['save'];
+  /** Keeps what the editor saved as the open draft. */
+  draftSaved: (current: SavedGarden) => void;
+};
+
+/** Saves records and the open draft. */
+export function useWorkspaceSaves(
+  ws: Workspace,
+  { showResult }: InspectionMoves,
+  { refresh }: WorkspaceRefresh,
+): WorkspaceSaves {
+  const { t, locale } = useI18n();
+  const { metadata, inspection, run, token, forgetToken, isAlive, setTasks, setEvents } = ws;
+
+  const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (requestId, details) => {
+    const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
+    setTasks((previous) => [...previous.filter((item) => item.id !== completed.id), completed]);
+    showResult({ kind: 'seedbed', date: details.date, task: completed });
+    void refresh({ updateInspection: false });
+  };
+
+  async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
+    if (ws.isBusy()) throw storageError('timeline.conflict', { conflict: true });
+    const title = t(
+      outcome.kind === 'dead'
+        ? 'plants.deathRecord'
+        : outcome.kind === 'picked'
+          ? 'plants.picked'
+          : 'plants.harvestRecord',
+    );
+    const selection = {
+      ...outcome,
+      notes: outcome.notes.trim(),
+      groups: outcome.groups
+        .map((group) => ({
+          ...group,
+          positions: [...group.positions].sort(),
+        }))
+        .sort((a, b) => a.cropKey.localeCompare(b.cropKey)),
+    };
+    const key = JSON.stringify(['plant-outcome', layout.id, layout.eventVersion, bedId, title, selection]);
+    const inspected = ws.inspectionRequest();
+    let failure: unknown;
+    await run(async () => {
+      try {
+        const event = await recordPlantOutcome(layout, bedId, selection, token(key), title);
+        forgetToken(key);
+        if (!isAlive()) return;
+        const stillInspecting = inspected === ws.inspectionRequest();
+        if (stillInspecting) {
+          ws.setInspection({ kind: 'recorded', date: event.date, event });
+          ws.setActivityReturn(undefined);
+        }
+        setEvents((previous) => [
+          ...previous.filter((item) => item.id !== event.id),
+          {
+            ...event,
+            deleted: false,
+            bedName: event.document.beds.find((bed) => bed.id === bedId)?.name,
+          },
+        ]);
+        void refresh({ updateInspection: stillInspecting, inspectCurrentLayout: true });
+      } catch (problem) {
+        failure = problem;
+      }
+    });
+    if (failure) throw failure;
+  }
+
+  async function saveComposters(composters: readonly Composter[], change: ComposterChange): Promise<string | null> {
+    const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
+    const layout = recorded ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : null;
+    const date = inspection.date;
+    const details = { date, ...describeComposterChange(change, t, locale) };
+    const key = JSON.stringify(['composters', layout, details, composters]);
+    const inspected = ws.inspectionRequest();
+    let problem: string | null = t('history.conflict');
+    await run(async () => {
+      try {
+        const event = await saveActualComposters(metadata.id, layout, token(key), details, composters);
+        forgetToken(key);
+        if (!isAlive()) return;
+        if (inspected === ws.inspectionRequest()) {
+          showResult({ kind: 'recorded', date, event });
+          const { phoneInspection } = ws;
+          if (phoneInspection?.composterId && !composters.some((bin) => bin.id === phoneInspection.composterId))
+            ws.setPhoneInspection(undefined);
+        }
+        setEvents((previous) => [...previous.filter((item) => item.id !== event.id), { ...event, deleted: false }]);
+        void refresh({ updateInspection: false });
+        problem = null;
+      } catch (error) {
+        problem = storageErrorText(timelineError(error), t);
+        throw error;
+      }
+    });
+    return problem;
+  }
+
+  const draftSave: GardenSession['save'] = async (current, document) => {
+    const selected = ws.selectedDraft();
+    if (!selected) throw new Error(t('workspace.noDrafts'));
+    const snapshot = documentOf(document);
+    const key = JSON.stringify(['save', selected.id, current.version, snapshot]);
+    const value = await saveDraft(metadata.id, selected.id, current.version, selected.title, snapshot, token(key));
+    forgetToken(key);
+    ws.setSelectedDraft(value);
+    ws.setDrafts((previous) =>
+      previous.map((item) => (item.id === value.id ? { ...value, creatorLabel: item.creatorLabel } : item)),
+    );
+    return { ...current, ...value.document, version: value.version };
+  };
+
+  function draftSaved(current: SavedGarden) {
+    const selected = ws.selectedDraft();
+    if (selected) ws.setSelectedDraft({ ...selected, document: documentOf(current), version: current.version });
+  }
+
+  return { saveSeedbedAdjustment, savePlantOutcome, saveComposters, draftSave, draftSaved };
+}

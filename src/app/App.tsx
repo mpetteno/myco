@@ -1,9 +1,9 @@
-import { AuthScreen } from '@/features/account/AuthScreen';
-import { AuthShell } from '@/features/account/AuthShell';
-import { PasswordChangeScreen } from '@/features/account/PasswordChangeScreen';
-import { useAuthSession } from '@/features/account/useAuthSession';
-import { UserLanguageProvider } from '@/features/account/UserLanguageProvider';
-import { CatalogueTranslationsProvider } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
+import { AuthScreen } from '@/features/account/components/AuthScreen';
+import { AuthShell } from '@/features/account/components/AuthShell';
+import { PasswordChangeScreen } from '@/features/account/components/PasswordChangeScreen';
+import { UserLanguageProvider } from '@/features/account/components/UserLanguageProvider';
+import { useAuthSession } from '@/features/account/hooks/useAuthSession';
+import { CatalogueTranslationsProvider } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
