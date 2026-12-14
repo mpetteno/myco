@@ -18,11 +18,13 @@ import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/ac
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import type { GardenPage } from '@/features/layout-editor/garden/components/GardenPage';
+import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 
-export type WorkspaceProps = Omit<ComponentProps<typeof GardenPage>, 'session'> & {
-  onCurrentState?: (garden: SavedGarden) => void;
-  fullCalendar?: { active: boolean; onBack: () => void; backLabel: string };
-};
+export type WorkspaceProps = Omit<ComponentProps<typeof GardenPage>, 'session' | 'actions'> &
+  GardenEditorActions & {
+    onCurrentState?: (garden: SavedGarden) => void;
+    fullCalendar?: { active: boolean; onBack: () => void; backLabel: string };
+  };
 
 /** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */
 export type WorkspaceAction = {

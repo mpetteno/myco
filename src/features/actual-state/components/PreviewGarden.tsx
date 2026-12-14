@@ -44,15 +44,10 @@ export function PreviewGarden({
             dimensions={document.dimensions}
             beds={document.beds}
             composters={document.composters}
-            readOnly
-            selectedId={selected}
-            onSelect={setSelected}
-            onEditBed={() => {}}
-            onMoveBed={() => {}}
-            onResizeBed={() => {}}
-            onSetup={() => {}}
-            cameraCommand={command}
-            panning={panning}
+            selection={{ selectedId: selected, onSelect: setSelected }}
+            camera={{ command, panning }}
+            handlers={{ onEditBed: () => {}, onMoveBed: () => {}, onResizeBed: () => {}, onSetup: () => {} }}
+            mode={{ readOnly: true }}
           />
         </div>
       </div>

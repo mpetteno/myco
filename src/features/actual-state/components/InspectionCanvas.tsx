@@ -37,19 +37,16 @@ export function InspectionCanvas({ view, document, controls }: Props) {
           dimensions={document.dimensions}
           beds={document.beds}
           composters={document.composters}
-          showDimensions
-          readOnly
-          allowReadOnlyOpen
-          allowReadOnlyComposterMove
-          selectedId={panels.selected}
-          onSelect={actions.selectGardenObject}
-          onMoveComposter={canMove ? view.composterActions.move : undefined}
-          onEditBed={actions.inspectBed}
-          onMoveBed={() => {}}
-          onResizeBed={() => {}}
-          onSetup={() => {}}
-          cameraCommand={panels.command}
-          panning={panels.panning}
+          selection={{ selectedId: panels.selected, onSelect: actions.selectGardenObject }}
+          camera={{ command: panels.command, panning: panels.panning }}
+          handlers={{
+            onMoveComposter: canMove ? view.composterActions.move : undefined,
+            onEditBed: actions.inspectBed,
+            onMoveBed: () => {},
+            onResizeBed: () => {},
+            onSetup: () => {},
+          }}
+          mode={{ showDimensions: true, readOnly: true, allowReadOnlyOpen: true, allowReadOnlyComposterMove: true }}
         />
       </div>
     </div>

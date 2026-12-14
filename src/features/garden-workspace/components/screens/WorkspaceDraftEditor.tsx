@@ -54,16 +54,22 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
   };
   return (
     <GardenPage
-      {...props}
       key={`${draft.id}:${screen.editorRevision}`}
       garden={{ ...metadata, ...draft.document, version: draft.version }}
       session={session}
       active={screen.editorActive}
-      onSaved={screen.draftSaved}
-      onChooseGardens={screen.chooseGardens}
+      user={props.user}
+      renderHeader={props.renderHeader}
       pickerOpen={props.pickerOpen || screen.editorHidden}
-      onReload={screen.reloadDraft}
-      onDiscardChanges={() => void screen.reloadDraft()}
+      actions={{
+        onSaved: screen.draftSaved,
+        onChooseGardens: screen.chooseGardens,
+        onReload: screen.reloadDraft,
+        onDiscardChanges: () => void screen.reloadDraft(),
+        onEditorContextChange: props.onEditorContextChange,
+        onOpenCalendar: props.onOpenCalendar,
+        onDeleteGarden: props.onDeleteGarden,
+      }}
     />
   );
 }

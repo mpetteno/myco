@@ -109,10 +109,12 @@ async function open(beds = [bed], options = {}) {
         user: { id: 'owner-a' },
         garden: { ...document, id: 'garden-a', ownerId: 'owner-a', version: 1, updatedAt: '2026-01-01' },
         pickerOpen: false,
-        onSaved() {},
-        onChooseGardens() {},
-        onReload: async () => {},
-        onDiscardChanges() {},
+        actions: {
+          onSaved() {},
+          onChooseGardens() {},
+          onReload: async () => {},
+          onDiscardChanges() {},
+        },
       }),
     ),
   );

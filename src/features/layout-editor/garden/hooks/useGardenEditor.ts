@@ -1,0 +1,158 @@
+/*
+ * The garden editor's controller: the layout and its save queue, the view state, the ways out,
+ * the clipboards and shortcuts, and what the editor tells its screen (save errors, validity,
+ * the editor context). The editor's parts only draw the model it returns.
+ */
+
+import { useCallback, useEffect, useImperativeHandle, useState } from 'react';
+
+import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
+import { useGardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
+import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
+import { useBedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
+import { useBedDeletion } from '@/features/layout-editor/bed/hooks/useBedDeletion';
+import type { GardenEditorInput, GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
+import { gardenEditorScene } from '@/features/layout-editor/garden/utils/gardenEditorScene';
+import { gardenViewActions } from '@/features/layout-editor/garden/utils/gardenViewActions';
+import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { useChanged } from '@/shared/hooks/useChanged';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
+import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
+
+import { useGardenCanvasState } from './useGardenCanvasState';
+import { useGardenLayout } from './useGardenLayout';
+import { useGardenLeave } from './useGardenLeave';
+import { useGardenView } from './useGardenView';
+import { useLocationEditor } from './useLocationEditor';
+
+export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
+  const { session, active, garden, pickerOpen, actions } = input;
+  const { t } = useI18n();
+  const phone = usePhoneLayout();
+  const navigation = useWorkspaceNavigation();
+  const help = useWorkspaceHelp();
+  const { bedId: scopeBed, bedToOpen, onValidityChange, onSaveError } = session;
+  const view = useGardenView(scopeBed ?? bedToOpen?.id ?? null);
+  const canvas = useGardenCanvasState(view.selectedBedId, view.resizingBedId);
+  const [settingsPending, setSettingsPending] = useState(false);
+  const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
+  const [bedDraftValid, setBedDraftValid] = useState(true);
+  const persistence = useGardenPersistence(garden, actions.onSaved, session.save);
+  const location = useLocationEditor(persistence);
+  const layout = useGardenLayout(
+    {
+      name: garden.name,
+      dimensions: garden.dimensions,
+      beds: garden.beds,
+      seedbed: garden.seedbed,
+      composters: garden.composters,
+    },
+    persistence.enqueue,
+  );
+  const cropColors = useGardenCropColors(layout.beds);
+  const handlers = gardenViewActions({
+    view,
+    layout,
+    scopeBed,
+    setPanning: canvas.setPanning,
+    setAdviceSelection,
+  });
+  const scene = gardenEditorScene(view, layout, session, persistence);
+  const { editingBed, flags } = scene;
+  // Only the validity callback is a dependency: the rest of the session does not change this handler.
+  const onBedValidityChange = useCallback(
+    (valid: boolean) => {
+      setBedDraftValid(valid);
+      onValidityChange(valid);
+    },
+    [onValidityChange],
+  );
+  const leave = useGardenLeave({ session, persistence, actions, setPanel: view.setPanel, editingBed, bedDraftValid });
+
+  const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
+  if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
+  const shortcutsEnabled =
+    active &&
+    !help?.open &&
+    !editingBed &&
+    !leave.leaving &&
+    !location.open &&
+    !persistence.status.conflict &&
+    (view.panel === null || flags.summaryOpen) &&
+    !pickerOpen;
+  useBedDeletion(scene.selectedBed?.id ?? null, handlers.removeBed, shortcutsEnabled && !scopeBed);
+  const clipboard = useBedClipboard({
+    selectedBed: editingBed ?? layout.beds.find((bed) => bed.id === view.selectedBedId),
+    onPaste: layout.pasteBed,
+    onSelect: handlers.selectBed,
+    enabled: shortcutsEnabled && !scopeBed,
+  });
+  const areaClipboard = useAreaClipboard();
+  useEditorShortcuts({
+    enabled: shortcutsEnabled,
+    onUndo: layout.canUndo ? handlers.undo : undefined,
+    onRedo: layout.canRedo ? handlers.redo : undefined,
+  });
+
+  useEffect(() => {
+    onSaveError?.(persistence.status.state === 'error' ? storageErrorText(persistence.status, t) : null);
+  }, [persistence.status, onSaveError, t]);
+  const loadHistoryLayouts = session.draftHistory?.loadLayouts;
+  useEffect(() => {
+    if (view.historyOpen) loadHistoryLayouts?.();
+  }, [view.historyOpen, loadHistoryLayouts]);
+  useImperativeHandle(session.bridge, () => ({
+    beforeLeaving: async () => (!bedDraftValid ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
+    getCurrent: persistence.getCurrent,
+    getEditingBedId: () => view.editingBedId,
+    adopt: persistence.adopt,
+  }));
+  const { onEditorContextChange } = actions;
+  useEffect(() => {
+    if (active && !editingBed) onEditorContextChange?.('garden');
+  }, [active, editingBed, onEditorContextChange]);
+
+  if (useChanged([bedToOpen]) && bedToOpen && !scopeBed) {
+    if (bedToOpen.id !== view.editingBedId && layout.beds.some((bed) => bed.id === bedToOpen.id))
+      handlers.showBed(bedToOpen.id);
+  }
+
+  const advice = session.advice;
+  const adviceSource =
+    advice && active && persistence.status.state === 'saved'
+      ? {
+          draftId: advice.draftId,
+          title: advice.title,
+          version: persistence.getCurrent().version,
+          garden: { ...persistence.getCurrent(), location: garden.location },
+        }
+      : undefined;
+  return {
+    ...input,
+    ...scene,
+    phone,
+    layout,
+    persistence,
+    cropColors,
+    view,
+    canvas,
+    location,
+    leave,
+    clipboard,
+    areaClipboard,
+    settingsPending,
+    setSettingsPending,
+    adviceSelection,
+    setAdviceSelection,
+    onBedValidityChange,
+    scopeBed,
+    adviceSource,
+    onGardenSettings:
+      session.settings || (session.hasLocalChanges && !scopeBed) ? () => handlers.openPanel('settings') : undefined,
+    handlers,
+  };
+}

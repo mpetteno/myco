@@ -98,7 +98,10 @@ writeFileSync(
   gardenCanvas,
   `import { createElement } from 'react';
   export const gardenCanvasId = 'garden-canvas';
-  export const GardenCanvas = (props) => { globalThis.__gardenCanvas = props;
+  export const GardenCanvas = (grouped) => {
+    const { selection, camera, handlers, mode, ...rest } = grouped;
+    const props = { ...rest, ...selection, cameraCommand: camera?.command, panning: camera?.panning, ...handlers, ...mode };
+    globalThis.__gardenCanvas = props;
     return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelect(props.beds[0].id, { activate: true }) }, 'Select fixture bed'); };`,
 );
 

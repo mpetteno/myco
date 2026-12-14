@@ -2,18 +2,18 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { capacityLitres, COVERAGE_CAPACITY_FRACTION, DEFAULT_COMPOST_DEPTH_CM } from '@/domain/layout/composter';
 import { getGardenRecap } from '@/domain/layout/summarizeGarden';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { CompostWeightBasis } from '@/features/composters/components/CompostWeightBasis';
-import { createCompostQuantityFormatter } from '@/features/composters/utils/compostQuantity';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
+import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, errorText, recapBox } from '@/shared/ui/classNames';
-import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
-import { CM3_PER_LITRE } from '@/shared/units/volume';
+
+import { CompostSummary } from './CompostSummary';
+
+type GardenRecapData = ReturnType<typeof getGardenRecap>;
 
 export function GardenRecap({
   garden,
@@ -34,38 +34,8 @@ export function GardenRecap({
   );
   const surfaceCm2 = garden.dimensions.widthCm * garden.dimensions.lengthCm;
   const areaOutsideBedsCm2 = surfaceCm2 - recap.occupiedAreaCm2;
-  const neededLitres = (recap.occupiedAreaCm2 * DEFAULT_COMPOST_DEPTH_CM) / CM3_PER_LITRE;
-  const estimatedLitres =
-    scope === 'garden'
-      ? (garden.composters ?? []).reduce((total, bin) => total + capacityLitres(bin), 0) * COVERAGE_CAPACITY_FRACTION
-      : 0;
-  const shortfallLitres = neededLitres - estimatedLitres;
-  const additionalLitres = shortfallLitres > Number.EPSILON * neededLitres ? shortfallLitres : 0;
-  const formatQuantity = createCompostQuantityFormatter(locale);
   const compost = scope === 'garden' && (
-    <section aria-label={t('composter.summary')} className="space-y-2">
-      <h3 className="font-semibold">{t('composter.summary')}</h3>
-      <dl className={recapBox}>
-        <div className="flex justify-between gap-3">
-          <dt>{t('composter.summaryRequired', { depth: DEFAULT_COMPOST_DEPTH_CM.toLocaleString(locale) })}</dt>
-          <dd className="shrink-0 text-right tabular-nums">{formatQuantity(neededLitres)}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt>{t('composter.summaryOutput')}</dt>
-          <dd className="shrink-0 text-right tabular-nums">{formatQuantity(estimatedLitres)}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt>{t('composter.summaryShortfall')}</dt>
-          <dd className="shrink-0 text-right tabular-nums">{formatQuantity(additionalLitres)}</dd>
-        </div>
-      </dl>
-      <Hint>
-        {t('composter.summaryBasis', {
-          percent: COVERAGE_CAPACITY_FRACTION.toLocaleString(locale, { style: 'percent' }),
-        })}
-      </Hint>
-      <CompostWeightBasis />
-    </section>
+    <CompostSummary occupiedAreaCm2={recap.occupiedAreaCm2} composters={garden.composters} />
   );
   const surface = (
     <div className="flex justify-between gap-3">
@@ -115,25 +85,7 @@ export function GardenRecap({
         {!phone && footprint}
       </dl>
       {!phone && compost}
-      {recap.invalidBeds.length ? (
-        <p role="alert" className={errorText}>
-          {t('editor.invalidTotals', { beds: recap.invalidBeds.join(', ') })}
-        </p>
-      ) : recap.plants.length ? (
-        <section aria-label={t('editor.gardenPlantsByType')} className="space-y-2">
-          <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
-          <ul className="space-y-2">
-            {recap.plants.map((plant) => (
-              <li key={plant.id} className="flex justify-between gap-3">
-                <span className="min-w-0 break-words">{plant.name}</span>
-                <span className="shrink-0">{t('editor.plants', { count: plant.plants.toLocaleString(locale) })}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : recap.sowings.length ? null : (
-        <p className={mutedText}>{garden.beds.length ? t('editor.emptyRows') : t('editor.noBeds')}</p>
-      )}
+      <PlantTotals recap={recap} bedCount={garden.beds.length} />
       {recap.sowings.length > 0 && (
         <section aria-label={t('editor.broadcastQuantities')} className="space-y-2">
           <h3 className="font-semibold">{t('editor.broadcastQuantities')}</h3>
@@ -144,11 +96,7 @@ export function GardenRecap({
                 {(scope === 'garden' || sowing.greenManure) && (
                   <span className={`block text-xs ${mutedText}`}>
                     {scope === 'garden' && sowing.bedName}
-                    {sowing.greenManure
-                      ? scope === 'garden'
-                        ? ` · ${t('editor.greenManure')}`
-                        : t('editor.greenManure')
-                      : ''}
+                    {greenManureNote(t, scope, sowing.greenManure)}
                   </span>
                 )}
               </li>
@@ -176,4 +124,35 @@ export function GardenRecap({
       )}
     </div>
   );
+}
+
+function PlantTotals({ recap, bedCount }: { recap: GardenRecapData; bedCount: number }) {
+  const { t, locale } = useI18n();
+  if (recap.invalidBeds.length)
+    return (
+      <p role="alert" className={errorText}>
+        {t('editor.invalidTotals', { beds: recap.invalidBeds.join(', ') })}
+      </p>
+    );
+  if (recap.plants.length)
+    return (
+      <section aria-label={t('editor.gardenPlantsByType')} className="space-y-2">
+        <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
+        <ul className="space-y-2">
+          {recap.plants.map((plant) => (
+            <li key={plant.id} className="flex justify-between gap-3">
+              <span className="min-w-0 break-words">{plant.name}</span>
+              <span className="shrink-0">{t('editor.plants', { count: plant.plants.toLocaleString(locale) })}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  if (recap.sowings.length) return null;
+  return <p className={mutedText}>{bedCount ? t('editor.emptyRows') : t('editor.noBeds')}</p>;
+}
+
+function greenManureNote(t: Translator, scope: 'garden' | 'bed', greenManure: boolean | undefined) {
+  if (!greenManure) return '';
+  return scope === 'garden' ? ` · ${t('editor.greenManure')}` : t('editor.greenManure');
 }

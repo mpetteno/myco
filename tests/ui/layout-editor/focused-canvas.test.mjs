@@ -76,6 +76,33 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
+// The canvas's grouped props, from the flat values these tests set and override.
+const gardenCanvasProps = ({
+  selectedId,
+  onSelect,
+  cameraCommand,
+  panning,
+  onMoveBed,
+  onResizeBed,
+  onResizeBlocked,
+  onMoveComposter,
+  onEditBed,
+  onSetup,
+  readOnly,
+  allowReadOnlyOpen,
+  allowReadOnlyComposterMove,
+  showDimensions,
+  resizing,
+  editableBedId,
+  ...rest
+}) => ({
+  ...rest,
+  selection: { selectedId, onSelect },
+  camera: { command: cameraCommand, panning },
+  handlers: { onMoveBed, onResizeBed, onResizeBlocked, onMoveComposter, onEditBed, onSetup },
+  mode: { readOnly, allowReadOnlyOpen, allowReadOnlyComposterMove, showDimensions, resizing, editableBedId },
+});
+
 after(() => {
   dom.window.close();
   cleanupModules();
@@ -326,18 +353,21 @@ test('garden handles keep their preview across a drag and resize their areas and
   const planted = { ...bed, areaPlan: areaPlan(rows()) };
   await act(async () =>
     root.render(
-      createElement(GardenCanvas, {
-        dimensions: { widthCm: 500, lengthCm: 500 },
-        beds: [planted],
-        selectedId: bed.id,
-        resizing: true,
-        onSelect() {},
-        onMoveBed() {},
-        onResizeBed: (id, bounds) => commits.push(bounds),
-        onResizeBlocked: (error) => blocked.push(error),
-        onEditBed() {},
-        onSetup() {},
-      }),
+      createElement(
+        GardenCanvas,
+        gardenCanvasProps({
+          dimensions: { widthCm: 500, lengthCm: 500 },
+          beds: [planted],
+          selectedId: bed.id,
+          resizing: true,
+          onSelect() {},
+          onMoveBed() {},
+          onResizeBed: (id, bounds) => commits.push(bounds),
+          onResizeBlocked: (error) => blocked.push(error),
+          onEditBed() {},
+          onSetup() {},
+        }),
+      ),
     ),
   );
   assert.equal(globalThis.__focusHandles.length, 8);
@@ -394,7 +424,7 @@ test('garden canvas shows dimensions only for the selected bed in both editing a
     onSetup() {},
   };
   const render = (selectedId, readOnly) =>
-    act(async () => root.render(createElement(GardenCanvas, { ...props, selectedId, readOnly })));
+    act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps({ ...props, selectedId, readOnly }))));
   const labels = () => [...container.querySelectorAll('span')].map((span) => span.textContent);
 
   for (const readOnly of [false, true]) {
@@ -430,7 +460,8 @@ test('garden canvas selects and moves composter footprints without bed handles i
     onEditBed: (id) => opened.push(id),
     onSetup() {},
   };
-  const render = (extra) => act(async () => root.render(createElement(GardenCanvas, { ...props, ...extra })));
+  const render = (extra) =>
+    act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps({ ...props, ...extra }))));
   const key = (value) =>
     act(async () =>
       document
@@ -524,7 +555,7 @@ test('opening a composter sidebar shortens its label without shifting the label 
     const widths = [];
     for (const width of [closedWidth, openWidth, closedWidth]) {
       globalThis.__focusSize = { width, height };
-      await act(async () => root.render(createElement(GardenCanvas, props)));
+      await act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps(props))));
       const camera = cameraSnapshot();
       const label = globalThis.__composterLabel;
       const text = label.children.props;
@@ -561,7 +592,8 @@ test('garden keyboard selection replaces the removed bed list and respects read-
     onEditBed: (id) => opened.push(id),
     onSetup() {},
   };
-  const render = (values) => act(async () => root.render(createElement(GardenCanvas, { ...props, ...values })));
+  const render = (values) =>
+    act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps({ ...props, ...values }))));
   const key = async (value, modifiers = {}) =>
     act(async () =>
       document
@@ -617,7 +649,8 @@ test('garden dimensions match the displayed axes and update with the layout', as
     onEditBed() {},
     onSetup() {},
   };
-  const render = (overrides) => act(async () => root.render(createElement(GardenCanvas, { ...props, ...overrides })));
+  const render = (overrides) =>
+    act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps({ ...props, ...overrides }))));
   const labels = () => [...container.querySelectorAll('span')].map((label) => label.textContent);
 
   globalThis.__focusSize = { width: 1000, height: 600 };
@@ -651,7 +684,8 @@ test('garden focus, zoom and fit retain the chosen bed, stable camera and model 
       onEditBed() {},
       onSetup() {},
     };
-    const render = (values) => act(async () => root.render(createElement(GardenCanvas, { ...props, ...values })));
+    const render = (values) =>
+      act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps({ ...props, ...values }))));
     await render({});
     const fitted = cameraSnapshot();
     const command = { action: 'focus', targetId: bed.id, revision: 1 };
@@ -697,7 +731,7 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
     onEditBed: (id) => writes.push(id),
     onSetup() {},
   };
-  await act(async () => root.render(createElement(GardenCanvas, props)));
+  await act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps(props))));
   const gardenSurface = () => document.querySelector('[role="region"]');
   const gesture = (type, points) => {
     const event = new window.Event(type, { bubbles: true, cancelable: true });
@@ -733,7 +767,7 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
   assert.ok(Math.abs(cameraSnapshot().scale - wheel.scale * 2) < 1e-10);
   await act(async () => gesture('touchend', []));
   assert.deepEqual(writes, []);
-  await act(async () => root.render(createElement(GardenCanvas, { ...props, panning: true })));
+  await act(async () => root.render(createElement(GardenCanvas, gardenCanvasProps({ ...props, panning: true }))));
   assert.equal(globalThis.__cameraShape.readOnly, true);
   assert.equal(globalThis.__focusHandles.length, 0);
   const beforePan = cameraSnapshot();
@@ -748,7 +782,10 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
   assert.equal(cameraSnapshot().y, beforePan.y + 25);
   await act(async () =>
     root.render(
-      createElement(GardenCanvas, { ...props, readOnly: true, cameraCommand: { action: 'fit', revision: 1 } }),
+      createElement(
+        GardenCanvas,
+        gardenCanvasProps({ ...props, readOnly: true, cameraCommand: { action: 'fit', revision: 1 } }),
+      ),
     ),
   );
   assert.deepEqual(cameraSnapshot(), fitted);

@@ -184,13 +184,15 @@ export async function openBed(currentBed = bed, options = {}) {
       updatedAt: '2026-01-01',
       location: options.location,
     },
-    onSaved: () => {},
-    onChooseGardens: () => {},
     pickerOpen: false,
-    onReload: options.onReload ?? (async () => {}),
-    onDiscardChanges: () => {},
-    onOpenCalendar: options.onOpenCalendar,
-    onDeleteGarden: options.onDeleteGarden,
+    actions: {
+      onSaved: () => {},
+      onChooseGardens: () => {},
+      onReload: options.onReload ?? (async () => {}),
+      onDiscardChanges: () => {},
+      onOpenCalendar: options.onOpenCalendar,
+      onDeleteGarden: options.onDeleteGarden,
+    },
   });
   renderEditorLocale = async (locale) =>
     act(async () =>

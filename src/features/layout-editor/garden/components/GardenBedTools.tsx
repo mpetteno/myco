@@ -3,34 +3,27 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 type Props = {
-  selectedBedName?: string;
-  resizing: boolean;
-  addOpen: boolean;
-  canAdd: boolean;
-  canPaste: boolean;
-  addComposterOpen: boolean;
-  onAddComposter?: () => void;
-  onAdd: () => void;
-  onPaste: () => void;
-  onEdit: () => void;
-  onResize: () => void;
-  onMore?: () => void;
+  selection: {
+    name?: string;
+    resizing: boolean;
+    onEdit: () => void;
+    onResize: () => void;
+    onMore?: () => void;
+  };
+  add: {
+    open: boolean;
+    composterOpen: boolean;
+    canAdd: boolean;
+    canPaste: boolean;
+    onAdd: () => void;
+    onAddComposter?: () => void;
+    onPaste: () => void;
+  };
 };
 
-export function GardenBedTools({
-  selectedBedName,
-  resizing,
-  addOpen,
-  canAdd,
-  canPaste,
-  addComposterOpen,
-  onAdd,
-  onAddComposter,
-  onPaste,
-  onEdit,
-  onResize,
-  onMore,
-}: Props) {
+export function GardenBedTools({ selection, add }: Props) {
+  const { name: selectedBedName, resizing, onEdit, onResize, onMore } = selection;
+  const { open: addOpen, composterOpen: addComposterOpen, canAdd, canPaste, onAdd, onAddComposter, onPaste } = add;
   const { t } = useI18n();
   const addButtonId = useScopedId('garden-add-bed-button');
   const addPanelId = useScopedId('garden-add-bed');

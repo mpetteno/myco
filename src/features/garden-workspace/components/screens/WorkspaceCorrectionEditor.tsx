@@ -42,16 +42,22 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
   };
   return (
     <GardenPage
-      {...props}
       key={correction.key}
       garden={{ ...screen.metadata, ...correction.event.document, version: 1 }}
       session={session}
       active={props.active !== false && screen.page === 'drafts' && !screen.editorHidden}
-      onSaved={screen.correctionSaved}
-      onChooseGardens={screen.chooseGardens}
+      user={props.user}
+      renderHeader={props.renderHeader}
       pickerOpen={props.pickerOpen || screen.editorHidden}
-      onReload={screen.reloadDraft}
-      onDiscardChanges={cancel}
+      actions={{
+        onSaved: screen.correctionSaved,
+        onChooseGardens: screen.chooseGardens,
+        onReload: screen.reloadDraft,
+        onDiscardChanges: cancel,
+        onEditorContextChange: props.onEditorContextChange,
+        onOpenCalendar: props.onOpenCalendar,
+        onDeleteGarden: props.onDeleteGarden,
+      }}
     />
   );
 }

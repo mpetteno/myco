@@ -1,68 +1,39 @@
 import { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDialog';
 import { GardenNameForm } from '@/features/gardens/components/GardenNameForm';
 import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
-import { BedTouchActions } from '@/features/layout-editor/bed/components/BedTouchActions';
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
 import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
+import type { GardenPanel } from '@/features/layout-editor/garden/types/gardenPanel';
 import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { GardenActions } from './GardenActions';
+import type { GardenPanelActions } from './GardenActions';
 import { GardenDimensionsForm } from './GardenDimensionsForm';
 
-export type GardenPanel =
-  | 'garden'
-  | 'edit-garden'
-  | 'settings'
-  | 'recap'
-  | 'bed-recap'
-  | 'advice'
-  | 'add'
-  | 'add-composter'
-  | 'composter'
-  | 'actions'
-  | 'rename'
-  | 'sharing'
-  | 'delete';
-
 type GardenPanelsProps = {
-  onReloadVersion?: () => void;
   panel: GardenPanel | null;
   onPanelChange: (panel: GardenPanel | null) => void;
   layout: GardenLayout;
   selectedBedId: string | null;
   clipboard: BedClipboard;
-  onDelete: () => void;
-  user: AppUser;
-  gardenId: string;
-  ownerId: string;
-  onEditBed: (id: string) => void;
-  onLocation?: () => void;
-  onDeleteGarden?: () => Promise<void>;
-  onReload?: () => Promise<void>;
-  isolated?: boolean;
-  bedScope?: string;
+  garden: { user: AppUser; gardenId: string; ownerId: string; isolated?: boolean; bedScope?: string };
+  actions: GardenPanelActions;
 };
 
 export function GardenPanels({
-  onReloadVersion,
   panel,
   onPanelChange,
   layout,
   selectedBedId,
   clipboard,
-  onDelete,
-  user,
-  gardenId,
-  ownerId,
-  onEditBed,
-  onLocation,
-  onDeleteGarden,
-  onReload,
-  isolated = false,
-  bedScope,
+  garden,
+  actions,
 }: GardenPanelsProps) {
+  const { user, gardenId, ownerId, isolated = false, bedScope } = garden;
+  const { onLocation, onDeleteGarden, onReload } = actions;
   const { t } = useI18n();
   if (
     !panel ||
@@ -104,49 +75,15 @@ export function GardenPanels({
         />
       )}
       {panel === 'actions' && (
-        <div className="space-y-5">
-          {onReloadVersion && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                close();
-                onReloadVersion();
-              }}
-            >
-              {t('timeline.reload')}
-            </Button>
-          )}
-          {selected ? (
-            !bedScope ? (
-              <section aria-label={t('editor.bedActions')} className="space-y-2">
-                <BedTouchActions
-                  hideEdit
-                  bed={selected}
-                  clipboard={clipboard}
-                  hidePaste
-                  onEdit={() => onEditBed(selected.id)}
-                  onDelete={onDelete}
-                  onClose={close}
-                />
-              </section>
-            ) : (
-              <p className="text-sm">{t('editor.bedCopyHistory')}</p>
-            )
-          ) : (
-            <section aria-label={t('editor.gardenActions')} className="space-y-2">
-              {!bedScope && !isolated && (
-                <Button variant="secondary" onClick={() => onPanelChange('edit-garden')}>
-                  {t('editor.gardenSettings')}
-                </Button>
-              )}
-              {!bedScope && ownerId === user.id && onDeleteGarden && (
-                <Button variant="danger" onClick={() => onPanelChange('delete')}>
-                  {t('editor.deleteGarden')}
-                </Button>
-              )}
-            </section>
-          )}
-        </div>
+        <GardenActions
+          selected={selected}
+          clipboard={clipboard}
+          owner={ownerId === user.id}
+          isolated={isolated}
+          bedScope={bedScope}
+          actions={actions}
+          onPanelChange={onPanelChange}
+        />
       )}
       {panel === 'edit-garden' && (
         <div className="space-y-3">

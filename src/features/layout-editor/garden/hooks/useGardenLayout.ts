@@ -13,13 +13,18 @@ import type { Bed, BedBounds, BedDetails, BedCopy, BedPlans } from '@/domain/lay
 import { getBedMovePosition } from '@/domain/layout/bedMovement';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import { getPastedBed } from '@/domain/layout/bedOperations';
-import { canResizeBed } from '@/domain/layout/bedResize';
 import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
 import type { ComposterDetails } from '@/domain/layout/composter';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { resizeBedContents } from '@/domain/layout/resizeBedContents';
 import { emptySeedbed } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
+import {
+  movedBeds,
+  obstacles,
+  plannedBeds,
+  resizedBeds,
+} from '@/features/layout-editor/garden/utils/gardenLayoutEdits';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -99,33 +104,12 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
   }
 
   function moveBed(bedId: string, proposed: BedPosition) {
-    const { dimensions, beds } = snapshot.current;
-    const occupied = obstacles(snapshot.current);
     // Validate against current state again when committing, including other drags.
-    setBeds(
-      beds.map((bed) => {
-        if (bed.id !== bedId) return bed;
-        const position = getBedMovePosition(bed, proposed, dimensions, occupied);
-        return { ...bed, ...(position ?? { xCm: bed.xCm, yCm: bed.yCm }) };
-      }),
-    );
+    setBeds(movedBeds(snapshot.current, bedId, proposed));
   }
 
   function resizeBed(bedId: string, bounds: BedBounds) {
-    const { dimensions, beds } = snapshot.current;
-    const occupied = obstacles(snapshot.current);
-    setBeds(
-      beds.map((bed) => {
-        if (bed.id !== bedId) return bed;
-        const resized = resizeBedContents(bed, {
-          xCm: bounds.xCm,
-          yCm: bounds.yCm,
-          widthCm: bounds.widthCm,
-          lengthCm: bounds.lengthCm,
-        });
-        return !resized.error && canResizeBed(resized.bed, dimensions, occupied) ? resized.bed : bed;
-      }),
-    );
+    setBeds(resizedBeds(snapshot.current, bedId, bounds));
   }
   function positionBed(bedId: string, position: BedPosition): string | null {
     const { beds, dimensions } = snapshot.current;
@@ -188,13 +172,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
       const invalid = validateAreaPlan(plans.areaPlan, bed, t);
       if (invalid) return invalid;
     }
-    setBeds(
-      snapshot.current.beds.map((item) => {
-        if (item.id !== bedId) return item;
-        const { areaPlan: previousAreas, ...details } = item;
-        return plans.areaPlan ? { ...details, areaPlan: plans.areaPlan } : details;
-      }),
-    );
+    setBeds(plannedBeds(snapshot.current.beds, bedId, plans));
     return null;
   }
 
@@ -227,8 +205,4 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     moveComposter,
     deleteComposter,
   };
-}
-
-function obstacles({ beds, composters }: GardenDocument) {
-  return [...beds, ...(composters ?? []).map(composterBounds)];
 }

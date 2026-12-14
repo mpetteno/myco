@@ -287,11 +287,13 @@ test('global Account checks protect an invalid bed draft and wait for the garden
         createElement(GardenPage, {
           user: { id: 'owner-a' },
           garden,
-          onSaved() {},
-          onChooseGardens() {},
           pickerOpen: false,
-          onReload: async () => {},
-          onDiscardChanges() {},
+          actions: {
+            onSaved() {},
+            onChooseGardens() {},
+            onReload: async () => {},
+            onDiscardChanges() {},
+          },
         }),
       ),
     ),
@@ -401,13 +403,15 @@ test('garden deletion waits for saves and passes the latest revision; shared edi
           version: 1,
           updatedAt: '2026-01-01',
         },
-        onSaved() {},
-        onChooseGardens() {},
         pickerOpen: false,
-        onReload: async () => {},
-        onDiscardChanges() {},
-        onDeleteGarden: async () => {
-          throw Error('unexpected');
+        actions: {
+          onSaved() {},
+          onChooseGardens() {},
+          onReload: async () => {},
+          onDiscardChanges() {},
+          onDeleteGarden: async () => {
+            throw Error('unexpected');
+          },
         },
       }),
     ),
