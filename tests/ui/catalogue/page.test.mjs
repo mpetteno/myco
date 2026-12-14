@@ -54,7 +54,7 @@ const fixtures = {
     export const savePlant = (...args) => save('plants', ...args);
     export const saveRule = (...args) => save('rules', ...args);`,
   cropEditorRepository: `
-    import { cropChanges,cropDetailsPayload } from ${JSON.stringify(resolve('src/features/catalogue/plants/cropEditor.ts'))};
+    import { cropChanges,cropDetailsPayload } from ${JSON.stringify(resolve('src/features/catalogue/plants/utils/cropEditor.ts'))};
     export const saveCropEditor=async(cropId,cultivarId,version,cropVersion,draft,initial,photoPath)=>{
       if(globalThis.__page.saveWait) await globalThis.__page.saveWait;
       if(globalThis.__page.saveError) throw {code:'40001'};

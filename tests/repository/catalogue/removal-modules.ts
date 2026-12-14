@@ -1,1 +1,1 @@
-export { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
+export { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';

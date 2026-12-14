@@ -48,14 +48,14 @@ test('a number constant is named in capitals and lives with what it describes', 
 test('the check catches camelCase numbers and general constants files', () => {
   const files = {
     'src/domain/layout/garden.ts': 'export const GRID_SIZE_CM = 5;\nexport const sides = [1, 2] as const;',
-    'src/features/notes/noteRepository.ts': "const pageSize = 20;\nconst TABLE = 'notes';\nlet count = 0;",
+    'src/features/notes/api/noteRepository.ts': "const pageSize = 20;\nconst TABLE = 'notes';\nlet count = 0;",
     'src/shared/photos/preparePhoto.ts': 'const photoQuality: number = 0.82;\nconst MAX_EDGE_PX = 1_600;',
     'src/domain/constants.ts': 'export const MAX_AREAS = 12;',
   };
   assert.deepEqual(
     constantProblems(Object.keys(files), (path) => files[path]),
     [
-      'src/features/notes/noteRepository.ts:1 pageSize is a number not named in capitals',
+      'src/features/notes/api/noteRepository.ts:1 pageSize is a number not named in capitals',
       'src/shared/photos/preparePhoto.ts:1 photoQuality is a number not named in capitals',
       'src/domain/constants.ts is a general constants file',
     ],

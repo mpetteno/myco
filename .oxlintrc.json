@@ -84,7 +84,7 @@
     },
     {
       // Message catalogs and guide text are long lists, not logic.
-      "files": ["src/**/*Messages.ts", "src/features/guide/guideContent.*.ts"],
+      "files": ["src/**/*Messages.ts", "src/features/guide/utils/guideContent.*.ts"],
       "rules": { "max-lines": "off" }
     },
     {

@@ -60,12 +60,24 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 - A file is named for what it holds: `PascalCase.tsx` for a component,
   `useThing.ts` for a hook, `thingRepository.ts` for backend access and
   `camelCase.ts` for other logic.
+- A feature area keeps its files in folders named for what they hold, as in
+  [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md):
+  `api` (repositories, and the files that turn backend errors into messages),
+  `components`, `hooks` (and contexts that exist to provide one), `types`
+  (files that export only types) and `utils` (other plain TypeScript). An
+  area has only the folders it needs. A sub-area such as `layout-editor/bed`
+  has its own. Where an area has many components, `components` groups them
+  one level deeper by topic: `planning/components/cards`, `rows`, `timing`
+  and `work`; `garden-workspace/components/screens`, `phone` and `header`;
+  `layout-editor/bed/components/drawing` and `inspector`. `domain` and
+  `shared` are not split this way. [`feature-folders.test.mjs`]
 - One component to a file, named like the file.
   [lint, counted: `react/no-multi-comp`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
 - An import inside a folder is relative; one that leaves the folder starts at
-  `@/`. Which layer may import which is in
+  `@/`, also between the type folders of one area
+  (`@/features/planning/hooks/usePlanRows`). Which layer may import which is in
   [Architecture](architecture.md#layers). [lint; `layers.test.mjs`]
 - Types are written with `type` and imported with `import type`. [lint]
 - A name says what the value is and carries its unit: `widthCm`,
@@ -124,11 +136,11 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   [lint: `react/no-unstable-nested-components`]
 - When the parts of one screen need much of its state, the screen builds one
   typed value on each render and the parts read it through a context, as the
-  cards of the plan draft do (`features/planning/plannerContext.ts`). The hook
+  cards of the plan draft do (`features/planning/hooks/plannerContext.ts`). The hook
   that reads it throws when no screen is above it.
 - A screen whose state outgrows these budgets keeps it in hooks, one per
   concern, put together by one controller hook; the screen then only draws, as
-  `features/planning/usePlanDraftController.ts` does for `ReviewSchedule.tsx`.
+  `features/planning/hooks/usePlanDraftController.ts` does for `ReviewSchedule.tsx`.
   A ref is written only by the hook that creates it: the others call a
   function it returns (`setSaving`, `focusAfterUpdate`). [lint:
   `react/immutability` reports a write through a hook argument]

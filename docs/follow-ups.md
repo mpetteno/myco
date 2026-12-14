@@ -11,7 +11,7 @@ decided.
   a proposal-based sowing is unplanned while its transplant stays scheduled,
   the restored row shows the unbuffered count (for example 6 instead of 8), and
   scheduling it again saves 6 with no `transplantTarget`. In `restoredRow` in
-  `src/features/planning/useUnplan.ts`, the restored row
+  `src/features/planning/hooks/useUnplan.ts`, the restored row
   takes `suggestion?.seedbedPlan` and also gets a `sowingBatchId`, so
   `applySowingBuffer` skips it. The test "Unplan returns one activity to the
   editable draft and leaves the matching transplant scheduled" in
@@ -24,7 +24,7 @@ decided.
   row's index). The last row of an area is therefore never drawn as tight. The
   row-gap measurement between the two is marked correctly.
 - **A single-crop row shows the general tight-spacing wording.** The area
-  header above the canvas (`layout-editor/planting/AreaCanvasInfo.tsx`) says "Some plant or
+  header above the canvas (`layout-editor/planting/components/AreaCanvasInfo.tsx`) says "Some plant or
   row gaps are below saved recommendations" for every row area. The wording
   that named the catalogue recommendation for a single crop could not be
   reached and was removed; bring it back there if it is wanted.
@@ -52,11 +52,11 @@ decided.
   module loads, with no guard. A missing setting answers 503; a malformed one
   fails the whole function.
 - **Delete may remove a bed behind a dialog.**
-  `layout-editor/bed/useBedDeletion.ts` repeats the key filter of
+  `layout-editor/bed/hooks/useBedDeletion.ts` repeats the key filter of
   `shared/keyboard/useEditorShortcuts.ts` without its `dialog[open]` check,
   so it relies on the caller to turn it off. Not checked in the browser.
 - **The save queue keeps the callbacks of its first render.**
-  `gardens/useGardenPersistence.ts` creates the queue once with the `save`
+  `gardens/hooks/useGardenPersistence.ts` creates the queue once with the `save`
   and `onSaved` it is first given; later values of those props are ignored.
   Decide whether that is meant.
 
@@ -93,7 +93,7 @@ schema did.
   `private.schedule_activities`, and the planner still builds it when
   `transplantArea` cannot lay out the area. The code for that form is therefore
   reachable and stays:
-  - `planning/TransplantSowing.tsx`, `TransplantSowingAdvice`, `SowingWindowAdvice`;
+  - `planning/components/cards/TransplantSowing.tsx`, `TransplantSowingAdvice`, `SowingWindowAdvice`;
   - transplant removal through `stageRemoval` and `Removal.positionsOnly`;
   - the `legacy` flag of `positionReservations` in
     `domain/activities/draftActivityPlan.ts`, which marks an area as fully
@@ -113,7 +113,7 @@ schema did.
   `cloneDraftGroundWork`, `replaceGroundWork`, `groundWorkRows` and the types
   `BedPreparationInput` and `GroundWorkScope` have no caller,
   `validGroundWork` is called by tests only, and `setGroundWork` of
-  `layout-editor/bed/useBedEditor.ts` is never called. Delete them, or bring
+  `layout-editor/bed/hooks/useBedEditor.ts` is never called. Delete them, or bring
   the feature back: `copyAreaPlan` would then have to give copied rows new
   ids, which the database wants unique across a draft.
 - **Older plant outcome shape.** `plantOutcomeFromRecord` in
@@ -125,7 +125,7 @@ schema did.
   branch on a change of the `composters` facet. `private.scene_changes` does
   not seem to produce one. Not verified.
 - **A field nothing sets.** `HistoryDraft.basis` in
-  `actual-state/historyDraft.ts` is never set or read.
+  `actual-state/types/historyDraft.ts` is never set or read.
 
 ## Code structure
 
@@ -134,16 +134,16 @@ schema did.
   `layout-editor`, `planning` and `seedbed`: the `knot` list in
   `tests/architecture/layers.test.mjs`. What ties them:
   - the editors and Actual state draw the garden header and settings panel
-    (`garden-workspace/WorkspaceHeader.tsx`, `GardenSettingsPanel.tsx`), and
+    (`garden-workspace/components/header/WorkspaceHeader.tsx`, `GardenSettingsPanel.tsx`), and
     the workspace page draws the editors and Actual state;
-  - the record repositories (`actual-state/historyRepository.ts`,
+  - the record repositories (`actual-state/api/historyRepository.ts`,
     `timelineRepository.ts`) are read by `advice`, `calendar`, `composters`,
     `drafts`, `planning` and `seedbed`, and Actual state shows screens of
     most of those;
   - Actual state and the calendar reuse planning fields (`TaskWorkFields.tsx`,
     `TransplantPositionPicker.tsx`, `GreenManureCutAdvice.tsx`,
     `GroundWorkPreview.tsx`), and the planner opens
-    `actual-state/TimelineDialog.tsx`;
+    `actual-state/components/TimelineDialog.tsx`;
   - the layout editor shows advice and draft-history parts, which use layout
     editor parts in turn.
 
@@ -161,8 +161,8 @@ schema did.
   typed by their English keys; only `tests/architecture/messages.test.mjs`
   checks them. One file per subject, with both languages, would end this.
 - **Repositories report a refusal in three ways.** Most build a
-  `GardenStorageError`. `catalogue/products/groundRepository.ts`,
-  `composters/composterRepository.ts` and `notes/noteRepository.ts` throw the
+  `GardenStorageError`. `catalogue/products/api/groundRepository.ts`,
+  `composters/api/composterRepository.ts` and `notes/api/noteRepository.ts` throw the
   database's error as it is, or `new Error('conflict')`, and leave the
   message to the caller. `groundRepository.ts` also holds a hook
   (`useGroundCatalogue`). `GardenStorageError` is the error of every
@@ -184,14 +184,14 @@ schema did.
   `GardenSharingPanel.tsx`, `GardensPicker.tsx`, `useGardens.ts`,
   `useAuthSession.ts`, `CalendarSync.tsx`, `WorkCalendar.tsx`,
   `usePlanningReferences.ts`, `useBedSuggestions.ts`, `SeedbedAdvice.tsx`,
-  `ManualSowingForm.tsx` and `layout-editor/bed/useBedEditor.ts`, which
+  `ManualSowingForm.tsx` and `layout-editor/bed/hooks/useBedEditor.ts`, which
   also saves the plan from an effect and records the answer. Each shows
   one render with the previous result before the flag is up. One shared
   hook that keeps a result together with the request it answers would
   make "loading" something worked out while rendering and end the
   pattern. `react/set-state-in-effect` counts them until then.
 - **The hooks of the plan draft share one wide value.** Each hook behind
-  `planning/usePlanDraftController.ts` takes the whole `Plan`
+  `planning/hooks/usePlanDraftController.ts` takes the whole `Plan`
   (`planDraftTypes.ts`): every piece of state, its setter and what is derived,
   so a hook can still set state another one owns. `refreshPlan`
   (`useDraftRefresh.ts`), `savePlan` (`useDraftSave.ts`), `adoptTasks`
@@ -204,7 +204,7 @@ schema did.
   `ReviewSchedule` takes its props as one `ReviewScheduleProps` value, which
   `react-budgets/max-props` cannot count; it takes 14.
 - **The hooks of the workspace share one wide value.** Each hook behind
-  `garden-workspace/useWorkspaceController.ts` takes `Workspace`
+  `garden-workspace/hooks/useWorkspaceController.ts` takes `Workspace`
   (`workspaceTypes.ts`): every piece of state, its setter and every
   request, so a hook can still set state another one owns. The screens
   (`WorkspaceInspection.tsx`, `WorkspaceDrafts.tsx` and the others) take
@@ -226,19 +226,19 @@ schema did.
   stay beside the component that uses them. The others each need a small
   decision before they can move to a file of their own:
   - a helper that two components of a file share needs a module of its own:
-    `mixedPattern` in `advice/BedSuggestions.tsx`, `useAdviceText` and the
-    care tables in `advice/CropAdvice.tsx`, `languageMessage` in
-    `catalogue/localization/CatalogueLanguageDialog.tsx`, `isProduct` in
-    `catalogue/products/GroundCataloguePanel.tsx`, the two hooks of
-    `drafts/DraftHistoryPanel.tsx`, `surface` in
-    `planning/PreparationAmendmentFields.tsx`, `lineKey` in
-    `seedbed/SeedbedActivityFields.tsx` and `buttonId` in
-    `layout-editor/garden/GardenSummary.tsx`;
+    `mixedPattern` in `advice/components/BedSuggestions.tsx`, `useAdviceText` and the
+    care tables in `advice/components/CropAdvice.tsx`, `languageMessage` in
+    `catalogue/localization/components/CatalogueLanguageDialog.tsx`, `isProduct` in
+    `catalogue/products/components/GroundCataloguePanel.tsx`, the two hooks of
+    `drafts/components/DraftHistoryPanel.tsx`, `surface` in
+    `planning/components/rows/PreparationAmendmentFields.tsx`, `lineKey` in
+    `seedbed/components/SeedbedActivityFields.tsx` and `buttonId` in
+    `layout-editor/garden/components/GardenSummary.tsx`;
   - a small wrapper around a large private component, with a props type that
-    other files import: `layout-editor/garden/GardenPage.tsx` (`GardenEditor`,
-    696 lines), `catalogue/plants/PlantDetailNavigator.tsx`,
-    `advice/GardenAdvice.tsx`, `seedbed/RecordedSeedbedView.tsx` and
-    `catalogue/localization/CatalogueLanguageField.tsx`. Decide whether the
+    other files import: `layout-editor/garden/components/GardenPage.tsx` (`GardenEditor`,
+    696 lines), `catalogue/plants/components/PlantDetailNavigator.tsx`,
+    `advice/components/GardenAdvice.tsx`, `seedbed/components/RecordedSeedbedView.tsx` and
+    `catalogue/localization/components/CatalogueLanguageField.tsx`. Decide whether the
     type stays with the wrapper or goes with the content;
   - `WorkspaceNav` in `shared/navigation/WorkspaceNavigation.tsx`: in a file
     of its own it adds two links to the import cycle between the menu and
@@ -250,9 +250,9 @@ schema did.
   - `useMemo` and `useCallback` are called 56 times in 31 files, and none
     was checked against a measured cost;
   - casts (`as`) were not reviewed for a reason in a comment.
-- **Numbers written twice.** `8` in `layout-editor/bed/useBedEditor.ts`
+- **Numbers written twice.** `8` in `layout-editor/bed/hooks/useBedEditor.ts`
   beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 twice in
-  `catalogue/plants/cropEditor.ts`; the phone media query in
+  `catalogue/plants/utils/cropEditor.ts`; the phone media query in
   `shared/hooks/usePhoneLayout.ts` and in `src/app/styles.css`.
 
 ## Documentation claims not verified

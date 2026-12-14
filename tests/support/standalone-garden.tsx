@@ -3,9 +3,9 @@ import { useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { HistoryDraftBridge } from '@/features/actual-state/historyDraft';
-import { GardenPage } from '@/features/layout-editor/garden/GardenPage';
-import type { GardenSession } from '@/features/layout-editor/garden/GardenPage';
+import type { HistoryDraftBridge } from '@/features/actual-state/types/historyDraft';
+import { GardenPage } from '@/features/layout-editor/garden/components/GardenPage';
+import type { GardenSession } from '@/features/layout-editor/garden/components/GardenPage';
 
 type Fixture = { saves: GardenDocument[]; save: () => Promise<void>; currentGarden?: SavedGarden };
 

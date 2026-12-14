@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { tick } from '../../support/async.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { supabaseAuth, toAppUser } = await loadModule('src/features/account/authRepository.ts', 'session');
+const { supabaseAuth, toAppUser } = await loadModule('src/features/account/api/authRepository.ts', 'session');
 const observeAuthSession = supabaseAuth.observeSession;
 after(cleanupModules);
 

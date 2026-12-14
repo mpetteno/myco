@@ -72,7 +72,7 @@ test('a call with several arguments names its flags', () => {
 
 test('the check catches bare flags, and leaves lone flags and setters alone', () => {
   const files = {
-    'src/features/notes/GardenNotes.tsx': [
+    'src/features/notes/components/GardenNotes.tsx': [
       'const [open, setOpen] = useState(false);',
       'void refresh(false, true);',
       'setOpen(true);',
@@ -95,9 +95,9 @@ test('the check catches bare flags, and leaves lone flags and setters alone', ()
   assert.deepEqual(
     bareFlags(Object.keys(files), (path) => files[path]),
     [
-      'src/features/notes/GardenNotes.tsx:2 refresh(… false …)',
-      'src/features/notes/GardenNotes.tsx:2 refresh(… true …)',
-      'src/features/notes/GardenNotes.tsx:10 addEventListener(… true …)',
+      'src/features/notes/components/GardenNotes.tsx:2 refresh(… false …)',
+      'src/features/notes/components/GardenNotes.tsx:2 refresh(… true …)',
+      'src/features/notes/components/GardenNotes.tsx:10 addEventListener(… true …)',
       'src/domain/layout/bedAreaBoundaries.ts:1 add(… true …)',
       'src/domain/layout/bedAreaBoundaries.ts:3 changeClosed(… true …)',
     ],

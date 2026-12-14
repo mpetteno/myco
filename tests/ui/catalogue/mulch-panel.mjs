@@ -29,7 +29,7 @@ export const saveMulchType = async (details, current) => {
 );
 
 export const loadPanel = () =>
-  loadModule('src/features/catalogue/mulch-materials/MulchCataloguePanel.tsx', 'panel', {
+  loadModule('src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx', 'panel', {
     plugins: [
       {
         name: 'mulch-fixtures',

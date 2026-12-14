@@ -198,7 +198,7 @@ test('the checks catch a missing header, a line comment on an export, a dead ref
       '/**',
       ' * See docs/planting.md, "Spacing".',
       ' */',
-      '// tests/database/limits.test.mjs holds the two together, like features/notes/noteRepository.ts.',
+      '// tests/database/limits.test.mjs holds the two together, like features/notes/api/noteRepository.ts.',
       "throw new Error('Read docs/deployment.md first.');",
     ].join('\n'),
   };
@@ -208,7 +208,7 @@ test('the checks catch a missing header, a line comment on an export, a dead ref
       Object.keys(references),
       (path) => references[path],
       (path) =>
-        ['docs/areas.md', 'src/features/notes/noteRepository.ts'].includes(path.replace(/^(?!docs|src)/, 'src/')),
+        ['docs/areas.md', 'src/features/notes/api/noteRepository.ts'].includes(path.replace(/^(?!docs|src)/, 'src/')),
       (name) => docs[name],
     ),
     [
