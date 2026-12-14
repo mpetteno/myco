@@ -1,7 +1,9 @@
-// Puts the hooks of a plan draft together: its state, what is derived from it, and the
-// actions on it. The planner value the cards read (plannerContext.ts) and the screen of
-// ReviewSchedule.tsx are both taken from the result. The plan cannot be left with
-// unsaved changes without the leave prompt.
+/*
+ * Puts the hooks of a plan draft together: its state, what is derived from it, and the
+ * actions on it. The planner value the cards read (plannerContext.ts) and the screen of
+ * ReviewSchedule.tsx are both taken from the result. The plan cannot be left with
+ * unsaved changes without the leave prompt.
+ */
 
 import type { RefObject } from 'react';
 

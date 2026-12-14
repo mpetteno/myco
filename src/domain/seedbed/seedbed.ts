@@ -1,7 +1,9 @@
-// The seedbed of a draft: links that mark a crop of a row area as transplanted, from the seedbed
-// or from elsewhere, and seeds sown without a destination. Seeds to sow are the plants wanted
-// divided by the catalogue's survival rate, rounded up. The database checks the same limits.
-// See docs/history.md, "Seedbed".
+/*
+ * The seedbed of a draft: links that mark a crop of a row area as transplanted, from the seedbed
+ * or from elsewhere, and seeds sown without a destination. Seeds to sow are the plants wanted
+ * divided by the catalogue's survival rate, rounded up. The database checks the same limits.
+ * See docs/history.md, "Seedbed".
+ */
 
 import { seedbedSurvivalPercent } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
@@ -20,6 +22,7 @@ export type SeedbedPlant = Pick<
   PlantSnapshot,
   'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
 >;
+
 export type SeedbedLink = {
   readonly bedId: string;
   readonly areaId: string;
@@ -29,20 +32,24 @@ export type SeedbedLink = {
   readonly sowCount?: number;
   readonly sowTarget?: number;
 };
+
 export type ManualSowing = { readonly plant: SeedbedPlant; readonly seeds: number };
 export const establishmentMethods = ['direct', 'seedbed', 'transplant'] as const;
 export type EstablishmentMethod = (typeof establishmentMethods)[number];
+
 type Establishment = {
   readonly bedId: string;
   readonly areaId: string;
   readonly cropKeys: readonly string[];
   readonly method: EstablishmentMethod;
 };
+
 export type DraftSeedbed = {
   readonly links: readonly SeedbedLink[];
   readonly manual: readonly ManualSowing[];
   readonly establishment?: readonly Establishment[];
 };
+
 type Contribution = {
   readonly bedId: string;
   readonly bedName: string;
@@ -51,6 +58,7 @@ type Contribution = {
   readonly count: number;
   readonly transplantTarget?: number;
 };
+
 export type SeedbedGroup = {
   readonly key: string;
   readonly plant: SeedbedPlant;
@@ -61,10 +69,13 @@ export type SeedbedGroup = {
 
 export const emptySeedbed: DraftSeedbed = { links: [], manual: [] };
 export const MAX_MANUAL_SEEDS = DATABASE_INTEGER_MAX;
+
 /** With the lowest survival, one seed in a hundred, every plant of a plan needs a hundred seeds. */
 export const MAX_DESTINATION_SEEDS = MAX_PREVIEW_PLANTS * FULL_PERCENT;
+
 /** The longest text in one field of a seedbed entry: a crop key, two identifiers joined by one character. */
 export const MAX_SEEDBED_TEXT_LENGTH = 2 * MAX_ID_LENGTH + 1;
+
 export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLink): string =>
   JSON.stringify([bedId, areaId, cropKey]);
 

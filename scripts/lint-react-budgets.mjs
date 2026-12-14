@@ -1,6 +1,8 @@
-// Oxlint plugin for the two React budgets that no built-in rule covers:
-// how many props a component takes, and how many useState calls a component
-// or hook holds. Both are warnings counted by scripts/lint-baseline.mjs.
+/*
+ * Oxlint plugin for the two React budgets that no built-in rule covers:
+ * how many props a component takes, and how many useState calls a component
+ * or hook holds. Both are warnings counted by scripts/lint-baseline.mjs.
+ */
 
 const DEFAULT_MAX_PROPS = 8;
 const DEFAULT_MAX_USE_STATE = 6;
@@ -115,5 +117,5 @@ const plugin = {
   rules: { 'max-props': maxProps, 'max-use-state': maxUseState },
 };
 
-// Oxlint loads a plugin through its default export.
+/** Oxlint loads a plugin through its default export. */
 export default plugin;

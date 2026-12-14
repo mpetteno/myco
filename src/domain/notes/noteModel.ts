@@ -1,7 +1,9 @@
-// A garden note and what it can be about: the garden, a bed, an area, a composter, the seedbed
-// or one of its crops. A note keeps the name of its subject, so it still reads once the subject
-// is gone from the layout. The database refuses the same lengths.
-// See docs/saved-gardens.md, "Garden Notes".
+/*
+ * A garden note and what it can be about: the garden, a bed, an area, a composter, the seedbed
+ * or one of its crops. A note keeps the name of its subject, so it still reads once the subject
+ * is gone from the layout. The database refuses the same lengths.
+ * See docs/saved-gardens.md, "Garden Notes".
+ */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { PlanArea } from '@/domain/layout/areaPlan';
@@ -12,6 +14,7 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export const noteCategories = ['observation', 'pest', 'growth', 'harvest', 'maintenance'] as const;
 export type NoteCategory = (typeof noteCategories)[number];
+
 /** The message that names each category. */
 export const noteCategoryLabels = {
   observation: 'notes.observation',
@@ -20,8 +23,10 @@ export const noteCategoryLabels = {
   harvest: 'notes.harvest',
   maintenance: 'notes.maintenance',
 } as const satisfies Record<NoteCategory, TranslationKey>;
+
 export const noteTargetKinds = ['garden', 'bed', 'area', 'composter', 'seedbed', 'seedbed_crop'] as const;
 export type NoteTargetKind = (typeof noteTargetKinds)[number];
+
 /** The message that names each kind of thing a note can be about. */
 export const noteTargetKindLabels = {
   garden: 'notes.garden',
@@ -31,13 +36,16 @@ export const noteTargetKindLabels = {
   seedbed: 'notes.seedbed',
   seedbed_crop: 'notes.seedbed_crop',
 } as const satisfies Record<NoteTargetKind, TranslationKey>;
+
 export type NoteTarget =
   | { readonly kind: 'garden' | 'seedbed' }
   | { readonly kind: 'bed' | 'composter' | 'seedbed_crop'; readonly id: string; readonly label: string }
   | { readonly kind: 'area'; readonly id: string; readonly bedId: string; readonly label: string };
+
 export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
 export const wholeGarden: NoteTarget = { kind: 'garden' };
 export const MAX_NOTE_LENGTH = 5000;
+
 /** The name of what a note is about, kept with the note. */
 export const MAX_NOTE_TARGET_LABEL_LENGTH = 300;
 

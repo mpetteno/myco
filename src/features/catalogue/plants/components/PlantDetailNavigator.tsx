@@ -19,6 +19,7 @@ export type PlantDetailTarget = ({ kind: 'family' | 'crop' } | { kind: 'cultivar
   name: string;
   version?: number;
 };
+
 type Props = {
   userId: string;
   initial: PlantDetailTarget;
@@ -27,12 +28,15 @@ type Props = {
   onBack: () => void;
   onEditingChange?: (editing: boolean) => void;
 };
+
 const familyTargets = (data: Catalogue): PlantDetailTarget[] =>
   data.families.map(({ id, name, version }) => ({ kind: 'family', id, name, version }));
+
 const cropTargets = (data: Catalogue, familyId: string): PlantDetailTarget[] =>
   data.plants
     .filter((crop) => crop.familyId === familyId)
     .map(({ id, name, version }) => ({ kind: 'crop', id, name, version }));
+
 const cultivarTargets = (data: Catalogue, cropId: string): PlantDetailTarget[] =>
   (data.cultivars ?? [])
     .filter((cultivar) => cultivar.plantTypeId === cropId)
@@ -49,6 +53,7 @@ export function PlantDetailNavigator(props: Props) {
     </WorkspaceNavigation>
   );
 }
+
 function PlantDetailContent({
   userId,
   initial,

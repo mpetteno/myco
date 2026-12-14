@@ -1,7 +1,9 @@
-// What the cards of the plan draft share: its rows, what the review and the seedbed say
-// about them, and the actions that change them. usePlanDraftController.ts builds the value on
-// every render; a card reads it with `usePlanner`, so nothing here is memoized or kept
-// between renders.
+/*
+ * What the cards of the plan draft share: its rows, what the review and the seedbed say
+ * about them, and the actions that change them. usePlanDraftController.ts builds the value on
+ * every render; a card reads it with `usePlanner`, so nothing here is memoized or kept
+ * between renders.
+ */
 
 import { createContext, useContext } from 'react';
 import type { Dispatch, SetStateAction } from 'react';

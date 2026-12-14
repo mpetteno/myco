@@ -18,6 +18,7 @@ export type CatalogueLanguageTarget = {
   disabled?: boolean;
   readOnly?: boolean;
 };
+
 export function CatalogueLanguageField({
   children,
   className = '',
@@ -49,6 +50,7 @@ export function CatalogueLanguageField({
     </div>
   );
 }
+
 export function CatalogueLanguageButton({
   entity,
   current,

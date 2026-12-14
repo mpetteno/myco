@@ -1,8 +1,10 @@
-// How colours are written. A colour given as a number lives in
-// src/shared/theme/canvasPalette.ts, so the drawings have one palette. A class list that
-// sets a colour and is needed in several places has one name: a component such as Hint or
-// ErrorText, or a constant in src/shared/ui/classNames.ts. Written out a third time, the
-// same list fails here. Lists that only place things (`flex gap-2`) are not counted.
+/*
+ * How colours are written. A colour given as a number lives in
+ * src/shared/theme/canvasPalette.ts, so the drawings have one palette. A class list that
+ * sets a colour and is needed in several places has one name: a component such as Hint or
+ * ErrorText, or a constant in src/shared/ui/classNames.ts. Written out a third time, the
+ * same list fails here. Lists that only place things (`flex gap-2`) are not counted.
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -14,9 +16,12 @@ const PALETTE = 'src/shared/theme/canvasPalette.ts';
 const REPEATS_ALLOWED = 2;
 const hexColour = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi;
 const stringLiteral = /(["'`])((?:(?!\1)[^\\\n$])+)\1/g;
+
 const setsColour =
   /(?:^|[\s:])(?:text|bg|border|ring|fill|stroke|divide|outline|accent|decoration|from|to|via|placeholder|caret|shadow)-(?:stone|red|green|amber|white|black|[a-z]+-\d{2,3})(?:-\d+)?(?:\/\d+)?(?=\s|$)/;
+
 const classList = /^[\w\s:\-/[\]().,%&>*!]+$/;
+
 // Text for a person is not a class list, even where it holds a word such as "border-red".
 const notStyling = (path) => path.includes('/i18n/') || path.includes('guideContent');
 

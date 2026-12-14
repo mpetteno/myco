@@ -1,7 +1,9 @@
-// The four distances drawn around a selected bed, one per side, in cm: to the garden border,
-// or to the nearest bed facing that side when it is closer. A bed faces a side only where the
-// two overlap along it, and the distance is drawn at the middle of that stretch.
-// See docs/planting.md, "Lay out the garden".
+/*
+ * The four distances drawn around a selected bed, one per side, in cm: to the garden border,
+ * or to the nearest bed facing that side when it is closer. A bed faces a side only where the
+ * two overlap along it, and the distance is drawn at the middle of that stretch.
+ * See docs/planting.md, "Lay out the garden".
+ */
 
 import type { Bed } from './bed';
 import type { GardenDimensions } from './garden';

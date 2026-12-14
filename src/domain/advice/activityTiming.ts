@@ -1,7 +1,9 @@
-// When to sow, plant or transplant: the months of the regional calendar that every crop shares,
-// as date ranges over the twelve months ahead, narrowed to the days seedlings are ready and then
-// to the crops' moon preference. The suggested day is the weekend day nearest the middle of the
-// first range. See docs/suggestions.md, "Choosing an activity date".
+/*
+ * When to sow, plant or transplant: the months of the regional calendar that every crop shares,
+ * as date ranges over the twelve months ahead, narrowed to the days seedlings are ready and then
+ * to the crops' moon preference. The suggested day is the weekend day nearest the middle of the
+ * first range. See docs/suggestions.md, "Choosing an activity date".
+ */
 
 import { isoDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
@@ -20,22 +22,27 @@ import { moonDirectionAtNoon } from './moonCalendar';
 import type { MoonDirection } from './moonCalendar';
 
 export type PlantingActivity = Exclude<CalendarActivity, 'harvest'>;
+
 /** The message that names each way of starting a crop. */
 export const plantingActivityLabels = {
   seedbed_sowing: 'planning.seedbed_sowing',
   direct_sowing: 'planning.direct_sowing',
   transplant: 'planning.transplant',
 } as const satisfies Record<PlantingActivity, TranslationKey>;
+
 export type TimingPlant = Pick<
   PlantSnapshot,
   'id' | 'cultivarId' | 'name' | 'cultivarName' | 'typeVersion' | 'cultivarVersion'
 >;
+
 export type DateRange = { readonly start: string; readonly end: string };
 export type ReadinessConstraint = { readonly windows: readonly DateRange[]; readonly pending: boolean };
+
 type RegionalTiming = {
   readonly status: 'known' | 'unknown' | 'unavailable';
   readonly windows: readonly DateRange[];
 };
+
 export type ActivityTiming = {
   readonly regional?: DateRange;
   readonly recommended: readonly DateRange[];
@@ -47,8 +54,10 @@ export type ActivityTiming = {
 };
 
 const includesDay = (range: DateRange, day: string) => day >= range.start && day <= range.end;
+
 export const isRecommendedDay = (timing: ActivityTiming, day: string): boolean =>
   timing.recommended.some((range) => includesDay(range, day));
+
 export const isRegionalDay = (timing: ActivityTiming, day: string): boolean =>
   !!timing.regional && includesDay(timing.regional, day);
 

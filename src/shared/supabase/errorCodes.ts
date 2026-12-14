@@ -1,7 +1,9 @@
-// The codes the database refuses a request with, named by what they mean to the
-// app. Standard PostgreSQL codes come first, then the app's own: P45xx for
-// activities and the seedbed, P46xx for notes and photos.
-// See docs/database.md, "Error codes".
+/*
+ * The codes the database refuses a request with, named by what they mean to the
+ * app. Standard PostgreSQL codes come first, then the app's own: P45xx for
+ * activities and the seedbed, P46xx for notes and photos.
+ * See docs/database.md, "Error codes".
+ */
 
 export const errorCodes = {
   /** Not signed in, not a member, or not an administrator. */

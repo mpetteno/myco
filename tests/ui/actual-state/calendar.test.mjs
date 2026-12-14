@@ -116,6 +116,7 @@ test('Actual state bed Calendar scopes the agenda and month grid to the bed and 
   await change(visible('#timeline-bed')[0], '');
   assert.equal(monthCount(), `${today}, 6 activities`);
 });
+
 test('both calendars show daily harvest guidance with bed scope and future record context', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
   const { saved, references, rows, historyEvents } = harvestFixture();
@@ -230,6 +231,7 @@ test('both calendars show daily harvest guidance with bed scope and future recor
     delete globalThis.__page;
   }
 });
+
 test('Italian harvest guidance works in the compact calendar and recovers when reference data becomes available', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
   const width = window.innerWidth;
@@ -268,6 +270,7 @@ test('Italian harvest guidance works in the compact calendar and recovers when r
   assert.doesNotMatch(visible('section[aria-label="Calendario del mese"]')[0].textContent, /In stagione di raccolta|◆/);
   assert.equal(button('Mostra il mese'), undefined);
 });
+
 test('garden calendar keeps the month grid open and offers record navigation', async () => {
   await open();
   await calendar();
@@ -278,6 +281,7 @@ test('garden calendar keeps the month grid open and offers record navigation', a
   assert.equal(button('Hide month grid'), undefined);
   assert.equal(button('Show month grid'), undefined);
 });
+
 test('garden calendar marks the first completed activity and identifies the selected version', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
   const first = record('first', '2026-01-02');
@@ -351,6 +355,7 @@ test('garden calendar marks the first completed activity and identifies the sele
   assert.match(version.textContent, /No completed garden state/);
   assert.ok(historyJump());
 });
+
 test('garden calendar distinguishes an empty activity history from an available layout', async () => {
   await open({ historyEvents: [{ ...record('setup', '2026-01-01'), layoutOnly: true }] });
   await calendar();

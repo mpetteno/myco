@@ -18,7 +18,7 @@ import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
 import { keyedByText } from '@/shared/ui/listKeys';
 
-/** How many suggested crops are listed before "show more". */
+// How many suggested crops are listed before "show more".
 const CANDIDATES_SHOWN = 5;
 
 export function AdviceDate({
@@ -217,6 +217,7 @@ export function CropChoices({
 }
 
 const careFields = new Map(referenceSections.plant_guidance.fields.map((field) => [field.key, field.label]));
+
 const careGroups = [
   { title: 'planning.careGrowingConditions', keys: ['sun_requirement', 'tolerates_shade'] },
   {

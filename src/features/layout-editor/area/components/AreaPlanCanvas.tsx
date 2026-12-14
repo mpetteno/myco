@@ -51,8 +51,10 @@ type Props = {
   keyboardSelection?: boolean;
   plantSelection?: PlantCanvasSelection;
 };
+
 const rectangles = (plan: BedAreaPlan, t: Translator, display: CatalogueText): Bed[] =>
   plan.areas.map((area) => ({ ...area, name: display.area(area, t) }));
+
 export function AreaPlanCanvas({
   bed,
   plan,

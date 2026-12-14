@@ -1,6 +1,8 @@
-// What Actual state inspects: a day, an activity opened from the calendar, a record, or the
-// result of a dialog. Only the latest read is shown, and an activity opened from the
-// calendar remembers the day to go back to.
+/*
+ * What Actual state inspects: a day, an activity opened from the calendar, a record, or the
+ * result of a dialog. Only the latest read is shown, and an activity opened from the
+ * calendar remembers the day to go back to.
+ */
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';

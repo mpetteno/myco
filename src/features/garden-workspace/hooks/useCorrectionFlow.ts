@@ -1,6 +1,8 @@
-// Correcting a recorded layout in the garden workspace: starting from a record, asking
-// before changes are lost, reviewing the correction in its dialog, and loading the record
-// or the open draft again. Signing out asks first too.
+/*
+ * Correcting a recorded layout in the garden workspace: starting from a record, asking
+ * before changes are lost, reviewing the correction in its dialog, and loading the record
+ * or the open draft again. Signing out asks first too.
+ */
 
 import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import { loadDraft } from '@/features/actual-state/api/timelineRepository';

@@ -1,7 +1,9 @@
-// The forms with unsaved changes, in the order they registered. The last one answers when the
-// person leaves: its save, its discard and what the prompt says. The list is kept outside React
-// state so that a form can register without the workspace rendering again; the leave prompt
-// subscribes while it is open and follows the guard as it changes.
+/*
+ * The forms with unsaved changes, in the order they registered. The last one answers when the
+ * person leaves: its save, its discard and what the prompt says. The list is kept outside React
+ * state so that a form can register without the workspace rendering again; the leave prompt
+ * subscribes while it is open and follows the guard as it changes.
+ */
 
 /** What a form with unsaved changes offers the leave prompt. */
 export type LeaveGuard = {

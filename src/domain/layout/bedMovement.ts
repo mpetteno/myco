@@ -1,6 +1,8 @@
-// Where a moved bed lands: the proposed position brought to the 5 cm grid and kept inside the
-// garden. A position over another bed or a composter is refused with null, not adjusted.
-// See docs/planting.md, "Lay out the garden".
+/*
+ * Where a moved bed lands: the proposed position brought to the 5 cm grid and kept inside the
+ * garden. A position over another bed or a composter is refused with null, not adjusted.
+ * See docs/planting.md, "Lay out the garden".
+ */
 
 import type { LayoutFootprint } from './bed';
 import { bedsOverlap, isInsideGarden } from './bed';

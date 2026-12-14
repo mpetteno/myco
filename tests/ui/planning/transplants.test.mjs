@@ -113,6 +113,7 @@ test('Garden Advice retains its order while Plan puts each cultivar transplant b
   assert.match(rows[1].textContent, /6 seedlings needed · 60% survival · 10 seeds suggested/);
   assert.ok(planCards('').every((card) => card.querySelector('section[aria-label="Month calendar"]')));
 });
+
 test('seedbed suggestions round up, allow persistent destination overrides, and leave scheduled sowings intact', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -152,6 +153,7 @@ test('seedbed suggestions round up, allow persistent destination overrides, and 
   );
   assert.equal(f().tasks[0].seedbedPlan[0].planned, 65);
 });
+
 test('one transplant card schedules multiple dates, edits in place and confirms both seedling sources', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -256,6 +258,7 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
     /12 scheduled · 6 transplanted · 2 awaiting a date/,
   );
 });
+
 test('one bed preparation date follows the earliest assigned transplant in the bed', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -361,6 +364,7 @@ test('one bed preparation date follows the earliest assigned transplant in the b
   assert.equal(suggested(), undefined);
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
 });
+
 test('bed preparation for direct-sown crops follows a chosen sowing date', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -382,6 +386,7 @@ test('bed preparation for direct-sown crops follows a chosen sowing date', async
   await act(async () => rowButton(sowing, 'Clear date').click());
   assert.equal(rowButton(preparation, 'Use suggested date'), undefined);
 });
+
 test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -477,6 +482,7 @@ test('one amendment for an undated transplant and manual products stay in the pr
   assert.equal(f().tasks[0].status, 'completed');
   assert.deepEqual(f().tasks[0].workItems, scheduled.workItems);
 });
+
 test('Plan draft chooses establishment and plans only explicitly requested seedbed sowing', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -512,6 +518,7 @@ test('Plan draft chooses establishment and plans only explicitly requested seedb
   ]);
   assert.equal(f().tasks.length, 0);
 });
+
 test('one seedbed card saves equal batches for two transplant dates and can share an existing sowing', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -628,6 +635,7 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
     sowings.map((task) => task.plannedDate),
   );
 });
+
 test('the draft lists each cultivar’s sowing immediately after its transplant card', async () => {
   const fixture = transplantReadinessFixture();
   const area = patternArea('alternating', { lengthCm: 100 });
@@ -654,6 +662,7 @@ test('the draft lists each cultivar’s sowing immediately after its transplant 
     ),
   );
 });
+
 test('deselecting the last draft plant removes that date from the calendar and saved assignments', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -691,6 +700,7 @@ test('deselecting the last draft plant removes that date from the calendar and s
     [second],
   );
 });
+
 test('a linked sowing can be dated manually when the crop has no seedbed growing time', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -731,6 +741,7 @@ test('a linked sowing can be dated manually when the crop has no seedbed growing
   await act(async () => rowButton(card('Seedbed sowing'), 'Add sowing batch').click());
   assert.equal(card('Seedbed sowing').querySelector('input[type="number"]').value, '4');
 });
+
 test('transplants for one mixed area have independent dates, actions and seedbed controls', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -787,6 +798,7 @@ test('transplants for one mixed area have independent dates, actions and seedbed
     [plants[1].id],
   );
 });
+
 test('manually adding a transplant for a mixed area requires choosing one crop', async () => {
   const fixture = transplantReadinessFixture();
   const area = patternArea('alternating', { lengthCm: 100 });
@@ -820,6 +832,7 @@ test('manually adding a transplant for a mixed area requires choosing one crop',
     ['Transplant · Crop b · Area 1'],
   );
 });
+
 test('unplanning an older grouped transplant restores one card per crop with the saved date and notes', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -872,6 +885,7 @@ test('unplanning an older grouped transplant restores one card per crop with the
     assert.equal(card.querySelector('textarea[aria-label="Notes"]').value, 'Water after planting');
   }
 });
+
 test('a focused transplant offers the sowing batches of its crop and links the chosen one', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();

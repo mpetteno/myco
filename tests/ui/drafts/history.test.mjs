@@ -87,6 +87,7 @@ test('area focus, selection and edits survive opening History while area resize 
   assert.equal(globalThis.__areaCanvas.cameraCommand.targetId, 'area-a');
   assert.equal(f().draftWrites, undefined);
 });
+
 test('bed History follows the selected area and leaves the draft canvas editable', async () => {
   const first = patternArea('single', { id: 'first', lengthCm: 100 });
   const second = patternArea('single', { id: 'second', yCm: 100, lengthCm: 100 });
@@ -139,6 +140,7 @@ test('bed History follows the selected area and leaves the draft canvas editable
   assert.match(historyPanel().textContent, /Carrot harvest/);
   assert.equal(f().draftWrites, undefined);
 });
+
 test('garden History follows selection and preserves draft camera and Undo', async () => {
   await open();
   await editDraft();
@@ -166,6 +168,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   await click('Undo');
   assert.equal(canvas().beds[0].xCm, 0);
 });
+
 test('draft bed crop history follows the proposed ground while completed work follows bed identity', async () => {
   const [herbs] = garden.beds;
   const east = { ...herbs, id: 'east', name: 'East bed', xCm: 150 };
@@ -223,6 +226,7 @@ test('draft bed crop history follows the proposed ground while completed work fo
   assert.doesNotMatch(text, /Rosemary|Carrot|East harvest|Future care|Cancelled work|Removed record/);
   assert.equal(text.match(/Record latest/g)?.length, 1);
 });
+
 test('History retries failed snapshots and refreshes after corrections and deletion', async () => {
   await open();
   f().suggestionHistoryLoad = async () => {
@@ -250,6 +254,7 @@ test('History retries failed snapshots and refreshes after corrections and delet
   assert.doesNotMatch(historyPanel().textContent, /Corrected layout/);
   assert.equal(f().suggestionReads, 4);
 });
+
 test('bed History swaps the inspector without a leave prompt and retains incomplete fields', async () => {
   await open();
   await editDraft();
@@ -264,6 +269,7 @@ test('bed History swaps the inspector without a leave prompt and retains incompl
   assert.equal(document.getElementById('bed-name').value, 'Pending');
   assert.equal(f().draftWrites, undefined);
 });
+
 test('bed History scopes completed work and Plan draft defaults new work to that bed', async () => {
   const activity = (id, bedId) => ({
     id,
@@ -316,6 +322,7 @@ test('bed History scopes completed work and Plan draft defaults new work to that
   assert.equal(Number(!!historyPanel()), 0);
   assert.equal(f().planWrites[0].details.bedId, 'bed-a');
 });
+
 test('closing History while a read is pending leaves the draft editable and caches the result', async () => {
   await open();
   await editDraft();

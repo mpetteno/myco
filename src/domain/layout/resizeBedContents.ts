@@ -1,7 +1,9 @@
-// The areas of a bed after the bed changes size: every area edge is scaled and brought to the
-// 5 cm grid once, so areas that touched still touch. Crops, distances, row counts and
-// clearances are not scaled. The bed comes back with an error when its rows no longer fit.
-// See docs/areas.md, "Editor".
+/*
+ * The areas of a bed after the bed changes size: every area edge is scaled and brought to the
+ * 5 cm grid once, so areas that touched still touch. Crops, distances, row counts and
+ * clearances are not scaled. The bed comes back with an error when its rows no longer fit.
+ * See docs/areas.md, "Editor".
+ */
 
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';

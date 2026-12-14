@@ -1,5 +1,7 @@
-// The signed-in account, declared in shared so that every layer can name it: shared code may
-// not import a feature. See docs/architecture.md, "Backend boundary".
+/*
+ * The signed-in account, declared in shared so that every layer can name it: shared code may
+ * not import a feature. See docs/architecture.md, "Backend boundary".
+ */
 
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 

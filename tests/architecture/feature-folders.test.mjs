@@ -1,8 +1,10 @@
-// A feature area keeps its files in folders named for what they hold, as in Bulletproof
-// React: api (repositories, and the files that turn backend errors into messages),
-// components, hooks (and contexts that exist to provide one), types (type-only files) and
-// utils (other plain TypeScript). An area has only the folders it needs. Inside components
-// a large area may group its files one level deeper by topic. See docs/code-style.md.
+/*
+ * A feature area keeps its files in folders named for what they hold, as in Bulletproof
+ * React: api (repositories, and the files that turn backend errors into messages),
+ * components, hooks (and contexts that exist to provide one), types (type-only files) and
+ * utils (other plain TypeScript). An area has only the folders it needs. Inside components
+ * a large area may group its files one level deeper by topic. See docs/code-style.md.
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -19,7 +21,7 @@ function featureFiles(directory = join(root, 'src/features')) {
   });
 }
 
-/** Why a file of `kind` named `name` with `text` does not belong there, or nothing when it does. */
+// Why a file of `kind` named `name` with `text` does not belong there, or nothing when it does.
 function misfit(kind, name, text) {
   const hook = /^use[A-Z]\w*\.ts$/.test(name);
   const backend = /(?:Repository|Errors)\.ts$/.test(name);

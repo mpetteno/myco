@@ -38,6 +38,7 @@ test('mulch layers belong to the selected area and save in bottom-to-top order',
   await click('Remove layer 1');
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch.length, 0);
 });
+
 test('area, bed and garden mulch estimates follow saved layers, overrides, resizing and copying', async () => {
   const bulk = { ...straw, estimateMode: 'bulk', defaultDepthCm: 5 };
   const sheet = { ...chips, name: 'Cardboard', estimateMode: 'sheet' };
@@ -118,6 +119,7 @@ test('area, bed and garden mulch estimates follow saved layers, overrides, resiz
   assert.equal(writes.at(-1).beds[1].areaPlan.areas[0].mulch[1].depthCm, 2.5);
   assert.notEqual(writes.at(-1).beds[1].areaPlan.areas[0].mulch[0].id, first.id);
 });
+
 test('an older custom mulch layer can adopt an updated catalogue default explicitly', async () => {
   const layers = [{ id: 'legacy-straw', material: straw }];
   const savedArea = rows({ mulch: layers });
@@ -136,6 +138,7 @@ test('an older custom mulch layer can adopt an updated catalogue default explici
   assert.equal(savedLayer.material.version, 1);
   assert.equal(savedLayer.depthCm, undefined);
 });
+
 test('broadcast areas support mulch, resizing and independent area identities', async () => {
   await openBed();
   await click('Add area');
@@ -158,6 +161,7 @@ test('broadcast areas support mulch, resizing and independent area identities', 
   assert.equal(saved.areas[0].mulch.length, 1);
   assert.notEqual(saved.areas[0].mulch[0].id, saved.areas[1].mulch[0].id);
 });
+
 test('automatic crop labels and attached mulch survive reference refresh and reopening', async () => {
   await openBed();
   await click('Add area');
@@ -174,6 +178,7 @@ test('automatic crop labels and attached mulch survive reference refresh and reo
   assert.match(document.getElementById('selected-area-name').textContent, /Type A/);
   assert.equal(globalThis.__editorCanvas.plan.areas[0].mulch.length, 1);
 });
+
 test('bed dimensions resize mulch areas and removal clears the area and its layers together', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [{ id: 'layer-a', material: straw }] })) });
   await click('Settings');
@@ -185,6 +190,7 @@ test('bed dimensions resize mulch areas and removal clears the area and its laye
   await click('Remove selected area');
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
 });
+
 test('changing planting method keeps bounds, purpose and mulch while clearing the whole plan removes all areas', async () => {
   await openBed();
   await click('Add area');

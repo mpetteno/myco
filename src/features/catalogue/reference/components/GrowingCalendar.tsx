@@ -28,6 +28,7 @@ import { MonthField } from './MonthField';
 import { ReferenceCataloguePanel } from './ReferenceCataloguePanel';
 
 type CalendarSection = 'calendar_profiles' | 'calendar_coverage';
+
 export function GrowingCalendar({
   userId,
   location,

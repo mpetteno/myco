@@ -1,6 +1,8 @@
-// How lines of the plan are shown together. Seedbed sowings of one crop share a sowing
-// card, whatever their destinations. Transplants of one crop into one area share a
-// transplant card; a draft transplant joins by the batch its position plan gives it.
+/*
+ * How lines of the plan are shown together. Seedbed sowings of one crop share a sowing
+ * card, whatever their destinations. Transplants of one crop into one area share a
+ * transplant card; a draft transplant joins by the batch its position plan gives it.
+ */
 
 import type { Suggestion } from './draftActivityPlan';
 import { committedGroupStatus, itemActivity, itemStatus, sowingCrop } from './plannerRows';
@@ -13,6 +15,7 @@ export type TransplantCardGroup = {
   readonly row: Suggestion;
   readonly items: readonly PlanItem[];
 };
+
 export type SowingCardGroup = {
   readonly id: string;
   readonly kind: 'sowing-card';

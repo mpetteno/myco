@@ -94,6 +94,7 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   assert.ok(suggestionsPanel());
   assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
 });
+
 test('whole-bed crop actions update the target draft area while advice keeps its recorded crop evidence', async () => {
   const first = rows({ id: 'target' });
   const neighbor = rows({ id: 'neighbor', xCm: 100 });
@@ -164,6 +165,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   });
   assert.equal(reopened.querySelector('article[aria-label="Type B"]').textContent, recommendation);
 });
+
 test('Use this crop preserves a single-row pattern', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   await openBed({ ...bed, areaPlan: patternPlan(area) }, suggestionOptions());
@@ -174,6 +176,7 @@ test('Use this crop preserves a single-row pattern', async () => {
   assert.equal(saved.areas[0].pattern.plant.id, 'type-b');
   assert.equal(saved.areas[0].rowCount, area.rowCount);
 });
+
 test('Italian care guidance groups advice for all crops in a mixed area before the crop suggestions', async () => {
   const options = suggestionOptions();
   const area = patternArea('alternating', { lengthCm: 100, rowCount: 2 });
@@ -214,6 +217,7 @@ test('Italian care guidance groups advice for all crops in a mixed area before t
   const bedGround = disclosure('Terreno e cronologia delle rotazioni');
   assert.equal(bedGround.nextElementSibling, disclosure('Indicazioni per la cura'));
 });
+
 test('advice date changes update seasonal results without saving or fetching and Today restores the local date', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
   await click('Suggestions');
@@ -236,6 +240,7 @@ test('advice date changes update seasonal results without saving or fetching and
   );
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
+
 test('green-manure suggestions require an explicit density before autosave', async () => {
   const original = rows({ mulch: [{ id: 'layer', material: straw }] });
   await openBed({ ...bed, areaPlan: areaPlan(original) }, suggestionOptions());
@@ -254,6 +259,7 @@ test('green-manure suggestions require an explicit density before autosave', asy
   assert.deepEqual(saved.mulch, original.mulch);
   assert.equal(saved.id, original.id);
 });
+
 test('suggestion failures retry independently without blocking editing or claiming safe rotation', async () => {
   await openBed(
     { ...bed, areaPlan: areaPlan(rows()) },
@@ -282,6 +288,7 @@ test('suggestion failures retry independently without blocking editing or claimi
   assert.match(suggestionsPanel().textContent, /Some of this ground has no recorded/);
   assert.equal(globalThis.__editorFixture.saves.length, 1);
 });
+
 test('window focus refreshes suggestions, including corrected and deleted observations', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
   await click('Suggestions');
@@ -312,6 +319,7 @@ test('window focus refreshes suggestions, including corrected and deleted observ
   assert.ok(!suggestionsPanel().textContent.includes('Corrected cropRecorded'));
   assert.equal(fixture.saves.length, 0);
 });
+
 test('late suggestion responses after leaving the editor cannot replace the next garden state', async () => {
   let finish;
   await openBed(
@@ -329,6 +337,7 @@ test('late suggestion responses after leaving the editor cannot replace the next
   assert.equal(suggestionsPanel(), null);
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
+
 test('automatic advice date advances at midnight while an explicit planning date stays fixed', async () => {
   const NativeDate = globalThis.Date,
     nativeTimeout = globalThis.setTimeout;
@@ -369,6 +378,7 @@ test('automatic advice date advances at midnight while an explicit planning date
     for (const { timer } of scheduled) clearTimeout(timer);
   }
 });
+
 test('advice is separate from editable settings and retains the planning date across panels and selections', async () => {
   const first = rows({ id: 'first', widthCm: 50 }),
     second = rows({ id: 'second', xCm: 50, widthCm: 50 });
@@ -418,6 +428,7 @@ test('advice is separate from editable settings and retains the planning date ac
   assert.equal(document.querySelector('[data-testid="bed-canvas"]'), canvas);
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
+
 test('Suggestions displays automatic family cautions and explicit exceptions without saving; interval warnings remain visible', async () => {
   const options = suggestionOptions();
   const previous = rows({ plant: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });

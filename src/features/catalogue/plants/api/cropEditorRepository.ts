@@ -1,12 +1,15 @@
-// Saves the crop editor in one call to save_crop: the details of the crop or cultivar and every
-// changed row, all or nothing. The call names the loaded version of the entry and of its crop.
-// See docs/catalogues.md, "Crops, cultivars and reference guidance".
+/*
+ * Saves the crop editor in one call to save_crop: the details of the crop or cultivar and every
+ * changed row, all or nothing. The call names the loaded version of the entry and of its crop.
+ * See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ */
 
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { cropChanges, cropDetailsPayload } from '@/features/catalogue/plants/utils/cropEditor';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
+
 export async function saveCropEditor(
   cropId: string,
   cultivarId: string | undefined,

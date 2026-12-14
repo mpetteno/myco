@@ -1,7 +1,9 @@
-// The boundary between the app and its account provider: the operations as an interface, and
-// the session they report. Screens reach accounts only through AuthPort, read with
-// useAuthService(), so a test can supply a fake.
-// See docs/authentication.md, "Code".
+/*
+ * The boundary between the app and its account provider: the operations as an interface, and
+ * the session they report. Screens reach accounts only through AuthPort, read with
+ * useAuthService(), so a test can supply a fake.
+ * See docs/authentication.md, "Code".
+ */
 
 import type { AppUser } from '@/shared/account/appUser';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';

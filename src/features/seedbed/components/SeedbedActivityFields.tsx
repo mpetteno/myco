@@ -6,7 +6,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { keyedByText } from '@/shared/ui/listKeys';
 import { NumberField } from '@/shared/ui/NumberField';
 
-/** A line is known by its crop and the areas it is for, never by its counts, which change while they are typed. */
+// A line is known by its crop and the areas it is for, never by its counts, which change while they are typed.
 const lineKey = (line: SeedbedPlanLine) =>
   JSON.stringify([plantSelectionKey(line.plant), ...line.sources.map((source) => [source.bedId, source.areaId])]);
 

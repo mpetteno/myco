@@ -1,34 +1,47 @@
-// Class lists that set a colour and are needed in several places, each named once.
-// A paragraph of secondary, error or success text is a component instead: Hint,
-// ErrorText, SuccessText. tests/architecture/styling.test.mjs refuses a list that
-// sets a colour and is written out three times.
+/*
+ * Class lists that set a colour and are needed in several places, each named once.
+ * A paragraph of secondary, error or success text is a component instead: Hint,
+ * ErrorText, SuccessText. tests/architecture/styling.test.mjs refuses a list that
+ * sets a colour and is written out three times.
+ */
 
 /** Secondary text. */
 export const mutedText = 'text-stone-600 dark:text-stone-400';
+
 /** Secondary text, one step lighter in the dark theme. */
 export const subduedText = 'text-stone-600 dark:text-stone-300';
+
 /** The smallest secondary text, the same grey in both themes. */
 export const faintText = 'text-xs text-stone-500';
+
 /** Text that asks for attention without being an error. */
 export const warningText = 'text-amber-800 dark:text-amber-300';
+
 /** The colour of an error, for text that is not a paragraph of its own. */
 export const errorText = 'text-red-700 dark:text-red-400';
+
 /** An error as notes and photos show it: one step lighter in the dark theme. */
 export const paleErrorText = 'text-sm text-red-700 dark:text-red-300';
 
 /** A bordered group of fields. */
 export const fieldGroup = 'space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700';
+
 /** A bordered block of details in small text. */
 export const detailCard = 'space-y-2 rounded-lg border border-stone-200 p-3 text-sm dark:border-stone-700';
+
 /** A bordered card with rounder corners. */
 export const outlinedCard = 'rounded-xl border border-stone-200 p-3 dark:border-stone-700';
+
 /** A tinted block that sums something up. */
 export const recapBox = 'space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950';
+
 /** A section set off from what is above it by a line. */
 export const dividedSection = 'space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700';
+
 /** The bar of tools along the bottom of an editor, clear of the phone's home indicator. */
 export const bottomBar =
   'shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900';
+
 /** A date, text or select control written without one of the field components. */
 export const plainInput =
   'block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';

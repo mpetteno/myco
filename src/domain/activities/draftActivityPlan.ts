@@ -1,7 +1,9 @@
-// The work a draft still needs, as the planner lists it. The review is the answer of the database
-// function review_garden_draft, read as it arrives, so these types follow that function. A crop
-// that is transplanted gets a transplant in place of the planting, and work already scheduled is
-// not proposed again. See docs/activities.md, "Schedule a draft".
+/*
+ * The work a draft still needs, as the planner lists it. The review is the answer of the database
+ * function review_garden_draft, read as it arrives, so these types follow that function. A crop
+ * that is transplanted gets a transplant in place of the planting, and work already scheduled is
+ * not proposed again. See docs/activities.md, "Schedule a draft".
+ */
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
@@ -21,6 +23,7 @@ import type { TransplantBatch } from './transplantPositions';
 import type { ActivityType, TaskDetails } from './workModel';
 
 export type Scope = { readonly bedId?: string; readonly areaId?: string };
+
 export type ActivityChange = {
   readonly facet: string;
   readonly bed: string | null;
@@ -30,6 +33,7 @@ export type ActivityChange = {
   readonly cropKey?: string;
   readonly transplantBatch?: TransplantBatch;
 };
+
 export type Suggestion = Scope & {
   readonly type: ActivityType;
   readonly changes?: readonly ActivityChange[];
@@ -54,6 +58,7 @@ export type RelatedActivity = Suggestion & {
   readonly completedTransplantPositions?: readonly string[];
   readonly completedTransplantSeedbedCount?: number;
 };
+
 export type ActivityReview = {
   readonly base: GardenDocument;
   readonly baseId: string | null;
@@ -66,6 +71,7 @@ export type ActivityReview = {
     readonly changes?: readonly ActivityChange[];
   })[];
 };
+
 export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
   readonly areaId?: string;
   readonly seedbedPlan?: readonly SeedbedPlanLine[];

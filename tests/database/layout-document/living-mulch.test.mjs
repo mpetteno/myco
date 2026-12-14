@@ -6,6 +6,7 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111';
 let db, crop, cultivar, living, gardenId;
+
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test' } });
   await seedCatalogue(db);
@@ -31,6 +32,7 @@ before(async () => {
     )
   ).rows[0].id;
 });
+
 after(() => db.close());
 
 // A crop used directly as living mulch: the material is derived from the crop, not a catalogue row.
@@ -44,6 +46,7 @@ const material = (variety = false) => ({
   plantTypeId: crop,
   cultivarId: variety ? cultivar : null,
 });
+
 const scene = (m, layerId = 'layer') => ({
   name: 'Living test',
   dimensions: { widthCm: 500, lengthCm: 500 },
@@ -76,6 +79,7 @@ const scene = (m, layerId = 'layer') => ({
     },
   ],
 });
+
 const save = async (document, draftId = crypto.randomUUID(), version = null, title = 'Plan') =>
   (
     await db.query('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
@@ -87,7 +91,9 @@ const save = async (document, draftId = crypto.randomUUID(), version = null, tit
       document,
     ])
   ).rows[0];
+
 const ineligible = (promise) => assert.rejects(promise, (error) => error.code === '23514');
+
 const enable = (table, id, enabled) =>
   db.query(`update public.${table} set living_mulch_enabled=$1 where id=$2`, [enabled, id]);
 

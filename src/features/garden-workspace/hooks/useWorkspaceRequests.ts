@@ -1,6 +1,8 @@
-// How the garden workspace talks to the backend: one request at a time, each with a token
-// that stays the same on a retry, and an answer dropped once the workspace has gone or a
-// newer read has started. Also the full calendar, whose reads follow the same rule.
+/*
+ * How the garden workspace talks to the backend: one request at a time, each with a token
+ * that stays the same on a retry, and an answer dropped once the workspace has gone or a
+ * newer read has started. Also the full calendar, whose reads follow the same rule.
+ */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 

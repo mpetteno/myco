@@ -1,7 +1,9 @@
-// The size of a garden and the 5 cm grid that beds, areas, composters and plants lie on, with
-// the ways a length in cm is brought to the grid. The database refuses a position or a size
-// that is off the grid.
-// See docs/saved-gardens.md, "Garden identity and draft layouts".
+/*
+ * The size of a garden and the 5 cm grid that beds, areas, composters and plants lie on, with
+ * the ways a length in cm is brought to the grid. The database refuses a position or a size
+ * that is off the grid.
+ * See docs/saved-gardens.md, "Garden identity and draft layouts".
+ */
 
 export const GRID_SIZE_CM = 5;
 

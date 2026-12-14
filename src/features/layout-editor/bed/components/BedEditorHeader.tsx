@@ -12,6 +12,7 @@ import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
 import { PlanSaveStatus } from './PlanSaveStatus';
+
 type BedEditorHeaderProps = {
   renderHeader?: EditorHeaderRenderer;
   gardenName?: string;

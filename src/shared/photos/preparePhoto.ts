@@ -1,6 +1,8 @@
-// Shrinks a chosen photo in the browser before upload: the longer edge to at most 1600 px,
-// encoded again as WebP. A browser that cannot write WebP gives JPEG for a JPEG source and PNG
-// otherwise. Storage accepts these three types only, up to 10 MiB a file (db/migrations).
+/*
+ * Shrinks a chosen photo in the browser before upload: the longer edge to at most 1600 px,
+ * encoded again as WebP. A browser that cannot write WebP gives JPEG for a JPEG source and PNG
+ * otherwise. Storage accepts these three types only, up to 10 MiB a file (db/migrations).
+ */
 
 const MAX_PHOTO_EDGE_PX = 1600;
 const PHOTO_QUALITY = 0.82;

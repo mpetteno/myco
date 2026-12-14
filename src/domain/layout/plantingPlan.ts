@@ -1,7 +1,9 @@
-// A crop as a plan holds it: a snapshot of the catalogue's plant, family and optional cultivar,
-// with their versions and recommended distances in cm, so that a later catalogue edit does not
-// change a saved plan. Also the limits of a bed's rows: 20,000 plants, as in the database.
-// See docs/planting.md, "Persistence and geometry".
+/*
+ * A crop as a plan holds it: a snapshot of the catalogue's plant, family and optional cultivar,
+ * with their versions and recommended distances in cm, so that a later catalogue edit does not
+ * change a saved plan. Also the limits of a bed's rows: 20,000 plants, as in the database.
+ * See docs/planting.md, "Persistence and geometry".
+ */
 
 import type { Catalogue, CompanionVerdict, PlantType, PlantCultivar } from '@/domain/catalogue/catalogue';
 import {
@@ -15,12 +17,15 @@ import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { GRID_SIZE_CM } from './garden';
 
 export const DEFAULT_AREA_ROWS = 2;
+
 /** The row spacing of a crop the catalogue gives none for: the closest rows the grid allows. */
 export const FALLBACK_ROW_SPACING_CM = GRID_SIZE_CM;
 export const MAX_PREVIEW_PLANTS = 20000;
+
 /** An area never has more rows than a plan has plants. */
 export const MAX_AREA_ROWS = MAX_PREVIEW_PLANTS;
 export type RowDirection = 'width' | 'length';
+
 export type PlantSnapshot = {
   readonly id: string;
   readonly name: string;
@@ -35,6 +40,7 @@ export type PlantSnapshot = {
   readonly cultivarName?: string;
   readonly cultivarVersion?: number;
 };
+
 export type PlantingAdvice = {
   readonly firstAreaId: string;
   readonly secondAreaId: string;
@@ -43,6 +49,7 @@ export type PlantingAdvice = {
   readonly firstPlant?: PlantSnapshot;
   readonly secondPlant?: PlantSnapshot;
 };
+
 export type PlantPoint = {
   readonly xCm: number;
   readonly yCm: number;
@@ -76,6 +83,7 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
 
 const referenceText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
+
 function validCultivarReference(plant: PlantSnapshot): boolean {
   if (!['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in plant)) return true;
   return (
@@ -89,6 +97,7 @@ function validCultivarReference(plant: PlantSnapshot): boolean {
     plant.cultivarVersion! >= 1
   );
 }
+
 /** Whether a value is a complete saved crop: its names, versions and recommended
  * distances, and its cultivar and border distance when it carries them. */
 export function validPlantSnapshot(value: unknown): value is PlantSnapshot {
@@ -107,6 +116,7 @@ export function validPlantSnapshot(value: unknown): value is PlantSnapshot {
 
 export const plantLabel = (plant: Pick<PlantSnapshot, 'name' | 'cultivarName'>): string =>
   plant.cultivarName ? `${plant.name} · ${plant.cultivarName}` : plant.name;
+
 /** The key of a crop choice: its plant, with its cultivar if any. The database builds the same. */
 export const plantSelectionKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>): string =>
   plant.cultivarId ? `${plant.id}:${plant.cultivarId}` : plant.id;

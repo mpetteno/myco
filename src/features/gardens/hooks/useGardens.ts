@@ -1,7 +1,9 @@
-// The gardens a person can open and the one open now. On load it opens the garden this tab last
-// had open, or else the most recently updated one, and keeps the tab's memory in step. A
-// deleted garden is remembered here so that a slower response cannot bring it back.
-// See docs/saved-gardens.md, "Garden identity and draft layouts".
+/*
+ * The gardens a person can open and the one open now. On load it opens the garden this tab last
+ * had open, or else the most recently updated one, and keeps the tab's memory in step. A
+ * deleted garden is remembered here so that a slower response cannot bring it back.
+ * See docs/saved-gardens.md, "Garden identity and draft layouts".
+ */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 

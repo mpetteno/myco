@@ -23,6 +23,7 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { AreaMulchLayers } from './AreaMulchLayers';
 
 type Conversion = 'broadcast' | 'green_manure';
+
 export function AreaFields({ bed, editor }: { bed: Bed; editor: BedEditor }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();

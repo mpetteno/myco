@@ -8,19 +8,23 @@ const owner = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 let db, gardenId;
+
 before(async () => {
   db = await createDatabase({ users: { [owner]: 'owner@example.test', [other]: 'other@example.test' } });
   await seedCatalogue(db);
 });
+
 after(() => db.close());
 const asUser = (id) => actAs(db, id);
 const bed = { id: 'bed-1', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
+
 async function insert(id, name = 'Kitchen garden', place = location) {
   return db.query(
     'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values ($1,$2,500,300,$3) returning *',
     [id, name, place],
   );
 }
+
 const saveDraft = (beds, dimensions = { widthCm: 500, lengthCm: 300 }) =>
   db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
     gardenId,

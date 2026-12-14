@@ -1,7 +1,9 @@
-// The camera of a plan canvas and the gestures that move it: wheel and pinch zoom, pan by mouse
-// or touch, and the fit, focus and zoom commands. A gesture cancels any drag on the canvas; the
-// caller must not commit geometry while `blocked` is set, nor act on a click before
-// `suppressClickUntil`. See docs/areas.md, "Editor".
+/*
+ * The camera of a plan canvas and the gestures that move it: wheel and pinch zoom, pan by mouse
+ * or touch, and the fit, focus and zoom commands. A gesture cancels any drag on the canvas; the
+ * caller must not commit geometry while `blocked` is set, nor act on a click before
+ * `suppressClickUntil`. See docs/areas.md, "Editor".
+ */
 
 import type Konva from 'konva';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';

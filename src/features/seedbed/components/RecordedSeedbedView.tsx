@@ -32,6 +32,7 @@ export type SeedbedAdjustmentDetails = {
   title: string;
   notes: string;
 };
+
 export type SaveSeedbedAdjustment = (requestId: string, details: SeedbedAdjustmentDetails) => Promise<void>;
 
 export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; heading?: string }) {

@@ -1,6 +1,8 @@
-// What the screens of the garden workspace save without a dialog of their own: a seedbed
-// adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
-// record saved while its day is still inspected is shown at once.
+/*
+ * What the screens of the garden workspace save without a dialog of their own: a seedbed
+ * adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
+ * record saved while its day is still inspected is shown at once.
+ */
 
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';

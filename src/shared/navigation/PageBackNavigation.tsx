@@ -20,9 +20,11 @@ export function PageBackScope({
 }) {
   return <Context value={enabled ? { register, defaultLabel } : null}>{children}</Context>;
 }
+
 export function usePageBackLabel(): string | undefined {
   return useContext(Context)?.defaultLabel;
 }
+
 export function PageBackLabel({ label, children }: { label: string; children: ReactNode }) {
   const context = useContext(Context);
   return <Context value={context ? { ...context, defaultLabel: label } : null}>{children}</Context>;

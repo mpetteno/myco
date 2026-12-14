@@ -1,7 +1,9 @@
-// The editor's keyboard shortcuts, listened for on the window: Ctrl or Cmd with Z, Shift+Z, Y, C
-// and V, and Backspace or Delete. A key is left alone while a field has it, a dialog is open or,
-// for copy, text is selected. An editor that is hidden or inactive must pass `enabled: false`.
-// See docs/planting.md, "Lay out the garden".
+/*
+ * The editor's keyboard shortcuts, listened for on the window: Ctrl or Cmd with Z, Shift+Z, Y, C
+ * and V, and Backspace or Delete. A key is left alone while a field has it, a dialog is open or,
+ * for copy, text is selected. An editor that is hidden or inactive must pass `enabled: false`.
+ * See docs/planting.md, "Lay out the garden".
+ */
 
 import { useEffect } from 'react';
 

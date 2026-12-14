@@ -4,6 +4,7 @@ import { resolve, join } from 'node:path';
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
 
 const repository = join(directory, 'repository.mjs');
+
 writeFileSync(
   repository,
   `import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
@@ -41,4 +42,5 @@ export const loadPanel = () =>
     ],
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
+
 export const cleanupPanel = cleanupModules;

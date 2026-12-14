@@ -1,6 +1,8 @@
-// One copied area, kept by the garden editor so it can be pasted into any bed of that garden.
-// The copy is a clone, so later edits to the area do not change it, and it is lost when the
-// editor unmounts. See docs/planting.md, "Lay out the garden".
+/*
+ * One copied area, kept by the garden editor so it can be pasted into any bed of that garden.
+ * The copy is a clone, so later edits to the area do not change it, and it is lost when the
+ * editor unmounts. See docs/planting.md, "Lay out the garden".
+ */
 
 import { useRef } from 'react';
 
@@ -15,6 +17,7 @@ export type AreaClipboard = {
   /** The area as it would be pasted, or null when there is no copy or the bed cannot take it. */
   paste: (bed: Bed, plan: BedAreaPlan) => PlanArea | null;
 };
+
 /** Lives with the garden so areas can be copied between its bed editors. */
 export function useAreaClipboard(): AreaClipboard {
   const copied = useRef<PlanArea | null>(null);

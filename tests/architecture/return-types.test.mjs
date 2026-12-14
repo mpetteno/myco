@@ -1,9 +1,11 @@
-// An exported function or hook says what it returns, so its contract is read from its
-// first line and a change to it shows in review. In logic files the linter checks this
-// (`typescript/explicit-module-boundary-types` in .oxlintrc.json). Components are exempt,
-// and the linter cannot tell a component from a hook, so this test covers the files that
-// hold components: there, an exported function whose name starts with a small letter
-// declares its return type.
+/*
+ * An exported function or hook says what it returns, so its contract is read from its
+ * first line and a change to it shows in review. In logic files the linter checks this
+ * (`typescript/explicit-module-boundary-types` in .oxlintrc.json). Components are exempt,
+ * and the linter cannot tell a component from a hook, so this test covers the files that
+ * hold components: there, an exported function whose name starts with a small letter
+ * declares its return type.
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -22,7 +24,7 @@ function componentFiles(directory) {
   });
 }
 
-/** The index just past the generic parameters that start at `start`, or `start` when there are none. */
+// The index just past the generic parameters that start at `start`, or `start` when there are none.
 function pastGenerics(text, start) {
   if (text[start] !== '<') return start;
   let depth = 0;
@@ -33,7 +35,7 @@ function pastGenerics(text, start) {
   return text.length;
 }
 
-/** The index just past the bracket that closes the one at `start`. Brackets inside strings do not count. */
+// The index just past the bracket that closes the one at `start`. Brackets inside strings do not count.
 function pastBracket(text, start) {
   const open = [];
   for (let index = start; index < text.length; index++) {

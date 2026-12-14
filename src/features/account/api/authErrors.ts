@@ -1,5 +1,7 @@
-// The message shown when the account service refuses a sign-in, sign-up or password request.
-// A lost connection and an unknown code each get a general message, never the service's own text.
+/*
+ * The message shown when the account service refuses a sign-in, sign-up or password request.
+ * A lost connection and an unknown code each get a general message, never the service's own text.
+ */
 
 import { messageForCode } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';

@@ -8,21 +8,26 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',
   outsider = '33333333-3333-4333-8333-333333333333';
+
 const bed = { id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200 };
 const area = patternArea('single');
 const layer = { id: 'straw-layer', material: { id: 'straw', name: 'Straw', version: 1, notes: '' } };
+
 const scene = (mulch = []) => ({
   name: 'Garden',
   dimensions: { widthCm: 500, lengthCm: 500 },
   beds: [{ ...bed, areaPlan: patternPlan({ ...area, mulch }) }],
 });
+
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 const today = '2026-11-24';
 let db, garden, other, draft, otherDraft;
 const user = (id) => actAs(db, id);
 const row = async (sql, args) => (await db.query(sql, args)).rows[0];
+
 const count = async (table, gardenId = garden) =>
   Number((await row(`select count(*) from public.${table} where garden_id=$1`, [gardenId])).count);
+
 const createGarden = async (ownerId, name) =>
   (
     await row(
@@ -30,6 +35,7 @@ const createGarden = async (ownerId, name) =>
       [ownerId, name, location],
     )
   ).id;
+
 const saveDraft = (gardenId, document, current) =>
   row('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
     gardenId,
@@ -39,6 +45,7 @@ const saveDraft = (gardenId, document, current) =>
     'Plan',
     document,
   ]);
+
 const review = async (source) =>
   (
     await row('select public.review_garden_draft($1,$2,$3,$4) as info', [
@@ -48,6 +55,7 @@ const review = async (source) =>
       today,
     ])
   ).info;
+
 const work = (values = {}) => ({
   activityType: values.type ?? 'care',
   plannedDate: values.date ?? today,
@@ -58,6 +66,7 @@ const work = (values = {}) => ({
   ...(values.items === undefined ? {} : { workItems: values.items }),
   ...(values.recap === undefined ? {} : { workRecap: values.recap }),
 });
+
 // Schedules one activity from a draft as reviewed now.
 async function schedule(values = {}, source = draft) {
   const info = await review(source);
@@ -72,6 +81,7 @@ async function schedule(values = {}, source = draft) {
     JSON.stringify([work(values)]),
   ]);
 }
+
 const revise = (task, values = {}) =>
   row('select * from public.revise_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
     task.garden_id,
@@ -85,6 +95,7 @@ const revise = (task, values = {}) =>
     JSON.stringify(values.items ?? task.work_items),
     values.cancel ?? false,
   ]);
+
 const complete = (task, values = {}) =>
   row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7)', [
     task.garden_id,
@@ -121,6 +132,7 @@ before(async () => {
   ]);
   draft = await saveDraft(garden, scene([layer]));
 });
+
 after(() => db.close());
 
 test('work that changes nothing in the garden is metadata only: scheduling, revising, cancelling and completing add no records', async () => {

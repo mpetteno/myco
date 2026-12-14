@@ -7,14 +7,18 @@ import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.m
 
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222';
+
 const outsider = '33333333-3333-4333-8333-333333333333';
+
 const firstId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   secondId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
 const backdatedId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const layer = { id: 'straw-layer', material: { id: 'straw', name: 'Straw', version: 1, notes: '' } };
 const planted = { ...bed, areaPlan: patternPlan(patternArea('single', { mulch: [layer] })) };
 const layout = (beds = [planted]) => ({ name: 'Existing garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
 let db, gardenId, firstDraft, movedDraft;
+
 before(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'outsider@example.test' },
@@ -30,8 +34,10 @@ before(async () => {
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
   firstDraft = await saveDraft(layout());
 });
+
 after(() => db.close());
 const asUser = (id) => actAs(db, id);
+
 const saveDraft = async (document, current) =>
   (
     await db.query('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
@@ -43,6 +49,7 @@ const saveDraft = async (document, current) =>
       document,
     ])
   ).rows[0];
+
 // The record id doubles as the request id, as a client retrying a lost response would send it.
 const record = (id, draft, date = '2026-02-10', title = 'Layout update', notes = '') =>
   db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
@@ -56,6 +63,7 @@ const record = (id, draft, date = '2026-02-10', title = 'Layout update', notes =
     notes,
     null,
   ]);
+
 const denied = (promise) => assert.rejects(promise, (error) => error.code === '42501');
 
 test('history starts empty, explicitly records the complete draft layout and leaves the draft unchanged', async () => {

@@ -10,6 +10,7 @@ import { CatalogueEntryRow } from './CatalogueEntryRow';
 
 export type CatalogueSection = 'families' | 'plants' | 'companions';
 export type CatalogueSelection = PlantFamily | PlantType | CompanionRule;
+
 type CatalogueEntriesProps = {
   data: Catalogue;
   section: CatalogueSection;

@@ -58,6 +58,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
   assert.match(document.body.textContent, /could not be saved/);
   await click('Discard and return');
 });
+
 test('broadcast crops use grams per square metre without a unit selector and quantities follow resizing', async () => {
   await openBed();
   await click('Add area');
@@ -80,6 +81,7 @@ test('broadcast crops use grams per square metre without a unit selector and qua
   await click('Summary');
   assert.match(document.querySelector('aside[aria-label="Garden summary"]').textContent, /51 g/);
 });
+
 test('purpose precedes planting method and green manure hides the method while keeping broadcast sowing', async () => {
   await openBed();
   await click('Add area');
@@ -123,6 +125,7 @@ test('purpose precedes planting method and green manure hides the method while k
   assert.equal(rows.purpose, 'crop');
   assert.equal(rows.mulch.length, 1);
 });
+
 test('plant selection chooses a crop first, filters optional cultivars and clears the cultivar when crops change', async () => {
   await openBed();
   await click('Add area');
@@ -178,6 +181,7 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
   await choose('broadcast-cultivar', '');
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].sowing.plant.cultivarId, undefined);
 });
+
 test('green manure offers seed mixtures only, and does not fall back to a crop when no mixtures exist', async () => {
   await openBed();
   await click('Add area');
@@ -206,6 +210,7 @@ test('green manure offers seed mixtures only, and does not fall back to a crop w
   assert.equal(globalThis.__editorFixture.saves.length, writes);
   assert.equal(document.getElementById('broadcast-crop'), null);
 });
+
 test('Harvest crop shows crop and optional cultivar only; mixtures remain exclusive to Green manure', async () => {
   await openBed();
   await click('Add area');
@@ -236,6 +241,7 @@ test('Harvest crop shows crop and optional cultivar only; mixtures remain exclus
   assert.equal(crop.id, mixture.id);
   assert.deepEqual(crop.mulch, mixture.mulch);
 });
+
 test('area names follow crop, optional cultivar and seed mixture selections without a name field', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ name: 'Old custom name' })) });
   await selectArea();
@@ -283,6 +289,7 @@ test('area names follow crop, optional cultivar and seed mixture selections with
   await click('Focus area');
   assert.match(document.getElementById('selected-area-name').textContent, /Second mixture/);
 });
+
 test('area search selects cultivars directly in rows, broadcast crops and a mixed-row component', async () => {
   const cropA = { ...snapshot, version: 1, notes: '', familyId: 'family-a' };
   const cropB = { ...cropA, id: 'type-b', name: 'Chard', familyId: 'family-b' };
@@ -333,6 +340,7 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
   await click('Émeraude · Chard');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].pattern.entries[1].plant.cultivarId, cultivar.id);
 });
+
 test('family filtering narrows crop choices without editing planting and works in focused row and broadcast editors', async () => {
   await openBed();
   await click('Add area');
@@ -398,6 +406,7 @@ test('family filtering narrows crop choices without editing planting and works i
   assert.equal(area.sowing.plant.id, 'type-b');
   assert.equal(area.sowing.plant.cultivarId, 'var-b');
 });
+
 test('family filtering retains saved references and safely resets when the selected family disappears', async () => {
   await openBed();
   await click('Add area');
@@ -414,6 +423,7 @@ test('family filtering retains saved references and safely resets when the selec
   assert.equal(document.getElementById('planting-crop').value, 'type-a');
   assert.equal(globalThis.__editorFixture.saves.length, count);
 });
+
 test('removing a seed mixture keeps its saved plan reference visible without editing the bed', async () => {
   await openBed();
   await click('Add area');
@@ -429,6 +439,7 @@ test('removing a seed mixture keeps its saved plan reference visible without edi
   assert.deepEqual(globalThis.__editorCanvas.plan, before);
   assert.equal(globalThis.__editorFixture.saves.length, count);
 });
+
 test('plant minimum clearances autosave, show actual gaps, undo/reset and reject incomplete or undersized drafts', async () => {
   await openBed();
   await click('Add area');
@@ -460,6 +471,7 @@ test('plant minimum clearances autosave, show actual gaps, undo/reset and reject
   assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].clearancesCm, undefined);
   assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 30 cm');
 });
+
 test('minimums follow bed edges through row direction changes; summaries and reference refresh use the same saved overrides', async () => {
   await openBed();
   await click('Add area');
@@ -477,6 +489,7 @@ test('minimums follow bed edges through row direction changes; summaries and ref
   assert.match(document.body.textContent, /left 55 cm/);
   assert.match(document.body.textContent, /4 plants/);
 });
+
 test('choosing a crop with a larger saved minimum retains overrides for correction without saving an invalid layout', async () => {
   const catalogue = {
     isAdmin: false,
@@ -517,6 +530,7 @@ test('choosing a crop with a larger saved minimum retains overrides for correcti
   assert.equal(document.getElementById('plant-clearance-top').value, '35');
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
 });
+
 test('a missing saved seed mixture appears once in the fallback options', async () => {
   const saved = broadcast();
   await openBed({ ...bed, areaPlan: areaPlan(saved) }, { seedMixtures: [] });

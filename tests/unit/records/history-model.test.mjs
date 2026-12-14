@@ -5,6 +5,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/history.ts', 'history-model');
 after(cleanupModules);
+
 test('date handling rejects impossible dates and uses the local calendar day instead of UTC truncation', () => {
   assert.equal(model.parseDay('2026-02-29'), null);
   assert.ok(model.parseDay('2024-02-29'));

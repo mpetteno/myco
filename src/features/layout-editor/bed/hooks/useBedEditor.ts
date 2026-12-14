@@ -1,7 +1,9 @@
-// The area plan of one bed while it is edited: the plan with its Undo history, the selected
-// area, and the catalogues its pickers offer. Each valid plan that differs from the last one
-// handed over goes once to onSavePlan; an invalid plan stays here as a draft, counts as dirty
-// and makes Back ask first. See docs/areas.md, "Editor".
+/*
+ * The area plan of one bed while it is edited: the plan with its Undo history, the selected
+ * area, and the catalogues its pickers offer. Each valid plan that differs from the last one
+ * handed over goes once to onSavePlan; an invalid plan stays here as a draft, counts as dirty
+ * and makes Back ask first. See docs/areas.md, "Editor".
+ */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
@@ -83,6 +85,7 @@ export type AreaPlanDraft = {
   splitSelected: () => void;
   removeSelected: () => void;
 };
+
 /** Everything the bed editor shows and can do. */
 export type BedEditor = {
   bed: Bed;

@@ -1,5 +1,7 @@
-// Messages of the garden workspace: Actual state and Drafts, the draft picker, inspecting a
-// recorded day, and the History panel of a draft. Each key has English and Italian.
+/*
+ * Messages of the garden workspace: Actual state and Drafts, the draft picker, inspecting a
+ * recorded day, and the History panel of a draft. Each key has English and Italian.
+ */
 
 export const gardenWorkspaceMessages = {
   'workspace.inspectBed': 'Inspect bed',
@@ -111,6 +113,7 @@ export const gardenWorkspaceMessages = {
   'draftHistory.loadWorkError': 'Could not load completed work.',
   'draftHistory.loadSeedbedError': 'Could not load seedbed history.',
 } as const;
+
 export const italianGardenWorkspaceMessages: Record<keyof typeof gardenWorkspaceMessages, string> = {
   'workspace.inspectBed': 'Esamina proda',
   'workspace.actualState': 'Stato attuale',

@@ -32,6 +32,7 @@ import { WorkMonthGrid } from './WorkMonthGrid';
 type CalendarFilters = { scope: string; selected: readonly string[]; bed: string; status: string; activity: string };
 
 type Data = { tasks: readonly GardenTask[]; events: readonly WorkEvent[]; loaded?: boolean };
+
 export type TimelineWorkCalendar = {
   revision: number;
   load: (gardenIds: readonly string[]) => Promise<Data>;

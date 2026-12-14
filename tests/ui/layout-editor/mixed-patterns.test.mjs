@@ -51,6 +51,7 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   assert.deepEqual(latestPlan(), saved);
   assert.ok(globalThis.__editorFixture.saves.every((document) => document.beds[0].areaPlan.version === 6));
 });
+
 test('entry controls preserve entry IDs while reordering, and add/remove entries as Undo steps', async () => {
   await makeMixed('in-row');
   const first = currentArea().pattern.entries[0],
@@ -70,6 +71,7 @@ test('entry controls preserve entry IDs while reordering, and add/remove entries
   await click('Undo');
   assert.equal(currentArea().pattern.entries[2].id, added.id);
 });
+
 test('mixed pattern conversion reviews the retained crop, cancels safely and restores the arrangement with Undo', async () => {
   await makeMixed();
   const saved = structuredClone(latestPlan());
@@ -99,6 +101,7 @@ test('mixed pattern conversion reviews the retained crop, cancels safely and res
   await click('Undo');
   assert.deepEqual(latestPlan(), saved);
 });
+
 test('discarding an incomplete first mixed pattern restores the single crop without saving', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
   await choose('row-pattern', 'in-row');
@@ -112,6 +115,7 @@ test('discarding an incomplete first mixed pattern restores the single crop with
   assert.equal(globalThis.__editorCanvas.plan.version, 6);
   assert.equal(document.getElementById('row-pattern').value, 'single');
 });
+
 test('area Copy/Paste controls work without keyboard shortcuts and preserve mixed snapshots through Undo/Redo', async () => {
   const area = patternArea('alternating');
   await openBed({ ...bed, widthCm: 200, areaPlan: patternPlan(area) }, mixedOptions());
@@ -130,6 +134,7 @@ test('area Copy/Paste controls work without keyboard shortcuts and preserve mixe
   await click('Redo');
   assert.deepEqual(latestPlan(), saved);
 });
+
 test('numeric bed resizing scales mixed areas while retaining snapshots, patterns and clearances', async () => {
   const area = patternArea('alternating', { clearancesCm: { left: 20 } });
   await openBed({ ...bed, widthCm: 200, lengthCm: 300, areaPlan: patternPlan(area) }, mixedOptions());
@@ -144,6 +149,7 @@ test('numeric bed resizing scales mixed areas while retaining snapshots, pattern
   assert.deepEqual(saved.clearancesCm, { left: 20 });
   assert.deepEqual(globalThis.__editorCanvas.plan.areas[0], saved);
 });
+
 test('within-row controls default to Repeat, preserve crop identities, autosave schemes and support Undo/Redo', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, replacementOptions());
   const beforePattern = () => {
@@ -190,6 +196,7 @@ test('within-row controls default to Repeat, preserve crop identities, autosave 
   );
   assert.equal(currentArea().pattern.sequence, 'mirrored');
 });
+
 test('mixed editor crop swatches match the sequence legend and stay attached to crops through reorder and Undo', async () => {
   const area = replacementArea('in-row');
   await openBed({ ...bed, areaPlan: patternPlan(area) }, replacementOptions());
@@ -218,6 +225,7 @@ test('mixed editor crop swatches match the sequence legend and stay attached to 
   assert.deepEqual(swatches(), before);
   assert.ok(latestPlan().areas[0].pattern.entries.every((entry) => !('cropColorIndex' in entry)));
 });
+
 test('all garden beds share one distinct crop palette in single and mixed editor controls', async () => {
   const mixed = replacementArea('alternating');
   Object.assign(mixed, { widthCm: 300, rowCount: 8 });

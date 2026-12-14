@@ -27,6 +27,7 @@ import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 const subscribeToNothing = () => () => {};
+
 type Navigation = {
   destination: Destination;
   calendarAvailable: boolean;
@@ -38,6 +39,7 @@ type Navigation = {
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void;
   beforeSignOut: () => Promise<string | null>;
 };
+
 const Context = createContext<Navigation | null>(null);
 export const useWorkspaceNavigation = (): Navigation | null => useContext(Context);
 
@@ -352,7 +354,7 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): 
   useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
 }
 
-/** What a form tells the leave guard, so that leaving with changes asks to save, discard or stay. */
+// What a form tells the leave guard, so that leaving with changes asks to save, discard or stay.
 type FormLeave = {
   dirty: boolean;
   /** True while the form is saving. */
@@ -366,6 +368,7 @@ type FormLeave = {
   /** Shown in the leave prompt in place of the general explanation. */
   help?: string;
 };
+
 /** Registers the form's own save, so that leaving shares its validation and its error handling. */
 export function useFormLeave({
   dirty,
@@ -406,6 +409,7 @@ export function WorkspaceBack({ onBack, children }: { onBack: () => void; childr
   const navigation = useWorkspaceNavigation();
   return <BackButton label={children} onClick={() => (navigation ? navigation.request(onBack) : onBack())} />;
 }
+
 export function useGuardedBack(onBack: () => void): () => void {
   const navigation = useWorkspaceNavigation();
   return () => (navigation ? navigation.request(onBack) : onBack());

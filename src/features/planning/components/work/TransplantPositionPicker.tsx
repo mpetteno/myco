@@ -23,6 +23,7 @@ const marks = {
     label: 'timeline.positionsOther',
   },
 } as const;
+
 const PAGE_SIZE = 180;
 
 function axisSize(coordinates: readonly number[], length: number, minimum: number) {

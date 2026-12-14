@@ -1,7 +1,9 @@
-// What the plan screen changes in the seedbed before the draft is saved: another number
-// of seeds for a link that is already saved, or a link that the plan takes over, as for a
-// transplant added by hand. Such a link is marked as managed by the plan and for
-// transplanting only.
+/*
+ * What the plan screen changes in the seedbed before the draft is saved: another number
+ * of seeds for a link that is already saved, or a link that the plan takes over, as for a
+ * transplant added by hand. Such a link is marked as managed by the plan and for
+ * transplanting only.
+ */
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';

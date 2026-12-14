@@ -1,7 +1,9 @@
-// The languages of the interface and the function that writes a message. Italian is assembled
-// here from the Italian half of each message file. A message a language lacks is shown in
-// English, a regional locale uses its parent ('it-IT' reads 'it'), and {name} takes the value
-// passed for it. See docs/localization.md, "Fixed frontend messages".
+/*
+ * The languages of the interface and the function that writes a message. Italian is assembled
+ * here from the Italian half of each message file. A message a language lacks is shown in
+ * English, a regional locale uses its parent ('it-IT' reads 'it'), and {name} takes the value
+ * passed for it. See docs/localization.md, "Fixed frontend messages".
+ */
 
 import { en } from './en';
 import { italianCatalogueMessages } from './messages/catalogueMessages';
@@ -60,6 +62,7 @@ export const catalogues: Catalogues = {
 
 /** The language in use and the function that writes its messages. */
 export type I18n = { locale: string; t: Translator };
+
 export function createI18n(requestedLocale: string, messages: Catalogues = catalogues): I18n {
   let locale = 'en';
   try {

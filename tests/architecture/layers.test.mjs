@@ -1,7 +1,9 @@
-// The source has four layers: app, features, domain, shared. A layer imports
-// only from the layers below it, and domain is plain TypeScript. This test reads
-// every import in src and names the ones that break either rule.
-// See docs/architecture.md, "Layers".
+/*
+ * The source has four layers: app, features, domain, shared. A layer imports
+ * only from the layers below it, and domain is plain TypeScript. This test reads
+ * every import in src and names the ones that break either rule.
+ * See docs/architecture.md, "Layers".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -10,12 +12,14 @@ import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
 const importPattern = /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)['"]([^'"]+)['"]/g;
+
 // What each layer may not import. src/main.tsx is the entry and belongs to no layer.
 const forbidden = {
   shared: ['domain', 'features', 'app'],
   domain: ['features', 'app'],
   features: ['app'],
 };
+
 // Which feature area imports which, as measured when the areas were formed. The
 // list may only shrink. account, catalogue, gardens, guide and notes import no
 // other area.
@@ -51,6 +55,7 @@ const areaImports = {
   planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'seedbed'],
   seedbed: ['actual-state', 'calendar', 'catalogue', 'layout-editor'],
 };
+
 // The areas that still import each other in a circle, because a screen of one
 // shows parts of another. The aim is an empty list: see docs/follow-ups.md.
 const knot = [
@@ -64,6 +69,7 @@ const knot = [
   'planning',
   'seedbed',
 ];
+
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
 

@@ -1,6 +1,8 @@
-// Puts rows of a plan draft on the calendar, and opens the record dialog for a row or for
-// an activity already scheduled. Nothing goes to the calendar while a request runs or the
-// draft has changes to save first. Rows are checked, and sent, in the order they happen.
+/*
+ * Puts rows of a plan draft on the calendar, and opens the record dialog for a row or for
+ * an activity already scheduled. Nothing goes to the calendar while a request runs or the
+ * draft has changes to save first. Rows are checked, and sent, in the order they happen.
+ */
 
 import { orderDraftActivities, orderSeedbedBeforeTransplants } from '@/domain/activities/draftActivityPlan';
 import type { RelatedActivity } from '@/domain/activities/draftActivityPlan';

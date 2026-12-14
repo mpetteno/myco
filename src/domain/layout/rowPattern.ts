@@ -1,7 +1,9 @@
-// The pattern of a row area: one crop, crops alternating row by row, or crops alternating
-// along every row. A mixed pattern holds two to eight entries with at least two different
-// crops, and a planted position is named 'row:entry:column'. The database checks the same.
-// See docs/mixed-crop-planting.md, "Pattern choices".
+/*
+ * The pattern of a row area: one crop, crops alternating row by row, or crops alternating
+ * along every row. A mixed pattern holds two to eight entries with at least two different
+ * crops, and a planted position is named 'row:entry:column'. The database checks the same.
+ * See docs/mixed-crop-planting.md, "Pattern choices".
+ */
 
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
@@ -14,25 +16,30 @@ import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 export type RowComponent = { readonly id: string; readonly plant: PlantSnapshot; readonly plantSpacingCm: number };
 export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
 export type InRowSequence = (typeof IN_ROW_SEQUENCES)[number];
+
 /** The message that names each way of repeating a group of crops along a row. */
 export const inRowSequenceLabels = {
   repeat: 'editor.repeat',
   shifted: 'editor.shifted',
   mirrored: 'editor.mirrored',
 } as const satisfies Record<InRowSequence, TranslationKey>;
+
 export type RowPattern =
   | { readonly kind: 'single'; readonly plant: PlantSnapshot; readonly plantSpacingCm: number }
   | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
   | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
 
 export const MAX_ROW_COMPONENTS = 8;
+
 export const patternComponents = (pattern: RowPattern): readonly RowComponent[] =>
   pattern.kind === 'single'
     ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }]
     : pattern.entries;
+
 /** Names a planted position by row, entry and column, each counted from 0. Records keep them. */
 export const plantPositionId = (row: number, component: number, column: number): string =>
   `${row}:${component}:${column}`;
+
 export const validPlantPositionId = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{1,5}:[0-7]:\d{1,5}$/.test(value);
 
@@ -55,8 +62,10 @@ export function inRowComponentIndex(sequence: InRowSequence, row: number, column
 
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
+
 const distance = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER - GRID_SIZE_CM;
+
 export function validateRowPattern(value: unknown, t: Translator = english): string | null {
   if (!object(value) || typeof value.kind !== 'string' || !['single', 'alternating', 'in-row'].includes(value.kind))
     return t('planting.validation.choosePattern');

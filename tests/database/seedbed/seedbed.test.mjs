@@ -14,6 +14,7 @@ let db, garden;
 
 const row = async (sql, params) => (await db.query(sql, params)).rows[0];
 const asUser = (id) => actAs(db, id);
+
 const createGarden = async (name) =>
   (
     await row(
@@ -21,8 +22,10 @@ const createGarden = async (name) =>
       [owner, name, location],
     )
   ).id;
+
 const review = async (gardenId, draftId, version, today) =>
   (await row('select public.review_garden_draft($1,$2,$3,$4) as info', [gardenId, draftId, version, today])).info;
+
 const schedule = async (gardenId, draftId, version, today, rows, request = crypto.randomUUID()) => {
   const info = await review(gardenId, draftId, version, today);
   return (
@@ -38,6 +41,7 @@ const schedule = async (gardenId, draftId, version, today, rows, request = crypt
     ])
   ).rows;
 };
+
 // A whole garden recorded on a date.
 const recordScene = (gardenId, date, document) =>
   row(`select * from public.save_garden_record($1,$2,null,$3,$4,'Planted','',$5,'layout',null)`, [
@@ -57,6 +61,7 @@ before(async () => {
   garden = await createGarden(gardenDocument.name);
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
 });
+
 after(() => db.close());
 
 test('draft seedbeds persist with garden permissions and stay out of scheduled and recorded layouts', async () => {

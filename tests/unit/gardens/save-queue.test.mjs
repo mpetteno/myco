@@ -6,6 +6,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { GardenSaveQueue, GardenStorageError } = await loadModule('tests/support/modules/gardens.ts', 'queue');
 after(cleanupModules);
+
 const initial = {
   id: 'garden-1',
   ownerId: 'owner-1',
@@ -15,7 +16,9 @@ const initial = {
   beds: [],
   updatedAt: '2026-01-01',
 };
+
 const document = (name) => ({ name, dimensions: initial.dimensions, beds: [] });
+
 const deferred = () => {
   let resolve, reject;
   const promise = new Promise((yes, no) => {

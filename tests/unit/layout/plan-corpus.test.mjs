@@ -1,7 +1,9 @@
-// Characterises the plan model: how the client validates and previews every
-// plan of the corpus. The results are recorded in plan-corpus.client.json; a
-// change to the plan model must leave them as they are, or explain each
-// difference. Record again with UPDATE_PLAN_CORPUS=1.
+/*
+ * Characterises the plan model: how the client validates and previews every
+ * plan of the corpus. The results are recorded in plan-corpus.client.json; a
+ * change to the plan model must leave them as they are, or explain each
+ * difference. Record again with UPDATE_PLAN_CORPUS=1.
+ */
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -14,7 +16,7 @@ import { planCorpus } from '../../support/plan-corpus/plan-corpus.mjs';
 const model = await loadModule('tests/support/plan-corpus/plan-corpus-modules.ts', 'plan-corpus');
 after(cleanupModules);
 
-/** Records the message key and its values, so the wording can change freely. */
+// Records the message key and its values, so the wording can change freely.
 const messageKey = (key, values) => (values && Object.keys(values).length ? `${key} ${JSON.stringify(values)}` : key);
 
 // The two ways the app looks at a saved plan today. A change to the plan model
@@ -27,6 +29,7 @@ function validate(plan, bed) {
     return 'throws';
   }
 }
+
 function look(plan, bed) {
   const preview = model.previewPlanting(plan, bed, undefined, messageKey);
   return {
@@ -35,7 +38,7 @@ function look(plan, bed) {
   };
 }
 
-/** JSON with sorted keys, so the order in which a result is built does not matter. */
+// JSON with sorted keys, so the order in which a result is built does not matter.
 function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value && typeof value === 'object')
@@ -46,9 +49,10 @@ function canonical(value) {
       .join(',')}}`;
   return typeof value === 'number' && !Number.isFinite(value) ? `"${value}"` : JSON.stringify(value);
 }
+
 const digest = (value) => createHash('sha256').update(canonical(value)).digest('hex').slice(0, 16);
 
-/** [validation, preview error, "plants/rows" per row area, preview digest, measurements digest]. */
+// [validation, preview error, "plants/rows" per row area, preview digest, measurements digest].
 function characterise({ plan, bed }) {
   const validation = validate(plan, bed);
   let seen;

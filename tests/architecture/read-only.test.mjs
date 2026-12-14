@@ -1,11 +1,13 @@
-// Domain data is read-only: a garden, a plan or a catalogue entry is changed by building
-// a new one, so a screen, the undo history and a pending save can hold the same value
-// safely. In `src/domain` every field of an exported type is `readonly` and every list is
-// a `readonly` array. The compiler then refuses a write anywhere in the app.
-//
-// A function that builds a value step by step holds it as `Mutable<…>`
-// (src/shared/types/mutable.ts). A type that is not exported is a module's own working
-// type and is not checked.
+/*
+ * Domain data is read-only: a garden, a plan or a catalogue entry is changed by building
+ * a new one, so a screen, the undo history and a pending save can hold the same value
+ * safely. In `src/domain` every field of an exported type is `readonly` and every list is
+ * a `readonly` array. The compiler then refuses a write anywhere in the app.
+ *
+ * A function that builds a value step by step holds it as `Mutable<…>`
+ * (src/shared/types/mutable.ts). A type that is not exported is a module's own working
+ * type and is not checked.
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -25,7 +27,7 @@ function sources(directory) {
   });
 }
 
-/** The index just past a string or comment that starts at `index`, or `index` when none starts there. */
+// The index just past a string or comment that starts at `index`, or `index` when none starts there.
 function pastQuiet(text, index) {
   const char = text[index];
   if (char === '/' && text[index + 1] === '/') return text.indexOf('\n', index);
@@ -36,7 +38,7 @@ function pastQuiet(text, index) {
   return end + 1;
 }
 
-/** The text of a type declaration, from after its `=` to the `;` that ends it. */
+// The text of a type declaration, from after its `=` to the `;` that ends it.
 function bodyFrom(text, start) {
   let depth = 0;
   for (let index = start; index < text.length; index++) {
@@ -49,7 +51,7 @@ function bodyFrom(text, start) {
   return text.slice(start);
 }
 
-/** The fields of the object types in `body` that are not `readonly`. */
+// The fields of the object types in `body` that are not `readonly`.
 function writableFields(body) {
   const fields = [];
   const braces = []; // true for `{`, false for `(` and `[`
@@ -76,7 +78,7 @@ function writableFields(body) {
   return fields;
 }
 
-/** Where the element type of the list whose `[]` is at `at` starts. */
+// Where the element type of the list whose `[]` is at `at` starts.
 function elementStart(text, at) {
   let index = at - 1;
   const last = text[index];
@@ -94,7 +96,7 @@ function elementStart(text, at) {
   return index + 1;
 }
 
-/** Whether `body` holds a list type that is not `readonly`. */
+// Whether `body` holds a list type that is not `readonly`.
 function hasWritableList(body) {
   for (let at = 1; at < body.length - 1; at++) {
     const next = pastQuiet(body, at);

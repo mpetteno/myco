@@ -1,7 +1,9 @@
-// How a row of a plan draft goes to the calendar and comes back from it: the activity a row
-// sends, the problem that stops it, and what the plan keeps once the calendar holds a task.
-// A scheduled row leaves the plan; a green manure cut planned with its sowing stays, now
-// linked to the scheduled sowing.
+/*
+ * How a row of a plan draft goes to the calendar and comes back from it: the activity a row
+ * sends, the problem that stops it, and what the plan keeps once the calendar holds a task.
+ * A scheduled row leaves the plan; a green manure cut planned with its sowing stays, now
+ * linked to the scheduled sowing.
+ */
 
 import { activityKey, activitySuggestions } from '@/domain/activities/draftActivityPlan';
 import type { ScheduleRow } from '@/domain/activities/draftActivityPlan';

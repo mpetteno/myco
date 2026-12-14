@@ -1,7 +1,9 @@
-// Reads the work of one or more gardens for the calendars: activities from garden_activities and
-// records, without their scene, from the garden_record_summaries view. Deleted records are
-// included and marked. Nothing is written here; taskError turns a refusal code into the app's
-// error. See docs/database.md, "Planning and history".
+/*
+ * Reads the work of one or more gardens for the calendars: activities from garden_activities and
+ * records, without their scene, from the garden_record_summaries view. Deleted records are
+ * included and marked. Nothing is written here; taskError turns a refusal code into the app's
+ * error. See docs/database.md, "Planning and history".
+ */
 
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
@@ -12,11 +14,15 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 type Row = Record<string, unknown>;
+
 const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_plan,green_manure_sowing,green_manure_cut';
+
 const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
+
 const optional = (value: unknown) => (value == null ? undefined : String(value));
+
 export function taskFromRow(row: Row): GardenTask {
   return {
     id: String(row.id),
@@ -49,6 +55,7 @@ export function taskFromRow(row: Row): GardenTask {
     completionEventId: optional(row.completion_record_id),
   };
 }
+
 const taskMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'calendar.conflict',
   [errorCodes.invalidInput]: 'calendar.invalid',
@@ -65,6 +72,7 @@ export function taskError(problem: unknown): GardenStorageError {
   if (problem instanceof Error && !(problem instanceof TypeError)) return new GardenStorageError(problem.message);
   return storageError('calendar.connection');
 }
+
 /** Activities are the planned and completed work; records are the dated states of the garden. */
 export async function loadWork(
   gardenIds: readonly string[],

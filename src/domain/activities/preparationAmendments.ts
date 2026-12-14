@@ -1,7 +1,9 @@
-// The soil amendment the planner suggests for a bed preparation: one category, chosen from crop
-// guidance, catalogue rates in grams per square metre and what the records show on that ground.
-// It reaches the checklist as an item known by its id prefix, and a checklist keeps at most one
-// suggested item. See docs/activities.md, "Preparation, maintenance and harvest".
+/*
+ * The soil amendment the planner suggests for a bed preparation: one category, chosen from crop
+ * guidance, catalogue rates in grams per square metre and what the records show on that ground.
+ * It reaches the checklist as an item known by its id prefix, and a checklist keeps at most one
+ * suggested item. See docs/activities.md, "Preparation, maintenance and harvest".
+ */
 
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '@/domain/advice/groundHistory';
@@ -32,11 +34,13 @@ const amendmentKinds: Record<string, AmendmentKind> = {
   compost: 'compost',
   'soil amendment': 'soil_amendment',
 };
+
 /** A category without a kind is recognised by its English name. */
 export function amendmentKind(category: ProductCategory): AmendmentKind | undefined {
   const name = category.name.trim().toLowerCase();
   return category.preparation_kind ?? (Object.hasOwn(amendmentKinds, name) ? amendmentKinds[name] : undefined);
 }
+
 /** In grams per square metre. */
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
   fertilizer: 100,
@@ -56,13 +60,16 @@ export type AmendmentScope = {
   readonly wholeBed: boolean;
   readonly areas: readonly { readonly area: PlanArea; readonly number: number }[];
 };
+
 type AmendmentCrop = { readonly plant: SeedbedPlant; readonly transplant: boolean };
+
 export type AmendmentTarget = {
   readonly areaId?: string;
   readonly number?: number;
   readonly bounds: BedBounds;
   readonly crops: readonly AmendmentCrop[];
 };
+
 export type AmendmentAdvice = {
   readonly id: string;
   readonly category: ProductCategory;
@@ -70,6 +77,7 @@ export type AmendmentAdvice = {
   readonly explicit: boolean;
   readonly abundant: boolean;
 };
+
 type AmendmentHistory = {
   readonly crops: readonly GroundObservation[];
   readonly organicCover: readonly BedBounds[];
@@ -212,7 +220,7 @@ export function amendmentRate(category: ProductCategory | undefined): number | u
   return validAmount(grams) ? grams : undefined;
 }
 
-/** An estimate is shown to this precision, which hides the noise of the arithmetic. */
+// An estimate is shown to this precision, which hides the noise of the arithmetic.
 const AMOUNT_SIGNIFICANT_DIGITS = 8;
 
 export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBounds): number | undefined {

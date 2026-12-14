@@ -73,6 +73,7 @@ export type GardenSession = HistoryEditorOptions & {
   onReturnToBedRecap?: () => void;
   advice?: GardenAdviceSession;
 };
+
 type GardenPageProps = {
   session: GardenSession;
   active?: boolean;

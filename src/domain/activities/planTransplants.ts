@@ -1,6 +1,8 @@
-// The plantings of a plan that go outdoors, and how each transplant gets its plants: which
-// seedbed sowings can supply each of its crops, which one is chosen, and when to sow for
-// the day it is planned. A sowing takes its windows from the transplants it is chosen for.
+/*
+ * The plantings of a plan that go outdoors, and how each transplant gets its plants: which
+ * seedbed sowings can supply each of its crops, which one is chosen, and when to sow for
+ * the day it is planned. A sowing takes its windows from the transplants it is chosen for.
+ */
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';

@@ -12,6 +12,7 @@ const owner = '11111111-1111-4111-8111-111111111111';
 const editor = '22222222-2222-4222-8222-222222222222';
 const draftId = crypto.randomUUID();
 let db, gardenId;
+
 before(async () => {
   db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test' } });
   await seedCatalogue(db);
@@ -24,10 +25,12 @@ before(async () => {
   ).rows[0].id;
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
 });
+
 after(async () => {
   await db.close();
   cleanupModules();
 });
+
 const asUser = (id) => actAs(db, id);
 const rejected = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 
@@ -35,8 +38,10 @@ const rejected = (promise, code) => assert.rejects(promise, (error) => error.cod
 // a prepared area with nothing planted.
 const layers = (...materials) =>
   materials.map((material, index) => ({ id: `layer-${index}`, material: { ...material } }));
+
 const covered = (values = {}) => unplanted({ prepared: true, mulch: layers(straw, chips), ...values });
 const scene = (...beds) => ({ name: 'Existing garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
+
 const save = async (beds, version) =>
   (
     await db.query('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
@@ -48,8 +53,10 @@ const save = async (beds, version) =>
       scene(...beds),
     ])
   ).rows[0];
+
 const stored = async () =>
   (await db.query('select document,version from public.garden_drafts where id=$1', [draftId])).rows[0];
+
 const serverValid = async (beds) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify(beds)])).rows[0].valid;
 

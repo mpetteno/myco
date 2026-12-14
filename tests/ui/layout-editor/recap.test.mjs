@@ -41,6 +41,7 @@ test('Recap groups plant totals by type, shows area dimensions and updates witho
   assert.match(document.querySelector('section[aria-label="Plants by type"]').textContent, /22 plants · 2 areas/);
   assert.equal(globalThis.__editorFixture.saves.length, writes + 1, 'switching menus does not save garden changes');
 });
+
 test('garden Recap totals plants across copied beds and shows their full footprint without creating edits', async () => {
   const plan = areaPlan(
     rows({ lengthCm: 100 }),
@@ -75,6 +76,7 @@ test('garden Recap totals plants across copied beds and shows their full footpri
   assert.equal(recap.querySelector('input'), null);
   assert.equal(fixture.saves.length, writes, 'opening Recap does not change the garden');
 });
+
 test('garden Recap shows zero plants while counting beds without planting plans', async () => {
   await openBed();
   await click('Back to garden');
@@ -84,6 +86,7 @@ test('garden Recap shows zero plants while counting beds without planting plans'
   assert.match(recap.textContent, /Area occupied by beds2 m²/);
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
+
 test('phone Recap exposes bulk deletion and returns to Recap after cancelling', async () => {
   const media = window.matchMedia;
   window.matchMedia = (query) => ({

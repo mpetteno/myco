@@ -13,6 +13,7 @@ import { BackButton } from './BackButton';
 import { PageHeader } from './PageHeader';
 
 export type SheetPanel = 'account' | 'help';
+
 type SheetProps = {
   title: string;
   onClose: () => void;

@@ -1,7 +1,9 @@
-// A value with its undo and redo history: up to 20 earlier values, held in memory. A change
-// counts when the JSON text of the value differs, so the value must be plain data. Undo and redo
-// only hand a value back: the caller validates and saves it like any other edit.
-// See docs/planting.md, "Lay out the garden".
+/*
+ * A value with its undo and redo history: up to 20 earlier values, held in memory. A change
+ * counts when the JSON text of the value differs, so the value must be plain data. Undo and redo
+ * only hand a value back: the caller validates and saves it like any other edit.
+ * See docs/planting.md, "Lay out the garden".
+ */
 
 import { useRef, useState } from 'react';
 import type { RefObject, SetStateAction } from 'react';
@@ -32,7 +34,7 @@ export function useUndoState<T>(initial: T): UndoState<T> {
   const past = useRef<T[]>([]),
     future = useRef<T[]>([]);
 
-  /** Renders the value with what the history now allows. The same value and history render nothing. */
+  // Renders the value with what the history now allows. The same value and history render nothing.
   function render(value: T) {
     const canUndo = past.current.length > 0,
       canRedo = future.current.length > 0;

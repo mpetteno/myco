@@ -1,7 +1,9 @@
-// Guards the shape of the database API. `public` is what PostgREST exposes, so
-// it holds only what the app calls; validators, helpers and trigger functions
-// live in `private`. Nothing is reachable without signing in.
-// See docs/database.md, "Schemas and privileges".
+/*
+ * Guards the shape of the database API. `public` is what PostgREST exposes, so
+ * it holds only what the app calls; validators, helpers and trigger functions
+ * live in `private`. Nothing is reachable without signing in.
+ * See docs/database.md, "Schemas and privileges".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -12,9 +14,11 @@ import { createDatabase } from '../support/database.mjs';
 
 const root = new URL('../../', import.meta.url).pathname;
 let db;
+
 before(async () => {
   db = await createDatabase();
 });
+
 after(() => db.close());
 const column = async (sql) => (await db.query(sql)).rows.map((row) => row.name);
 
@@ -25,6 +29,7 @@ function files(directory, wanted) {
     return wanted.test(entry.name) ? [path] : [];
   });
 }
+
 // The only code that talks to the database: repositories and Edge Functions.
 const callers = [...files('src', /Repository\.ts$/), ...files('supabase/functions', /\.ts$/)].map((path) => ({
   path: relative(root, join(root, path)),

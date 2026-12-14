@@ -15,7 +15,7 @@ import type { TransplantDay } from './TransplantDateCard';
 import { TransplantDateCard } from './TransplantDateCard';
 import { TransplantDaySowing } from './TransplantDaySowing';
 
-/** One entry per transplant of the card that has positions: drafts take theirs from the position plans. */
+// One entry per transplant of the card that has positions: drafts take theirs from the position plans.
 function cardDays(card: TransplantCardGroup, plans: Planner['positionPlans']): TransplantDay[] {
   return card.items.flatMap<TransplantDay>((item) => {
     if (item.kind === 'draft') {
@@ -47,7 +47,7 @@ function cardDays(card: TransplantCardGroup, plans: Planner['positionPlans']): T
   });
 }
 
-/** The first dated day from `from` on, else the latest one, else none. */
+// The first dated day from `from` on, else the latest one, else none.
 function nearestDay(dates: readonly TransplantDay[], from: string): string {
   const days = dates
     .filter((entry) => entry.date)

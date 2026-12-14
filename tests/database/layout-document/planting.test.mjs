@@ -12,6 +12,7 @@ const owner = '11111111-1111-4111-8111-111111111111';
 const editor = '22222222-2222-4222-8222-222222222222';
 const draftId = crypto.randomUUID();
 let db, gardenId;
+
 before(async () => {
   db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test' } });
   await seedCatalogue(db);
@@ -25,10 +26,12 @@ before(async () => {
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
   await actAs(db);
 });
+
 after(async () => {
   await db.close();
   cleanupModules();
 });
+
 const asUser = (id) => actAs(db, id);
 const rejected = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 
@@ -38,8 +41,10 @@ const area = ({ plant, plantSpacingCm = 30, ...values } = {}) =>
     pattern: { kind: 'single', plant: plant === undefined ? { ...snapshot } : plant, plantSpacingCm },
     ...values,
   });
+
 const cropPlan = (...areas) => patternPlan(...(areas.length ? areas : [area()]));
 const scene = (beds) => ({ name: 'Fixture garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
+
 const saveBeds = async (beds, version) =>
   (
     await db.query('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
@@ -51,8 +56,10 @@ const saveBeds = async (beds, version) =>
       scene(beds),
     ])
   ).rows[0];
+
 const stored = async () =>
   (await db.query('select document,version from public.garden_drafts where id=$1', [draftId])).rows[0];
+
 // The validators are internal, so the agreement checks run as the superuser.
 const serverValid = async (value, size = bed) =>
   (
@@ -60,8 +67,10 @@ const serverValid = async (value, size = bed) =>
       JSON.stringify([{ ...bed, ...size, areaPlan: value }]),
     ])
   ).rows[0].valid;
+
 const candidates = async (value) =>
   Number((await db.query('select private.pattern_row_candidates($1) as count', [JSON.stringify(value)])).rows[0].count);
+
 // The client and the database must accept the same plans and count the same plants.
 async function agree(value, size = bed, label = '') {
   const valid = !model.validateAreaPlan(value, { ...bed, ...size });

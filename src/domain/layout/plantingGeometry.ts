@@ -1,7 +1,9 @@
-// The rows of a plan as the canvas and the summaries read them: the preview of
-// patternGeometry.ts, with each point and guide given its area's place among the plan's row
-// areas and its crop's colour. Only the rows are looked at, so an error elsewhere hides no plant.
-// See docs/areas.md.
+/*
+ * The rows of a plan as the canvas and the summaries read them: the preview of
+ * patternGeometry.ts, with each point and guide given its area's place among the plan's row
+ * areas and its crop's colour. Only the rows are looked at, so an error elsewhere hides no plant.
+ * See docs/areas.md.
+ */
 
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -26,6 +28,7 @@ export type PlantRowGuide = {
   readonly colorKey?: string;
   readonly cropColorIndex?: number;
 };
+
 /** The plants of a plan's rows. `counts`, and `areaIndex` on points and guides, follow `rowAreas(plan)`. */
 export type PlantingPreview = {
   readonly points: readonly PlantPoint[];

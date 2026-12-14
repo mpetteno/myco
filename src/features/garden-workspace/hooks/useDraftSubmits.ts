@@ -1,6 +1,8 @@
-// What the dialogs on drafts save: a new draft, a new name, a draft recorded as done, and a
-// removed draft. Each request has a token derived from what was submitted, so sending the
-// same dialog again is recognised as the same request.
+/*
+ * What the dialogs on drafts save: a new draft, a new name, a draft recorded as done, and a
+ * removed draft. Each request has a token derived from what was submitted, so sending the
+ * same dialog again is recognised as the same request.
+ */
 
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';

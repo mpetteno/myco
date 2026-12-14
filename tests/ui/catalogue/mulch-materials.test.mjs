@@ -6,36 +6,45 @@ import { JSDOM } from 'jsdom';
 import { loadPanel, cleanupPanel } from './mulch-panel.mjs';
 
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
+
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event', 'MouseEvent'])
   globalThis[key] = dom.window[key];
+
 window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
+
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { MulchCataloguePanel } = await loadPanel();
 let root;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
 });
+
 after(() => {
   dom.window.close();
   cleanupPanel();
 });
+
 const button = (label) =>
   [...document.querySelectorAll('button')].find(
     (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
   );
+
 async function click(label) {
   const item = button(label);
   assert.ok(item, `Missing button: ${label}`);
   await act(async () => item.click());
 }
+
 async function type(id, value) {
   const input = document.getElementById(id);
   assert.ok(input);
@@ -44,6 +53,7 @@ async function type(id, value) {
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
 }
+
 async function open(data, loadError = null) {
   globalThis.__mulchFixture = { data, loadError, writes: [], removals: [], save: async () => {} };
   root = createRoot(document.getElementById('root'));

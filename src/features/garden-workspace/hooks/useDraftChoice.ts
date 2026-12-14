@@ -1,6 +1,8 @@
-// Choosing, closing and starting drafts in the garden workspace, and opening the dialogs
-// that act on the open draft. A draft chosen for a phone bed must hold that bed, and a
-// plan asked for before a draft was chosen opens once one is.
+/*
+ * Choosing, closing and starting drafts in the garden workspace, and opening the dialogs
+ * that act on the open draft. A draft chosen for a phone bed must hold that bed, and a
+ * plan asked for before a draft was chosen opens once one is.
+ */
 
 import { documentOf, latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';

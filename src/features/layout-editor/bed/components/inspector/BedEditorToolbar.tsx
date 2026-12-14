@@ -7,6 +7,7 @@ import { bottomBar } from '@/shared/ui/classNames';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
 
 export type BedEditorTool = 'area' | 'bed' | 'recap' | 'suggestions';
+
 type BedEditorToolbarProps = {
   tool: BedEditorTool;
   controlsOpen: boolean;

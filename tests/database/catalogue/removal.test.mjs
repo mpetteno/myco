@@ -7,7 +7,9 @@ import { bed } from '../../support/fixtures/planting.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
+
 const asUser = (db, id) => actAs(db, id);
+
 const location = {
   enteredLocation: 'Milano',
   displayName: 'Milano, Italy',
@@ -16,6 +18,7 @@ const location = {
   countryCode: 'IT',
   regionCode: 'IT-25',
 };
+
 async function setup() {
   const db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -63,6 +66,7 @@ async function setup() {
   const loaded = (await db.query('select * from public.plant_cultivars where id=$1', [cultivar.id])).rows[0];
   return { db, crop, cultivar: loaded, material, profile, entry, parentCare, family };
 }
+
 // A garden whose draft and record both hold snapshots of the crop, cultivar and material.
 async function documents(fixture, areas) {
   const { db, crop, cultivar, material, family } = fixture;
@@ -151,6 +155,7 @@ async function documents(fixture, areas) {
   await actAs(db);
   return { document, draft, plant };
 }
+
 async function snapshots(db) {
   await actAs(db);
   const result = {};
@@ -163,6 +168,7 @@ async function snapshots(db) {
   assert.equal(result.garden_records.length, result.gardens.length);
   return result;
 }
+
 const denied = (promise) => assert.rejects(promise, (error) => error.code === '42501');
 const stale = (promise) => assert.rejects(promise, (error) => error.code === '40001');
 

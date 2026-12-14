@@ -1,6 +1,8 @@
-// The state of the garden workspace that describes what is on screen: the notes, the phone
-// screens, the page and its inspection, the garden as recorded, and the work loaded for it.
-// Nothing here talks to the backend.
+/*
+ * The state of the garden workspace that describes what is on screen: the notes, the phone
+ * screens, the page and its inspection, the garden as recorded, and the work loaded for it.
+ * Nothing here talks to the backend.
+ */
 
 import { useLayoutEffect, useRef, useState } from 'react';
 

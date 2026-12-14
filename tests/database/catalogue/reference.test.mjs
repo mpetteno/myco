@@ -3,9 +3,12 @@ import { before, after, test } from 'node:test';
 
 import { actAs, createDatabase } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
+
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
+
 let db, family, crop, otherCrop, cultivar, calendar, living, organic, material;
+
 const location = {
   enteredLocation: 'Milano',
   displayName: 'Milano, Lombardia, Italia',
@@ -14,9 +17,11 @@ const location = {
   countryCode: 'IT',
   regionCode: 'IT-25',
 };
+
 const asUser = (id) => actAs(db, id);
 const denied = (promise) => assert.rejects(promise, (e) => e.code === '42501');
 const invalid = (promise) => assert.rejects(promise, (e) => e.code === '23514');
+
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -47,6 +52,7 @@ before(async () => {
     )
   ).rows[0].id;
 });
+
 after(() => db.close());
 
 test('new catalogue tables allow authenticated reading, restrict writes and metadata, and deny anonymous access', async () => {

@@ -7,13 +7,16 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan, component, bed } from '../../support/fixtures/patterns.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/patterns.ts', 'pattern-db');
+
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',
   outsider = '33333333-3333-4333-8333-333333333333';
+
 const draftId = crypto.randomUUID();
 let db, garden;
 const asUser = (id) => actAs(db, id);
 const scene = (beds) => ({ name: 'Pattern test', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
+
 const save = async (beds, version) =>
   (
     await db.query('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
@@ -25,11 +28,14 @@ const save = async (beds, version) =>
       scene(beds),
     ])
   ).rows[0];
+
 // The validators are internal, so these checks run as the superuser.
 const serverValid = async (document) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify([document])])).rows[0].valid;
+
 const candidates = async (area) =>
   Number((await db.query('select private.pattern_row_candidates($1) as count', [JSON.stringify(area)])).rows[0].count);
+
 before(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
@@ -45,6 +51,7 @@ before(async () => {
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
   await actAs(db);
 });
+
 after(async () => {
   await db.close();
   cleanupModules();

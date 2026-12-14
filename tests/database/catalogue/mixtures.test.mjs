@@ -8,11 +8,14 @@ import { straw } from '../../support/fixtures/mulch.mjs';
 import { planV5 } from '../../support/fixtures/planting.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/areas.ts', 'areas-db');
+
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
+
 let db, crop, otherCrop, cultivar, garden;
 const asUser = (id) => actAs(db, id);
 const sqlError = (promise, code) => assert.rejects(promise, (error) => error.code === code);
+
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -35,16 +38,20 @@ before(async () => {
     )
   ).rows[0].id;
 });
+
 after(async () => {
   await db.close();
   cleanupModules();
 });
+
 const composition = () => [
   { plant_type_id: crop, cultivar_id: cultivar, weight_percent: 60 },
   { plant_type_id: otherCrop, cultivar_id: null, weight_percent: 40 },
 ];
+
 const save = (id = null, version = null, components = composition(), name = 'Mix') =>
   db.query('select public.save_seed_mixture($1,$2,$3,$4) as id', [id, version, { name, notes: '' }, components]);
+
 const serverValid = async (plan) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify([{ ...bed, areaPlan: plan }])]))
     .rows[0].valid;

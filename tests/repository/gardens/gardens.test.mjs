@@ -7,6 +7,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const repository = await loadModule('tests/support/modules/gardens.ts', 'repository');
 after(cleanupModules);
+
 const row = {
   id: 'garden-1',
   owner_id: 'owner-1',
@@ -16,6 +17,7 @@ const row = {
   version: 1,
   updated_at: '2026-01-01',
 };
+
 const location = {
   enteredLocation: 'Milano',
   displayName: 'Milano, Lombardia, Italia',
@@ -24,7 +26,9 @@ const location = {
   countryCode: 'IT',
   regionCode: 'IT-25',
 };
+
 const document = { name: row.name, dimensions: { widthCm: 500, lengthCm: 300 }, beds: [], location };
+
 function fixture(replies) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://garden-test.supabase.co', 'sb_publishable_fixture', {

@@ -1,5 +1,7 @@
-// The slot through which the app hands the workspace menu the Account and Help screens.
-// See docs/architecture.md, "Layers".
+/*
+ * The slot through which the app hands the workspace menu the Account and Help screens.
+ * See docs/architecture.md, "Layers".
+ */
 
 import { createContext } from 'react';
 import type { ComponentType } from 'react';
@@ -15,4 +17,5 @@ export type WorkspacePanels = {
   Account: ComponentType<{ user: AppUser; beforeSignOut?: () => Promise<string | null> }>;
   Help: ComponentType<{ onBack: () => void }>;
 };
+
 export const WorkspacePanelsScope = createContext<WorkspacePanels | null>(null);

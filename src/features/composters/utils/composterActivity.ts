@@ -1,7 +1,9 @@
-// The title and notes of the activity that records a change to a composter: added, edited,
-// moved or removed. A title longer than the database allows is cut, and the full name then goes
-// in the notes. Dimensions are in cm, written in the reader's number format.
-// See docs/saved-gardens.md, "Composters".
+/*
+ * The title and notes of the activity that records a change to a composter: added, edited,
+ * moved or removed. A title longer than the database allows is cut, and the full name then goes
+ * in the notes. Dimensions are in cm, written in the reader's number format.
+ * See docs/saved-gardens.md, "Composters".
+ */
 
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { composterShapeLabels } from '@/domain/layout/composter';

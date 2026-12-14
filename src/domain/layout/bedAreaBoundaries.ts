@@ -1,7 +1,9 @@
-// The lines that separate the areas of a bed, as segments [x1, y1, x2, y2] in cm from the
-// bed's top-left corner. An edge on the bed's own outline is left out, and edges that meet or
-// overlap on one line become one segment, so a shared edge is drawn once.
-// See docs/areas.md.
+/*
+ * The lines that separate the areas of a bed, as segments [x1, y1, x2, y2] in cm from the
+ * bed's top-left corner. An edge on the bed's own outline is left out, and edges that meet or
+ * overlap on one line become one segment, so a shared edge is drawn once.
+ * See docs/areas.md.
+ */
 
 import type { Bed } from './bed';
 

@@ -1,7 +1,9 @@
-// The rows of a plan draft and what they are planned from: the reviewed draft, the seedbed
-// changes made in the planner, and the rows as last saved. A plan opens with one row per
-// suggestion of the review, the details kept in this browser (draftPlanStorage.ts) and the
-// rows added by hand.
+/*
+ * The rows of a plan draft and what they are planned from: the reviewed draft, the seedbed
+ * changes made in the planner, and the rows as last saved. A plan opens with one row per
+ * suggestion of the review, the details kept in this browser (draftPlanStorage.ts) and the
+ * rows added by hand.
+ */
 
 import { useMemo, useState } from 'react';
 

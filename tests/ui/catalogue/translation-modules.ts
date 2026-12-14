@@ -2,10 +2,12 @@ export * from '@/domain/catalogue/catalogueTranslation';
 export * from '@/features/catalogue/localization/api/translationRepository';
 export * from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 export { CatalogueLanguageDialog } from '@/features/catalogue/localization/components/CatalogueLanguageDialog';
+
 export {
   CatalogueLanguageField,
   CatalogueLanguageButton,
 } from '@/features/catalogue/localization/components/CatalogueLanguageField';
+
 export { I18nProvider } from '@/shared/i18n/I18nProvider';
 export { createI18n, catalogues } from '@/shared/i18n/i18n';
 export { WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';

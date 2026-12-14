@@ -1,6 +1,8 @@
-// Changes that give a row of a plan draft another kind, place or seedbed, and the rows added
-// by hand. A transplant added by hand reserves its seedbed link until the row changes
-// again, so the seedbed plans the seedlings it needs.
+/*
+ * Changes that give a row of a plan draft another kind, place or seedbed, and the rows added
+ * by hand. A transplant added by hand reserves its seedbed link until the row changes
+ * again, so the seedbed plans the seedlings it needs.
+ */
 
 import { draftActivityBed, scopedSeedbed } from '@/domain/activities/draftActivityPlan';
 import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';

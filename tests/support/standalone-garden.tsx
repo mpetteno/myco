@@ -1,4 +1,5 @@
-// Test harness: mounts the garden editor on its own, saving through the editor fixture.
+/* Test harness: mounts the garden editor on its own, saving through the editor fixture. */
+
 import { useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 

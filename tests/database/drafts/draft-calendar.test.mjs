@@ -7,6 +7,7 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',
   outsider = '33333333-3333-4333-8333-333333333333';
+
 const bed = { id: 'a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
 const doc = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed] };
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
@@ -14,6 +15,7 @@ const today = '2026-11-25';
 let db, garden, other;
 const user = (id) => actAs(db, id);
 const row = async (sql, args) => (await db.query(sql, args)).rows[0];
+
 const createGarden = async (ownerId, name) =>
   (
     await row(
@@ -21,6 +23,7 @@ const createGarden = async (ownerId, name) =>
       [ownerId, name, location],
     )
   ).id;
+
 const save = (id, version = null, document = doc, request = crypto.randomUUID(), gardenId = garden) =>
   row('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
     gardenId,
@@ -30,10 +33,13 @@ const save = (id, version = null, document = doc, request = crypto.randomUUID(),
     'Alternative',
     document,
   ]);
+
 const review = async (draft, gardenId = garden) =>
   (await row('select public.review_garden_draft($1,$2,$3,$4) as info', [gardenId, draft.id, draft.version, today]))
     .info;
+
 const checklist = [{ id: 'one', text: 'Plant herbs', done: false }];
+
 const work = (options = {}) => ({
   activityType: options.type ?? 'layout',
   plannedDate: today,
@@ -42,6 +48,7 @@ const work = (options = {}) => ({
   workItems: checklist,
   ...(options.type === 'care' ? {} : { bedId: bed.id }),
 });
+
 // Schedules one activity from the draft as reviewed now.
 async function plan(draft, options = {}) {
   const gardenId = options.garden ?? garden;
@@ -57,6 +64,7 @@ async function plan(draft, options = {}) {
     JSON.stringify([work(options)]),
   ]);
 }
+
 const complete = (task, options = {}) =>
   row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7)', [
     task.garden_id,
@@ -67,6 +75,7 @@ const complete = (task, options = {}) =>
     'Done',
     options.confirmed ?? true,
   ]);
+
 const record = (draft, options = {}) =>
   row('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
     options.garden ?? garden,
@@ -91,6 +100,7 @@ before(async () => {
   garden = await createGarden(owner, 'Garden');
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
 });
+
 after(() => db.close());
 
 test('independent drafts have optimistic versions, payload-aware retries, validation and editor access', async () => {

@@ -1,5 +1,7 @@
-// The plants of a plan's rows: every point, row guide, crop region and spacing warning,
-// built from the row layouts of a plan that passed its checks. See docs/areas.md.
+/*
+ * The plants of a plan's rows: every point, row guide, crop region and spacing warning,
+ * built from the row layouts of a plan that passed its checks. See docs/areas.md.
+ */
 
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -14,7 +16,7 @@ import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey } from './plantingPlan';
 import { inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
 
-/** A plant stands in the middle of the grid cell it takes. */
+// A plant stands in the middle of the grid cell it takes.
 const HALF_CELL_CM = GRID_SIZE_CM / 2;
 
 export type PatternPoint = {
@@ -26,6 +28,7 @@ export type PatternPoint = {
   readonly plant: PlantSnapshot;
   readonly positionId: string;
 };
+
 export type PatternGuide = {
   readonly areaId: string;
   readonly rowIndex: number;
@@ -35,6 +38,7 @@ export type PatternGuide = {
   readonly x2Cm: number;
   readonly y2Cm: number;
 };
+
 export type PatternWarning = {
   readonly areaId: string;
   readonly rowIndex: number;
@@ -43,11 +47,13 @@ export type PatternWarning = {
   readonly actualCm: number;
   readonly recommendedCm: number;
 };
+
 export type PatternRegion = BedBounds & {
   readonly areaId: string;
   readonly componentId: string;
   readonly plant: PlantSnapshot;
 };
+
 export type PatternPreview = {
   readonly points: readonly PatternPoint[];
   readonly rowGuides: readonly PatternGuide[];

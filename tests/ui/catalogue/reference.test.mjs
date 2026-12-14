@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
 const repository = join(directory, 'repository.mjs');
+
 await writeFile(
   repository,
   `import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
@@ -18,7 +19,9 @@ export const removeCultivar=async(current)=>{
 };
 export const saveReference=async(...args)=>{globalThis.__referenceUI.writes.push(args);if(globalThis.__referenceUI.error)throw globalThis.__referenceUI.error;};`,
 );
+
 const catalogueRepository = join(directory, 'catalogue.mjs');
+
 await writeFile(
   catalogueRepository,
   `
@@ -34,23 +37,32 @@ await writeFile(
   export const saveRule=async()=>{};
 `,
 );
+
 const cropEditorRepository = join(directory, 'crop-editor.mjs');
+
 await writeFile(
   cropEditorRepository,
   `export const saveCropEditor=async(...args)=>{globalThis.__referenceUI.writes.push(args);if(globalThis.__referenceUI.error)throw globalThis.__referenceUI.error;};`,
 );
+
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
+
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'HTMLSelectElement', 'Event'])
   globalThis[key] = dom.window[key];
+
 window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
+
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 const { act, createElement } = await import('react'),
   { createRoot } = await import('react-dom/client');
+
 const {
   ReferenceCataloguePanel,
   GrowingCalendar,
@@ -72,20 +84,26 @@ const {
   ],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
+
 let root;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
 });
+
 after(async () => {
   dom.window.close();
   cleanupModules();
 });
+
 const button = (text) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === text);
+
 async function click(text) {
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
 }
+
 async function change(id, value) {
   const element = document.getElementById(id);
   assert.ok(element, 'Missing ' + id);
@@ -97,6 +115,7 @@ async function change(id, value) {
     element.dispatchEvent(new window.Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
 }
+
 const empty = () =>
   Object.fromEntries(
     [
@@ -113,11 +132,13 @@ const empty = () =>
       'calendar_windows',
     ].map((key) => [key, []]),
   );
+
 async function open(Component, props, data) {
   globalThis.__referenceUI = { data, writes: [], removals: [], locations: [] };
   root = createRoot(document.getElementById('root'));
   await act(async () => root.render(createElement(Component, props)));
 }
+
 test('readers browse cultivar guidance without management controls; admin errors preserve overrides', async () => {
   const data = {
     ...empty(),
@@ -184,6 +205,7 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
   assert.ok(button('Edit'));
   assert.equal(button('Remove'), undefined);
 });
+
 test('garden creation requires a region, retains an optional city and saves without a lookup', async () => {
   const created = [];
   await open(GardenCreateForm, { onCreate: async (document) => created.push(document) }, {});

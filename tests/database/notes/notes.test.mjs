@@ -13,6 +13,7 @@ const row = async (sql, params) => (await db.query(sql, params)).rows[0];
 const asUser = (user) => actAs(db, user);
 const asAdmin = () => actAs(db, null);
 const asService = () => actAs(db, null, 'service_role');
+
 const garden = async () =>
   (
     await row(
@@ -20,7 +21,9 @@ const garden = async () =>
       [owner, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
     )
   ).id;
+
 const share = (gardenId) => db.query("select public.share_garden($1,'editor@example.test')", [gardenId]);
+
 const save = (
   gardenId,
   {
@@ -52,16 +55,22 @@ const save = (
     category,
     image,
   ]);
+
 const stage = async (gardenId, imageId) =>
   (await row('select public.stage_note_photo($1,$2) as ready', [gardenId, imageId])).ready;
+
 const upload = (path, bucket = notesBucket) =>
   db.query('insert into storage.objects(bucket_id,name) values($1,$2)', [bucket, path]);
+
 const photo = (path, bucket = notesBucket) =>
   row('select name from storage.objects where bucket_id=$1 and name=$2', [bucket, path]);
+
 const stageCatalogue = (id) => row('select public.stage_catalogue_photo($1) as ready', [id]);
 const note = (id) => row('select * from public.garden_notes where id=$1', [id]);
+
 const remove = (gardenId, id, revision) =>
   db.query('select public.delete_garden_note($1,$2,$3)', [gardenId, id, revision]);
+
 // The garden as recorded on a date, written directly: these tests are about notes, not about recording.
 const scene = (gardenId, date, beds, composters) =>
   db.query(
@@ -79,6 +88,7 @@ before(async () => {
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [owner]);
 });
+
 after(() => db.close());
 
 test('garden notes allow shared editing, stable retries, and revision-checked removal', async () => {

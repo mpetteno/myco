@@ -1,19 +1,22 @@
-// What the rotation rules say about growing one crop after another. The most specific rule wins,
-// variety over crop over family, and among equals a caution wins. With no rule at all, a crop
-// after one of its own family is to be avoided.
-// See docs/suggestions.md, "What history establishes".
+/*
+ * What the rotation rules say about growing one crop after another. The most specific rule wins,
+ * variety over crop over family, and among equals a caution wins. With no rule at all, a crop
+ * after one of its own family is to be avoided.
+ * See docs/suggestions.md, "What history establishes".
+ */
 
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import type { RotationRule } from './referenceModel';
 import type { RotationRelationship } from './referenceOptions';
 
-/** A rule about a variety outranks any mix of rules about its crop (1 a side) or family (0). */
+// A rule about a variety outranks any mix of rules about its crop (1 a side) or family (0).
 const VARIETY_RULE_WEIGHT = 3;
 
 /** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
 export type RuleSide = 'current' | 'previous';
 type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
+
 export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
   familyId?.trim() ? `family:${familyId}` : undefined;
 
@@ -25,6 +28,7 @@ export type RotationAdvice = {
   /** True when no rule matches and both crops belong to the same family, which is a crop to avoid. */
   readonly automatic: boolean;
 };
+
 /**
  * Explicit rules always take precedence over the calculated family fallback.
  * Preserve the existing specificity weights and caution-first tie breaking.

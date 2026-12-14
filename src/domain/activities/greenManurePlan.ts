@@ -1,6 +1,8 @@
-// Green manure in a plan: a broadcast area sown with a seed mixture at a density in g/m², and the
-// cut that ends it. The cut is expected in April or May after an autumn sowing, and six to nine
-// weeks after a spring one. See docs/activities.md, "Green manure".
+/*
+ * Green manure in a plan: a broadcast area sown with a seed mixture at a density in g/m², and the
+ * cut that ends it. The cut is expected in April or May after an autumn sowing, and six to nine
+ * weeks after a spring one. See docs/activities.md, "Green manure".
+ */
 
 import type { DateRange } from '@/domain/advice/activityTiming';
 import { isoDay, LAST_DAY, MAX_YEAR, yearText } from '@/domain/calendar/days';
@@ -16,26 +18,31 @@ import type { TaskWork } from './taskWork';
 
 export const greenManureProfiles = ['autumn', 'spring'] as const;
 export type GreenManureProfile = (typeof greenManureProfiles)[number];
+
 /** The advice on when to sow and when to cut, for each season of sowing. */
 export const greenManureSowHelp = {
   autumn: 'greenManure.sowHelp.autumn',
   spring: 'greenManure.sowHelp.spring',
 } as const satisfies Record<GreenManureProfile, TranslationKey>;
+
 export const greenManureCutHelp = {
   autumn: 'greenManure.cutHelp.autumn',
   spring: 'greenManure.cutHelp.spring',
 } as const satisfies Record<GreenManureProfile, TranslationKey>;
+
 export type GreenManureDraft = {
   readonly profile: GreenManureProfile;
   readonly cutDate: string;
   readonly nextCropDate?: string;
   readonly cutDetails?: Partial<TaskWork> & { readonly title: string; readonly notes: string };
 };
+
 export type GreenManureCutInput = {
   readonly profile: GreenManureProfile;
   readonly sowingId?: string;
   readonly nextCropDate?: string;
 };
+
 export type GreenManureCut = GreenManureCutInput & { readonly sowingId: string };
 
 export const greenManureMonths: Record<GreenManureProfile, readonly number[]> = {
@@ -59,6 +66,7 @@ export function greenManureCutWork(profile: GreenManureProfile, t: Translator): 
 
 /** An area sown with a green manure mixture, with that mixture at hand. */
 export type GreenManureArea = BroadcastArea & { readonly mixture: SeedMixtureSnapshot };
+
 export function greenManureArea(garden: GardenDocument, activity: Suggestion): GreenManureArea | undefined {
   if (
     activity.type !== 'planting' ||
@@ -80,9 +88,10 @@ export function greenManureArea(garden: GardenDocument, activity: Suggestion): G
   }
 }
 
-/** April, as `Date` counts months from zero. An autumn mixture sown from April on is cut the spring after. */
+// April, as `Date` counts months from zero. An autumn mixture sown from April on is cut the spring after.
 const APRIL_INDEX = 3;
-/** A spring mixture is cut six to nine weeks after it is sown. */
+
+// A spring mixture is cut six to nine weeks after it is sown.
 const SPRING_CUT_EARLIEST_DAYS = 42;
 const SPRING_CUT_LATEST_DAYS = 63;
 

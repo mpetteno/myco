@@ -1,7 +1,9 @@
-// Keeps Supabase confined: only repository modules (*Repository.ts) and
-// src/shared/supabase/ may import the provider SDK or the client. Everything
-// else uses Myco's own types, so a provider change rewrites those files only.
-// See docs/architecture.md, "Backend boundary".
+/*
+ * Keeps Supabase confined: only repository modules (*Repository.ts) and
+ * src/shared/supabase/ may import the provider SDK or the client. Everything
+ * else uses Myco's own types, so a provider change rewrites those files only.
+ * See docs/architecture.md, "Backend boundary".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

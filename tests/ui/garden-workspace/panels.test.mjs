@@ -45,6 +45,7 @@ test('preserved draft and correction panels have distinct IDs, help references a
     for (const id of field.getAttribute('aria-describedby').split(' '))
       assert.ok(panel.contains(document.getElementById(id)), `Missing local help ${id}`);
 });
+
 test('Garden settings changes draft size with existing validation and Undo', async () => {
   await open();
   await click('Garden settings');
@@ -73,6 +74,7 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   await click('Undo');
   assert.equal(canvas().dimensions.widthCm, 500);
 });
+
 test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
   await open();
   for (const activityTool of ['Calendar', 'History']) {
@@ -118,6 +120,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
   assert.equal(document.activeElement, button('Add bed'));
   assert.equal(f().draftWrites, undefined);
 });
+
 test('Garden and bed summaries open beside their drawings', async () => {
   const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
   const mulched = patternArea('single', { lengthCm: 100, mulch: [{ id: 'layer', material }] });
@@ -160,6 +163,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   assert.ok(visible('[data-testid="bed-canvas"]')[0]);
   assert.equal(f().draftWrites, undefined);
 });
+
 test('garden Summary estimates compost needs and bin output for the displayed layout', async () => {
   const first = { ...garden.beds[0], widthCm: 200, lengthCm: 250 };
   const second = { ...first, id: 'bed-b', name: 'Beans', xCm: 200 };
@@ -223,6 +227,7 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   }
   assert.equal(f().draftWrites, undefined);
 });
+
 test('Actual state uses the same summary sidebar and keeps the selected record', async () => {
   const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
   const documentaryBed = { ...garden.beds[0], areaPlan: coverPlan([{ id: 'layer', material, depthCm: 2.5 }]) };

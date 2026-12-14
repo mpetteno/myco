@@ -1,7 +1,9 @@
-// Crop ideas for a bed on the advice date. Loads the reference catalogue and the garden's
-// recorded history, again when the revision changes, the window regains focus or retry is called,
-// and computes the suggestions in the browser. The date defaults to today and nothing is saved.
-// See docs/suggestions.md, "What is calculated and what is saved".
+/*
+ * Crop ideas for a bed on the advice date. Loads the reference catalogue and the garden's
+ * recorded history, again when the revision changes, the window regains focus or retry is called,
+ * and computes the suggestions in the browser. The date defaults to today and nothing is saved.
+ * See docs/suggestions.md, "What is calculated and what is saved".
+ */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -23,6 +25,7 @@ export type SuggestionContext = {
   revision: string;
   initialDate?: string;
 };
+
 /** Planting suggestions for a bed on a chosen day. */
 export type BedSuggestionState = {
   enabled: boolean;
@@ -37,6 +40,7 @@ export type BedSuggestionState = {
   historyError: boolean;
   retry: () => void;
 };
+
 export function useBedSuggestions(
   userId: string,
   context: SuggestionContext | undefined,

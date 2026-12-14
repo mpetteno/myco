@@ -1,6 +1,8 @@
-// Messages of the garden, bed and area editors, and of a garden's settings, sharing and
-// deletion. Each key has English and Italian; the Italian table also holds the Italian of the
-// planting, keyboard and location messages written in en.ts.
+/*
+ * Messages of the garden, bed and area editors, and of a garden's settings, sharing and
+ * deletion. Each key has English and Italian; the Italian table also holds the Italian of the
+ * planting, keyboard and location messages written in en.ts.
+ */
 
 export const editorMessages = {
   'editor.deleteAllAreas': 'Delete all areas',

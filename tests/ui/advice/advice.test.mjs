@@ -94,6 +94,7 @@ test('Garden Advice opens a single reviewed activity and schedules a chosen day 
   assert.equal(f().planWrites[0].details.areaId, area.id);
   assert.match(panel().textContent, /No unscheduled planting/);
 });
+
 test('bed Advice updates Upcoming work and Crop ideas when the area changes', async () => {
   const first = patternArea('single', { id: 'first', lengthCm: 100 });
   const second = patternArea('single', { id: 'second', yCm: 100, lengthCm: 100 });
@@ -127,6 +128,7 @@ test('bed Advice updates Upcoming work and Crop ideas when the area changes', as
   await click('Upcoming work');
   assert.equal(cards().length, 2);
 });
+
 test('garden crop ideas carry the chosen area and date into Bed Advice', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const doc = {
@@ -159,6 +161,7 @@ test('garden crop ideas carry the chosen area and date into Bed Advice', async (
   assert.equal(document.getElementById('advice-area').value, area.id);
   assert.equal(f().draftWrites, undefined);
 });
+
 test('a stale activity from Garden Advice cannot be scheduled', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };

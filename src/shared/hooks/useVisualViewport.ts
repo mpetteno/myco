@@ -1,6 +1,8 @@
-// The visual viewport: the part of the window that the on-screen keyboard leaves visible, as its
-// height and its offset from the top in pixels. A screen that fills a phone sizes itself with
-// it, so it ends above the keyboard. Without window.visualViewport it is the whole window.
+/*
+ * The visual viewport: the part of the window that the on-screen keyboard leaves visible, as its
+ * height and its offset from the top in pixels. A screen that fills a phone sizes itself with
+ * it, so it ends above the keyboard. Without window.visualViewport it is the whole window.
+ */
 
 import { useEffect, useState } from 'react';
 

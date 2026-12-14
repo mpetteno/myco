@@ -1,6 +1,8 @@
-// A garden's regional calendar, found from its country and region, and how a month stands
-// against a crop's entries in it. An entry without months means the work does not apply there;
-// no entry at all means nothing is known. See docs/catalogues.md, "Calendar and location".
+/*
+ * A garden's regional calendar, found from its country and region, and how a month stands
+ * against a crop's entries in it. An entry without months means the work does not apply there;
+ * no entry at all means nothing is known. See docs/catalogues.md, "Calendar and location".
+ */
 
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -23,12 +25,14 @@ export function regionalCalendar(
 /** How a month stands against a crop's calendar: in its months, outside them, without any month in the
  * region, or without calendar entries at all. */
 export type PlantingSeason = 'now' | 'outside' | 'unavailable' | 'unknown';
+
 /** The calendar entries of a crop for some kinds of work, and those open in the month asked about. */
 export type PlantingWindow = {
   readonly entries: readonly PlantCalendarEntry[];
   readonly active: readonly PlantCalendarEntry[];
   readonly season: PlantingSeason;
 };
+
 export function plantingWindow(
   references: ReferenceData | null,
   profileId: string | undefined,

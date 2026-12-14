@@ -1,5 +1,7 @@
-// The session as the app shell sees it: still loading, signed in, signed out, or the account
-// service failed. It observes the AuthPort for as long as it is mounted; retry observes again.
+/*
+ * The session as the app shell sees it: still loading, signed in, signed out, or the account
+ * service failed. It observes the AuthPort for as long as it is mounted; retry observes again.
+ */
 
 import { useEffect, useState } from 'react';
 

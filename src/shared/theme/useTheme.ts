@@ -1,5 +1,7 @@
-// Subscribes a component to the theme store of theme.ts: it renders again when the theme
-// changes, here, in another tab or in the system. See docs/appearance.md.
+/*
+ * Subscribes a component to the theme store of theme.ts: it renders again when the theme
+ * changes, here, in another tab or in the system. See docs/appearance.md.
+ */
 
 import { useSyncExternalStore } from 'react';
 

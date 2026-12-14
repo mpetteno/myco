@@ -1,4 +1,5 @@
-// A signed-in account and a Supabase client whose auth server is answered by the test.
+/* A signed-in account and a Supabase client whose auth server is answered by the test. */
+
 import { createClient } from '@supabase/supabase-js';
 
 export const user = {

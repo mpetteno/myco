@@ -22,7 +22,7 @@ import { Hint } from '@/shared/ui/Hint';
 
 import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';
 
-/** How many records a list shows at first, and how many more each time it is asked for more. */
+// How many records a list shows at first, and how many more each time it is asked for more.
 const RECORDS_PER_STEP = 5;
 
 type Props = {

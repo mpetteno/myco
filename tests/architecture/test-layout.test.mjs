@@ -1,10 +1,12 @@
-// Tests are grouped by what they need to run, then by app area:
-//   unit         pure functions, nothing but Node
-//   ui           React components and hooks, repositories replaced by stand-ins
-//   repository   repositories against a Supabase client with mocked HTTP
-//   database     migrations, row security and RPCs in PGlite, by migration
-//   architecture static rules about the code
-// These checks keep a file's folder true to what the file does.
+/*
+ * Tests are grouped by what they need to run, then by app area:
+ *   unit         pure functions, nothing but Node
+ *   ui           React components and hooks, repositories replaced by stand-ins
+ *   repository   repositories against a Supabase client with mocked HTTP
+ *   database     migrations, row security and RPCs in PGlite, by migration
+ *   architecture static rules about the code
+ * These checks keep a file's folder true to what the file does.
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -13,10 +15,13 @@ import { test } from 'node:test';
 const files = readdirSync('tests', { recursive: true })
   .map((path) => path.replaceAll('\\', '/'))
   .filter((path) => path.endsWith('.test.mjs'));
+
 const inCategory = (category) => files.filter((path) => path.startsWith(`${category}/`));
+
 const imports = (path) =>
   [...readFileSync(`tests/${path}`, 'utf8').matchAll(/(?:\bfrom\s+|\bimport\(\s*)'([^']+)'/g)].map((match) => match[1]);
-/** The files of a category that import something whose path contains one of `parts`. */
+
+// The files of a category that import something whose path contains one of `parts`.
 const importing = (category, parts) =>
   inCategory(category).filter((path) => imports(path).some((source) => parts.some((part) => source.includes(part))));
 

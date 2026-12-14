@@ -1,7 +1,9 @@
-// Mulch materials and their categories. A living mulch is a crop or variety that allows it,
-// offered as a material derived from the plant catalogue under an id that starts with "living:".
-// A default depth, in cm, belongs to bulk materials only.
-// See docs/mulch.md, "Categories and living mulch".
+/*
+ * Mulch materials and their categories. A living mulch is a crop or variety that allows it,
+ * offered as a material derived from the plant catalogue under an id that starts with "living:".
+ * A default depth, in cm, belongs to bulk materials only.
+ * See docs/mulch.md, "Categories and living mulch".
+ */
 
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
@@ -10,14 +12,16 @@ import type { Translator } from '@/shared/i18n/i18n';
 import type { Catalogue } from './catalogue';
 import { effectiveCultivar } from './catalogue';
 
-/** A living mulch is named "crop · variety". Too long, each part is cut so the whole fits a name. */
+// A living mulch is named "crop · variety". Too long, each part is cut so the whole fits a name.
 const SHORT_CROP_NAME_LENGTH = 47;
 const SHORT_VARIETY_NAME_LENGTH = 48;
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
 export type MulchEstimateSettings = { readonly estimateMode?: MulchEstimateMode; readonly defaultDepthCm?: number };
+
 /** The role marks the one material the app itself places: the cuttings a green manure leaves behind. */
 export type MulchRole = 'green_manure_cuttings';
+
 export type MulchType = MulchEstimateSettings & {
   readonly id: string;
   readonly name: string;
@@ -30,8 +34,10 @@ export type MulchType = MulchEstimateSettings & {
   readonly role?: MulchRole;
   readonly available?: boolean;
 };
+
 export type MulchDetails = MulchEstimateSettings &
   Pick<MulchType, 'name' | 'notes' | 'categoryId' | 'plantTypeId' | 'cultivarId'>;
+
 export type MulchCatalogue = {
   readonly types: readonly MulchType[];
   readonly categories?: readonly MulchCategory[];
@@ -64,6 +70,7 @@ export type MulchCategory = {
   readonly notes: string;
   readonly version: number;
 };
+
 export function materialAvailable(
   material: MulchType,
   categories: readonly MulchCategory[],
@@ -117,6 +124,7 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
   });
   return [...crops, ...cultivars].sort((a, b) => a.name.localeCompare(b.name));
 }
+
 export function isLivingMulch(material: MulchType, categories: readonly MulchCategory[] = []): boolean {
   return (
     material.categoryCode === 'living' ||

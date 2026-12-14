@@ -1,7 +1,9 @@
-// The owner's calendar subscription for a garden, read and changed through the calendar-sync
-// Edge Function, and the address of the feed that calendar apps fetch. A change passes the id of
-// the subscription on screen, and is refused once another has replaced it. A refusal is thrown
-// as the function returns it. See docs/activities.md, "Calendar sync".
+/*
+ * The owner's calendar subscription for a garden, read and changed through the calendar-sync
+ * Edge Function, and the address of the feed that calendar apps fetch. A change passes the id of
+ * the subscription on screen, and is refused once another has replaced it. A refusal is thrown
+ * as the function returns it. See docs/activities.md, "Calendar sync".
+ */
 
 import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel';
 import { getSupabaseClient } from '@/shared/supabase/client';

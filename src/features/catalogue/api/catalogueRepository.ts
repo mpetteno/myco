@@ -1,7 +1,9 @@
-// Reads the plant catalogue (families, crops, cultivars, companion rules, and whether the caller
-// is an administrator) and saves a family, a crop or a companion rule straight to its table. An
-// update names the loaded version; no row back means the entry changed elsewhere or the caller
-// may no longer write. See docs/catalogues.md, "Database and administrators".
+/*
+ * Reads the plant catalogue (families, crops, cultivars, companion rules, and whether the caller
+ * is an administrator) and saves a family, a crop or a companion rule straight to its table. An
+ * update names the loaded version; no row back means the entry changed elsewhere or the caller
+ * may no longer write. See docs/catalogues.md, "Database and administrators".
+ */
 
 import {
   DEFAULT_BORDER_DISTANCE_CM,
@@ -33,6 +35,7 @@ type FamilyRow = {
   row_spacing_cm: number | null;
   version: number;
 };
+
 type PlantRow = FamilyRow & {
   family_id: string;
   border_distance_cm: number;
@@ -40,6 +43,7 @@ type PlantRow = FamilyRow & {
   living_mulch_enabled?: boolean;
   moon_preference?: MoonPreference;
 };
+
 type RuleRow = {
   id: string;
   family_a_id: string | null;
@@ -52,10 +56,13 @@ type RuleRow = {
   notes: string;
   version: number;
 };
+
 const familyColumns = 'id,name,notes,plant_spacing_cm,row_spacing_cm,version';
 const plantColumns = `${familyColumns},family_id,border_distance_cm,scientific_name,living_mulch_enabled,moon_preference`;
+
 const ruleColumns =
   'id,family_a_id,plant_type_a_id,family_b_id,plant_type_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
+
 const family = (row: FamilyRow): PlantFamily => ({
   id: row.id,
   name: row.name,
@@ -64,6 +71,7 @@ const family = (row: FamilyRow): PlantFamily => ({
   rowSpacingCm: row.row_spacing_cm,
   version: row.version,
 });
+
 const plant = (row: PlantRow): PlantType => ({
   ...family(row),
   familyId: row.family_id,
@@ -72,6 +80,7 @@ const plant = (row: PlantRow): PlantType => ({
   livingMulchEnabled: row.living_mulch_enabled ?? false,
   moonPreference: row.moon_preference ?? 'any',
 });
+
 const rule = (row: RuleRow): CompanionRule => ({
   id: row.id,
   notes: row.notes,
@@ -133,6 +142,7 @@ async function write(
   if (!data) throw storageError('translation.errorStaleOrAccess');
   return data;
 }
+
 function detailsPayload(details: FamilyDetails) {
   const error = validateDetails(details);
   if (error) throw new GardenStorageError(error);
@@ -143,9 +153,11 @@ function detailsPayload(details: FamilyDetails) {
     row_spacing_cm: details.rowSpacingCm,
   };
 }
+
 export async function saveFamily(details: FamilyDetails, current?: PlantFamily): Promise<PlantFamily> {
   return family((await write('plant_families', familyColumns, detailsPayload(details), current)) as FamilyRow);
 }
+
 export async function savePlant(details: PlantDetails, current?: PlantType): Promise<PlantType> {
   const error = validatePlantDetails(details);
   if (error) throw new GardenStorageError(error);
@@ -165,6 +177,7 @@ export async function savePlant(details: PlantDetails, current?: PlantType): Pro
     )) as PlantRow,
   );
 }
+
 /** The two sides are saved in the order of their keys: the database refuses a pair stored the other way round. */
 export async function saveRule(details: RuleDetails, current?: CompanionRule): Promise<CompanionRule> {
   if (

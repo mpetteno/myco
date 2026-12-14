@@ -1,7 +1,9 @@
-// Reads the records of a garden from garden_records, each with its scene: the whole garden as it
-// stood after the record. A deleted record, or a scene the app's own validation rejects, is an
-// error, never an empty garden. historyError turns the database's refusal codes into the app's
-// errors. See docs/database.md, "Planning and history".
+/*
+ * Reads the records of a garden from garden_records, each with its scene: the whole garden as it
+ * stood after the record. A deleted record, or a scene the app's own validation rejects, is an
+ * error, never an empty garden. historyError turns the database's refusal codes into the app's
+ * errors. See docs/database.md, "Planning and history".
+ */
 
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -32,8 +34,10 @@ type RecordRow = {
   layout_only?: boolean;
   plant_outcome?: unknown;
 };
+
 const columns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,planned_date,version,updated_at,layout_only,plant_outcome,scene';
+
 const eventFromRow = (row: RecordRow): GardenEvent => ({
   id: row.id,
   gardenId: row.garden_id,
@@ -67,6 +71,7 @@ export function historyError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   return storageErrorForCode(problem, historyMessages) ?? storageError('history.connection');
 }
+
 /** A record row carries the whole garden as it stood after the record: its scene. */
 export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
   const row = value as RecordRow;
@@ -94,6 +99,7 @@ export async function loadGardenEvent(gardenId: string, id: string): Promise<Gar
   if (!data) throw storageError('history.accessRemoved');
   return parseHistorySnapshot(data);
 }
+
 /** Every record of a garden in date order, for advice that depends on what grew where. */
 export async function loadSuggestionHistory(gardenId: string): Promise<GardenEventSnapshot[]> {
   const client = getSupabaseClient();

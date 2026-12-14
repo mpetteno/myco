@@ -68,6 +68,7 @@ test('phone recap leads to dated work, its instructions, and the existing comple
     restore();
   }
 });
+
 test('phone notes remain usable after the activity feed fails to load', async () => {
   const restore = emulatePhone();
   try {
@@ -98,6 +99,7 @@ test('phone notes remain usable after the activity feed fails to load', async ()
     restore();
   }
 });
+
 test('phone garden and bed notes open the matching scope from paired actions', async () => {
   const restore = emulatePhone();
   const bed = garden.beds[0];
@@ -143,6 +145,7 @@ test('phone garden and bed notes open the matching scope from paired actions', a
     restore();
   }
 });
+
 test('phone seedbed can add and view notes even with an empty seedbed and no recorded layout', async () => {
   const restore = emulatePhone();
   const target = { kind: 'seedbed' };
@@ -196,6 +199,7 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
     restore();
   }
 });
+
 test('phone recap sorts beds and keeps the desktop menu items separate from the header theme toggle', async () => {
   const restore = emulatePhone();
   const layout = {
@@ -248,6 +252,7 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     restore();
   }
 });
+
 test('phone account and help share the main header and can navigate through More', async () => {
   const restore = emulatePhone();
   try {
@@ -286,6 +291,7 @@ test('phone account and help share the main header and can navigate through More
     restore();
   }
 });
+
 test('phone notes filters apply only when confirmed and clear together', async () => {
   const restore = emulatePhone();
   try {
@@ -310,6 +316,7 @@ test('phone notes filters apply only when confirmed and clear together', async (
     restore();
   }
 });
+
 test('phone bed recap lists recorded planting and sowing areas', async () => {
   const restore = emulatePhone();
   const row = patternArea('single', { lengthCm: 50 });
@@ -380,6 +387,7 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
     restore();
   }
 });
+
 test('phone area notes show only the selected bed and area and return to the expanded details', async () => {
   const restore = emulatePhone();
   const row = patternArea('single', { lengthCm: 50 });
@@ -452,6 +460,7 @@ test('phone area notes show only the selected bed and area and return to the exp
     restore();
   }
 });
+
 test('phone bed editing rejects a draft without that bed, then opens and reuses a draft from the recorded layout', async () => {
   const restore = emulatePhone();
   const draftWithoutBed = draft('draft-a', 'Different layout', { ...garden, beds: [] });
@@ -533,6 +542,7 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
     restore();
   }
 });
+
 test('reload restores the phone Seedbed page and its path back to the recap', async () => {
   const restore = emulatePhone();
   try {
@@ -548,6 +558,7 @@ test('reload restores the phone Seedbed page and its path back to the recap', as
     restore();
   }
 });
+
 test('phone bed map records mixed-crop picking, dated comments, and death, with bed and area recap totals', async () => {
   const restore = emulatePhone();
   try {

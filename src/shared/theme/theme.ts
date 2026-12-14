@@ -1,7 +1,9 @@
-// The theme in use, light or dark, for the whole page. A choice is kept in localStorage under
-// 'myco-theme' and followed across tabs; without one the theme follows the system. Publishing
-// sets data-theme and the browser's theme colour, as the early script in index.html does
-// before React loads: change the two together. See docs/appearance.md.
+/*
+ * The theme in use, light or dark, for the whole page. A choice is kept in localStorage under
+ * 'myco-theme' and followed across tabs; without one the theme follows the system. Publishing
+ * sets data-theme and the browser's theme colour, as the early script in index.html does
+ * before React loads: change the two together. See docs/appearance.md.
+ */
 
 import { canvasPalette } from './canvasPalette';
 
@@ -51,6 +53,7 @@ export function getTheme(): Theme {
   initializeTheme();
   return theme;
 }
+
 export function subscribeTheme(listener: () => void): () => void {
   initializeTheme();
   listeners.add(listener);
@@ -58,6 +61,7 @@ export function subscribeTheme(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
 export function toggleTheme(): void {
   initializeTheme();
   preference = theme === 'dark' ? 'light' : 'dark';

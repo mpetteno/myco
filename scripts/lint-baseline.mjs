@@ -1,7 +1,9 @@
-// Runs Oxlint and holds its warnings to the counts recorded in lint-baseline.json.
-// An error fails. A rule's warning count may not rise, and when it falls the
-// baseline must be recorded again (`npm run lint:baseline`), so counts only shrink.
-// Counts are per rule, not per file, so moving a file changes nothing.
+/*
+ * Runs Oxlint and holds its warnings to the counts recorded in lint-baseline.json.
+ * An error fails. A rule's warning count may not rise, and when it falls the
+ * baseline must be recorded again (`npm run lint:baseline`), so counts only shrink.
+ * Counts are per rule, not per file, so moving a file changes nothing.
+ */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

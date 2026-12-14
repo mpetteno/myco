@@ -9,6 +9,7 @@ const { lifecycleStatistics, outcomeLayout, plantOutcomeFromRecord, plantAtPoint
   'tests/support/modules/history.ts',
   'plant-outcomes',
 );
+
 after(cleanupModules);
 
 test('the outcome picker uses the occupied positions and original coordinates of saved rows', () => {

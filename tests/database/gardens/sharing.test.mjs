@@ -11,6 +11,7 @@ const unconfirmed = '44444444-4444-4444-8444-444444444444';
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 let db, gardenId, privateId;
 const asUser = (id) => actAs(db, id);
+
 before(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'Editor@example.test', [outsider]: 'outsider@example.test' },
@@ -28,6 +29,7 @@ before(async () => {
   gardenId = await create('Shared garden');
   privateId = await create('Private garden');
 });
+
 after(() => db.close());
 const share = (id, email) => db.query('select public.share_garden($1,$2)', [id, email]);
 const unshare = (id, userId) => db.query('select public.unshare_garden($1,$2)', [id, userId]);

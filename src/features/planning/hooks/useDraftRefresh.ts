@@ -1,6 +1,8 @@
-// Rebuilds the rows of a plan draft after the draft was saved. The review is asked again, and
-// each new suggestion keeps the row edited for it, or the details kept in this browser. A
-// row added by hand stays while its place exists and its seedbed still matches.
+/*
+ * Rebuilds the rows of a plan draft after the draft was saved. The review is asked again, and
+ * each new suggestion keeps the row edited for it, or the details kept in this browser. A
+ * row added by hand stays while its place exists and its seedbed still matches.
+ */
 
 import { useRef } from 'react';
 

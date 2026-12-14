@@ -1,7 +1,9 @@
-// Words a person reads live in the message catalogs (src/shared/i18n/messages)
-// and in the guide's content files. This test reads src and names text written
-// anywhere else: a sentence in a string, a text attribute with literal words, or
-// words between tags. See docs/localization.md, "Text stays in the catalogs".
+/*
+ * Words a person reads live in the message catalogs (src/shared/i18n/messages)
+ * and in the guide's content files. This test reads src and names text written
+ * anywhere else: a sentence in a string, a text attribute with literal words, or
+ * words between tags. See docs/localization.md, "Text stays in the catalogs".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -12,16 +14,22 @@ const root = new URL('../../', import.meta.url).pathname;
 const catalogs = /^src\/(?:shared\/i18n\/(?:messages\/|en\.ts$)|features\/guide\/utils\/guideContent\.)/;
 const comment = /^\s*(?:\/\/|\/\*|\*)/;
 const literal = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
+
 // A sentence starts with a capitalised word and goes on for at least two more.
 const sentence = /^[A-Z][a-z]+[a-z,']* [a-z0-9'’{}$().,-]+ [A-Za-z0-9'’{}$().,: -]+/;
+
 // Capitalised words in a row are a name, not a sentence.
 const properName = /^[A-Z][A-Za-z]+(?: [A-Z][a-z]+)+$/;
+
 // A message for the log, not for a person: the direct argument of a built-in error.
 const technical = /new (?:Error|RangeError|TypeError)\(\s*$/;
+
 const textAttribute =
   /\b(?:label|title|aria-label|placeholder|alt|description)=(?:"([^"]*[A-Za-z][^"]*)"|'([^']*[A-Za-z][^']*)')/g;
+
 const betweenTags = /(?<=[\w"'}/])>\s*([A-Za-z][A-Za-z ,.'’!?:-]*)<(?=[/A-Za-z])/g;
 const wordsOnTheirOwnLine = /^\s*([A-Z][a-z]+(?: [A-Za-z][a-z,'’-]*)*[.!?:]?)\s*$/;
+
 // Written the same in every language: the app's name, each language in its own
 // words, and unit symbols.
 const untranslated = new Set(['Myco', 'English', 'Italiano', 'cm', 'g', 'kg']);

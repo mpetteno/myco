@@ -15,6 +15,7 @@ type State = {
   refresh: () => Promise<void>;
   saved: (translation: CatalogueTranslation) => void;
 };
+
 const Context = createContext<State>({
   data: emptyTranslations,
   loading: false,
@@ -22,6 +23,7 @@ const Context = createContext<State>({
   refresh: async () => {},
   saved: () => {},
 });
+
 export function CatalogueTranslationsProvider({
   userId,
   children,
@@ -78,7 +80,9 @@ export function CatalogueTranslationsProvider({
   }
   return <Context value={{ data, loading, error, available, refresh, saved }}>{children}</Context>;
 }
+
 export const useCatalogueTranslations = (): State => useContext(Context);
+
 export function useCatalogueText(): CatalogueText {
   const { data } = useCatalogueTranslations(),
     { locale } = useI18n();

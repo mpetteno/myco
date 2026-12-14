@@ -53,6 +53,7 @@ type Props = {
   navigation?: (catalogue: Catalogue) => ReactNode;
   onReady?: () => void;
 };
+
 function Section({
   id,
   title,

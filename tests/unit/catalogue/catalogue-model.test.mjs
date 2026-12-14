@@ -5,10 +5,12 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/catalogue.ts', 'catalogue-model');
 after(cleanupModules);
+
 const families = [
   { id: 'a', plantSpacingCm: 30, rowSpacingCm: 40 },
   { id: 'b', plantSpacingCm: 20, rowSpacingCm: 60 },
 ];
+
 const a = { id: 'type-a', familyId: 'a', plantSpacingCm: null, rowSpacingCm: 50 };
 const b = { id: 'type-b', familyId: 'b', plantSpacingCm: 35, rowSpacingCm: null };
 const rule = (first, second, relationship) => ({ first, second, relationship });

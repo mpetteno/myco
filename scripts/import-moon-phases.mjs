@@ -1,12 +1,15 @@
-// Fetches the moon phase times of a range of years from the U.S. Naval Observatory and writes
-// src/domain/advice/moonPhases.json, in UTC, with the December before and the January after.
-//   node scripts/import-moon-phases.mjs [first-year] [last-year]   (default 2025 2035)
-// See docs/suggestions.md, "Choosing an activity date".
+/*
+ * Fetches the moon phase times of a range of years from the U.S. Naval Observatory and writes
+ * src/domain/advice/moonPhases.json, in UTC, with the December before and the January after.
+ *   node scripts/import-moon-phases.mjs [first-year] [last-year]   (default 2025 2035)
+ * See docs/suggestions.md, "Choosing an activity date".
+ */
 
 import { writeFile } from 'node:fs/promises';
 
 const firstYear = Number(process.argv[2] ?? 2025);
 const lastYear = Number(process.argv[3] ?? 2035);
+
 if (
   !Number.isInteger(firstYear) ||
   !Number.isInteger(lastYear) ||
@@ -23,6 +26,7 @@ const phaseNames = {
   'Full Moon': 'full',
   'Last Quarter': 'lastQuarter',
 };
+
 const pad = (value) => String(value).padStart(2, '0');
 
 async function loadYear(year) {
@@ -54,6 +58,7 @@ async function loadYear(year) {
 }
 
 const phases = [];
+
 for (let year = firstYear - 1; year <= lastYear + 1; year += 4) {
   const batch = Array.from({ length: Math.min(4, lastYear + 2 - year) }, (_, index) => year + index);
   for (const entries of await Promise.all(batch.map(loadYear))) phases.push(...entries);
@@ -61,9 +66,11 @@ for (let year = firstYear - 1; year <= lastYear + 1; year += 4) {
 
 const start = `${firstYear}-01-01`;
 const end = `${lastYear}-12-31`;
+
 const rows = phases.filter(
   ([timestamp]) => timestamp >= `${firstYear - 1}-12-01` && timestamp < `${lastYear + 1}-02-01`,
 );
+
 await writeFile(
   new URL('../src/domain/advice/moonPhases.json', import.meta.url),
   `{\n  "start": "${start}",\n  "end": "${end}",\n  "phases": [\n${rows.map((row) => '    ' + JSON.stringify(row)).join(',\n')}\n  ]\n}\n`,

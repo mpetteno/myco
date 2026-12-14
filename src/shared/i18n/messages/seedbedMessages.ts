@@ -1,5 +1,7 @@
-// Messages of the seedbed: sowings and buffers planned in a draft, and the recorded sowings,
-// transplants, losses and what remains. Each key has English and Italian.
+/*
+ * Messages of the seedbed: sowings and buffers planned in a draft, and the recorded sowings,
+ * transplants, losses and what remains. Each key has English and Italian.
+ */
 
 export const seedbedMessages = {
   'seedbed.title': 'Seedbed',

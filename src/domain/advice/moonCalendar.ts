@@ -1,7 +1,9 @@
-// The moon phase of a day, from the phase times that scripts/import-moon-phases.mjs writes to
-// moonPhases.json. Times are read in Europe/Rome. Waxing or waning is taken at noon there and
-// is undefined outside the years the file covers.
-// See docs/suggestions.md, "Choosing an activity date".
+/*
+ * The moon phase of a day, from the phase times that scripts/import-moon-phases.mjs writes to
+ * moonPhases.json. Times are read in Europe/Rome. Waxing or waning is taken at noon there and
+ * is undefined outside the years the file covers.
+ * See docs/suggestions.md, "Choosing an activity date".
+ */
 
 import { dayOf } from '@/domain/calendar/days';
 import { parseDay } from '@/domain/records/gardenHistory';
@@ -42,10 +44,12 @@ const localTime = new Intl.DateTimeFormat('sv-SE', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
+
 const phases = imported.phases.map(([instant, phase]) => ({
   local: localTime.format(new Date(instant)),
   phase: phase as PrimaryMoonPhase,
 }));
+
 const phasesByDay = new Map(phases.map((entry) => [dayOf(entry.local), entry.phase]));
 
 export const moonPhaseOn = (day: string): PrimaryMoonPhase | undefined => phasesByDay.get(day);

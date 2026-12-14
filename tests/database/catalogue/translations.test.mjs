@@ -3,11 +3,14 @@ import { before, after, test } from 'node:test';
 
 import { actAs, createDatabase } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
+
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
+
 let db, family, crop, guidance, sourceVersion, beforeRows;
 const asUser = (id) => actAs(db, id);
 const rejected = (promise, code) => assert.rejects(promise, (error) => error.code === code);
+
 async function canonical() {
   return (
     await db.query(
@@ -15,6 +18,7 @@ async function canonical() {
     )
   ).rows[0].data;
 }
+
 const batch = (changes, source = sourceVersion, entity = 'plant_types', entry = crop) =>
   db.query('select public.save_catalogue_translations($1,$2,$3,$4) saved', [
     entity,
@@ -22,8 +26,10 @@ const batch = (changes, source = sourceVersion, entity = 'plant_types', entry = 
     source,
     JSON.stringify(changes),
   ]);
+
 const save = async (locale, fields, version = 0, source = sourceVersion, entity = 'plant_types') =>
   (await batch([{ locale, expected_version: version, fields }], source, entity)).rows[0].saved[0];
+
 const translation = async (locale) =>
   (
     await db.query('select * from public.catalogue_translations where entity=$1 and entry_id=$2 and locale=$3', [
@@ -32,6 +38,7 @@ const translation = async (locale) =>
       locale,
     ])
   ).rows[0];
+
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -62,6 +69,7 @@ before(async () => {
   );
   beforeRows = await canonical();
 });
+
 after(() => db.close());
 
 test('every translatable entry is listed with its source text, version and references', async () => {

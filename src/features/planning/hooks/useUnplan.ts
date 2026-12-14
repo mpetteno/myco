@@ -1,6 +1,8 @@
-// Takes an activity of a plan draft off the calendar and back into the plan, with its date,
-// notes and work. A transplant of several crops comes back as one row per crop, and a green
-// manure sowing brings back the cut planned with it.
+/*
+ * Takes an activity of a plan draft off the calendar and back into the plan, with its date,
+ * notes and work. A transplant of several crops comes back as one row per crop, and a green
+ * manure sowing brings back the cut planned with it.
+ */
 
 import {
   activityKey,

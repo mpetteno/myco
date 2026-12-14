@@ -1,7 +1,9 @@
-// A bed: a named rectangle of the garden, in cm from the garden's top-left corner, with an
-// optional area plan. Overlap and free space are tested here for beds, areas and composters
-// alike: rectangles that only touch do not overlap, and the database judges beds the same way.
-// See docs/saved-gardens.md, "Garden identity and draft layouts".
+/*
+ * A bed: a named rectangle of the garden, in cm from the garden's top-left corner, with an
+ * optional area plan. Overlap and free space are tested here for beds, areas and composters
+ * alike: rectangles that only touch do not overlap, and the database judges beds the same way.
+ * See docs/saved-gardens.md, "Garden identity and draft layouts".
+ */
 
 import type { BedAreaPlan } from './areaPlan';
 import type { GardenDimensions } from './garden';
@@ -22,6 +24,7 @@ export type Bed = BedDetails &
   BedPlans & {
     readonly id: string;
   };
+
 export type BedCopy = BedDetails & BedPlans;
 
 export type LayoutFootprint = BedBounds & { readonly id: string };

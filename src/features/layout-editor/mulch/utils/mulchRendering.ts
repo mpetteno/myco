@@ -1,7 +1,9 @@
-// Draws the mulch of a bed on a canvas of its own, in cm: each area filled with the colour of
-// its top layer, or of the layer being previewed, then a circle of 5 cm radius cleared around
-// every plant. The separate canvas is what lets the clearing show soil without erasing the
-// plants or the grid. See docs/mulch.md, "Layers attached to an area".
+/*
+ * Draws the mulch of a bed on a canvas of its own, in cm: each area filled with the colour of
+ * its top layer, or of the layer being previewed, then a circle of 5 cm radius cleared around
+ * every plant. The separate canvas is what lets the clearing show soil without erasing the
+ * plants or the grid. See docs/mulch.md, "Layers attached to an area".
+ */
 
 import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
@@ -11,11 +13,13 @@ import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import { mulchColors } from '@/shared/theme/canvasPalette';
 
 export type MulchLayerPreview = { areaId: string; layerId: string } | null;
+
 export function mulchColor(id: string): string {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return mulchColors[hash % mulchColors.length];
 }
+
 export function visibleMulchLayer(area: MulchArea, preview: MulchLayerPreview): MulchLayer | undefined {
   return (
     (preview?.areaId === area.id ? area.layers.find((layer) => layer.id === preview.layerId) : undefined) ??

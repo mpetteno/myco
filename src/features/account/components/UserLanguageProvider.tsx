@@ -15,6 +15,7 @@ type LanguagePreference = {
   failed: boolean;
   change: (value: InterfaceLanguage) => Promise<void>;
 };
+
 const Context = createContext<LanguagePreference | null>(null);
 export const useUserLanguage = (): LanguagePreference | null => useContext(Context);
 

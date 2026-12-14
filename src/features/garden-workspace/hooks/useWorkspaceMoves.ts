@@ -1,6 +1,8 @@
-// Moves between the screens of the garden workspace: Actual state, the drafts, the phone
-// recap, the full calendar and the gardens list. A move away from a correction or an open
-// dialog asks first, and a bed carried over opens in the draft when the draft has it.
+/*
+ * Moves between the screens of the garden workspace: Actual state, the drafts, the phone
+ * recap, the full calendar and the gardens list. A move away from a correction or an open
+ * dialog asks first, and a bed carried over opens in the draft when the draft has it.
+ */
 
 import { dayKey } from '@/domain/records/gardenHistory';
 import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';

@@ -109,12 +109,16 @@ const fixtures = {
   GardenTimelinePage: `export { GardenPage as GardenTimelinePage } from './GardenPage.mjs';`,
   AccountPanel: 'export const AccountPanel = () => null;',
 };
+
 const aliases = {};
+
 for (const [name, source] of Object.entries(fixtures)) {
   aliases[name] = join(directory, `${name}.mjs`);
   await writeFile(aliases[name], source);
 }
+
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
+
 for (const key of [
   'window',
   'document',
@@ -126,20 +130,26 @@ for (const key of [
   'Event',
 ])
   globalThis[key] = dom.window[key];
+
 globalThis.requestAnimationFrame = (callback) => {
   callback();
   return 0;
 };
+
 window.HTMLElement.prototype.scrollIntoView = function () {};
+
 window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
+
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
 const { createRoot: createReactRoot } = await import('react-dom/client');
+
 const {
   CataloguePage,
   GardensWorkspace,
@@ -159,28 +169,34 @@ const {
   ],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
+
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
 let root;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
   window.sessionStorage.clear();
 });
+
 after(async () => {
   dom.window.close();
   cleanupModules();
 });
+
 const button = (text) =>
   [...document.querySelectorAll('button')].find(
     (item) =>
       (item.textContent.trim() === text || item.getAttribute('aria-label') === text) && !item.closest('[hidden]'),
   );
+
 async function click(text) {
   if (!button(text) && ['Gardens', 'Catalogue', 'Calendar'].includes(text) && button('Menu'))
     await act(async () => button('Menu').click());
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
 }
+
 async function change(id, value) {
   if (id === 'catalogue-section') {
     const labels = {
@@ -221,6 +237,7 @@ async function change(id, value) {
     element.dispatchEvent(new window.Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
 }
+
 function fixture(isAdmin = true) {
   const family = { id: 'family', name: 'Cucurbitaceae', notes: '', plantSpacingCm: 100, rowSpacingCm: 120, version: 1 };
   const crop = {
@@ -343,11 +360,13 @@ function fixture(isAdmin = true) {
     mounts: 0,
   };
 }
+
 async function open(Component, props, data = fixture()) {
   globalThis.__page = data;
   root = createRoot(document.getElementById('root'));
   await act(async () => root.render(createElement(Component, props)));
 }
+
 test('grouped navigation protects unsaved edits, handles failed saves, and permits discard', async () => {
   let backs = 0;
   const data = fixture();
@@ -422,6 +441,7 @@ function withStore(active) {
   };
   return data;
 }
+
 test('workspace opens a dedicated catalogue and returns without remounting or losing the editor draft', async () => {
   const active = {
     beds: [],
@@ -1520,6 +1540,7 @@ test('garden creation uses the sheet header Back to return to its list without c
 });
 
 const rotationGroup = (relationship) => document.getElementById(`rotation_rules-${relationship}-heading`).parentElement;
+
 for (const admin of [true, false])
   for (const section of ['plants', 'plant_cultivars'])
     test(`automatic family is read-only and write-free for ${admin ? 'administrator' : 'reader'} ${section}`, async () => {

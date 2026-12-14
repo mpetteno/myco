@@ -33,6 +33,7 @@ const tabLabels = { recap: 'phone.recap', activities: 'phone.activities', notes:
 type Tab = keyof typeof tabLabels;
 type Detail = { activityId: string } | { bedId: string };
 type NoteView = { target: NoteTarget; mode: PhoneNoteMode };
+
 type Props = {
   visible: boolean;
   active: boolean;

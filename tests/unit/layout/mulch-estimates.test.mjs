@@ -8,6 +8,7 @@ const { estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulch
   'src/domain/layout/mulchEstimate.ts',
   'mulch-estimates',
 );
+
 after(cleanupModules);
 
 test('estimates add every layer across areas, group by material and unit, and flag partial totals', () => {

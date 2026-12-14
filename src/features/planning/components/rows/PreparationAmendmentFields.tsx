@@ -34,6 +34,7 @@ import { CM2_PER_M2 } from '@/shared/units/area';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
 
 type WeightUnit = 'g' | 'kg';
+
 export function useAmendmentHistory(
   gardenId: string,
   revision: string,
@@ -82,6 +83,7 @@ type Props = {
 
 const field =
   'mt-1 block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 dark:border-stone-700 dark:bg-stone-900';
+
 const surface = ({ bounds }: AmendmentTarget, locale: string) =>
   `${((bounds.widthCm * bounds.lengthCm) / CM2_PER_M2).toLocaleString(locale, { maximumFractionDigits: 4 })} m²`;
 

@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const api = await loadModule('tests/support/modules/work-calendar.ts', 'work-repository');
 after(cleanupModules);
+
 const row = {
   id: 'task',
   garden_id: 'garden',
@@ -19,6 +20,7 @@ const row = {
   status: 'planned',
   version: 2,
 };
+
 function fixture(handler) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://fixture.supabase.co', 'sb_publishable_fixture', {
@@ -38,6 +40,7 @@ function fixture(handler) {
   });
   return requests;
 }
+
 test('work reads are permission-checked and paginated independently, retaining deleted and layout-only records', async () => {
   const requests = fixture(({ url }) => ({
     data: url.pathname.endsWith('gardens')
@@ -89,6 +92,7 @@ test('work reads are permission-checked and paginated independently, retaining d
   );
   assert.ok(!records.url.searchParams.get('select').includes('scene'), 'the calendar never downloads whole gardens');
 });
+
 test('empty scopes make no requests and lost access fails without reading private activity or record rows', async () => {
   const requests = fixture(() => ({ data: [] }));
   assert.deepEqual(await api.loadWork([]), { tasks: [], events: [] });
@@ -96,6 +100,7 @@ test('empty scopes make no requests and lost access fails without reading privat
   await assert.rejects(api.loadWork(['garden']), /no longer available/);
   assert.equal(requests.length, 1);
 });
+
 test('storage errors preserve conflicts, permission failures and connection messages', async () => {
   const conflict = api.taskError({ code: '40001' });
   assert.equal(conflict.conflict, true);

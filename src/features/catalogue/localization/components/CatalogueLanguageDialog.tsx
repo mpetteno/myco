@@ -27,6 +27,7 @@ import { useCatalogueTranslations } from './CatalogueTranslationsProvider';
 
 const languageMessage = { en: 'translation.english', it: 'translation.italian' } as const;
 type Bridge = { close: () => void };
+
 export function CatalogueLanguageDialog({
   entity,
   current,
@@ -109,6 +110,7 @@ export function CatalogueLanguageDialog({
     </Sheet>
   );
 }
+
 function LanguageForm({
   entry,
   initialField,
@@ -311,6 +313,7 @@ function LanguageForm({
     </>
   );
 }
+
 function LanguageField({
   field,
   source,

@@ -1,11 +1,13 @@
-// A flag is named where it is passed. `refresh(false, true, true)` cannot be read without
-// opening the function; `refresh({ inspectCurrentLayout: true })` can. So a call with
-// several arguments does not pass a bare `true` or `false`: the function takes an options
-// object, or there are two functions with two names.
-//
-// Two calls stay as they are, because the function's own name says what is set:
-// a flag passed alone (`setOpen(true)`, `onPending(false)`), and the value of a setter
-// that also names its target (`onSetClosed(draft, true)`).
+/*
+ * A flag is named where it is passed. `refresh(false, true, true)` cannot be read without
+ * opening the function; `refresh({ inspectCurrentLayout: true })` can. So a call with
+ * several arguments does not pass a bare `true` or `false`: the function takes an options
+ * object, or there are two functions with two names.
+ *
+ * Two calls stay as they are, because the function's own name says what is set:
+ * a flag passed alone (`setOpen(true)`, `onPending(false)`), and the value of a setter
+ * that also names its target (`onSetClosed(draft, true)`).
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -25,7 +27,7 @@ function sources(directory) {
   });
 }
 
-/** The index of the bracket that opens the group `index` is in, or -1. */
+// The index of the bracket that opens the group `index` is in, or -1.
 function groupStart(text, index) {
   for (let depth = 0, at = index - 1; at >= 0; at--) {
     if (closing.includes(text[at])) depth++;
@@ -34,7 +36,7 @@ function groupStart(text, index) {
   return -1;
 }
 
-/** How many arguments the call that opens at `open` has, and where it closes. */
+// How many arguments the call that opens at `open` has, and where it closes.
 function argumentsFrom(text, open) {
   let count = 1;
   for (let depth = 0, at = open + 1; at < text.length; at++) {

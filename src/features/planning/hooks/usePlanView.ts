@@ -1,6 +1,8 @@
-// What a plan draft derives on every render from its rows and the review: the rows with the
-// seedbed changes projected on them, the cards they group into, and the transplants and
-// sowings they plan with their timings. Nothing is stored here.
+/*
+ * What a plan draft derives on every render from its rows and the review: the rows with the
+ * seedbed changes projected on them, the cards they group into, and the transplants and
+ * sowings they plan with their timings. Nothing is stored here.
+ */
 
 import { useMemo } from 'react';
 

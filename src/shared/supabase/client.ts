@@ -1,7 +1,9 @@
-// The app's one Supabase client, made on first use from VITE_SUPABASE_URL and
-// VITE_SUPABASE_PUBLISHABLE_KEY; it throws while either is missing. Only *Repository.ts files
-// may import it: tests/architecture/backend-boundary.test.mjs refuses any other.
-// See docs/architecture.md, "Backend boundary".
+/*
+ * The app's one Supabase client, made on first use from VITE_SUPABASE_URL and
+ * VITE_SUPABASE_PUBLISHABLE_KEY; it throws while either is missing. Only *Repository.ts files
+ * may import it: tests/architecture/backend-boundary.test.mjs refuses any other.
+ * See docs/architecture.md, "Backend boundary".
+ */
 
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';

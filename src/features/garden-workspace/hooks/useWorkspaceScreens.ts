@@ -1,6 +1,8 @@
-// Which screen of the garden workspace shows, and what the screens derive from the work:
-// the calendar entries, the note targets, the plant statistics and the drafts that can be
-// closed. Where the workspace is left is kept in this tab (workspaceSession.ts).
+/*
+ * Which screen of the garden workspace shows, and what the screens derive from the work:
+ * the calendar entries, the note targets, the plant statistics and the drafts that can be
+ * closed. Where the workspace is left is kept in this tab (workspaceSession.ts).
+ */
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';

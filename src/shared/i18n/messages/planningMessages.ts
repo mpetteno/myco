@@ -1,6 +1,8 @@
-// Messages of Advice in a draft: upcoming work, crop ideas, care and ground details, and the
-// dates suggested for sowing and transplanting, moon phases included. Each key has English and
-// Italian.
+/*
+ * Messages of Advice in a draft: upcoming work, crop ideas, care and ground details, and the
+ * dates suggested for sowing and transplanting, moon phases included. Each key has English and
+ * Italian.
+ */
 
 export const planningMessages = {
   'planning.upcoming': 'Upcoming work',

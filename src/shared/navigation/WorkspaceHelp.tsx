@@ -9,6 +9,7 @@ type HelpControls = {
   open: boolean;
   openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void;
 };
+
 const Context = createContext<HelpControls | null>(null);
 export const useWorkspaceHelp = (): HelpControls | null => useContext(Context);
 

@@ -1,6 +1,8 @@
-// Where the focus goes in a plan draft. An activity inside a card first turns the card to its
-// sowing or its day. A change that moves an activity names it with `focusAfterUpdate`,
-// and the focus follows once the change has rendered.
+/*
+ * Where the focus goes in a plan draft. An activity inside a card first turns the card to its
+ * sowing or its day. A change that moves an activity names it with `focusAfterUpdate`,
+ * and the focus follows once the change has rendered.
+ */
 
 import { useEffect, useRef } from 'react';
 

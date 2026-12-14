@@ -8,6 +8,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const repository = await loadModule('tests/support/modules/history.ts', 'history-repository');
 after(cleanupModules);
 const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [] };
+
 const row = {
   id: 'event-a',
   garden_id: 'garden-a',
@@ -23,6 +24,7 @@ const row = {
   updated_at: '2026-02-11T10:00:00Z',
   scene: document,
 };
+
 function fixture(handler) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://history-test.supabase.co', 'sb_publishable_fixture', {

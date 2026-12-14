@@ -3,6 +3,7 @@ import { after, test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
+
 const {
   replacePatternCrop,
   previewAreaPlan,
@@ -27,6 +28,7 @@ const {
   transplantBatches,
   transplantReadiness,
 } = await loadModule('tests/unit/advice/suggestion-modules.ts', 'suggestions');
+
 after(cleanupModules);
 
 const crop = (id = 'crop', familyId = 'family') => ({
@@ -39,6 +41,7 @@ const crop = (id = 'crop', familyId = 'family') => ({
   rowSpacingCm: 30,
   borderDistanceCm: 15,
 });
+
 const plant = (id = 'crop', familyId = 'family') => ({
   id,
   familyId,
@@ -50,7 +53,9 @@ const plant = (id = 'crop', familyId = 'family') => ({
   rowSpacingCm: 30,
   borderDistanceCm: 15,
 });
+
 const bounds = { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
+
 // A row of one crop; `plant` is shorthand for the crop of its pattern.
 const area = ({ plant: crop = plant(), ...values } = {}) => ({
   ...bounds,
@@ -65,8 +70,10 @@ const area = ({ plant: crop = plant(), ...values } = {}) => ({
   mulch: [],
   ...values,
 });
+
 const plan = (...areas) => ({ version: 6, respectAreaSpacing: false, areas });
 const bed = (values = {}) => ({ ...bounds, id: 'bed', name: 'Bed', areaPlan: plan(area()), ...values });
+
 const event = (id, date, beds, values = {}) => ({
   id,
   date,
@@ -76,6 +83,7 @@ const event = (id, date, beds, values = {}) => ({
   document: { name: 'Garden', dimensions: { widthCm: 1000, lengthCm: 1000 }, beds },
   ...values,
 });
+
 const entry = (values = {}) => ({
   id: 'entry',
   version: 1,
@@ -87,6 +95,7 @@ const entry = (values = {}) => ({
   notes: '',
   ...values,
 });
+
 const window = (values = {}) => ({
   id: 'window',
   version: 1,
@@ -95,6 +104,7 @@ const window = (values = {}) => ({
   end_month: 2,
   ...values,
 });
+
 const references = (values = {}) => ({
   plant_cultivars: [],
   plant_guidance: [],
@@ -112,6 +122,7 @@ const references = (values = {}) => ({
   calendar_windows: [window()],
   ...values,
 });
+
 const input = (values = {}) => ({
   bed: bed(),
   plan: plan(area()),
@@ -130,7 +141,9 @@ const input = (values = {}) => ({
   history: [],
   ...values,
 });
+
 const codes = (item) => item.reasons.map((r) => r.code);
+
 const rotation = (values = {}) => ({
   id: 'rotation',
   version: 1,

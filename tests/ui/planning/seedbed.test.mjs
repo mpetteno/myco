@@ -72,6 +72,7 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   assert.equal(tiles().length, 0);
   assert.equal(f().saves.length, 0);
 });
+
 test('manual-only seedbed sowings use Italian Plan draft controls and duplicate independently', async () => {
   const family = { id: 'family', name: 'Famiglia', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
   const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Pomodoro' };

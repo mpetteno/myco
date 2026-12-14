@@ -1,6 +1,8 @@
-// What the dialogs on the calendar and the records save: a planned task done, a corrected
-// record, a revised or cancelled task, and a deleted record. Each shows its result where
-// the dialog was opened.
+/*
+ * What the dialogs on the calendar and the records save: a planned task done, a corrected
+ * record, a revised or cancelled task, and a deleted record. Each shows its result where
+ * the dialog was opened.
+ */
 
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';

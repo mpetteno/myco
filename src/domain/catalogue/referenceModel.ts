@@ -1,7 +1,9 @@
-// The reference catalogue: care guidance, planting depths, calendars and rotation rules, as rows
-// under the database's column names, and the fields each table shows in its form. A variety
-// overrides its crop one value at a time: what it leaves empty comes from the crop.
-// See docs/catalogues.md, "Crops, cultivars and reference guidance".
+/*
+ * The reference catalogue: care guidance, planting depths, calendars and rotation rules, as rows
+ * under the database's column names, and the fields each table shows in its form. A variety
+ * overrides its crop one value at a time: what it leaves empty comes from the crop.
+ * See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ */
 
 import { DATABASE_INTEGER_MAX } from '@/domain/fieldLimits';
 import { supportedRegions } from '@/domain/gardens/gardenLocation';
@@ -34,9 +36,11 @@ export const referenceTables = [
   'rotation_rules',
   'mulch_categories',
 ] as const;
+
 export type ReferenceTable = (typeof referenceTables)[number];
 export type ReferenceRow = { readonly id: string; readonly version: number; readonly [key: string]: unknown };
 export type GuidanceOwner = { readonly plant_type_id: string; readonly cultivar_id: string | null };
+
 export type CareGuidance = ReferenceRow &
   GuidanceOwner & {
     readonly sun_requirement: SunRequirement | null;
@@ -52,14 +56,18 @@ export type CareGuidance = ReferenceRow &
     readonly seedbed_transplant_max_days?: number | null;
     readonly seedbed_survival_percent?: number | null;
   };
+
 export type PlantDepth = ReferenceRow &
   GuidanceOwner & { readonly planting_method: PlantingMethod; readonly depth_cm: number; readonly notes: string };
+
 export type CalendarProfile = ReferenceRow & { readonly name: string; readonly code: string; readonly notes: string };
+
 export type CalendarCoverage = ReferenceRow & {
   readonly calendar_profile_id: string;
   readonly country_code: string;
   readonly region_code: string;
 };
+
 export type PlantCalendarEntry = ReferenceRow &
   GuidanceOwner & {
     readonly calendar_profile_id: string;
@@ -67,11 +75,13 @@ export type PlantCalendarEntry = ReferenceRow &
     readonly planting_method: PlantingMethod;
     readonly notes: string;
   };
+
 export type CalendarWindow = ReferenceRow & {
   readonly calendar_entry_id: string;
   readonly start_month: number;
   readonly end_month: number;
 };
+
 export type RotationRule = ReferenceRow & {
   readonly current_family_id: string | null;
   readonly current_plant_type_id: string | null;
@@ -82,6 +92,7 @@ export type RotationRule = ReferenceRow & {
   readonly relationship: RotationRelationship;
   readonly notes: string;
 };
+
 export type ReferenceData = {
   readonly plant_cultivars: readonly ReferenceRow[];
   readonly plant_guidance: readonly CareGuidance[];
@@ -96,6 +107,7 @@ export type ReferenceData = {
   readonly calendar_windows: readonly CalendarWindow[];
   readonly isAdmin: boolean;
 };
+
 export type Field = {
   readonly key: string;
   /** The message that names the field. */
@@ -108,31 +120,38 @@ export type Field = {
   readonly max?: number;
   readonly step?: number;
 };
+
 const crop: Field = { key: 'plant_type_id', label: 'catalogue.label.crop', required: true, reference: 'plant_types' };
 const cultivar: Field = { key: 'cultivar_id', label: 'catalogue.label.cultivar', reference: 'plant_cultivars' };
 const yesOrNo = (key: string, label: TranslationKey): Field => ({ key, label, type: 'boolean' });
 const notes: Field = { key: 'notes', label: 'catalogue.label.notes' };
 const name: Field = { key: 'name', label: 'catalogue.label.name', required: true };
+
 const spacing: Field[] = [
   { key: 'plant_spacing_cm', label: 'catalogue.label.plant_spacing_cm', type: 'number', min: 0.01 },
   { key: 'row_spacing_cm', label: 'catalogue.label.row_spacing_cm', type: 'number', min: 0.01 },
   { key: 'border_distance_cm', label: 'catalogue.label.minimum_border_distance_cm', type: 'number', min: 5, step: 5 },
 ];
+
 export const moonPreferenceField: Field = {
   key: 'moon_preference',
   label: 'planning.moonPreference',
   choices: moonPreferences,
 };
+
 export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_transplant_max_days'] as const;
 export const seedbedSurvivalKey = 'seedbed_survival_percent';
+
 /** Percent of seeds expected to give a seedling when the catalogue gives no figure. */
 export const DEFAULT_SEEDBED_SURVIVAL = 80;
+
 const method: Field = {
   key: 'planting_method',
   label: 'catalogue.label.planting_method',
   choices: plantingMethods,
   required: true,
 };
+
 export const referenceSections: Record<ReferenceTable, { label: TranslationKey; fields: readonly Field[] }> = {
   plant_cultivars: {
     label: 'catalogue.label.cultivars',
@@ -287,6 +306,7 @@ export function seedbedGrowingDays(
   const guidance = effectiveGuidance(data, cropId, cultivarId);
   return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
 }
+
 /** A variety's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
 export function effectiveCalendar(
   data: ReferenceData,

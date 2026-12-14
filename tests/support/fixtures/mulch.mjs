@@ -1,5 +1,6 @@
 export const straw = { id: 'mulch-straw', name: 'Straw', notes: 'Dry material', version: 1 };
 export const chips = { id: 'mulch-chips', name: 'Wood chips', notes: '', version: 2 };
+
 export const mulchArea = (values = {}) => ({
   id: 'mulch-area-a',
   name: 'Cover',
@@ -13,4 +14,5 @@ export const mulchArea = (values = {}) => ({
   ],
   ...values,
 });
+
 export const mulchPlan = (values = {}) => ({ version: 1, areas: [mulchArea()], ...values });

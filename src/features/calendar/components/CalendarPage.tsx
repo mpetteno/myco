@@ -19,6 +19,7 @@ import { WorkCalendar } from './WorkCalendar';
 import type { TimelineWorkCalendar } from './WorkCalendar';
 
 type CalendarView = 'work' | 'seasonal';
+
 export function CalendarPage({
   user,
   garden,

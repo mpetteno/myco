@@ -1,13 +1,16 @@
-// Provider-neutral migration runner for db/migrations.
-//
-//   node scripts/db/migrate.mjs status [--strict]   (--strict: exit 1 unless up to date with no warnings)
-//   node scripts/db/migrate.mjs up [--dry-run]
-//   node scripts/db/migrate.mjs setting <key> <json-value>
-//
-// Target: MYCO_DATABASE_URL + MYCO_PLATFORM (supabase | postgres). Without
-// MYCO_DATABASE_URL the local Supabase stack from `npm run db:start` is used.
-// A project-specific variable keeps a DATABASE_URL exported for another project
-// from being picked up by mistake.
+/*
+ * Provider-neutral migration runner for db/migrations.
+ *
+ *   node scripts/db/migrate.mjs status [--strict]   (--strict: exit 1 unless up to date with no warnings)
+ *   node scripts/db/migrate.mjs up [--dry-run]
+ *   node scripts/db/migrate.mjs setting <key> <json-value>
+ *
+ * Target: MYCO_DATABASE_URL + MYCO_PLATFORM (supabase | postgres). Without
+ * MYCO_DATABASE_URL the local Supabase stack from `npm run db:start` is used.
+ * A project-specific variable keeps a DATABASE_URL exported for another project
+ * from being picked up by mistake.
+ */
+
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 
@@ -18,6 +21,7 @@ const migrationsDirectory = new URL('db/migrations/', root);
 const platformShim = new URL('db/platform/postgres.sql', root);
 const localDatabaseUrl = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const platforms = ['supabase', 'postgres'];
+
 // Any fixed bigint works; it only has to be the same for every runner.
 const advisoryLockKey = 4_271_830_511;
 const fileName = /^(\d{12})_([a-z0-9_]+)\.sql$/;
