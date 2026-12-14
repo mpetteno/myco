@@ -10,8 +10,8 @@ decided.
 - **Unplanning a seedbed sowing loses the survival-adjusted seed count.** When
   a proposal-based sowing is unplanned while its transplant stays scheduled,
   the restored row shows the unbuffered count (for example 6 instead of 8), and
-  scheduling it again saves 6 with no `transplantTarget`. In `unplan` in
-  `src/features/planning/ReviewSchedule.tsx`, the restored row
+  scheduling it again saves 6 with no `transplantTarget`. In `restoredRow` in
+  `src/features/planning/useUnplan.ts`, the restored row
   takes `suggestion?.seedbedPlan` and also gets a `sowingBatchId`, so
   `applySowingBuffer` skips it. The test "Unplan returns one activity to the
   editable draft and leaves the matching transplant scheduled" in
@@ -190,21 +190,19 @@ schema did.
   hook that keeps a result together with the request it answers would
   make "loading" something worked out while rendering and end the
   pattern. `react/set-state-in-effect` counts them until then.
-- **The plan of a draft is still one controller.**
-  `planning/ReviewSchedule.tsx` holds the state of a plan, 22 `useState`,
-  and every action on it, in about 1,500 lines. What it draws is in
-  components that read `plannerContext.ts`, and what it works out is in
-  `domain/activities`. What is left is saving, refreshing, scheduling,
-  recording and unplanning, and all of them read and set the same rows,
-  review and seedbed changes. Splitting it into hooks (rows and saving,
-  the calendar, the seedbed links) needs `refreshPlan`, `savePlan`,
-  `adoptTasks` and `unplan` cut into smaller steps first, with the app
-  open to check each flow. A hook in a `.ts` file is also held to the
-  50-line budget of a plain function, so moving these as they are would
-  raise the count of long functions. The cards still set five pieces of
-  the planner's state themselves (`setActiveSowings`,
-  `setTransplantDays`, `setScheduledEdits`, `setSowingSelections`,
-  `setError`); named actions would be narrower.
+- **The hooks of the plan draft share one wide value.** Each hook behind
+  `planning/usePlanDraftController.ts` takes the whole `Plan`
+  (`planDraftTypes.ts`): every piece of state, its setter and what is derived,
+  so a hook can still set state another one owns. `refreshPlan`
+  (`useDraftRefresh.ts`), `savePlan` (`useDraftSave.ts`), `adoptTasks`
+  (`useCalendarRows.ts`) and `unplan` (`useUnplan.ts`) are each 70 to 115
+  lines that read and set the same rows, review and seedbed changes. Cut into
+  steps, each hook could take only what it reads and return the change it
+  makes. The cards still set five pieces of the planner's state themselves
+  (`setActiveSowings`, `setTransplantDays`, `setScheduledEdits`,
+  `setSowingSelections`, `setError`); named actions would be narrower.
+  `ReviewSchedule` takes its props as one `ReviewScheduleProps` value, which
+  `react-budgets/max-props` cannot count; it takes 14.
 - **The linter is silent in the workspace page for refs.**
   `react/refs` reports nothing in
   `garden-workspace/GardenTimelinePage.tsx`, not even for a ref written
