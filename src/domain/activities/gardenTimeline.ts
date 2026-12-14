@@ -27,10 +27,6 @@ export type GardenDraftSummary = {
 
 export type GardenDraft = GardenDraftSummary & { readonly document: GardenDocument };
 
-export function formatDraftDate(createdAt: string, locale: string): string {
-  return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
 export type DraftSource = {
   readonly draftId?: string;
   readonly version: number;
@@ -53,6 +49,10 @@ export type PlannedTask = GardenTask & {
   readonly completedTransplantSeedbedCount?: number;
   readonly sowingBatchId?: string;
 };
+
+export function formatDraftDate(createdAt: string, locale: string): string {
+  return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 /** A deep copy of what a draft or a record stores. The location stays out: it belongs to the garden. */
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({

@@ -23,6 +23,14 @@ export type SowingCardGroup = {
   readonly items: readonly PlanItem[];
 };
 
+/** One line of the plan's list: a card, or an item that belongs to no card. */
+export type PlanGroup = PlanItem | TransplantCardGroup | SowingCardGroup;
+
+type Cards = {
+  readonly transplants: ReadonlyMap<string, TransplantCardGroup>;
+  readonly sowings: ReadonlyMap<string, SowingCardGroup>;
+};
+
 /** The sowing card each sowing belongs to, by the id of the plan item. */
 export function sowingCardsByItem(items: readonly PlanItem[]): Map<string, SowingCardGroup> {
   const cards = new Map<string, SowingCardGroup & { readonly items: PlanItem[] }>();
@@ -68,14 +76,6 @@ export function transplantCardsByItem(
   }
   return cardForItem;
 }
-
-/** One line of the plan's list: a card, or an item that belongs to no card. */
-export type PlanGroup = PlanItem | TransplantCardGroup | SowingCardGroup;
-
-type Cards = {
-  readonly transplants: ReadonlyMap<string, TransplantCardGroup>;
-  readonly sowings: ReadonlyMap<string, SowingCardGroup>;
-};
 
 /** The plan as its list shows it: each card once, where its first item stands, and every other item on its own. */
 export function groupedPlanItems(items: readonly PlanItem[], { transplants, sowings }: Cards): PlanGroup[] {

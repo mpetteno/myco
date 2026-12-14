@@ -21,6 +21,13 @@ export type ReviewedWork = {
   readonly completedWork: ReadonlySet<RelatedActivity>;
 };
 
+/** The lines of a plan in list order, and the cancelled cuts among them that can be planned again. */
+export type ListedPlan = {
+  /** Cancelled cuts whose sowing is still known and has no other cut in the draft, on the calendar or done. */
+  readonly cancelledCuts: ReadonlySet<RelatedActivity>;
+  readonly planItems: readonly PlanItem[];
+};
+
 /** Sorts the activities of `review` for the draft version the plan is made from. */
 export function reviewedWork(review: ActivityReview, sourceVersion: DraftSource['version']): ReviewedWork {
   const relatedById = new Map(review.related.map((row) => [row.id, row]));
@@ -38,13 +45,6 @@ export function reviewedWork(review: ActivityReview, sourceVersion: DraftSource[
   ]);
   return { relatedById, related, completed, completedCuts, completedWork };
 }
-
-/** The lines of a plan in list order, and the cancelled cuts among them that can be planned again. */
-export type ListedPlan = {
-  /** Cancelled cuts whose sowing is still known and has no other cut in the draft, on the calendar or done. */
-  readonly cancelledCuts: ReadonlySet<RelatedActivity>;
-  readonly planItems: readonly PlanItem[];
-};
 
 /** Lists the plan: reviewed work first, then `rows`. A cancelled activity is listed for this version, or as a cut that can be planned again. */
 export function listedPlan(

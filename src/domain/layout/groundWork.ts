@@ -17,7 +17,9 @@ export { formatAmount, productUnits, validAmount } from '@/domain/catalogue/prod
 export type { PreparationRate, Product, ProductCategory, ProductUnit } from '@/domain/catalogue/productCatalogue';
 
 export type Dose = { readonly amount: number; readonly unit: ProductUnit; readonly basis: 'fixed' | 'area' };
+
 export type PreparationApplication = { readonly productId: string; readonly dose: Dose };
+
 export type BedPreparationInput = { readonly id: string; readonly application: PreparationApplication | null };
 
 export type WorkReason = {
@@ -54,7 +56,9 @@ export type GroundPreparation = WorkBase & {
 };
 
 export type GroundWork = ProductApplication | GroundPreparation;
+
 export type GroundWorkScope = { readonly bedId: string; readonly areaId?: string; readonly work: GroundWork };
+
 export type WorkAnchor = { readonly taskId?: string; readonly date: string };
 
 export type FrozenGroundWork = {
@@ -65,6 +69,12 @@ export type FrozenGroundWork = {
   readonly anchor?: WorkAnchor;
   readonly planting?: unknown;
 };
+
+/** The most ground work one bed or area keeps. */
+export const MAX_GROUND_WORK_ROWS = 100;
+
+// Grams in a kilogram and millilitres in a litre.
+const SMALL_UNITS_PER_LARGE = 1000;
 
 export function groundApplication(work?: GroundWork): PreparationApplication | undefined {
   return work?.type === 'apply_product' ? work : work?.application;
@@ -81,12 +91,6 @@ export function validPreparationApplication(application: PreparationApplication 
     ['fixed', 'area'].includes(application.dose.basis)
   );
 }
-
-/** The most ground work one bed or area keeps. */
-export const MAX_GROUND_WORK_ROWS = 100;
-
-// Grams in a kilogram and millilitres in a litre.
-const SMALL_UNITS_PER_LARGE = 1000;
 
 export function validGroundWork(rows: readonly GroundWork[] | undefined, area: boolean): boolean {
   if (rows === undefined) return true;

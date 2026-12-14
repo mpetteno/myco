@@ -50,51 +50,13 @@ export type CropChange = {
   windows: EditorRow['windows'];
 };
 
-const strings = (values: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value == null ? '' : String(value)]));
-
-const endpoint = (row: ReferenceRow, prefix: RuleSide) =>
-  row[`${prefix}_cultivar_id`]
-    ? `cultivar:${row[`${prefix}_cultivar_id`]}`
-    : row[`${prefix}_plant_type_id`]
-      ? `plant:${row[`${prefix}_plant_type_id`]}`
-      : `family:${row[`${prefix}_family_id`]}`;
+// A row that is already saved outranks any new one about the same pair.
+const SAVED_ROW_PRIORITY = 100;
 
 export const editorOwner = (cropId: string, cultivarId?: string): CompanionTarget => ({
   kind: cultivarId ? 'cultivar' : 'plant',
   id: cultivarId ?? cropId,
 });
-
-// A row that is already saved outranks any new one about the same pair.
-const SAVED_ROW_PRIORITY = 100;
-
-function uniqueRelationships(rows: readonly EditorRow[]): EditorRow[] {
-  const weights: Record<string, number> = { family: 0, plant: 1, cultivar: 3 };
-  const priority = (row: EditorRow) => {
-    if (row.original) return SAVED_ROW_PRIORITY;
-    const source = row.source!;
-    if (row.table === 'companion_rules') {
-      const first = source.first as CompanionTarget,
-        second = source.second as CompanionTarget;
-      return weights[first.kind] + weights[second.kind];
-    }
-    return (
-      (source.current_cultivar_id ? 3 : source.current_plant_type_id ? 1 : 0) +
-      (source.previous_cultivar_id ? 3 : source.previous_plant_type_id ? 1 : 0)
-    );
-  };
-  const selected = new Map<string, EditorRow>();
-  for (const row of rows) {
-    const previous = selected.get(row.values.target);
-    if (
-      !previous ||
-      priority(row) > priority(previous) ||
-      (priority(row) === priority(previous) && ['caution', 'avoid_after'].includes(row.values.relationship))
-    )
-      selected.set(row.values.target, row);
-  }
-  return [...selected.values()];
-}
 
 export function createCropDraft(
   data: ReferenceData,
@@ -378,4 +340,42 @@ export function removeCropRelationship(draft: CropDraft, initial: CropDraft, key
       ? draft.rows.map((item) => (item.key === key ? structuredClone(before) : item))
       : draft.rows.filter((item) => item.key !== key),
   };
+}
+
+const strings = (values: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value == null ? '' : String(value)]));
+
+const endpoint = (row: ReferenceRow, prefix: RuleSide) =>
+  row[`${prefix}_cultivar_id`]
+    ? `cultivar:${row[`${prefix}_cultivar_id`]}`
+    : row[`${prefix}_plant_type_id`]
+      ? `plant:${row[`${prefix}_plant_type_id`]}`
+      : `family:${row[`${prefix}_family_id`]}`;
+
+function uniqueRelationships(rows: readonly EditorRow[]): EditorRow[] {
+  const weights: Record<string, number> = { family: 0, plant: 1, cultivar: 3 };
+  const priority = (row: EditorRow) => {
+    if (row.original) return SAVED_ROW_PRIORITY;
+    const source = row.source!;
+    if (row.table === 'companion_rules') {
+      const first = source.first as CompanionTarget,
+        second = source.second as CompanionTarget;
+      return weights[first.kind] + weights[second.kind];
+    }
+    return (
+      (source.current_cultivar_id ? 3 : source.current_plant_type_id ? 1 : 0) +
+      (source.previous_cultivar_id ? 3 : source.previous_plant_type_id ? 1 : 0)
+    );
+  };
+  const selected = new Map<string, EditorRow>();
+  for (const row of rows) {
+    const previous = selected.get(row.values.target);
+    if (
+      !previous ||
+      priority(row) > priority(previous) ||
+      (priority(row) === priority(previous) && ['caution', 'avoid_after'].includes(row.values.relationship))
+    )
+      selected.set(row.values.target, row);
+  }
+  return [...selected.values()];
 }

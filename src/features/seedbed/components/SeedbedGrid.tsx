@@ -2,24 +2,6 @@ import { seedbedGridLine } from '@/shared/theme/canvasPalette';
 
 type GridRun = { row: number; column: number; width: number; height: number };
 
-function gridRuns(start: number, end: number, columns: number): GridRun[] {
-  const runs: GridRun[] = [];
-  if (start >= end) return runs;
-  const column = start % columns;
-  if (column) {
-    const width = Math.min(end - start, columns - column);
-    runs.push({ row: Math.floor(start / columns), column, width, height: 1 });
-    start += width;
-  }
-  const wholeRows = Math.floor((end - start) / columns);
-  if (wholeRows) {
-    runs.push({ row: start / columns, column: 0, width: columns, height: wholeRows });
-    start += wholeRows * columns;
-  }
-  if (start < end) runs.push({ row: start / columns, column: 0, width: end - start, height: 1 });
-  return runs;
-}
-
 export function SeedbedGrid({ linked, manual }: { linked: number; manual: number }) {
   const total = linked + manual;
   const columns = Math.ceil(Math.sqrt(total));
@@ -57,4 +39,22 @@ export function SeedbedGrid({ linked, manual }: { linked: number; manual: number
       )}
     </div>
   );
+}
+
+function gridRuns(start: number, end: number, columns: number): GridRun[] {
+  const runs: GridRun[] = [];
+  if (start >= end) return runs;
+  const column = start % columns;
+  if (column) {
+    const width = Math.min(end - start, columns - column);
+    runs.push({ row: Math.floor(start / columns), column, width, height: 1 });
+    start += width;
+  }
+  const wholeRows = Math.floor((end - start) / columns);
+  if (wholeRows) {
+    runs.push({ row: start / columns, column: 0, width: columns, height: wholeRows });
+    start += wholeRows * columns;
+  }
+  if (start < end) runs.push({ row: start / columns, column: 0, width: end - start, height: 1 });
+  return runs;
 }

@@ -33,25 +33,10 @@ type Row = {
   location?: GardenLocation | null;
 };
 
-const summary = (row: Row): GardenSummary => ({
-  id: row.id,
-  ownerId: row.owner_id,
-  name: row.name,
-  dimensions: { widthCm: row.width_cm, lengthCm: row.length_cm },
-  version: row.version,
-  updatedAt: row.updated_at,
-  ...(row.location ? { location: row.location } : {}),
-});
-
-function saved(row: Row): SavedGarden {
-  return { ...summary(row), beds: [] };
-}
-
-function payload(document: GardenDocument) {
-  const error = validateGarden(document);
-  if (error) throw new GardenStorageError(error);
-  return { name: document.name.trim(), width_cm: document.dimensions.widthCm, length_cm: document.dimensions.lengthCm };
-}
+const deleteMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'editor.deleteConflict',
+  [errorCodes.notAllowed]: 'editor.deleteOwner',
+};
 
 export async function listGardens(): Promise<GardenSummary[]> {
   const { data, error } = await getSupabaseClient()
@@ -95,11 +80,6 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
   return saved(data);
 }
 
-const deleteMessages: CodeMessages = {
-  [errorCodes.rowChanged]: 'editor.deleteConflict',
-  [errorCodes.notAllowed]: 'editor.deleteOwner',
-};
-
 export async function deleteGarden(current: SavedGarden): Promise<void> {
   const { error } = await getSupabaseClient().rpc('delete_garden', {
     p_garden_id: current.id,
@@ -120,4 +100,24 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
   if (error) throw gardenStorageError(error);
   if (!data) throw storageError('editor.gardenConflict', { conflict: true });
   return saved(data);
+}
+
+const summary = (row: Row): GardenSummary => ({
+  id: row.id,
+  ownerId: row.owner_id,
+  name: row.name,
+  dimensions: { widthCm: row.width_cm, lengthCm: row.length_cm },
+  version: row.version,
+  updatedAt: row.updated_at,
+  ...(row.location ? { location: row.location } : {}),
+});
+
+function saved(row: Row): SavedGarden {
+  return { ...summary(row), beds: [] };
+}
+
+function payload(document: GardenDocument) {
+  const error = validateGarden(document);
+  if (error) throw new GardenStorageError(error);
+  return { name: document.name.trim(), width_cm: document.dimensions.widthCm, length_cm: document.dimensions.lengthCm };
 }

@@ -6,13 +6,6 @@
 
 import { useEffect, useState } from 'react';
 
-function readViewport() {
-  return {
-    heightPx: window.visualViewport?.height ?? window.innerHeight,
-    topPx: window.visualViewport?.offsetTop ?? 0,
-  };
-}
-
 export function useVisualViewport(): { heightPx: number; topPx: number } {
   const [viewport, setViewport] = useState(readViewport);
   useEffect(() => {
@@ -27,4 +20,11 @@ export function useVisualViewport(): { heightPx: number; topPx: number } {
     };
   }, []);
   return viewport;
+}
+
+function readViewport() {
+  return {
+    heightPx: window.visualViewport?.height ?? window.innerHeight,
+    topPx: window.visualViewport?.offsetTop ?? 0,
+  };
 }

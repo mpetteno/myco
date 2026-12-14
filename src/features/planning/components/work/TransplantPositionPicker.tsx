@@ -26,14 +26,6 @@ const marks = {
 
 const PAGE_SIZE = 180;
 
-function axisSize(coordinates: readonly number[], length: number, minimum: number) {
-  const distinct = [...new Set(coordinates)].sort((a, b) => a - b);
-  const gap = distinct
-    .slice(1)
-    .reduce((closest, coordinate, index) => Math.min(closest, coordinate - distinct[index]), length);
-  return Math.max(minimum, Math.ceil((33 * length) / gap + 32));
-}
-
 export function TransplantPositionPicker({
   layout,
   selected,
@@ -246,4 +238,12 @@ export function TransplantPositionPicker({
       )}
     </section>
   );
+}
+
+function axisSize(coordinates: readonly number[], length: number, minimum: number) {
+  const distinct = [...new Set(coordinates)].sort((a, b) => a - b);
+  const gap = distinct
+    .slice(1)
+    .reduce((closest, coordinate, index) => Math.min(closest, coordinate - distinct[index]), length);
+  return Math.max(minimum, Math.ceil((33 * length) / gap + 32));
 }

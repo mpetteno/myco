@@ -12,8 +12,11 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import imported from './moonPhases.json';
 
 export const primaryMoonPhases = ['new', 'firstQuarter', 'full', 'lastQuarter'] as const;
+
 export type PrimaryMoonPhase = (typeof primaryMoonPhases)[number];
+
 export type MoonDirection = 'waxing' | 'waning';
+
 type IntermediateMoonPhase = 'waxingCrescent' | 'waxingGibbous' | 'waningGibbous' | 'waningCrescent';
 
 /** The message that names each phase. */
@@ -54,13 +57,6 @@ const phasesByDay = new Map(phases.map((entry) => [dayOf(entry.local), entry.pha
 
 export const moonPhaseOn = (day: string): PrimaryMoonPhase | undefined => phasesByDay.get(day);
 
-function primaryPhaseAtOrBeforeNoon(day: string): PrimaryMoonPhase | undefined {
-  if (day < imported.start || day > imported.end) return undefined;
-  const noon = `${day} 12:00`;
-  const next = phases.findIndex((entry) => entry.local > noon);
-  return phases[next - 1]?.phase;
-}
-
 /** The primary phase that falls on the day, else the one the moon is passing through at noon. */
 export function moonPhaseForDay(day: string): PrimaryMoonPhase | IntermediateMoonPhase | undefined {
   if (!parseDay(day)) return undefined;
@@ -72,4 +68,11 @@ export function moonDirectionAtNoon(day: string): MoonDirection | undefined {
   const phase = primaryPhaseAtOrBeforeNoon(day);
   if (!phase) return undefined;
   return phase === 'new' || phase === 'firstQuarter' ? 'waxing' : 'waning';
+}
+
+function primaryPhaseAtOrBeforeNoon(day: string): PrimaryMoonPhase | undefined {
+  if (day < imported.start || day > imported.end) return undefined;
+  const noon = `${day} 12:00`;
+  const next = phases.findIndex((entry) => entry.local > noon);
+  return phases[next - 1]?.phase;
 }

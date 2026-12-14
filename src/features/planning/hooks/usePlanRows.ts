@@ -42,40 +42,6 @@ type Opening = {
   newRow: PlanRows['newRow'];
 } & Pick<ReviewScheduleProps, 'bedId' | 'manualTitle' | 'manualDate'>;
 
-function openingRows({ cached, source, garden, focusedProposals, activityFocus, newRow, ...added }: Opening) {
-  const { bedId, manualTitle, manualDate } = added;
-  const manual = activityFocus ? [] : manualDraftRows(cached, source);
-  const manualCrops = new Set(
-    manual
-      .filter((row) => row.activityType === 'seedbed_sowing')
-      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.plant))),
-  );
-  const plannedCrops = new Set(
-    garden.seedbed?.links.filter((link) => link.sowingManagedInPlanner).map((link) => link.cropKey),
-  );
-  const generated = focusedProposals.flatMap((proposal) => {
-    const crop = sowingCrop(proposal);
-    if (crop && manualCrops.has(crop) && plannedCrops.has(crop)) return [];
-    const row = newRow(proposal, { automatic: true });
-    const previous = storedProposal(cached, proposal);
-    return [
-      previous
-        ? withDraftDetails(
-            row,
-            previous.activityKey === activityKey(proposal) ? previous : { ...previous, title: row.title },
-          )
-        : row,
-    ];
-  });
-  generated.push(...manual);
-  if (!manualTitle && !manualDate) return generated;
-  const activity = newRow({ type: 'other', bedId }, { automatic: false });
-  return [
-    ...generated,
-    { ...activity, title: manualTitle?.slice(0, MAX_TITLE_LENGTH) ?? activity.title, plannedDate: manualDate ?? '' },
-  ];
-}
-
 type Opened = Pick<ReviewScheduleProps, 'source' | 'review' | 'userId' | 'bedId' | 'manualTitle' | 'manualDate'> & {
   initialFocus?: string;
 };
@@ -195,4 +161,38 @@ export function usePlanRows({
     missingPositionRows,
     persistPlan,
   };
+}
+
+function openingRows({ cached, source, garden, focusedProposals, activityFocus, newRow, ...added }: Opening) {
+  const { bedId, manualTitle, manualDate } = added;
+  const manual = activityFocus ? [] : manualDraftRows(cached, source);
+  const manualCrops = new Set(
+    manual
+      .filter((row) => row.activityType === 'seedbed_sowing')
+      .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.plant))),
+  );
+  const plannedCrops = new Set(
+    garden.seedbed?.links.filter((link) => link.sowingManagedInPlanner).map((link) => link.cropKey),
+  );
+  const generated = focusedProposals.flatMap((proposal) => {
+    const crop = sowingCrop(proposal);
+    if (crop && manualCrops.has(crop) && plannedCrops.has(crop)) return [];
+    const row = newRow(proposal, { automatic: true });
+    const previous = storedProposal(cached, proposal);
+    return [
+      previous
+        ? withDraftDetails(
+            row,
+            previous.activityKey === activityKey(proposal) ? previous : { ...previous, title: row.title },
+          )
+        : row,
+    ];
+  });
+  generated.push(...manual);
+  if (!manualTitle && !manualDate) return generated;
+  const activity = newRow({ type: 'other', bedId }, { automatic: false });
+  return [
+    ...generated,
+    { ...activity, title: manualTitle?.slice(0, MAX_TITLE_LENGTH) ?? activity.title, plannedDate: manualDate ?? '' },
+  ];
 }

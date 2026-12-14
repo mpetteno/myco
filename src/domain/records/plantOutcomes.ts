@@ -42,14 +42,6 @@ export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurred
 
 export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
 
-export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutcome | undefined {
-  if (!value) return;
-  const outcome = value as PlantOutcome | (Pick<PlantOutcome, 'areaId' | 'kind'> & PlantOutcomeGroup);
-  if ('groups' in outcome) return outcome;
-  const { areaId, kind, plant, count, weightGrams } = outcome;
-  return { areaId, kind, occurredOn: date, groups: [{ plant, count, weightGrams }] };
-}
-
 /** The heaviest weight one crop of a record may carry, in grams. The database refuses more. */
 export const MAX_HARVEST_GRAMS = 1_000_000_000;
 
@@ -58,21 +50,6 @@ export type OutcomeLayout = {
   readonly area: PatternRowArea;
   readonly points: readonly (PlantPoint & { readonly positionId: string; readonly plant: PlantSnapshot })[];
 };
-
-export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefined {
-  const rows = rowAreas(bed.areaPlan);
-  const index = rows.findIndex((area) => area.id === areaId);
-  if (!bed.areaPlan || index < 0) return;
-  const area = rows[index];
-  const preview = previewPlanting(bed.areaPlan, bed);
-  if (preview.error) return;
-  const points = preview.points.flatMap((point) =>
-    point.areaIndex === index && point.positionId
-      ? [{ ...point, positionId: point.positionId, plant: point.plant ?? patternComponents(area.pattern)[0].plant }]
-      : [],
-  );
-  return { area, points };
-}
 
 type LifecycleTotals = {
   readonly sown: number;
@@ -99,18 +76,6 @@ type CropTotals = LifecycleTotals & { readonly plant: SeedbedPlant };
 // The counts of one garden, bed or area while the records are added up.
 type Totals = { totals: Mutable<LifecycleTotals>; crops: Map<string, Mutable<CropTotals>> };
 
-const emptyTotals = (): LifecycleTotals => ({
-  sown: 0,
-  transplanted: 0,
-  harvested: 0,
-  dead: 0,
-  picked: 0,
-  weightGrams: null,
-});
-
-const bucket = (): Totals => ({ totals: emptyTotals(), crops: new Map() });
-const areaKey = (bedId: string, areaId: string) => JSON.stringify([bedId, areaId]);
-
 /** Plant counts for one bed or area. */
 export type ScopedPlantStatistics = { readonly totals: LifecycleTotals; readonly crops: readonly CropTotals[] };
 
@@ -118,6 +83,29 @@ export type ScopedPlantStatistics = { readonly totals: LifecycleTotals; readonly
 export type LifecycleStatistics = ScopedPlantStatistics & {
   readonly forScope: (bedId: string, areaId?: string) => ScopedPlantStatistics;
 };
+
+export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutcome | undefined {
+  if (!value) return;
+  const outcome = value as PlantOutcome | (Pick<PlantOutcome, 'areaId' | 'kind'> & PlantOutcomeGroup);
+  if ('groups' in outcome) return outcome;
+  const { areaId, kind, plant, count, weightGrams } = outcome;
+  return { areaId, kind, occurredOn: date, groups: [{ plant, count, weightGrams }] };
+}
+
+export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefined {
+  const rows = rowAreas(bed.areaPlan);
+  const index = rows.findIndex((area) => area.id === areaId);
+  if (!bed.areaPlan || index < 0) return;
+  const area = rows[index];
+  const preview = previewPlanting(bed.areaPlan, bed);
+  if (preview.error) return;
+  const points = preview.points.flatMap((point) =>
+    point.areaIndex === index && point.positionId
+      ? [{ ...point, positionId: point.positionId, plant: point.plant ?? patternComponents(area.pattern)[0].plant }]
+      : [],
+  );
+  return { area, points };
+}
 
 export function lifecycleStatistics(
   day: string,
@@ -203,3 +191,16 @@ export function lifecycleStatistics(
       summarize(areaId ? areas.get(areaKey(bedId, areaId)) : beds.get(bedId)),
   };
 }
+
+const emptyTotals = (): LifecycleTotals => ({
+  sown: 0,
+  transplanted: 0,
+  harvested: 0,
+  dead: 0,
+  picked: 0,
+  weightGrams: null,
+});
+
+const bucket = (): Totals => ({ totals: emptyTotals(), crops: new Map() });
+
+const areaKey = (bedId: string, areaId: string) => JSON.stringify([bedId, areaId]);

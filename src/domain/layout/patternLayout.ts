@@ -30,22 +30,6 @@ export type Band = {
 // A stretch along a row, in cm on the bed.
 type Stretch = { readonly start: number; readonly end: number };
 
-// Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included.
-function band(entry: RowComponent, planted: Stretch, row: Stretch): Band {
-  const step = ceilToGridCm(entry.plantSpacingCm),
-    count = Math.max(0, Math.floor((planted.end - planted.start) / step) + 1);
-  const start = planted.start + centredOffsetCm(planted.end - planted.start - (count - 1) * step);
-  return {
-    entry,
-    start,
-    end: start + (count - 1) * step,
-    step,
-    count,
-    intervalStart: row.start,
-    intervalEnd: row.end,
-  };
-}
-
 /** The rows of an area with the stretch each crop takes along them. */
 export type PatternRowLayout = RowLayout & {
   readonly bands: readonly Band[];
@@ -114,4 +98,20 @@ export function layoutRowAreas(
   }
   if (areas.length && !candidates) return fail(t('planting.validation.noRowPlants'));
   return { layouts, error: null };
+}
+
+// Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included.
+function band(entry: RowComponent, planted: Stretch, row: Stretch): Band {
+  const step = ceilToGridCm(entry.plantSpacingCm),
+    count = Math.max(0, Math.floor((planted.end - planted.start) / step) + 1);
+  const start = planted.start + centredOffsetCm(planted.end - planted.start - (count - 1) * step);
+  return {
+    entry,
+    start,
+    end: start + (count - 1) * step,
+    step,
+    count,
+    intervalStart: row.start,
+    intervalEnd: row.end,
+  };
 }

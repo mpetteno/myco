@@ -21,7 +21,14 @@ const activityColumns =
 const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
 
-const optional = (value: unknown) => (value == null ? undefined : String(value));
+const taskMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'calendar.conflict',
+  [errorCodes.invalidInput]: 'calendar.invalid',
+  [errorCodes.checkFailed]: 'calendar.invalid',
+  [errorCodes.notAllowed]: 'calendar.noAccess',
+  [errorCodes.notFound]: 'calendar.noAccess',
+  [errorCodes.bedConflict]: 'history.bedConflict',
+};
 
 export function taskFromRow(row: Row): GardenTask {
   return {
@@ -55,15 +62,6 @@ export function taskFromRow(row: Row): GardenTask {
     completionEventId: optional(row.completion_record_id),
   };
 }
-
-const taskMessages: CodeMessages = {
-  [errorCodes.rowChanged]: 'calendar.conflict',
-  [errorCodes.invalidInput]: 'calendar.invalid',
-  [errorCodes.checkFailed]: 'calendar.invalid',
-  [errorCodes.notAllowed]: 'calendar.noAccess',
-  [errorCodes.notFound]: 'calendar.noAccess',
-  [errorCodes.bedConflict]: 'history.bedConflict',
-};
 
 export function taskError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
@@ -130,3 +128,5 @@ export async function loadWork(
     })),
   };
 }
+
+const optional = (value: unknown) => (value == null ? undefined : String(value));

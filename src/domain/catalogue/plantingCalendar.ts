@@ -12,16 +12,6 @@ import { effectiveCalendar } from './referenceModel';
 import type { CalendarProfile, PlantCalendarEntry, ReferenceData } from './referenceModel';
 import type { CalendarActivity } from './referenceOptions';
 
-export function regionalCalendar(
-  references: ReferenceData | null,
-  location?: GardenLocation,
-): CalendarProfile | undefined {
-  const coverage = references?.calendar_coverage.find(
-    (row) => row.country_code === location?.countryCode && row.region_code === location?.regionCode,
-  );
-  return references?.calendar_profiles.find((profile) => profile.id === coverage?.calendar_profile_id);
-}
-
 /** How a month stands against a crop's calendar: in its months, outside them, without any month in the
  * region, or without calendar entries at all. */
 export type PlantingSeason = 'now' | 'outside' | 'unavailable' | 'unknown';
@@ -32,6 +22,16 @@ export type PlantingWindow = {
   readonly active: readonly PlantCalendarEntry[];
   readonly season: PlantingSeason;
 };
+
+export function regionalCalendar(
+  references: ReferenceData | null,
+  location?: GardenLocation,
+): CalendarProfile | undefined {
+  const coverage = references?.calendar_coverage.find(
+    (row) => row.country_code === location?.countryCode && row.region_code === location?.regionCode,
+  );
+  return references?.calendar_profiles.find((profile) => profile.id === coverage?.calendar_profile_id);
+}
 
 export function plantingWindow(
   references: ReferenceData | null,

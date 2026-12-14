@@ -15,10 +15,8 @@ const VARIETY_RULE_WEIGHT = 3;
 
 /** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
 export type RuleSide = 'current' | 'previous';
-type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
 
-export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
-  familyId?.trim() ? `family:${familyId}` : undefined;
+type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
 
 /** What the rotation rules say about growing one crop after another. */
 export type RotationAdvice = {
@@ -28,6 +26,9 @@ export type RotationAdvice = {
   /** True when no rule matches and both crops belong to the same family, which is a crop to avoid. */
   readonly automatic: boolean;
 };
+
+export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
+  familyId?.trim() ? `family:${familyId}` : undefined;
 
 /**
  * Explicit rules always take precedence over the calculated family fallback.

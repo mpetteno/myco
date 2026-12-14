@@ -23,10 +23,6 @@ import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-function obstacles({ beds, composters }: GardenDocument) {
-  return [...beds, ...(composters ?? []).map(composterBounds)];
-}
-
 /** The garden being laid out and every change that can be made to it. A change that is refused
  * returns the reason, in the reader's language. */
 export type GardenLayout = GardenDocument & {
@@ -231,4 +227,8 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     moveComposter,
     deleteComposter,
   };
+}
+
+function obstacles({ beds, composters }: GardenDocument) {
+  return [...beds, ...(composters ?? []).map(composterBounds)];
 }

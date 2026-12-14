@@ -31,8 +31,11 @@ export const catalogueEntities = [
 ] as const;
 
 export type CatalogueEntity = (typeof catalogueEntities)[number];
+
 export const contentLanguages = ['en', 'it'] as const;
+
 export type ContentLanguage = (typeof contentLanguages)[number];
+
 export type TranslatedFields = Record<string, string | null>;
 
 export type CatalogueTranslation = {
@@ -82,6 +85,23 @@ export type CatalogueText = {
   readonly seed: (selection: SeedSelection) => string;
   readonly area: (value: PlanArea, t?: Translator) => string;
   readonly productCategory: (entry: NamedEntry) => string;
+};
+
+export const translatableCatalogueFields: Record<CatalogueEntity, readonly string[]> = {
+  plant_families: ['name', 'notes'],
+  plant_types: ['name', 'notes'],
+  plant_cultivars: ['name', 'notes'],
+  seed_mixtures: ['name', 'notes'],
+  mulch_types: ['name', 'notes'],
+  mulch_categories: ['name', 'notes'],
+  calendar_profiles: ['name', 'notes'],
+  plant_guidance: ['watering_notes'],
+  plant_depths: ['notes'],
+  plant_calendar_entries: ['notes'],
+  companion_rules: ['notes'],
+  rotation_rules: ['notes'],
+  products: ['name', 'notes'],
+  product_categories: ['name'],
 };
 
 /**
@@ -186,23 +206,6 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
   const productCategory = (entry: { id: string; name: string; version?: number }) => name('product_categories', entry);
   return { field, name, plant, material, seed, area, productCategory };
 }
-
-export const translatableCatalogueFields: Record<CatalogueEntity, readonly string[]> = {
-  plant_families: ['name', 'notes'],
-  plant_types: ['name', 'notes'],
-  plant_cultivars: ['name', 'notes'],
-  seed_mixtures: ['name', 'notes'],
-  mulch_types: ['name', 'notes'],
-  mulch_categories: ['name', 'notes'],
-  calendar_profiles: ['name', 'notes'],
-  plant_guidance: ['watering_notes'],
-  plant_depths: ['notes'],
-  plant_calendar_entries: ['notes'],
-  companion_rules: ['notes'],
-  rotation_rules: ['notes'],
-  products: ['name', 'notes'],
-  product_categories: ['name'],
-};
 
 export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
   return (

@@ -12,17 +12,6 @@ import type { AppUser } from '@/shared/account/appUser';
 import { interfaceLanguages, parseInterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
-/** The only place that knows Supabase's account shape. */
-export const toAppUser = (user: User): AppUser => ({
-  id: user.id,
-  email: user.email ?? null,
-  language: parseInterfaceLanguage(user.user_metadata?.ui_language),
-  mustChangePassword: user.user_metadata?.must_change_password === true,
-});
-
-const toAppSession = (session: Session | null): AppSession | null =>
-  session ? { user: toAppUser(session.user) } : null;
-
 export const supabaseAuth: AuthPort = {
   async signIn(email, password) {
     const { error } = await getSupabaseClient().auth.signInWithPassword({ email, password });
@@ -96,3 +85,14 @@ export const supabaseAuth: AuthPort = {
     return toAppUser(data.user);
   },
 };
+
+/** The only place that knows Supabase's account shape. */
+export const toAppUser = (user: User): AppUser => ({
+  id: user.id,
+  email: user.email ?? null,
+  language: parseInterfaceLanguage(user.user_metadata?.ui_language),
+  mustChangePassword: user.user_metadata?.must_change_password === true,
+});
+
+const toAppSession = (session: Session | null): AppSession | null =>
+  session ? { user: toAppUser(session.user) } : null;

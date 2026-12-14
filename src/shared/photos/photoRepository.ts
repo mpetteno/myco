@@ -10,11 +10,8 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { PHOTO_UPLOAD_FAILED } from './photoStorage';
 
 const notesBucket = 'garden-note-images';
-const catalogueBucket = 'catalogue-images';
 
-function bucketForPhoto(path: string) {
-  return path.startsWith('catalogue/') ? catalogueBucket : notesBucket;
-}
+const catalogueBucket = 'catalogue-images';
 
 /** `stage` records the path and says whether its file is already stored. Throws { code: PHOTO_UPLOAD_FAILED }. */
 export async function uploadStagedPhoto(path: string, file: File, stage: () => Promise<boolean>): Promise<string> {
@@ -35,4 +32,8 @@ export async function downloadPhoto(path: string): Promise<Blob> {
   if (error) throw error;
   if (!data) throw new Error('Photo download returned no data');
   return data;
+}
+
+function bucketForPhoto(path: string) {
+  return path.startsWith('catalogue/') ? catalogueBucket : notesBucket;
 }

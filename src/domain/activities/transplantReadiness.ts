@@ -63,34 +63,8 @@ export type TransplantSupply = {
   readonly issue?: TransplantBatchIssue;
 };
 
-const sameDestination = (a: Destination, b: Destination) => a.bedId === b.bedId && a.areaId === b.areaId;
-
 export const seedbedDestinationKey = (plant: SeedbedPlanLine['plant'], destination?: Destination): string =>
   JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);
-
-function offsetDate(day: string, days: number) {
-  const date = parseDay(day);
-  if (!date) return undefined;
-  date.setUTCDate(date.getUTCDate() + days);
-  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > MAX_YEAR)
-    return undefined;
-  return isoDay(date);
-}
-
-function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, destination: Destination | undefined) {
-  const linked: SowingOption[] = [];
-  const unassigned: SowingOption[] = [];
-  for (const { id, date, title, lines } of sowings) {
-    const crops = lines.filter((line) => plantSelectionKey(line.plant) === cropKey);
-    const destinations = crops.flatMap((line) => line.sources);
-    if (destination && destinations.some((source) => sameDestination(source, destination))) {
-      linked.push({ id, date, title, destinations });
-    } else if (crops.some((line) => line.buffer > 0 || !line.sources.length)) {
-      unassigned.push({ id, date, title, destinations: [] });
-    }
-  }
-  return { linked, unassigned };
-}
 
 export function transplantBatches(
   lines: readonly SeedbedPlanLine[],
@@ -161,4 +135,30 @@ export function combineReadiness(items: readonly { window?: DateRange }[]): Read
 
 export function transplantReadiness(batches: readonly TransplantSupply[]): ReadinessConstraint | undefined {
   return combineReadiness(batches.filter((batch) => batch.selected || batch.requiresSelection));
+}
+
+const sameDestination = (a: Destination, b: Destination) => a.bedId === b.bedId && a.areaId === b.areaId;
+
+function offsetDate(day: string, days: number) {
+  const date = parseDay(day);
+  if (!date) return undefined;
+  date.setUTCDate(date.getUTCDate() + days);
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > MAX_YEAR)
+    return undefined;
+  return isoDay(date);
+}
+
+function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, destination: Destination | undefined) {
+  const linked: SowingOption[] = [];
+  const unassigned: SowingOption[] = [];
+  for (const { id, date, title, lines } of sowings) {
+    const crops = lines.filter((line) => plantSelectionKey(line.plant) === cropKey);
+    const destinations = crops.flatMap((line) => line.sources);
+    if (destination && destinations.some((source) => sameDestination(source, destination))) {
+      linked.push({ id, date, title, destinations });
+    } else if (crops.some((line) => line.buffer > 0 || !line.sources.length)) {
+      unassigned.push({ id, date, title, destinations: [] });
+    }
+  }
+  return { linked, unassigned };
 }

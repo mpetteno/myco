@@ -27,14 +27,6 @@ type Navigation = {
 
 export const WorkspaceNavigationContext = createContext<Navigation | null>(null);
 
-export const useWorkspaceNavigation = (): Navigation | null => useContext(WorkspaceNavigationContext);
-
-export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): void {
-  const register = useWorkspaceNavigation()?.registerBeforeSignOut;
-  const latest = useLatest(check);
-  useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
-}
-
 // What a form tells the leave guard, so that leaving with changes asks to save, discard or stay.
 type FormLeave = {
   dirty: boolean;
@@ -49,6 +41,14 @@ type FormLeave = {
   /** Shown in the leave prompt in place of the general explanation. */
   help?: string;
 };
+
+export const useWorkspaceNavigation = (): Navigation | null => useContext(WorkspaceNavigationContext);
+
+export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): void {
+  const register = useWorkspaceNavigation()?.registerBeforeSignOut;
+  const latest = useLatest(check);
+  useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
+}
 
 /** Registers the form's own save, so that leaving shares its validation and its error handling. */
 export function useFormLeave({

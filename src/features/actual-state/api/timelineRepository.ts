@@ -57,45 +57,17 @@ const timelineMessages: CodeMessages = {
   [errorCodes.malformedValue]: 'timeline.invalid',
 };
 
-export function timelineError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
-  return storageErrorForCode(problem, timelineMessages) ?? storageError('timeline.connection');
-}
-
-const summary = (row: Row): GardenDraftSummary => ({
-  id: String(row.id),
-  gardenId: String(row.garden_id),
-  title: String(row.title),
-  version: Number(row.version),
-  createdAt: String(row.created_at),
-  updatedAt: String(row.updated_at),
-  createdBy: typeof row.created_by === 'string' ? row.created_by : undefined,
-  closedAt: typeof row.closed_at === 'string' ? row.closed_at : undefined,
-});
-
 const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_by,closed_at';
 
 // Everything a planned or completed activity needs to be opened, revised or completed.
 const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,planned_snapshot,activity_changes,source_draft_id,source_draft_version,seedbed_plan,sowing_batch_id,green_manure_sowing,green_manure_cut,ground_work,actual_product_amount,completed_transplant_positions,completed_transplant_seedbed_count';
 
-const draft = (row: Row): GardenDraft => ({ ...summary(row), document: row.document as GardenDocument });
-
-const task = (row: Row): PlannedTask => ({
-  ...taskFromRow(row),
-  plannedSnapshot: (row.planned_snapshot ?? undefined) as GardenDocument | undefined,
-  activityChanges: (row.activity_changes ?? undefined) as PlannedTask['activityChanges'],
-  transplantBatch: (row.activity_changes as PlannedTask['activityChanges'])?.find((change) => change.transplantBatch)
-    ?.transplantBatch,
-  completedTransplantPositions: (row.completed_transplant_positions ?? undefined) as readonly string[] | undefined,
-  completedTransplantSeedbedCount: (row.completed_transplant_seedbed_count ?? undefined) as number | undefined,
-  sowingBatchId: (row.sowing_batch_id ?? undefined) as string | undefined,
-  groundWork: (row.ground_work ?? undefined) as PlannedTask['groundWork'],
-  actualProductAmount: row.actual_product_amount == null ? undefined : Number(row.actual_product_amount),
-  sourceDraftId: row.source_draft_id ? String(row.source_draft_id) : undefined,
-  plannedSourceVersion: row.source_draft_version ? Number(row.source_draft_version) : undefined,
-});
+export function timelineError(problem: unknown): GardenStorageError {
+  if (problem instanceof GardenStorageError) return problem;
+  if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
+  return storageErrorForCode(problem, timelineMessages) ?? storageError('timeline.connection');
+}
 
 export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]> {
   const client = getSupabaseClient();
@@ -445,3 +417,31 @@ export async function unplanDraftActivity(source: DraftSource, current: PlannedT
   });
   if (error) throw timelineError(error);
 }
+
+const summary = (row: Row): GardenDraftSummary => ({
+  id: String(row.id),
+  gardenId: String(row.garden_id),
+  title: String(row.title),
+  version: Number(row.version),
+  createdAt: String(row.created_at),
+  updatedAt: String(row.updated_at),
+  createdBy: typeof row.created_by === 'string' ? row.created_by : undefined,
+  closedAt: typeof row.closed_at === 'string' ? row.closed_at : undefined,
+});
+
+const draft = (row: Row): GardenDraft => ({ ...summary(row), document: row.document as GardenDocument });
+
+const task = (row: Row): PlannedTask => ({
+  ...taskFromRow(row),
+  plannedSnapshot: (row.planned_snapshot ?? undefined) as GardenDocument | undefined,
+  activityChanges: (row.activity_changes ?? undefined) as PlannedTask['activityChanges'],
+  transplantBatch: (row.activity_changes as PlannedTask['activityChanges'])?.find((change) => change.transplantBatch)
+    ?.transplantBatch,
+  completedTransplantPositions: (row.completed_transplant_positions ?? undefined) as readonly string[] | undefined,
+  completedTransplantSeedbedCount: (row.completed_transplant_seedbed_count ?? undefined) as number | undefined,
+  sowingBatchId: (row.sowing_batch_id ?? undefined) as string | undefined,
+  groundWork: (row.ground_work ?? undefined) as PlannedTask['groundWork'],
+  actualProductAmount: row.actual_product_amount == null ? undefined : Number(row.actual_product_amount),
+  sourceDraftId: row.source_draft_id ? String(row.source_draft_id) : undefined,
+  plannedSourceVersion: row.source_draft_version ? Number(row.source_draft_version) : undefined,
+});

@@ -17,6 +17,20 @@ import { homeGrownCount } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 import { validateTask } from './workModel';
 
+type RowCheck = {
+  readonly gardenId: string;
+  /** Seed quantities of a sowing with destinations cannot be trusted before the reference data has loaded. */
+  readonly referencesLoaded: boolean;
+  readonly positionPlan: PositionPlan | undefined;
+  /** The rows scheduled or recorded together with this one. */
+  readonly batchIds: ReadonlySet<string>;
+  readonly relatedById: ReadonlyMap<string, RelatedActivity>;
+  /** The day of the sowing a cut follows, empty when unknown. */
+  readonly sowingDate: (id?: string) => string;
+  /** The row is being recorded as done, not scheduled. */
+  readonly record?: boolean;
+};
+
 /** A row as the calendar takes it. `batchIds` are the rows sent with it: a cut sent with its sowing names no sowing yet. */
 export function scheduleRowOf(
   row: PlannerRow,
@@ -37,50 +51,6 @@ export function scheduleRowOf(
     return { ...details, greenManureCut: { ...details.greenManureCut, sowingId: undefined } };
   }
   return details;
-}
-
-type RowCheck = {
-  readonly gardenId: string;
-  /** Seed quantities of a sowing with destinations cannot be trusted before the reference data has loaded. */
-  readonly referencesLoaded: boolean;
-  readonly positionPlan: PositionPlan | undefined;
-  /** The rows scheduled or recorded together with this one. */
-  readonly batchIds: ReadonlySet<string>;
-  readonly relatedById: ReadonlyMap<string, RelatedActivity>;
-  /** The day of the sowing a cut follows, empty when unknown. */
-  readonly sowingDate: (id?: string) => string;
-  /** The row is being recorded as done, not scheduled. */
-  readonly record?: boolean;
-};
-
-function sowingProblem(row: PlannerRow, referencesLoaded: boolean): TranslationKey | undefined {
-  if (row.activityType !== 'seedbed_sowing') return;
-  if (!referencesLoaded && !row.sowingBatchId && row.seedbedPlan?.some((line) => line.sources.length))
-    return 'seedbed.loadingSurvival';
-  if (row.seedbedPlan?.some((line) => !validActual(line.planned))) return 'seedbed.checkQuantities';
-}
-
-function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined): TranslationKey | undefined {
-  if (!positionPlan) return;
-  const available = new Set(positionPlan.available);
-  if (
-    !positionPlan.batch.positions.length ||
-    positionPlan.batch.cropKey !== positionCropKey(row) ||
-    positionPlan.batch.positions.some((position) => !available.has(position))
-  )
-    return 'timeline.invalidTransplantPositions';
-}
-
-// Why a green manure cut cannot go ahead: its sowing is not scheduled with it, not done yet, or dated after it.
-function cutProblem(row: PlannerRow, check: RowCheck): TranslationKey | undefined {
-  const cut = row.greenManureCut;
-  if (!cut) return;
-  const { batchIds, relatedById, sowingDate, record = false } = check;
-  if (row.cutParentId && !batchIds.has(row.cutParentId)) {
-    return record ? 'greenManure.waitForSowing' : 'greenManure.scheduleSowingFirst';
-  }
-  if (record && relatedById.get(cut.sowingId ?? '')?.status !== 'completed') return 'greenManure.waitForSowing';
-  if (sowingDate(cut.sowingId) > row.plannedDate) return 'greenManure.cutDateOrder';
 }
 
 /** The first reason a row cannot be scheduled or recorded, as the key of its message. Nothing when it can. */
@@ -116,4 +86,34 @@ export function transplantEditsPending(
       JSON.stringify(task.transplantBatch?.positions) !== JSON.stringify(batch.positions) ||
       (!!task.transplantBatch && homeGrownCount(task.transplantBatch) !== homeGrownCount(batch)),
   );
+}
+
+function sowingProblem(row: PlannerRow, referencesLoaded: boolean): TranslationKey | undefined {
+  if (row.activityType !== 'seedbed_sowing') return;
+  if (!referencesLoaded && !row.sowingBatchId && row.seedbedPlan?.some((line) => line.sources.length))
+    return 'seedbed.loadingSurvival';
+  if (row.seedbedPlan?.some((line) => !validActual(line.planned))) return 'seedbed.checkQuantities';
+}
+
+function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined): TranslationKey | undefined {
+  if (!positionPlan) return;
+  const available = new Set(positionPlan.available);
+  if (
+    !positionPlan.batch.positions.length ||
+    positionPlan.batch.cropKey !== positionCropKey(row) ||
+    positionPlan.batch.positions.some((position) => !available.has(position))
+  )
+    return 'timeline.invalidTransplantPositions';
+}
+
+// Why a green manure cut cannot go ahead: its sowing is not scheduled with it, not done yet, or dated after it.
+function cutProblem(row: PlannerRow, check: RowCheck): TranslationKey | undefined {
+  const cut = row.greenManureCut;
+  if (!cut) return;
+  const { batchIds, relatedById, sowingDate, record = false } = check;
+  if (row.cutParentId && !batchIds.has(row.cutParentId)) {
+    return record ? 'greenManure.waitForSowing' : 'greenManure.scheduleSowingFirst';
+  }
+  if (record && relatedById.get(cut.sowingId ?? '')?.status !== 'completed') return 'greenManure.waitForSowing';
+  if (sowingDate(cut.sowingId) > row.plannedDate) return 'greenManure.cutDateOrder';
 }

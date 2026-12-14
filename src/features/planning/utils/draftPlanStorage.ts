@@ -13,6 +13,51 @@ import { activityTypes } from '@/domain/activities/workModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
+export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow[] {
+  try {
+    const saved: unknown = JSON.parse(
+      window.localStorage.getItem(storageKey(userId, source.garden.id, source.draftId)) ?? '[]',
+    );
+    return Array.isArray(saved)
+      ? saved.filter(isPlanRow).map((row) => ({
+          id: row.id,
+          activityType: row.activityType,
+          activityKey: row.activityKey,
+          bedId: row.bedId,
+          areaId: row.areaId,
+          plannedDate: row.plannedDate,
+          title: row.title,
+          notes: row.notes,
+          workRecap: row.workRecap,
+          workItems: row.workItems,
+          greenManureDraft: row.greenManureDraft,
+          greenManureCut: row.greenManureCut,
+          transplantCropKey: row.transplantCropKey,
+          transplantBatch: row.transplantBatch,
+          sowingBatchId: row.sowingBatchId,
+          sowingPlan: row.sowingPlan,
+        }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Throws when the browser refuses the write, as when storage is full. Reading and clearing never throw. */
+export function writeDraftPlan(userId: string, source: DraftSource, rows: readonly SavedPlanRow[]): void {
+  const key = storageKey(userId, source.garden.id, source.draftId);
+  if (rows.length) window.localStorage.setItem(key, JSON.stringify(rows));
+  else window.localStorage.removeItem(key);
+}
+
+export function clearDraftPlan(userId: string, gardenId: string, draftId: string): void {
+  try {
+    window.localStorage.removeItem(storageKey(userId, gardenId, draftId));
+  } catch {
+    /* The recorded draft is read-only in Plan even if browser storage is unavailable. */
+  }
+}
+
 function storageKey(userId: string, gardenId: string, draftId?: string) {
   return `myco-draft-plan:${JSON.stringify([userId, gardenId, draftId])}`;
 }
@@ -79,49 +124,4 @@ function isPlanRow(value: unknown): value is SavedPlanRow {
             item && typeof item.id === 'string' && typeof item.text === 'string' && typeof item.done === 'boolean',
         )))
   );
-}
-
-export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow[] {
-  try {
-    const saved: unknown = JSON.parse(
-      window.localStorage.getItem(storageKey(userId, source.garden.id, source.draftId)) ?? '[]',
-    );
-    return Array.isArray(saved)
-      ? saved.filter(isPlanRow).map((row) => ({
-          id: row.id,
-          activityType: row.activityType,
-          activityKey: row.activityKey,
-          bedId: row.bedId,
-          areaId: row.areaId,
-          plannedDate: row.plannedDate,
-          title: row.title,
-          notes: row.notes,
-          workRecap: row.workRecap,
-          workItems: row.workItems,
-          greenManureDraft: row.greenManureDraft,
-          greenManureCut: row.greenManureCut,
-          transplantCropKey: row.transplantCropKey,
-          transplantBatch: row.transplantBatch,
-          sowingBatchId: row.sowingBatchId,
-          sowingPlan: row.sowingPlan,
-        }))
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Throws when the browser refuses the write, as when storage is full. Reading and clearing never throw. */
-export function writeDraftPlan(userId: string, source: DraftSource, rows: readonly SavedPlanRow[]): void {
-  const key = storageKey(userId, source.garden.id, source.draftId);
-  if (rows.length) window.localStorage.setItem(key, JSON.stringify(rows));
-  else window.localStorage.removeItem(key);
-}
-
-export function clearDraftPlan(userId: string, gardenId: string, draftId: string): void {
-  try {
-    window.localStorage.removeItem(storageKey(userId, gardenId, draftId));
-  } catch {
-    /* The recorded draft is read-only in Plan even if browser storage is unavailable. */
-  }
 }

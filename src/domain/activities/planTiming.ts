@@ -35,25 +35,6 @@ type TimingUse = {
 
 type Timings = ReadonlyMap<string, ActivityTiming | undefined>;
 
-// Each row timed on its own, from the calendar of its crops.
-function standaloneTimings({ garden, today, references, loaded, rows, timedActivity }: TimingUse): Timings {
-  return new Map(
-    rows.map((row) => [
-      row.id,
-      loaded
-        ? draftActivityTiming(
-            garden,
-            timedActivity(row),
-            references,
-            today,
-            undefined,
-            row.greenManureDraft && greenManureMonths[row.greenManureDraft.profile],
-          )
-        : undefined,
-    ]),
-  );
-}
-
 /** The timing of each row of a plan. The rows are timed once; the function returned looks one up. */
 export function planTimings(use: TimingUse): (row: PlannerRow) => ActivityTiming | undefined {
   const { garden, today, references, loaded, outdoor, windows, sowingDate } = use;
@@ -83,4 +64,23 @@ export function planTimings(use: TimingUse): (row: PlannerRow) => ActivityTiming
     }
     return standalone.get(row.id) ?? (row.suggestion ? preparationTiming(activity, outdoor, today) : undefined);
   };
+}
+
+// Each row timed on its own, from the calendar of its crops.
+function standaloneTimings({ garden, today, references, loaded, rows, timedActivity }: TimingUse): Timings {
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      loaded
+        ? draftActivityTiming(
+            garden,
+            timedActivity(row),
+            references,
+            today,
+            undefined,
+            row.greenManureDraft && greenManureMonths[row.greenManureDraft.profile],
+          )
+        : undefined,
+    ]),
+  );
 }

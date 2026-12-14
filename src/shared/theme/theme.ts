@@ -8,29 +8,18 @@
 import { canvasPalette } from './canvasPalette';
 
 export type Theme = 'light' | 'dark';
+
 const storageKey = 'myco-theme';
+
 const listeners = new Set<() => void>();
+
 let preference: Theme | null = null;
+
 let theme: Theme = 'light';
+
 let media: MediaQueryList | undefined;
+
 let initialized = false;
-
-function savedTheme(): Theme | null {
-  try {
-    const value = window.localStorage.getItem(storageKey);
-    return value === 'light' || value === 'dark' ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function publish() {
-  theme = preference ?? (media?.matches ? 'dark' : 'light');
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvasPalette(theme === 'dark').panel);
-  listeners.forEach((listener) => listener());
-}
 
 export function initializeTheme(): void {
   if (initialized) return;
@@ -71,4 +60,21 @@ export function toggleTheme(): void {
     /* Keep the toggle usable without storage. */
   }
   publish();
+}
+
+function savedTheme(): Theme | null {
+  try {
+    const value = window.localStorage.getItem(storageKey);
+    return value === 'light' || value === 'dark' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function publish() {
+  theme = preference ?? (media?.matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvasPalette(theme === 'dark').panel);
+  listeners.forEach((listener) => listener());
 }

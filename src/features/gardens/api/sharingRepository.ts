@@ -17,10 +17,6 @@ const sharingMessages: CodeMessages = {
   [errorCodes.notAllowed]: 'editor.sharingPermission',
 };
 
-function sharingError(problem: unknown): GardenStorageError {
-  return storageErrorForCode(problem, sharingMessages) ?? gardenStorageError(problem);
-}
-
 export async function listGardenMembers(gardenId: string): Promise<GardenMember[]> {
   const { data, error } = await getSupabaseClient().rpc('list_garden_members', { p_garden_id: gardenId });
   if (error) throw sharingError(error);
@@ -38,4 +34,8 @@ export async function shareGarden(gardenId: string, email: string): Promise<void
 export async function unshareGarden(gardenId: string, userId: string): Promise<void> {
   const { error } = await getSupabaseClient().rpc('unshare_garden', { p_garden_id: gardenId, p_user_id: userId });
   if (error) throw sharingError(error);
+}
+
+function sharingError(problem: unknown): GardenStorageError {
+  return storageErrorForCode(problem, sharingMessages) ?? gardenStorageError(problem);
 }

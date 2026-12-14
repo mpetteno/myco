@@ -12,17 +12,14 @@ import { historyError, parseHistorySnapshot } from '@/features/actual-state/api/
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };
-export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
-export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
-export type RecordedLayout = { id: string; version: number };
-const PAGE_SIZE = 20;
 
-const readingFromRow = (row: ReadingRow): FillReading => ({
-  id: row.id,
-  order: Number(row.reading_order),
-  percent: row.percent,
-  recordedAt: row.recorded_at,
-});
+export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
+
+export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
+
+export type RecordedLayout = { id: string; version: number };
+
+const PAGE_SIZE = 20;
 
 export async function saveActualComposters(
   gardenId: string,
@@ -106,3 +103,10 @@ export async function recordFillReading(
   if (error) throw error;
   return readingFromRow(data as ReadingRow);
 }
+
+const readingFromRow = (row: ReadingRow): FillReading => ({
+  id: row.id,
+  order: Number(row.reading_order),
+  percent: row.percent,
+  recordedAt: row.recorded_at,
+});

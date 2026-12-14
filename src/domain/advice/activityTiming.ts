@@ -36,6 +36,7 @@ export type TimingPlant = Pick<
 >;
 
 export type DateRange = { readonly start: string; readonly end: string };
+
 export type ReadinessConstraint = { readonly windows: readonly DateRange[]; readonly pending: boolean };
 
 type RegionalTiming = {
@@ -53,70 +54,11 @@ export type ActivityTiming = {
   readonly preference?: MoonDirection;
 };
 
-const includesDay = (range: DateRange, day: string) => day >= range.start && day <= range.end;
-
 export const isRecommendedDay = (timing: ActivityTiming, day: string): boolean =>
   timing.recommended.some((range) => includesDay(range, day));
 
 export const isRegionalDay = (timing: ActivityTiming, day: string): boolean =>
   !!timing.regional && includesDay(timing.regional, day);
-
-function monthlySegments(from: string) {
-  const start = parseDay(from);
-  if (!start) return [];
-  const first = new Date(start);
-  first.setUTCDate(1);
-  const anniversary = new Date(first);
-  anniversary.setUTCFullYear(anniversary.getUTCFullYear() + 1);
-  const anniversaryMonthEnd = new Date(anniversary);
-  anniversaryMonthEnd.setUTCMonth(anniversaryMonthEnd.getUTCMonth() + 1, 0);
-  anniversary.setUTCDate(Math.min(start.getUTCDate(), anniversaryMonthEnd.getUTCDate()) - 1);
-  const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : isoDay(anniversary);
-  const segments: { month: number; range: DateRange }[] = [];
-  for (
-    const cursor = new Date(first);
-    cursor.getUTCFullYear() <= MAX_YEAR && isoDay(cursor) <= limit;
-    cursor.setUTCMonth(cursor.getUTCMonth() + 1)
-  ) {
-    const next = new Date(cursor);
-    next.setUTCMonth(next.getUTCMonth() + 1, 0);
-    const firstDay = isoDay(cursor),
-      lastDay = isoDay(next);
-    segments.push({
-      month: cursor.getUTCMonth() + 1,
-      range: { start: firstDay < from ? from : firstDay, end: lastDay > limit ? limit : lastDay },
-    });
-  }
-  return segments;
-}
-
-function appendRange(ranges: Mutable<DateRange>[], range: DateRange) {
-  const last = ranges.at(-1);
-  if (last && Date.parse(range.start) - Date.parse(last.end) === MILLIS_PER_DAY) last.end = range.end;
-  else ranges.push({ ...range });
-}
-
-function activityMonths(
-  references: ReferenceData | null,
-  profileId: string | undefined,
-  plant: TimingPlant,
-  activity: PlantingActivity,
-) {
-  const entries =
-    references && profileId
-      ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter(
-          (entry) => entry.activity === activity,
-        )
-      : [];
-  const windows =
-    references?.calendar_windows.filter((window) => entries.some((entry) => entry.id === window.calendar_entry_id)) ??
-    [];
-  const status = windows.length ? 'known' : entries.length ? 'unavailable' : 'unknown';
-  return {
-    status,
-    contains: (month: number) => windows.some((window) => monthInWindow(month, window.start_month, window.end_month)),
-  } as const;
-}
 
 export function regionalGrowingWindow(
   references: ReferenceData | null,
@@ -142,15 +84,6 @@ export function effectiveMoonPreference(
   );
   const phase = cultivar?.moon_preference ?? crop?.moon_preference;
   return phase === 'waxing' || phase === 'waning' ? phase : undefined;
-}
-
-function rangeDays(range: DateRange) {
-  const first = Date.parse(range.start),
-    last = Date.parse(range.end);
-  return Array.from(
-    { length: 1 + (last - first) / MILLIS_PER_DAY },
-    (_, index) => new Date(first + index * MILLIS_PER_DAY),
-  );
 }
 
 export function suggestedDay(range: DateRange): string {
@@ -250,4 +183,72 @@ export function formatPlanningRange(locale: string, range: DateRange): string {
     timeZone: 'UTC',
   });
   return formatter.formatRange(parseDay(range.start)!, parseDay(range.end)!);
+}
+
+const includesDay = (range: DateRange, day: string) => day >= range.start && day <= range.end;
+
+function monthlySegments(from: string) {
+  const start = parseDay(from);
+  if (!start) return [];
+  const first = new Date(start);
+  first.setUTCDate(1);
+  const anniversary = new Date(first);
+  anniversary.setUTCFullYear(anniversary.getUTCFullYear() + 1);
+  const anniversaryMonthEnd = new Date(anniversary);
+  anniversaryMonthEnd.setUTCMonth(anniversaryMonthEnd.getUTCMonth() + 1, 0);
+  anniversary.setUTCDate(Math.min(start.getUTCDate(), anniversaryMonthEnd.getUTCDate()) - 1);
+  const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : isoDay(anniversary);
+  const segments: { month: number; range: DateRange }[] = [];
+  for (
+    const cursor = new Date(first);
+    cursor.getUTCFullYear() <= MAX_YEAR && isoDay(cursor) <= limit;
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1)
+  ) {
+    const next = new Date(cursor);
+    next.setUTCMonth(next.getUTCMonth() + 1, 0);
+    const firstDay = isoDay(cursor),
+      lastDay = isoDay(next);
+    segments.push({
+      month: cursor.getUTCMonth() + 1,
+      range: { start: firstDay < from ? from : firstDay, end: lastDay > limit ? limit : lastDay },
+    });
+  }
+  return segments;
+}
+
+function appendRange(ranges: Mutable<DateRange>[], range: DateRange) {
+  const last = ranges.at(-1);
+  if (last && Date.parse(range.start) - Date.parse(last.end) === MILLIS_PER_DAY) last.end = range.end;
+  else ranges.push({ ...range });
+}
+
+function activityMonths(
+  references: ReferenceData | null,
+  profileId: string | undefined,
+  plant: TimingPlant,
+  activity: PlantingActivity,
+) {
+  const entries =
+    references && profileId
+      ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter(
+          (entry) => entry.activity === activity,
+        )
+      : [];
+  const windows =
+    references?.calendar_windows.filter((window) => entries.some((entry) => entry.id === window.calendar_entry_id)) ??
+    [];
+  const status = windows.length ? 'known' : entries.length ? 'unavailable' : 'unknown';
+  return {
+    status,
+    contains: (month: number) => windows.some((window) => monthInWindow(month, window.start_month, window.end_month)),
+  } as const;
+}
+
+function rangeDays(range: DateRange) {
+  const first = Date.parse(range.start),
+    last = Date.parse(range.end);
+  return Array.from(
+    { length: 1 + (last - first) / MILLIS_PER_DAY },
+    (_, index) => new Date(first + index * MILLIS_PER_DAY),
+  );
 }

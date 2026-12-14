@@ -58,45 +58,11 @@ type RuleRow = {
 };
 
 const familyColumns = 'id,name,notes,plant_spacing_cm,row_spacing_cm,version';
+
 const plantColumns = `${familyColumns},family_id,border_distance_cm,scientific_name,living_mulch_enabled,moon_preference`;
 
 const ruleColumns =
   'id,family_a_id,plant_type_a_id,family_b_id,plant_type_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
-
-const family = (row: FamilyRow): PlantFamily => ({
-  id: row.id,
-  name: row.name,
-  notes: row.notes,
-  plantSpacingCm: row.plant_spacing_cm,
-  rowSpacingCm: row.row_spacing_cm,
-  version: row.version,
-});
-
-const plant = (row: PlantRow): PlantType => ({
-  ...family(row),
-  familyId: row.family_id,
-  borderDistanceCm: row.border_distance_cm ?? DEFAULT_BORDER_DISTANCE_CM,
-  scientificName: row.scientific_name ?? '',
-  livingMulchEnabled: row.living_mulch_enabled ?? false,
-  moonPreference: row.moon_preference ?? 'any',
-});
-
-const rule = (row: RuleRow): CompanionRule => ({
-  id: row.id,
-  notes: row.notes,
-  relationship: row.relationship,
-  version: row.version,
-  first: row.cultivar_a_id
-    ? { kind: 'cultivar', id: row.cultivar_a_id }
-    : row.family_a_id
-      ? { kind: 'family', id: row.family_a_id }
-      : { kind: 'plant', id: row.plant_type_a_id! },
-  second: row.cultivar_b_id
-    ? { kind: 'cultivar', id: row.cultivar_b_id }
-    : row.family_b_id
-      ? { kind: 'family', id: row.family_b_id }
-      : { kind: 'plant', id: row.plant_type_b_id! },
-});
 
 export async function loadCatalogue(userId: string): Promise<Catalogue> {
   const client = getSupabaseClient();
@@ -125,32 +91,6 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
       moonPreference: row.moon_preference as MoonPreference | null,
     })),
     isAdmin: !!results[4].data,
-  };
-}
-
-async function write(
-  table: string,
-  columns: string,
-  payload: object,
-  current?: { id: string; version: number },
-): Promise<unknown> {
-  const query = getSupabaseClient().from(table);
-  const { data, error } = current
-    ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
-    : await query.insert(payload).select(columns).single();
-  if (error) throw catalogueError(error);
-  if (!data) throw storageError('translation.errorStaleOrAccess');
-  return data;
-}
-
-function detailsPayload(details: FamilyDetails) {
-  const error = validateDetails(details);
-  if (error) throw new GardenStorageError(error);
-  return {
-    name: details.name.trim(),
-    notes: details.notes.trim(),
-    plant_spacing_cm: details.plantSpacingCm,
-    row_spacing_cm: details.rowSpacingCm,
   };
 }
 
@@ -206,4 +146,65 @@ export async function saveRule(details: RuleDetails, current?: CompanionRule): P
       current,
     )) as RuleRow,
   );
+}
+
+const family = (row: FamilyRow): PlantFamily => ({
+  id: row.id,
+  name: row.name,
+  notes: row.notes,
+  plantSpacingCm: row.plant_spacing_cm,
+  rowSpacingCm: row.row_spacing_cm,
+  version: row.version,
+});
+
+const plant = (row: PlantRow): PlantType => ({
+  ...family(row),
+  familyId: row.family_id,
+  borderDistanceCm: row.border_distance_cm ?? DEFAULT_BORDER_DISTANCE_CM,
+  scientificName: row.scientific_name ?? '',
+  livingMulchEnabled: row.living_mulch_enabled ?? false,
+  moonPreference: row.moon_preference ?? 'any',
+});
+
+const rule = (row: RuleRow): CompanionRule => ({
+  id: row.id,
+  notes: row.notes,
+  relationship: row.relationship,
+  version: row.version,
+  first: row.cultivar_a_id
+    ? { kind: 'cultivar', id: row.cultivar_a_id }
+    : row.family_a_id
+      ? { kind: 'family', id: row.family_a_id }
+      : { kind: 'plant', id: row.plant_type_a_id! },
+  second: row.cultivar_b_id
+    ? { kind: 'cultivar', id: row.cultivar_b_id }
+    : row.family_b_id
+      ? { kind: 'family', id: row.family_b_id }
+      : { kind: 'plant', id: row.plant_type_b_id! },
+});
+
+async function write(
+  table: string,
+  columns: string,
+  payload: object,
+  current?: { id: string; version: number },
+): Promise<unknown> {
+  const query = getSupabaseClient().from(table);
+  const { data, error } = current
+    ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
+    : await query.insert(payload).select(columns).single();
+  if (error) throw catalogueError(error);
+  if (!data) throw storageError('translation.errorStaleOrAccess');
+  return data;
+}
+
+function detailsPayload(details: FamilyDetails) {
+  const error = validateDetails(details);
+  if (error) throw new GardenStorageError(error);
+  return {
+    name: details.name.trim(),
+    notes: details.notes.trim(),
+    plant_spacing_cm: details.plantSpacingCm,
+    row_spacing_cm: details.rowSpacingCm,
+  };
 }

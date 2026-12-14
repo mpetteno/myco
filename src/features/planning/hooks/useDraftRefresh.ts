@@ -44,38 +44,6 @@ type ManualRows = {
   references: ReferenceData | null;
 };
 
-function refreshedManualRows({ nextSource, cached, editedRows, mergedTransplants, keepSowings, ...use }: ManualRows) {
-  const manualInputs = new Map(
-    (use.activityFocus ? manualDraftRows(cached, nextSource) : []).map((row) => [row.id, row]),
-  );
-  for (const row of editedRows) if (!row.suggestion) manualInputs.set(row.id, row);
-  const nextLinks = new Map(nextSource.garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link]));
-  return [...manualInputs.values()].flatMap((row) => {
-    if (
-      row.suggestion ||
-      mergedTransplants.has(row.id) ||
-      (row.areaId &&
-        !nextSource.garden.beds.some((bed) => bed.id === row.bedId && scopeAreas(bed).includes(row.areaId!)))
-    )
-      return [];
-    if (!isSeedbedPlanType(row.activityType) || row.sowingBatchId) return [row];
-    const seedbedPlan = scopedRowSeedbed(nextSource.garden, row.activityType, row);
-    const currentPlan =
-      row.activityType === 'seedbed_sowing' ? bufferedSowingPlan(seedbedPlan, nextLinks, use.references) : seedbedPlan;
-    if (
-      JSON.stringify(row.seedbedPlan) === JSON.stringify(seedbedPlan) ||
-      JSON.stringify(row.seedbedPlan) === JSON.stringify(currentPlan)
-    )
-      return [row];
-    if (keepSowings && row.activityType === 'seedbed_sowing') {
-      const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.plant)));
-      const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.plant)));
-      if (lines.length) return [{ ...row, seedbedPlan: lines }];
-    }
-    return [];
-  });
-}
-
 export type DraftRefresh = {
   /** Rebuilds the plan from a saved draft. A failure keeps the context to retry from. */
   refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
@@ -220,4 +188,36 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
   }
 
   return { refreshSavedPlan, focusEstablishment };
+}
+
+function refreshedManualRows({ nextSource, cached, editedRows, mergedTransplants, keepSowings, ...use }: ManualRows) {
+  const manualInputs = new Map(
+    (use.activityFocus ? manualDraftRows(cached, nextSource) : []).map((row) => [row.id, row]),
+  );
+  for (const row of editedRows) if (!row.suggestion) manualInputs.set(row.id, row);
+  const nextLinks = new Map(nextSource.garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link]));
+  return [...manualInputs.values()].flatMap((row) => {
+    if (
+      row.suggestion ||
+      mergedTransplants.has(row.id) ||
+      (row.areaId &&
+        !nextSource.garden.beds.some((bed) => bed.id === row.bedId && scopeAreas(bed).includes(row.areaId!)))
+    )
+      return [];
+    if (!isSeedbedPlanType(row.activityType) || row.sowingBatchId) return [row];
+    const seedbedPlan = scopedRowSeedbed(nextSource.garden, row.activityType, row);
+    const currentPlan =
+      row.activityType === 'seedbed_sowing' ? bufferedSowingPlan(seedbedPlan, nextLinks, use.references) : seedbedPlan;
+    if (
+      JSON.stringify(row.seedbedPlan) === JSON.stringify(seedbedPlan) ||
+      JSON.stringify(row.seedbedPlan) === JSON.stringify(currentPlan)
+    )
+      return [row];
+    if (keepSowings && row.activityType === 'seedbed_sowing') {
+      const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.plant)));
+      const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.plant)));
+      if (lines.length) return [{ ...row, seedbedPlan: lines }];
+    }
+    return [];
+  });
 }

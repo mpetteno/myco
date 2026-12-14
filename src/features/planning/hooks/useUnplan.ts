@@ -34,54 +34,6 @@ type Restoring = {
   restoredCut: PlannerRow | undefined;
 };
 
-function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
-  return {
-    id: task.id,
-    suggestion,
-    activityType: task.activityType,
-    bedId: scope.bedId ?? '',
-    areaId: scope.areaId,
-    transplantCropKey:
-      suggestion?.transplantCropKey ??
-      scheduled.transplantCropKey ??
-      (task.activityType === 'transplant' && task.seedbedPlan?.length === 1 && task.areaId
-        ? plantSelectionKey(task.seedbedPlan[0].plant)
-        : undefined),
-    transplantBatch: task.transplantBatch,
-    sowingBatchId:
-      task.sowingBatchId ??
-      (isSeedbedPlanType(task.activityType) && task.activityType === 'seedbed_sowing' && task.seedbedPlan?.length === 1
-        ? task.id
-        : undefined),
-    seedbedPlan: isSeedbedPlanType(task.activityType)
-      ? (suggestion?.seedbedPlan ?? task.seedbedPlan ?? scopedSeedbed(savedGarden, task.activityType, scope))
-      : undefined,
-    plannedDate: task.plannedDate,
-    title: scheduled.title,
-    notes: task.notes,
-    workRecap: task.workRecap,
-    workItems: task.workItems,
-    greenManureCut: task.greenManureCut && {
-      profile: task.greenManureCut.profile,
-      sowingId: task.greenManureCut.sowingId,
-      nextCropDate: task.greenManureCut.nextCropDate,
-    },
-    greenManureDraft: restoredCut?.greenManureCut
-      ? {
-          profile: restoredCut.greenManureCut.profile,
-          cutDate: restoredCut.plannedDate,
-          nextCropDate: restoredCut.greenManureCut.nextCropDate,
-          cutDetails: {
-            title: restoredCut.title,
-            notes: restoredCut.notes,
-            workRecap: restoredCut.workRecap,
-            workItems: restoredCut.workItems,
-          },
-        }
-      : undefined,
-  };
-}
-
 /** Brings scheduled activities back into the plan. */
 export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
   const { t } = useI18n();
@@ -219,4 +171,52 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
   }
 
   return { unplan };
+}
+
+function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
+  return {
+    id: task.id,
+    suggestion,
+    activityType: task.activityType,
+    bedId: scope.bedId ?? '',
+    areaId: scope.areaId,
+    transplantCropKey:
+      suggestion?.transplantCropKey ??
+      scheduled.transplantCropKey ??
+      (task.activityType === 'transplant' && task.seedbedPlan?.length === 1 && task.areaId
+        ? plantSelectionKey(task.seedbedPlan[0].plant)
+        : undefined),
+    transplantBatch: task.transplantBatch,
+    sowingBatchId:
+      task.sowingBatchId ??
+      (isSeedbedPlanType(task.activityType) && task.activityType === 'seedbed_sowing' && task.seedbedPlan?.length === 1
+        ? task.id
+        : undefined),
+    seedbedPlan: isSeedbedPlanType(task.activityType)
+      ? (suggestion?.seedbedPlan ?? task.seedbedPlan ?? scopedSeedbed(savedGarden, task.activityType, scope))
+      : undefined,
+    plannedDate: task.plannedDate,
+    title: scheduled.title,
+    notes: task.notes,
+    workRecap: task.workRecap,
+    workItems: task.workItems,
+    greenManureCut: task.greenManureCut && {
+      profile: task.greenManureCut.profile,
+      sowingId: task.greenManureCut.sowingId,
+      nextCropDate: task.greenManureCut.nextCropDate,
+    },
+    greenManureDraft: restoredCut?.greenManureCut
+      ? {
+          profile: restoredCut.greenManureCut.profile,
+          cutDate: restoredCut.plannedDate,
+          nextCropDate: restoredCut.greenManureCut.nextCropDate,
+          cutDetails: {
+            title: restoredCut.title,
+            notes: restoredCut.notes,
+            workRecap: restoredCut.workRecap,
+            workItems: restoredCut.workItems,
+          },
+        }
+      : undefined,
+  };
 }

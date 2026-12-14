@@ -11,6 +11,14 @@ import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
 
 type StorageErrorDetails = { conflict?: boolean; translationKey?: TranslationKey };
 
+/** The message for each database code a request can be refused with. */
+export type CodeMessages = Readonly<Record<string, TranslationKey>>;
+
+const gardenMessages: CodeMessages = {
+  [errorCodes.notAllowed]: 'editor.permission',
+  [errorCodes.checkFailed]: 'editor.invalidStorage',
+};
+
 export class GardenStorageError extends Error {
   readonly conflict: boolean;
   readonly translationKey?: TranslationKey;
@@ -35,9 +43,6 @@ export function storageErrorText(error: Pick<GardenStorageError, 'translationKey
   return error.translationKey ? t(error.translationKey) : error.message;
 }
 
-/** The message for each database code a request can be refused with. */
-export type CodeMessages = Readonly<Record<string, TranslationKey>>;
-
 /** The message a refused request's code has in `messages`, if any. */
 export function messageForCode(problem: unknown, messages: CodeMessages): TranslationKey | undefined {
   const code = errorCodeOf(problem);
@@ -54,11 +59,6 @@ export function storageErrorForCode(problem: unknown, messages: CodeMessages): G
   const key = messageForCode(problem, messages);
   return key ? storageError(key, { conflict: changedElsewhere(problem) }) : null;
 }
-
-const gardenMessages: CodeMessages = {
-  [errorCodes.notAllowed]: 'editor.permission',
-  [errorCodes.checkFailed]: 'editor.invalidStorage',
-};
 
 /** Any failure of a garden request as an error to show: a code outside the table reads as a lost connection. */
 export function gardenStorageError(error: unknown): GardenStorageError {

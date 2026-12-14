@@ -57,19 +57,6 @@ type Props = {
   cropKey: string;
 };
 
-function dayStatus(status: TransplantDay['status']) {
-  switch (status) {
-    case 'planned':
-      return 'timeline.activityScheduled';
-    case 'completed':
-      return 'timeline.completed';
-    case 'cancelled':
-      return 'timeline.cancelled';
-    default:
-      return 'timeline.calendarDraftSelection';
-  }
-}
-
 export function TransplantDateCard({
   today,
   day,
@@ -331,4 +318,17 @@ export function TransplantDateCard({
       )}
     </div>
   );
+}
+
+function dayStatus(status: TransplantDay['status']) {
+  switch (status) {
+    case 'planned':
+      return 'timeline.activityScheduled';
+    case 'completed':
+      return 'timeline.completed';
+    case 'cancelled':
+      return 'timeline.cancelled';
+    default:
+      return 'timeline.calendarDraftSelection';
+  }
 }

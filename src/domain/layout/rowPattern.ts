@@ -14,7 +14,9 @@ import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
 export type RowComponent = { readonly id: string; readonly plant: PlantSnapshot; readonly plantSpacingCm: number };
+
 export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
+
 export type InRowSequence = (typeof IN_ROW_SEQUENCES)[number];
 
 /** The message that names each way of repeating a group of crops along a row. */
@@ -60,12 +62,6 @@ export function inRowComponentIndex(sequence: InRowSequence, row: number, column
   return column % entries;
 }
 
-const object = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
-
-const distance = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER - GRID_SIZE_CM;
-
 export function validateRowPattern(value: unknown, t: Translator = english): string | null {
   if (!object(value) || typeof value.kind !== 'string' || !['single', 'alternating', 'in-row'].includes(value.kind))
     return t('planting.validation.choosePattern');
@@ -108,3 +104,9 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
   }
   return crops.size < 2 ? t('planting.validation.differentCrops') : null;
 }
+
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+const distance = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER - GRID_SIZE_CM;

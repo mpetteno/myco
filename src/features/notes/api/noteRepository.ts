@@ -31,26 +31,18 @@ type NoteRow = {
 };
 
 type Filters = { target?: NoteTarget; kind: NoteTargetKind | ''; category: NoteCategory | 'uncategorized' | '' };
+
 type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
 
-function fromRow(row: NoteRow): Note {
-  const target: NoteTarget =
-    row.target_kind === 'garden' || row.target_kind === 'seedbed'
-      ? { kind: row.target_kind }
-      : row.target_kind === 'area'
-        ? { kind: 'area', id: row.target_id!, bedId: row.bed_id!, label: row.target_label! }
-        : { kind: row.target_kind, id: row.target_id!, label: row.target_label! };
-  return {
-    id: row.id,
-    revision: row.revision,
-    target,
-    date: row.observed_on,
-    createdAt: row.created_at,
-    body: row.body,
-    category: row.category,
-    imagePath: row.photo_path,
-  };
-}
+export const downloadNoteImage = downloadPhoto;
+
+type NoteContent = Pick<Note, 'id' | 'target' | 'date' | 'body' | 'category' | 'imagePath'>;
+
+const noteMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'notes.conflict',
+  [errorCodes.notAllowed]: 'notes.unavailable',
+  [errorCodes.noteTargetUnavailable]: 'notes.targetUnavailable',
+};
 
 /** `before` is the last note already shown. The notes of the seedbed include those of its crops. */
 export async function listNotes(
@@ -98,10 +90,6 @@ export function stageNoteImage(gardenId: string, imageId: string, file: File): P
   });
 }
 
-export const downloadNoteImage = downloadPhoto;
-
-type NoteContent = Pick<Note, 'id' | 'target' | 'date' | 'body' | 'category' | 'imagePath'>;
-
 export async function saveNote(
   gardenId: string,
   note: NoteContent,
@@ -136,12 +124,25 @@ export async function deleteNote(gardenId: string, note: Note): Promise<void> {
   if (error) throw error;
 }
 
-const noteMessages: CodeMessages = {
-  [errorCodes.rowChanged]: 'notes.conflict',
-  [errorCodes.notAllowed]: 'notes.unavailable',
-  [errorCodes.noteTargetUnavailable]: 'notes.targetUnavailable',
-};
-
 export function noteError(error: unknown, fallback: TranslationKey): TranslationKey {
   return messageForCode(error, noteMessages) ?? photoError(error) ?? fallback;
+}
+
+function fromRow(row: NoteRow): Note {
+  const target: NoteTarget =
+    row.target_kind === 'garden' || row.target_kind === 'seedbed'
+      ? { kind: row.target_kind }
+      : row.target_kind === 'area'
+        ? { kind: 'area', id: row.target_id!, bedId: row.bed_id!, label: row.target_label! }
+        : { kind: row.target_kind, id: row.target_id!, label: row.target_label! };
+  return {
+    id: row.id,
+    revision: row.revision,
+    target,
+    date: row.observed_on,
+    createdAt: row.created_at,
+    body: row.body,
+    category: row.category,
+    imagePath: row.photo_path,
+  };
 }

@@ -54,34 +54,6 @@ type Props = {
   onReady?: () => void;
 };
 
-function Section({
-  id,
-  title,
-  description,
-  children,
-}: {
-  id: string;
-  title: string;
-  description?: string;
-  children: ReactNode;
-}) {
-  id = useScopedId(id);
-  return (
-    <section
-      aria-labelledby={id}
-      className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 sm:p-5 dark:border-stone-800 dark:bg-stone-900"
-    >
-      <div>
-        <h4 id={id} className="font-semibold">
-          {title}
-        </h4>
-        {description && <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 export function CropGuidancePanel({
   userId,
   cropId,
@@ -786,5 +758,33 @@ export function CropGuidancePanel({
         </div>
       )}
     </form>
+  );
+}
+
+function Section({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  id = useScopedId(id);
+  return (
+    <section
+      aria-labelledby={id}
+      className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 sm:p-5 dark:border-stone-800 dark:bg-stone-900"
+    >
+      <div>
+        <h4 id={id} className="font-semibold">
+          {title}
+        </h4>
+        {description && <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{description}</p>}
+      </div>
+      {children}
+    </section>
   );
 }

@@ -15,47 +15,6 @@ import type { TransplantDay } from './TransplantDateCard';
 import { TransplantDateCard } from './TransplantDateCard';
 import { TransplantDaySowing } from './TransplantDaySowing';
 
-// One entry per transplant of the card that has positions: drafts take theirs from the position plans.
-function cardDays(card: TransplantCardGroup, plans: Planner['positionPlans']): TransplantDay[] {
-  return card.items.flatMap<TransplantDay>((item) => {
-    if (item.kind === 'draft') {
-      const batch = plans.get(item.id)?.batch;
-      return batch?.positions.length
-        ? [
-            {
-              id: item.id,
-              date: item.row.plannedDate,
-              status: 'draft',
-              batch,
-            },
-          ]
-        : [];
-    }
-    const batch = item.row.transplantBatch;
-    return batch
-      ? [
-          {
-            id: item.id,
-            date: item.row.date,
-            status: item.kind === 'scheduled' ? 'planned' : item.kind,
-            batch,
-            completedCount: item.row.completedTransplantPositions?.length,
-            completedSeedbedCount: item.row.completedTransplantSeedbedCount,
-          },
-        ]
-      : [];
-  });
-}
-
-// The first dated day from `from` on, else the latest one, else none.
-function nearestDay(dates: readonly TransplantDay[], from: string): string {
-  const days = dates
-    .filter((entry) => entry.date)
-    .map((entry) => entry.date)
-    .sort();
-  return days.find((date) => date >= from) ?? days.at(-1) ?? '';
-}
-
 /** An area's transplants of one crop as a card: its days, the positions each one takes and the sowing behind them. */
 export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   const { t } = useI18n();
@@ -204,4 +163,45 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       )}
     </DraftActivityDisclosure>
   );
+}
+
+// One entry per transplant of the card that has positions: drafts take theirs from the position plans.
+function cardDays(card: TransplantCardGroup, plans: Planner['positionPlans']): TransplantDay[] {
+  return card.items.flatMap<TransplantDay>((item) => {
+    if (item.kind === 'draft') {
+      const batch = plans.get(item.id)?.batch;
+      return batch?.positions.length
+        ? [
+            {
+              id: item.id,
+              date: item.row.plannedDate,
+              status: 'draft',
+              batch,
+            },
+          ]
+        : [];
+    }
+    const batch = item.row.transplantBatch;
+    return batch
+      ? [
+          {
+            id: item.id,
+            date: item.row.date,
+            status: item.kind === 'scheduled' ? 'planned' : item.kind,
+            batch,
+            completedCount: item.row.completedTransplantPositions?.length,
+            completedSeedbedCount: item.row.completedTransplantSeedbedCount,
+          },
+        ]
+      : [];
+  });
+}
+
+// The first dated day from `from` on, else the latest one, else none.
+function nearestDay(dates: readonly TransplantDay[], from: string): string {
+  const days = dates
+    .filter((entry) => entry.date)
+    .map((entry) => entry.date)
+    .sort();
+  return days.find((date) => date >= from) ?? days.at(-1) ?? '';
 }

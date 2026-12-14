@@ -88,6 +88,24 @@ export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
     | { readonly productId: string; readonly amount: string; readonly unit: ProductUnit };
 };
 
+const activityPhase: Record<ActivityType, number> = {
+  planting: 0,
+  transplant: 0,
+  seedbed_sowing: 1,
+  layout: 2,
+  prepare_ground: 2,
+  seedbed_loss: 3,
+  seedbed_discard: 3,
+  mulch: 4,
+  apply_product: 5,
+  care: 5,
+  harvest: 6,
+  other: 7,
+};
+
+/** Where `activityKey` puts the seedbed lines of a proposal that has no transplant crop. */
+export const ACTIVITY_KEY_SEEDBED_PLAN_INDEX = 4;
+
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
   activityFor: (item: T) => Pick<Suggestion, 'type' | 'seedbedPlan'>,
@@ -115,21 +133,6 @@ export function orderSeedbedBeforeTransplants<T>(
   }
   return [...ordered];
 }
-
-const activityPhase: Record<ActivityType, number> = {
-  planting: 0,
-  transplant: 0,
-  seedbed_sowing: 1,
-  layout: 2,
-  prepare_ground: 2,
-  seedbed_loss: 3,
-  seedbed_discard: 3,
-  mulch: 4,
-  apply_product: 5,
-  care: 5,
-  harvest: 6,
-  other: 7,
-};
 
 export function orderDraftActivities<T>(items: readonly T[], activityFor: (item: T) => Suggestion): T[] {
   function phase(activity: Suggestion) {
@@ -183,29 +186,6 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
   return scope.areaId ? lines.filter((line) => line.sources.some((source) => source.areaId === scope.areaId)) : lines;
 }
 
-const workKey = (change: ActivityChange) =>
-  JSON.stringify([change.facet === 'prepare-area' ? 'area' : change.facet, change.bed, change.area, change.cropKey]);
-
-// A buffered sowing still covers the same transplant target if the catalogue rate later changes.
-const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
-  JSON.stringify(
-    // oxlint-disable-next-line typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough
-    lines
-      .map((line) => [
-        line.plant.id,
-        line.plant.cultivarId,
-        line.buffer,
-        // oxlint-disable-next-line typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough
-        line.sources.map((source) => [source.bedId, source.areaId, source.transplantTarget ?? source.count]).sort(),
-      ])
-      .sort(),
-  );
-
-const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
-
-/** Where `activityKey` puts the seedbed lines of a proposal that has no transplant crop. */
-export const ACTIVITY_KEY_SEEDBED_PLAN_INDEX = 4;
-
 /** Identifies a proposal across reviews. The planner saves its unscheduled rows in the browser under this key. */
 export function activityKey(row: Suggestion): string {
   if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);
@@ -238,30 +218,6 @@ export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion
   }
   if (proposal.type !== 'seedbed_sowing') return true;
   return !!crop(proposal.seedbedPlan) && crop(proposal.seedbedPlan) === crop(scheduled.seedbedPlan);
-}
-
-function coversSowingAfterUnlink(
-  proposed: readonly SeedbedPlanLine[],
-  saved: readonly SeedbedPlanLine[],
-  links: ReadonlySet<string>,
-) {
-  return proposed.every(({ plant, sources, buffer }) => {
-    const cropKey = plantSelectionKey(plant);
-    return saved.some(
-      (line) =>
-        plantSelectionKey(line.plant) === cropKey &&
-        line.buffer === buffer &&
-        line.sources.some(({ bedId, areaId }) => !links.has(seedbedLinkKey({ bedId, areaId, cropKey }))) &&
-        sources.every((source) =>
-          line.sources.some(
-            (savedSource) =>
-              savedSource.bedId === source.bedId &&
-              savedSource.areaId === source.areaId &&
-              (savedSource.transplantTarget ?? savedSource.count) >= source.count,
-          ),
-        ),
-    );
-  });
 }
 
 export function positionReservations(
@@ -445,4 +401,48 @@ export function suggestionInstructions(
     return t('timeline.clearMulch');
   }
   return undefined;
+}
+
+const workKey = (change: ActivityChange) =>
+  JSON.stringify([change.facet === 'prepare-area' ? 'area' : change.facet, change.bed, change.area, change.cropKey]);
+
+// A buffered sowing still covers the same transplant target if the catalogue rate later changes.
+const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
+  JSON.stringify(
+    // oxlint-disable-next-line typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough
+    lines
+      .map((line) => [
+        line.plant.id,
+        line.plant.cultivarId,
+        line.buffer,
+        // oxlint-disable-next-line typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough
+        line.sources.map((source) => [source.bedId, source.areaId, source.transplantTarget ?? source.count]).sort(),
+      ])
+      .sort(),
+  );
+
+const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
+
+function coversSowingAfterUnlink(
+  proposed: readonly SeedbedPlanLine[],
+  saved: readonly SeedbedPlanLine[],
+  links: ReadonlySet<string>,
+) {
+  return proposed.every(({ plant, sources, buffer }) => {
+    const cropKey = plantSelectionKey(plant);
+    return saved.some(
+      (line) =>
+        plantSelectionKey(line.plant) === cropKey &&
+        line.buffer === buffer &&
+        line.sources.some(({ bedId, areaId }) => !links.has(seedbedLinkKey({ bedId, areaId, cropKey }))) &&
+        sources.every((source) =>
+          line.sources.some(
+            (savedSource) =>
+              savedSource.bedId === source.bedId &&
+              savedSource.areaId === source.areaId &&
+              (savedSource.transplantTarget ?? savedSource.count) >= source.count,
+          ),
+        ),
+    );
+  });
 }

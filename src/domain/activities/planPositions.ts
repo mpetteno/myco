@@ -23,33 +23,28 @@ type AreaPositions = {
   readonly unavailable: ReadonlySet<string>;
 };
 
-function areaPositions(
-  rows: readonly PlannerRow[],
-  garden: GardenDocument,
-  review: ActivityReview,
-): Map<string, AreaPositions> {
-  const areas = new Map(rows.map((row) => [positionScopeKey(row), row]));
-  return new Map(
-    [...areas].flatMap(([key, row]) => {
-      const layout = transplantArea(garden, row);
-      if (!layout) return [];
-      const reserved = positionReservations(review, row);
-      return [
-        [
-          key,
-          {
-            layout,
-            reserved,
-            unavailable: new Set([
-              ...plantedPositions(layout, transplantArea(review.base, row)),
-              ...reserved.positions,
-            ]),
-          },
-        ] as const,
-      ];
-    }),
-  );
-}
+/** An area's positions as one transplant card sees them, and the counts its summary shows. */
+export type CardPositions = {
+  readonly planted: readonly string[];
+  /** Reserved by scheduled transplants, without the one being edited. */
+  readonly scheduled: readonly string[];
+  /** Taken by the card's draft days other than the active one. */
+  readonly assigned: readonly string[];
+  /** Free for the day being edited. None while a reservation without positions holds the area. */
+  readonly available: readonly string[];
+  readonly counts: { readonly scheduled: number; readonly planted: number; readonly remaining: number };
+};
+
+type CardUse = {
+  readonly scope: Scope;
+  /** The scheduled transplant being edited: its own reservation does not stand in its way. */
+  readonly editedTaskId?: string;
+  /** The positions of each draft day of the card, by row id. */
+  readonly drafts: readonly { readonly id: string; readonly positions: readonly string[] }[];
+  readonly activeDraftId?: string;
+  /** Positions that unsaved edits of the card's other scheduled transplants have taken. */
+  readonly otherEdits: readonly string[];
+};
 
 /** The position plan of every transplant row that names an area and a crop, by row id. */
 export function transplantPositionPlans(
@@ -90,29 +85,6 @@ export function transplantPositionPlans(
     }),
   );
 }
-
-/** An area's positions as one transplant card sees them, and the counts its summary shows. */
-export type CardPositions = {
-  readonly planted: readonly string[];
-  /** Reserved by scheduled transplants, without the one being edited. */
-  readonly scheduled: readonly string[];
-  /** Taken by the card's draft days other than the active one. */
-  readonly assigned: readonly string[];
-  /** Free for the day being edited. None while a reservation without positions holds the area. */
-  readonly available: readonly string[];
-  readonly counts: { readonly scheduled: number; readonly planted: number; readonly remaining: number };
-};
-
-type CardUse = {
-  readonly scope: Scope;
-  /** The scheduled transplant being edited: its own reservation does not stand in its way. */
-  readonly editedTaskId?: string;
-  /** The positions of each draft day of the card, by row id. */
-  readonly drafts: readonly { readonly id: string; readonly positions: readonly string[] }[];
-  readonly activeDraftId?: string;
-  /** Positions that unsaved edits of the card's other scheduled transplants have taken. */
-  readonly otherEdits: readonly string[];
-};
 
 /** The positions of one crop in `layout`, sorted by what holds them. The counts ignore the edit in progress. */
 export function transplantCardPositions(
@@ -166,4 +138,32 @@ export function rowsReadyToSchedule(
     const positionPlan = plans.get(row.id);
     return !positionPlan || (!!row.plannedDate && positionPlan.batch.positions.length > 0);
   });
+}
+
+function areaPositions(
+  rows: readonly PlannerRow[],
+  garden: GardenDocument,
+  review: ActivityReview,
+): Map<string, AreaPositions> {
+  const areas = new Map(rows.map((row) => [positionScopeKey(row), row]));
+  return new Map(
+    [...areas].flatMap(([key, row]) => {
+      const layout = transplantArea(garden, row);
+      if (!layout) return [];
+      const reserved = positionReservations(review, row);
+      return [
+        [
+          key,
+          {
+            layout,
+            reserved,
+            unavailable: new Set([
+              ...plantedPositions(layout, transplantArea(review.base, row)),
+              ...reserved.positions,
+            ]),
+          },
+        ] as const,
+      ];
+    }),
+  );
 }

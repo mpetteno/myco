@@ -36,19 +36,6 @@ type MulchRow = {
   role?: MulchRole | null;
 };
 
-const fromRow = (row: MulchRow): MulchType => ({
-  id: row.id,
-  name: row.name,
-  notes: row.notes,
-  version: row.version,
-  categoryId: row.category_id ?? null,
-  plantTypeId: row.plant_type_id ?? null,
-  cultivarId: row.cultivar_id ?? null,
-  ...(row.estimate_mode != null && { estimateMode: row.estimate_mode }),
-  ...(row.default_depth_cm != null && { defaultDepthCm: Number(row.default_depth_cm) }),
-  ...(row.role != null && { role: row.role }),
-});
-
 export async function removeMulchType(current: MulchType): Promise<void> {
   if (isLivingMulch(current) || current.plantTypeId) throw storageError('mulch.livingFromPlants');
   return removeCatalogueEntry('mulch_type', current);
@@ -99,3 +86,16 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
   if (!data) throw storageError('mulch.errorStaleOrAccess');
   return fromRow(data);
 }
+
+const fromRow = (row: MulchRow): MulchType => ({
+  id: row.id,
+  name: row.name,
+  notes: row.notes,
+  version: row.version,
+  categoryId: row.category_id ?? null,
+  plantTypeId: row.plant_type_id ?? null,
+  cultivarId: row.cultivar_id ?? null,
+  ...(row.estimate_mode != null && { estimateMode: row.estimate_mode }),
+  ...(row.default_depth_cm != null && { defaultDepthCm: Number(row.default_depth_cm) }),
+  ...(row.role != null && { role: row.role }),
+});

@@ -8,6 +8,7 @@
 import type { Destination } from '@/shared/navigation/workspaceNavigationContext';
 
 export type GardenWorkspacePage = 'inspect' | 'drafts';
+
 export type GardenWorkspaceView = 'layout' | 'seedbed';
 
 /** What the layout editor is showing: the whole garden, one bed, or one area of a bed. */
@@ -15,23 +16,6 @@ export type EditorContext = 'garden' | 'bed' | 'area';
 
 /** Where the workspace of a garden was left in this tab. */
 export type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
-
-function read(key: string) {
-  try {
-    return window.sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string | null) {
-  try {
-    if (value === null) window.sessionStorage.removeItem(key);
-    else window.sessionStorage.setItem(key, value);
-  } catch {
-    // The workspace can still operate when tab storage is unavailable.
-  }
-}
 
 export function readDestination(userId: string): Destination {
   const value = read(`myco:workspace:${userId}:destination`);
@@ -66,4 +50,21 @@ export function readGardenView(userId: string, gardenId: string): GardenView | u
 
 export function writeGardenView(userId: string, gardenId: string, view: GardenView): void {
   write(`myco:workspace:${userId}:view:${gardenId}`, JSON.stringify(view));
+}
+
+function read(key: string) {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, value);
+  } catch {
+    // The workspace can still operate when tab storage is unavailable.
+  }
 }

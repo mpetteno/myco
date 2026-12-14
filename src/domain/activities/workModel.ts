@@ -18,6 +18,7 @@ import { validateWork } from './taskWork';
 import type { WorkItem } from './taskWork';
 
 export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'other'] as const;
+
 export const plannedActivityTypes = [...layoutActivityTypes, 'seedbed_sowing', 'transplant'] as const;
 
 export const activityTypes = [
@@ -49,12 +50,16 @@ export const activityTypeLabels = {
 
 /** What a planned activity can be; a calendar entry is also overdue once its date has passed. */
 export const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
+
 export type TaskStatus = (typeof taskStatuses)[number];
 
 /** The statuses a calendar subscription can include. */
 export const calendarStatuses = ['planned', 'completed'] as const;
+
 export type CalendarStatus = (typeof calendarStatuses)[number];
+
 export const workStatuses = ['planned', 'overdue', 'completed', 'cancelled'] as const;
+
 export type WorkStatus = (typeof workStatuses)[number];
 
 /** The message that names each status. */
@@ -110,6 +115,16 @@ export type WorkEntry = {
   readonly event?: WorkEvent;
   readonly historyRemoved?: boolean;
   readonly plannedDate?: string;
+};
+
+export type WorkFilters = {
+  readonly gardenIds: readonly string[];
+  readonly bed: string;
+  readonly status: string;
+  readonly activity: string;
+  readonly month: string;
+  readonly day: string;
+  readonly allDates: boolean;
 };
 
 export function validateTask(details: TaskDetails, t: Translator = english): string | null {
@@ -182,16 +197,6 @@ export function combineWork(tasks: readonly GardenTask[], events: readonly WorkE
       a.id.localeCompare(b.id),
   );
 }
-
-export type WorkFilters = {
-  readonly gardenIds: readonly string[];
-  readonly bed: string;
-  readonly status: string;
-  readonly activity: string;
-  readonly month: string;
-  readonly day: string;
-  readonly allDates: boolean;
-};
 
 /** With no status chosen, cancelled work is left out. */
 export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters): WorkEntry[] {

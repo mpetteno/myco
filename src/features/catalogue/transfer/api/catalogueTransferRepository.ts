@@ -26,14 +26,15 @@ export function catalogueTransferError(problem: unknown): GardenStorageError {
   return storageError('catalogueTransfer.errorConnection');
 }
 
+export const exportCatalogue = (): Promise<CatalogueExport> => call<CatalogueExport>('export_catalogue');
+
+export const catalogueImportEnabled = (): Promise<boolean> => call<boolean>('catalogue_import_enabled');
+
+export const importCatalogue = (data: CatalogueExport): Promise<CatalogueImportResult> =>
+  call<CatalogueImportResult>('import_catalogue', { p_data: data });
+
 async function call<T>(name: string, args?: object): Promise<T> {
   const { data, error } = await getSupabaseClient().rpc(name, args);
   if (error) throw catalogueTransferError(error);
   return data as T;
 }
-
-export const exportCatalogue = (): Promise<CatalogueExport> => call<CatalogueExport>('export_catalogue');
-export const catalogueImportEnabled = (): Promise<boolean> => call<boolean>('catalogue_import_enabled');
-
-export const importCatalogue = (data: CatalogueExport): Promise<CatalogueImportResult> =>
-  call<CatalogueImportResult>('import_catalogue', { p_data: data });

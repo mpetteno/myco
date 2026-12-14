@@ -9,10 +9,6 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 const defaults: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };
 
-function toggle<T>(values: readonly T[], item: T) {
-  return values.includes(item) ? values.filter((value) => value !== item) : [...values, item];
-}
-
 export function CalendarSync({
   gardenId,
   gardenName,
@@ -251,4 +247,8 @@ export function CalendarSync({
       </div>
     </Sheet>
   );
+}
+
+function toggle<T>(values: readonly T[], item: T) {
+  return values.includes(item) ? values.filter((value) => value !== item) : [...values, item];
 }

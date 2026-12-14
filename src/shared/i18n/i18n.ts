@@ -28,8 +28,11 @@ import { italianTimelineMessages } from './messages/timelineMessages';
 import { italianCalendarSyncMessages, italianUiMessages } from './messages/uiMessages';
 
 export type TranslationKey = keyof typeof en;
+
 export type Messages = Partial<Record<TranslationKey, string>>;
+
 export type Catalogues = Record<string, Messages>;
+
 export type Translator = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 export const catalogues: Catalogues = {
@@ -63,6 +66,9 @@ export const catalogues: Catalogues = {
 /** The language in use and the function that writes its messages. */
 export type I18n = { locale: string; t: Translator };
 
+/** English whatever the reader's language: the default of validators, and the text an error keeps for the log. */
+export const english = createI18n('en').t;
+
 export function createI18n(requestedLocale: string, messages: Catalogues = catalogues): I18n {
   let locale = 'en';
   try {
@@ -84,6 +90,3 @@ export function createI18n(requestedLocale: string, messages: Catalogues = catal
     );
   return { locale, t };
 }
-
-/** English whatever the reader's language: the default of validators, and the text an error keeps for the log. */
-export const english = createI18n('en').t;

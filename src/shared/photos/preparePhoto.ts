@@ -5,11 +5,8 @@
  */
 
 const MAX_PHOTO_EDGE_PX = 1600;
-const PHOTO_QUALITY = 0.82;
 
-function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
-  return new Promise((resolve) => canvas.toBlob(resolve, type, PHOTO_QUALITY));
-}
+const PHOTO_QUALITY = 0.82;
 
 export async function preparePhoto(file: File): Promise<File> {
   const image = await createImageBitmap(file);
@@ -35,4 +32,8 @@ export async function preparePhoto(file: File): Promise<File> {
     image.close();
     canvas.width = canvas.height = 0;
   }
+}
+
+function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, type, PHOTO_QUALITY));
 }

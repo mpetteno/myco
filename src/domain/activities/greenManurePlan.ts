@@ -17,6 +17,7 @@ import type { Suggestion } from './draftActivityPlan';
 import type { TaskWork } from './taskWork';
 
 export const greenManureProfiles = ['autumn', 'spring'] as const;
+
 export type GreenManureProfile = (typeof greenManureProfiles)[number];
 
 /** The advice on when to sow and when to cut, for each season of sowing. */
@@ -52,6 +53,17 @@ export const greenManureMonths: Record<GreenManureProfile, readonly number[]> = 
   spring: [3, 4, 5],
 };
 
+/** An area sown with a green manure mixture, with that mixture at hand. */
+export type GreenManureArea = BroadcastArea & { readonly mixture: SeedMixtureSnapshot };
+
+// April, as `Date` counts months from zero. An autumn mixture sown from April on is cut the spring after.
+const APRIL_INDEX = 3;
+
+// A spring mixture is cut six to nine weeks after it is sown.
+const SPRING_CUT_EARLIEST_DAYS = 42;
+
+const SPRING_CUT_LATEST_DAYS = 63;
+
 export function isGreenManureProfile(value: unknown): value is GreenManureProfile {
   return value === 'autumn' || value === 'spring';
 }
@@ -63,9 +75,6 @@ export function greenManureCutWork(profile: GreenManureProfile, t: Translator): 
     workItems: instructions.map((text, index) => ({ id: `green-manure-cut-${index}`, text, done: false })),
   };
 }
-
-/** An area sown with a green manure mixture, with that mixture at hand. */
-export type GreenManureArea = BroadcastArea & { readonly mixture: SeedMixtureSnapshot };
 
 export function greenManureArea(garden: GardenDocument, activity: Suggestion): GreenManureArea | undefined {
   if (
@@ -87,13 +96,6 @@ export function greenManureArea(garden: GardenDocument, activity: Suggestion): G
     return { ...area, mixture: area.sowing.mixture };
   }
 }
-
-// April, as `Date` counts months from zero. An autumn mixture sown from April on is cut the spring after.
-const APRIL_INDEX = 3;
-
-// A spring mixture is cut six to nine weeks after it is sown.
-const SPRING_CUT_EARLIEST_DAYS = 42;
-const SPRING_CUT_LATEST_DAYS = 63;
 
 export function greenManureCutWindow(profile: GreenManureProfile, sowingDay: string): DateRange | undefined {
   const sowing = parseDay(sowingDay);

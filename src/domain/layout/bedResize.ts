@@ -29,6 +29,9 @@ export const RESIZE_HANDLES = [
 
 export type ResizeHandle = (typeof RESIZE_HANDLES)[number];
 
+// Who hears why a resize was refused, and in which language.
+type BlockedResize = { readonly t: Translator; readonly onBlocked: (message: string | null) => void };
+
 export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosition {
   return {
     xCm: bed.xCm + (handle.includes('left') ? 0 : handle.includes('right') ? bed.widthCm : bed.widthCm / 2),
@@ -54,9 +57,6 @@ export function bedResizeError(
   if (beds.some((other) => other.id !== bed.id && bedsOverlap(bed, other))) return 'editor.bedOverlap';
   return null;
 }
-
-// Who hears why a resize was refused, and in which language.
-type BlockedResize = { readonly t: Translator; readonly onBlocked: (message: string | null) => void };
 
 export function getResizedBed(
   original: Bed,

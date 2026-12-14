@@ -10,8 +10,6 @@ import { createLeaveGuards } from './leaveGuards';
 import { WorkspaceHelp } from './WorkspaceHelp';
 import { type Destination, WorkspaceNavigationContext } from './workspaceNavigationContext';
 
-const subscribeToNothing = () => () => {};
-
 export function WorkspaceNavigation({
   destination,
   onNavigate,
@@ -135,3 +133,5 @@ export function WorkspaceNavigation({
     </WorkspaceNavigationContext>
   );
 }
+
+const subscribeToNothing = () => () => {};

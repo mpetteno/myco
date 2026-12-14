@@ -28,16 +28,34 @@ export const composterShapeLabels = {
 } as const satisfies Record<ComposterShape['shape'], TranslationKey>;
 
 export type ComposterDetails = ComposterShape & { readonly name: string };
+
 export type Composter = ComposterDetails & BedPosition & { readonly id: string };
 
 // oxlint-disable-next-line no-magic-numbers -- the list is the definition: how full a composter can be recorded, in percent
 export const fillLevels = [0, 20, 40, 60, 80, 100] as const;
+
 export type FillLevel = (typeof fillLevels)[number];
 
 /** The share of a composter's volume that comes out as usable compost. */
 export const COVERAGE_CAPACITY_FRACTION = 0.8;
+
 export const compostWeightReference = { depthCm: 3, kilogramsPerSquareMetre: 4 } as const;
+
 export const DEFAULT_COMPOST_DEPTH_CM = compostWeightReference.depthCm;
+
+/** How far the compost of one composter goes over the beds, smallest bed first. */
+export type BedCoverage = {
+  /** The beds reached, each with the litres it needs and the fraction of it that gets covered. */
+  readonly rows: readonly { readonly bed: Bed; readonly litres: number; readonly fraction: number }[];
+  readonly totalRequiredLitres: number;
+  readonly remainingLitres: number;
+  /** What would cover the smallest bed when the compost falls short: a thinner layer, or more compost. */
+  readonly firstBedOptions: {
+    readonly bedName: string;
+    readonly maxDepthCm: number;
+    readonly additionalLitres: number;
+  } | null;
+};
 
 export function footprintSize(shape: ComposterShape): number {
   return shape.shape === 'cube' ? shape.sideCm : shape.radiusCm * 2;
@@ -46,12 +64,6 @@ export function footprintSize(shape: ComposterShape): number {
 export function composterBounds(composter: Composter): LayoutFootprint {
   const size = footprintSize(composter);
   return { id: composter.id, xCm: composter.xCm, yCm: composter.yCm, widthCm: size, lengthCm: size };
-}
-
-function validPosition({ xCm, yCm }: BedPosition, size: number) {
-  return [xCm, yCm].every(
-    (value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0 && Number.isSafeInteger(value + size),
-  );
 }
 
 export function getComposterMovePosition(
@@ -117,28 +129,9 @@ export function saveComposterInLayout(
   return { composters: existing ? composters.map((item) => (item.id === id ? bin : item)) : [...composters, bin] };
 }
 
-function capacityCm3(shape: ComposterShape) {
-  // oxlint-disable-next-line no-magic-numbers -- the volume of a cube is its side cubed
-  return shape.shape === 'cube' ? shape.sideCm ** 3 : Math.PI * shape.radiusCm ** 2 * shape.heightCm;
-}
-
 export function capacityLitres(shape: ComposterShape): number {
   return capacityCm3(shape) / CM3_PER_LITRE;
 }
-
-/** How far the compost of one composter goes over the beds, smallest bed first. */
-export type BedCoverage = {
-  /** The beds reached, each with the litres it needs and the fraction of it that gets covered. */
-  readonly rows: readonly { readonly bed: Bed; readonly litres: number; readonly fraction: number }[];
-  readonly totalRequiredLitres: number;
-  readonly remainingLitres: number;
-  /** What would cover the smallest bed when the compost falls short: a thinner layer, or more compost. */
-  readonly firstBedOptions: {
-    readonly bedName: string;
-    readonly maxDepthCm: number;
-    readonly additionalLitres: number;
-  } | null;
-};
 
 export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[], depthCm: number): BedCoverage | null {
   if (!Number.isFinite(depthCm) || depthCm <= 0) return null;
@@ -212,4 +205,15 @@ export function validateComposters(
     occupied.push(bounds);
   }
   return null;
+}
+
+function validPosition({ xCm, yCm }: BedPosition, size: number) {
+  return [xCm, yCm].every(
+    (value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0 && Number.isSafeInteger(value + size),
+  );
+}
+
+function capacityCm3(shape: ComposterShape) {
+  // oxlint-disable-next-line no-magic-numbers -- the volume of a cube is its side cubed
+  return shape.shape === 'cube' ? shape.sideCm ** 3 : Math.PI * shape.radiusCm ** 2 * shape.heightCm;
 }

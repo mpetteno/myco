@@ -29,10 +29,20 @@ const sequencePhrases = {
 } as const satisfies Record<InRowSequence, TranslationKey>;
 
 export type WorkItem = { readonly id: string; readonly text: string; readonly done: boolean };
+
 export type TaskWork = { readonly workRecap: string; readonly workItems: readonly WorkItem[] };
+
 export const MAX_WORK_ITEMS = 100;
+
 export const MAX_WORK_ITEM_LENGTH = 500;
+
 export const MAX_WORK_RECAP_LENGTH = 4000;
+
+type WorkLanguage = {
+  readonly t: Translator;
+  readonly locale: string;
+  readonly display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;
+};
 
 export function validateWork(recap: unknown, items: unknown, t: Translator = english): string | null {
   if (typeof recap !== 'string' || recap.length > MAX_WORK_RECAP_LENGTH) return t('work.recapLength');
@@ -57,14 +67,6 @@ export function validateWork(recap: unknown, items: unknown, t: Translator = eng
   }
   return null;
 }
-
-const bounded = (value: string, length: number) => (value.length > length ? value.slice(0, length - 1) + '…' : value);
-
-type WorkLanguage = {
-  readonly t: Translator;
-  readonly locale: string;
-  readonly display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;
-};
 
 export function generateTaskWork(
   garden: SavedGarden,
@@ -214,3 +216,5 @@ export function generateTaskWork(
     workItems: instructions.map((text) => ({ id: crypto.randomUUID(), text, done: false })),
   };
 }
+
+const bounded = (value: string, length: number) => (value.length > length ? value.slice(0, length - 1) + '…' : value);

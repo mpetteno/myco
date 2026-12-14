@@ -17,25 +17,6 @@ import { seedbedLinkKey, seedbedRecommendation, MAX_MANUAL_SEEDS } from '@/domai
 import type { ManualSowing } from '@/domain/seedbed/seedbed';
 import type { Translator } from '@/shared/i18n/i18n';
 
-function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>): PlanArea {
-  const { pattern } = area;
-  const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.plant)));
-  if (!entries.length) {
-    const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = area;
-    return { id, name, xCm, yCm, widthCm, lengthCm, mulch, kind: 'unplanted', purpose: 'crop', prepared: true };
-  }
-  // Only mixed rows can have both removed and retained crops.
-  if (pattern.kind === 'single') return area;
-  const [first] = entries;
-  let next: RowPattern;
-  if (new Set(entries.map((entry) => plantSelectionKey(entry.plant))).size === 1) {
-    next = { kind: 'single', plant: first.plant, plantSpacingCm: first.plantSpacingCm };
-  } else {
-    next = { ...pattern, entries };
-  }
-  return { ...area, pattern: next };
-}
-
 type Removal = {
   readonly activityType: SeedbedPlanType;
   readonly seedbedPlan: readonly SeedbedPlanLine[];
@@ -155,4 +136,23 @@ export function removeDraftPlanting(
       manual: [...manual.values()],
     },
   };
+}
+
+function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>): PlanArea {
+  const { pattern } = area;
+  const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.plant)));
+  if (!entries.length) {
+    const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = area;
+    return { id, name, xCm, yCm, widthCm, lengthCm, mulch, kind: 'unplanted', purpose: 'crop', prepared: true };
+  }
+  // Only mixed rows can have both removed and retained crops.
+  if (pattern.kind === 'single') return area;
+  const [first] = entries;
+  let next: RowPattern;
+  if (new Set(entries.map((entry) => plantSelectionKey(entry.plant))).size === 1) {
+    next = { kind: 'single', plant: first.plant, plantSpacingCm: first.plantSpacingCm };
+  } else {
+    next = { ...pattern, entries };
+  }
+  return { ...area, pattern: next };
 }

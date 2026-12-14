@@ -20,23 +20,6 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
 
-/** Today's day, read again every 30 seconds and when the window regains focus, while `visible`. */
-export function useCalendarToday(visible: boolean): string {
-  const [today, setToday] = useState(dayKey);
-  useEffect(() => {
-    if (!visible) return;
-    const tick = () => setToday(dayKey());
-    const timer = window.setInterval(tick, 30000);
-    window.addEventListener('focus', tick);
-    tick();
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', tick);
-    };
-  }, [visible]);
-  return today;
-}
-
 type HarvestCache = {
   references?: Promise<ReferenceData>;
   snapshots: Map<string, Promise<GardenEventSnapshot>>;
@@ -65,6 +48,23 @@ export type HarvestCalendar = {
   uncovered: readonly GardenSummary[];
   failed: boolean;
 };
+
+/** Today's day, read again every 30 seconds and when the window regains focus, while `visible`. */
+export function useCalendarToday(visible: boolean): string {
+  const [today, setToday] = useState(dayKey);
+  useEffect(() => {
+    if (!visible) return;
+    const tick = () => setToday(dayKey());
+    const timer = window.setInterval(tick, 30000);
+    window.addEventListener('focus', tick);
+    tick();
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', tick);
+    };
+  }, [visible]);
+  return today;
+}
 
 export function useHarvestCalendar({
   userId,

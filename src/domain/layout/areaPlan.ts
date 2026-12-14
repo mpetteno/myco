@@ -28,7 +28,9 @@ export const AREA_PLAN_FORMAT = 6;
 
 /** The most seed an area can be sown with, in grams per square metre. */
 export const MAX_SOWING_DENSITY = 1_000_000;
+
 export type AreaKind = 'rows' | 'broadcast';
+
 export type AreaPurpose = 'crop' | 'green_manure';
 
 export type SeedSelection =
@@ -63,6 +65,7 @@ export type BroadcastArea = AreaBase & {
 
 /** Left where a draft removed the planting; the editor cannot create this kind. */
 export type UnplantedArea = AreaBase & { readonly kind: 'unplanted'; readonly prepared: true };
+
 export type PlanArea = PatternRowArea | BroadcastArea | UnplantedArea;
 
 export type BedAreaPlan = {
@@ -71,6 +74,8 @@ export type BedAreaPlan = {
   readonly areas: readonly PlanArea[];
   readonly groundWork?: readonly GroundWork[];
 };
+
+export type SingleCrop = Extract<RowPattern, { readonly kind: 'single' }>;
 
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 
@@ -120,8 +125,6 @@ export const rowClearances = (area: PatternRowArea): ClearanceArea => ({
   clearancesCm: area.clearancesCm,
   minimumClearanceCm: patternMinimum(area),
 });
-
-export type SingleCrop = Extract<RowPattern, { readonly kind: 'single' }>;
 
 /** How a row of one crop is laid out, from its own settings alone. */
 export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayoutArea => ({
@@ -186,12 +189,6 @@ export function sowingQuantity(area: BroadcastArea): {
   };
 }
 
-function withNewComponentIds(area: PlanArea): PlanArea {
-  if (area.kind !== 'rows' || area.pattern.kind === 'single') return area;
-  const entries = area.pattern.entries.map((entry) => ({ ...entry, id: crypto.randomUUID() }));
-  return { ...area, pattern: { ...area.pattern, entries } };
-}
-
 export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
   const copy = structuredClone(plan);
   return {
@@ -202,4 +199,10 @@ export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
       mulch: area.mulch.map((layer) => ({ ...layer, id: crypto.randomUUID() })),
     })),
   };
+}
+
+function withNewComponentIds(area: PlanArea): PlanArea {
+  if (area.kind !== 'rows' || area.pattern.kind === 'single') return area;
+  const entries = area.pattern.entries.map((entry) => ({ ...entry, id: crypto.randomUUID() }));
+  return { ...area, pattern: { ...area.pattern, entries } };
 }

@@ -15,37 +15,6 @@ import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 
 import type { ActivityChange } from './draftActivityPlan';
 
-const bounds = ({ xCm, yCm, widthCm, lengthCm }: BedBounds) => ({ xCm, yCm, widthCm, lengthCm });
-
-function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
-  const common = { id: area.id, name: area.name, ...bounds(area), mulch: area.mulch };
-  if (!previous || previous.kind === 'unplanted')
-    return { ...common, kind: 'unplanted', purpose: 'crop', prepared: true };
-  const { id, name, xCm, yCm, widthCm, lengthCm, mulch, ...crop } = previous;
-  return { ...common, ...crop };
-}
-
-function restoreAreas(bed: Bed, previous: Bed | undefined, changes: readonly ActivityChange[]): Bed {
-  const plan = areaPlanFromBed(bed);
-  const areas = new Map<string, PlanArea>(plan.areas.map((area) => [area.id, area]));
-  const baseAreas = new Map(previous ? areaPlanFromBed(previous).areas.map((area) => [area.id, area]) : []);
-  for (const { facet, area: id, before, after } of changes) {
-    if (!id) continue;
-    const former = baseAreas.get(id);
-    const current = areas.get(id);
-    if (facet === 'area' || facet === 'prepare-area') {
-      if (!former) areas.delete(id);
-      else if (current) areas.set(id, { ...current, ...bounds(former) });
-      else if (after === null) areas.set(id, former);
-    } else if (current && facet === 'crop') {
-      areas.set(id, restoreCrop(current, before === null ? undefined : former));
-    } else if (current && facet === 'mulch') {
-      areas.set(id, { ...current, mulch: former?.mulch ?? [] });
-    }
-  }
-  return { ...bed, areaPlan: { ...plan, areas: [...areas.values()] } };
-}
-
 export function undoDraftActivityChanges(
   document: GardenDocument,
   base: GardenDocument,
@@ -108,4 +77,35 @@ export function undoDraftActivityChanges(
         }
       : {}),
   };
+}
+
+const bounds = ({ xCm, yCm, widthCm, lengthCm }: BedBounds) => ({ xCm, yCm, widthCm, lengthCm });
+
+function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
+  const common = { id: area.id, name: area.name, ...bounds(area), mulch: area.mulch };
+  if (!previous || previous.kind === 'unplanted')
+    return { ...common, kind: 'unplanted', purpose: 'crop', prepared: true };
+  const { id, name, xCm, yCm, widthCm, lengthCm, mulch, ...crop } = previous;
+  return { ...common, ...crop };
+}
+
+function restoreAreas(bed: Bed, previous: Bed | undefined, changes: readonly ActivityChange[]): Bed {
+  const plan = areaPlanFromBed(bed);
+  const areas = new Map<string, PlanArea>(plan.areas.map((area) => [area.id, area]));
+  const baseAreas = new Map(previous ? areaPlanFromBed(previous).areas.map((area) => [area.id, area]) : []);
+  for (const { facet, area: id, before, after } of changes) {
+    if (!id) continue;
+    const former = baseAreas.get(id);
+    const current = areas.get(id);
+    if (facet === 'area' || facet === 'prepare-area') {
+      if (!former) areas.delete(id);
+      else if (current) areas.set(id, { ...current, ...bounds(former) });
+      else if (after === null) areas.set(id, former);
+    } else if (current && facet === 'crop') {
+      areas.set(id, restoreCrop(current, before === null ? undefined : former));
+    } else if (current && facet === 'mulch') {
+      areas.set(id, { ...current, mulch: former?.mulch ?? [] });
+    }
+  }
+  return { ...bed, areaPlan: { ...plan, areas: [...areas.values()] } };
 }

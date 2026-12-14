@@ -35,6 +35,14 @@ export type RecordedGround = {
 /** The recorded ground of a garden; `ground` is undefined while it loads and when loading failed. */
 export type DraftHistory = { ground: RecordedGround | undefined; error: boolean; retry: () => void };
 
+/** What is recorded on a piece of ground: whether a bed is there, its crops now and before, and its mulch. */
+export type GroundSummary = {
+  recorded: boolean;
+  current: readonly GroundObservation[];
+  previous: readonly GroundObservation[];
+  mulch: readonly (MulchArea & { bedId: string })[];
+};
+
 export function useDraftHistory(gardenId: string, revision: string, enabled: boolean, today: string): DraftHistory {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; snapshots?: readonly GardenEventSnapshot[] }>();
@@ -72,25 +80,6 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
   }, [snapshots, today]);
   return { ground, error: result?.key === key && !ground, retry: () => setAttempt((value) => value + 1) };
 }
-
-function cropsByLastObservation(observations: readonly GroundObservation[]) {
-  const crops = new Map<string, GroundObservation>();
-  for (const observation of [...observations].sort(
-    (a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order,
-  )) {
-    const key = plantSelectionKey(observation.plant);
-    if (!crops.has(key)) crops.set(key, observation);
-  }
-  return [...crops.values()];
-}
-
-/** What is recorded on a piece of ground: whether a bed is there, its crops now and before, and its mulch. */
-export type GroundSummary = {
-  recorded: boolean;
-  current: readonly GroundObservation[];
-  previous: readonly GroundObservation[];
-  mulch: readonly (MulchArea & { bedId: string })[];
-};
 
 export function describeGround(
   ground: RecordedGround,
@@ -147,4 +136,15 @@ export function completedDraftWork(
           : !bedId || !entry.bedId || entry.bedId === bedId),
     )
     .reverse();
+}
+
+function cropsByLastObservation(observations: readonly GroundObservation[]) {
+  const crops = new Map<string, GroundObservation>();
+  for (const observation of [...observations].sort(
+    (a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order,
+  )) {
+    const key = plantSelectionKey(observation.plant);
+    if (!crops.has(key)) crops.set(key, observation);
+  }
+  return [...crops.values()];
 }

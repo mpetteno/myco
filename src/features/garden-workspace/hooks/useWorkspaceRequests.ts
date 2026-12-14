@@ -25,6 +25,9 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
+type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
+  Pick<WorkspaceDialogs, 'setAction'> & { phone: boolean; metadata: SavedGarden };
+
 /** The requests of the workspace of one garden. */
 export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   const { t } = useI18n();
@@ -92,9 +95,6 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
     run,
   };
 }
-
-type FullUse = Pick<WorkspaceRequests, 'isAlive'> &
-  Pick<WorkspaceDialogs, 'setAction'> & { phone: boolean; metadata: SavedGarden };
 
 /** The full calendar: open in the workspace, or in the app when the app owns it. */
 export function useFullCalendar(

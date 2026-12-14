@@ -38,7 +38,9 @@ export const referenceTables = [
 ] as const;
 
 export type ReferenceTable = (typeof referenceTables)[number];
+
 export type ReferenceRow = { readonly id: string; readonly version: number; readonly [key: string]: unknown };
+
 export type GuidanceOwner = { readonly plant_type_id: string; readonly cultivar_id: string | null };
 
 export type CareGuidance = ReferenceRow &
@@ -122,13 +124,11 @@ export type Field = {
 };
 
 const crop: Field = { key: 'plant_type_id', label: 'catalogue.label.crop', required: true, reference: 'plant_types' };
+
 const cultivar: Field = { key: 'cultivar_id', label: 'catalogue.label.cultivar', reference: 'plant_cultivars' };
 
-function yesOrNo(key: string, label: TranslationKey): Field {
-  return { key, label, type: 'boolean' };
-}
-
 const notes: Field = { key: 'notes', label: 'catalogue.label.notes' };
+
 const name: Field = { key: 'name', label: 'catalogue.label.name', required: true };
 
 const spacing: Field[] = [
@@ -144,6 +144,7 @@ export const moonPreferenceField: Field = {
 };
 
 export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_transplant_max_days'] as const;
+
 export const seedbedSurvivalKey = 'seedbed_survival_percent';
 
 /** Percent of seeds expected to give a seedling when the catalogue gives no figure. */
@@ -264,10 +265,6 @@ export function effectiveGuidance(data: ReferenceData, cropId: string, cultivarI
   return { ...base, ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== null)) };
 }
 
-function validSurvivalPercent(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= FULL_PERCENT;
-}
-
 export function validSeedbedSurvival(values: Record<string, string>): boolean {
   const value = values[seedbedSurvivalKey]?.trim();
   return !value || validSurvivalPercent(Number(value));
@@ -276,20 +273,6 @@ export function validSeedbedSurvival(values: Record<string, string>): boolean {
 export function seedbedSurvivalPercent(data: ReferenceData | null, cropId: string, cultivarId?: string): number {
   const value = data && effectiveGuidance(data, cropId, cultivarId)[seedbedSurvivalKey];
   return validSurvivalPercent(value) ? value : DEFAULT_SEEDBED_SURVIVAL;
-}
-
-function growingDaysRange(minDays: unknown, maxDays: unknown) {
-  if (
-    typeof minDays !== 'number' ||
-    typeof maxDays !== 'number' ||
-    !Number.isInteger(minDays) ||
-    !Number.isInteger(maxDays) ||
-    minDays < 1 ||
-    maxDays < minDays ||
-    maxDays > DATABASE_INTEGER_MAX
-  )
-    return undefined;
-  return { minDays, maxDays };
 }
 
 export function validSeedbedGrowingDays(values: Record<string, string>): boolean {
@@ -330,4 +313,26 @@ export function effectiveCalendar(
     ),
     ...overrides,
   ];
+}
+
+function yesOrNo(key: string, label: TranslationKey): Field {
+  return { key, label, type: 'boolean' };
+}
+
+function validSurvivalPercent(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= FULL_PERCENT;
+}
+
+function growingDaysRange(minDays: unknown, maxDays: unknown) {
+  if (
+    typeof minDays !== 'number' ||
+    typeof maxDays !== 'number' ||
+    !Number.isInteger(minDays) ||
+    !Number.isInteger(maxDays) ||
+    minDays < 1 ||
+    maxDays < minDays ||
+    maxDays > DATABASE_INTEGER_MAX
+  )
+    return undefined;
+  return { minDays, maxDays };
 }

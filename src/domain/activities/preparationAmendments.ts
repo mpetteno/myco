@@ -35,12 +35,6 @@ const amendmentKinds: Record<string, AmendmentKind> = {
   'soil amendment': 'soil_amendment',
 };
 
-/** A category without a kind is recognised by its English name. */
-export function amendmentKind(category: ProductCategory): AmendmentKind | undefined {
-  const name = category.name.trim().toLowerCase();
-  return category.preparation_kind ?? (Object.hasOwn(amendmentKinds, name) ? amendmentKinds[name] : undefined);
-}
-
 /** In grams per square metre. */
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
   fertilizer: 100,
@@ -50,10 +44,8 @@ export const amendmentStarterRates: Record<AmendmentKind, number> = {
 };
 
 const advicePrefix = 'bed-amendment-advice:';
+
 const manualPrefix = 'bed-amendment-manual:';
-const isAdvice = (item: WorkItem) => item.id.startsWith(advicePrefix);
-const isAmendment = (item: WorkItem) => isAdvice(item) || item.id.startsWith(manualPrefix);
-export const hasAmendmentAdvice = (items: readonly WorkItem[]): boolean => items.some(isAdvice);
 
 export type AmendmentScope = {
   readonly bed: Bed;
@@ -83,6 +75,17 @@ type AmendmentHistory = {
   readonly organicCover: readonly BedBounds[];
 };
 
+// An estimate is shown to this precision, which hides the noise of the arithmetic.
+const AMOUNT_SIGNIFICANT_DIGITS = 8;
+
+/** A category without a kind is recognised by its English name. */
+export function amendmentKind(category: ProductCategory): AmendmentKind | undefined {
+  const name = category.name.trim().toLowerCase();
+  return category.preparation_kind ?? (Object.hasOwn(amendmentKinds, name) ? amendmentKinds[name] : undefined);
+}
+
+export const hasAmendmentAdvice = (items: readonly WorkItem[]): boolean => items.some(isAdvice);
+
 export function preparationAmendmentScope(garden: GardenDocument, activity: Suggestion): AmendmentScope | undefined {
   const bed = garden.beds.find((bed) => bed.id === activity.bedId);
   if (!bed || (activity.type !== 'prepare_ground' && activity.type !== 'layout')) return;
@@ -103,16 +106,6 @@ export function preparationAmendmentScope(garden: GardenDocument, activity: Sugg
     .areas.map((area, index) => ({ area, number: index + 1 }))
     .filter(({ area }) => (activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id)));
   if (wholeBed || areas.length) return { bed, wholeBed, areas };
-}
-
-function uniqueCrops(crops: readonly AmendmentCrop[]) {
-  const unique = new Map<string, AmendmentCrop>();
-  for (const crop of crops) {
-    if (!crop.plant.id) continue;
-    const key = plantSelectionKey(crop.plant);
-    if (!unique.has(key) || crop.transplant) unique.set(key, crop);
-  }
-  return [...unique.values()];
 }
 
 export function amendmentTargets(scope: AmendmentScope, transplants: readonly Suggestion[]): AmendmentTarget[] {
@@ -220,9 +213,6 @@ export function amendmentRate(category: ProductCategory | undefined): number | u
   return validAmount(grams) ? grams : undefined;
 }
 
-// An estimate is shown to this precision, which hides the noise of the arithmetic.
-const AMOUNT_SIGNIFICANT_DIGITS = 8;
-
 export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBounds): number | undefined {
   if (rate === undefined) return;
   const amount = doseTotal({ basis: 'area', unit: 'g', amount: rate }, bounds);
@@ -247,4 +237,18 @@ export function retainAmendmentTodos(work: TaskWork, previous: readonly WorkItem
 
 export function amendmentTodoAvailable(items: readonly WorkItem[], adviceId?: string): boolean {
   return (adviceId ? items.filter((item) => !isAdvice(item)).length : items.length) < MAX_WORK_ITEMS;
+}
+
+const isAdvice = (item: WorkItem) => item.id.startsWith(advicePrefix);
+
+const isAmendment = (item: WorkItem) => isAdvice(item) || item.id.startsWith(manualPrefix);
+
+function uniqueCrops(crops: readonly AmendmentCrop[]) {
+  const unique = new Map<string, AmendmentCrop>();
+  for (const crop of crops) {
+    if (!crop.plant.id) continue;
+    const key = plantSelectionKey(crop.plant);
+    if (!unique.has(key) || crop.transplant) unique.set(key, crop);
+  }
+  return [...unique.values()];
 }

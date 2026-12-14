@@ -22,21 +22,6 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 
-function scopedActivity(row: Suggestion, scope?: Scope): Suggestion | undefined {
-  if (!scope?.bedId) return row;
-  const matches = (item: Scope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
-  if (row.type === 'seedbed_sowing') {
-    const seedbedPlan = (row.seedbedPlan ?? []).flatMap((line) => {
-      const sources = line.sources.filter(matches);
-      return sources.length
-        ? [{ ...line, sources, buffer: 0, planned: sources.reduce((total, source) => total + source.count, 0) }]
-        : [];
-    });
-    return seedbedPlan.length ? { ...row, ...scope, seedbedPlan } : undefined;
-  }
-  return matches(row) ? row : undefined;
-}
-
 export function UpcomingWork({
   source,
   userId,
@@ -153,4 +138,19 @@ export function UpcomingWork({
       })}
     </div>
   );
+}
+
+function scopedActivity(row: Suggestion, scope?: Scope): Suggestion | undefined {
+  if (!scope?.bedId) return row;
+  const matches = (item: Scope) => item.bedId === scope.bedId && (!scope.areaId || item.areaId === scope.areaId);
+  if (row.type === 'seedbed_sowing') {
+    const seedbedPlan = (row.seedbedPlan ?? []).flatMap((line) => {
+      const sources = line.sources.filter(matches);
+      return sources.length
+        ? [{ ...line, sources, buffer: 0, planned: sources.reduce((total, source) => total + source.count, 0) }]
+        : [];
+    });
+    return seedbedPlan.length ? { ...row, ...scope, seedbedPlan } : undefined;
+  }
+  return matches(row) ? row : undefined;
 }

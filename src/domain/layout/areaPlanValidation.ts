@@ -23,6 +23,29 @@ import { validateClearances } from './plantClearances';
 import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, validPlantSnapshot } from './plantingPlan';
 import { validPlantPositionId, validateRowPattern } from './rowPattern';
 
+// The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap.
+// What a plan check has accepted so far; it grows as each area passes.
+type Checked = { areas: PlanArea[]; layerIds: Set<string> };
+
+/** A plan that can be saved, with its row areas and how each is laid out. */
+export type CheckedAreaPlan =
+  | { readonly error: string }
+  | { readonly error: null; readonly rows: readonly PatternRowArea[]; readonly layouts: readonly PatternRowLayout[] };
+
+/** Checks a plan and lays out its rows: the one path that saving and drawing both take. */
+export function checkAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): CheckedAreaPlan {
+  const invalid = validateAreaPlanFields(value, bed, t);
+  if (invalid) return { error: invalid };
+  const rows = rowAreas(value as BedAreaPlan);
+  const { layouts, error } = layoutRowAreas(rows, t);
+  return error ? { error } : { error: null, rows, layouts };
+}
+
+/** Why a plan cannot be saved, or null when it can. */
+export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): string | null {
+  return checkAreaPlan(value, bed, t).error;
+}
+
 function validateRow(area: PatternRowArea, t: Translator): string | null {
   // A row names its crops in its pattern only.
   if ('plant' in area || 'plantSpacingCm' in area) return t('planting.validation.patternSelections');
@@ -143,10 +166,6 @@ function validateSowing(area: BroadcastArea, t: Translator): string | null {
   return validPlantSnapshot(area.sowing.plant) ? null : t('planting.validation.broadcastCrop');
 }
 
-// The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap.
-// What a plan check has accepted so far; it grows as each area passes.
-type Checked = { areas: PlanArea[]; layerIds: Set<string> };
-
 function validateArea(area: PlanArea, checked: Checked, bed: GardenDimensions, t: Translator): string | null {
   if (!area || typeof area !== 'object') return t('planting.validation.invalidArea');
   const holding = area.kind === 'rows' ? validateRow(area, t) : null;
@@ -186,23 +205,4 @@ function validateAreaPlanFields(value: unknown, bed: GardenDimensions, t: Transl
     if (error) return error;
   }
   return null;
-}
-
-/** A plan that can be saved, with its row areas and how each is laid out. */
-export type CheckedAreaPlan =
-  | { readonly error: string }
-  | { readonly error: null; readonly rows: readonly PatternRowArea[]; readonly layouts: readonly PatternRowLayout[] };
-
-/** Checks a plan and lays out its rows: the one path that saving and drawing both take. */
-export function checkAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): CheckedAreaPlan {
-  const invalid = validateAreaPlanFields(value, bed, t);
-  if (invalid) return { error: invalid };
-  const rows = rowAreas(value as BedAreaPlan);
-  const { layouts, error } = layoutRowAreas(rows, t);
-  return error ? { error } : { error: null, rows, layouts };
-}
-
-/** Why a plan cannot be saved, or null when it can. */
-export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): string | null {
-  return checkAreaPlan(value, bed, t).error;
 }

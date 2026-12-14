@@ -29,6 +29,9 @@ export type AreaMeasurement = {
   readonly end: PointCm;
 };
 
+// With more gaps than this, only the first, the last, the smallest and the largest are shown.
+const MAX_GAPS_SHOWN = 4;
+
 /** The distances of one row area as the plan lays it out: borders, row gaps and plant gaps. */
 export function getAreaMeasurements(plan: BedAreaPlan, area: PatternRowArea, bed: GardenDimensions): AreaMeasurement[] {
   const preview = previewPlanting(plan, bed),
@@ -167,9 +170,6 @@ export function actualClearances(
     ]),
   );
 }
-
-// With more gaps than this, only the first, the last, the smallest and the largest are shown.
-const MAX_GAPS_SHOWN = 4;
 
 export function visibleAreaMeasurements(all: readonly AreaMeasurement[]): readonly AreaMeasurement[] {
   const borders = all.filter((item) => item.kind === 'border' || item.kind === 'area-gap'),

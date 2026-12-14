@@ -15,31 +15,6 @@ const metrics = {
   weightGrams: 'plants.weight',
 } as const;
 
-function Totals({ totals, scoped }: { totals: ScopedPlantStatistics['totals']; scoped?: boolean }) {
-  const { t, locale } = useI18n();
-  return (
-    <dl className="space-y-2">
-      {Object.entries(metrics)
-        .filter(([field]) => !scoped || field !== 'sown')
-        .map(([field, label]) => {
-          const value = totals[field as keyof typeof metrics];
-          return (
-            <div key={field} className="flex justify-between gap-3">
-              <dt>{t(label)}</dt>
-              <dd className="shrink-0 tabular-nums">
-                {value === null
-                  ? '—'
-                  : field === 'weightGrams'
-                    ? formatGrams(value, locale)
-                    : value.toLocaleString(locale)}
-              </dd>
-            </div>
-          );
-        })}
-    </dl>
-  );
-}
-
 export function PlantStatistics({
   statistics,
   incomplete,
@@ -82,5 +57,30 @@ export function PlantStatistics({
         !incomplete && <p>{t('plants.noStatistics')}</p>
       )}
     </section>
+  );
+}
+
+function Totals({ totals, scoped }: { totals: ScopedPlantStatistics['totals']; scoped?: boolean }) {
+  const { t, locale } = useI18n();
+  return (
+    <dl className="space-y-2">
+      {Object.entries(metrics)
+        .filter(([field]) => !scoped || field !== 'sown')
+        .map(([field, label]) => {
+          const value = totals[field as keyof typeof metrics];
+          return (
+            <div key={field} className="flex justify-between gap-3">
+              <dt>{t(label)}</dt>
+              <dd className="shrink-0 tabular-nums">
+                {value === null
+                  ? '—'
+                  : field === 'weightGrams'
+                    ? formatGrams(value, locale)
+                    : value.toLocaleString(locale)}
+              </dd>
+            </div>
+          );
+        })}
+    </dl>
   );
 }

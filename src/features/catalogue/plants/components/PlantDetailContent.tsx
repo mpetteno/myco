@@ -15,19 +15,6 @@ import { Hint } from '@/shared/ui/Hint';
 import { CropGuidancePanel } from './CropGuidancePanel';
 import { PlantEntryForm } from './PlantEntryForm';
 
-const familyTargets = (data: Catalogue): PlantDetailTarget[] =>
-  data.families.map(({ id, name, version }) => ({ kind: 'family', id, name, version }));
-
-const cropTargets = (data: Catalogue, familyId: string): PlantDetailTarget[] =>
-  data.plants
-    .filter((crop) => crop.familyId === familyId)
-    .map(({ id, name, version }) => ({ kind: 'crop', id, name, version }));
-
-const cultivarTargets = (data: Catalogue, cropId: string): PlantDetailTarget[] =>
-  (data.cultivars ?? [])
-    .filter((cultivar) => cultivar.plantTypeId === cropId)
-    .map(({ id, name, version }) => ({ kind: 'cultivar', id, cropId, name, version }));
-
 export function PlantDetailContent({
   userId,
   initial,
@@ -238,3 +225,16 @@ export function PlantDetailContent({
     </div>
   );
 }
+
+const familyTargets = (data: Catalogue): PlantDetailTarget[] =>
+  data.families.map(({ id, name, version }) => ({ kind: 'family', id, name, version }));
+
+const cropTargets = (data: Catalogue, familyId: string): PlantDetailTarget[] =>
+  data.plants
+    .filter((crop) => crop.familyId === familyId)
+    .map(({ id, name, version }) => ({ kind: 'crop', id, name, version }));
+
+const cultivarTargets = (data: Catalogue, cropId: string): PlantDetailTarget[] =>
+  (data.cultivars ?? [])
+    .filter((cultivar) => cultivar.plantTypeId === cropId)
+    .map(({ id, name, version }) => ({ kind: 'cultivar', id, cropId, name, version }));

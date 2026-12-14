@@ -11,15 +11,6 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 
-function searchText(value: string) {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
 export function GuidePage({ onBack }: { onBack: () => void }) {
   const { locale, t } = useI18n();
   const phone = usePhoneLayout();
@@ -241,4 +232,13 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
       </EditorScreen>
     </div>
   );
+}
+
+function searchText(value: string) {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 }

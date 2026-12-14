@@ -29,6 +29,7 @@ import type { WorkItem } from './taskWork';
 
 // The ground is prepared ten to fifteen days before planting.
 const PREPARATION_SHORTEST_LEAD_DAYS = 10;
+
 const PREPARATION_LATEST_LEAD_DAYS = 15;
 
 // How many rounding steps apart two doses may be and still count as the same after a unit change.
@@ -39,6 +40,27 @@ export type PreparationSelection = {
   readonly productId?: string;
   readonly amount?: string;
   readonly unit?: ProductUnit;
+};
+
+/** The water one crop of an area wants at each watering, from the reference data. */
+export type CropIrrigation = {
+  readonly plant: PlantSnapshot;
+  /** Litres per square metre; undefined when the reference data gives no usable amount. */
+  readonly rate: number | undefined;
+  readonly notes: string;
+  /** The guidance entry the notes come from. */
+  readonly notesSourceId: string | undefined;
+  readonly reduceBeforeHarvest: boolean;
+  readonly stopBeforeHarvest: boolean;
+};
+
+/** The watering of an area: one line per crop, and one amount for the area when the crops agree. */
+export type AreaIrrigation = {
+  readonly crops: readonly CropIrrigation[];
+  /** The rate every crop shares, in litres per square metre; undefined when they differ. */
+  readonly sharedRate: number | undefined;
+  /** Litres for the whole area at the shared rate. */
+  readonly total: number | undefined;
 };
 
 export const uniqueCrops = (plants: readonly PlantSnapshot[]): PlantSnapshot[] => [
@@ -127,27 +149,6 @@ export function preferredPreparationCategory(
     ? categories[0]
     : undefined;
 }
-
-/** The water one crop of an area wants at each watering, from the reference data. */
-export type CropIrrigation = {
-  readonly plant: PlantSnapshot;
-  /** Litres per square metre; undefined when the reference data gives no usable amount. */
-  readonly rate: number | undefined;
-  readonly notes: string;
-  /** The guidance entry the notes come from. */
-  readonly notesSourceId: string | undefined;
-  readonly reduceBeforeHarvest: boolean;
-  readonly stopBeforeHarvest: boolean;
-};
-
-/** The watering of an area: one line per crop, and one amount for the area when the crops agree. */
-export type AreaIrrigation = {
-  readonly crops: readonly CropIrrigation[];
-  /** The rate every crop shares, in litres per square metre; undefined when they differ. */
-  readonly sharedRate: number | undefined;
-  /** Litres for the whole area at the shared rate. */
-  readonly total: number | undefined;
-};
 
 export function irrigationForArea(
   plants: readonly PlantSnapshot[],

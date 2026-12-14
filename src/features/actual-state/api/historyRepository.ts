@@ -38,25 +38,6 @@ type RecordRow = {
 const columns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,planned_date,version,updated_at,layout_only,plant_outcome,scene';
 
-const eventFromRow = (row: RecordRow): GardenEvent => ({
-  id: row.id,
-  gardenId: row.garden_id,
-  order: row.record_order,
-  date: row.record_date,
-  title: row.title,
-  notes: row.notes,
-  recordedAt: row.recorded_at,
-  actorId: row.actor_id,
-  eventVersion: row.version,
-  updatedAt: row.updated_at,
-  kind: row.kind,
-  status: 'completed',
-  bedId: row.bed_id ?? undefined,
-  plannedDate: row.planned_date ?? undefined,
-  ...(row.layout_only ? { layoutOnly: true } : {}),
-  ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, row.record_date) } : {}),
-});
-
 const historyMessages: CodeMessages = {
   [errorCodes.notAllowed]: 'history.accessRemoved',
   [errorCodes.notFound]: 'history.accessRemoved',
@@ -126,3 +107,22 @@ export async function loadSuggestionHistory(gardenId: string): Promise<GardenEve
   rows.sort((a, b) => a.record_date.localeCompare(b.record_date) || a.record_order - b.record_order);
   return rows.map(parseHistorySnapshot);
 }
+
+const eventFromRow = (row: RecordRow): GardenEvent => ({
+  id: row.id,
+  gardenId: row.garden_id,
+  order: row.record_order,
+  date: row.record_date,
+  title: row.title,
+  notes: row.notes,
+  recordedAt: row.recorded_at,
+  actorId: row.actor_id,
+  eventVersion: row.version,
+  updatedAt: row.updated_at,
+  kind: row.kind,
+  status: 'completed',
+  bedId: row.bed_id ?? undefined,
+  plannedDate: row.planned_date ?? undefined,
+  ...(row.layout_only ? { layoutOnly: true } : {}),
+  ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, row.record_date) } : {}),
+});

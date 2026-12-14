@@ -16,19 +16,6 @@ import type { GardenDimensions } from './garden';
 import type { RowPattern, RowComponent } from './rowPattern';
 import { patternComponents, MAX_ROW_COMPONENTS } from './rowPattern';
 
-const blank = (first: RowComponent): RowComponent => ({
-  id: crypto.randomUUID(),
-  plant: {
-    ...first.plant,
-    id: '',
-    name: '',
-    cultivarId: undefined,
-    cultivarName: undefined,
-    cultivarVersion: undefined,
-  },
-  plantSpacingCm: 0,
-});
-
 export function replaceArea(plan: BedAreaPlan, next: PlanArea): BedAreaPlan {
   return { ...plan, areas: plan.areas.map((area) => (area.id === next.id ? next : area)) };
 }
@@ -103,3 +90,16 @@ export function splitPlanArea(
   const error = validateAreaPlan(next, bed, t);
   return error ? { error: t('planting.validation.splitFit', { error }) } : { plan: next, selectedId: second.id };
 }
+
+const blank = (first: RowComponent): RowComponent => ({
+  id: crypto.randomUUID(),
+  plant: {
+    ...first.plant,
+    id: '',
+    name: '',
+    cultivarId: undefined,
+    cultivarName: undefined,
+    cultivarVersion: undefined,
+  },
+  plantSpacingCm: 0,
+});

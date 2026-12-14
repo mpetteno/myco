@@ -69,10 +69,11 @@ export const canvasPalettes = {
 
 /** The drawing colours of one theme. */
 export type CanvasPalette = (typeof canvasPalettes)[keyof typeof canvasPalettes];
-export const canvasPalette = (dark: boolean): CanvasPalette => canvasPalettes[dark ? 'dark' : 'light'];
 
 /** Mulch materials, the same in both themes. */
 export const mulchColors = ['#d6b66c', '#9f8158', '#c29267', '#758b59', '#b7a079', '#b68e56'];
 
 /** The half-clear white between the cells of the seedbed grid. */
 export const seedbedGridLine = '#ffffff80';
+
+export const canvasPalette = (dark: boolean): CanvasPalette => canvasPalettes[dark ? 'dark' : 'light'];

@@ -14,9 +14,11 @@ import { effectiveCultivar } from './catalogue';
 
 // A living mulch is named "crop · variety". Too long, each part is cut so the whole fits a name.
 const SHORT_CROP_NAME_LENGTH = 47;
+
 const SHORT_VARIETY_NAME_LENGTH = 48;
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
+
 export type MulchEstimateSettings = { readonly estimateMode?: MulchEstimateMode; readonly defaultDepthCm?: number };
 
 /** The role marks the one material the app itself places: the cuttings a green manure leaves behind. */
@@ -45,6 +47,14 @@ export type MulchCatalogue = {
   readonly isAdmin: boolean;
 };
 
+export type MulchCategory = {
+  readonly id: string;
+  readonly code: 'organic' | 'synthetic' | 'living';
+  readonly name: string;
+  readonly notes: string;
+  readonly version: number;
+};
+
 export function validMulchMeasurement(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
 }
@@ -62,14 +72,6 @@ export function validateMulchDetails(details: MulchDetails, t: Translator = engl
   if (!validMulchEstimateSettings(details)) return t('mulch.invalidSettings');
   return null;
 }
-
-export type MulchCategory = {
-  readonly id: string;
-  readonly code: 'organic' | 'synthetic' | 'living';
-  readonly name: string;
-  readonly notes: string;
-  readonly version: number;
-};
 
 export function materialAvailable(
   material: MulchType,

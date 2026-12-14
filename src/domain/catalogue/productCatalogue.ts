@@ -8,9 +8,13 @@
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
+
 export type ProductUnit = (typeof productUnits)[number];
+
 type RateFields = { readonly rate_amount?: number | null; readonly rate_unit?: ProductUnit | null };
+
 export const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
+
 export type AmendmentKind = (typeof amendmentKinds)[number];
 
 /** The message that names the reference material each kind's starter rate is for. */
@@ -49,16 +53,16 @@ export type PreparationRate = {
   readonly rate_unit: ProductUnit;
 };
 
-export const validAmount = (value: number): boolean =>
-  Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
-
-export function formatAmount(amount: number, unit: ProductUnit, locale: string): string {
-  return `${amount.toLocaleString(locale, { maximumSignificantDigits: 8 })} ${unit}`;
-}
-
 export type GroundCatalogue = {
   readonly products: readonly Product[];
   readonly categories: readonly ProductCategory[];
   readonly rates: readonly PreparationRate[];
   readonly isAdmin: boolean;
 };
+
+export const validAmount = (value: number): boolean =>
+  Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
+
+export function formatAmount(amount: number, unit: ProductUnit, locale: string): string {
+  return `${amount.toLocaleString(locale, { maximumSignificantDigits: 8 })} ${unit}`;
+}

@@ -20,6 +20,8 @@ import type {
 
 import type { ScheduledTransplantEdit } from './plannerContext';
 
+type Opened = { initialRows: readonly PlannerRow[]; initialFocus?: string; manualTitle?: string; manualDate?: string };
+
 /** Whether a request runs, and what the last one left to say. */
 export function usePlanStatus(): PlanStatus {
   const [pending, setPending] = useState(false);
@@ -81,8 +83,6 @@ export function usePlanProgress(): PlanProgress {
     setRecording,
   };
 }
-
-type Opened = { initialRows: readonly PlannerRow[]; initialFocus?: string; manualTitle?: string; manualDate?: string };
 
 /** What the cards show. The bed open at first is the one of the activity the plan was opened for, or added. */
 export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDate }: Opened): PlanCards {

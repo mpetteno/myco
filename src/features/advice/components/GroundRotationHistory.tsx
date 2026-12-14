@@ -10,14 +10,6 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AdviceReasons } from './AdviceReasons';
 
-function isObservation({ code }: SuggestionReason) {
-  return code === 'suggestions.componentHistoryEvidence' || code === 'suggestions.historyEvidence';
-}
-
-function isRotationNote({ code }: SuggestionReason) {
-  return code === 'suggestions.ongoing' || code === 'suggestions.partialHistory';
-}
-
 export function isGroundNotice(reason: SuggestionReason): boolean {
   return isObservation(reason) || isRotationNote(reason);
 }
@@ -98,4 +90,12 @@ export function GroundRotationHistory({
       )}
     </Disclosure>
   );
+}
+
+function isObservation({ code }: SuggestionReason) {
+  return code === 'suggestions.componentHistoryEvidence' || code === 'suggestions.historyEvidence';
+}
+
+function isRotationNote({ code }: SuggestionReason) {
+  return code === 'suggestions.ongoing' || code === 'suggestions.partialHistory';
 }

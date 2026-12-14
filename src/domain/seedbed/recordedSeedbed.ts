@@ -13,7 +13,9 @@ import { bufferedSowingSources, MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed
 import type { SeedbedGroup, SeedbedLink, SeedbedPlant } from './seedbed';
 
 export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
+
 export type SeedbedAdjustment = 'loss' | 'discard';
+
 type AreaContribution = SeedbedGroup['sources'][number];
 
 export type SeedbedPlanLine = {
@@ -56,14 +58,6 @@ export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
 
 export const isSeedbedOnlyActivity = (type: string): type is 'seedbed_discard' | 'seedbed_loss' | 'seedbed_sowing' =>
   type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
-
-function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
-  return groups.flatMap(({ plant, sources }) =>
-    sources
-      .filter((source) => !bedId || source.bedId === bedId)
-      .map((source) => ({ plant: seedbedPlant(plant), planned: source.count, buffer: 0, sources: [source] })),
-  );
-}
 
 export function transplantCandidates(beds: readonly Bed[]): SeedbedPlanLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
@@ -109,3 +103,11 @@ export function remainingInSeedbed(
 
 export const validActual = (count: number): boolean =>
   Number.isSafeInteger(count) && count >= 0 && count <= MAX_MANUAL_SEEDS;
+
+function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
+  return groups.flatMap(({ plant, sources }) =>
+    sources
+      .filter((source) => !bedId || source.bedId === bedId)
+      .map((source) => ({ plant: seedbedPlant(plant), planned: source.count, buffer: 0, sources: [source] })),
+  );
+}

@@ -19,6 +19,7 @@ import { mulchEstimateSettings } from './mulchEstimate';
 
 /** Mulch is left open in a circle of this radius around every plant. */
 export const PLANT_CLEARANCE_RADIUS_CM = 5;
+
 export const MAX_MULCH_LAYERS = 8;
 
 /** weightPerUnit is kg/m³ for bulk mulch and kg/m² for sheet mulch. */
@@ -36,16 +37,6 @@ export type MulchArea = BedBounds & {
 };
 
 export type BedMulchPlan = { readonly version: 1; readonly areas: readonly MulchArea[] };
-
-const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) =>
-  !plan ||
-  plan.areas.every(
-    (area) =>
-      area.xCm >= 0 &&
-      area.yCm >= 0 &&
-      area.xCm <= size.widthCm - area.widthCm &&
-      area.yCm <= size.lengthCm - area.lengthCm,
-  );
 
 export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Translator = english): string | null {
   if (!value || typeof value !== 'object') return t('planting.validation.invalidMulch');
@@ -119,3 +110,13 @@ export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Tra
   }
   return mulchAreasFit(plan, size) ? null : t('planting.validation.mulchInside');
 }
+
+const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) =>
+  !plan ||
+  plan.areas.every(
+    (area) =>
+      area.xCm >= 0 &&
+      area.yCm >= 0 &&
+      area.xCm <= size.widthCm - area.widthCm &&
+      area.yCm <= size.lengthCm - area.lengthCm,
+  );
