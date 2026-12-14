@@ -9,7 +9,8 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
-import { recordPlantOutcome, saveDraft, timelineError } from '@/features/actual-state/api/timelineRepository';
+import { saveDraft } from '@/features/actual-state/api/draftRepository';
+import { recordPlantOutcome, timelineError } from '@/features/actual-state/api/timelineRepository';
 import { saveActualComposters } from '@/features/composters/api/composterRepository';
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { ComposterChange } from '@/features/composters/utils/composterActivity';
@@ -73,7 +74,7 @@ export function useWorkspaceSaves(
     let failure: unknown;
     await run(async () => {
       try {
-        const event = await recordPlantOutcome(layout, bedId, selection, token(key), title);
+        const event = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, token(key));
         forgetToken(key);
         if (!isAlive()) return;
         const stillInspecting = inspected === ws.inspectionRequest();
@@ -132,7 +133,11 @@ export function useWorkspaceSaves(
     if (!selected) throw new Error(t('workspace.noDrafts'));
     const snapshot = documentOf(document);
     const key = JSON.stringify(['save', selected.id, current.version, snapshot]);
-    const value = await saveDraft(metadata.id, selected.id, current.version, selected.title, snapshot, token(key));
+    const value = await saveDraft(
+      metadata.id,
+      { id: selected.id, currentVersion: current.version, title: selected.title, document: snapshot },
+      token(key),
+    );
     forgetToken(key);
     ws.setSelectedDraft(value);
     ws.setDrafts((previous) =>

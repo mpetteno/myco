@@ -71,16 +71,16 @@ function Totals({ totals, scoped }: { totals: ScopedPlantStatistics['totals']; s
           return (
             <div key={field} className="flex justify-between gap-3">
               <dt>{t(label)}</dt>
-              <dd className="shrink-0 tabular-nums">
-                {value === null
-                  ? '—'
-                  : field === 'weightGrams'
-                    ? formatGrams(value, locale)
-                    : value.toLocaleString(locale)}
-              </dd>
+              <dd className="shrink-0 tabular-nums">{metricText(field, value, locale)}</dd>
             </div>
           );
         })}
     </dl>
   );
+}
+
+// A total as shown: a dash when unknown, grams in their own unit, other counts as numbers.
+function metricText(field: string, value: number | null, locale: string): string {
+  if (value === null) return '—';
+  return field === 'weightGrams' ? formatGrams(value, locale) : value.toLocaleString(locale);
 }

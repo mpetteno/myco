@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { inspectionDocument, inspectionKey } from '@/features/actual-state/utils/gardenInspection';
@@ -29,20 +30,9 @@ export function TimelinePreview({
   const colors = useGardenCropColors(document?.beds ?? []);
   const activity = inspection.kind === 'empty' ? undefined : inspection.task;
   const outcome = inspection.kind === 'recorded' ? inspection.event.plantOutcome : undefined;
-  const scopedBedId =
-    bedId ??
-    (activity?.areaId
-      ? activity.bedId
-      : outcome && inspection.kind === 'recorded'
-        ? inspection.event.bedId
-        : undefined);
+  const scopedBedId = bedId ?? previewBedId(inspection, activity);
   const bed = document?.beds.find((item) => item.id === scopedBedId);
-  const title =
-    inspection.kind === 'recorded'
-      ? inspection.event.title
-      : inspection.kind !== 'empty'
-        ? inspection.task.title
-        : undefined;
+  const title = previewTitle(inspection);
   const sowing =
     inspection.kind === 'planned' && inspection.task.activityType === 'seedbed_sowing' ? inspection.task : undefined;
   const transplant =
@@ -131,17 +121,28 @@ export function TimelinePreview({
           inspection.kind !== 'seedbed' &&
           inspection.kind !== 'work' &&
           (!document || (scopedBedId && !bed)) && (
-            <p className="p-4 text-center text-sm">
-              {t(
-                !document
-                  ? inspection.kind === 'planned'
-                    ? 'workspace.planSourceMissing'
-                    : 'workspace.noState'
-                  : 'editor.missingBedHistory',
-              )}
-            </p>
+            <p className="p-4 text-center text-sm">{t(missingPreviewKey(inspection, { hasDocument: !!document }))}</p>
           )}
       </CropColorContext>
     </section>
   );
+}
+
+// The bed a preview without a chosen bed shows: the bed of an area's work, or of a plant outcome.
+function previewBedId(inspection: GardenInspection, activity: PlannedTask | undefined): string | undefined {
+  if (activity?.areaId) return activity.bedId;
+  if (inspection.kind === 'recorded' && inspection.event.plantOutcome) return inspection.event.bedId;
+  return undefined;
+}
+
+function previewTitle(inspection: GardenInspection): string | undefined {
+  if (inspection.kind === 'recorded') return inspection.event.title;
+  if (inspection.kind === 'empty') return undefined;
+  return inspection.task.title;
+}
+
+// Why nothing can be shown: no saved state for the day, or the bed is missing from it.
+function missingPreviewKey(inspection: GardenInspection, { hasDocument }: { hasDocument: boolean }) {
+  if (hasDocument) return 'editor.missingBedHistory';
+  return inspection.kind === 'planned' ? 'workspace.planSourceMissing' : 'workspace.noState';
 }

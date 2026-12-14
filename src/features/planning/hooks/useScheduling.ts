@@ -9,11 +9,8 @@ import type { RelatedActivity } from '@/domain/activities/draftActivityPlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
-import {
-  loadPlannedTask,
-  scheduleDraftActivities,
-  timelineError,
-} from '@/features/actual-state/api/timelineRepository';
+import { loadPlannedTask, scheduleDraftActivities } from '@/features/actual-state/api/activityRepository';
+import { timelineError } from '@/features/actual-state/api/timelineRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -53,7 +50,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     setPending(true);
     setError('');
     try {
-      const scheduled = await scheduleDraftActivities(source, today, review, payload, plan.requestId(key));
+      const scheduled = await scheduleDraftActivities({ source, today, review }, payload, plan.requestId(key));
       calendar.adoptTasks(ordered, scheduled, { close });
     } catch (problem) {
       setError(storageErrorText(timelineError(problem), t));

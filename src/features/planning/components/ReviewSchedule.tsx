@@ -85,12 +85,10 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           garden={garden}
           task={recording.task}
           pastCompletion
-          date={today}
-          title={recording.task.title}
-          notes={recording.task.notes}
+          start={{ date: today, title: recording.task.title, notes: recording.task.notes }}
           onClose={() => screen.setRecording(undefined)}
-          onSubmit={(_taskDetails, details, _task, actual, actualProductAmount) =>
-            screen.completeActivity(details, actual, actualProductAmount)
+          onSubmit={({ event, actual, actualProductAmount }) =>
+            screen.completeActivity(event, actual, actualProductAmount)
           }
         />
       )}

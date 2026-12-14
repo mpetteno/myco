@@ -13,32 +13,39 @@ export function WorkspaceInspectionCalendar({ screen, form }: Props) {
   const { inspection, inspectionBed, inspectionVisible, workLoaded, workError, activityReturn, props } = screen;
   return (
     <GardenCalendar
-      inspection={inspection}
-      bedId={inspectionBed?.id}
-      entries={screen.entries}
-      events={screen.events}
-      garden={screen.metadata}
-      userId={props.user.id}
-      visible={inspectionVisible && props.active !== false && workLoaded && !workError}
-      busy={screen.busy || screen.reading}
-      reading={!workLoaded || screen.reading}
-      refreshing={screen.refreshing}
-      historyReady={workLoaded && !workError}
-      onDay={screen.showDate}
-      onToday={() => screen.returnToCalendarDay(dayKey())}
-      onRefresh={() => void screen.refresh()}
-      onClose={screen.closeInspectionCalendar}
-      onRecord={screen.showCalendarRecord}
-      onBackToDay={activityReturn && (() => screen.returnToCalendarDay(activityReturn.date))}
-      onEntry={(entry) =>
-        screen.openActivity(
-          () => readEntry(entry),
-          entry.task?.activityType,
-          !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
-          { fromCalendar: true },
-        )
-      }
-      onFullCalendar={screen.openFullCalendar}
+      source={{
+        inspection,
+        bedId: inspectionBed?.id,
+        entries: screen.entries,
+        events: screen.events,
+        garden: screen.metadata,
+        userId: props.user.id,
+      }}
+      status={{
+        visible: inspectionVisible && props.active !== false && workLoaded && !workError,
+        busy: screen.busy || screen.reading,
+        reading: !workLoaded || screen.reading,
+        refreshing: screen.refreshing,
+        historyReady: workLoaded && !workError,
+      }}
+      navigation={{
+        onDay: screen.showDate,
+        onToday: () => screen.returnToCalendarDay(dayKey()),
+        onRecord: screen.showCalendarRecord,
+        onBackToDay: activityReturn && (() => screen.returnToCalendarDay(activityReturn.date)),
+        onEntry: (entry) =>
+          screen.openActivity(
+            () => readEntry(entry),
+            entry.task?.activityType,
+            !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
+            { fromCalendar: true },
+          ),
+      }}
+      panel={{
+        onRefresh: () => void screen.refresh(),
+        onClose: screen.closeInspectionCalendar,
+        onFullCalendar: screen.openFullCalendar,
+      }}
       selectionActions={
         <TimelineSelectionActions
           inspection={inspection}

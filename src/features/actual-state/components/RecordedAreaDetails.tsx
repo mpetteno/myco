@@ -1,3 +1,4 @@
+import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
@@ -18,6 +19,12 @@ const patternName = {
   alternating: 'editor.alternatingRows',
   'in-row': 'editor.alternatingPlants',
 } as const satisfies Record<RowPattern['kind'], string>;
+
+const methodName = {
+  rows: 'editor.plantRows',
+  broadcast: 'editor.broadcast',
+  unplanted: 'editor.unplanted',
+} as const satisfies Record<PlanArea['kind'], string>;
 
 export function RecordedAreaDetails({
   area,
@@ -50,15 +57,7 @@ export function RecordedAreaDetails({
       <dl className="grid gap-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950 [&_dd]:font-medium [&_dt]:text-stone-600 dark:[&_dt]:text-stone-400">
         <div>
           <dt>{t('editor.plantingMethod')}</dt>
-          <dd>
-            {t(
-              area.kind === 'rows'
-                ? 'editor.plantRows'
-                : area.kind === 'broadcast'
-                  ? 'editor.broadcast'
-                  : 'editor.unplanted',
-            )}
-          </dd>
+          <dd>{t(methodName[area.kind])}</dd>
         </div>
         {area.kind !== 'unplanted' && (
           <div>
@@ -150,31 +149,45 @@ export function RecordedAreaDetails({
         </section>
       )}
       {area.kind === 'broadcast' && area.sowing.kind === 'mixture' && (
-        <section>
-          <h4 className="font-semibold">{t('workspace.mixtureComposition')}</h4>
-          <ul className="mt-1 space-y-1">
-            {area.sowing.mixture.components.map((item) => (
-              <li key={`${item.plant.id}:${item.plant.cultivarId ?? ''}`} className="flex justify-between gap-2">
-                <span className="min-w-0 break-words">{display.plant(item.plant)}</span>
-                <span>{format(item.percentage)}%</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <MixtureComposition mixture={area.sowing.mixture} format={format} />
       )}
-      {area.mulch.length > 0 && (
-        <section>
-          <h4 className="font-semibold">{t('workspace.mulchOrder')}</h4>
-          <ol className="mt-1 list-decimal space-y-1 pl-5">
-            {area.mulch.map((layer) => (
-              <li className="break-words" key={layer.id}>
-                {display.material(layer.material)}
-                <MulchLayerAmount area={area} layer={layer} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      {area.mulch.length > 0 && <MulchOrder area={area} />}
     </div>
+  );
+}
+
+function MixtureComposition({ mixture, format }: { mixture: SeedMixtureSnapshot; format: (value: number) => string }) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  return (
+    <section>
+      <h4 className="font-semibold">{t('workspace.mixtureComposition')}</h4>
+      <ul className="mt-1 space-y-1">
+        {mixture.components.map((item) => (
+          <li key={`${item.plant.id}:${item.plant.cultivarId ?? ''}`} className="flex justify-between gap-2">
+            <span className="min-w-0 break-words">{display.plant(item.plant)}</span>
+            <span>{format(item.percentage)}%</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function MulchOrder({ area }: { area: PlanArea }) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  return (
+    <section>
+      <h4 className="font-semibold">{t('workspace.mulchOrder')}</h4>
+      <ol className="mt-1 list-decimal space-y-1 pl-5">
+        {area.mulch.map((layer) => (
+          <li className="break-words" key={layer.id}>
+            {display.material(layer.material)}
+            <MulchLayerAmount area={area} layer={layer} />
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

@@ -10,7 +10,8 @@ import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import { recordDraft, removeDraft, saveDraft } from '@/features/actual-state/api/timelineRepository';
+import { removeDraft, saveDraft } from '@/features/actual-state/api/draftRepository';
+import { recordDraft } from '@/features/actual-state/api/timelineRepository';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { clearDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 
@@ -43,10 +44,12 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
   async function copy({ current, details, requestKey }: SubmitInput) {
     const value = await saveDraft(
       metadata.id,
-      token(`draft:${requestKey}`),
-      undefined,
-      details.title,
-      documentOf(current),
+      {
+        id: token(`draft:${requestKey}`),
+        currentVersion: undefined,
+        title: details.title,
+        document: documentOf(current),
+      },
       token(requestKey),
     );
     ws.adoptDraft(value, ws.pickerBed());
@@ -60,10 +63,7 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
     if (!selected) return;
     const value = await saveDraft(
       metadata.id,
-      selected.id,
-      current.version,
-      details.title,
-      documentOf(current),
+      { id: selected.id, currentVersion: current.version, title: details.title, document: documentOf(current) },
       token(requestKey),
     );
     ws.setSelectedDraft(value);
@@ -82,7 +82,11 @@ export function useDraftSubmits(ws: Workspace, { showResult }: InspectionMoves):
       garden: current,
     };
     if (!source) return;
-    const recorded = await recordDraft(source, event, details.bedId, token(`event:${requestKey}`), token(requestKey));
+    const recorded = await recordDraft(source, event, {
+      bedId: details.bedId,
+      recordId: token(`event:${requestKey}`),
+      requestId: token(requestKey),
+    });
     if (!details.bedId) clearDraftPlan(props.user.id, source.garden.id, source.draftId);
     showResult({ kind: 'recorded', date: recorded.date, event: recorded }, action.surface);
   }

@@ -1,10 +1,9 @@
+import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-
-import type { TimelineAction } from './TimelineDialog';
 
 export type SelectionAction = TimelineAction | 'startCorrection';
 

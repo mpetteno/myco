@@ -14,7 +14,8 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
-import { saveDraft, timelineError } from '@/features/actual-state/api/timelineRepository';
+import { saveDraft } from '@/features/actual-state/api/draftRepository';
+import { timelineError } from '@/features/actual-state/api/timelineRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -93,10 +94,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment 
       const key = JSON.stringify(['save-draft-plan', source.version, document]);
       const saved = await saveDraft(
         garden.id,
-        source.draftId,
-        source.version,
-        source.title,
-        document,
+        { id: source.draftId, currentVersion: source.version, title: source.title, document },
         plan.requestId(key),
       );
       const nextSource = {

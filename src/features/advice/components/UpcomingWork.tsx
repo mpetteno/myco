@@ -8,7 +8,7 @@ import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
 import { LAST_DAY } from '@/domain/calendar/days';
 import { dayKey } from '@/domain/records/gardenHistory';
-import { reviewDraftActivities } from '@/features/actual-state/api/timelineRepository';
+import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
 import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';

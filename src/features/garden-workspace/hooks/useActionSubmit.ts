@@ -4,14 +4,11 @@
  * earlier opens in a new draft, and the work is loaded again.
  */
 
-import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { TaskDetails } from '@/domain/activities/workModel';
+import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import { dayKey } from '@/domain/records/gardenHistory';
-import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import type { TimelineSubmit } from '@/features/actual-state/components/TimelineDialog';
 import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
+import type { TimelineSubmission, TimelineSubmit } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
@@ -45,13 +42,7 @@ type Saves = {
 export function useActionSubmit(ws: Workspace, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
   const { action, metadata, setAction } = ws;
 
-  async function submit(
-    details: TaskDetails,
-    event: GardenEventDetails,
-    target?: PlannedTask,
-    actual?: readonly SeedbedActual[],
-    actualProductAmount?: number,
-  ) {
+  async function submit({ details, event, target, actual, actualProductAmount }: TimelineSubmission) {
     if (!action) return;
     const current = action.garden;
     const selected = ws.selectedDraft();

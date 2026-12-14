@@ -16,12 +16,17 @@ import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
 
 import { historyError, parseHistorySnapshot } from './historyRepository';
 
+/** The record's new content: the garden as it was, and its date, title and notes. */
+export type RecordChange = {
+  readonly eventId: string;
+  readonly document: GardenDocument;
+  readonly details: GardenEventDetails;
+};
+
 export async function saveHistoricalEvent(
   gardenId: string,
   draft: HistoryDraft,
-  document: GardenDocument,
-  details: GardenEventDetails,
-  eventId: string,
+  { eventId, document, details }: RecordChange,
   requestId: string,
 ): Promise<GardenEventSnapshot> {
   const problem = validateEventDetails(details) ?? validateGarden(document);

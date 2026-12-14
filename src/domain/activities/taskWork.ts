@@ -41,7 +41,8 @@ export const MAX_WORK_ITEM_LENGTH = 500;
 
 export const MAX_WORK_RECAP_LENGTH = 4000;
 
-type WorkLanguage = {
+/** The language work is written in, and the catalogue names to use. */
+export type WorkLanguage = {
   readonly t: Translator;
   readonly locale: string;
   readonly display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;

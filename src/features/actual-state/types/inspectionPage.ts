@@ -1,0 +1,96 @@
+/*
+ * The props of the Actual state page, grouped by concern: the screen around it, where it can
+ * navigate, its calendar, the seedbed, plant records and composters. The workspace builds them.
+ */
+
+import type { ComponentProps, ReactNode } from 'react';
+
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { Composter } from '@/domain/layout/composter';
+import type { OpenItemNotes } from '@/domain/notes/noteModel';
+import type { SavePlantOutcome } from '@/domain/records/plantOutcomes';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type { SelectionAction } from '@/features/actual-state/components/TimelineSelectionActions';
+import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ComposterChange } from '@/features/composters/utils/composterActivity';
+import type { GardenSettingsOptions } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
+import type { EditorHeaderRenderer } from '@/features/garden-workspace/components/header/WorkspaceHeader';
+import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
+import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
+
+/** The screen the page sits in. */
+export type InspectionScreen = {
+  readonly renderHeader: EditorHeaderRenderer;
+  readonly view: GardenWorkspaceView;
+  readonly busy: boolean;
+  /** The day's record is still being read. */
+  readonly loading: boolean;
+  /** The page is the one shown; on a phone a hidden page keeps no side panel open. */
+  readonly visible: boolean;
+  readonly phone?: boolean;
+  readonly garden: Pick<GardenDocument, 'name' | 'dimensions'>;
+};
+
+/** Where the page can go: into a bed, back to the garden, to the drafts, or an action on the day. */
+export type InspectionNavigation = {
+  readonly bedFocus?: BedFocus;
+  readonly onBedFocus: (bed?: BedFocus) => void;
+  readonly onDrafts: () => void;
+  readonly settings: GardenSettingsOptions;
+  readonly onAction: (action: SelectionAction, inspection: GardenInspection) => void;
+};
+
+/** The calendar beside the page. */
+export type InspectionCalendar = {
+  /** The calendar panel when it is open. */
+  readonly panel: ReactNode;
+  /** A day from the calendar is under review, so the page's own tools wait. */
+  readonly reviewing: boolean;
+  readonly onToggle: () => void;
+  readonly onClose: () => void;
+};
+
+/** The recorded seedbed. */
+export type InspectionSeedbed = {
+  readonly events?: readonly SeedbedEvent[];
+  readonly error: boolean;
+  readonly onRefresh: () => void;
+  readonly onSaveAdjustment: SaveSeedbedAdjustment;
+};
+
+/** Plant records: outcomes, statistics and the record the garden is in today. */
+export type InspectionRecords = {
+  /** The record of the garden as it is now; only it takes new outcomes and composter fills. */
+  readonly currentLayoutId?: string;
+  readonly onPlantOutcome?: SavePlantOutcome;
+  readonly plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
+  readonly onReloadPlants?: () => void;
+};
+
+/** Composters: saving them, reading their fill, their notes, and one opened straight from the phone recap. */
+export type InspectionComposters = {
+  readonly onSave?: (composters: readonly Composter[], change: ComposterChange) => Promise<string | null>;
+  readonly onRefresh?: () => Promise<void>;
+  readonly onNotes?: ComponentProps<typeof PhoneNoteActions>['onOpen'];
+  readonly directId?: string;
+  readonly onCloseDirect: () => void;
+};
+
+/** The page's props, as its hooks read them. */
+export type InspectionProps = {
+  readonly inspection: GardenInspection;
+  readonly screen: InspectionScreen;
+  readonly navigation: InspectionNavigation;
+  readonly calendar: InspectionCalendar;
+  readonly seedbed: InspectionSeedbed;
+  readonly records: InspectionRecords;
+  readonly composters: InspectionComposters;
+  readonly onNotes?: OpenItemNotes;
+};
+
+/** The add buttons of the page's sidebar; absent when the day does not offer them. */
+export type InspectionControls = {
+  readonly note: ReactNode;
+  readonly composter: ReactNode;
+};

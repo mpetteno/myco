@@ -127,7 +127,7 @@ writeFileSync(
   if(event&&(event.eventVersion??1)!==version)throw Object.assign(Error('History record changed'),{conflict:true});
   fixture.historyEvents=fixture.historyEvents.filter(item=>item.id!==eventId);
 };
-export const saveHistoricalEvent = async (gardenId,draft,document,details,eventId,requestId) => {
+export const saveHistoricalEvent = async (gardenId,draft,{eventId,document,details},requestId) => {
   const fixture=globalThis.__editorFixture;
   fixture.historyEdits??=[];fixture.historyEdits.push({gardenId,draft:structuredClone(draft),document:structuredClone(document),details:{...details},eventId,requestId});
   await fixture.historyEditSave?.();
@@ -156,6 +156,8 @@ export const editorFixturePlugin = (realCanvas = false) => ({
     if (source.endsWith('/preparePhoto')) return resolve('tests/support/fixtures/notes-ui.mjs');
     if (source.endsWith('/noteRepository')) return resolve('tests/support/fixtures/notes-ui.mjs');
     if (source.endsWith('/timelineRepository')) return resolve('tests/support/fixtures/timeline.mjs');
+    if (source.endsWith('/draftRepository')) return resolve('tests/support/fixtures/timeline.mjs');
+    if (source.endsWith('/activityRepository')) return resolve('tests/support/fixtures/timeline.mjs');
     if (source.endsWith('/recordedSeedbedRepository')) return resolve('tests/support/fixtures/timeline.mjs');
     if (source.endsWith('/composterRepository')) return resolve('tests/support/fixtures/timeline.mjs');
     if (source.endsWith('/referenceRepository')) return references;

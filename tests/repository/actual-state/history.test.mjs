@@ -130,7 +130,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     details: { date: '2026-02-10', title: 'Old', notes: '' },
   };
   const details = { date: '2026-01-10', title: ' Correction ', notes: ' Note ' };
-  await repository.saveHistoricalEvent('garden-a', draft, document, details, 'event-a', 'retry-a');
+  await repository.saveHistoricalEvent('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_record');
   assert.deepEqual(requests[0].body, {
@@ -149,9 +149,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     repository.saveHistoricalEvent(
       'garden-a',
       draft,
-      { ...document, dimensions: { widthCm: 0, lengthCm: 300 } },
-      details,
-      'event-a',
+      { eventId: 'event-a', document: { ...document, dimensions: { widthCm: 0, lengthCm: 300 } }, details },
       'retry-b',
     ),
     /dimensions/,

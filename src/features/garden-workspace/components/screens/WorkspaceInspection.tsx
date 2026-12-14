@@ -20,23 +20,60 @@ export function WorkspaceInspection({ screen, form }: Props) {
     <FieldScope prefix={inspectionVisible ? '' : 'hidden-inspection-'}>
       <div hidden={!inspectionVisible} inert={!inspectionVisible} className="min-h-0 flex-1">
         <GardenInspectionPage
-          renderHeader={renderWorkspaceHeader}
           inspection={screen.inspection}
-          view={gardenView}
-          busy={screen.busy || screen.reading}
-          loading={!workLoaded || screen.reading}
-          phone={phoneScreen}
-          visible={inspectionVisible}
-          directComposterId={phone ? phoneInspection?.composterId : undefined}
-          onCloseDirectComposter={() => screen.setPhoneInspection(undefined)}
-          bedFocus={screen.inspectionBed}
-          onBedFocus={screen.setInspectionBed}
-          onDrafts={() => screen.openDrafts()}
-          settings={screen.settings}
-          seedbedEvents={screen.seedbedEvents}
-          seedbedError={screen.seedbedError}
-          onRefreshSeedbed={() => void screen.refresh({ updateInspection: false })}
-          onSaveSeedbedAdjustment={screen.saveSeedbedAdjustment}
+          screen={{
+            renderHeader: renderWorkspaceHeader,
+            view: gardenView,
+            busy: screen.busy || screen.reading,
+            loading: !workLoaded || screen.reading,
+            phone: phoneScreen,
+            visible: inspectionVisible,
+            garden: screen.metadata,
+          }}
+          navigation={{
+            bedFocus: screen.inspectionBed,
+            onBedFocus: screen.setInspectionBed,
+            onDrafts: () => screen.openDrafts(),
+            settings: screen.settings,
+            onAction: (kind, value) => {
+              if (kind === 'revise') screen.setInspectionCalendar(true);
+              screen.handleSelection(kind, value, 'inspection');
+            },
+          }}
+          calendar={{
+            panel: screen.inspectionCalendar && (!phone || inspectionVisible) && (
+              <WorkspaceInspectionCalendar screen={screen} form={form} />
+            ),
+            reviewing: screen.inline === 'inspection',
+            onToggle: screen.toggleInspectionCalendar,
+            onClose: screen.closeInspectionCalendar,
+          }}
+          seedbed={{
+            events: screen.seedbedEvents,
+            error: screen.seedbedError,
+            onRefresh: () => void screen.refresh({ updateInspection: false }),
+            onSaveAdjustment: screen.saveSeedbedAdjustment,
+          }}
+          records={{
+            currentLayoutId: screen.currentEvent?.id,
+            onPlantOutcome:
+              workLoaded && !workError && currentInspection
+                ? (bedId, details) => screen.savePlantOutcome(currentInspection, bedId, details)
+                : undefined,
+            plantStatistics: recapStatistics(screen.inspectedStatistics, screen),
+            onReloadPlants: () => void screen.refresh({ inspectCurrentLayout: true }),
+          }}
+          composters={{
+            onSave: workLoaded && !workError ? screen.saveComposters : undefined,
+            onRefresh: () => screen.refresh({ inspectCurrentLayout: true }),
+            onNotes: (target, mode, origin) =>
+              screen.openNotes(
+                { target, startInForm: mode === 'create', backLabel: t('phone.backToComposter') },
+                origin,
+              ),
+            directId: phone ? phoneInspection?.composterId : undefined,
+            onCloseDirect: () => screen.setPhoneInspection(undefined),
+          }}
           onNotes={
             !workError || phoneScreen
               ? (target, mode, origin) =>
@@ -49,31 +86,6 @@ export function WorkspaceInspection({ screen, form }: Props) {
                     origin,
                   )
               : undefined
-          }
-          onComposterNotes={(target, mode, origin) =>
-            screen.openNotes({ target, startInForm: mode === 'create', backLabel: t('phone.backToComposter') }, origin)
-          }
-          currentLayoutId={screen.currentEvent?.id}
-          onRefreshComposters={() => screen.refresh({ inspectCurrentLayout: true })}
-          plantStatistics={recapStatistics(screen.inspectedStatistics, screen)}
-          onPlantOutcome={
-            workLoaded && !workError && currentInspection
-              ? (bedId, details) => screen.savePlantOutcome(currentInspection, bedId, details)
-              : undefined
-          }
-          onReloadPlants={() => void screen.refresh({ inspectCurrentLayout: true })}
-          garden={screen.metadata}
-          onSaveComposters={workLoaded && !workError ? screen.saveComposters : undefined}
-          onAction={(kind, value) => {
-            if (kind === 'revise') screen.setInspectionCalendar(true);
-            screen.handleSelection(kind, value, 'inspection');
-          }}
-          onCalendar={screen.toggleInspectionCalendar}
-          onCloseCalendar={screen.closeInspectionCalendar}
-          calendarReviewing={screen.inline === 'inspection'}
-          calendar={
-            screen.inspectionCalendar &&
-            (!phone || inspectionVisible) && <WorkspaceInspectionCalendar screen={screen} form={form} />
           }
         />
       </div>

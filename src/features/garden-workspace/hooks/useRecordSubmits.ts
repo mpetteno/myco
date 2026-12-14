@@ -7,9 +7,9 @@
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
+import { completePlan, revisePlan } from '@/features/actual-state/api/activityRepository';
 import { deleteHistoryEntry, saveHistoricalEvent } from '@/features/actual-state/api/historyEditingRepository';
 import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
-import { completePlan, revisePlan } from '@/features/actual-state/api/timelineRepository';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 
 import type { SubmitInput } from './useDraftSubmits';
@@ -28,7 +28,7 @@ export function useRecordSubmits(ws: Workspace, { showResult, showDate }: Inspec
 
   async function complete({ action, current, event, actual, actualProductAmount, requestKey }: SubmitInput) {
     if (!action.task) return;
-    const completed = await completePlan(action.task, event, token(requestKey), actual, actualProductAmount);
+    const completed = await completePlan(action.task, event, token(requestKey), { actual, actualProductAmount });
     setTasks((previous) => previous.map((item) => (item.id === completed.id ? completed : item)));
     if (isSeedbedOnlyActivity(completed.activityType)) {
       showResult({ kind: 'seedbed', date: completed.completedDate ?? event.date, task: completed }, action.surface);
@@ -56,9 +56,7 @@ export function useRecordSubmits(ws: Workspace, { showResult, showDate }: Inspec
         kind: old.kind ?? 'layout',
         bedId: old.bedId,
       },
-      documentOf(current),
-      event,
-      old.id,
+      { eventId: old.id, document: documentOf(current), details: event },
       token(requestKey),
     );
     ws.clearCorrection();

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { loadTimelineWork } from '@/features/actual-state/api/timelineRepository';
+import { loadTimelineWork } from '@/features/actual-state/api/activityRepository';
 import { CalendarPage } from '@/features/calendar/components/CalendarPage';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import { useI18n } from '@/shared/i18n/I18nProvider';

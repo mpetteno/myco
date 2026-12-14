@@ -25,7 +25,7 @@ export const loadDraft = async (id) => {
   return clone(f().drafts.find((value) => value.id === id));
 };
 
-export const saveDraft = async (gardenId, id, version, title, document, request) => {
+export const saveDraft = async (gardenId, { id, currentVersion: version, title, document }, request) => {
   await f().draftSave?.();
   f().draftWrites ??= [];
   f().draftWrites.push(clone({ gardenId, id, version, title, document, request }));
@@ -113,7 +113,7 @@ function addSeedbedEvent(event) {
   f().seedbedEvents.push({ ...event, order: f().seedbedEvents.length + 1 });
 }
 
-export const completePlan = async (current, details, request, actual) => {
+export const completePlan = async (current, details, request, { actual } = {}) => {
   await f().completionSave?.();
   f().completionWrites ??= [];
   f().completionWrites.push(clone({ current, details, request, actual }));
@@ -232,7 +232,7 @@ function recordedLayout(gardenId, date) {
     .at(-1);
 }
 
-export async function recordPlantOutcome(layout, bedId, outcome, id, title) {
+export async function recordPlantOutcome(layout, { bedId, outcome, title }, id) {
   await f().outcomeSave?.();
   const document = clone(layout.document);
   const bed = document.beds.find((bed) => bed.id === bedId);
@@ -269,7 +269,7 @@ export async function recordPlantOutcome(layout, bedId, outcome, id, title) {
   return clone(event);
 }
 
-export const recordDraft = async (source, details, bedId, id) => {
+export const recordDraft = async (source, details, { bedId, recordId: id }) => {
   const composters = recordedLayout(source.garden.id, details.date)?.document.composters;
   const event = {
     id,
@@ -421,7 +421,7 @@ export const reviewDraftActivities = async (source, today) => {
   });
 };
 
-export const scheduleDraftActivities = async (source, today, review, rows, request) => {
+export const scheduleDraftActivities = async ({ source, review }, rows, request) => {
   await f().planSave?.();
   const garden = f().drafts.find((value) => value.id === source.draftId).document;
   const { name, dimensions, beds } = garden;
@@ -480,18 +480,12 @@ export const scheduleDraftActivities = async (source, today, review, rows, reque
   return clone(scheduled);
 };
 
-export async function recordDraftActivity(source, today, review, row, details, request, actual) {
+export async function recordDraftActivity(reviewed, { row, details, actual }, request) {
   const tasks = [...f().tasks];
   const planWrites = [...(f().planWrites ?? [])];
   try {
-    const [task] = await scheduleDraftActivities(
-      source,
-      today,
-      review,
-      [{ ...row, plannedDate: details.date }],
-      request,
-    );
-    return await completePlan(task, details, request, actual);
+    const [task] = await scheduleDraftActivities(reviewed, [{ ...row, plannedDate: details.date }], request);
+    return await completePlan(task, details, request, { actual });
   } catch (problem) {
     f().tasks = tasks;
     f().planWrites = planWrites;

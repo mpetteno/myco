@@ -13,7 +13,7 @@ import {
   completePlan,
   recordDraftActivity,
   reviewDraftActivities,
-} from '@/features/actual-state/api/timelineRepository';
+} from '@/features/actual-state/api/activityRepository';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -126,8 +126,8 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     setError('');
     try {
       const completedTask = payload
-        ? await recordDraftActivity(source, today, review, payload, details, plan.requestId(key), actual)
-        : await completePlan(task, details, plan.requestId(key), actual, actualProductAmount);
+        ? await recordDraftActivity({ source, today, review }, { row: payload, details, actual }, plan.requestId(key))
+        : await completePlan(task, details, plan.requestId(key), { actual, actualProductAmount });
       calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
       plan.setRecording(undefined);
       await refreshAfterRecording();

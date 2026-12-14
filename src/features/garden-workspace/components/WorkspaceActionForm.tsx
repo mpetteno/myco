@@ -49,10 +49,7 @@ export function WorkspaceActionForm({ screen }: Props) {
       ])}
       action={action.kind}
       garden={action.garden}
-      title={action.title}
-      date={action.date}
-      notes={action.notes}
-      bedId={action.bedId}
+      start={{ title: action.title, date: action.date, notes: action.notes, bedId: action.bedId }}
       task={action.task}
       inline={!!action.surface && ['copy', 'rename', 'revise'].includes(action.kind)}
       onClose={() => screen.setAction(undefined)}

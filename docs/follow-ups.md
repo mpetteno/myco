@@ -137,7 +137,7 @@ schema did.
     (`garden-workspace/components/header/WorkspaceHeader.tsx`, `GardenSettingsPanel.tsx`), and
     the workspace page draws the editors and Actual state;
   - the record repositories (`actual-state/api/historyRepository.ts`,
-    `timelineRepository.ts`) are read by `advice`, `calendar`, `composters`,
+    `timelineRepository.ts`, `draftRepository.ts`, `activityRepository.ts`) are read by `advice`, `calendar`, `composters`,
     `drafts`, `planning` and `seedbed`, and Actual state shows screens of
     most of those;
   - Actual state and the calendar reuse planning fields (`TaskWorkFields.tsx`,
