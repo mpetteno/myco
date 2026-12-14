@@ -18,6 +18,8 @@ import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { faintText, warningText } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -386,11 +388,7 @@ export function WorkCalendar({
           </div>
         </Sheet>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      {error && <ErrorText role="alert">{error}</ErrorText>}
       {loading && (
         <p role="status" className="text-sm">
           {t('calendar.loading')}
@@ -423,7 +421,7 @@ export function WorkCalendar({
           <div className="flex flex-wrap items-center gap-2">
             <div className="mr-auto min-w-0">
               <h2 className="font-semibold">{t('calendar.activities')}</h2>
-              <p className="text-xs text-stone-500">
+              <p className={faintText}>
                 {rangeLabel} ·{' '}
                 {t(filtered.length === 1 ? 'calendar.activityCount' : 'calendar.activitiesCount', {
                   count: filtered.length.toLocaleString(locale),
@@ -463,7 +461,7 @@ export function WorkCalendar({
               >
                 <h3 className="font-semibold break-words">{entry.title}</h3>
                 <p
-                  className={`font-medium ${entry.status === 'overdue' ? 'text-red-700 dark:text-red-300' : entry.status === 'completed' ? 'text-green-800 dark:text-green-300' : entry.status === 'planned' ? 'text-amber-800 dark:text-amber-300' : 'text-stone-500'}`}
+                  className={`font-medium ${entry.status === 'overdue' ? 'text-red-700 dark:text-red-300' : entry.status === 'completed' ? 'text-green-800 dark:text-green-300' : entry.status === 'planned' ? warningText : 'text-stone-500'}`}
                 >
                   {statusLabel(entry.status)} · {entry.date} · {t(activityTypeLabels[entry.activityType])}
                   {(entry.event?.eventVersion ?? 1) > 1 && ` · ${t('calendar.corrected')}`}
@@ -474,13 +472,11 @@ export function WorkCalendar({
                   {entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}
                 </p>
                 {entry.status === 'completed' && entry.plannedDate && (
-                  <p className="text-xs text-stone-500">{t('calendar.plannedFor', { date: entry.plannedDate })}</p>
+                  <p className={faintText}>{t('calendar.plannedFor', { date: entry.plannedDate })}</p>
                 )}
                 {entry.notes && <p className="break-words whitespace-pre-wrap">{entry.notes}</p>}
                 {entry.task && <TaskWorkPreview work={entry.task} />}
-                {entry.historyRemoved && !loading && (
-                  <p className="text-xs text-stone-500">{t('calendar.removedHistory')}</p>
-                )}
+                {entry.historyRemoved && !loading && <p className={faintText}>{t('calendar.removedHistory')}</p>}
                 {(entry.event || (entry.task && !entry.historyRemoved)) && (
                   <Button variant="secondary" disabled={disabled} onClick={() => void history(entry)}>
                     {t(entry.event ? 'calendar.openHistory' : 'calendar.openActivity')}

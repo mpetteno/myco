@@ -10,6 +10,7 @@ import { sowingQuantity } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { warningText } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/SelectField';
 import { formatGrams } from '@/shared/units/mass';
 
@@ -94,7 +95,7 @@ export function GreenManureCutAdvice({
         </div>
       )}
       {cutDate && nextCropDate && nextCropDate < cutDate && (
-        <p role="status" className="text-amber-800 dark:text-amber-300">
+        <p role="status" className={warningText}>
           {t('greenManure.nextCropConflict')}
         </p>
       )}

@@ -17,6 +17,9 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { fieldGroup } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -117,7 +120,9 @@ export function SeedMixturePanel({
         {message}
       </p>
       <CatalogueDescription isAdmin={catalogue.isAdmin} />
-      <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('catalogue.mixtureGuidance')}</p>
+      <Hint size="sm" className="leading-relaxed">
+        {t('catalogue.mixtureGuidance')}
+      </Hint>
       <TextField
         id="mixture-search"
         label={t('translation.searchMixtures')}
@@ -239,7 +244,7 @@ function SeedMixtureForm({
       <h3 className="font-semibold">
         {readOnly ? t('translation.seedMixture') : current ? t('translation.editMixture') : t('translation.addMixture')}
       </h3>
-      {!readOnly && <p className="text-sm text-stone-600 dark:text-stone-400">{t('translation.editHint')}</p>}
+      {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
       <CatalogueLanguageField
         entity={'seed_mixtures'}
         current={current}
@@ -280,7 +285,7 @@ function SeedMixtureForm({
       <fieldset className="space-y-3">
         <legend className="font-medium">{t('translation.components')}</legend>
         {components.map((component, index) => (
-          <div key={index} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
+          <div key={index} className={fieldGroup}>
             <SelectField
               id={`mixture-crop-${index}`}
               label={t('catalogue.label.crop')}
@@ -346,9 +351,7 @@ function SeedMixtureForm({
           {t('translation.addComponent')}
         </Button>
       </fieldset>
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <ErrorText role="alert">{error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
         {message}
       </p>

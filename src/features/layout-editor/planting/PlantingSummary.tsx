@@ -12,6 +12,8 @@ import { patternComponents, plantedPatternComponents } from '@/domain/layout/row
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { mutedText } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 
 import { CropColorContext } from './CropColorContext';
@@ -84,10 +86,10 @@ export function PlantingSummary({
                   ))}
                 </span>
               )}
-              <span className="block text-xs text-stone-600 dark:text-stone-400">
+              <span className={`block text-xs ${mutedText}`}>
                 {area.widthCm} × {area.lengthCm} cm · {formatArea(area.widthCm * area.lengthCm, locale)}
               </span>
-              <span className="block text-xs text-stone-600 dark:text-stone-400">
+              <span className={`block text-xs ${mutedText}`}>
                 {t('editor.actualClearances', {
                   values: Object.entries(actualClearances(getAreaMeasurements(plan, area, bed), area))
                     .map(
@@ -119,9 +121,7 @@ export function PlantingSummary({
             </p>
           );
         })}
-      {advice.some((item) => item.relationship === 'unknown') && (
-        <p className="text-xs text-stone-600 dark:text-stone-400">{t('editor.unknownCompanions')}</p>
-      )}
+      {advice.some((item) => item.relationship === 'unknown') && <Hint>{t('editor.unknownCompanions')}</Hint>}
     </div>
   );
 }

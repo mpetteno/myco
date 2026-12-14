@@ -18,8 +18,11 @@ import { CropCultivarFields } from '@/features/layout-editor/planting/CropCultiv
 import { RowPatternFields } from '@/features/layout-editor/planting/RowPatternFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { fieldGroup, dividedSection } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { GeometryForm } from '@/shared/ui/GeometryForm';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -136,9 +139,7 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
             </SelectField>
           )}
           {savedMixture && !savedMixture.id && !draft.loading && !draft.mixtures.length && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              {t('editor.noMixtures')}
-            </p>
+            <ErrorText role="alert">{t('editor.noMixtures')}</ErrorText>
           )}
           <NumberField
             id="broadcast-density"
@@ -240,11 +241,7 @@ function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }
     .map((type) => ({ id: type.id, name: display.material(type, false) }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
   return (
-    <details
-      id={controlsId}
-      aria-label={t('editor.mulchArea')}
-      className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700"
-    >
+    <details id={controlsId} aria-label={t('editor.mulchArea')} className={dividedSection}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
         {t(area.mulch.length === 1 ? 'editor.mulchLayerOne' : 'editor.mulchLayers', { count: area.mulch.length })}
       </summary>
@@ -263,7 +260,7 @@ function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }
           const invalidDepth = layer.depthCm !== undefined && !validMulchMeasurement(layer.depthCm);
           const invalidWeight = layer.weightPerUnit !== undefined && !validMulchMeasurement(layer.weightPerUnit);
           return (
-            <li key={layer.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
+            <li key={layer.id} className={fieldGroup}>
               <SelectField
                 id={`mulch-layer-${layer.id}`}
                 label={t(index === area.mulch.length - 1 ? 'editor.topLayer' : 'editor.layer', { number: index + 1 })}
@@ -300,9 +297,9 @@ function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }
                     }}
                   />
                   {settings.defaultDepthCm !== undefined && (
-                    <p className="text-xs text-stone-600 dark:text-stone-400">
+                    <Hint>
                       {t('mulch.usingDefaultDepth', { depth: settings.defaultDepthCm.toLocaleString(locale) })}
-                    </p>
+                    </Hint>
                   )}
                 </>
               )}
@@ -343,10 +340,7 @@ function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }
                   {invalidWeight ? (
                     <p>{t('mulch.invalidWeight')}</p>
                   ) : (
-                    estimate.quantity !== null &&
-                    estimate.weightKg === null && (
-                      <p className="text-xs text-stone-600 dark:text-stone-400">{t('mulch.weightNeeded')}</p>
-                    )
+                    estimate.quantity !== null && estimate.weightKg === null && <Hint>{t('mulch.weightNeeded')}</Hint>
                   )}
                 </div>
               )}

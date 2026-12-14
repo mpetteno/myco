@@ -6,6 +6,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/PageBackNavigation';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
+import { mutedText } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
 
 import { GardenCreateForm } from './GardenCreateForm';
 
@@ -86,9 +88,7 @@ export function GardensPicker({
     return (
       <div className="space-y-4">
         {gardens.length > 0 && <CreateGardenBack disabled={pending} onBack={() => setCreating(false)} />}
-        <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-          {error}
-        </p>
+        <ErrorText role="alert">{error}</ErrorText>
         <GardenCreateForm onCreate={(document) => run(() => onCreate(document))} />
       </div>
     );
@@ -105,7 +105,7 @@ export function GardensPicker({
               className="min-h-14 w-full cursor-pointer rounded-lg border border-stone-300 p-3 text-left focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50 aria-pressed:border-green-600 dark:border-stone-700"
             >
               <span className="block font-medium break-words">{garden.name}</span>
-              <span className="block text-xs text-stone-600 dark:text-stone-400">
+              <span className={`block text-xs ${mutedText}`}>
                 {garden.dimensions.widthCm} × {garden.dimensions.lengthCm} cm ·{' '}
                 {garden.ownerId === userId ? t('workspace.ownGarden') : t('workspace.sharedGarden')}
               </span>
@@ -113,9 +113,7 @@ export function GardensPicker({
           </li>
         ))}
       </ul>
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <ErrorText role="alert">{error}</ErrorText>
       <Button disabled={pending} onClick={() => setCreating(true)}>
         {t('workspace.createAnotherGarden')}
       </Button>

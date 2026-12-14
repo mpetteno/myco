@@ -8,6 +8,8 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { CompostWeightBasis, createCompostQuantityFormatter } from '@/features/composters/CompostQuantity';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/MulchEstimateSummary';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { mutedText, errorText, recapBox } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 import { CM3_PER_LITRE } from '@/shared/units/volume';
@@ -42,7 +44,7 @@ export function GardenRecap({
   const compost = scope === 'garden' && (
     <section aria-label={t('composter.summary')} className="space-y-2">
       <h3 className="font-semibold">{t('composter.summary')}</h3>
-      <dl className="space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950">
+      <dl className={recapBox}>
         <div className="flex justify-between gap-3">
           <dt>{t('composter.summaryRequired', { depth: DEFAULT_COMPOST_DEPTH_CM.toLocaleString(locale) })}</dt>
           <dd className="shrink-0 text-right tabular-nums">{formatQuantity(neededLitres)}</dd>
@@ -56,11 +58,11 @@ export function GardenRecap({
           <dd className="shrink-0 text-right tabular-nums">{formatQuantity(additionalLitres)}</dd>
         </div>
       </dl>
-      <p className="text-xs text-stone-600 dark:text-stone-400">
+      <Hint>
         {t('composter.summaryBasis', {
           percent: COVERAGE_CAPACITY_FRACTION.toLocaleString(locale, { style: 'percent' }),
         })}
-      </p>
+      </Hint>
       <CompostWeightBasis />
     </section>
   );
@@ -86,7 +88,7 @@ export function GardenRecap({
   return (
     <div className="space-y-4 text-sm">
       {!phone && (
-        <p className="text-stone-600 dark:text-stone-400">
+        <p className={mutedText}>
           {scope === 'garden' && `${garden.name} · `}
           {garden.dimensions.widthCm} × {garden.dimensions.lengthCm} cm
         </p>
@@ -95,7 +97,7 @@ export function GardenRecap({
         className={
           phone
             ? 'space-y-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900'
-            : 'space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950'
+            : recapBox
         }
       >
         {!phone && surface}
@@ -113,7 +115,7 @@ export function GardenRecap({
       </dl>
       {!phone && compost}
       {recap.invalidBeds.length ? (
-        <p role="alert" className="text-red-700 dark:text-red-400">
+        <p role="alert" className={errorText}>
           {t('editor.invalidTotals', { beds: recap.invalidBeds.join(', ') })}
         </p>
       ) : recap.plants.length ? (
@@ -129,9 +131,7 @@ export function GardenRecap({
           </ul>
         </section>
       ) : recap.sowings.length ? null : (
-        <p className="text-stone-600 dark:text-stone-400">
-          {garden.beds.length ? t('editor.emptyRows') : t('editor.noBeds')}
-        </p>
+        <p className={mutedText}>{garden.beds.length ? t('editor.emptyRows') : t('editor.noBeds')}</p>
       )}
       {recap.sowings.length > 0 && (
         <section aria-label={t('editor.broadcastQuantities')} className="space-y-2">
@@ -141,7 +141,7 @@ export function GardenRecap({
               <li key={sowing.id}>
                 <span className="font-medium">{sowing.name}</span> · {formatGrams(sowing.quantity, locale)}
                 {(scope === 'garden' || sowing.greenManure) && (
-                  <span className="block text-xs text-stone-600 dark:text-stone-400">
+                  <span className={`block text-xs ${mutedText}`}>
                     {scope === 'garden' && sowing.bedName}
                     {sowing.greenManure
                       ? scope === 'garden'

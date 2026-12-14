@@ -73,6 +73,7 @@ import {
 } from '@/shared/navigation/WorkspaceNavigation';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
+import { outlinedCard } from '@/shared/ui/classNames';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -1632,7 +1633,7 @@ export function GardenTimelinePage(props: Props) {
                       onRecord={(value) => handleSelection('done', value, 'full', fullSelection.garden)}
                     />
                     {(fullSelection.value.kind === 'recorded' || fullSelection.value.kind === 'planned') && (
-                      <details className="rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+                      <details className={outlinedCard}>
                         <summary className="min-h-11 cursor-pointer content-center font-semibold">
                           {t('workspace.versionActions')}
                         </summary>

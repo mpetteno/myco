@@ -36,6 +36,25 @@ Colours are defined in `src/app/styles.css` (Tailwind scales) and
 | Alignment guides | Mushroom mauve `#86536d` | Dusty rose `#d7a5bd` |
 | Warnings | Clay `#923f32` | Mushroom cap `#e7aa96` |
 
+### Writing colours in code
+
+- A colour written as a number goes in `src/shared/theme/canvasPalette.ts`,
+  under a name for what it colours, with its light and dark value. Drawing code
+  asks `canvasPalette(dark)` for it.
+- Everything else is coloured with Tailwind classes. A paragraph of secondary
+  text is `<Hint>` (`size="sm"` for a paragraph of its own), a message about a
+  failure is `<ErrorText>`, a confirmation is `<SuccessText>`; all three are in
+  `src/shared/ui`.
+- Other class lists that set a colour and are needed in several places are
+  named in `src/shared/ui/classNames.ts`, for example `mutedText`,
+  `warningText` and `fieldGroup`, and used as `className={mutedText}` or
+  inside a longer list: `` className={`block text-xs ${mutedText}`} ``.
+- Lists that only place things, such as `flex flex-wrap gap-2`, are written
+  where they are used.
+
+`tests/architecture/styling.test.mjs` refuses a hex colour outside the palette
+file and a colour list written out a third time.
+
 Planting colours use muted botanical and mushroom accents, with brighter versions
 on dark soil and solid plant markers. Mulch materials retain their stable
 natural colours in both modes. Planned history remains cool blue and completed

@@ -106,6 +106,8 @@ import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { subduedText, warningText, detailCard, plainInput } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { Select } from '@/shared/ui/SelectField';
 
 import { ActivityDateAdvice, ActivityReadiness } from './ActivityTimingAdvice';
@@ -163,8 +165,6 @@ type RefreshContext = {
   removedKeys: ReadonlySet<string>;
   editedRows: Row[];
 };
-const field =
-  'block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';
 const rowActivity = (row: Row): Suggestion =>
   row.suggestion ?? {
     type: row.activityType,
@@ -2272,18 +2272,15 @@ function ReviewSchedule({
     const recommendation = seedbedRecommendation(count, line.plant, reference.references);
     const canLink = !disabled && (entry.status === 'draft' || !needsDraftSave);
     return (
-      <section
-        className="space-y-2 rounded-lg border border-stone-200 p-3 text-sm dark:border-stone-700"
-        aria-label={t('timeline.sowingForTransplant')}
-      >
+      <section className={detailCard} aria-label={t('timeline.sowingForTransplant')}>
         <p>
           {suggested
             ? t('timeline.suggestedSowingForTransplant', { date: formatPlanningDay(locale, suggested) })
             : t('timeline.sowingDateManual')}
         </p>
-        {!suggested && noSuggestion && <p className="text-stone-600 dark:text-stone-300">{noSuggestion}</p>}
+        {!suggested && noSuggestion && <p className={subduedText}>{noSuggestion}</p>}
         {outside && (
-          <p role="status" className="text-amber-800 dark:text-amber-300">
+          <p role="status" className={warningText}>
             {t('timeline.linkedSowingOutsideWindow')}
           </p>
         )}
@@ -2912,9 +2909,7 @@ function ReviewSchedule({
           />
         )}
         {sharedSowingCalendar && invalidRows.has(row.id) && !parseDay(row.plannedDate) && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {t('planning.calendarDateRequired')}
-          </p>
+          <ErrorText role="alert">{t('planning.calendarDateRequired')}</ErrorText>
         )}
         {isPlanting && (
           <ActivityReadiness
@@ -2932,7 +2927,7 @@ function ReviewSchedule({
               type="date"
               min="0001-01-01"
               max={LAST_DAY}
-              className={field}
+              className={plainInput}
               value={row.greenManureCut.nextCropDate ?? ''}
               onChange={(event) =>
                 changeRow(row.id, {
@@ -2969,7 +2964,7 @@ function ReviewSchedule({
                       max={MAX_DESTINATION_SEEDS}
                       step={1}
                       inputMode="numeric"
-                      className={field}
+                      className={plainInput}
                       disabled={!editable}
                       value={destination.count}
                       onChange={(event) => {
@@ -3015,7 +3010,7 @@ function ReviewSchedule({
                   max={MAX_MANUAL_SEEDS}
                   step={1}
                   inputMode="numeric"
-                  className={field}
+                  className={plainInput}
                   value={line.buffer}
                   onChange={(event) => {
                     const count = Number(event.target.value);
@@ -3046,7 +3041,7 @@ function ReviewSchedule({
               <input
                 required
                 maxLength={MAX_TITLE_LENGTH}
-                className={field}
+                className={plainInput}
                 value={row.title}
                 onChange={(event) => changeRow(row.id, { title: event.target.value })}
               />
@@ -3056,7 +3051,7 @@ function ReviewSchedule({
               <textarea
                 rows={2}
                 maxLength={MAX_NOTES_LENGTH}
-                className={field}
+                className={plainInput}
                 value={row.notes}
                 onChange={(event) => changeRow(row.id, { notes: event.target.value })}
               />
@@ -3200,11 +3195,7 @@ function ReviewSchedule({
             onSave={() => void savePlan()}
           />
         )}
-        {error && (hasRemovals || refreshContext) && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        {error && (hasRemovals || refreshContext) && <ErrorText role="alert">{error}</ErrorText>}
         {saved && !refreshContext && !hasRemovals && (
           <p role="status" className="text-sm">
             {t('timeline.sowingRemovalSaved')}
@@ -3303,11 +3294,7 @@ function ReviewSchedule({
                 )
               }
             />
-            {error && !hasRemovals && !refreshContext && (
-              <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-                {error}
-              </p>
-            )}
+            {error && !hasRemovals && !refreshContext && <ErrorText role="alert">{error}</ErrorText>}
             <div data-phone-form-actions className="flex flex-wrap gap-2">
               {!activityFocus && (
                 <Button

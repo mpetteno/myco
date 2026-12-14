@@ -3,6 +3,7 @@ import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { mutedText, errorText } from '@/shared/ui/classNames';
 
 export function AreaCanvasInfo({
   area,
@@ -34,9 +35,7 @@ export function AreaCanvasInfo({
           </p>
         )}
       </div>
-      <p
-        className={`h-4 truncate text-xs ${tight.length ? 'text-red-700 dark:text-red-400' : 'text-stone-600 dark:text-stone-400'}`}
-      >
+      <p className={`h-4 truncate text-xs ${tight.length ? errorText : mutedText}`}>
         {tight.length && area ? t('editor.mixedTight') : ''}
       </p>
     </header>

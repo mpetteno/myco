@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Catalogue, CompanionRule, CompanionTarget, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 
 import { CatalogueEntryRow } from './CatalogueEntryRow';
 import { useCatalogueText } from './localization/CatalogueTranslationsProvider';
@@ -112,8 +113,6 @@ export function CatalogueEntries({
   return cards.length ? (
     <ul className="space-y-3">{cards}</ul>
   ) : (
-    <p className="text-sm text-stone-600 dark:text-stone-400">
-      {search ? t('translation.noMatches') : t('translation.noEntriesYet')}
-    </p>
+    <Hint size="sm">{search ? t('translation.noMatches') : t('translation.noEntriesYet')}</Hint>
   );
 }

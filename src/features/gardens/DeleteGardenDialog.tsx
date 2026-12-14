@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
 
 export function DeleteGardenDialog({
@@ -49,11 +50,7 @@ export function DeleteGardenDialog({
     <div className="space-y-4">
       {inline && <h3 className="font-semibold">{title}</h3>}
       <p className="text-sm">{t('editor.deleteHelp')}</p>
-      {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      {error && <ErrorText role="alert">{error}</ErrorText>}
       {conflict && onReload && (
         <Button variant="secondary" disabled={pending} onClick={() => void run(true)}>
           {t('editor.reloadGarden')}

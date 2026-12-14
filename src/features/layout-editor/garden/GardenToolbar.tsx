@@ -5,6 +5,7 @@ import { gardenAdviceButton, gardenAdvicePanel } from '@/features/advice/GardenA
 import { DraftHistoryButton } from '@/features/drafts/DraftHistoryButton';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { bottomBar } from '@/shared/ui/classNames';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 import type { GardenPanel } from './GardenPanels';
@@ -51,10 +52,7 @@ export function GardenToolbar({
   const advicePanelId = useScopedId(gardenAdvicePanel);
   const hasGarden = !!dimensions;
   return (
-    <footer
-      inert={disabled}
-      className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900"
-    >
+    <footer inert={disabled} className={bottomBar}>
       <div className="mx-auto max-w-7xl space-y-2">
         {workflowAction && (
           <div className="grid grid-cols-2 gap-1 sm:gap-2">

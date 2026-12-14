@@ -8,6 +8,8 @@ import { RecordedAreaDetails } from '@/features/actual-state/RecordedAreaDetails
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { PhoneNoteActions } from '@/features/notes/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { mutedText } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
 
 export function PhoneBedAreas({
   bed,
@@ -33,7 +35,7 @@ export function PhoneBedAreas({
     <section aria-label={t('editor.areas')} className="space-y-2">
       <h2 className="text-base font-semibold">{t('editor.areas')}</h2>
       {!areas.length ? (
-        <p className="text-sm text-stone-600 dark:text-stone-400">{t('phone.noRecordedAreas')}</p>
+        <Hint size="sm">{t('phone.noRecordedAreas')}</Hint>
       ) : (
         <ul className="space-y-2">
           {areas.map((area, index) => {
@@ -44,7 +46,7 @@ export function PhoneBedAreas({
                 <details className="group rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 [&::-webkit-details-marker]:hidden">
                     <span className="min-w-0 break-words">
-                      <span className="block text-xs text-stone-600 dark:text-stone-400">{number}</span>
+                      <span className={`block text-xs ${mutedText}`}>{number}</span>
                       <strong className="block font-semibold">{name}</strong>
                     </span>
                     <svg

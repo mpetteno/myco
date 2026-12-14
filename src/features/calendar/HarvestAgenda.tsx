@@ -1,6 +1,7 @@
 import { parseDay } from '@/domain/records/gardenHistory';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 
 import type { useHarvestCalendar } from './useHarvestCalendar';
 
@@ -35,20 +36,18 @@ export function HarvestAgenda({
         <>
           <h3 className="text-sm font-semibold">{t('harvest.title')}</h3>
           {month && (
-            <p className="text-xs text-stone-600 dark:text-stone-400">
+            <Hint>
               {t('harvest.month', {
                 month: month.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
               })}
-            </p>
+            </Hint>
           )}
-          <p className="text-xs text-stone-600 dark:text-stone-400">{t('harvest.checkPlants')}</p>
+          <Hint>{t('harvest.checkPlants')}</Hint>
           {[...byGarden.entries()].map(([id, matches]) => (
             <div key={id} className="space-y-1">
               {showGarden && <p className="text-xs font-medium break-words">{matches[0].gardenName}</p>}
               {harvest.future && (
-                <p className="text-xs text-stone-600 dark:text-stone-400">
-                  {t('harvest.future', { date: dateFormat.format(parseDay(matches[0].snapshotDate)!) })}
-                </p>
+                <Hint>{t('harvest.future', { date: dateFormat.format(parseDay(matches[0].snapshotDate)!) })}</Hint>
               )}
               <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 text-sm dark:divide-stone-700 dark:border-stone-700">
                 {matches
@@ -65,9 +64,7 @@ export function HarvestAgenda({
                           {t('harvest.livingMulch')}
                         </span>
                       )}
-                      <p className="text-xs text-stone-600 dark:text-stone-400">
-                        {names.format(match.beds.map((bed) => bed.name))}
-                      </p>
+                      <Hint>{names.format(match.beds.map((bed) => bed.name))}</Hint>
                     </li>
                   ))}
               </ul>
@@ -80,11 +77,7 @@ export function HarvestAgenda({
           {t('harvest.noCoverage', { gardens: names.format(harvest.uncovered.map((garden) => garden.name)) })}
         </p>
       )}
-      {harvest.failed && (
-        <p role="status" className="text-xs text-stone-600 dark:text-stone-400">
-          {t('harvest.loadFailed')}
-        </p>
-      )}
+      {harvest.failed && <Hint role="status">{t('harvest.loadFailed')}</Hint>}
     </section>
   );
 }

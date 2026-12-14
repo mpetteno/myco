@@ -12,7 +12,9 @@ import {
 import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { dividedSection } from '@/shared/ui/classNames';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 
 export function PlantClearanceFields({
@@ -39,10 +41,10 @@ export function PlantClearanceFields({
       ? layoutClearances(singleRowLayout(area, area.pattern))
       : actualClearances(getAreaMeasurements(plan, area, bed), area);
   return (
-    <details className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">
+    <details className={dividedSection}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('editor.clearances')}</summary>
-      <p className="text-sm text-stone-600 dark:text-stone-400">{t('editor.clearanceHelp')}</p>
-      <p className="text-xs text-stone-600 dark:text-stone-400">{t('editor.savedMinimum', { minimum })}</p>
+      <Hint size="sm">{t('editor.clearanceHelp')}</Hint>
+      <Hint>{t('editor.savedMinimum', { minimum })}</Hint>
       <div className="grid grid-cols-2 gap-3">
         {clearanceSides.map((side) => (
           <div key={side} className="space-y-1">
@@ -59,9 +61,9 @@ export function PlantClearanceFields({
                 onChange({ clearancesCm: { ...area.clearancesCm, [side]: Number(event.target.value) } })
               }
             />
-            <p id={`${prefix}-${side}-actual`} className="text-xs text-stone-600 dark:text-stone-400">
+            <Hint id={`${prefix}-${side}-actual`}>
               {t('editor.actual', { value: actual[side] === undefined ? '—' : `${actual[side]} cm` })}
-            </p>
+            </Hint>
           </div>
         ))}
       </div>

@@ -2,6 +2,8 @@ import { estimateMulchLayer, formatMulchEstimate, totalMulchEstimates } from '@/
 import type { MulchArea, MulchLayer } from '@/domain/layout/mulchPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { mutedText, recapBox } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 
 export function MulchLayerAmount({
@@ -35,7 +37,7 @@ export function MulchEstimateSummary({
       <h3 className="font-semibold">{t('mulch.quantities')}</h3>
       {totals.length > 0 && (
         <>
-          <dl className="space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950">
+          <dl className={recapBox}>
             {totals.map((total) => {
               const { key, name, missingDepth, missingWeight } = total;
               const amount = formatMulchEstimate(total, locale);
@@ -45,14 +47,14 @@ export function MulchEstimateSummary({
                   <dd className="tabular-nums">
                     {amount && (missingDepth ? t('mulch.partialEstimate', { quantity: amount }) : amount)}
                     {missingDepth > 0 && (
-                      <span className="block text-xs text-stone-600 dark:text-stone-400">
+                      <span className={`block text-xs ${mutedText}`}>
                         {t(missingDepth === 1 ? 'mulch.missingDepthOne' : 'mulch.missingDepthMany', {
                           count: missingDepth.toLocaleString(locale),
                         })}
                       </span>
                     )}
                     {missingWeight > 0 && (
-                      <span className="block text-xs text-stone-600 dark:text-stone-400">
+                      <span className={`block text-xs ${mutedText}`}>
                         {t(missingWeight === 1 ? 'mulch.missingWeightOne' : 'mulch.missingWeightMany', {
                           count: missingWeight.toLocaleString(locale),
                         })}
@@ -63,7 +65,7 @@ export function MulchEstimateSummary({
               );
             })}
           </dl>
-          <p className="text-xs text-stone-600 dark:text-stone-400">{t('mulch.basis')}</p>
+          <Hint>{t('mulch.basis')}</Hint>
         </>
       )}
       {showLayers && (

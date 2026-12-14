@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { TextField } from '@/shared/ui/TextField';
 
 import { authErrorMessage } from './authErrors';
@@ -103,9 +105,7 @@ export function AuthScreen() {
         />
         {signingUp && (
           <>
-            <p id="password-help" className="text-xs text-stone-600 dark:text-stone-400">
-              {t('auth.passwordHint')}
-            </p>
+            <Hint id="password-help">{t('auth.passwordHint')}</Hint>
             <TextField
               id="auth-confirmation"
               label={t('auth.confirmPassword')}
@@ -119,9 +119,9 @@ export function AuthScreen() {
             />
           </>
         )}
-        <p id="auth-error" role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
+        <ErrorText id="auth-error" role="alert">
           {error}
-        </p>
+        </ErrorText>
         <Button type="submit" disabled={pending}>
           {pending ? t('auth.wait') : signingUp ? t('auth.signup') : t('auth.signin')}
         </Button>

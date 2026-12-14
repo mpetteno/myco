@@ -4,6 +4,9 @@ import type { FormEvent } from 'react';
 import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
+import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { listGardenMembers, shareGarden, unshareGarden } from './sharingRepository';
@@ -77,11 +80,17 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
   }
 
   if (!isOwner)
-    return <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('editor.sharingReader')}</p>;
+    return (
+      <Hint size="sm" className="leading-relaxed">
+        {t('editor.sharingReader')}
+      </Hint>
+    );
 
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('editor.sharingOwner')}</p>
+      <Hint size="sm" className="leading-relaxed">
+        {t('editor.sharingOwner')}
+      </Hint>
       <form onSubmit={submit} className="space-y-3">
         <TextField
           id="share-email"
@@ -94,17 +103,13 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
           disabled={pending || loading || !loaded}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <p className="text-xs text-stone-600 dark:text-stone-400">{t('editor.confirmedAccount')}</p>
+        <Hint>{t('editor.confirmedAccount')}</Hint>
         <Button type="submit" disabled={pending || loading || !loaded}>
           {pending ? t('editor.updating') : t('editor.addEditor')}
         </Button>
       </form>
-      <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">
-        {message}
-      </p>
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error && storageErrorText(error, t)}
-      </p>
+      <SuccessText role="status">{message}</SuccessText>
+      <ErrorText role="alert">{error && storageErrorText(error, t)}</ErrorText>
       {error && (
         <Button variant="secondary" disabled={pending || loading} onClick={() => setAttempt((value) => value + 1)}>
           {t('editor.refreshAccess')}
@@ -118,9 +123,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
       {loaded && (
         <>
           <h3 className="font-medium">{t('editor.editors', { count: members.length })}</h3>
-          {members.length === 0 && (
-            <p className="text-sm text-stone-600 dark:text-stone-400">{t('editor.privateGarden')}</p>
-          )}
+          {members.length === 0 && <Hint size="sm">{t('editor.privateGarden')}</Hint>}
           <ul className="space-y-2">
             {members.map((member) => (
               <li

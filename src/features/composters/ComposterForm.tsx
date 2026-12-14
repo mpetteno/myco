@@ -9,6 +9,7 @@ import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -149,11 +150,7 @@ export function ComposterForm({
         </Button>
       )}
       <div data-phone-form-actions className="space-y-2">
-        {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        {error && <ErrorText role="alert">{error}</ErrorText>}
         <Button type="submit" form={formId} disabled={disabled || saving || (!!bin && !dirty)}>
           {t(bin ? 'composter.save' : 'composter.add')}
         </Button>

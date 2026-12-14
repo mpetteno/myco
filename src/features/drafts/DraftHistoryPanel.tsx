@@ -13,8 +13,10 @@ import { BedAreaScopeField } from '@/features/layout-editor/bed/BedAreaScopeFiel
 import { SeedbedEventDetails } from '@/features/seedbed/RecordedSeedbedView';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { mutedText, subduedText, outlinedCard } from '@/shared/ui/classNames';
 import { Disclosure } from '@/shared/ui/Disclosure';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { Hint } from '@/shared/ui/Hint';
 
 import { completedDraftWork, describeGround, draftBedAreas } from './draftHistory';
 import type { DraftHistoryScope, useDraftHistory } from './draftHistory';
@@ -101,14 +103,14 @@ function GroundDetails({
                         <> · {display.field('plant_families', plant.familyId, 'name', plant.familyName)}</>
                       )}
                     </div>
-                    <div className="text-xs text-stone-600 dark:text-stone-400">
+                    <div className={`text-xs ${mutedText}`}>
                       {t('draftHistory.lastRecorded', { date: date(lastDate) })}
                     </div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-stone-600 dark:text-stone-400">{t('draftHistory.noPrevious')}</p>
+              <p className={mutedText}>{t('draftHistory.noPrevious')}</p>
             )}
           </dd>
         </div>
@@ -279,16 +281,14 @@ export function DraftHistoryPanel(props: Props) {
               {ground &&
                 (latest ? (
                   <>
-                    <p className="text-stone-600 dark:text-stone-300">
-                      {t('draftHistory.lastRecorded', { date: date(latest.date) })}
-                    </p>
+                    <p className={subduedText}>{t('draftHistory.lastRecorded', { date: date(latest.date) })}</p>
                     {bed && parts ? (
                       <>
                         <h3 className="font-semibold">
                           {t(selected ? 'draftHistory.areaGround' : 'draftHistory.ground')}
                         </h3>
                         {selected ? (
-                          <div className="rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+                          <div className={outlinedCard}>
                             <GroundDetails details={describeGround(ground, [selected.bounds], true)} bedScoped />
                           </div>
                         ) : parts.areas.length ? (
@@ -343,7 +343,7 @@ export function DraftHistoryPanel(props: Props) {
                   render={(entry) => (
                     <li key={entry.id}>
                       <p className="font-medium">{entry.title}</p>
-                      <p className="text-xs text-stone-600 dark:text-stone-400">
+                      <Hint>
                         {date(entry.date)} ·{' '}
                         {t(
                           activityTypeLabels[
@@ -359,7 +359,7 @@ export function DraftHistoryPanel(props: Props) {
                         {entry.task?.areaNumber
                           ? ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`
                           : ''}
-                      </p>
+                      </Hint>
                       {entry.event?.plantOutcome ? (
                         <PlantOutcomeDetails outcome={entry.event.plantOutcome} notes={entry.notes} showDate={false} />
                       ) : (

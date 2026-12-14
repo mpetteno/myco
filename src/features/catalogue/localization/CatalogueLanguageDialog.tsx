@@ -14,7 +14,9 @@ import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
@@ -223,9 +225,7 @@ function LanguageForm({
           className="space-y-4"
         >
           <h3 className="font-semibold break-words">{entry.label}</h3>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
-            {t(sourceChanged ? 'language.sourceChanged' : 'language.dialogHelp')}
-          </p>
+          <Hint size="sm">{t(sourceChanged ? 'language.sourceChanged' : 'language.dialogHelp')}</Hint>
           <SelectField
             id="translation-language"
             label={t('translation.language')}
@@ -258,11 +258,7 @@ function LanguageForm({
                 }
               />
             ))}
-          {error && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
+          {error && <ErrorText role="alert">{error}</ErrorText>}
           {!state.data.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
           {conflict && (
             <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>

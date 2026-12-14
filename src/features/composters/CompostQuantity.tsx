@@ -1,5 +1,6 @@
 import { compostWeightReference } from '@/domain/layout/composter';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 import { LITRES_PER_M2_PER_CM } from '@/shared/units/volume';
 
 const KILOGRAMS_PER_LITRE =
@@ -14,11 +15,11 @@ export function createCompostQuantityFormatter(locale: string) {
 export function CompostWeightBasis() {
   const { t, locale } = useI18n();
   return (
-    <p className="text-xs text-stone-600 dark:text-stone-400">
+    <Hint>
       {t('composter.weightBasis', {
         depth: compostWeightReference.depthCm.toLocaleString(locale),
         weight: compostWeightReference.kilogramsPerSquareMetre.toLocaleString(locale),
       })}
-    </p>
+    </Hint>
   );
 }

@@ -13,7 +13,9 @@ import {
 import { referenceText } from '@/features/catalogue/reference/referenceText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { subduedText, warningText } from '@/shared/ui/classNames';
 import { Disclosure } from '@/shared/ui/Disclosure';
+import { Hint } from '@/shared/ui/Hint';
 
 /** How many suggested crops are listed before "show more". */
 const CANDIDATES_SHOWN = 5;
@@ -106,7 +108,7 @@ export function AdviceReasons({ items }: { items: SuggestionReason[] }) {
   return (
     <ul className="list-disc space-y-1 pl-4 text-xs">
       {items.map((item, index) => (
-        <li key={index} className={item.caution ? 'text-amber-800 dark:text-amber-300' : ''}>
+        <li key={index} className={item.caution ? warningText : ''}>
           {reason(item)}
         </li>
       ))}
@@ -142,9 +144,7 @@ export function CropWindows({
   );
   if (!windows.length)
     return (
-      <p className="text-xs text-stone-600 dark:text-stone-400">
-        {t(candidate.season === 'unavailable' ? 'planning.calendarUnavailable' : 'planning.calendarUnknown')}
-      </p>
+      <Hint>{t(candidate.season === 'unavailable' ? 'planning.calendarUnavailable' : 'planning.calendarUnknown')}</Hint>
     );
   return (
     <ul className="space-y-1 text-xs">
@@ -290,7 +290,7 @@ function CropCareDetails({ plant, guidance, reasons }: CareReference) {
                         : 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2'
                     }
                   >
-                    <dt className={key === 'watering_notes' ? 'sr-only' : 'text-stone-600 dark:text-stone-300'}>
+                    <dt className={key === 'watering_notes' ? 'sr-only' : subduedText}>
                       {key === minKey && hasRange ? t('planning.careTransplantTiming') : careLabel(key)}
                     </dt>
                     <dd

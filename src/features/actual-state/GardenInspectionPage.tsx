@@ -36,6 +36,7 @@ import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { bottomBar } from '@/shared/ui/classNames';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -614,10 +615,7 @@ export function GardenInspectionPage({
         {calendar}
       </div>
       {(!phone || !showingSeedbed) && (
-        <footer
-          inert={settingsPending}
-          className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900"
-        >
+        <footer inert={settingsPending} className={bottomBar}>
           <nav
             aria-label={t('editor.gardenTools')}
             className="mx-auto flex max-w-7xl gap-1 sm:gap-2 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs sm:[&>button]:px-3 sm:[&>button]:text-sm"

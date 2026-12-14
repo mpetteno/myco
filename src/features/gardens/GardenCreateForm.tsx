@@ -9,6 +9,8 @@ import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -82,11 +84,9 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         onChange={(event) => setLength(event.target.value)}
       />
       <GardenLocationFields value={location} onChange={setLocation} disabled={pending} />
-      <p className="text-xs text-stone-600 dark:text-stone-400">{t('workspace.newGardenDimensions')}</p>
+      <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
-        <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-          {error}
-        </p>
+        <ErrorText role="alert">{error}</ErrorText>
         <Button type="submit" disabled={pending}>
           {pending ? t('workspace.creatingGarden') : t('workspace.createGarden')}
         </Button>

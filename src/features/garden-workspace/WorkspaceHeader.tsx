@@ -8,6 +8,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
+import { subduedText } from '@/shared/ui/classNames';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -253,7 +254,7 @@ export function WorkspaceHeader({
         {showTools && toolsOpen && (
           <Sheet title={t('phone.tools')} onClose={() => setToolsOpen(false)}>
             <div className="grid justify-items-start gap-3">
-              {subtitle && <p className="text-sm break-words text-stone-600 dark:text-stone-300">{subtitle}</p>}
+              {subtitle && <p className={`text-sm break-words ${subduedText}`}>{subtitle}</p>}
               {onName && (
                 <Button
                   variant="secondary"

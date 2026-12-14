@@ -5,6 +5,7 @@ import type { FillLevel } from '@/domain/layout/composter';
 import { changedElsewhere } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { SelectField } from '@/shared/ui/SelectField';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
@@ -154,11 +155,7 @@ export function ComposterFill({
           {t('composter.saved')}
         </p>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      {error && <ErrorText role="alert">{error}</ErrorText>}
       {(conflict || (!page && error)) && (
         <Button type="button" variant="secondary" disabled={loading || disabled} onClick={() => void load()}>
           {t('timeline.refresh')}

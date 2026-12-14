@@ -13,6 +13,9 @@ import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
+import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { CompanionRuleForm } from './CompanionRuleForm';
@@ -76,9 +79,7 @@ export function PlantCataloguePanel({
   if (error || !data)
     return (
       <div className="space-y-3">
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
+        <ErrorText role="alert">{error}</ErrorText>
         <Button onClick={() => setAttempt((value) => value + 1)}>{t('translation.retry')}</Button>
       </div>
     );
@@ -151,7 +152,9 @@ export function PlantCataloguePanel({
   const description = (
     <>
       <CatalogueDescription isAdmin={data.isAdmin} />
-      <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('catalogue.planningGuidance')}</p>
+      <Hint size="sm" className="leading-relaxed">
+        {t('catalogue.planningGuidance')}
+      </Hint>
     </>
   );
   return (
@@ -201,12 +204,8 @@ export function PlantCataloguePanel({
           )}
         </Button>
       )}
-      {data.isAdmin && cannotAdd && (
-        <p className="text-sm text-stone-600 dark:text-stone-400">{t('translation.familyFirst')}</p>
-      )}
-      <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">
-        {message}
-      </p>
+      {data.isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
+      <SuccessText role="status">{message}</SuccessText>
       <CatalogueEntries
         onRemove={section === 'companions' ? undefined : setRemoving}
         onOpen={

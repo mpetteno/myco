@@ -1,6 +1,7 @@
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 
 import type { useBedEditor } from './useBedEditor';
 
@@ -19,7 +20,7 @@ export function BedAreaControls({
     <details open className="space-y-3">
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t('editor.areaActions')}</summary>
       {draft.selected?.kind === 'rows' && draft.selected.pattern.kind !== 'single' && (
-        <p className="text-xs text-stone-600 dark:text-stone-400">{t('editor.splitHelp')}</p>
+        <Hint>{t('editor.splitHelp')}</Hint>
       )}
       <Button variant="secondary" disabled={!onCopyArea} onClick={onCopyArea}>
         {t('editor.copyArea')}

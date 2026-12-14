@@ -12,6 +12,9 @@ import type { useBedEditor } from '@/features/layout-editor/bed/useBedEditor';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { fieldGroup } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -114,7 +117,7 @@ export function RowPatternFields({
               ))}
             </pre>
           </div>
-          <p className="text-xs text-stone-600 dark:text-stone-400">
+          <Hint>
             {t('editor.inRowHelp', {
               gap: components.every((entry) => entry.plantSpacingCm > 0)
                 ? t('editor.gridGap', {
@@ -122,7 +125,7 @@ export function RowPatternFields({
                   })
                 : '',
             })}
-          </p>
+          </Hint>
         </>
       )}
       {pattern.kind === 'single' && (
@@ -150,7 +153,7 @@ export function RowPatternFields({
       )}
       {pattern.kind !== 'single' && (
         <>
-          <p className="text-xs text-stone-600 dark:text-stone-400">
+          <Hint>
             {area.rowDirection === 'width'
               ? pattern.kind === 'in-row'
                 ? t('editor.plantsLeft')
@@ -159,10 +162,10 @@ export function RowPatternFields({
                 ? t('editor.plantsTop')
                 : t('editor.sequenceLeft')}{' '}
             {t('editor.bedAxes')}
-          </p>
+          </Hint>
           <ol className="space-y-3">
             {pattern.entries.map((entry, index) => (
-              <li key={entry.id} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
+              <li key={entry.id} className={fieldGroup}>
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <span
                     aria-hidden="true"
@@ -262,17 +265,13 @@ export function RowPatternFields({
           >
             {pattern.kind === 'in-row' ? t('editor.addSequenceCrop') : t('editor.addRowEntry')}
           </Button>
-          {editor.preview.error && (
-            <p role="status" className="text-sm text-red-700 dark:text-red-400">
-              {t('editor.completePattern')}
-            </p>
-          )}
+          {editor.preview.error && <ErrorText role="status">{t('editor.completePattern')}</ErrorText>}
           {[
             ...new Map(
               warnings.map((warning) => [`${warning.kind}:${warning.actualCm}:${warning.recommendedCm}`, warning]),
             ).values(),
           ].map((warning, index) => (
-            <p key={index} role="status" className="text-sm text-red-700 dark:text-red-400">
+            <ErrorText key={index} role="status">
               {t('editor.gapWarning', {
                 kind:
                   warning.kind === 'row-spacing'
@@ -283,7 +282,7 @@ export function RowPatternFields({
                 actual: warning.actualCm,
                 recommended: warning.recommendedCm,
               })}
-            </p>
+            </ErrorText>
           ))}
           <PlantClearanceFields
             area={area}

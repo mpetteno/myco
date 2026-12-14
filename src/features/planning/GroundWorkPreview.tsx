@@ -1,6 +1,7 @@
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { formatAmount, groundApplication } from '@/domain/layout/groundWork';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { warningText } from '@/shared/ui/classNames';
 
 export function GroundWorkPreview({ task, compact = false }: { task: PlannedTask; compact?: boolean }) {
   const { t, locale } = useI18n();
@@ -22,7 +23,7 @@ export function GroundWorkPreview({ task, compact = false }: { task: PlannedTask
           )}
         </>
       )}
-      {task.groundAnchorChanged && <p className="text-amber-800 dark:text-amber-300">{t('ground.anchorChanged')}</p>}
+      {task.groundAnchorChanged && <p className={warningText}>{t('ground.anchorChanged')}</p>}
       {!compact && (
         <p>{t('ground.footprint', { width: bounds.widthCm, length: bounds.lengthCm, x: bounds.xCm, y: bounds.yCm })}</p>
       )}

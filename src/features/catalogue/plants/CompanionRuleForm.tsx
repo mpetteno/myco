@@ -18,6 +18,8 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -194,10 +196,8 @@ export function CompanionRuleForm({
           onChange={(event) => setNotes(event.target.value)}
         />
       </CatalogueLanguageField>
-      <p className="text-xs text-stone-600 dark:text-stone-400">{t('translation.ruleHelp')}</p>
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <Hint>{t('translation.ruleHelp')}</Hint>
+      <ErrorText role="alert">{error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
         {message}
       </p>

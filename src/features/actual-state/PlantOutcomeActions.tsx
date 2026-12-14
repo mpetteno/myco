@@ -15,6 +15,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -165,11 +166,7 @@ export function PlantOutcomeForm({
             className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base outline-none focus-visible:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600/30 dark:border-stone-700 dark:bg-stone-950"
           />
         </label>
-        {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        {error && <ErrorText role="alert">{error}</ErrorText>}
         {conflict ? (
           <Button type="button" onClick={onReload}>
             {t('plants.reloadPositions')}

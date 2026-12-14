@@ -16,6 +16,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/PageBackNavigation';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -78,11 +79,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
   const isOwner = !!garden && garden.ownerId === settings.userId;
   const content = (
     <>
-      {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      {error && <ErrorText role="alert">{error}</ErrorText>}
       {section === 'menu' ? (
         <div className="space-y-3">
           {size && (

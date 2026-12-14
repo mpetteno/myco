@@ -6,6 +6,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/MulchEstimateSummary';
 import { PlantingSummary } from '@/features/layout-editor/planting/PlantingSummary';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { mutedText, errorText, recapBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
@@ -43,7 +44,7 @@ export function BedRecap({
       <p className="font-medium">
         {bed.name} · {bed.widthCm} × {bed.lengthCm} cm
       </p>
-      <dl className="space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950">
+      <dl className={recapBox}>
         <div className="flex justify-between gap-3">
           <dt>{t('editor.bedSurface')}</dt>
           <dd>{formatArea(surface, locale)}</dd>
@@ -63,7 +64,7 @@ export function BedRecap({
       </dl>
       {!draft.plan.areas.length && <p>{t('editor.noAreas')}</p>}
       {editor.validation && (
-        <p role="alert" className="text-red-700 dark:text-red-400">
+        <p role="alert" className={errorText}>
           {t('editor.invalidQuantities')}
         </p>
       )}
@@ -117,7 +118,7 @@ export function BedRecap({
             )}
           </div>
         ))}
-      <p className="text-stone-600 dark:text-stone-400">
+      <p className={mutedText}>
         {t('editor.mulchRecap', {
           areas: draft.plan.areas.filter((area) => area.mulch.length).length,
           layers: draft.plan.areas.reduce((total, area) => total + area.mulch.length, 0),

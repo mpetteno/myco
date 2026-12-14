@@ -30,7 +30,10 @@ import { downloadPhoto } from '@/shared/photos/photoRepository';
 import { photoError } from '@/shared/photos/photoStorage';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
+import { subduedText, faintText, fieldGroup } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId, useFieldPrefix } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
@@ -468,7 +471,7 @@ export function CropGuidancePanel({
     <form ref={formRef} onSubmit={submit} className="space-y-5 pb-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <CatalogueBack onBack={onBack} disabled={pending} />
-        <span className="text-xs text-stone-500">
+        <span className={faintText}>
           {cultivarId
             ? `${t('catalogue.label.cultivar')} · ${display.field('plant_types', crop.id, 'name', String(crop.name), crop.version)}`
             : `${t('catalogue.label.crop')} · ${family ? display.field('plant_families', family.id, 'name', String(family.name), family.version) : ''}`}
@@ -488,7 +491,7 @@ export function CropGuidancePanel({
           {t('catalogue.inheritPageHint')}
         </p>
       )}
-      {admin && <p className="text-sm text-stone-600 dark:text-stone-400">{t('translation.editHint')}</p>}
+      {admin && <Hint size="sm">{t('translation.editHint')}</Hint>}
       <Section id="crop-details-heading" title={t('catalogue.details')}>
         <div className="grid gap-4 sm:grid-cols-2">
           {detailFields.map((spec) => {
@@ -661,7 +664,7 @@ export function CropGuidancePanel({
                   </button>
                 </div>
               ) : (
-                <div key={row.key} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
+                <div key={row.key} className={fieldGroup}>
                   {rowHeader(row, `${t('catalogue.label.activity')} ${index + 1}`)}
                   <div className="grid gap-3 sm:grid-cols-2">
                     {referenceSections.plant_calendar_entries.fields
@@ -743,13 +746,9 @@ export function CropGuidancePanel({
               {t('translation.refreshSaved')}
             </Button>
           )}
-          {error && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              {error}
-            </p>
-          )}
+          {error && <ErrorText role="alert">{error}</ErrorText>}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p role="status" className="text-sm text-stone-600 dark:text-stone-300">
+            <p role="status" className={`text-sm ${subduedText}`}>
               {pending
                 ? t('catalogue.savingAll')
                 : message || (dirty ? t('catalogue.unsaved') : t('catalogue.noChanges'))}

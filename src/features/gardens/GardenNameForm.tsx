@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { TextField } from '@/shared/ui/TextField';
 
 export function GardenNameForm({ name: initial, onSave }: { name: string; onSave: (name: string) => string | null }) {
@@ -24,9 +25,7 @@ export function GardenNameForm({ name: initial, onSave }: { name: string; onSave
         required
         onChange={(event) => setName(event.target.value)}
       />
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <ErrorText role="alert">{error}</ErrorText>
       <Button type="submit">{t('editor.saveName')}</Button>
     </form>
   );

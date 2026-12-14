@@ -5,7 +5,9 @@ import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type GardenDimensionsFormProps = {
@@ -46,9 +48,9 @@ export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFo
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-5">
-      <p id={helpId} className="text-sm text-stone-600 dark:text-stone-400">
+      <Hint size="sm" id={helpId}>
         {t('editor.dimensionsSnap')}
-      </p>
+      </Hint>
       <NumberField
         id="garden-width"
         label={t('editor.width')}
@@ -71,9 +73,9 @@ export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFo
         aria-describedby={`${helpId} ${errorId}`}
         aria-invalid={error ? true : undefined}
       />
-      <p id={errorId} role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
+      <ErrorText id={errorId} role="alert">
         {error}
-      </p>
+      </ErrorText>
       <Button type="submit">{dimensions ? t('editor.updateGarden') : t('editor.createGarden')}</Button>
       <p role="status" className="text-sm text-stone-600 empty:hidden dark:text-stone-400">
         {message}

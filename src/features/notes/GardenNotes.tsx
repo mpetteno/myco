@@ -15,6 +15,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav, useWorkspaceBeforeSignOut } from '@/shared/navigation/WorkspaceNavigation';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
+import { subduedText, paleErrorText } from '@/shared/ui/classNames';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -120,7 +121,7 @@ function NotesFeed({
                 : `${t(noteTargetKindLabels[location.kind])} · ${location.label}`}
               {!locationsUnavailable && !current && 'label' in location && ` · ${t('notes.removed')}`}
             </p>
-            <p className="text-sm text-stone-600 dark:text-stone-300">
+            <p className={`text-sm ${subduedText}`}>
               <time dateTime={note.date}>{date ? dateFormat.format(date) : note.date}</time>
               {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
@@ -144,7 +145,7 @@ function NotesFeed({
       )}
       {!loading && !error && !items.length && <p className="text-sm">{t('notes.empty')}</p>}
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className={paleErrorText}>
           {t(error)}
         </p>
       )}
@@ -357,7 +358,7 @@ export function GardenNotes({
     <div className="max-w-md space-y-4">
       <p>{t('notes.confirmDelete')}</p>
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className={paleErrorText}>
           {t(error)}
         </p>
       )}
@@ -464,7 +465,7 @@ export function GardenNotes({
             className="phone-page-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
             <div className="phone-content space-y-4">
-              {!embedded && <p className="text-sm break-words text-stone-600 dark:text-stone-300">{subtitle}</p>}
+              {!embedded && <p className={`text-sm break-words ${subduedText}`}>{subtitle}</p>}
               <Button type="button" onClick={() => openScreen({ kind: 'new' })}>
                 {t('notes.add')}
               </Button>

@@ -4,6 +4,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 
+import { subduedText } from './classNames';
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
 
@@ -60,7 +61,7 @@ export function EditorSidebar({
         onClose={() => (navigation ? navigation.request(onClose) : onClose())}
       >
         <aside id={panelId} aria-label={title} className="space-y-4 break-words">
-          {subtitle && <p className="text-sm text-stone-600 dark:text-stone-300">{subtitle}</p>}
+          {subtitle && <p className={`text-sm ${subduedText}`}>{subtitle}</p>}
           {children}
         </aside>
       </Sheet>

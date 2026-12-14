@@ -27,6 +27,7 @@ import { ActivityReadiness, ActivityWindow } from '@/features/planning/ActivityT
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import type { AdviceView } from './adviceViews';
@@ -266,7 +267,7 @@ export function UpcomingWork({
               {t(plantingActivityLabels[activity])}
               {plants.length > 0 && ` · ${plants.join(', ')}`}
             </h3>
-            <p className="text-xs text-stone-600 dark:text-stone-400">{scopeLabel(garden, review.base, row, t)}</p>
+            <Hint>{scopeLabel(garden, review.base, row, t)}</Hint>
             {reference.loaded ? (
               <ActivityWindow timing={timing} />
             ) : (

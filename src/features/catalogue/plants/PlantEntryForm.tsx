@@ -20,6 +20,8 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
@@ -141,7 +143,7 @@ export function PlantEntryForm({
             )}
       </h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
-      {!readOnly && <p className="text-sm text-stone-600 dark:text-stone-400">{t('translation.editHint')}</p>}
+      {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
       <CatalogueLanguageField
         entity={kind === 'family' ? 'plant_families' : 'plant_types'}
         current={current}
@@ -256,9 +258,7 @@ export function PlantEntryForm({
           onChange={(event) => setNotes(event.target.value)}
         />
       </CatalogueLanguageField>
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <ErrorText role="alert">{error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
         {message}
       </p>

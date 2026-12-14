@@ -1,4 +1,5 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type SpacingFieldsProps = {
@@ -31,9 +32,7 @@ export function SpacingFields({ plant, row, onPlant, onRow, disabled, inherits }
         value={row}
         onChange={(event) => onRow(event.target.value)}
       />
-      <p className="text-xs text-stone-600 dark:text-stone-400">
-        {inherits ? t('translation.familySpacingHelp') : t('translation.defaultSpacingHelp')}
-      </p>
+      <Hint>{inherits ? t('translation.familySpacingHelp') : t('translation.defaultSpacingHelp')}</Hint>
     </fieldset>
   );
 }

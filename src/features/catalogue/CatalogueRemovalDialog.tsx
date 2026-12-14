@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
 
 export function CatalogueRemovalDialog({
@@ -49,9 +50,7 @@ export function CatalogueRemovalDialog({
         <p>{t('catalogue.removeDescription')}</p>
         {removesGuidance && <p>{t('catalogue.removeCultivarGuidance')}</p>}
         {removesCropGuidance && <p>{t('catalogue.removeCropGuidance')}</p>}
-        <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-          {error}
-        </p>
+        <ErrorText role="alert">{error}</ErrorText>
         <Button type="button" variant="danger" disabled={pending} onClick={() => void remove()}>
           {t(pending ? 'catalogue.removing' : 'catalogue.confirmRemove')}
         </Button>

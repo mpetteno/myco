@@ -4,6 +4,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
+import { Hint } from '@/shared/ui/Hint';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AdviceReasons } from './CropAdvice';
@@ -60,18 +61,16 @@ export function GroundRotationHistory({
               return (
                 <li key={index} className="space-y-0.5 py-2 first:pt-0 last:pb-0">
                   <p className="font-medium">{cropName(observation)}</p>
-                  <p className="text-xs text-stone-600 dark:text-stone-400">
-                    {t('planning.groundRecordedOn', { date: date ? dateFormat.format(date) : day })}
-                  </p>
+                  <Hint>{t('planning.groundRecordedOn', { date: date ? dateFormat.format(date) : day })}</Hint>
                   {typeof coverage === 'number' && (
-                    <p className="text-xs text-stone-600 dark:text-stone-400">
+                    <Hint>
                       {t(
                         observation.code === 'suggestions.componentHistoryEvidence'
                           ? 'planning.groundComponentCoverage'
                           : 'planning.groundCoverage',
                         { percent: percentFormat.format(coverage / FULL_PERCENT) },
                       )}
-                    </p>
+                    </Hint>
                   )}
                 </li>
               );

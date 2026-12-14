@@ -19,6 +19,9 @@ import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { mutedText, warningText } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 
 export function ActivityWindow({ timing, details = false }: { timing: ActivityTiming; details?: boolean }) {
   const { t, locale } = useI18n();
@@ -86,9 +89,9 @@ export function ActivityReadiness({
   if (!shortages.length && !prepare && !outdoorCheck) return null;
   return (
     <ul className="space-y-1 text-xs">
-      {prepare && <li className="text-amber-800 dark:text-amber-300">{t('planning.prepareGround')}</li>}
+      {prepare && <li className={warningText}>{t('planning.prepareGround')}</li>}
       {shortages.map(({ plant, available, needed }) => (
-        <li key={plantSelectionKey(plant)} className="text-amber-800 dark:text-amber-300">
+        <li key={plantSelectionKey(plant)} className={warningText}>
           {t('planning.seedbedShortage', {
             plant: display.plant(plant),
             available: available.toLocaleString(locale),
@@ -97,7 +100,7 @@ export function ActivityReadiness({
         </li>
       ))}
       {outdoorCheck && (
-        <li className="text-stone-600 dark:text-stone-400">
+        <li className={mutedText}>
           {t(activity === 'transplant' ? 'planning.transplantCheck' : 'planning.outdoorCheck')}
         </li>
       )}
@@ -134,7 +137,7 @@ export function ActivityTimingNotes({
           {t(activity === 'seedbed_sowing' ? 'planning.sowingNoOverlap' : 'planning.transplantNoOverlap')}
         </p>
       )}
-      {showMoonNote && lunarMessage && <p className="text-xs text-stone-600 dark:text-stone-400">{lunarMessage}</p>}
+      {showMoonNote && lunarMessage && <Hint>{lunarMessage}</Hint>}
     </>
   );
 }
@@ -218,11 +221,7 @@ export function ActivityDateAdvice({
           {t('planning.transplantDateOutside')}
         </p>
       )}
-      {missingDate && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {t('planning.calendarDateRequired')}
-        </p>
-      )}
+      {missingDate && <ErrorText role="alert">{t('planning.calendarDateRequired')}</ErrorText>}
       <p aria-live="polite" aria-atomic="true" className="text-sm empty:sr-only">
         {date &&
           (selectedPhase

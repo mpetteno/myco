@@ -6,6 +6,7 @@ import { monthGridDates } from '@/domain/calendar/calendarMonth';
 import { isoDay, isoMonth, LAST_MONTH, monthOf, DAYS_PER_WEEK } from '@/domain/calendar/days';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 
 export function WorkMonthGrid({
   month,
@@ -213,14 +214,14 @@ export function WorkMonthGrid({
           </div>
         </div>
       </div>
-      {legend ?? <p className="text-xs text-stone-600 dark:text-stone-400">{t('timeline.legend')}</p>}
+      {legend ?? <Hint>{t('timeline.legend')}</Hint>}
       {!!harvestCounts?.size && (
-        <p className="text-xs text-stone-600 dark:text-stone-400">
+        <Hint>
           <span className="text-violet-700 dark:text-violet-300" aria-hidden="true">
             ◆{' '}
           </span>
           {t('harvest.title')}
-        </p>
+        </Hint>
       )}
     </section>
   );

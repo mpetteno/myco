@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
 import { GeometryForm } from '@/shared/ui/GeometryForm';
+import { Hint } from '@/shared/ui/Hint';
 
 import { BedAreaControls } from './BedAreaControls';
 import { BedAreaScopeField } from './BedAreaScopeField';
@@ -123,9 +124,7 @@ export function BedEditorInspector({
             <GeometryForm id="bed-position" value={bed} container="garden" gridCm={GRID_SIZE_CM} onSave={onPosition} />
           )}
           <BedPlantingSettings editor={editor} />
-          <p className="text-xs text-stone-600 dark:text-stone-400">
-            {historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}
-          </p>
+          <Hint>{historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}</Hint>
           {!historyDraft && (
             <>
               <div className="space-y-3">

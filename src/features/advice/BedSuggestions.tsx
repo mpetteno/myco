@@ -9,6 +9,7 @@ import type { useBedEditor } from '@/features/layout-editor/bed/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { AdviceDate, AdviceReasons, CropCare, CropChoices, CropName, CropWindows } from './CropAdvice';
@@ -182,9 +183,7 @@ export function BedSuggestions({
     <section aria-label={t('suggestions.title')} className="space-y-4 text-sm">
       <div className="space-y-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/60">
         <AdviceDate date={advice.date} onChange={advice.setDate} onToday={advice.today} />
-        {editor.suggestionLocation && (
-          <p className="text-xs text-stone-600 dark:text-stone-400">{editor.suggestionLocation.displayName}</p>
-        )}
+        {editor.suggestionLocation && <Hint>{editor.suggestionLocation.displayName}</Hint>}
         <AdviceReasons
           items={
             advice.result?.notices.filter(
@@ -201,7 +200,7 @@ export function BedSuggestions({
             value={editor.suggestionComponentId ?? ''}
             onChange={editor.selectSuggestionComponent}
           />
-          <p className="text-xs text-stone-600 dark:text-stone-400">{t('suggestions.keepArrangement')}</p>
+          <Hint>{t('suggestions.keepArrangement')}</Hint>
         </div>
       )}
       {advice.loading && <div role="status">{t('suggestions.loading')}</div>}

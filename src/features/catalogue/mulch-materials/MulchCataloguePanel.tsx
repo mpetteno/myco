@@ -14,6 +14,9 @@ import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
+import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { mulchCatalogueError } from './mulchCatalogueErrors';
@@ -89,9 +92,7 @@ export function MulchCataloguePanel({
   if (error || !data)
     return (
       <div className="space-y-3">
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
+        <ErrorText role="alert">{error}</ErrorText>
         <Button onClick={() => setAttempt((value) => value + 1)}>{t('translation.retry')}</Button>
       </div>
     );
@@ -220,17 +221,13 @@ export function MulchCataloguePanel({
           {t('translation.addMaterial')}
         </Button>
       )}
-      <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">
-        {message}
-      </p>
+      <SuccessText role="status">{message}</SuccessText>
       {groups
         .filter((group) => group.items.length > 0 || group.living)
         .map((group) => (
           <section key={group.id} aria-label={group.name} className="space-y-3">
             <h3 className="font-semibold">{group.name}</h3>
-            {group.living && (
-              <p className="text-sm text-stone-600 dark:text-stone-400">{t('catalogue.livingManaged')}</p>
-            )}
+            {group.living && <Hint size="sm">{t('catalogue.livingManaged')}</Hint>}
             <ul className="space-y-3">
               {group.items.map((item) => (
                 <CatalogueEntryRow
@@ -303,11 +300,7 @@ export function MulchCataloguePanel({
             )}
           </section>
         ))}
-      {!matches.length && (
-        <p className="text-sm text-stone-600 dark:text-stone-400">
-          {query ? t('translation.noMulch') : t('translation.noMulchYet')}
-        </p>
-      )}
+      {!matches.length && <Hint size="sm">{query ? t('translation.noMulch') : t('translation.noMulchYet')}</Hint>}
       <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
         {t('catalogue.refresh')}
       </Button>

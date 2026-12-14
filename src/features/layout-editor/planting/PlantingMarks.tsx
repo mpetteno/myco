@@ -105,10 +105,10 @@ export function PlantingMarks({
             context.moveTo(point.xCm + radius, point.yCm);
             context.arc(point.xCm, point.yCm, radius, 0, Math.PI * 2);
           }
-          context.strokeStyle = dark ? '#111827' : '#fff';
+          context.strokeStyle = canvasPalette(dark).chosenPlantHalo;
           context.lineWidth = 5 / pixelsPerCm;
           context.stroke();
-          context.strokeStyle = dark ? '#86efac' : '#166534';
+          context.strokeStyle = canvasPalette(dark).chosenPlant;
           context.lineWidth = 2.5 / pixelsPerCm;
           context.stroke();
         }

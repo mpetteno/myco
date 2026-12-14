@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
+import { paleErrorText } from '@/shared/ui/classNames';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
@@ -179,7 +180,7 @@ export function NoteForm({
     />
   );
   const message = error && (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+    <p role="alert" className={paleErrorText}>
       {t(error)}
     </p>
   );

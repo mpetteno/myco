@@ -17,6 +17,7 @@ import { useElementSize } from '@/shared/hooks/useElementSize';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 
 import { GardenDimensionGuides } from './GardenDimensionGuides';
 import { GardenGrid } from './GardenGrid';
@@ -224,7 +225,9 @@ export function GardenCanvas({
           <div className="flex h-full items-center justify-center">
             <div className="max-w-xs space-y-2 p-6 text-center">
               <p className="font-medium">{t('editor.startGarden')}</p>
-              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('editor.gardenSizeHelp')}</p>
+              <Hint size="sm" className="leading-relaxed">
+                {t('editor.gardenSizeHelp')}
+              </Hint>
               <button
                 type="button"
                 onClick={onSetup}

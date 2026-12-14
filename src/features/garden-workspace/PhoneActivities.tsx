@@ -14,6 +14,7 @@ import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { subduedText } from '@/shared/ui/classNames';
 
 export function phoneDate(day: string, locale: string) {
   const date = parseDay(day);
@@ -187,7 +188,7 @@ export function PhoneActivityDetail({
             />
           )}
           {!notes && !work?.workRecap && !work?.workItems?.length && !seedbedPlan && !task?.greenManureCut && (
-            <p className="text-sm text-stone-600 dark:text-stone-300">{t('phone.noInstructions')}</p>
+            <p className={`text-sm ${subduedText}`}>{t('phone.noInstructions')}</p>
           )}
         </section>
       )}

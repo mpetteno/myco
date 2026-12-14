@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { subduedText, paleErrorText } from '@/shared/ui/classNames';
 
 import { PhotoCamera } from './PhotoCamera';
 import { PhotoPreview } from './PhotoPreview';
@@ -97,9 +98,7 @@ export function PhotoField({
           <p
             id={help}
             role={invalid ? 'alert' : undefined}
-            className={
-              invalid ? 'text-sm text-red-700 dark:text-red-300' : 'text-sm text-stone-600 dark:text-stone-300'
-            }
+            className={invalid ? paleErrorText : `text-sm ${subduedText}`}
           >
             {t('notes.imageHelp')}
           </p>

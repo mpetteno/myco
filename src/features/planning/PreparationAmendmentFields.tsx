@@ -28,6 +28,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import type { useGroundCatalogue } from '@/features/catalogue/products/groundRepository';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { detailCard } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/SelectField';
 import { CM2_PER_M2 } from '@/shared/units/area';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
@@ -126,10 +127,7 @@ export function PreparationAmendments({
       : `${scope.bed.name} · ${t('editor.areaNumber', { number: target.number })}`;
 
   return (
-    <section
-      aria-label={t('amendment.title')}
-      className="space-y-2 rounded-lg border border-stone-200 p-3 text-sm dark:border-stone-700"
-    >
+    <section aria-label={t('amendment.title')} className={detailCard}>
       <h4 className="font-semibold">{t('amendment.title')}</h4>
       {!catalogue.data && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
       {catalogue.error && (

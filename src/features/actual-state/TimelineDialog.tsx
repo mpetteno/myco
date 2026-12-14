@@ -26,6 +26,9 @@ import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { plainInput } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { Select } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -224,12 +227,10 @@ export function TimelineDialog({
       (field, index) => field.actual !== String(task?.seedbedPlan?.[index]?.planned) || field.lost || field.discarded,
     );
   const form = useFormLeave(dirty || pending, pending, submit, onClose);
-  const field =
-    'block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';
   const content = (
     <form data-timeline-form ref={form} onSubmit={(event) => void submit(event)} className="space-y-4">
       {inline && <h3 className="font-semibold">{label}</h3>}
-      <p className="text-sm text-stone-600 dark:text-stone-400">
+      <Hint size="sm">
         {t(
           action === 'done'
             ? task?.draftActivity
@@ -243,18 +244,14 @@ export function TimelineDialog({
                   ? 'timeline.deleteRecordHelp'
                   : 'timeline.help',
         )}
-      </p>
-      {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      </Hint>
+      {error && <ErrorText role="alert">{error}</ErrorText>}
       <fieldset disabled={pending} className="space-y-4">
         {!['cancel', 'remove', 'deleteRecord'].includes(action) && (
           <label className="block text-sm">
             {t(action === 'copy' || action === 'rename' ? 'timeline.name' : 'timeline.title')}
             <input
-              className={field}
+              className={plainInput}
               readOnly={action === 'done' && !!task}
               required
               maxLength={MAX_TITLE_LENGTH}
@@ -272,7 +269,7 @@ export function TimelineDialog({
                 required
                 min="0001-01-01"
                 max={recordDraft || pastCompletion || transplant ? dayKey() : LAST_DAY}
-                className={field}
+                className={plainInput}
                 value={details.plannedDate}
                 onChange={(e) => setDetails({ ...details, plannedDate: e.target.value })}
               />
@@ -280,7 +277,7 @@ export function TimelineDialog({
             <label className="block text-sm">
               {t('timeline.notes')}
               <textarea
-                className={field}
+                className={plainInput}
                 maxLength={MAX_NOTES_LENGTH}
                 rows={3}
                 value={details.notes}
@@ -397,7 +394,7 @@ export function TimelineDialog({
                     step={1}
                     max={positions.length}
                     required
-                    className={field}
+                    className={plainInput}
                     value={actualHomeGrown}
                     onChange={(event) => {
                       setActualHomeGrown(event.target.value);
@@ -438,7 +435,7 @@ export function TimelineDialog({
               step="any"
               min="0"
               required
-              className={field}
+              className={plainInput}
               value={productAmount}
               onChange={(event) => setProductAmount(event.target.value)}
             />

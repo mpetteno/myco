@@ -6,7 +6,9 @@ import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -71,10 +73,10 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
         {showHeading && <h3 className="font-semibold">{bed ? t('editor.editBed') : t('editor.addABed')}</h3>}
-        <p id={helpId} className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+        <Hint size="sm" className="leading-relaxed" id={helpId}>
           {bed ? t('editor.positionFixed') : ''}
           {t('editor.dimensionsSnap')}
-        </p>
+        </Hint>
       </div>
       <TextField
         id="bed-name"
@@ -105,9 +107,9 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         aria-describedby={`${helpId} ${errorId}`}
       />
       <div data-phone-form-actions className="space-y-2">
-        <p id={errorId} role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
+        <ErrorText id={errorId} role="alert">
           {error}
-        </p>
+        </ErrorText>
         <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
       </div>
     </form>

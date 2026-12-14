@@ -10,6 +10,9 @@ import type { CatalogueExport, CatalogueFileSummary } from '@/domain/catalogue/c
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { mutedText } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import {
@@ -126,7 +129,7 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
         <h3 id={exportHeading} className="font-semibold">
           {t('catalogueTransfer.exportTitle')}
         </h3>
-        <p className="text-sm text-stone-600 dark:text-stone-400">{t('catalogueTransfer.exportHelp')}</p>
+        <Hint size="sm">{t('catalogueTransfer.exportHelp')}</Hint>
         <Button type="button" width="auto" disabled={exporting} onClick={() => void download()}>
           {t(exporting ? 'catalogueTransfer.exporting' : 'catalogueTransfer.export')}
         </Button>
@@ -135,12 +138,10 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
         <h3 id={importHeading} className="font-semibold">
           {t('catalogueTransfer.importTitle')}
         </h3>
-        {importEnabled === false && (
-          <p className="text-sm text-stone-600 dark:text-stone-400">{t('catalogueTransfer.importOff')}</p>
-        )}
+        {importEnabled === false && <Hint size="sm">{t('catalogueTransfer.importOff')}</Hint>}
         {importEnabled && (
           <>
-            <p className="text-sm text-stone-600 dark:text-stone-400">{t('catalogueTransfer.importHelp')}</p>
+            <Hint size="sm">{t('catalogueTransfer.importHelp')}</Hint>
             <input
               ref={fileInput}
               hidden
@@ -164,9 +165,7 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
       <p role="status" className="text-sm empty:hidden">
         {status}
       </p>
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <ErrorText role="alert">{error}</ErrorText>
       {pending && (
         <Sheet
           title={t('catalogueTransfer.confirmTitle')}
@@ -176,11 +175,11 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
           <div className="space-y-4">
             <p>{t('catalogueTransfer.confirmDescription')}</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-stone-600 dark:text-stone-400">{t('catalogueTransfer.fileExported')}</dt>
+              <dt className={mutedText}>{t('catalogueTransfer.fileExported')}</dt>
               <dd>{date(pending.summary.exportedAt)}</dd>
-              <dt className="text-stone-600 dark:text-stone-400">{t('catalogueTransfer.fileSchema')}</dt>
+              <dt className={mutedText}>{t('catalogueTransfer.fileSchema')}</dt>
               <dd>{pending.summary.schemaVersion ?? t('catalogueTransfer.unknownSchema')}</dd>
-              <dt className="text-stone-600 dark:text-stone-400">{t('catalogueTransfer.fileRows')}</dt>
+              <dt className={mutedText}>{t('catalogueTransfer.fileRows')}</dt>
               <dd>
                 {t('catalogueTransfer.fileRowsValue', {
                   rows: pending.summary.rows.toLocaleString(locale),
@@ -188,9 +187,7 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
                 })}
               </dd>
             </dl>
-            <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-              {dialogError}
-            </p>
+            <ErrorText role="alert">{dialogError}</ErrorText>
             <Button type="button" variant="danger" disabled={importing} onClick={() => void replace()}>
               {t(importing ? 'catalogueTransfer.importing' : 'catalogueTransfer.confirm')}
             </Button>

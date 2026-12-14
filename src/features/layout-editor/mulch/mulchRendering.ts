@@ -3,13 +3,13 @@ import type { GardenDimensions } from '@/domain/layout/garden';
 import type { BedMulchPlan, MulchArea } from '@/domain/layout/mulchPlan';
 import { PLANT_CLEARANCE_RADIUS_CM } from '@/domain/layout/mulchPlan';
 import type { PlantPoint } from '@/domain/layout/plantingPlan';
+import { mulchColors } from '@/shared/theme/canvasPalette';
 
 export type MulchLayerPreview = { areaId: string; layerId: string } | null;
-const colors = ['#d6b66c', '#9f8158', '#c29267', '#758b59', '#b7a079', '#b68e56'];
 export function mulchColor(id: string) {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return colors[hash % colors.length];
+  return mulchColors[hash % mulchColors.length];
 }
 export function visibleMulchLayer(area: MulchArea, preview: MulchLayerPreview) {
   return (

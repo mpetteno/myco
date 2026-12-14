@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { Button } from './Button';
+import { dividedSection } from './classNames';
+import { ErrorText } from './ErrorText';
 import { useScopedId } from './FieldScope';
+import { Hint } from './Hint';
 import { NumberField } from './NumberField';
 
 type Geometry = { xCm: number; yCm: number; widthCm: number; lengthCm: number };
@@ -41,7 +44,7 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     lengthCm: t('editor.length'),
   };
   return (
-    <details className="space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700">
+    <details className={dividedSection}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
         {size ? t('editor.areaBounds') : t('editor.gardenPosition')}
       </summary>
@@ -71,11 +74,11 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
           else setMessage(t('editor.positionUpdated'));
         }}
       >
-        <p className="text-sm text-stone-600 dark:text-stone-400">
+        <Hint size="sm">
           {t(size ? 'editor.geometryAreaHelp' : 'editor.geometryPositionHelp', {
             container: t(container === 'garden' ? 'editor.containerGarden' : 'editor.containerBed'),
           })}
-        </p>
+        </Hint>
         <div className="grid grid-cols-2 gap-3">
           {keys.map((key) => (
             <NumberField
@@ -94,9 +97,9 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
             />
           ))}
         </div>
-        <p id={errorId} role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
+        <ErrorText id={errorId} role="alert">
           {error}
-        </p>
+        </ErrorText>
         <Button variant="secondary" type="submit">
           {size ? t('editor.updateBounds') : t('editor.updatePosition')}
         </Button>

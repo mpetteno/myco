@@ -8,6 +8,7 @@ import type { SeedbedGroup, SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { ManualSowingForm } from './ManualSowingForm';
@@ -48,7 +49,7 @@ export function SeedbedPage({ draft, references, location, userId, disabled, onS
             </Button>
           </div>
         </div>
-        {!groups.length && <p className="text-sm text-stone-600 dark:text-stone-400">{t('seedbed.empty')}</p>}
+        {!groups.length && <Hint size="sm">{t('seedbed.empty')}</Hint>}
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-4">
           {groups.map((group) => (
             <li

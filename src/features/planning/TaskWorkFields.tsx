@@ -1,6 +1,7 @@
 import type { TaskWork } from '@/domain/activities/taskWork';
 import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH, MAX_WORK_RECAP_LENGTH } from '@/domain/activities/taskWork';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 
 export function TaskWorkFields({
@@ -23,7 +24,7 @@ export function TaskWorkFields({
       className="space-y-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700"
     >
       <legend className="px-1 font-semibold">{t('timeline.work')}</legend>
-      <p className="text-xs text-stone-600 dark:text-stone-400">{t('timeline.workHelp')}</p>
+      <Hint>{t('timeline.workHelp')}</Hint>
       <TextAreaField
         id={recapId}
         label={t('timeline.recap')}

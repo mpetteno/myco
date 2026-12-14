@@ -1,3 +1,5 @@
+import { canvasPalette } from './canvasPalette';
+
 export type Theme = 'light' | 'dark';
 const storageKey = 'myco-theme';
 const listeners = new Set<() => void>();
@@ -19,7 +21,7 @@ function publish() {
   theme = preference ?? (media?.matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#28221c' : '#fffcf6');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvasPalette(theme === 'dark').panel);
   listeners.forEach((listener) => listener());
 }
 

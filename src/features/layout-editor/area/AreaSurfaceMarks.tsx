@@ -1,6 +1,7 @@
 import { Rect } from 'react-konva';
 
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
+import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 export function AreaSurfaceMarks({
   plan,
@@ -11,6 +12,7 @@ export function AreaSurfaceMarks({
   pixelsPerCm: number;
   dark: boolean;
 }) {
+  const palette = canvasPalette(dark);
   return (
     <>
       {plan?.areas
@@ -22,9 +24,9 @@ export function AreaSurfaceMarks({
             y={area.yCm}
             width={area.widthCm}
             height={area.lengthCm}
-            fill={area.purpose === 'green_manure' ? (dark ? '#4ade80' : '#15803d') : dark ? '#facc15' : '#a16207'}
+            fill={area.purpose === 'green_manure' ? palette.greenManureSurface : palette.sownSurface}
             opacity={0.25}
-            stroke={dark ? '#d9f99d' : '#365314'}
+            stroke={palette.sownOutline}
             strokeWidth={1 / pixelsPerCm}
             dash={[4 / pixelsPerCm, 4 / pixelsPerCm]}
             listening={false}

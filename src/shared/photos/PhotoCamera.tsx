@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { paleErrorText } from '@/shared/ui/classNames';
 
 export function PhotoCamera({
   onPhoto,
@@ -82,7 +83,7 @@ export function PhotoCamera({
         className="max-h-64 w-full rounded-lg bg-stone-950 object-contain"
       />
       {failed ? (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className={paleErrorText}>
           {t('notes.cameraFailed')}
         </p>
       ) : (

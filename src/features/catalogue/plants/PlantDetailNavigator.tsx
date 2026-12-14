@@ -9,6 +9,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 
 import { CropGuidancePanel } from './CropGuidancePanel';
 import { PlantEntryForm } from './PlantEntryForm';
@@ -186,9 +187,9 @@ function PlantDetailContent({
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-stone-600 dark:text-stone-400">
+                <Hint size="sm">
                   {t(target.kind === 'family' ? 'catalogue.noRelatedCrops' : 'catalogue.noRelatedCultivars')}
-                </p>
+                </Hint>
               )}
             </details>
           )}

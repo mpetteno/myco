@@ -6,6 +6,8 @@ import type { GardenDimensions } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { fieldGroup } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { NumberField } from '@/shared/ui/NumberField';
 
 import { CropCultivarFields } from './CropCultivarFields';
@@ -37,7 +39,7 @@ export function PlantingAreaFields({
   const layout =
     crop.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? balancedAreaLayout(singleRowLayout(area, crop)) : null;
   return (
-    <fieldset className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
+    <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
       <CropCultivarFields searchable catalogue={catalogue} plant={crop.plant} onPlant={onPlant} />
       <div className="flex items-end gap-2">
@@ -70,9 +72,9 @@ export function PlantingAreaFields({
         layout.rows > 1 &&
         crop.plant.rowSpacingCm !== null &&
         layout.rowStep < crop.plant.rowSpacingCm && (
-          <p role="status" className="text-sm text-red-700 dark:text-red-400">
+          <ErrorText role="status">
             {t('editor.rowWarning', { actual: layout.rowStep, recommended: crop.plant.rowSpacingCm })}
-          </p>
+          </ErrorText>
         )}
       <PlantClearanceFields area={area} plan={plan} bed={bed} onChange={onClearances} />
     </fieldset>

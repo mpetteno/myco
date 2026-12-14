@@ -10,6 +10,8 @@ import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { detailCard, plainInput } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
 
 import { ActivityWindow } from './ActivityTimingAdvice';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
@@ -54,9 +56,6 @@ type Props = {
   cropKey: string;
 };
 
-const field =
-  'block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';
-
 function HomeGrownCountField({
   count,
   maximum,
@@ -77,7 +76,7 @@ function HomeGrownCountField({
         min={0}
         step={1}
         max={maximum}
-        className={field}
+        className={plainInput}
         value={blank && count === 0 ? '' : count}
         onBlur={() => setBlank(false)}
         onChange={(event) => {
@@ -213,9 +212,9 @@ export function TransplantDateCard({
           );
         }}
         legend={
-          <p className="text-xs text-stone-600 dark:text-stone-400">
+          <Hint>
             ○ {t('timeline.calendarDraftSelection')} · ● {t('timeline.activityScheduled')} · ✓ {t('timeline.completed')}
-          </p>
+          </Hint>
         }
       />
       {!day && <p className="text-sm">{t('timeline.chooseTransplantDay')}</p>}
@@ -223,10 +222,7 @@ export function TransplantDateCard({
         <section aria-label={formatPlanningDay(locale, day)} className="space-y-3">
           <h5 className="font-semibold">{formatPlanningDay(locale, day)}</h5>
           {occurrences.map((entry) => (
-            <div
-              key={entry.id}
-              className="space-y-2 rounded-lg border border-stone-200 p-3 text-sm dark:border-stone-700"
-            >
+            <div key={entry.id} className={detailCard}>
               <p>
                 {t(dayStatus(entry.status))} ·{' '}
                 {entry.completedCount !== undefined
@@ -309,7 +305,7 @@ export function TransplantDateCard({
                         {t('timeline.notes')}
                       </summary>
                       <textarea
-                        className={field}
+                        className={plainInput}
                         value={draftNotes ?? ''}
                         maxLength={MAX_NOTES_LENGTH}
                         aria-label={t('timeline.notes')}

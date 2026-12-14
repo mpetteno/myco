@@ -13,6 +13,7 @@ import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -283,11 +284,7 @@ function AdjustmentForm({
             onChange={(event) => setNotes(event.target.value)}
           />
         </fieldset>
-        {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        {error && <ErrorText role="alert">{error}</ErrorText>}
         <div data-phone-form-actions>
           <Button type="submit" disabled={saving || !plants.length}>
             {t('catalogue.save')}

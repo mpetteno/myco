@@ -26,9 +26,12 @@ import { PhotoField } from '@/shared/photos/PhotoField';
 import { downloadPhoto } from '@/shared/photos/photoRepository';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
+import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -176,9 +179,7 @@ export function GroundCataloguePanel({ userId, section }: { userId: string; sect
           {t(section === 'products' ? 'ground.addProduct' : 'ground.addCategory')}
         </Button>
       )}
-      <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">
-        {message}
-      </p>
+      <SuccessText role="status">{message}</SuccessText>
       {!filtered.length && <p className="text-sm">{t('catalogue.noEntries')}</p>}
       {groups
         .filter((group) => group.items.length)
@@ -336,7 +337,7 @@ function GroundCatalogueForm({
         {title}
       </h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
-      {!readOnly && <p className="text-sm text-stone-600 dark:text-stone-400">{t('translation.editHint')}</p>}
+      {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
       <fieldset disabled={pending} className="space-y-3">
         <CatalogueLanguageField
           entity={section}
@@ -420,9 +421,7 @@ function GroundCatalogueForm({
         />
       </fieldset>
       {existingProduct?.archived && <p className="text-sm">{t('ground.archived')}</p>}
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <ErrorText role="alert">{error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
         {message}
       </p>
@@ -637,11 +636,7 @@ function PreparationRateForm({
   return (
     <Sheet phoneFull title={t('phase.preparationRates')} onClose={onClose} dismissible={!pending}>
       <form ref={form} onSubmit={submit} onChange={() => setDirty(true)} className="space-y-4">
-        {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        {error && <ErrorText role="alert">{error}</ErrorText>}
         <fieldset disabled={pending} className="space-y-3">
           <SelectField
             id="phase-rate-target"

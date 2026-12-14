@@ -6,6 +6,7 @@ import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenCorrection } from '@/features/actual-state/gardenInspection';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { subduedText } from '@/shared/ui/classNames';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { SelectField } from '@/shared/ui/SelectField';
 
@@ -166,7 +167,7 @@ function DraftPicker({
                   <p className="text-sm">{t('workspace.noMatchingDrafts')}</p>
                 )}
                 {chosen && (
-                  <p className="text-sm break-words text-stone-600 dark:text-stone-300">
+                  <p className={`text-sm break-words ${subduedText}`}>
                     {t('workspace.createdByName', {
                       name: authorLabel(chosen),
                       date: formatDraftDate(chosen.createdAt, locale),

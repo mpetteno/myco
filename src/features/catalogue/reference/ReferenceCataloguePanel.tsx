@@ -14,6 +14,7 @@ import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
+import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { ReferenceForm } from './ReferenceForm';
@@ -212,9 +213,7 @@ export function ReferenceCataloguePanel({
         onChange={(e) => setSearch(e.target.value)}
       />
       {data.isAdmin && <Button onClick={() => setEditing({})}>{t('catalogue.addEntry')}</Button>}
-      <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-400">
-        {message}
-      </p>
+      <SuccessText role="status">{message}</SuccessText>
       <ul className="space-y-3">
         {rows.map((row) => (
           <CatalogueEntryRow

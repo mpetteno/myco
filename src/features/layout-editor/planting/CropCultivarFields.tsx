@@ -4,6 +4,7 @@ import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -104,9 +105,9 @@ export function CropCultivarFields({
                 ))}
               </ul>
             ) : (
-              <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
+              <Hint size="sm" role="status">
                 {t('translation.noMatches')}
-              </p>
+              </Hint>
             ))}
         </div>
       )}
@@ -134,17 +135,13 @@ export function CropCultivarFields({
           </option>
         ))}
       </SelectField>
-      {!crops.length && (
-        <p className="text-sm text-stone-600 dark:text-stone-400">
-          {t(activeFamily ? 'planting.noFamilyCrops' : 'planting.noCrops')}
-        </p>
-      )}
+      {!crops.length && <Hint size="sm">{t(activeFamily ? 'planting.noFamilyCrops' : 'planting.noCrops')}</Hint>}
       {outsideFilter && (
-        <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
+        <Hint size="sm" role="status">
           {t('planting.currentOutsideFilter', {
             name: display.field('plant_types', plant.id, 'name', plant.name, plant.typeVersion),
           })}
-        </p>
+        </Hint>
       )}
       {!outsideFilter && (cultivars.length > 0 || plant?.cultivarId) && (
         <SelectField

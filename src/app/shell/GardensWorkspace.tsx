@@ -14,7 +14,9 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNavigation, WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
 import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { FieldScope } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
 export function GardensWorkspace({ user }: { user: AppUser }) {
@@ -132,14 +134,12 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                 <p role="status">{t('workspace.loading')}</p>
               ) : store.error ? (
                 <>
-                  <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-                    {store.error}
-                  </p>
+                  <ErrorText role="alert">{store.error}</ErrorText>
                   <Button onClick={store.retry}>{t('translation.retry')}</Button>
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-stone-600 dark:text-stone-400">{t('workspace.firstGarden')}</p>
+                  <Hint size="sm">{t('workspace.firstGarden')}</Hint>
                   <Button onClick={openPicker}>{t('workspace.createFirstGarden')}</Button>
                   <Button variant="secondary" onClick={store.retry}>
                     {t('workspace.refreshGardens')}

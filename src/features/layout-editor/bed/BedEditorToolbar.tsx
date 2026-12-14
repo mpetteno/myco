@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { DraftHistoryButton } from '@/features/drafts/DraftHistoryButton';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { bottomBar } from '@/shared/ui/classNames';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
 
 export type BedEditorTool = 'area' | 'bed' | 'recap' | 'suggestions';
@@ -30,7 +31,7 @@ export function BedEditorToolbar({
   const { t } = useI18n();
   const prefix = useFieldPrefix();
   return (
-    <footer className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900">
+    <footer className={bottomBar}>
       {workflowActions && <div className="mx-auto mb-2 grid max-w-7xl grid-cols-2 gap-2">{workflowActions}</div>}
       <nav
         aria-label={t('editor.bedTools')}

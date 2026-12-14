@@ -4,6 +4,8 @@ import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { authErrorMessage } from './authErrors';
@@ -42,11 +44,13 @@ export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600 dark:text-stone-400">
+      <Hint size="sm">
         {t('language.signedIn')}{' '}
         <span className="block font-medium break-all text-stone-900 dark:text-stone-100">{user.email}</span>
-      </p>
-      <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t('language.signOutHelp')}</p>
+      </Hint>
+      <Hint size="sm" className="leading-relaxed">
+        {t('language.signOutHelp')}
+      </Hint>
       {language && (
         <section className="space-y-2">
           <SelectField
@@ -60,17 +64,11 @@ export function AccountPanel({ user, beforeSignOut }: AccountPanelProps) {
             <option value="en">English</option>
             <option value="it">Italiano</option>
           </SelectField>
-          <p className="text-sm text-stone-600 dark:text-stone-400">{t('language.help')}</p>
-          {language.failed && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              {t('language.failed')}
-            </p>
-          )}
+          <Hint size="sm">{t('language.help')}</Hint>
+          {language.failed && <ErrorText role="alert">{t('language.failed')}</ErrorText>}
         </section>
       )}
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error}
-      </p>
+      <ErrorText role="alert">{error}</ErrorText>
       <Button type="button" variant="secondary" disabled={pending || language?.pending} onClick={handleSignOut}>
         {t('language.signOut')}
       </Button>

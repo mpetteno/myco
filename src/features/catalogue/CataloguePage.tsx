@@ -9,6 +9,7 @@ import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';
+import { Hint } from '@/shared/ui/Hint';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Select } from '@/shared/ui/SelectField';
 
@@ -148,7 +149,7 @@ function CatalogueContent({ userId, onBack, backLabel }: Props) {
           )}
           {!phone && (
             <>
-              <p className="text-sm text-stone-600 dark:text-stone-400">{t('catalogue.description')}</p>
+              <Hint size="sm">{t('catalogue.description')}</Hint>
               <nav
                 aria-label={t('translation.groups')}
                 className={`grid gap-2 ${shown.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`}

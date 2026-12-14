@@ -7,6 +7,7 @@ import type { SeedbedChange } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { MulchLayerAmount } from '@/features/layout-editor/mulch/MulchEstimateSummary';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
@@ -40,9 +41,9 @@ export function RecordedAreaDetails({
             {area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}
           </h3>
         )}
-        <p className="text-xs text-stone-600 dark:text-stone-400">
+        <Hint>
           {area.widthCm} × {area.lengthCm} cm · {formatArea(area.widthCm * area.lengthCm, locale)}
-        </p>
+        </Hint>
       </div>
       <dl className="grid gap-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950 [&_dd]:font-medium [&_dt]:text-stone-600 dark:[&_dt]:text-stone-400">
         <div>

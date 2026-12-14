@@ -1,3 +1,5 @@
+import { seedbedGridLine } from '@/shared/theme/canvasPalette';
+
 type GridRun = { row: number; column: number; width: number; height: number };
 
 function gridRuns(start: number, end: number, columns: number): GridRun[] {
@@ -23,8 +25,7 @@ export function SeedbedGrid({ linked, manual }: { linked: number; manual: number
   const columns = Math.ceil(Math.sqrt(total));
   const rows = Math.ceil(total / columns);
   const cell = Math.min(12, 216 / columns);
-  const gridLines =
-    'linear-gradient(to right, transparent 90%, #ffffff80 90%), linear-gradient(to bottom, transparent 90%, #ffffff80 90%)';
+  const gridLines = `linear-gradient(to right, transparent 90%, ${seedbedGridLine} 90%), linear-gradient(to bottom, transparent 90%, ${seedbedGridLine} 90%)`;
   // Paint complete runs of cells with a repeating background so large totals need only a few elements.
   const ranges = [
     { start: 0, end: linked, color: 'bg-green-600 dark:bg-green-500' },

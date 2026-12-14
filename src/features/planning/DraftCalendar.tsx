@@ -8,6 +8,7 @@ import { monthOf } from '@/domain/calendar/days';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { subduedText } from '@/shared/ui/classNames';
 
 import { focusDraftActivity } from './DraftActivityGroups';
 
@@ -186,11 +187,7 @@ export function DraftCalendar({
         <h3 aria-live="polite" className="font-semibold">
           {formatPlanningDay(locale, day)}
         </h3>
-        {agenda.length ? (
-          agendaList(agenda)
-        ) : (
-          <p className="text-sm text-stone-600 dark:text-stone-300">{t('timeline.empty')}</p>
-        )}
+        {agenda.length ? agendaList(agenda) : <p className={`text-sm ${subduedText}`}>{t('timeline.empty')}</p>}
       </section>
       {!!undated.length && (
         <section aria-label={t('timeline.calendarUndated')} className="space-y-2">

@@ -16,6 +16,8 @@ import { PageBackLabel, usePageBackAction } from '@/shared/navigation/PageBackNa
 import { useGuardedBack } from '@/shared/navigation/WorkspaceNavigation';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
+import { outlinedCard } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -251,12 +253,12 @@ export function GrowingCalendar({
           {t('seasonal.inGarden')}
         </label>
       )}
-      <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
+      <Hint size="sm" role="status">
         {t(owners.length === 1 ? 'seasonal.singleResult' : 'seasonal.resultCount', {
           count: owners.length.toLocaleString(locale),
         })}{' '}
         · {annual ? t('seasonal.fullYear') : monthName(month, locale, 'long')}
-      </p>
+      </Hint>
       {!owners.length && <p>{t('seasonal.noMatching')}</p>}
       <ul className="space-y-4">
         {owners.map((owner) => (
@@ -325,7 +327,7 @@ export function GrowingCalendar({
         {t('calendar.refresh')}
       </Button>
       {data.isAdmin && (
-        <details className="rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+        <details className={outlinedCard}>
           <summary className="min-h-11 cursor-pointer text-sm font-medium">{t('seasonal.settings')}</summary>
           <div className="space-y-2 pt-2">
             <Button variant="secondary" onClick={() => setConfiguration('calendar_profiles')}>

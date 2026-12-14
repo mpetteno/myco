@@ -6,6 +6,8 @@ import { UserLanguageProvider } from '@/features/account/UserLanguageProvider';
 import { CatalogueTranslationsProvider } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 
 import { GardensWorkspace } from './shell/GardensWorkspace';
 
@@ -15,17 +17,15 @@ export function App() {
   if (auth.loading)
     return (
       <AuthShell title={t('auth.welcome')}>
-        <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
+        <Hint size="sm" role="status">
           {t('auth.checkingSession')}
-        </p>
+        </Hint>
       </AuthShell>
     );
   if (auth.error)
     return (
       <AuthShell title={t('auth.sessionFailed')}>
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {t('auth.sessionUnavailable')}
-        </p>
+        <ErrorText role="alert">{t('auth.sessionUnavailable')}</ErrorText>
         <Button type="button" onClick={auth.retry}>
           {t('translation.retry')}
         </Button>

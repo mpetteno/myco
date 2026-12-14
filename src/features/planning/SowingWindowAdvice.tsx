@@ -5,6 +5,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { warningText } from '@/shared/ui/classNames';
 
 type Shortcut = { id: string; kind: 'add' | 'open'; suggestedDay?: string; onUse: () => void };
 export type SowingWindowPreview = Omit<SowingWindow, 'transplantDate'> & {
@@ -66,7 +67,7 @@ export function SowingWindowAdvice({
           {noSuggestedDay && (
             <p>{t(noSuggestedDay === 'noOverlap' ? 'planning.sowingNoOverlap' : 'planning.sowingNoSuggestedDay')}</p>
           )}
-          {issue && <p className="text-amber-800 dark:text-amber-300">{t(sowingWindowIssueMessages[issue])}</p>}
+          {issue && <p className={warningText}>{t(sowingWindowIssueMessages[issue])}</p>}
         </div>
       ))}
     </section>

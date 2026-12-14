@@ -16,6 +16,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { FilterSheet } from '@/shared/ui/FilterSheet';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { inspectionDocument } from './gardenInspection';
@@ -363,7 +364,7 @@ export function GardenCalendar({
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-base font-semibold">{t('workspace.agenda')}</h3>
-                <p className="text-xs text-stone-600 dark:text-stone-400">{agendaDate}</p>
+                <Hint>{agendaDate}</Hint>
               </div>
               <button
                 type="button"
@@ -451,7 +452,7 @@ export function GardenCalendar({
                 })}
               </ol>
             ) : (
-              <p className="text-sm text-stone-600 dark:text-stone-400">{t('timeline.empty')}</p>
+              <Hint size="sm">{t('timeline.empty')}</Hint>
             )}
           </section>
           <HarvestAgenda harvest={harvest} />
