@@ -291,7 +291,7 @@ deleted, not kept. When something has to stay for a while, mark it
   text and are exempt from the text rule.
 - A helper only one test file uses stays in that file. What the tests of one
   screen share is in `tests/support/ui/`, and fixtures used by more than one
-  area are in `tests/support/fixtures/`.
+  test file are in `tests/support/fixtures/`.
 - When a rule is written as a test, add a second test that shows the check
   catching a violation ("the check catches …"), so a check that stopped
   looking fails.

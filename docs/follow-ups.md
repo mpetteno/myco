@@ -222,7 +222,7 @@ schema did.
   would win that back, and has to be keyed on every source file and on
   `package-lock.json`, or a test runs code that is no longer there.
 - **Each database test file builds its own database.**
-  `tests/support/database.mjs` starts PGlite and runs the platform contract
+  `tests/support/database.mjs` starts PGlite and runs the Supabase stand-in
   and every migration for each of the 26 files in `tests/database/`, and 22 of
   them then seed the catalogue: about 0.7 s, and 1.5 s of processor time, a
   file before its first test. Phase 16b measured it with two files at a time
@@ -232,9 +232,25 @@ schema did.
   with the planned three files and about 14% more with five. So
   `activities/draft-activity-planner.test.mjs` keeps 24 tests and 1,354
   lines. Building the migrated, seeded database once and opening a copy in
-  each file (PGlite `dumpDataDir` and `loadDataDir`, keyed on `db/platform`,
+  each file (PGlite `dumpDataDir` and `loadDataDir`, keyed on the Supabase stand-in,
   `db/migrations` and the seed) would let it split into draft work, seedbed
   and transplants, crop scheduling and green manure.
+- **Each unit test file starts Node and Vite for itself.** That costs about
+  0.15 s of processor time a file before any test runs (starting Node,
+  loading Vite and the first build, in about equal parts), so each new unit
+  test file adds 2 to 3% to the unit tests, and a split may add at most one
+  file within the 5% limit. That is why the 38 advice tests (the old
+  `tests/unit/advice/suggestions.test.mjs`) are in two files,
+  `suggestions.test.mjs` and `rotation-and-replacement.test.mjs`, and not
+  split by area: six files (activity timing, pattern replacement, transplant
+  readiness under `activities`, the seedbed under `seedbed`) made the unit
+  tests 10 to 18% slower, depending on how busy the machine was, and three
+  files 5 to 7%. The unit tests already pass in one process
+  (`node --test --test-isolation=none "tests/unit/**/*.test.mjs"`: 183
+  tests, about 1.8 s against 2.6 s with two files at a time), where an extra
+  file costs nothing. `npm test` and CI run every category in one command,
+  so this means running the unit category on its own; after that the advice
+  tests can be split by area.
 - **The workspace menu and the sheet import each other.**
   `shared/navigation/WorkspaceNav.tsx` opens the menu in a `Sheet`, and
   `shared/ui/Sheet.tsx` shows the menu in its header: the two
