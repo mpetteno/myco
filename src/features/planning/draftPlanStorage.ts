@@ -3,21 +3,13 @@
 // dropped when read. Nothing here reaches the database or another device.
 // See docs/activities.md, "Schedule a draft".
 
-import type { ScheduleRow } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { isGreenManureProfile } from '@/domain/activities/greenManurePlan';
-import type { GreenManureDraft } from '@/domain/activities/greenManurePlan';
+import type { SavedPlanRow } from '@/domain/activities/plannerRows';
 import { isTransplantBatch } from '@/domain/activities/transplantPositions';
 import { activityTypes } from '@/domain/activities/workModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
-
-export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
-  id: string;
-  activityKey?: string;
-  greenManureDraft?: GreenManureDraft;
-  sowingPlan?: readonly SeedbedPlanLine[];
-};
 
 function storageKey(userId: string, gardenId: string, draftId?: string) {
   return `myco-draft-plan:${JSON.stringify([userId, gardenId, draftId])}`;

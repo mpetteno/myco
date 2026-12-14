@@ -196,6 +196,9 @@ const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
 
 const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
 
+/** Where `activityKey` puts the seedbed lines of a proposal that has no transplant crop. */
+export const ACTIVITY_KEY_SEEDBED_PLAN_INDEX = 4;
+
 /** Identifies a proposal across reviews. The planner saves its unscheduled rows in the browser under this key. */
 export function activityKey(row: Suggestion): string {
   if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);

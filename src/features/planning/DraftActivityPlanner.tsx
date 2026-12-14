@@ -32,7 +32,29 @@ import {
   greenManureCutWork,
   greenManureMonths,
 } from '@/domain/activities/greenManurePlan';
-import type { GreenManureDraft } from '@/domain/activities/greenManurePlan';
+import {
+  committedGroupStatus,
+  companionCrop,
+  draftRowKey,
+  editableSavedRows,
+  isPositionSuggestion,
+  itemActivity,
+  itemStatus,
+  manualDraftRows,
+  positionCropKey,
+  positionCropScopeKey,
+  positionScopeKey,
+  relatedActivity,
+  reservationForTask,
+  rowActivity,
+  savedRow,
+  scopedRowSeedbed,
+  sowingCrop,
+  sowingDestinations,
+  storedProposal,
+  transplantSupplyLines,
+} from '@/domain/activities/plannerRows';
+import type { PlanItem, PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { preparationAmendmentScope, retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import {
@@ -74,7 +96,7 @@ import {
   transplantCandidates,
   validActual,
 } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import {
   emptySeedbed,
   MAX_DESTINATION_SEEDS,
@@ -115,7 +137,6 @@ import { DraftActivityDisclosure, DraftActivityGroups, focusDraftActivity } from
 import { DraftCalendar } from './DraftCalendar';
 import type { DraftCalendarEntry } from './DraftCalendar';
 import { readDraftPlan, writeDraftPlan } from './draftPlanStorage';
-import type { SavedPlanRow } from './draftPlanStorage';
 import { GreenManureCutAdvice, GreenManureSowing } from './GreenManureAdvice';
 import { PlantingRemovalReview } from './PlantingRemovalReview';
 import { PreparationAmendments, useAmendmentHistory } from './PreparationAmendmentFields';
@@ -143,19 +164,10 @@ type Props = {
   onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
 };
 
-type Row = ScheduleRow & {
-  id: string;
-  suggestion?: Suggestion;
-  greenManureDraft?: GreenManureDraft;
-  cutParentId?: string;
-};
-type PlanItem =
-  | { id: string; row: Row; kind: 'draft' }
-  | { id: string; row: RelatedActivity; kind: 'scheduled' | 'completed' | 'cancelled' };
 type TransplantCardGroup = { id: string; kind: 'transplant-card'; row: Suggestion; items: PlanItem[] };
 type SowingCardGroup = { id: string; kind: 'sowing-card'; row: Suggestion; items: PlanItem[] };
 type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };
-type Removal = { row: Row; removeCrops: boolean; positionsOnly?: boolean };
+type Removal = { row: PlannerRow; removeCrops: boolean; positionsOnly?: boolean };
 // Either a sowing count override (`countOnly`) or the seedbed link of a transplant added by hand.
 type SeedbedChange = { link: SeedbedLink; countOnly?: true; manualTransplantId?: string };
 type ReviewContext = { source: DraftSource; review: ActivityReview; proposals: readonly Suggestion[] };
@@ -163,73 +175,9 @@ type RefreshContext = {
   source: DraftSource;
   keepSowings: boolean;
   removedKeys: ReadonlySet<string>;
-  editedRows: readonly Row[];
+  editedRows: readonly PlannerRow[];
 };
-const rowActivity = (row: Row): Suggestion =>
-  row.suggestion ?? {
-    type: row.activityType,
-    bedId: row.bedId,
-    areaId: row.areaId,
-    seedbedPlan: row.seedbedPlan,
-    transplantCropKey: row.transplantCropKey,
-    transplantBatch: row.transplantBatch,
-    sowingBatchId: row.sowingBatchId,
-  };
-const isPositionSuggestion = (row: Suggestion) =>
-  row.changes?.some((change) => change.facet === 'transplant-positions');
-const positionScopeKey = (row: Pick<Row, 'bedId' | 'areaId'>) => JSON.stringify([row.bedId, row.areaId]);
-const positionCropKey = (row: Row) =>
-  row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].plant) : undefined);
-const positionCropScopeKey = (row: Row) => JSON.stringify([positionScopeKey(row), positionCropKey(row)]);
-const reservationForTask = (task: PlannedTask) => {
-  const { id, bedId, areaId, activityChanges: changes } = task;
-  return { id, bedId, areaId, changes };
-};
-function transplantSupplyLines(
-  lines: readonly SeedbedPlanLine[] | undefined,
-  batch: TransplantBatch,
-  count = homeGrownCount(batch),
-) {
-  return transplantBatchLines(lines, batch)?.map((line) => ({
-    ...line,
-    planned: count,
-    sources: line.sources.map((source) => ({ ...source, count })),
-  }));
-}
-const itemActivity = (item: PlanItem) => (item.kind === 'draft' ? rowActivity(item.row) : item.row);
-const itemStatus = (item: PlanItem) => (item.kind === 'draft' ? 'remaining' : item.kind);
-function committedGroupStatus(items: readonly Pick<PlanItem, 'kind'>[]) {
-  if (items.some((item) => item.kind === 'scheduled')) return 'scheduled';
-  if (items.some((item) => item.kind === 'completed')) return 'completed';
-  // Transplant drafts without available positions already count as planned.
-  return items.some((item) => item.kind === 'draft') ? 'scheduled' : 'cancelled';
-}
 const plannerColumns = 'grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]';
-
-function relatedActivity(task: PlannedTask): RelatedActivity {
-  return {
-    id: task.id,
-    title: task.title,
-    type: task.activityType,
-    bedId: task.bedId,
-    areaId: task.areaId,
-    status: task.status,
-    date: task.plannedDate,
-    completedDate: task.completedDate,
-    sourceVersion: task.plannedSourceVersion ?? 0,
-    changes: task.activityChanges,
-    seedbedPlan: task.seedbedPlan,
-    greenManureCut: task.greenManureCut,
-    groundWork: task.groundWork,
-    transplantCropKey:
-      task.transplantBatch?.cropKey ??
-      task.activityChanges?.find((change) => change.facet === 'transplant-crop')?.cropKey,
-    transplantBatch: task.transplantBatch,
-    completedTransplantPositions: task.completedTransplantPositions,
-    completedTransplantSeedbedCount: task.completedTransplantSeedbedCount,
-    sowingBatchId: task.sowingBatchId,
-  };
-}
 
 function calendarEntry(
   item: PlanItem,
@@ -264,121 +212,6 @@ function calendarEntry(
     };
   }
   return { ...common, date: item.row.completedDate ?? item.row.date, status: item.kind };
-}
-function sowingCrop(suggestion: Suggestion) {
-  const line = suggestion.seedbedPlan?.[0];
-  if (suggestion.type === 'seedbed_sowing' && line && suggestion.seedbedPlan?.length === 1)
-    return plantSelectionKey(line.plant);
-}
-function companionCrop(activity: Suggestion) {
-  if (activity.type === 'seedbed_sowing') return sowingCrop(activity);
-  if (activity.type !== 'transplant') return;
-  return (
-    activity.transplantBatch?.cropKey ??
-    activity.transplantCropKey ??
-    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].plant) : undefined)
-  );
-}
-function sowingDestinations(lines: readonly SeedbedPlanLine[]) {
-  return lines.flatMap(({ plant, sources }) =>
-    sources.map((source) => ({
-      plant,
-      source,
-      key: seedbedLinkKey({ ...source, cropKey: plantSelectionKey(plant) }),
-    })),
-  );
-}
-function savedRow({ suggestion, seedbedPlan: _seedbed, ...row }: Row): SavedPlanRow {
-  return {
-    ...row,
-    ...(row.sowingBatchId ? { sowingPlan: _seedbed } : {}),
-    ...(suggestion ? { activityKey: activityKey(suggestion) } : {}),
-  };
-}
-const draftRowKey = (row: SavedPlanRow) => (row.activityKey ? `activity:${row.activityKey}` : `manual:${row.id}`);
-
-function editableSavedRows(saved: readonly SavedPlanRow[], review: ActivityReview) {
-  const scheduled = new Set(review.related.filter((row) => row.status === 'planned').map((row) => row.id));
-  const editable = saved.flatMap((row) => {
-    if (scheduled.has(row.id)) return [];
-    if (row.transplantBatch?.positions.length === 0)
-      return row.activityKey ? [{ ...row, transplantBatch: undefined, plannedDate: '' }] : [];
-    return [row];
-  });
-  const pairedSowings = new Set(editable.filter((row) => row.greenManureDraft?.cutDetails).map((row) => row.id));
-  return editable.filter((row) => !row.greenManureCut?.sowingId || !pairedSowings.has(row.greenManureCut.sowingId));
-}
-
-function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: DraftSource): Row[] {
-  return saved.flatMap((row): Row[] => {
-    if (row.activityKey) return [];
-    if (
-      row.bedId &&
-      !nextSource.garden.beds.some(
-        (bed) => bed.id === row.bedId && (!row.areaId || scopeAreas(bed).includes(row.areaId)),
-      )
-    )
-      return [];
-    const { activityKey: _key, sowingPlan, ...details } = row;
-    if (row.sowingBatchId && sowingPlan) return [{ ...details, seedbedPlan: sowingPlan }];
-    if (row.activityType === 'transplant' && !row.transplantCropKey) {
-      const lines = scopedSeedbed(nextSource.garden, 'transplant', row);
-      if (lines.length)
-        return lines.map((line, index) => {
-          const [destination] = line.sources;
-          const transplantCropKey = plantSelectionKey(line.plant);
-          return {
-            ...details,
-            id: index === 0 ? row.id : `${row.id}-${index}`,
-            bedId: destination.bedId,
-            areaId: destination.areaId,
-            transplantCropKey,
-            seedbedPlan: [line],
-          };
-        });
-    }
-    return [
-      {
-        ...details,
-        ...(isSeedbedPlanType(row.activityType)
-          ? { seedbedPlan: scopedRowSeedbed(nextSource.garden, row.activityType, row) }
-          : {}),
-      },
-    ];
-  });
-}
-
-function scopedRowSeedbed(
-  garden: DraftSource['garden'],
-  type: SeedbedPlanType,
-  row: Pick<Row, 'bedId' | 'areaId' | 'transplantCropKey'>,
-) {
-  const lines = scopedSeedbed(garden, type, row);
-  return type === 'transplant' && row.transplantCropKey
-    ? lines.filter((line) => plantSelectionKey(line.plant) === row.transplantCropKey)
-    : lines;
-}
-
-function storedProposal(cached: readonly SavedPlanRow[], proposal: Suggestion) {
-  const exact = cached.find((row) => row.activityKey === activityKey(proposal));
-  if (exact || !proposal.transplantCropKey) return exact;
-  const grouped = cached.find((row) => {
-    if (
-      row.activityType !== 'transplant' ||
-      row.bedId !== proposal.bedId ||
-      row.areaId !== proposal.areaId ||
-      !row.activityKey ||
-      row.transplantCropKey
-    )
-      return false;
-    try {
-      const lines = JSON.parse(row.activityKey)[4] as readonly SeedbedPlanLine[] | undefined;
-      return Array.isArray(lines) && lines.some(({ plant }) => plantSelectionKey(plant) === proposal.transplantCropKey);
-    } catch {
-      return false;
-    }
-  });
-  if (grouped) return { ...grouped, id: `${grouped.id}-${proposal.transplantCropKey}` };
 }
 
 export function DraftActivityPlanner(props: Props) {
@@ -528,7 +361,7 @@ function ReviewSchedule({
   const [scheduledEdits, setScheduledEdits] = useState<Record<string, ScheduledTransplantEdit>>({});
   const [removedLocalBatches, setRemovedLocalBatches] = useState<ReadonlySet<string>>(new Set());
   const seedbedSection = useRef<HTMLDetailsElement>(null);
-  const establishmentFocus = useRef<Pick<Row, 'bedId' | 'areaId'> | undefined>(undefined);
+  const establishmentFocus = useRef<Pick<PlannerRow, 'bedId' | 'areaId'> | undefined>(undefined);
   const savedSeedbedLinks = useMemo(
     () => new Map(source.garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link])),
     [source.garden.seedbed],
@@ -571,7 +404,7 @@ function ReviewSchedule({
   const [unplannedTitle, setUnplannedTitle] = useState('');
   const [invalidRows, setInvalidRows] = useState<ReadonlySet<string>>(new Set());
   const [activityStatus, setActivityStatus] = useState('');
-  const [recording, setRecording] = useState<{ row?: Row; task: PlannedTask }>();
+  const [recording, setRecording] = useState<{ row?: PlannerRow; task: PlannedTask }>();
   const [reviewRefreshNeeded, setReviewRefreshNeeded] = useState(false);
   const [sowingSelections, setSowingSelections] = useState<Record<string, Record<string, string>>>({});
   const request = useRef<{ key: string; id: string } | undefined>(undefined);
@@ -617,7 +450,7 @@ function ReviewSchedule({
     const omitArea = !!activity.bedId && isPreparationActivity(activity.type);
     return activityTitle(name, crop, scoped && !omitArea ? area : undefined);
   }
-  function withDraftDetails(row: Row, saved: SavedPlanRow): Row {
+  function withDraftDetails(row: PlannerRow, saved: SavedPlanRow): PlannerRow {
     const {
       activityKey: _key,
       activityType: _type,
@@ -628,7 +461,7 @@ function ReviewSchedule({
     } = saved;
     return { ...row, ...fields };
   }
-  function newRow(suggestion: Suggestion, { automatic }: { automatic: boolean }, current = context): Row {
+  function newRow(suggestion: Suggestion, { automatic }: { automatic: boolean }, current = context): PlannerRow {
     return {
       id: crypto.randomUUID(),
       suggestion: automatic ? suggestion : undefined,
@@ -752,7 +585,7 @@ function ReviewSchedule({
       .filter((row) => row.activityType === 'seedbed_sowing' && !row.suggestion)
       .flatMap((row) => (row.seedbedPlan ?? []).map((line) => plantSelectionKey(line.plant))),
   );
-  function projectSeedbed(row: Row): Row[] {
+  function projectSeedbed(row: PlannerRow): PlannerRow[] {
     if (!changedCrops.size || row.sowingBatchId) return [row];
     if (row.activityType === 'transplant' && !row.suggestion) {
       return [{ ...row, seedbedPlan: scopedRowSeedbed(garden, 'transplant', row) }];
@@ -774,7 +607,7 @@ function ReviewSchedule({
     return seedbedPlan?.length ? [{ ...row, seedbedPlan }] : [];
   }
   const seedbedLinks = new Map(garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link]));
-  function applySowingBuffer(row: Row): Row {
+  function applySowingBuffer(row: PlannerRow): PlannerRow {
     return row.activityType === 'seedbed_sowing' && !row.sowingBatchId && row.seedbedPlan
       ? { ...row, seedbedPlan: bufferedSowingPlan(row.seedbedPlan, seedbedLinks, reference.references) }
       : row;
@@ -807,7 +640,7 @@ function ReviewSchedule({
         ];
       }),
     );
-    const choicesByCrop = new Map<string, Row[]>();
+    const choicesByCrop = new Map<string, PlannerRow[]>();
     for (const row of positionRows) {
       const key = positionCropScopeKey(row);
       const list = choicesByCrop.get(key) ?? [];
@@ -838,7 +671,7 @@ function ReviewSchedule({
       }),
     );
   })();
-  function pairedCut(sowing: Row): Row[] {
+  function pairedCut(sowing: PlannerRow): PlannerRow[] {
     const plan = sowing.greenManureDraft;
     if (!plan) return [];
     const greenManureCut = { profile: plan.profile, sowingId: sowing.id, nextCropDate: plan.nextCropDate };
@@ -945,7 +778,7 @@ function ReviewSchedule({
   const manualTransplants = new Set(
     baseRows.filter((row) => row.activityType === 'transplant' && !row.suggestion).map((row) => row.id),
   );
-  function transplantTimingActivity(row: Row): Suggestion {
+  function transplantTimingActivity(row: PlannerRow): Suggestion {
     const activity = rowActivity(row);
     const batch = positionPlans.get(row.id)?.batch;
     if (batch)
@@ -1098,7 +931,7 @@ function ReviewSchedule({
     const sowing = id ? relatedById.get(id) : undefined;
     return sowing?.completedDate ?? sowing?.date ?? baseRows.find((row) => row.id === id)?.plannedDate ?? '';
   }
-  function timingFor(row: Row) {
+  function timingFor(row: PlannerRow) {
     if (row.greenManureCut) {
       const anchor =
         sowingDateForCut(row.greenManureCut.sowingId) || standaloneById.get(row.cutParentId ?? '')?.suggestedDay || '';
@@ -1149,7 +982,7 @@ function ReviewSchedule({
     focusDraftActivity(card.id);
   }
 
-  function changeRow(id: string, change: Partial<Row>) {
+  function changeRow(id: string, change: Partial<PlannerRow>) {
     setSaved(false);
     setActivityStatus('');
     setUnplannedTitle('');
@@ -1188,7 +1021,8 @@ function ReviewSchedule({
     }
     const hidden = allRows.find((row) => row.id === id && !visibleIds.has(id));
     const parent = hidden?.cutParentId ? hiddenRows.find((row) => row.id === hidden.cutParentId) : hidden;
-    const fillDate = (row: Row) => (row.id === id && date && !row.plannedDate ? { ...row, plannedDate: date } : row);
+    const fillDate = (row: PlannerRow) =>
+      row.id === id && date && !row.plannedDate ? { ...row, plannedDate: date } : row;
     if (date) {
       setSaved(false);
       setActivityStatus('');
@@ -1285,7 +1119,7 @@ function ReviewSchedule({
       </div>
     );
   }
-  function changeScope(row: Row, type: ActivityType, nextBedId: string, areaId?: string) {
+  function changeScope(row: PlannerRow, type: ActivityType, nextBedId: string, areaId?: string) {
     const scope = {
       bedId: type === 'seedbed_sowing' ? undefined : nextBedId || undefined,
       areaId: type === 'seedbed_sowing' ? undefined : areaId,
@@ -1315,7 +1149,7 @@ function ReviewSchedule({
   }
 
   function chooseManualTransplant(
-    row: Row,
+    row: PlannerRow,
     scope: Suggestion | Pick<Suggestion, 'bedId' | 'areaId'>,
     line?: SeedbedPlanLine,
   ) {
@@ -1354,7 +1188,7 @@ function ReviewSchedule({
   }
 
   function stageRemoval(
-    row: Row,
+    row: PlannerRow,
     { removeCrops = false, positionsOnly = false }: { removeCrops?: boolean; positionsOnly?: boolean } = {},
   ) {
     setSaved(false);
@@ -1377,7 +1211,7 @@ function ReviewSchedule({
 
   function persistPlan(
     nextSource: DraftSource,
-    nextRows: readonly Row[],
+    nextRows: readonly PlannerRow[],
     focus?: string,
     removedKeys?: ReadonlySet<string>,
   ) {
@@ -1406,7 +1240,7 @@ function ReviewSchedule({
       const crop = keepSowings && sowingCrop(proposal);
       return crop ? JSON.stringify(['seedbed_sowing', crop]) : activityKey(proposal);
     };
-    const bySuggestion = (items: readonly Row[]) =>
+    const bySuggestion = (items: readonly PlannerRow[]) =>
       new Map(items.flatMap((row) => (row.suggestion ? [[reviewKey(row.suggestion), row] as const] : [])));
     const previousRows = bySuggestion(editedRows);
     const previousDefaults = bySuggestion(initialRows);
@@ -1420,7 +1254,7 @@ function ReviewSchedule({
         return entry ? [[reviewKey(proposal), entry] as const] : [];
       }),
     );
-    function updatedRow(row: Row, proposal: Suggestion): Row {
+    function updatedRow(row: PlannerRow, proposal: Suggestion): PlannerRow {
       return row.suggestion && activityKey(row.suggestion) === activityKey(proposal)
         ? row
         : { ...row, suggestion: proposal, seedbedPlan: proposal.seedbedPlan };
@@ -1633,7 +1467,7 @@ function ReviewSchedule({
     }
   }
 
-  function rowPayload(row: Row, batchIds: ReadonlySet<string> = new Set()): ScheduleRow {
+  function rowPayload(row: PlannerRow, batchIds: ReadonlySet<string> = new Set()): ScheduleRow {
     const { id: _id, suggestion: _suggestion, greenManureDraft, cutParentId, ...details } = row;
     const positionPlan = positionPlans.get(row.id);
     if (positionPlan) {
@@ -1651,7 +1485,11 @@ function ReviewSchedule({
     return details;
   }
 
-  function invalidActivity(row: Row, batchIds: ReadonlySet<string>, { record = false }: { record?: boolean } = {}) {
+  function invalidActivity(
+    row: PlannerRow,
+    batchIds: ReadonlySet<string>,
+    { record = false }: { record?: boolean } = {},
+  ) {
     if (row.activityType === 'seedbed_sowing') {
       if (!reference.loaded && !row.sowingBatchId && row.seedbedPlan?.some((line) => line.sources.length))
         return 'seedbed.loadingSurvival';
@@ -1684,7 +1522,7 @@ function ReviewSchedule({
     if (sowingDateForCut(cut.sowingId) > row.plannedDate) return 'greenManure.cutDateOrder';
   }
 
-  function reportRowProblem(row: Row, message: string) {
+  function reportRowProblem(row: PlannerRow, message: string) {
     setInvalidRows(new Set([row.id]));
     setError(message);
     const invalid = document.getElementById(row.id)?.querySelector(':invalid');
@@ -1698,7 +1536,7 @@ function ReviewSchedule({
     return request.current.id;
   }
 
-  function adoptTasks(selected: readonly Row[], tasks: readonly PlannedTask[], { close }: { close: boolean }) {
+  function adoptTasks(selected: readonly PlannerRow[], tasks: readonly PlannedTask[], { close }: { close: boolean }) {
     const committed = new Map(selected.map((row, index) => [row.id, tasks[index]]));
     const updated = tasks.map(relatedActivity);
     const updatedIds = new Set(updated.map((task) => task.id));
@@ -1770,7 +1608,7 @@ function ReviewSchedule({
     onSaved(tasks, close && stored);
   }
 
-  function missingPositionRows(current: readonly Row[], next: ReviewContext) {
+  function missingPositionRows(current: readonly PlannerRow[], next: ReviewContext) {
     const active = new Set(current.flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])));
     return next.proposals
       .filter(
@@ -1782,7 +1620,7 @@ function ReviewSchedule({
       .map((proposal) => newRow(proposal, { automatic: true }, next));
   }
 
-  async function schedule(selected: readonly Row[], { close = false }: { close?: boolean } = {}) {
+  async function schedule(selected: readonly PlannerRow[], { close = false }: { close?: boolean } = {}) {
     if (saving.current || disabled || needsDraftSave || !selected.length) return;
     const batchIds = new Set(selected.map((row) => row.id));
     for (const row of orderDraftActivities(selected, rowActivity)) {
@@ -1830,7 +1668,7 @@ function ReviewSchedule({
           return sameScope.length === 1 ? [[key, sameScope[0]] as const] : [];
         }),
       );
-      const reviewedRows = (current: readonly Row[]) =>
+      const reviewedRows = (current: readonly PlannerRow[]) =>
         current.flatMap((row) => {
           if (!row.suggestion) return [row];
           const suggestion = reviewedProposals.get(activityKey(row.suggestion));
@@ -1851,7 +1689,7 @@ function ReviewSchedule({
               ),
             ),
         );
-      const merge = (current: readonly Row[]) => {
+      const merge = (current: readonly PlannerRow[]) => {
         const rows = activityFocus ? reviewedRows(current) : [...reviewedRows(current), ...added];
         return [...rows, ...missingPositionRows(rows, next)];
       };
@@ -1864,7 +1702,7 @@ function ReviewSchedule({
     }
   }
 
-  function recordRow(row: Row) {
+  function recordRow(row: PlannerRow) {
     if (saving.current || disabled || needsDraftSave) return;
     const problem = invalidActivity({ ...row, plannedDate: today }, new Set(), { record: true });
     if (problem) {
@@ -2016,7 +1854,7 @@ function ReviewSchedule({
         suggestion && greenManureArea(garden, suggestion)
           ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === task.id)
           : undefined;
-      const restored: Row = {
+      const restored: PlannerRow = {
         id: task.id,
         suggestion,
         activityType: task.activityType,
@@ -2213,18 +2051,18 @@ function ReviewSchedule({
     }
   }
 
-  function newDatedSowing(line: SeedbedPlanLine, date = ''): Row {
+  function newDatedSowing(line: SeedbedPlanLine, date = ''): PlannerRow {
     const row = newRow({ type: 'seedbed_sowing', seedbedPlan: [line] }, { automatic: false });
     return { ...row, sowingBatchId: row.id, plannedDate: date };
   }
 
-  function showNewSowing(row: Row) {
+  function showNewSowing(row: PlannerRow) {
     activityFocusAfterUpdate.current = row.id;
     setSaved(false);
     setRows((current) => [...current, row]);
   }
 
-  async function linkSowing(entry: TransplantDay, sowingId?: string, newSowing?: Row) {
+  async function linkSowing(entry: TransplantDay, sowingId?: string, newSowing?: PlannerRow) {
     if (entry.status === 'draft') {
       changeRow(entry.id, { transplantBatch: { ...entry.batch, sowingBatchId: sowingId } });
       if (newSowing) showNewSowing(newSowing);
@@ -2542,7 +2380,7 @@ function ReviewSchedule({
       }
       setTransplantDays((current) => ({ ...current, [card.id]: day }));
     }
-    function clearDraftDate(row: Row) {
+    function clearDraftDate(row: PlannerRow) {
       if (row.suggestion) {
         changeRow(row.id, { plannedDate: '', transplantBatch: undefined });
         return;
@@ -2746,7 +2584,7 @@ function ReviewSchedule({
     ]);
   }
 
-  function renderDraftRow(row: Row, { sharedSowingCalendar = false }: { sharedSowingCalendar?: boolean } = {}) {
+  function renderDraftRow(row: PlannerRow, { sharedSowingCalendar = false }: { sharedSowingCalendar?: boolean } = {}) {
     const bed = garden.beds.find((bed) => bed.id === row.bedId);
     const areas = bed ? scopeAreas(bed) : [];
     const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
