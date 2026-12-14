@@ -1,12 +1,23 @@
 /* The words of a planting suggestion: its crop names and its reasons, in the reader's language. */
 
 import type { PlantingSuggestion, SuggestionReason } from '@/domain/advice/suggestionEngine';
+import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
 import {
   useCatalogueText,
   useCatalogueTranslations,
 } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+
+// The catalogue entries whose translated notes a reason quotes.
+const noteEntities: Partial<Record<SuggestionReason['code'], CatalogueEntity>> = {
+  'suggestions.depth': 'plant_depths',
+  'suggestions.inSeason': 'plant_calendar_entries',
+  'suggestions.companionGood': 'companion_rules',
+  'suggestions.companionCaution': 'companion_rules',
+  'suggestions.rotationGood': 'rotation_rules',
+  'suggestions.rotationAvoid': 'rotation_rules',
+};
 
 /** Names a suggestion and words each of its reasons. */
 export type AdviceText = {
@@ -33,16 +44,7 @@ export function useAdviceText(): AdviceText {
           'name',
           reason.family.familyName,
         );
-      const noteEntity =
-        reason.code === 'suggestions.depth'
-          ? 'plant_depths'
-          : reason.code === 'suggestions.inSeason'
-            ? 'plant_calendar_entries'
-            : ['suggestions.companionGood', 'suggestions.companionCaution'].includes(reason.code)
-              ? 'companion_rules'
-              : ['suggestions.rotationGood', 'suggestions.rotationAvoid'].includes(reason.code)
-                ? 'rotation_rules'
-                : null;
+      const noteEntity = noteEntities[reason.code] ?? null;
       const noteEntries = translations.data.entries.filter(
         (entry) => entry.entity === noteEntity && reason.sourceIds?.includes(entry.entry_id) && entry.source.notes,
       );

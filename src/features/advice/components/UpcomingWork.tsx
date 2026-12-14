@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/draftActivityPlan';
@@ -50,10 +50,12 @@ export function UpcomingWork({
       session.reviewRevision,
       attempt,
     ]);
+  // The key names the draft, so the effect runs again only when the key does.
+  const readReview = useEffectEvent((day: string) => source && reviewDraftActivities(source, day));
   useEffect(() => {
-    if (!source || !key) return;
+    if (!key) return;
     let active = true;
-    void reviewDraftActivities(source, today).then(
+    void readReview(today)?.then(
       (review) => {
         if (active) setState({ key, review });
       },

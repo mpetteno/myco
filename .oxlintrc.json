@@ -38,10 +38,10 @@
     "react-budgets/max-use-state": ["warn", { "max": 6 }],
 
     // Correctness rules that still have violations. Each becomes an error when its count reaches zero.
-    "react/exhaustive-deps": "warn",
+    "react/exhaustive-deps": "error",
     "react/set-state-in-effect": "warn",
     "react/immutability": "error",
-    "react/preserve-manual-memoization": "warn",
+    "react/preserve-manual-memoization": "error",
     "import/no-cycle": "error",
     "typescript/no-base-to-string": "error",
     "typescript/restrict-template-expressions": "error",

@@ -25,13 +25,14 @@ export function AreaIdeas({
   const { t } = useI18n();
   const display = useCatalogueText();
   const advice = editor.suggestions;
+  const { forArea } = advice;
   const [open, setOpen] = useState(false);
   const [componentId, setComponentId] = useState<string>();
   const pattern = mixedPattern(area);
   const component = pattern?.entries.find((entry) => entry.id === componentId) ?? pattern?.entries[0];
   const result = useMemo(
-    () => (open ? advice.forArea(area.id, component?.id) : null),
-    [open, advice.forArea, area.id, component?.id],
+    () => (open ? forArea(area.id, component?.id) : null),
+    [open, forArea, area.id, component?.id],
   );
   return (
     <Disclosure

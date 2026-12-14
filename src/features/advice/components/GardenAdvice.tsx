@@ -18,14 +18,10 @@ export const gardenAdvicePanel = 'garden-advice';
 
 export function GardenAdvice({
   garden,
-  gardenId,
-  userId,
+  scope,
   selectedBedId,
-  revision,
-  session,
   selection,
-  source,
-  saving,
+  draft,
   onClose,
   onOpenBed,
 }: GardenAdviceProps) {
@@ -33,6 +29,7 @@ export function GardenAdvice({
   const [view, setView] = useState<AdviceView>(selection ? 'cropIdeas' : 'upcoming');
   const [date, setDate] = useState(() => selection?.date ?? dayKey());
   const [bedChoice, setBedChoice] = useState(selection?.bedId);
+  const { gardenId, userId, revision } = scope;
   const bed = garden.beds.find((bed) => bed.id === (bedChoice ?? selectedBedId));
   return (
     <EditorSidebar
@@ -44,7 +41,13 @@ export function GardenAdvice({
     >
       <AdviceTabs view={view} onChange={setView} />
       {view === 'upcoming' ? (
-        <UpcomingWork source={source} userId={userId} revision={revision} saving={saving} session={session} />
+        <UpcomingWork
+          source={draft.source}
+          userId={userId}
+          revision={revision}
+          saving={draft.saving}
+          session={draft.session}
+        />
       ) : (
         <>
           <AdviceDate

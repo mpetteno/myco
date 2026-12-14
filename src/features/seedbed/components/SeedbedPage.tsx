@@ -6,6 +6,7 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { bufferedSowingSources, seedbedLinkKey, summarizeSeedbed } from '@/domain/seedbed/seedbed';
 import type { SeedbedGroup, SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -87,7 +88,7 @@ export function SeedbedPage({ draft, references, location, userId, disabled, onS
               )}
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button disabled={disabled} variant="secondary" onClick={() => setEditing({ group })}>
-                  {t(group.linked ? (group.manual ? 'seedbed.editBuffer' : 'seedbed.addBuffer') : 'seedbed.editManual')}
+                  {t(editLabel(group))}
                 </Button>
                 <Button
                   variant="secondary"
@@ -122,4 +123,10 @@ export function SeedbedPage({ draft, references, location, userId, disabled, onS
       )}
     </section>
   );
+}
+
+// A crop sown for the garden gets a buffer of extra seeds; one sown by hand only is edited as such.
+function editLabel(group: SeedbedGroup): TranslationKey {
+  if (!group.linked) return 'seedbed.editManual';
+  return group.manual ? 'seedbed.editBuffer' : 'seedbed.addBuffer';
 }

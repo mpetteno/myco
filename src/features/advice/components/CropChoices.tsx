@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import { useAdviceText } from '@/features/advice/hooks/useAdviceText';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
@@ -48,13 +49,7 @@ export function CropChoices({
           )}
           {apply && candidate.action && (
             <Button variant="secondary" disabled={disabled} onClick={() => apply(candidate)}>
-              {t(
-                mixed
-                  ? 'suggestions.replaceComponent'
-                  : candidate.category === 'green_manure'
-                    ? 'suggestions.useMixture'
-                    : 'suggestions.use',
-              )}
+              {t(applyLabel(candidate, mixed))}
             </Button>
           )}
         </article>
@@ -66,4 +61,9 @@ export function CropChoices({
       )}
     </div>
   );
+}
+
+function applyLabel(candidate: PlantingSuggestion, mixed?: boolean): TranslationKey {
+  if (mixed) return 'suggestions.replaceComponent';
+  return candidate.category === 'green_manure' ? 'suggestions.useMixture' : 'suggestions.use';
 }

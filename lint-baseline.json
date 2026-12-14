@@ -1,10 +1,8 @@
 {
   "eslint(max-lines-per-function)": 4,
   "eslint(max-params)": 2,
-  "eslint(no-nested-ternary)": 17,
-  "react(preserve-manual-memoization)": 1,
-  "react(set-state-in-effect)": 5,
-  "react-budgets(max-props)": 6,
-  "react-budgets(max-use-state)": 3,
-  "react-hooks(exhaustive-deps)": 2
+  "eslint(no-nested-ternary)": 7,
+  "react(set-state-in-effect)": 1,
+  "react-budgets(max-props)": 4,
+  "react-budgets(max-use-state)": 2
 }

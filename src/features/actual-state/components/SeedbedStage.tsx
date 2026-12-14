@@ -35,16 +35,18 @@ export function SeedbedStage({ view, controls }: Props) {
     <div className="flex min-h-0 flex-1">
       {!screen.phone && <InspectionSidebar seedbed controls={controls} />}
       <RecordedSeedbed
-        events={seedbed.events}
+        record={{
+          events: seedbed.events,
+          error: seedbed.error ? t('seedbed.recordedLoadFailed') : undefined,
+          onRefresh: seedbed.onRefresh,
+        }}
         day={inspection.date}
         noteActions={noteActions}
         cropSelection={
           cropNotes ? { selected: panels.seedbedCrop, onSelect: panels.setSeedbedCrop, onNotes: cropNotes } : undefined
         }
         selectedTaskId={scene.seedbedSelection?.id}
-        error={seedbed.error ? t('seedbed.recordedLoadFailed') : undefined}
         disabled={screen.busy}
-        onRefresh={seedbed.onRefresh}
         onAdjust={seedbed.onSaveAdjustment}
       />
     </div>

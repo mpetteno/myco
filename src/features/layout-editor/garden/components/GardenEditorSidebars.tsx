@@ -24,14 +24,14 @@ export function GardenEditorSidebars({ editor }: Props) {
       {flags.adviceOpen && advice && (
         <GardenAdvice
           garden={{ ...layout, location: garden.location }}
-          gardenId={garden.id}
-          userId={editor.user.id}
+          scope={{ gardenId: garden.id, userId: editor.user.id, revision: session.historyRevision ?? '' }}
           selectedBedId={view.selectedBedId}
-          revision={session.historyRevision ?? ''}
-          session={advice}
           selection={editor.adviceSelection}
-          saving={!editor.active || editor.persistence.status.state === 'saving'}
-          source={editor.adviceSource}
+          draft={{
+            session: advice,
+            source: editor.adviceSource,
+            saving: !editor.active || editor.persistence.status.state === 'saving',
+          }}
           onClose={close}
           onOpenBed={(id, areaId, date) => {
             editor.setAdviceSelection({ bedId: id, areaId, date });

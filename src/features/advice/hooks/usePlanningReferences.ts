@@ -7,6 +7,11 @@ import { useEffect, useState } from 'react';
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { useChanged } from '@/shared/hooks/useChanged';
+
+type ReferenceState = { references: ReferenceData | null; error: boolean; loaded: boolean };
+
+const LOADING: ReferenceState = { references: null, error: false, loaded: false };
 
 export function usePlanningReferences(userId: string | undefined): {
   references: ReferenceData | null;
@@ -15,15 +20,12 @@ export function usePlanningReferences(userId: string | undefined): {
   retry: () => void;
 } {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ references: ReferenceData | null; error: boolean; loaded: boolean }>({
-    references: null,
-    error: false,
-    loaded: false,
-  });
+  const [state, setState] = useState<ReferenceState>(LOADING);
+  // A new account loads again: show the loading state from the first render for it.
+  if (useChanged([userId]) && userId) setState(LOADING);
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    setState({ references: null, error: false, loaded: false });
     void loadReferenceData(userId).then(
       (references) => {
         if (active) setState({ references, error: false, loaded: true });
@@ -36,5 +38,11 @@ export function usePlanningReferences(userId: string | undefined): {
       active = false;
     };
   }, [userId, attempt]);
-  return { ...state, retry: () => setAttempt((value) => value + 1) };
+  return {
+    ...state,
+    retry: () => {
+      if (userId) setState(LOADING);
+      setAttempt((value) => value + 1);
+    },
+  };
 }

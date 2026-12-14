@@ -18,6 +18,15 @@ import { loadSuggestionHistory } from '@/features/actual-state/api/historyReposi
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
 import { useChanged } from '@/shared/hooks/useChanged';
 
+type LoadState = {
+  key: string;
+  loading: boolean;
+  references: ReferenceData | null;
+  events: readonly GardenEventSnapshot[] | null;
+  referenceError: boolean;
+  historyError: boolean;
+};
+
 export type SuggestionContext = {
   gardenId: string;
   location?: GardenLocation;
@@ -53,28 +62,24 @@ export function useBedSuggestions(
     [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
   const [attempt, setAttempt] = useState(0),
     [focusVersion, setFocusVersion] = useState(0);
-  const [state, setState] = useState<{
-    key: string;
-    loading: boolean;
-    references: ReferenceData | null;
-    events: readonly GardenEventSnapshot[] | null;
-    referenceError: boolean;
-    historyError: boolean;
-  } | null>(null);
+  const [state, setState] = useState<LoadState | null>(null);
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
   const key = `${userId}:${gardenId}:${context?.revision}:${attempt}:${referenceAttempt}:${focusVersion}:${enabled}`;
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;
+  // A new key loads again: show the loading state from the first render for it.
+  if (useChanged([key]) && enabled && gardenId) setState(loadingState(key));
   const validState = state?.key === key ? state : null;
+  const events = validState?.events;
   const normalized = useMemo(() => {
-    if (!validState?.events) return { observations: null, failed: false };
+    if (!events) return { observations: null, failed: false };
     try {
-      return { observations: groundHistory(validState.events, date), failed: false };
+      return { observations: groundHistory(events, date), failed: false };
     } catch {
       return { observations: null, failed: true };
     }
-  }, [validState?.events, date]);
+  }, [events, date]);
   const { bed, plan, catalogue, mixtures, selectedId, componentId } = input;
   const references = validState?.references ?? null;
   const history = normalized.observations;
@@ -121,7 +126,6 @@ export function useBedSuggestions(
   useEffect(() => {
     if (!enabled || !gardenId) return;
     let alive = true;
-    setState({ key, loading: true, references: null, events: null, referenceError: false, historyError: false });
     void Promise.allSettled([loadReferenceData(userId), loadSuggestionHistory(gardenId)]).then(
       ([references, history]) => {
         if (!alive) return;
@@ -157,4 +161,8 @@ export function useBedSuggestions(
     historyError: (validState?.historyError ?? false) || normalized.failed,
     retry: () => setAttempt((n) => n + 1),
   };
+}
+
+function loadingState(key: string): LoadState {
+  return { key, loading: true, references: null, events: null, referenceError: false, historyError: false };
 }

@@ -1,15 +1,14 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
-import { remainingInSeedbed, validActual } from '@/domain/seedbed/recordedSeedbed';
+import { dayKey } from '@/domain/records/gardenHistory';
+import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useAdjustmentSave } from '@/features/seedbed/hooks/useAdjustmentSave';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -38,41 +37,14 @@ export function AdjustmentForm({
   const [cropKey, setCropKey] = useState('');
   const [count, setCount] = useState('');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const request = useRef<{ payload: string; id: string }>(null);
-  const inFlight = useRef(false);
+  const { error, saving, save } = useAdjustmentSave(onSave, onClose);
   const plants = remainingInSeedbed(events, date);
   const selected = plants.find((plant) => plant.key === cropKey);
   const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'loss' || date !== initialDay;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current) return false;
-    const quantity = Number(count);
-    if (!selected || !parseDay(date) || !validActual(quantity) || quantity <= 0) {
-      setError(t('seedbed.checkQuantities'));
-      return false;
-    }
-    const title = t(kind === 'loss' ? 'timeline.seedbed_loss' : 'timeline.seedbed_discard');
-    const details = { kind, date, cropKey, count: quantity, title, notes };
-    const payload = JSON.stringify(details);
-    if (request.current?.payload !== payload) request.current = { payload, id: crypto.randomUUID() };
-    inFlight.current = true;
-    setSaving(true);
-    setError('');
-    try {
-      await onSave(request.current.id, details);
-      onClose();
-      return true;
-    } catch (problem) {
-      const failure = timelineError(problem);
-      setError(storageErrorText(failure, t));
-      return false;
-    } finally {
-      inFlight.current = false;
-      setSaving(false);
-    }
+    return save({ kind, date, cropKey, count, notes, hasCrop: !!selected });
   }
   const form = useFormLeave({ dirty: dirty || saving, pending: saving, submit, discard: onClose });
   return (

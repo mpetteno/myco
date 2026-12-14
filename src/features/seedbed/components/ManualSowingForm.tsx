@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { plantSelectionKey, snapshotPlant } from '@/domain/layout/plantingPlan';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import type { SeedbedGroup, SeedbedPlant } from '@/domain/seedbed/seedbed';
-import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
+import { useSowingCatalogue } from '@/features/seedbed/hooks/useSowingCatalogue';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -23,31 +22,13 @@ type Props = {
 
 export function ManualSowingForm({ userId, group, groups, disabled, onCancel, onSave }: Props) {
   const { t } = useI18n();
+  const { catalogue, retry } = useSowingCatalogue(userId, group);
   const [plant, setPlant] = useState(group?.plant);
   const [count, setCount] = useState(group?.manual ? String(group.manual) : '');
-  const [catalogue, setCatalogue] = useState<Catalogue | null>();
-  const [retry, setRetry] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [invalidCount, setInvalidCount] = useState(false);
   const selected = plant && groups.find((item) => item.key === plantSelectionKey(plant));
   const form = useFormLeave({ dirty, submit, discard: onCancel });
-
-  useEffect(() => {
-    if (group) return;
-    let active = true;
-    setCatalogue(undefined);
-    void loadCatalogue(userId).then(
-      (value) => {
-        if (active) setCatalogue(value);
-      },
-      () => {
-        if (active) setCatalogue(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [group, retry, userId]);
 
   function choose(key: string) {
     if (!catalogue) return;
@@ -81,15 +62,8 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
       {!group &&
         (catalogue ? (
           <CropCultivarFields catalogue={catalogue} plant={plant} onPlant={choose} idPrefix="seedbed" />
-        ) : catalogue === null ? (
-          <>
-            <p role="alert">{t('seedbed.catalogueFailed')}</p>
-            <Button type="button" variant="secondary" onClick={() => setRetry((value) => value + 1)}>
-              {t('translation.retry')}
-            </Button>
-          </>
         ) : (
-          <p role="status">{t('catalogue.loadingReference')}</p>
+          <CatalogueStatus failed={catalogue === null} retry={retry} />
         ))}
       {plant && (
         <>
@@ -127,5 +101,19 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
         </>
       )}
     </form>
+  );
+}
+
+// The catalogue is loading, or its load failed and can be tried again.
+function CatalogueStatus({ failed, retry }: { failed: boolean; retry: () => void }) {
+  const { t } = useI18n();
+  if (!failed) return <p role="status">{t('catalogue.loadingReference')}</p>;
+  return (
+    <>
+      <p role="alert">{t('seedbed.catalogueFailed')}</p>
+      <Button type="button" variant="secondary" onClick={retry}>
+        {t('translation.retry')}
+      </Button>
+    </>
   );
 }

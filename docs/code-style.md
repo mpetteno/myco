@@ -211,7 +211,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   page, a listener, storage, the network.
   [lint, counted: `react/set-state-in-effect`]
 - Hooks are called at the top of a component or hook, and an effect lists what
-  it reads. [lint: `react/rules-of-hooks`; counted: `react/exhaustive-deps`]
+  it reads. [lint: `react/rules-of-hooks`, `react/exhaustive-deps`]
 - No `useMemo` or `useCallback` by default. Add one for a cost that was
   measured, or for a value that must stay the same between renders.
 - A component gets its data and its actions as props. Loading and saving

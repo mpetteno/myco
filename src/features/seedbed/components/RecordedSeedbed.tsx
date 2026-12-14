@@ -1,42 +1,39 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { NoteTarget } from '@/domain/notes/noteModel';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
-import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import type { RecordedSeedbedLoad, SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbed';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
 import { AdjustmentForm } from './AdjustmentForm';
-import { SeedbedEventDetails } from './SeedbedEventDetails';
-import { SeedbedGrid } from './SeedbedGrid';
+import { RecordedSeedbedCrops } from './RecordedSeedbedCrops';
+
+type Props = {
+  day: string;
+  record: RecordedSeedbedLoad;
+  selectedTaskId?: string;
+  disabled: boolean;
+  onAdjust: SaveSeedbedAdjustment;
+  cropSelection?: SeedbedCropSelection;
+  noteActions?: ReactNode;
+};
 
 export function RecordedSeedbed({
   day,
-  events,
+  record,
   selectedTaskId,
-  error,
   disabled,
-  onRefresh,
   onAdjust,
   cropSelection,
   noteActions,
-}: {
-  day: string;
-  events?: readonly SeedbedEvent[];
-  selectedTaskId?: string;
-  error?: string;
-  disabled: boolean;
-  onRefresh: () => void;
-  onAdjust: SaveSeedbedAdjustment;
-  cropSelection?: { selected?: string; onSelect: (key?: string) => void; onNotes: (target: NoteTarget) => void };
-  noteActions?: ReactNode;
-}) {
+}: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [adjusting, setAdjusting] = useState(false);
+  const { events, error } = record;
   const groups = remainingInSeedbed(events ?? [], day).sort((a, b) =>
     display.plant(a.plant).localeCompare(display.plant(b.plant), locale),
   );
@@ -61,70 +58,31 @@ export function RecordedSeedbed({
           )}
         </div>
         {noteActions}
-        {error ? (
-          <div className="space-y-2">
-            <p role="alert" className="text-sm">
-              {error}
-            </p>
-            <Button variant="secondary" onClick={onRefresh}>
-              {t('translation.retry')}
-            </Button>
-          </div>
-        ) : !events ? (
-          <p role="status">{t('workspace.readingVersion')}</p>
+        {error || !events ? (
+          <RecordStatus error={error} onRefresh={record.onRefresh} />
         ) : (
-          <>
-            {selected && <SeedbedEventDetails event={selected} />}
-            {!groups.length && <p className="text-sm">{t('seedbed.noRemaining')}</p>}
-            <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-4">
-              {groups.map((group) => (
-                <li
-                  key={group.key}
-                  className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
-                >
-                  <h3 className="font-semibold break-words">
-                    {cropSelection ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        aria-pressed={cropSelection.selected === group.key}
-                        onClick={() =>
-                          cropSelection.onSelect(cropSelection.selected === group.key ? undefined : group.key)
-                        }
-                      >
-                        {display.plant(group.plant)}
-                      </Button>
-                    ) : (
-                      display.plant(group.plant)
-                    )}
-                  </h3>
-                  <SeedbedGrid linked={group.count} manual={0} />
-                  <p className="text-sm font-medium">{t('seedbed.remaining', { count: group.count })}</p>
-                  {cropSelection && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={disabled}
-                      onClick={() =>
-                        cropSelection.onNotes({
-                          kind: 'seedbed_crop',
-                          id: group.key,
-                          label: display.plant(group.plant),
-                        })
-                      }
-                    >
-                      {t('notes.title')}
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
+          <RecordedSeedbedCrops groups={groups} selected={selected} disabled={disabled} cropSelection={cropSelection} />
         )}
       </div>
       {adjusting && events && (
         <AdjustmentForm events={events} initialDay={day} onClose={() => setAdjusting(false)} onSave={onAdjust} />
       )}
     </section>
+  );
+}
+
+// The record is still loading, or its load failed and can be tried again.
+function RecordStatus({ error, onRefresh }: Omit<RecordedSeedbedLoad, 'events'>) {
+  const { t } = useI18n();
+  if (!error) return <p role="status">{t('workspace.readingVersion')}</p>;
+  return (
+    <div className="space-y-2">
+      <p role="alert" className="text-sm">
+        {error}
+      </p>
+      <Button variant="secondary" onClick={onRefresh}>
+        {t('translation.retry')}
+      </Button>
+    </div>
   );
 }
