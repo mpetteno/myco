@@ -10,7 +10,7 @@ an item when it is fixed or decided.
   a proposal-based sowing is unplanned while its transplant stays scheduled,
   the restored row shows the unbuffered count (for example 6 instead of 8), and
   scheduling it again saves 6 with no `transplantTarget`. In `unplan` in
-  `src/features/planning/DraftActivityPlanner.tsx`, the restored row
+  `src/features/planning/ReviewSchedule.tsx`, the restored row
   takes `suggestion?.seedbedPlan` and also gets a `sowingBatchId`, so
   `applySowingBuffer` skips it. The test "Unplan returns one activity to the
   editable draft and leaves the matching transplant scheduled" in
