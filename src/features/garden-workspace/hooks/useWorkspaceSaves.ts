@@ -14,9 +14,9 @@ import { saveActualComposters } from '@/features/composters/api/composterReposit
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { ComposterChange } from '@/features/composters/utils/composterActivity';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
-import type { GardenSession } from '@/features/layout-editor/garden/components/GardenPage';
+import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
-import type { SaveSeedbedAdjustment } from '@/features/seedbed/components/RecordedSeedbedView';
+import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

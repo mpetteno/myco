@@ -6,7 +6,7 @@
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
 export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {

@@ -6,7 +6,7 @@ import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue'
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
 import { PageHeader } from '@/shared/ui/PageHeader';

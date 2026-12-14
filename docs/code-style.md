@@ -72,8 +72,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   and `work`; `garden-workspace/components/screens`, `phone` and `header`;
   `layout-editor/bed/components/drawing` and `inspector`. `domain` and
   `shared` are not split this way. [`feature-folders.test.mjs`]
-- One component to a file, named like the file.
-  [lint, counted: `react/no-multi-comp`]
+- One exported component to a file, named like the file; see [React](#react).
+  [lint: `react-budgets/component-file`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
 - An import inside a folder is relative; one that leaves the folder starts at
@@ -161,6 +161,13 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 
 ## React
 
+- A `.tsx` file exports one component, named like the file. A private
+  component of at most 30 lines may stay beside the one that uses it; a larger
+  one, or one another file uses, gets a file of its own. What two components
+  share goes to the folder of its kind: a type to `types`, a helper to
+  `utils`, a hook to `hooks`. A component's own props type, or the handle it
+  gives through a ref, stays in its file and is exported from there.
+  [lint: `react-budgets/component-file`]
 - A component takes at most eight props and holds at most six `useState`. Past
   that, group the props by what they are about, split the component or pass
   children, and move state that belongs together into a reducer or a named

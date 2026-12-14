@@ -9,7 +9,7 @@ import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Select } from '@/shared/ui/SelectField';
+import { Select } from '@/shared/ui/Select';
 
 /** What an activity added by hand is about: its type, its bed and area and, for a transplant, its crop. */
 export function DraftRowScope({ row }: { row: PlannerRow }) {

@@ -3,7 +3,7 @@ import { isGreenManureProfile, greenManureSowHelp } from '@/domain/activities/gr
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Select } from '@/shared/ui/SelectField';
+import { Select } from '@/shared/ui/Select';
 import { formatGrams } from '@/shared/units/mass';
 
 export function GreenManureSowing({

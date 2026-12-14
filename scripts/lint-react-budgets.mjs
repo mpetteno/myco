@@ -1,11 +1,13 @@
 /*
- * Oxlint plugin for the two React budgets that no built-in rule covers:
- * how many props a component takes, and how many useState calls a component
- * or hook holds. Both are warnings counted by scripts/lint-baseline.mjs.
+ * Oxlint plugin for the React rules that no built-in rule covers: how many
+ * props a component takes, how many useState calls a component or hook holds
+ * (warnings counted by scripts/lint-baseline.mjs), and which components may
+ * share a file (an error). See docs/code-style.md, "React".
  */
 
 const DEFAULT_MAX_PROPS = 8;
 const DEFAULT_MAX_USE_STATE = 6;
+const DEFAULT_MAX_HELPER_LINES = 30;
 
 const isComponentName = (name) => /^[A-Z]/.test(name ?? '');
 const isHookName = (name) => /^use[A-Z0-9]/.test(name ?? '');
@@ -112,9 +114,75 @@ const maxUseState = {
   },
 };
 
+// The components declared at the top level of a file, exported or not.
+function topLevelComponents(program) {
+  const components = [];
+  for (const statement of program.body) {
+    const exported = statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration';
+    const declaration = exported ? statement.declaration : statement;
+    if (!declaration) continue;
+    if (declaration.type === 'FunctionDeclaration' && isComponentName(declaration.id?.name)) {
+      components.push({ node: declaration, name: declaration.id.name, exported });
+    }
+    if (declaration.type !== 'VariableDeclaration') continue;
+    for (const declarator of declaration.declarations) {
+      const init = declarator.init;
+      const isFunction = init?.type === 'ArrowFunctionExpression' || init?.type === 'FunctionExpression';
+      if (isFunction && declarator.id.type === 'Identifier' && isComponentName(declarator.id.name)) {
+        components.push({ node: declarator, name: declarator.id.name, exported });
+      }
+    }
+  }
+  return components;
+}
+
+const componentFile = {
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { maxHelperLines: { type: 'integer', minimum: 0 } },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    // Components live in .tsx files; a .ts file is logic, whatever its names.
+    if (!context.filename.endsWith('.tsx')) return {};
+    const maxHelperLines = context.options[0]?.maxHelperLines ?? DEFAULT_MAX_HELPER_LINES;
+    const fileName = context.filename
+      .split(/[\\/]/)
+      .at(-1)
+      .replace(/\.tsx$/, '');
+    return {
+      Program(program) {
+        const lineOf = (offset) => context.sourceCode.text.slice(0, offset).split('\n').length;
+        for (const { node, name, exported } of topLevelComponents(program)) {
+          const reportAt = node.id ?? node;
+          if (exported && name !== fileName) {
+            context.report({
+              node: reportAt,
+              message: `Move '${name}' to ${name}.tsx: a file exports one component, named like the file.`,
+            });
+            continue;
+          }
+          const lines = lineOf(node.end) - lineOf(node.start) + 1;
+          if (!exported && lines > maxHelperLines) {
+            context.report({
+              node: reportAt,
+              message: `Move '${name}' to a file of its own: it has ${lines} lines, and a component that shares a file has at most ${maxHelperLines}.`,
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: 'react-budgets' },
-  rules: { 'max-props': maxProps, 'max-use-state': maxUseState },
+  rules: { 'component-file': componentFile, 'max-props': maxProps, 'max-use-state': maxUseState },
 };
 
 /** Oxlint loads a plugin through its default export. */

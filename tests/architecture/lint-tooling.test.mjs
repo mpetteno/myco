@@ -112,6 +112,51 @@ export function helper() { useState(1); useState(2); useState(3); }
   ]);
 });
 
+test('a component file exports one component named like the file, and keeps only small private helpers', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const plugin = fileURLToPath(new URL('../../scripts/lint-react-budgets.mjs', import.meta.url));
+  writeFileSync(
+    join(directory, '.oxlintrc.json'),
+    JSON.stringify({
+      plugins: [],
+      jsPlugins: [plugin],
+      categories: { correctness: 'off' },
+      rules: { 'react-budgets/component-file': ['warn', { maxHelperLines: 3 }] },
+    }),
+  );
+  writeFileSync(
+    join(directory, 'Panel.tsx'),
+    `export function Panel() { return <Small />; }
+export function Other() { return null; }
+function Small() { return null; }
+function Large() {
+  const a = 1;
+  return a;
+}
+export const Arrow = () => null;
+export const panelId = 'panel';
+`,
+  );
+  writeFileSync(join(directory, 'Misnamed.tsx'), 'export function Thing() { return null; }\n');
+  writeFileSync(join(directory, 'logic.ts'), 'export function Thing() { return null; }\nexport function Other() {}\n');
+  const require = createRequire(import.meta.url);
+  const packagePath = require.resolve('oxlint/package.json');
+  const oxlint = join(dirname(packagePath), JSON.parse(readFileSync(packagePath, 'utf8')).bin.oxlint);
+
+  const run = spawnSync(process.execPath, [oxlint, '--format', 'json', '.'], { cwd: directory, encoding: 'utf8' });
+  const messages = JSON.parse(run.stdout)
+    .diagnostics.map((diagnostic) => `${diagnostic.filename}: ${diagnostic.message}`)
+    .sort();
+
+  assert.deepEqual(messages, [
+    "Misnamed.tsx: Move 'Thing' to Thing.tsx: a file exports one component, named like the file.",
+    "Panel.tsx: Move 'Arrow' to Arrow.tsx: a file exports one component, named like the file.",
+    "Panel.tsx: Move 'Large' to a file of its own: it has 4 lines, and a component that shares a file has at most 3.",
+    "Panel.tsx: Move 'Other' to Other.tsx: a file exports one component, named like the file.",
+  ]);
+});
+
 // Runs the file layout rules on `files` in a folder of their own: what they report, and each file once fixed.
 function runFileLayout(t, files) {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));

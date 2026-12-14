@@ -34,7 +34,6 @@
     "max-params": ["warn", { "max": 4 }],
     "max-depth": ["warn", { "max": 3 }],
     "no-nested-ternary": "warn",
-    "react/no-multi-comp": "warn",
     "react-budgets/max-props": ["warn", { "max": 8 }],
     "react-budgets/max-use-state": ["warn", { "max": 6 }],
 
@@ -52,8 +51,14 @@
     {
       // The order inside a file of the app: values and types, exports, private helpers; and in
       // a component or hook, state and refs, then memos, then effects. Counted.
+      // A component file exports one component, named like the file; a private helper
+      // component of at most 30 lines may share it. An error.
       "files": ["src/**"],
-      "rules": { "file-layout/file-order": "warn", "file-layout/hook-order": "warn" }
+      "rules": {
+        "file-layout/file-order": "warn",
+        "file-layout/hook-order": "warn",
+        "react-budgets/component-file": ["error", { "maxHelperLines": 30 }]
+      }
     },
     {
       // The app: no default exports, no barrel files, no console output, and an import

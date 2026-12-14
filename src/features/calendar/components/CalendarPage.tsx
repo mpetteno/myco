@@ -6,8 +6,9 @@ import { GrowingCalendar } from '@/features/catalogue/reference/components/Growi
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
+import { PageBackScope } from '@/shared/navigation/PageBackScope';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';

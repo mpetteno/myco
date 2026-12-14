@@ -8,7 +8,7 @@ import type { SeedbedGroup, SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
 

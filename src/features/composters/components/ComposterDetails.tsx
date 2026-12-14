@@ -3,7 +3,7 @@ import { composterShapeLabels } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { Capacity } from './ComposterCapacity';
+import { ComposterCapacity } from './ComposterCapacity';
 import { ComposterCoverage } from './ComposterCoverage';
 
 export function ComposterDetails({ bin, beds }: { bin: Composter; beds: readonly Bed[] }) {
@@ -35,7 +35,7 @@ export function ComposterDetails({ bin, beds }: { bin: Composter; beds: readonly
             </>
           )}
         </dl>
-        <Capacity shape={bin} />
+        <ComposterCapacity shape={bin} />
       </div>
       <ComposterCoverage key={bin.id} shape={bin} beds={beds} />
     </>

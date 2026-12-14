@@ -96,7 +96,7 @@ const fixtures = {
     export const taskError=error=>error instanceof Error?error:new GardenStorageError('Task request failed');
     export const loadWork=async ids=>{const p=globalThis.__page;p.workReads??=[];p.workReads.push(ids);if(p.workGate)await p.workGate;if(p.workError)throw Error('Work unavailable');return structuredClone({tasks:(p.tasks??[]).filter(t=>ids.includes(t.gardenId)),events:(p.workEvents??[]).filter(e=>ids.includes(e.gardenId)),planningAvailable:p.planningAvailable??true,checklistAvailable:p.checklistAvailable??true})};`,
   GardenPage: `import { createElement, useEffect, useState } from 'react';
-    import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNavigation.tsx'))};
+    import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNav.tsx'))};
     export function GardenPage({ pickerOpen, onChooseGardens, onOpenCalendar }) {
       const [draft, setDraft] = useState(0);
       useEffect(() => { globalThis.__page.mounts++; }, []);

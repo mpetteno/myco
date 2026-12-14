@@ -9,7 +9,7 @@ import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntr
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { PlantDetailNavigator } from '@/features/catalogue/plants/components/PlantDetailNavigator';
-import type { PlantDetailTarget } from '@/features/catalogue/plants/components/PlantDetailNavigator';
+import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
 import { loadReferenceData, removeCultivar } from '@/features/catalogue/reference/api/referenceRepository';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';

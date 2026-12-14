@@ -10,7 +10,7 @@ import type { RefObject } from 'react';
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
 import type { Plan, RefreshContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import type { Planner } from './plannerContext';
 import { useCalendarRows } from './useCalendarRows';

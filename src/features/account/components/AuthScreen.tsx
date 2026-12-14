@@ -8,7 +8,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { TextField } from '@/shared/ui/TextField';
 
-import { useAuthService } from './AuthServiceContext';
+import { useAuthService } from './AuthServiceProvider';
 import { AuthShell } from './AuthShell';
 
 export function AuthScreen() {

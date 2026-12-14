@@ -221,28 +221,11 @@ schema did.
   when the tests were two large files. A build shared between test files
   would win that back, and has to be keyed on every source file and on
   `package-lock.json`, or a test runs code that is no longer there.
-- **Twenty-five larger components still share a file.** `react/no-multi-comp`
-  counts 38 extra components. Twenty are helpers under 30 lines, which may
-  stay beside the component that uses them. The others each need a small
-  decision before they can move to a file of their own:
-  - a helper that two components of a file share needs a module of its own:
-    `mixedPattern` in `advice/components/BedSuggestions.tsx`, `useAdviceText` and the
-    care tables in `advice/components/CropAdvice.tsx`, `languageMessage` in
-    `catalogue/localization/components/CatalogueLanguageDialog.tsx`, `isProduct` in
-    `catalogue/products/components/GroundCataloguePanel.tsx`, the two hooks of
-    `drafts/components/DraftHistoryPanel.tsx`, `surface` in
-    `planning/components/rows/PreparationAmendmentFields.tsx`, `lineKey` in
-    `seedbed/components/SeedbedActivityFields.tsx` and `buttonId` in
-    `layout-editor/garden/components/GardenSummary.tsx`;
-  - a small wrapper around a large private component, with a props type that
-    other files import: `layout-editor/garden/components/GardenPage.tsx` (`GardenEditor`,
-    696 lines), `catalogue/plants/components/PlantDetailNavigator.tsx`,
-    `advice/components/GardenAdvice.tsx`, `seedbed/components/RecordedSeedbedView.tsx` and
-    `catalogue/localization/components/CatalogueLanguageField.tsx`. Decide whether the
-    type stays with the wrapper or goes with the content;
-  - `WorkspaceNav` in `shared/navigation/WorkspaceNavigation.tsx`: in a file
-    of its own it adds two links to the import cycle between the menu and
-    `shared/ui/Sheet.tsx`, and the linter refuses a higher count.
+- **The workspace menu and the sheet import each other.**
+  `shared/navigation/WorkspaceNav.tsx` opens the menu in a `Sheet`, and
+  `shared/ui/Sheet.tsx` shows the menu in its header: the two
+  `import/no-cycle` warnings. Handing the menu to the sheet through a context,
+  as `WorkspacePanelsScope.ts` hands it Account and Help, would break it.
 - **Three style rules nothing checks.** [Code style](code-style.md) asks for
   them in new code; older code was not brought in line and no count holds it:
   - 38 component files import from a repository, 15 of them in the catalogue,

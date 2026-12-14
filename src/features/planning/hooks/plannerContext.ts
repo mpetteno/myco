@@ -26,7 +26,8 @@ import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
 import type { TransplantDay } from '@/features/planning/components/cards/TransplantDateCard';
-import type { useAmendmentHistory } from '@/features/planning/components/rows/PreparationAmendmentFields';
+
+import type { useAmendmentHistory } from './useAmendmentHistory';
 
 /** A transplant already on the calendar whose positions are being changed, before it is saved. */
 export type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };

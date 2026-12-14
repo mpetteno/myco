@@ -1,5 +1,5 @@
 import { automaticFamilyPredecessor } from '@/domain/catalogue/rotationRules';
-import { CatalogueLanguageButton } from '@/features/catalogue/localization/components/CatalogueLanguageField';
+import { CatalogueLanguageButton } from '@/features/catalogue/localization/components/CatalogueLanguageButton';
 import { linkCropRelationship, removeCropRelationship } from '@/features/catalogue/plants/utils/cropEditor';
 import type { CropDraft, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';

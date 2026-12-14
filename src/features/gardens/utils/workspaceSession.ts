@@ -5,7 +5,7 @@
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
-import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
+import type { Destination } from '@/shared/navigation/workspaceNavigationContext';
 
 export type GardenWorkspacePage = 'inspect' | 'drafts';
 export type GardenWorkspaceView = 'layout' | 'seedbed';

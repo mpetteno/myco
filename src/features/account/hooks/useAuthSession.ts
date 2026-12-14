@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { useAuthService } from '@/features/account/components/AuthServiceContext';
+import { useAuthService } from '@/features/account/components/AuthServiceProvider';
 import type { AppSession } from '@/features/account/types/authPort';
 
 type AuthState = { session: AppSession | null; loading: boolean; error: boolean };

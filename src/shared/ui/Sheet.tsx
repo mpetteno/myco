@@ -4,9 +4,10 @@ import type { CSSProperties, ReactNode, Ref } from 'react';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { PageBackScope, usePageBackRegistry } from '@/shared/navigation/PageBackNavigation';
+import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
+import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
 import { BackButton } from './BackButton';

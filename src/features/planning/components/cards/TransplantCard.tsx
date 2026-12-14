@@ -3,7 +3,7 @@ import { positionCropKey } from '@/domain/activities/plannerRows';
 import { areaHasTransplantWork, transplantCardPositions } from '@/domain/activities/planPositions';
 import { defaultTransplantSource, transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
-import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityGroups';
+import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { EstablishmentSelect } from '@/features/planning/components/rows/EstablishmentSelect';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import type { Planner } from '@/features/planning/hooks/plannerContext';

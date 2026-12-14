@@ -6,7 +6,8 @@ export { AreaCanvasInfo } from '@/features/layout-editor/planting/components/Are
 export { BedShape } from '@/features/layout-editor/bed/components/drawing/BedShape';
 export { PlantEntryForm } from '@/features/catalogue/plants/components/PlantEntryForm';
 
-export { WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+export { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 export { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 

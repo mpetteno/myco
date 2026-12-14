@@ -8,7 +8,7 @@ import { Hint } from '@/shared/ui/Hint';
 import { keyedByText } from '@/shared/ui/listKeys';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-import { AdviceReasons } from './CropAdvice';
+import { AdviceReasons } from './AdviceReasons';
 
 function isObservation({ code }: SuggestionReason) {
   return code === 'suggestions.componentHistoryEvidence' || code === 'suggestions.historyEvidence';

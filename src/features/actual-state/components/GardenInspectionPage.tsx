@@ -29,13 +29,14 @@ import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCa
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
 import { GardenSettingsAction } from '@/features/layout-editor/garden/components/GardenSettingsAction';
-import { GardenSummaryButton, GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummary';
+import { GardenSummaryButton } from '@/features/layout-editor/garden/components/GardenSummaryButton';
+import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
-import { RecordedSeedbed } from '@/features/seedbed/components/RecordedSeedbedView';
-import type { SaveSeedbedAdjustment } from '@/features/seedbed/components/RecordedSeedbedView';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedActivityFields';
+import { RecordedSeedbed } from '@/features/seedbed/components/RecordedSeedbed';
+import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -45,10 +46,10 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { CompletedWork } from './CompletedWork';
 import { calendarButtonId, calendarPanelId } from './GardenCalendar';
 import type { BedTool } from './ReadOnlyBed';
 import { ReadOnlyBed } from './ReadOnlyBed';
-import { CompletedWork } from './TimelinePreview';
 import { TimelineSelectionActions } from './TimelineSelectionActions';
 import type { SelectionAction } from './TimelineSelectionActions';
 

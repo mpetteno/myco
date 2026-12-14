@@ -13,7 +13,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { AdviceReasons, CropChoices } from './CropAdvice';
+import { AdviceReasons } from './AdviceReasons';
+import { CropChoices } from './CropChoices';
 
 export function AreaCropIdeas({
   bed,

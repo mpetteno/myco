@@ -17,7 +17,7 @@ import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
 import type { AppUser } from '@/shared/account/appUser';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { FieldScope } from '@/shared/ui/FieldScope';

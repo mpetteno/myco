@@ -15,8 +15,9 @@ import { loadReferenceData } from '@/features/catalogue/reference/api/referenceR
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { PageBackLabel, usePageBackAction } from '@/shared/navigation/PageBackNavigation';
-import { useGuardedBack } from '@/shared/navigation/WorkspaceNavigation';
+import { usePageBackAction } from '@/shared/navigation/pageBackContext';
+import { PageBackLabel } from '@/shared/navigation/PageBackLabel';
+import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { outlinedCard } from '@/shared/ui/classNames';

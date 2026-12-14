@@ -25,8 +25,8 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import type { OutcomeFields } from './PlantOutcomeActions';
-import { outcomeActionLabels, PlantOutcomeForm } from './PlantOutcomeActions';
+import type { OutcomeFields } from './PlantOutcomeForm';
+import { outcomeActionLabels, PlantOutcomeForm } from './PlantOutcomeForm';
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 
 export type BedTool = 'summary' | 'area';

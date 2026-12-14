@@ -6,7 +6,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { Bed, BedDetails, BedPlans } from '@/domain/layout/bed';
 import { resizeBedContents } from '@/domain/layout/resizeBedContents';
-import type { GardenAdviceSession } from '@/features/advice/components/GardenAdvice';
+import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
@@ -25,7 +25,7 @@ import { useWideLayout } from '@/shared/hooks/useWideLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
 import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
-import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 
 import { BedCanvasToolbar } from './BedCanvasToolbar';

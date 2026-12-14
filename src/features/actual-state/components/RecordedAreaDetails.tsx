@@ -6,7 +6,7 @@ import { plantedPatternComponents, inRowSequenceLabels } from '@/domain/layout/r
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedChange } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { MulchLayerAmount } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
+import { MulchLayerAmount } from '@/features/layout-editor/mulch/components/MulchLayerAmount';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 import { keyedByText } from '@/shared/ui/listKeys';
