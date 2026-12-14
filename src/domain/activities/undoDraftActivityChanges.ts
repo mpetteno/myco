@@ -22,45 +22,9 @@ export function undoDraftActivityChanges(
 ): GardenDocument {
   if (!changes.length) return document;
   const beds = new Map(document.beds.map((bed) => [bed.id, bed]));
-  const baseBeds = new Map(base.beds.map((bed) => [bed.id, bed]));
-  const byBed = new Map<string, readonly ActivityChange[]>();
-  const checkSeedbedLinks = new Set<string>();
-  for (const change of changes) {
-    if (change.bed) byBed.set(change.bed, [...(byBed.get(change.bed) ?? []), change]);
-  }
-  for (const [id, edits] of byBed) {
-    const former = baseBeds.get(id);
-    let bed = beds.get(id);
-    if (edits.some((change) => change.facet === 'bed')) {
-      if (!former) {
-        beds.delete(id);
-        checkSeedbedLinks.add(id);
-        continue;
-      }
-      bed = bed ? { ...bed, ...bounds(former), name: former.name } : former;
-    }
-    if (!bed) continue;
-    const areaEdits = edits.filter((change) => change.area);
-    if (areaEdits.length) {
-      bed = restoreAreas(bed, former, areaEdits);
-      checkSeedbedLinks.add(id);
-    }
-    beds.set(id, bed);
-  }
-
+  const checkSeedbedLinks = restoreBeds(beds, base, changes);
   const seedbed = document.seedbed;
-  const validLinks = new Set<string>();
-  if (seedbed?.links.length) {
-    for (const id of checkSeedbedLinks) {
-      const bed = beds.get(id);
-      for (const area of bed ? areaPlanFromBed(bed).areas : []) {
-        if (area.kind !== 'rows') continue;
-        for (const { plant } of patternComponents(area.pattern)) {
-          validLinks.add(seedbedLinkKey({ bedId: id, areaId: area.id, cropKey: plantSelectionKey(plant) }));
-        }
-      }
-    }
-  }
+  const validLinks = seedbed?.links.length ? rowCropLinks(beds, checkSeedbedLinks) : new Set<string>();
   return {
     ...document,
     beds: [...beds.values()],
@@ -108,4 +72,48 @@ function restoreAreas(bed: Bed, previous: Bed | undefined, changes: readonly Act
     }
   }
   return { ...bed, areaPlan: { ...plan, areas: [...areas.values()] } };
+}
+
+// Puts each bed the changes touch back as the recorded garden has it, in place in `beds`.
+// Returns the beds whose seedbed links must be checked.
+function restoreBeds(beds: Map<string, Bed>, base: GardenDocument, changes: readonly ActivityChange[]): Set<string> {
+  const baseBeds = new Map(base.beds.map((bed) => [bed.id, bed]));
+  const byBed = new Map<string, readonly ActivityChange[]>();
+  const checkSeedbedLinks = new Set<string>();
+  for (const change of changes) {
+    if (change.bed) byBed.set(change.bed, [...(byBed.get(change.bed) ?? []), change]);
+  }
+  for (const [id, edits] of byBed) {
+    const former = baseBeds.get(id);
+    const movesBed = edits.some((change) => change.facet === 'bed');
+    if (movesBed && !former) {
+      beds.delete(id);
+      checkSeedbedLinks.add(id);
+      continue;
+    }
+    let bed = beds.get(id);
+    if (movesBed && former) bed = bed ? { ...bed, ...bounds(former), name: former.name } : former;
+    if (!bed) continue;
+    const areaEdits = edits.filter((change) => change.area);
+    if (areaEdits.length) {
+      bed = restoreAreas(bed, former, areaEdits);
+      checkSeedbedLinks.add(id);
+    }
+    beds.set(id, bed);
+  }
+  return checkSeedbedLinks;
+}
+
+// The seedbed link keys of every crop in the row areas of the beds.
+function rowCropLinks(beds: ReadonlyMap<string, Bed>, ids: ReadonlySet<string>): Set<string> {
+  const links = new Set<string>();
+  for (const id of ids) {
+    const bed = beds.get(id);
+    for (const area of bed ? areaPlanFromBed(bed).areas : []) {
+      if (area.kind !== 'rows') continue;
+      for (const { plant } of patternComponents(area.pattern))
+        links.add(seedbedLinkKey({ bedId: id, areaId: area.id, cropKey: plantSelectionKey(plant) }));
+    }
+  }
+  return links;
 }

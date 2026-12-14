@@ -5,7 +5,8 @@
  * linked to the scheduled sowing.
  */
 
-import { activityKey, activitySuggestions } from '@/domain/activities/draftActivityPlan';
+import { activitySuggestions } from '@/domain/activities/activitySuggestions';
+import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { ScheduleRow } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { rowProblem, scheduleRowOf } from '@/domain/activities/planChecks';

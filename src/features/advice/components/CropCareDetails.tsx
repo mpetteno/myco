@@ -41,7 +41,9 @@ export function CropCareDetails({ plant, guidance, reasons }: CareReference) {
       const entry =
         entries.find((entry) => plant.cultivarId && entry.context.cultivar_id === plant.cultivarId) ??
         entries.find((entry) => !entry.context.cultivar_id);
-      return entry ? display.field('plant_guidance', entry.entry_id, key, value, entry.source_version) : value;
+      return entry
+        ? display.field('plant_guidance', { id: entry.entry_id, version: entry.source_version }, key, value)
+        : value;
     }
     if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
     return referenceText(t, String(value));

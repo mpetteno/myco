@@ -41,9 +41,7 @@ export function BedResizeHandles({
       gesture.current.original,
       handle,
       { xCm: node.x(), yCm: node.y() },
-      garden,
-      beds,
-      reportBlocked && onBlocked ? { t, onBlocked } : undefined,
+      { garden, beds, blocked: reportBlocked && onBlocked ? { t, onBlocked } : undefined },
     );
     const resized = proposed && (!canResize || canResize(proposed)) ? proposed : gesture.current.lastValid;
     gesture.current.lastValid = resized;

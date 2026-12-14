@@ -309,7 +309,7 @@ export function useBedEditor({
         setError(t('suggestions.staleComponent'));
         return;
       }
-      const replacement = replacePatternCrop(plan, bed, target.id, action.componentId, plant);
+      const replacement = replacePatternCrop(plan, bed, { areaId: target.id, componentId: action.componentId, plant });
       if (replacement.issue) {
         setError(t(replacement.issue));
         return;

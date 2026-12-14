@@ -190,7 +190,9 @@ export function CompanionRuleForm({
           label={t('translation.reason')}
           maxLength={MAX_NOTES_LENGTH}
           value={
-            readOnly && current ? display.field('companion_rules', current.id, 'notes', notes, current.version) : notes
+            readOnly && current
+              ? display.field('companion_rules', { id: current.id, version: current.version }, 'notes', notes)
+              : notes
           }
           disabled={pending || readOnly}
           onChange={(event) => setNotes(event.target.value)}

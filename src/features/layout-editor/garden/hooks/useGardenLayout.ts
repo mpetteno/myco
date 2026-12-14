@@ -139,7 +139,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
 
   function pasteBed(copied: BedCopy): Bed | null {
     const { dimensions, beds } = snapshot.current;
-    const pasted = getPastedBed(copied, dimensions, beds, nextId(), obstacles(snapshot.current));
+    const pasted = getPastedBed(copied, dimensions, beds, { id: nextId(), obstacles: obstacles(snapshot.current) });
     if (!pasted) return null;
     setBeds([...beds, pasted]);
     return pasted;
@@ -151,7 +151,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
 
   function saveComposter(details: ComposterDetails, id?: string, onCreated?: (id: string) => void): string | null {
     const binId = id ?? nextId();
-    const result = saveComposterInLayout(snapshot.current, details, binId, id !== undefined, t);
+    const result = saveComposterInLayout(snapshot.current, details, { id: binId, editing: id !== undefined }, t);
     if (result.error !== undefined) return result.error;
     commit({ ...snapshot.current, composters: result.composters });
     if (!id) onCreated?.(binId);

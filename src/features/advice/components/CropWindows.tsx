@@ -29,7 +29,7 @@ export function CropWindows({
     : ['direct_sowing', 'seedbed_sowing', 'transplant'];
   const windows = candidate.plants.flatMap((plant) =>
     activities.flatMap((activity) => {
-      const { windows } = regionalGrowingWindow(references, location, plant, activity, date);
+      const { windows } = regionalGrowingWindow({ references, location }, plant, activity, date);
       return windows[0] ? [{ plant, activity, range: windows[0] }] : [];
     }),
   );

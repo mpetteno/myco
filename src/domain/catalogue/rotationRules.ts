@@ -39,25 +39,33 @@ export function rotationAdvice(
   previous: RotationPlant,
   rules: readonly RotationRule[],
 ): RotationAdvice {
-  const matches = (rule: RotationRule, prefix: RuleSide, plant: RotationPlant) =>
-    rule[`${prefix}_cultivar_id`]
-      ? rule[`${prefix}_cultivar_id`] === plant.cultivarId
-      : rule[`${prefix}_plant_type_id`]
-        ? rule[`${prefix}_plant_type_id`] === plant.id
-        : rule[`${prefix}_family_id`] === plant.familyId;
   const score = (rule: RotationRule) =>
-    (rule.current_cultivar_id ? VARIETY_RULE_WEIGHT : rule.current_plant_type_id ? 1 : 0) +
-    (rule.previous_cultivar_id ? VARIETY_RULE_WEIGHT : rule.previous_plant_type_id ? 1 : 0);
-  const matching = rules.filter((rule) => matches(rule, 'current', current) && matches(rule, 'previous', previous));
+    sideWeight(rule.current_cultivar_id, rule.current_plant_type_id) +
+    sideWeight(rule.previous_cultivar_id, rule.previous_plant_type_id);
+  const matching = rules.filter(
+    (rule) => ruleMatches(rule, 'current', current) && ruleMatches(rule, 'previous', previous),
+  );
   const priority = Math.max(-1, ...matching.map(score));
   const applicable = matching.filter((rule) => score(rule) === priority);
   const automatic =
     !applicable.length && !!automaticFamilyPredecessor(current.familyId) && current.familyId === previous.familyId;
-  const relationship =
-    applicable.some((rule) => rule.relationship === 'avoid_after') || automatic
-      ? 'avoid_after'
-      : applicable.length
-        ? 'favourable_after'
-        : 'unknown';
+  const relationship = rotationRelationship(applicable, automatic);
   return { rules: applicable, relationship, automatic } as const;
+}
+
+// A rule side names a variety, a crop or a family; the most specific one it names must match.
+function ruleMatches(rule: RotationRule, side: RuleSide, plant: RotationPlant): boolean {
+  if (rule[`${side}_cultivar_id`]) return rule[`${side}_cultivar_id`] === plant.cultivarId;
+  if (rule[`${side}_plant_type_id`]) return rule[`${side}_plant_type_id`] === plant.id;
+  return rule[`${side}_family_id`] === plant.familyId;
+}
+
+function sideWeight(cultivarId: string | null | undefined, plantTypeId: string | null | undefined): number {
+  if (cultivarId) return VARIETY_RULE_WEIGHT;
+  return plantTypeId ? 1 : 0;
+}
+
+function rotationRelationship(applicable: readonly RotationRule[], automatic: boolean): RotationAdvice['relationship'] {
+  if (applicable.some((rule) => rule.relationship === 'avoid_after') || automatic) return 'avoid_after';
+  return applicable.length ? 'favourable_after' : 'unknown';
 }

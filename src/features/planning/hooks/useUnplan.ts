@@ -4,13 +4,8 @@
  * manure sowing brings back the cut planned with it.
  */
 
-import {
-  activityKey,
-  activitySuggestions,
-  matchesActivityScope,
-  scopeAreas,
-  scopedSeedbed,
-} from '@/domain/activities/draftActivityPlan';
+import { activitySuggestions } from '@/domain/activities/activitySuggestions';
+import { activityKey, matchesActivityScope, scopeAreas, scopedSeedbed } from '@/domain/activities/draftActivityPlan';
 import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { greenManureArea } from '@/domain/activities/greenManurePlan';

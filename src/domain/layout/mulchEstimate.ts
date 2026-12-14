@@ -105,12 +105,7 @@ export function totalMulchEstimates(
         missingWeight: 0,
       };
       if (layer.material.version > total.material.version) total.material = layer.material;
-      if (estimate.quantity === null) total.missingDepth++;
-      else {
-        total.quantity = (total.quantity ?? 0) + estimate.quantity;
-        if (estimate.weightKg === null) total.missingWeight++;
-        else total.weightKg = (total.weightKg ?? 0) + estimate.weightKg;
-      }
+      addEstimate(total, estimate);
       totals.set(key, total);
     }
   }
@@ -126,4 +121,18 @@ export function formatMulchEstimate({ quantity, unit, weightKg }: Estimate, loca
   if (quantity === null) return '';
   const amount = formatMulchQuantity(quantity, unit, locale);
   return weightKg === null ? amount : `${amount} · ${formatMulchQuantity(weightKg, 'kg', locale)}`;
+}
+
+// Adds one layer's amounts to its material's total, counting the layers with no depth or weight.
+function addEstimate(
+  total: Mutable<Estimate> & { missingDepth: number; missingWeight: number },
+  estimate: Estimate,
+): void {
+  if (estimate.quantity === null) {
+    total.missingDepth++;
+    return;
+  }
+  total.quantity = (total.quantity ?? 0) + estimate.quantity;
+  if (estimate.weightKg === null) total.missingWeight++;
+  else total.weightKg = (total.weightKg ?? 0) + estimate.weightKg;
 }

@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import {
-  activityKey,
-  activitySuggestions,
-  orderSeedbedBeforeTransplants,
-  scopeLabel,
-} from '@/domain/activities/draftActivityPlan';
+import { activitySuggestions } from '@/domain/activities/activitySuggestions';
+import { activityKey, orderSeedbedBeforeTransplants, scopeLabel } from '@/domain/activities/draftActivityPlan';
 import type { ActivityReview, Scope, Suggestion } from '@/domain/activities/draftActivityPlan';
 import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
@@ -96,7 +92,7 @@ export function UpcomingWork({
       const row = scopedActivity(proposal, scope);
       if (!row) return [];
       const activity = plantingActivity(row);
-      const timing = activity && draftActivityTiming(garden, row, reference.references, today);
+      const timing = activity && draftActivityTiming(garden, row, reference.references, { from: today });
       return activity && timing ? [{ row, activity, timing, key: activityKey(proposal) }] : [];
     })
     .sort((a, b) => (a.timing.regional?.start ?? LAST_DAY).localeCompare(b.timing.regional?.start ?? LAST_DAY));

@@ -32,10 +32,17 @@ export type ResizeHandle = (typeof RESIZE_HANDLES)[number];
 // Who hears why a resize was refused, and in which language.
 type BlockedResize = { readonly t: Translator; readonly onBlocked: (message: string | null) => void };
 
+/** What a resized bed must stay clear of, and who hears why a resize was refused. */
+export type ResizeSurroundings = {
+  readonly garden: GardenDimensions;
+  readonly beds: readonly LayoutFootprint[];
+  readonly blocked?: BlockedResize;
+};
+
 export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosition {
   return {
-    xCm: bed.xCm + (handle.includes('left') ? 0 : handle.includes('right') ? bed.widthCm : bed.widthCm / 2),
-    yCm: bed.yCm + (handle.includes('top') ? 0 : handle.includes('bottom') ? bed.lengthCm : bed.lengthCm / 2),
+    xCm: bed.xCm + handleOffset(handle, ['left', 'right'], bed.widthCm),
+    yCm: bed.yCm + handleOffset(handle, ['top', 'bottom'], bed.lengthCm),
   };
 }
 
@@ -62,9 +69,7 @@ export function getResizedBed(
   original: Bed,
   handle: ResizeHandle,
   pointer: BedPosition,
-  garden: GardenDimensions,
-  beds: readonly LayoutFootprint[],
-  blocked?: BlockedResize,
+  { garden, beds, blocked }: ResizeSurroundings,
 ): Bed | null {
   if (!Number.isFinite(pointer.xCm) || !Number.isFinite(pointer.yCm)) return null;
   let leftCm = original.xCm;
@@ -92,4 +97,11 @@ export function getResizedBed(
   const error = resized.error ?? (problem && t(problem));
   blocked?.onBlocked(error);
   return error ? null : resized.bed;
+}
+
+// How far a handle is from the bed's start on one axis: at the start, at the end or halfway.
+function handleOffset(handle: ResizeHandle, [startSide, endSide]: readonly [string, string], sizeCm: number): number {
+  if (handle.includes(startSide)) return 0;
+  if (handle.includes(endSide)) return sizeCm;
+  return sizeCm / 2;
 }

@@ -177,7 +177,7 @@ export function ReferenceForm({
               .filter((row) => field.reference !== 'plant_cultivars' || row.plant_type_id === values.plant_type_id)
               .map((row) => ({
                 value: row.id,
-                label: display.field(field.reference!, row.id, 'name', String(row.name)),
+                label: display.field(field.reference!, { id: row.id }, 'name', String(row.name)),
               }));
           if (field.type === 'boolean')
             choices = [
@@ -193,7 +193,7 @@ export function ReferenceForm({
             choices = targets.flatMap(({ entity, kind, label }) =>
               data[entity].map((row) => ({
                 value: `${kind}:${row.id}`,
-                label: `${display.field(entity, row.id, 'name', String(row.name), row.version)} · ${t(label)}`,
+                label: `${display.field(entity, { id: row.id, version: row.version }, 'name', String(row.name))} · ${t(label)}`,
               })),
             );
           }

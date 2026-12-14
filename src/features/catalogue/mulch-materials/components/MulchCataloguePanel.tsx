@@ -175,7 +175,7 @@ export function MulchCataloguePanel({
     .filter(
       (item) =>
         item.available !== false &&
-        `${item.name} ${name(item)} ${display.field('mulch_types', item.id, 'notes', item.notes)}`
+        `${item.name} ${name(item)} ${display.field('mulch_types', { id: item.id }, 'notes', item.notes)}`
           .toLocaleLowerCase(locale)
           .includes(query),
     )

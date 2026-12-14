@@ -197,7 +197,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
     [9, 6],
   );
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [current] };
-  const work = model.generateTaskWork(garden, bed.id, 'planting');
+  const work = model.generateTaskWork(garden, { bedId: bed.id, activity: 'planting' });
   assert.ok(
     work.workItems.some((item) => item.text.includes('9 Crop a plants') && item.text.includes('row sequence entry 1')),
   );
@@ -341,7 +341,7 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [source] };
     assert.ok(
       model
-        .generateTaskWork(garden, bed.id, 'planting')
+        .generateTaskWork(garden, { bedId: bed.id, activity: 'planting' })
         .workItems.some((item) => item.text.includes(`within-row sequence entry 2 (${sequence})`)),
     );
     const observations = model.groundHistory(

@@ -125,7 +125,7 @@ export function CropCultivarFields({
         {savedCrop && !outsideFilter && (
           <option value={cropId}>
             {t('planting.savedReference', {
-              name: display.field('plant_types', plant.id, 'name', plant.name, plant.typeVersion),
+              name: display.field('plant_types', { id: plant.id, version: plant.typeVersion }, 'name', plant.name),
             })}
           </option>
         )}
@@ -139,7 +139,7 @@ export function CropCultivarFields({
       {outsideFilter && (
         <Hint size="sm" role="status">
           {t('planting.currentOutsideFilter', {
-            name: display.field('plant_types', plant.id, 'name', plant.name, plant.typeVersion),
+            name: display.field('plant_types', { id: plant.id, version: plant.typeVersion }, 'name', plant.name),
           })}
         </Hint>
       )}
@@ -156,10 +156,9 @@ export function CropCultivarFields({
               {t('planting.savedReference', {
                 name: display.field(
                   'plant_cultivars',
-                  plant.cultivarId,
+                  { id: plant.cultivarId, version: plant.cultivarVersion },
                   'name',
                   plant.cultivarName ?? '',
-                  plant.cultivarVersion,
                 ),
               })}
             </option>

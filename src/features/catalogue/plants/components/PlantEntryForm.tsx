@@ -252,7 +252,7 @@ export function PlantEntryForm({
           maxLength={MAX_NOTES_LENGTH}
           value={
             readOnly && current
-              ? display.field(kind === 'family' ? 'plant_families' : 'plant_types', current.id, 'notes', notes)
+              ? display.field(kind === 'family' ? 'plant_families' : 'plant_types', { id: current.id }, 'notes', notes)
               : notes
           }
           disabled={pending || readOnly}

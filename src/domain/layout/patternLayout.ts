@@ -63,11 +63,7 @@ export function layoutPatternRows(area: PatternRowArea, t: Translator): PatternR
     area.pattern.kind === 'in-row'
       ? band({ ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) }, planted, row)
       : null;
-  const candidates = inRowBand
-    ? rows.rows * inRowBand.count
-    : alternating
-      ? bands.reduce((sum, b, i) => sum + Math.max(0, Math.floor((rows.rows - 1 - i) / bands.length) + 1) * b.count, 0)
-      : rows.rows * bands.reduce((sum, b) => sum + b.count, 0);
+  const candidates = candidateCount(rows.rows, bands, inRowBand, area.pattern.kind);
   const mixedError =
     area.pattern.kind !== 'single' &&
     (!rows.rows ||
@@ -114,4 +110,20 @@ function band(entry: RowComponent, planted: Stretch, row: Stretch): Band {
     intervalStart: row.start,
     intervalEnd: row.end,
   };
+}
+
+// How many plants the rows hold: alternating rows give each crop every few rows only.
+function candidateCount(
+  rowCount: number,
+  bands: readonly Band[],
+  inRowBand: Band | null,
+  kind: PatternRowArea['pattern']['kind'],
+): number {
+  if (inRowBand) return rowCount * inRowBand.count;
+  if (kind === 'alternating')
+    return bands.reduce(
+      (sum, b, i) => sum + Math.max(0, Math.floor((rowCount - 1 - i) / bands.length) + 1) * b.count,
+      0,
+    );
+  return rowCount * bands.reduce((sum, b) => sum + b.count, 0);
 }

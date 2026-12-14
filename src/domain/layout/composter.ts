@@ -113,8 +113,7 @@ export function validComposterShape(shape: ComposterShape): boolean {
 export function saveComposterInLayout(
   { dimensions, beds, composters = [] }: GardenDocument,
   details: ComposterDetails,
-  id: string,
-  editing: boolean,
+  { id, editing }: { readonly id: string; readonly editing: boolean },
   t: Translator,
 ): { composters: readonly Composter[]; error?: never } | { error: string; composters?: never } {
   const name = details.name.trim();

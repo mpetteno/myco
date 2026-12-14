@@ -182,7 +182,12 @@ export function GroundCatalogueForm({
                 disabled={readOnly}
                 value={
                   readOnly && existingProduct
-                    ? display.field('products', existingProduct.id, 'notes', notes, existingProduct.version)
+                    ? display.field(
+                        'products',
+                        { id: existingProduct.id, version: existingProduct.version },
+                        'notes',
+                        notes,
+                      )
                     : notes
                 }
                 onChange={(event) => setNotes(event.target.value)}

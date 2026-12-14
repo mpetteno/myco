@@ -62,8 +62,7 @@ export function TransplantSowing({ id, scheduled = false }: { id: string; schedu
         garden,
         { type: 'seedbed_sowing', seedbedPlan: [{ plant, planned: 1, buffer: 0, sources: [] }] },
         reference.references,
-        today,
-        combineReadiness([estimate]),
+        { from: today, readiness: combineReadiness([estimate]) },
       );
       return [
         {

@@ -16,6 +16,9 @@ import type { CalendarActivity } from './referenceOptions';
  * region, or without calendar entries at all. */
 export type PlantingSeason = 'now' | 'outside' | 'unavailable' | 'unknown';
 
+/** The catalogue and the regional calendar profile to read a crop's months from. */
+export type CalendarSource = { readonly references: ReferenceData | null; readonly profileId: string | undefined };
+
 /** The calendar entries of a crop for some kinds of work, and those open in the month asked about. */
 export type PlantingWindow = {
   readonly entries: readonly PlantCalendarEntry[];
@@ -34,8 +37,7 @@ export function regionalCalendar(
 }
 
 export function plantingWindow(
-  references: ReferenceData | null,
-  profileId: string | undefined,
+  { references, profileId }: CalendarSource,
   plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
   month: number,
   activities: readonly CalendarActivity[],
@@ -54,7 +56,7 @@ export function plantingWindow(
       (window) => window.calendar_entry_id === entry.id && monthInWindow(month, window.start_month, window.end_month),
     ),
   );
-  const season = active.length ? 'now' : !entries.length ? 'unknown' : windows.length ? 'outside' : 'unavailable';
+  const season = plantingSeason({ active: active.length, entries: entries.length, windows: windows.length });
   return { entries, active, season } as const;
 }
 
@@ -64,5 +66,22 @@ export function seedbedWindow(
   plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
   month: number,
 ): PlantingWindow {
-  return plantingWindow(references, regionalCalendar(references, location)?.id, plant, month, ['seedbed_sowing']);
+  return plantingWindow({ references, profileId: regionalCalendar(references, location)?.id }, plant, month, [
+    'seedbed_sowing',
+  ]);
+}
+
+// Counts of the crop's open entries, of all its entries, and of their windows in the region.
+function plantingSeason({
+  active,
+  entries,
+  windows,
+}: {
+  active: number;
+  entries: number;
+  windows: number;
+}): PlantingSeason {
+  if (active) return 'now';
+  if (!entries) return 'unknown';
+  return windows ? 'outside' : 'unavailable';
 }

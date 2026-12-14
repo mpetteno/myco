@@ -94,7 +94,7 @@ export function SeedbedAdvice({
           </div>
           <p>{t(seasonMessages[season])}</p>
           {active.map((entry) => {
-            const notes = display.field('plant_calendar_entries', entry.id, 'notes', entry.notes);
+            const notes = display.field('plant_calendar_entries', { id: entry.id }, 'notes', entry.notes);
             return notes ? <p key={entry.id}>{notes}</p> : null;
           })}
         </>

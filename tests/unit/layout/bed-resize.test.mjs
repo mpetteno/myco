@@ -51,8 +51,7 @@ test('minimum row clearances and chosen rows stop shrinking atomically; broadcas
         source,
         'bottom-right',
         { xCm: dimensions.widthCm, yCm: dimensions.lengthCm },
-        { widthCm: 500, lengthCm: 500 },
-        [source],
+        { garden: { widthCm: 500, lengthCm: 500 }, beds: [source] },
       ),
       null,
     );
@@ -74,14 +73,17 @@ test('every bed handle adjusts areas while keeping the opposite edge and enforci
     ['bottom-middle', 150, 290],
     ['bottom-right', 190, 290],
   ]) {
-    const next = model.getResizedBed(source, handle, { xCm, yCm }, garden, [source]);
+    const next = model.getResizedBed(source, handle, { xCm, yCm }, { garden, beds: [source] });
     assert.ok(next, handle);
     assert.equal(next.areaPlan.areas[0].widthCm, next.widthCm);
     assert.equal(next.areaPlan.areas[0].lengthCm, next.lengthCm);
     assert.equal(model.validateAreaPlan(next.areaPlan, next), null);
   }
   const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
-  assert.equal(model.getResizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, garden, [source, neighbour]), null);
+  assert.equal(
+    model.getResizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, { garden, beds: [source, neighbour] }),
+    null,
+  );
 });
 
 test('a refused bed resize reports its reason as a message in the language it is given', () => {
@@ -95,17 +97,13 @@ test('a refused bed resize reports its reason as a message in the language it is
     source,
     'middle-right',
     { xCm: 210, yCm: 200 },
-    garden,
-    [source, neighbour],
-    blocked,
+    { garden, beds: [source, neighbour], blocked },
   );
   const accepted = model.getResizedBed(
     source,
     'middle-right',
     { xCm: 190, yCm: 200 },
-    garden,
-    [source, neighbour],
-    blocked,
+    { garden, beds: [source, neighbour], blocked },
   );
 
   assert.equal(refused, null);

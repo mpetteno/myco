@@ -6,12 +6,8 @@
 
 import { useRef } from 'react';
 
-import {
-  activityKey,
-  activitySuggestions,
-  matchesActivityScope,
-  scopeAreas,
-} from '@/domain/activities/draftActivityPlan';
+import { activitySuggestions } from '@/domain/activities/activitySuggestions';
+import { activityKey, matchesActivityScope, scopeAreas } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import {

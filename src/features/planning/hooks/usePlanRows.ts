@@ -7,7 +7,8 @@
 
 import { useMemo, useState } from 'react';
 
-import { activityKey, activitySuggestions } from '@/domain/activities/draftActivityPlan';
+import { activitySuggestions } from '@/domain/activities/activitySuggestions';
+import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import {

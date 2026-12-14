@@ -115,10 +115,9 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: BedEditor }) {
                   {t('editor.savedReference', {
                     name: display.field(
                       'seed_mixtures',
-                      savedMixture.id,
+                      { id: savedMixture.id, version: savedMixture.version },
                       'name',
                       savedMixture.name,
-                      savedMixture.version,
                     ),
                   })}
                 </option>

@@ -141,55 +141,13 @@ export function validateTask(details: TaskDetails, t: Translator = english): str
 export const isWorkOnlyCompletion = (task: GardenTask): boolean =>
   !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
+/** Tasks and recorded events in one list by date: a completed task shows what its event recorded. */
 export function combineWork(tasks: readonly GardenTask[], events: readonly WorkEvent[], today = dayKey()): WorkEntry[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const linked = new Set(tasks.map((task) => task.completionEventId).filter(Boolean));
-  const result: WorkEntry[] = tasks.map((task) => {
-    const event = task.completionEventId ? byId.get(task.completionEventId) : undefined;
-    const completed = task.status === 'completed';
-    return {
-      id: `task:${task.id}`,
-      gardenId: task.gardenId,
-      bedId: task.bedId || undefined,
-      bedName: event?.bedName ?? task.bedName,
-      title: event?.title ?? task.title,
-      notes: event?.notes ?? (completed ? (task.completedNotes ?? '') : task.notes),
-      date: completed ? (event?.date ?? task.completedDate!) : task.plannedDate,
-      status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,
-      activityType: task.activityType,
-      task,
-      event: event?.deleted ? undefined : event,
-      historyRemoved:
-        completed &&
-        !isSeedbedOnlyActivity(task.activityType) &&
-        !isWorkOnlyCompletion(task) &&
-        (!event || event.deleted),
-      plannedDate:
-        task.activityType === 'seedbed_loss' || task.activityType === 'seedbed_discard' ? undefined : task.plannedDate,
-    };
-  });
+  const result: WorkEntry[] = tasks.map((task) => taskEntry(task, byId, today));
   for (const event of events)
-    if (!event.deleted && !event.layoutOnly && !linked.has(event.id))
-      result.push({
-        id: `event:${event.id}`,
-        gardenId: event.gardenId,
-        bedId: event.bedId,
-        bedName: event.bedName,
-        title: event.title,
-        notes: event.notes,
-        date: event.plantOutcome?.occurredOn ?? event.date,
-        status: 'completed',
-        activityType:
-          event.plantOutcome && event.plantOutcome.kind !== 'dead'
-            ? 'harvest'
-            : event.kind === 'mulch'
-              ? 'mulch'
-              : event.kind === 'planting'
-                ? 'planting'
-                : 'other',
-        event,
-        plannedDate: event.plannedDate,
-      });
+    if (!event.deleted && !event.layoutOnly && !linked.has(event.id)) result.push(eventEntry(event));
   return result.sort(
     (a, b) =>
       a.date.localeCompare(b.date) ||
@@ -209,4 +167,55 @@ export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters):
       (!filters.day || entry.date === filters.day) &&
       (filters.allDates || entry.date.startsWith(filters.month)),
   );
+}
+
+// A task as an entry; once completed, it shows what its event recorded.
+function taskEntry(task: GardenTask, byId: ReadonlyMap<string, WorkEvent>, today: string): WorkEntry {
+  const event = task.completionEventId ? byId.get(task.completionEventId) : undefined;
+  const completed = task.status === 'completed';
+  return {
+    id: `task:${task.id}`,
+    gardenId: task.gardenId,
+    bedId: task.bedId || undefined,
+    bedName: event?.bedName ?? task.bedName,
+    title: event?.title ?? task.title,
+    notes: event?.notes ?? (completed ? (task.completedNotes ?? '') : task.notes),
+    date: completed ? (event?.date ?? task.completedDate!) : task.plannedDate,
+    status: task.status === 'planned' && task.plannedDate < today ? 'overdue' : task.status,
+    activityType: task.activityType,
+    task,
+    event: event?.deleted ? undefined : event,
+    historyRemoved:
+      completed &&
+      !isSeedbedOnlyActivity(task.activityType) &&
+      !isWorkOnlyCompletion(task) &&
+      (!event || event.deleted),
+    plannedDate:
+      task.activityType === 'seedbed_loss' || task.activityType === 'seedbed_discard' ? undefined : task.plannedDate,
+  };
+}
+
+// A recorded event no task stands for.
+function eventEntry(event: WorkEvent): WorkEntry {
+  return {
+    id: `event:${event.id}`,
+    gardenId: event.gardenId,
+    bedId: event.bedId,
+    bedName: event.bedName,
+    title: event.title,
+    notes: event.notes,
+    date: event.plantOutcome?.occurredOn ?? event.date,
+    status: 'completed',
+    activityType: eventActivityType(event),
+    event,
+    plannedDate: event.plannedDate,
+  };
+}
+
+// A harvest outcome counts as a harvest; other events by their kind.
+function eventActivityType(event: WorkEvent): WorkEntry['activityType'] {
+  if (event.plantOutcome && event.plantOutcome.kind !== 'dead') return 'harvest';
+  if (event.kind === 'mulch') return 'mulch';
+  if (event.kind === 'planting') return 'planting';
+  return 'other';
 }

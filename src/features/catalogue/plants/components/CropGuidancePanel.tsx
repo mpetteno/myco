@@ -148,7 +148,7 @@ export function CropGuidancePanel({
       const parent = data.plant_types.find((item) => item.id === row.plant_type_id);
       return {
         value: `cultivar:${row.id}`,
-        label: `${parent ? display.field('plant_types', parent.id, 'name', String(parent.name)) : ''} · ${display.field('plant_cultivars', row.id, 'name', String(row.name))}`,
+        label: `${parent ? display.field('plant_types', { id: parent.id }, 'name', String(parent.name)) : ''} · ${display.field('plant_cultivars', { id: row.id }, 'name', String(row.name))}`,
         familyId: row.plant_type_id === cropId ? family?.id : (parent?.family_id as string | undefined),
       };
     }),
@@ -216,7 +216,7 @@ export function CropGuidancePanel({
     const original = values[spec.key] ?? '';
     const value =
       !admin && sourceRow && entity && isTranslatableCatalogueField(entity, spec.key) && (ownRow || draftRow?.source)
-        ? display.field(entity, sourceRow.id, spec.key, original, sourceRow.version)
+        ? display.field(entity, { id: sourceRow.id, version: sourceRow.version }, spec.key, original)
         : original;
     const props = {
       id: `${fieldPrefix}${prefix}-${spec.key}`,
@@ -255,7 +255,7 @@ export function CropGuidancePanel({
     if (spec.reference)
       choices = data[spec.reference].map((row) => ({
         value: row.id,
-        label: display.field(spec.reference!, row.id, 'name', String(row.name)),
+        label: display.field(spec.reference!, { id: row.id }, 'name', String(row.name)),
       }));
     if (spec.type === 'boolean')
       choices = [
@@ -451,13 +451,18 @@ export function CropGuidancePanel({
         <CatalogueBack onBack={onBack} disabled={pending} />
         <span className={faintText}>
           {cultivarId
-            ? `${t('catalogue.label.cultivar')} · ${display.field('plant_types', crop.id, 'name', String(crop.name), crop.version)}`
-            : `${t('catalogue.label.crop')} · ${family ? display.field('plant_families', family.id, 'name', String(family.name), family.version) : ''}`}
+            ? `${t('catalogue.label.cultivar')} · ${display.field('plant_types', { id: crop.id, version: crop.version }, 'name', String(crop.name))}`
+            : `${t('catalogue.label.crop')} · ${family ? display.field('plant_families', { id: family.id, version: family.version }, 'name', String(family.name)) : ''}`}
         </span>
       </div>
       <div>
         <h3 ref={detailHeading} tabIndex={-1} className="text-2xl font-semibold tracking-tight">
-          {display.field(cultivarId ? 'plant_cultivars' : 'plant_types', owner.id, 'name', String(owner.name ?? name))}
+          {display.field(
+            cultivarId ? 'plant_cultivars' : 'plant_types',
+            { id: owner.id },
+            'name',
+            String(owner.name ?? name),
+          )}
         </h3>
         <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
           {admin ? t('catalogue.editPageHint') : t('catalogue.readPageHint')}
@@ -541,7 +546,7 @@ export function CropGuidancePanel({
               const inherited = cultivarId ? baseCare?.[spec.key] : undefined;
               const inheritedValue =
                 spec.key === 'watering_notes' && baseCare && typeof inherited === 'string'
-                  ? display.field('plant_guidance', baseCare.id, spec.key, inherited, baseCare.version)
+                  ? display.field('plant_guidance', { id: baseCare.id, version: baseCare.version }, spec.key, inherited)
                   : inherited;
               return field(spec, care.values, (key, value) => valueChanged(care, key, value), 'care', inheritedValue);
             })}
@@ -598,12 +603,12 @@ export function CropGuidancePanel({
                     maxLength={MAX_NOTES_LENGTH}
                     value={
                       !admin && row.original
-                        ? display.field('plant_depths', row.original.id, 'notes', row.values.notes)
+                        ? display.field('plant_depths', { id: row.original.id }, 'notes', row.values.notes)
                         : row.values.notes
                     }
                     placeholder={
                       row.source
-                        ? display.field('plant_depths', row.source.id, 'notes', String(row.source.notes ?? ''))
+                        ? display.field('plant_depths', { id: row.source.id }, 'notes', String(row.source.notes ?? ''))
                         : ''
                     }
                     disabled={!admin || pending || needsRefresh}

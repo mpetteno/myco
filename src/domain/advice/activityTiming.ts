@@ -39,6 +39,21 @@ export type DateRange = { readonly start: string; readonly end: string };
 
 export type ReadinessConstraint = { readonly windows: readonly DateRange[]; readonly pending: boolean };
 
+/** Where the garden is and what the catalogue says, the two sources of every timing. */
+export type TimingSource = {
+  readonly references: ReferenceData | null;
+  readonly location: GardenLocation | undefined;
+};
+
+/** The crops to start together, how, and from which day; optionally only once seedlings are ready, in some months. */
+export type TimingRequest = {
+  readonly plants: readonly TimingPlant[];
+  readonly activity: PlantingActivity;
+  readonly from: string;
+  readonly readiness?: ReadinessConstraint;
+  readonly allowedMonths?: readonly number[];
+};
+
 type RegionalTiming = {
   readonly status: 'known' | 'unknown' | 'unavailable';
   readonly windows: readonly DateRange[];
@@ -54,6 +69,10 @@ export type ActivityTiming = {
   readonly preference?: MoonDirection;
 };
 
+type MonthSegment = { month: number; range: DateRange };
+
+type ActivityMonths = ReturnType<typeof activityMonths>;
+
 export const isRecommendedDay = (timing: ActivityTiming, day: string): boolean =>
   timing.recommended.some((range) => includesDay(range, day));
 
@@ -61,16 +80,13 @@ export const isRegionalDay = (timing: ActivityTiming, day: string): boolean =>
   !!timing.regional && includesDay(timing.regional, day);
 
 export function regionalGrowingWindow(
-  references: ReferenceData | null,
-  location: GardenLocation | undefined,
+  { references, location }: TimingSource,
   plant: TimingPlant,
   activity: PlantingActivity,
   from: string,
 ): RegionalTiming {
   const months = activityMonths(references, regionalCalendar(references, location)?.id, plant, activity);
-  const windows: DateRange[] = [];
-  for (const { month, range } of monthlySegments(from)) if (months.contains(month)) appendRange(windows, range);
-  return { status: months.status, windows };
+  return { status: months.status, windows: monthRanges(monthlySegments(from), months) };
 }
 
 /** A variety's own preference, "any" included, replaces its crop's. Undefined means any moon. */
@@ -97,13 +113,8 @@ export function suggestedDay(range: DateRange): string {
 }
 
 export function recommendActivityTiming(
-  references: ReferenceData | null,
-  location: GardenLocation | undefined,
-  plants: readonly TimingPlant[],
-  activity: PlantingActivity,
-  from: string,
-  readiness?: ReadinessConstraint,
-  allowedMonths?: readonly number[],
+  { references, location }: TimingSource,
+  { plants, activity, from, readiness, allowedMonths }: TimingRequest,
 ): ActivityTiming {
   const unique = [
     ...new Map(plants.filter((plant) => plant.id).map((plant) => [plantSelectionKey(plant), plant])).values(),
@@ -111,11 +122,11 @@ export function recommendActivityTiming(
   const segments = monthlySegments(from);
   const profile = regionalCalendar(references, location);
   const months = unique.map((plant) => activityMonths(references, profile?.id, plant, activity));
-  const crops = unique.map((plant, index) => {
-    const windows: DateRange[] = [];
-    for (const { month, range } of segments) if (months[index].contains(month)) appendRange(windows, range);
-    return { plant, windows, status: months[index].status };
-  });
+  const crops = unique.map((plant, index) => ({
+    plant,
+    windows: monthRanges(segments, months[index]),
+    status: months[index].status,
+  }));
   const result: ActivityTiming = { crops, recommended: [] };
   if (!crops.length || crops.some((crop) => crop.status !== 'known')) return { ...result, issue: 'incompleteWindow' };
   const shared: DateRange[] = [];
@@ -125,46 +136,16 @@ export function recommendActivityTiming(
   }
   if (!shared.length) return { ...result, issue: 'noSharedWindow' };
   if (readiness?.pending) return { ...result, regional: shared[0] };
-  const firstReady =
-    readiness?.windows.reduce((latest, range) => (range.start > latest ? range.start : latest), from) ?? from;
-  const lastReady =
-    readiness?.windows.reduce((earliest, range) => (range.end < earliest ? range.end : earliest), LAST_DAY) ?? LAST_DAY;
-  const regional = shared.find(
-    (range) => range.end >= firstReady && range.start <= lastReady && firstReady <= lastReady,
-  );
-  if (!regional) return { ...result, regional: shared[0], issue: 'noReadinessOverlap' };
-  const eligible = {
-    start: regional.start > firstReady ? regional.start : firstReady,
-    end: regional.end < lastReady ? regional.end : lastReady,
-  };
-
-  const preferences = new Set(unique.flatMap((plant) => effectiveMoonPreference(references, plant) ?? []));
-  const [preference] = preferences;
-  let recommended = [eligible];
-  let lunar: ActivityTiming['lunar'];
-  if (preferences.size > 1) lunar = 'conflict';
-  else if (preference) {
-    const days = rangeDays(eligible).map(isoDay);
-    const directions = days.map(moonDirectionAtNoon);
-    if (directions.some((direction) => !direction)) lunar = 'unavailable';
-    else {
-      const matching: DateRange[] = [];
-      days.forEach((day, index) => {
-        if (directions[index] === preference) appendRange(matching, { start: day, end: day });
-      });
-      if (matching.length) {
-        recommended = matching;
-        lunar = 'preferred';
-      } else lunar = 'noMatch';
-    }
-  }
+  const ready = readyWindow(shared, from, readiness);
+  if (!ready) return { ...result, regional: shared[0], issue: 'noReadinessOverlap' };
+  const { recommended, lunar, preference } = lunarTiming(references, unique, ready.eligible);
   return {
     crops,
-    regional,
+    regional: ready.regional,
     recommended,
     suggestedDay: suggestedDay(recommended[0]),
     lunar,
-    preference: preferences.size === 1 ? preference : undefined,
+    preference,
   };
 }
 
@@ -198,7 +179,7 @@ function monthlySegments(from: string) {
   anniversaryMonthEnd.setUTCMonth(anniversaryMonthEnd.getUTCMonth() + 1, 0);
   anniversary.setUTCDate(Math.min(start.getUTCDate(), anniversaryMonthEnd.getUTCDate()) - 1);
   const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : isoDay(anniversary);
-  const segments: { month: number; range: DateRange }[] = [];
+  const segments: MonthSegment[] = [];
   for (
     const cursor = new Date(first);
     cursor.getUTCFullYear() <= MAX_YEAR && isoDay(cursor) <= limit;
@@ -214,6 +195,55 @@ function monthlySegments(from: string) {
     });
   }
   return segments;
+}
+
+// The months the calendar allows, joined into ranges of days.
+function monthRanges(segments: readonly MonthSegment[], months: ActivityMonths): DateRange[] {
+  const windows: DateRange[] = [];
+  for (const { month, range } of segments) if (months.contains(month)) appendRange(windows, range);
+  return windows;
+}
+
+// The first shared range that meets the days every seedling is ready, and the part of it they share.
+function readyWindow(
+  shared: readonly DateRange[],
+  from: string,
+  readiness: ReadinessConstraint | undefined,
+): { regional: DateRange; eligible: DateRange } | undefined {
+  const firstReady =
+    readiness?.windows.reduce((latest, range) => (range.start > latest ? range.start : latest), from) ?? from;
+  const lastReady =
+    readiness?.windows.reduce((earliest, range) => (range.end < earliest ? range.end : earliest), LAST_DAY) ?? LAST_DAY;
+  const regional = shared.find(
+    (range) => range.end >= firstReady && range.start <= lastReady && firstReady <= lastReady,
+  );
+  if (!regional) return undefined;
+  const eligible = {
+    start: regional.start > firstReady ? regional.start : firstReady,
+    end: regional.end < lastReady ? regional.end : lastReady,
+  };
+  return { regional, eligible };
+}
+
+// Narrows the eligible days to the moon the crops prefer. Crops that disagree keep every day.
+function lunarTiming(
+  references: ReferenceData | null,
+  plants: readonly TimingPlant[],
+  eligible: DateRange,
+): { recommended: DateRange[]; lunar: ActivityTiming['lunar']; preference?: MoonDirection } {
+  const preferences = new Set(plants.flatMap((plant) => effectiveMoonPreference(references, plant) ?? []));
+  const [preference] = preferences;
+  if (preferences.size > 1) return { recommended: [eligible], lunar: 'conflict' };
+  if (!preference) return { recommended: [eligible], lunar: undefined };
+  const days = rangeDays(eligible).map(isoDay);
+  const directions = days.map(moonDirectionAtNoon);
+  if (directions.some((direction) => !direction)) return { recommended: [eligible], lunar: 'unavailable', preference };
+  const matching: DateRange[] = [];
+  days.forEach((day, index) => {
+    if (directions[index] === preference) appendRange(matching, { start: day, end: day });
+  });
+  if (!matching.length) return { recommended: [eligible], lunar: 'noMatch', preference };
+  return { recommended: matching, lunar: 'preferred', preference };
 }
 
 function appendRange(ranges: Mutable<DateRange>[], range: DateRange) {
@@ -237,11 +267,15 @@ function activityMonths(
   const windows =
     references?.calendar_windows.filter((window) => entries.some((entry) => entry.id === window.calendar_entry_id)) ??
     [];
-  const status = windows.length ? 'known' : entries.length ? 'unavailable' : 'unknown';
   return {
-    status,
+    status: windowStatus(windows.length, entries.length),
     contains: (month: number) => windows.some((window) => monthInWindow(month, window.start_month, window.end_month)),
   } as const;
+}
+
+function windowStatus(windows: number, entries: number): RegionalTiming['status'] {
+  if (windows) return 'known';
+  return entries ? 'unavailable' : 'unknown';
 }
 
 function rangeDays(range: DateRange) {

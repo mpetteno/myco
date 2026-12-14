@@ -22,7 +22,7 @@ export function CatalogueLanguageField({
   if (!isTranslatableCatalogueField(target.entity, target.field)) return children;
   const preview =
     target.current && (!target.readOnly || showPreview)
-      ? display.field(target.entity, target.current.id, target.field, target.sourceValue)
+      ? display.field(target.entity, { id: target.current.id }, target.field, target.sourceValue)
       : target.sourceValue;
   return (
     <div className={`min-w-0 ${className}`}>

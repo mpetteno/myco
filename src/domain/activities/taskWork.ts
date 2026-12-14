@@ -6,12 +6,15 @@
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
+import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
-import type { BroadcastArea } from '@/domain/layout/areaPlan';
+import type { BroadcastArea, PatternRowArea } from '@/domain/layout/areaPlan';
 import { previewPlanting, areaPlantCounts } from '@/domain/layout/plantingGeometry';
+import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import { plantLabel } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { InRowSequence } from '@/domain/layout/rowPattern';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { english } from '@/shared/i18n/i18n';
@@ -44,6 +47,35 @@ type WorkLanguage = {
   readonly display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;
 };
 
+/** Which work to write: one bed, or every bed when `bedId` is empty; one area of it when `areaId` is set. */
+export type WorkTarget = { readonly bedId: string; readonly activity: ActivityType; readonly areaId?: string };
+
+const emptyMessages: Partial<Record<ActivityType, TranslationKey>> = {
+  mulch: 'work.emptyMulch',
+  harvest: 'work.emptyHarvest',
+  planting: 'work.emptyPlanting',
+};
+
+// How names and numbers are written in one language.
+type WorkWriter = {
+  readonly t: Translator;
+  readonly locale: string;
+  readonly number: (value: number) => string;
+  readonly plant: (plant: PlantSnapshot) => string;
+  readonly seed: (area: BroadcastArea) => string;
+  readonly seedQuantity: (area: BroadcastArea) => string;
+  readonly material: (material: MulchType) => string;
+};
+
+// One bed's planted rows and their preview, with the area the work is limited to.
+type BedWork = {
+  readonly bed: SavedGarden['beds'][number];
+  readonly rows: readonly PatternRowArea[];
+  readonly preview: PlantingPreview | null;
+  readonly areaId: string | undefined;
+  readonly inScope: (area: { id: string }) => boolean;
+};
+
 export function validateWork(recap: unknown, items: unknown, t: Translator = english): string | null {
   if (typeof recap !== 'string' || recap.length > MAX_WORK_RECAP_LENGTH) return t('work.recapLength');
   if (!Array.isArray(items) || items.length > MAX_WORK_ITEMS) return t('work.itemLimit');
@@ -70,141 +102,29 @@ export function validateWork(recap: unknown, items: unknown, t: Translator = eng
 
 export function generateTaskWork(
   garden: SavedGarden,
-  bedId: string,
-  activity: ActivityType,
-  areaId?: string,
-  { t, locale, display }: WorkLanguage = { t: english, locale: 'en' },
+  { bedId, activity, areaId }: WorkTarget,
+  language: WorkLanguage = { t: english, locale: 'en' },
 ): TaskWork {
-  const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 20 });
-  const plant = display?.plant ?? plantLabel;
-  const seed = (area: BroadcastArea) => display?.seed(area.sowing) || seedLabel(area.sowing, t);
-  const seedQuantity = (area: BroadcastArea) => formatGrams(sowingQuantity(area).total, locale);
+  const writer = workWriter(language);
+  const { t, number } = writer;
   const beds = bedId ? garden.beds.filter((bed) => bed.id === bedId) : garden.beds;
   if (bedId && !beds.length) return { workRecap: t('work.missingBed'), workItems: [] };
   const lines: string[] = [],
     instructions: string[] = [];
-  const add = (text: string) => {
-    if (instructions.length <= MAX_WORK_ITEMS) instructions.push(bounded(text, MAX_WORK_ITEM_LENGTH));
-  };
   for (const bed of beds) {
     if (instructions.length > MAX_WORK_ITEMS) break;
-    const rows = rowAreas(bed.areaPlan);
-    const preview = bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : null;
-    const inScope = (area: { id: string }) => !areaId || area.id === areaId;
-    const rowIndex = rows.findIndex((area) => area.id === areaId);
-    const rowPlants = areaId ? (preview?.counts[rowIndex]?.plants ?? 0) : (preview?.points.length ?? 0);
-    const dimensions = { bed: bed.name, width: number(bed.widthCm), length: number(bed.lengthCm) };
-    lines.push(
-      `${t('work.bedSize', dimensions)}${preview && !preview.error ? ` · ${t(rowPlants === 1 ? 'work.rowPlant' : 'work.rowPlants', { count: number(rowPlants) })}` : ''}`,
-    );
-    const rowLabels = rows.flatMap((area, index) => {
-      if (!inScope(area)) return [];
-      if (preview && !preview.error)
-        return areaPlantCounts(area, preview, index).map((component) =>
-          t('work.cropCount', {
-            crop: plant(component.plant),
-            count: t(component.plants === 1 ? 'work.plantCount' : 'work.plantsCount', {
-              count: number(component.plants),
-            }),
-          }),
-        );
-      return patternComponents(area.pattern).map((entry) => plant(entry.plant));
-    });
-    if (rowLabels.length) lines.push(rowLabels.join(', '));
-    for (const area of bed.areaPlan?.areas ?? []) {
-      if (area.kind === 'broadcast' && inScope(area)) lines.push(`${seed(area)} · ${seedQuantity(area)}`);
+    const work = bedWork(bed, areaId);
+    lines.push(...summaryLines(writer, work));
+    for (const text of bedInstructions(writer, work, activity)) {
+      if (instructions.length <= MAX_WORK_ITEMS) instructions.push(bounded(text, MAX_WORK_ITEM_LENGTH));
     }
-    const materials = [
-      ...new Set(
-        (savedMulchPlan(bed)?.areas ?? [])
-          .filter(inScope)
-          .flatMap((area) => area.layers.map((layer) => display?.material(layer.material) ?? layer.material.name)),
-      ),
-    ];
-    if (materials.length) lines.push(t('work.mulchSummary', { materials: materials.join(', ') }));
-    if (activity === 'planting' || activity === 'care' || activity === 'harvest') {
-      for (const [index, area] of rows.entries()) {
-        if (!inScope(area)) continue;
-        const areaIndex = bed.areaPlan ? bed.areaPlan.areas.findIndex((item) => item.id === area.id) : index;
-        const location = t('work.area', { bed: bed.name, number: number(areaIndex + 1) });
-        const components =
-          preview && !preview.error
-            ? areaPlantCounts(area, preview, index)
-            : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
-        for (const [componentIndex, component] of components.entries()) {
-          const crop = plant(component.plant);
-          if (activity === 'planting') {
-            const quantity =
-              component.plants === undefined
-                ? crop
-                : t(component.plants === 1 ? 'work.cropPlant' : 'work.cropPlants', {
-                    crop,
-                    count: number(component.plants),
-                  });
-            const entry = { number: number(componentIndex + 1) };
-            const arrangement =
-              area.pattern.kind === 'alternating'
-                ? t('work.rowEntry', entry)
-                : area.pattern.kind === 'in-row'
-                  ? t('work.inRowEntry', { ...entry, sequence: t(sequencePhrases[area.pattern.sequence]) })
-                  : t('work.savedRows');
-            add(t('work.plant', { quantity, location, arrangement }));
-          }
-          if (activity === 'care') add(t('work.care', { crop, location }));
-          if (activity === 'harvest') add(t('work.harvest', { crop, location }));
-        }
-      }
-      for (const [index, area] of (bed.areaPlan?.areas ?? []).entries())
-        if (area.kind === 'broadcast' && inScope(area)) {
-          const location = t('work.area', { bed: bed.name, number: number(index + 1) }),
-            name = seed(area);
-          if (activity === 'planting')
-            add(
-              t('work.sow', {
-                quantity: seedQuantity(area),
-                name,
-                location,
-                surface: formatArea(area.widthCm * area.lengthCm, locale),
-              }),
-            );
-          if (activity === 'care') add(t('work.sowingCare', { name, location }));
-          if (activity === 'harvest' && area.purpose !== 'green_manure')
-            add(t('work.sowingHarvest', { name, location }));
-        }
-    }
-    if (activity === 'mulch')
-      for (const [index, area] of (savedMulchPlan(bed)?.areas ?? []).entries()) {
-        if (!inScope(area)) continue;
-        const location = t(bed.areaPlan ? 'work.area' : 'work.mulchArea', {
-          bed: bed.name,
-          number: number(bed.areaPlan ? bed.areaPlan.areas.findIndex((item) => item.id === area.id) + 1 : index + 1),
-        });
-        add(
-          t('work.applyMulch', {
-            location,
-            materials: area.layers.map((layer) => display?.material(layer.material) ?? layer.material.name).join(' → '),
-            surface: formatArea(area.widthCm * area.lengthCm, locale),
-          }),
-        );
-      }
-    if (activity === 'other' && !areaId) add(t('work.other', dimensions));
   }
   if (instructions.length > MAX_WORK_ITEMS) {
     instructions.length = MAX_WORK_ITEMS - 1;
     instructions.push(t('work.remaining'));
   }
   if (!instructions.length)
-    add(
-      t(
-        activity === 'mulch'
-          ? 'work.emptyMulch'
-          : activity === 'harvest'
-            ? 'work.emptyHarvest'
-            : activity === 'planting'
-              ? 'work.emptyPlanting'
-              : 'work.emptyOther',
-      ),
-    );
+    instructions.push(bounded(t(emptyMessages[activity] ?? 'work.emptyOther'), MAX_WORK_ITEM_LENGTH));
   const scope = bedId
     ? beds[0].name
     : t(garden.beds.length === 1 ? 'work.gardenBed' : 'work.gardenBeds', {
@@ -215,6 +135,145 @@ export function generateTaskWork(
     workRecap: bounded([scope, ...lines].join('\n'), MAX_WORK_RECAP_LENGTH),
     workItems: instructions.map((text) => ({ id: crypto.randomUUID(), text, done: false })),
   };
+}
+
+function workWriter({ t, locale, display }: WorkLanguage): WorkWriter {
+  return {
+    t,
+    locale,
+    number: (value) => value.toLocaleString(locale, { maximumFractionDigits: 20 }),
+    plant: display?.plant ?? plantLabel,
+    seed: (area) => display?.seed(area.sowing) || seedLabel(area.sowing, t),
+    seedQuantity: (area) => formatGrams(sowingQuantity(area).total, locale),
+    material: (material) => display?.material(material) ?? material.name,
+  };
+}
+
+function bedWork(bed: SavedGarden['beds'][number], areaId: string | undefined): BedWork {
+  const rows = rowAreas(bed.areaPlan);
+  const preview = bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : null;
+  return { bed, rows, preview, areaId, inScope: (area) => !areaId || area.id === areaId };
+}
+
+// The recap lines of one bed: its size and plant count, its crops, its sowings and its mulch.
+function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope }: BedWork): string[] {
+  const { t, number, plant } = writer;
+  const valid = preview && !preview.error ? preview : null;
+  const rowIndex = rows.findIndex((area) => area.id === areaId);
+  const rowPlants = areaId ? (preview?.counts[rowIndex]?.plants ?? 0) : (preview?.points.length ?? 0);
+  const dimensions = { bed: bed.name, width: number(bed.widthCm), length: number(bed.lengthCm) };
+  const plantCount = valid
+    ? ` · ${t(rowPlants === 1 ? 'work.rowPlant' : 'work.rowPlants', { count: number(rowPlants) })}`
+    : '';
+  const lines = [`${t('work.bedSize', dimensions)}${plantCount}`];
+  const rowLabels = rows.flatMap((area, index) => {
+    if (!inScope(area)) return [];
+    if (!valid) return patternComponents(area.pattern).map((entry) => plant(entry.plant));
+    return areaPlantCounts(area, valid, index).map((component) =>
+      t('work.cropCount', { crop: plant(component.plant), count: plantCountText(writer, component.plants) }),
+    );
+  });
+  if (rowLabels.length) lines.push(rowLabels.join(', '));
+  for (const area of bed.areaPlan?.areas ?? []) {
+    if (area.kind === 'broadcast' && inScope(area)) lines.push(`${writer.seed(area)} · ${writer.seedQuantity(area)}`);
+  }
+  const mulched = (savedMulchPlan(bed)?.areas ?? []).filter(inScope);
+  const materials = [
+    ...new Set(mulched.flatMap((area) => area.layers.map((layer) => writer.material(layer.material)))),
+  ];
+  if (materials.length) lines.push(t('work.mulchSummary', { materials: materials.join(', ') }));
+  return lines;
+}
+
+function plantCountText({ t, number }: WorkWriter, plants: number): string {
+  return t(plants === 1 ? 'work.plantCount' : 'work.plantsCount', { count: number(plants) });
+}
+
+// The checklist items of one bed for one activity, in the order they are done.
+function bedInstructions(writer: WorkWriter, work: BedWork, activity: ActivityType): string[] {
+  if (activity === 'planting' || activity === 'care' || activity === 'harvest')
+    return [...rowInstructions(writer, work, activity), ...sowingInstructions(writer, work, activity)];
+  if (activity === 'mulch') return mulchInstructions(writer, work);
+  if (activity === 'other' && !work.areaId) {
+    const { bed } = work;
+    return [
+      writer.t('work.other', { bed: bed.name, width: writer.number(bed.widthCm), length: writer.number(bed.lengthCm) }),
+    ];
+  }
+  return [];
+}
+
+function rowInstructions(
+  writer: WorkWriter,
+  { bed, rows, preview, inScope }: BedWork,
+  activity: 'planting' | 'care' | 'harvest',
+): string[] {
+  const { t, number } = writer;
+  return rows.flatMap((area, index) => {
+    if (!inScope(area)) return [];
+    const areaIndex = bed.areaPlan ? bed.areaPlan.areas.findIndex((item) => item.id === area.id) : index;
+    const location = t('work.area', { bed: bed.name, number: number(areaIndex + 1) });
+    const components =
+      preview && !preview.error
+        ? areaPlantCounts(area, preview, index)
+        : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
+    return components.map((component, componentIndex) => {
+      const crop = writer.plant(component.plant);
+      if (activity === 'care') return t('work.care', { crop, location });
+      if (activity === 'harvest') return t('work.harvest', { crop, location });
+      const quantity =
+        component.plants === undefined
+          ? crop
+          : t(component.plants === 1 ? 'work.cropPlant' : 'work.cropPlants', { crop, count: number(component.plants) });
+      const arrangement = arrangementText(writer, area.pattern, number(componentIndex + 1));
+      return t('work.plant', { quantity, location, arrangement });
+    });
+  });
+}
+
+// Where a crop goes in its row pattern: which entry of the rows or of the in-row sequence.
+function arrangementText({ t }: WorkWriter, pattern: PatternRowArea['pattern'], entry: string): string {
+  switch (pattern.kind) {
+    case 'alternating':
+      return t('work.rowEntry', { number: entry });
+    case 'in-row':
+      return t('work.inRowEntry', { number: entry, sequence: t(sequencePhrases[pattern.sequence]) });
+    case 'single':
+      return t('work.savedRows');
+  }
+}
+
+function sowingInstructions(
+  writer: WorkWriter,
+  { bed, inScope }: BedWork,
+  activity: 'planting' | 'care' | 'harvest',
+): string[] {
+  const { t, number } = writer;
+  return (bed.areaPlan?.areas ?? []).flatMap((area, index) => {
+    if (area.kind !== 'broadcast' || !inScope(area)) return [];
+    const location = t('work.area', { bed: bed.name, number: number(index + 1) }),
+      name = writer.seed(area);
+    if (activity === 'care') return [t('work.sowingCare', { name, location })];
+    if (activity === 'harvest')
+      return area.purpose === 'green_manure' ? [] : [t('work.sowingHarvest', { name, location })];
+    const surface = formatArea(area.widthCm * area.lengthCm, writer.locale);
+    return [t('work.sow', { quantity: writer.seedQuantity(area), name, location, surface })];
+  });
+}
+
+function mulchInstructions(writer: WorkWriter, { bed, inScope }: BedWork): string[] {
+  const { t, number } = writer;
+  return (savedMulchPlan(bed)?.areas ?? []).flatMap((area, index) => {
+    if (!inScope(area)) return [];
+    const location = t(bed.areaPlan ? 'work.area' : 'work.mulchArea', {
+      bed: bed.name,
+      number: number(bed.areaPlan ? bed.areaPlan.areas.findIndex((item) => item.id === area.id) + 1 : index + 1),
+    });
+    const materials = area.layers.map((layer) => writer.material(layer.material)).join(' → ');
+    return [
+      t('work.applyMulch', { location, materials, surface: formatArea(area.widthCm * area.lengthCm, writer.locale) }),
+    ];
+  });
 }
 
 const bounded = (value: string, length: number) => (value.length > length ? value.slice(0, length - 1) + '…' : value);

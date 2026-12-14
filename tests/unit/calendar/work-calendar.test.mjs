@@ -136,13 +136,13 @@ test('generated planting work describes saved row and broadcast quantities witho
       beds: [{ ...bed, name: 'Herbs', areaPlan: areaPlan(rows()) }],
     },
     before = structuredClone(current);
-  const result = model.generateTaskWork(current, bed.id, 'planting');
+  const result = model.generateTaskWork(current, { bedId: bed.id, activity: 'planting' });
   assert.match(result.workRecap, /Herbs.*100 × 200 cm/);
   assert.match(result.workItems[0].text, /Plant 12 Type A plants/);
   assert.equal(result.workItems[0].done, false);
   assert.deepEqual(current, before);
   current.beds[0].areaPlan = areaPlan(broadcast({ widthCm: 50 }));
-  const sow = model.generateTaskWork(current, '', 'planting');
+  const sow = model.generateTaskWork(current, { bedId: '', activity: 'planting' });
   assert.match(sow.workRecap, /Green manure mix · 13 g/);
   assert.match(sow.workItems[0].text, /Sow 13 g of Green manure mix/);
 });
@@ -167,12 +167,24 @@ test('generated mulch preserves layer order and care/harvest ask for review rath
       },
     ],
   };
-  assert.match(model.generateTaskWork(garden, bed.id, 'mulch').workItems[0].text, /Straw → Compost.*bottom to top/);
-  assert.match(model.generateTaskWork(garden, bed.id, 'care').workItems[0].text, /Check.*care needed/);
-  assert.match(model.generateTaskWork(garden, bed.id, 'harvest').workItems[0].text, /harvest readiness/);
+  assert.match(
+    model.generateTaskWork(garden, { bedId: bed.id, activity: 'mulch' }).workItems[0].text,
+    /Straw → Compost.*bottom to top/,
+  );
+  assert.match(
+    model.generateTaskWork(garden, { bedId: bed.id, activity: 'care' }).workItems[0].text,
+    /Check.*care needed/,
+  );
+  assert.match(
+    model.generateTaskWork(garden, { bedId: bed.id, activity: 'harvest' }).workItems[0].text,
+    /harvest readiness/,
+  );
   garden.beds[0].areaPlan = areaPlan(broadcast());
-  assert.doesNotMatch(model.generateTaskWork(garden, '', 'harvest').workItems[0].text, /harvest.*Green manure/);
-  assert.equal(model.generateTaskWork(garden, 'missing', 'care').workItems.length, 0);
+  assert.doesNotMatch(
+    model.generateTaskWork(garden, { bedId: '', activity: 'harvest' }).workItems[0].text,
+    /harvest.*Green manure/,
+  );
+  assert.equal(model.generateTaskWork(garden, { bedId: 'missing', activity: 'care' }).workItems.length, 0);
 });
 
 test('work validation enforces lengths and unique checklist identities while empty legacy checklists remain valid', () => {
@@ -346,10 +358,14 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
     language.locale,
   );
 
-  const planting = model.generateTaskWork(garden, '', 'planting', undefined, { ...language, display });
+  const planting = model.generateTaskWork(garden, { bedId: '', activity: 'planting' }, { ...language, display });
   assert.match(planting.workRecap, /^My garden · 1 proda/m);
   assert.match(planting.workItems[0].text, /^Pianta \d+ piante di Basilico in My bed · Area 1/);
-  const sow = model.generateTaskWork(garden, bed.id, 'planting', sowing.id, { ...language, display });
+  const sow = model.generateTaskWork(
+    garden,
+    { bedId: bed.id, activity: 'planting', areaId: sowing.id },
+    { ...language, display },
+  );
   assert.deepEqual(
     sow.workItems.map((item) => item.text),
     ['Semina 6 g di Miscela da sovescio in My bed · Area 2 (0,5 m²).'],

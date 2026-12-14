@@ -84,6 +84,9 @@ export type PlantCultivar = CatalogueRecord &
     readonly moonPreference?: MoonPreference | null;
   };
 
+// A crop as a companion rule sees it: its own id, its family and, when chosen, its variety.
+type CompanionPlant = Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string };
+
 export const targetKey = (target: CompanionTarget): string => `${target.kind}:${target.id}`;
 
 export function orderedTargets(first: CompanionTarget, second: CompanionTarget): [CompanionTarget, CompanionTarget] {
@@ -139,35 +142,21 @@ export function recommendedPairSpacing(first: Spacing, second: Spacing): Spacing
 }
 
 export function companionAdvice(
-  first: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string },
-  second: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string },
+  first: CompanionPlant,
+  second: CompanionPlant,
   rules: readonly CompanionRule[],
 ): CompanionAdvice {
-  const matches = (target: CompanionTarget, plant: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string }) =>
-    target.kind === 'cultivar'
-      ? target.id === plant.cultivarId
-      : target.kind === 'plant'
-        ? target.id === plant.id
-        : target.id === plant.familyId;
   const matching = rules.filter(
     (rule) =>
-      (matches(rule.first, first) && matches(rule.second, second)) ||
-      (matches(rule.first, second) && matches(rule.second, first)),
+      (targetMatches(rule.first, first) && targetMatches(rule.second, second)) ||
+      (targetMatches(rule.first, second) && targetMatches(rule.second, first)),
   );
   // A cultivar endpoint outranks even two crop endpoints.
   const specificity = (rule: CompanionRule) =>
     ({ family: 0, plant: 1, cultivar: 3 })[rule.first.kind] + { family: 0, plant: 1, cultivar: 3 }[rule.second.kind];
   const priority = Math.max(-1, ...matching.map(specificity));
   const applicable = matching.filter((rule) => specificity(rule) === priority);
-  return {
-    relationship:
-      applicable.length === 0
-        ? ('unknown' as const)
-        : applicable.some((rule) => rule.relationship === 'caution')
-          ? ('caution' as const)
-          : ('companion' as const),
-    rules: applicable,
-  };
+  return { relationship: companionVerdict(applicable), rules: applicable };
 }
 
 export function effectiveCultivar(crop: PlantType, cultivar?: PlantCultivar): PlantType {
@@ -181,4 +170,16 @@ export function effectiveCultivar(crop: PlantType, cultivar?: PlantCultivar): Pl
     livingMulchEnabled: cultivar.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
     ...(cultivar.moonPreference && { moonPreference: cultivar.moonPreference }),
   };
+}
+
+function targetMatches(target: CompanionTarget, plant: CompanionPlant): boolean {
+  if (target.kind === 'cultivar') return target.id === plant.cultivarId;
+  if (target.kind === 'plant') return target.id === plant.id;
+  return target.id === plant.familyId;
+}
+
+// Any caution among the rules that apply outweighs their companions.
+function companionVerdict(applicable: readonly CompanionRule[]): CompanionVerdict {
+  if (applicable.length === 0) return 'unknown';
+  return applicable.some((rule) => rule.relationship === 'caution') ? 'caution' : 'companion';
 }

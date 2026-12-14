@@ -37,6 +37,9 @@ export type ManualSowing = { readonly plant: SeedbedPlant; readonly seeds: numbe
 export const establishmentMethods = ['direct', 'seedbed', 'transplant'] as const;
 export type EstablishmentMethod = (typeof establishmentMethods)[number];
 
+// Which seedlings to count: those still to sow, every linked area, or every row area.
+type SeedbedScope = 'sowing' | 'linked' | 'all';
+
 type Establishment = {
   readonly bedId: string;
   readonly areaId: string;
@@ -172,7 +175,7 @@ export function seedbedAreaCrops(
 export function summarizeSeedbed(
   beds: readonly Bed[],
   seedbed: DraftSeedbed = emptySeedbed,
-  scope: 'sowing' | 'linked' | 'all' = 'sowing',
+  scope: SeedbedScope = 'sowing',
 ): SeedbedGroup[] {
   const groups = new Map<string, Mutable<SeedbedGroup>>();
   for (const { plant, seeds } of seedbed.manual) {
@@ -184,29 +187,7 @@ export function summarizeSeedbed(
   const links = new Map(included.map((link) => [seedbedLinkKey(link), link]));
   for (const bed of beds) {
     if (scope !== 'all' && !linkedBeds.has(bed.id)) continue;
-    const rows = rowAreas(bed.areaPlan);
-    if (!bed.areaPlan || !rows.length) continue;
-    const preview = previewPlanting(bed.areaPlan, bed);
-    if (preview.error) continue;
-    const areas = bed.areaPlan.areas;
-    for (const [index, area] of rows.entries()) {
-      for (const [key, { plant, count: areaCount }] of seedbedAreaCrops(area, preview, index)) {
-        const destination = seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key });
-        const link = links.get(destination);
-        const count = scope === 'sowing' ? (link?.sowCount ?? link?.sowTarget ?? areaCount) : areaCount;
-        if (!count || (scope !== 'all' && !links.has(destination))) continue;
-        const group = groups.get(key) ?? { key, plant, manual: 0, linked: 0, sources: [] };
-        group.linked += count;
-        group.sources.push({
-          bedId: bed.id,
-          bedName: bed.name,
-          areaId: area.id,
-          areaNumber: areas.findIndex((candidate) => candidate.id === area.id) + 1,
-          count,
-        });
-        groups.set(key, group);
-      }
-    }
+    addBedSources(groups, bed, { scope, links });
   }
   return [...groups.values()];
 }
@@ -251,4 +232,35 @@ export function validDraftSeedbed(value: DraftSeedbed): boolean {
     new Set(value.links.map(seedbedLinkKey)).size === value.links.length &&
     new Set(value.manual.map((entry) => plantSelectionKey(entry.plant))).size === value.manual.length
   );
+}
+
+// Adds the seedlings each row area of a bed needs to the groups of their crops.
+function addBedSources(
+  groups: Map<string, Mutable<SeedbedGroup>>,
+  bed: Bed,
+  { scope, links }: { scope: SeedbedScope; links: ReadonlyMap<string, SeedbedLink> },
+): void {
+  const rows = rowAreas(bed.areaPlan);
+  if (!bed.areaPlan || !rows.length) return;
+  const preview = previewPlanting(bed.areaPlan, bed);
+  if (preview.error) return;
+  const areas = bed.areaPlan.areas;
+  for (const [index, area] of rows.entries()) {
+    for (const [key, { plant, count: areaCount }] of seedbedAreaCrops(area, preview, index)) {
+      const destination = seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key });
+      const link = links.get(destination);
+      const count = scope === 'sowing' ? (link?.sowCount ?? link?.sowTarget ?? areaCount) : areaCount;
+      if (!count || (scope !== 'all' && !links.has(destination))) continue;
+      const group = groups.get(key) ?? { key, plant, manual: 0, linked: 0, sources: [] };
+      group.linked += count;
+      group.sources.push({
+        bedId: bed.id,
+        bedName: bed.name,
+        areaId: area.id,
+        areaNumber: areas.findIndex((candidate) => candidate.id === area.id) + 1,
+        count,
+      });
+      groups.set(key, group);
+    }
+  }
 }

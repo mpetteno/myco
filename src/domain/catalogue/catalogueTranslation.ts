@@ -65,21 +65,23 @@ export type TranslationData = {
 
 export const emptyTranslations: TranslationData = { entries: [], translations: [], isAdmin: false };
 
-type NamedEntry = { readonly id: string; readonly name: string; readonly version?: number };
+/** A catalogue entry by id, with the source revision a saved reference captured. */
+export type EntryRevision = { readonly id: string; readonly version?: number };
+
+type NamedEntry = EntryRevision & { readonly name: string };
+
+type SavedPlant = Pick<
+  PlantSnapshot,
+  'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
+>;
+
+type FieldText = CatalogueText['field'];
 
 /** Catalogue names in one language. Each falls back to the saved text when no translation applies to it. */
 export type CatalogueText = {
-  readonly field: (
-    entity: CatalogueEntity,
-    id: string,
-    key: string,
-    fallback: string,
-    sourceVersion?: number,
-  ) => string;
+  readonly field: (entity: CatalogueEntity, entry: EntryRevision, key: string, fallback: string) => string;
   readonly name: (entity: CatalogueEntity, entry: NamedEntry) => string;
-  readonly plant: (
-    saved: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>,
-  ) => string;
+  readonly plant: (saved: SavedPlant) => string;
   /** `captured: false` for an entry read from the catalogue itself, which is always current. */
   readonly material: (saved: MulchType, options?: { readonly captured?: boolean }) => string;
   readonly seed: (selection: SeedSelection) => string;
@@ -113,97 +115,24 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
   const index = new Map(
     data.translations.filter((row) => row.locale === language).map((row) => [`${row.entity}:${row.entry_id}`, row]),
   );
-  const field = (
-    entity: CatalogueEntity,
-    id: string,
-    key: string,
-    fallback: string,
-    sourceVersion?: number,
-  ): string => {
-    const row = index.get(`${entity}:${id}`);
-    if (!row) return fallback;
-    const sameText = row.source_fields?.[key] === fallback;
-    const sameRevision = sourceVersion !== undefined && Number(row.source_version) === Number(sourceVersion);
-    // Captured source text also permits safe display across spacing-only revisions.
-    // A renamed historical crop retains its captured label instead of a newer name.
-    if (row.source_fields ? !sameText && !sameRevision : sourceVersion !== undefined && !sameRevision) return fallback;
-    return row.fields[key] ?? fallback;
-  };
-  const name = (entity: CatalogueEntity, entry: { id: string; name: string; version?: number }) =>
-    field(entity, entry.id, 'name', entry.name, entry.version);
-  const plant = (
-    saved: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>,
-  ) => {
-    const cropName = field('plant_types', saved.id, 'name', saved.name, saved.typeVersion);
-    return saved.cultivarId && saved.cultivarName
-      ? `${cropName} · ${field('plant_cultivars', saved.cultivarId, 'name', saved.cultivarName, saved.cultivarVersion)}`
-      : cropName;
-  };
-  const material = (saved: MulchType, { captured = true }: { captured?: boolean } = {}) => {
-    if (saved.id.startsWith('living:')) {
-      const cultivar = saved.cultivarId
-        ? data.entries.find((row) => row.entity === 'plant_cultivars' && row.entry_id === saved.cultivarId)
-        : undefined;
-      const crop = data.entries.find((row) => row.entity === 'plant_types' && row.entry_id === saved.plantTypeId);
-      // Derived living material IDs are never independent translated catalogue entries.
-      const originalName = crop
-        ? cultivar
-          ? `${crop.source.name} · ${cultivar.source.name}`
-          : crop.source.name
-        : undefined;
-      if (
-        crop &&
-        (!captured ||
-          originalName === saved.name ||
-          (cultivar ? Math.max(crop.source_version, cultivar.source_version) : crop.source_version) === saved.version)
-      ) {
-        const cropName = field('plant_types', crop.entry_id, 'name', crop.source.name ?? saved.name);
-        return cultivar
-          ? `${cropName} · ${field('plant_cultivars', cultivar.entry_id, 'name', cultivar.source.name ?? '')}`
-          : cropName;
-      }
-      return saved.name;
-    }
-    return field('mulch_types', saved.id, 'name', saved.name, captured ? saved.version : undefined);
-  };
+  const field: FieldText = (entity, entry, key, fallback) =>
+    translatedField(index.get(`${entity}:${entry.id}`), key, fallback, entry.version);
+  const name = (entity: CatalogueEntity, entry: NamedEntry) =>
+    field(entity, { id: entry.id, version: entry.version }, 'name', entry.name);
+  const plant = (saved: SavedPlant) => plantName(field, saved);
+  const material = (saved: MulchType, { captured = true }: { captured?: boolean } = {}) =>
+    materialName(field, data.entries, saved, captured);
   const seed = (selection: SeedSelection) =>
     selection.kind === 'crop'
       ? plant(selection.plant)
-      : field('seed_mixtures', selection.mixture.id, 'name', selection.mixture.name, selection.mixture.version);
-  const area = (value: PlanArea, t: Translator = english) => {
-    if (value.kind === 'rows') {
-      if (value.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
-      const names = plantedPatternComponents(
-        value.pattern,
-        value.pendingTransplantCropKeys,
-        value.occupiedPlantPositions,
-      ).map((entry) =>
-        !entry.plant.id
-          ? t('editor.chooseCrop')
-          : entry.plant.cultivarId && entry.plant.cultivarName
-            ? field(
-                'plant_cultivars',
-                entry.plant.cultivarId,
-                'name',
-                entry.plant.cultivarName,
-                entry.plant.cultivarVersion,
-              )
-            : field('plant_types', entry.plant.id, 'name', entry.plant.name, entry.plant.typeVersion),
-      );
-      if (!names.length) return t('editor.unplanted');
-      return value.pattern.kind === 'single'
-        ? names[0]
-        : `${t(value.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
-    }
-    if (value.kind === 'broadcast' && value.sowing.kind === 'crop') {
-      const saved = value.sowing.plant;
-      return saved.cultivarId && saved.cultivarName
-        ? field('plant_cultivars', saved.cultivarId, 'name', saved.cultivarName, saved.cultivarVersion)
-        : field('plant_types', saved.id, 'name', saved.name, saved.typeVersion);
-    }
-    return value.kind === 'broadcast' ? seed(value.sowing) || t('editor.chooseMixture') : t('editor.unplanted');
-  };
-  const productCategory = (entry: { id: string; name: string; version?: number }) => name('product_categories', entry);
+      : field(
+          'seed_mixtures',
+          { id: selection.mixture.id, version: selection.mixture.version },
+          'name',
+          selection.mixture.name,
+        );
+  const area = (value: PlanArea, t: Translator = english) => areaName(value, field, seed, t);
+  const productCategory = (entry: NamedEntry) => name('product_categories', entry);
   return { field, name, plant, material, seed, area, productCategory };
 }
 
@@ -212,4 +141,81 @@ export function isTranslatableCatalogueField(entity: string, field: string): ent
     Object.hasOwn(translatableCatalogueFields, entity) &&
     translatableCatalogueFields[entity as CatalogueEntity].includes(field)
   );
+}
+
+function translatedField(
+  row: CatalogueTranslation | undefined,
+  key: string,
+  fallback: string,
+  sourceVersion: number | undefined,
+): string {
+  if (!row) return fallback;
+  const sameText = row.source_fields?.[key] === fallback;
+  const sameRevision = sourceVersion !== undefined && Number(row.source_version) === Number(sourceVersion);
+  // Captured source text also permits safe display across spacing-only revisions.
+  // A renamed historical crop retains its captured label instead of a newer name.
+  if (row.source_fields ? !sameText && !sameRevision : sourceVersion !== undefined && !sameRevision) return fallback;
+  return row.fields[key] ?? fallback;
+}
+
+// The crop's name, followed by its variety's when one is chosen.
+function plantName(field: FieldText, saved: SavedPlant): string {
+  const cropName = field('plant_types', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
+  return saved.cultivarId && saved.cultivarName
+    ? `${cropName} · ${field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)}`
+    : cropName;
+}
+
+// The variety's name when one is chosen, otherwise the crop's.
+function plantLabel(field: FieldText, saved: SavedPlant): string {
+  return saved.cultivarId && saved.cultivarName
+    ? field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)
+    : field('plant_types', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
+}
+
+function materialName(
+  field: FieldText,
+  entries: readonly TranslationEntry[],
+  saved: MulchType,
+  captured: boolean,
+): string {
+  if (!saved.id.startsWith('living:'))
+    return field('mulch_types', { id: saved.id, version: captured ? saved.version : undefined }, 'name', saved.name);
+  const cultivar = saved.cultivarId
+    ? entries.find((row) => row.entity === 'plant_cultivars' && row.entry_id === saved.cultivarId)
+    : undefined;
+  const crop = entries.find((row) => row.entity === 'plant_types' && row.entry_id === saved.plantTypeId);
+  // Derived living material IDs are never independent translated catalogue entries.
+  if (!crop) return saved.name;
+  const originalName = cultivar ? `${crop.source.name} · ${cultivar.source.name}` : crop.source.name;
+  const sourceVersion = cultivar ? Math.max(crop.source_version, cultivar.source_version) : crop.source_version;
+  if (captured && originalName !== saved.name && sourceVersion !== saved.version) return saved.name;
+  const cropName = field('plant_types', { id: crop.entry_id }, 'name', crop.source.name ?? saved.name);
+  return cultivar
+    ? `${cropName} · ${field('plant_cultivars', { id: cultivar.entry_id }, 'name', cultivar.source.name ?? '')}`
+    : cropName;
+}
+
+function areaName(
+  value: PlanArea,
+  field: FieldText,
+  seed: (selection: SeedSelection) => string,
+  t: Translator,
+): string {
+  if (value.kind === 'rows') return rowAreaName(value, field, t);
+  if (value.kind === 'broadcast' && value.sowing.kind === 'crop') return plantLabel(field, value.sowing.plant);
+  return value.kind === 'broadcast' ? seed(value.sowing) || t('editor.chooseMixture') : t('editor.unplanted');
+}
+
+// The crops still in the ground, in pattern order, after the kind of pattern when there are several.
+function rowAreaName(value: Extract<PlanArea, { kind: 'rows' }>, field: FieldText, t: Translator): string {
+  if (value.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
+  const names = plantedPatternComponents(
+    value.pattern,
+    value.pendingTransplantCropKeys,
+    value.occupiedPlantPositions,
+  ).map((entry) => (entry.plant.id ? plantLabel(field, entry.plant) : t('editor.chooseCrop')));
+  if (!names.length) return t('editor.unplanted');
+  if (value.pattern.kind === 'single') return names[0];
+  return `${t(value.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
 }

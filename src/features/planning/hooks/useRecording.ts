@@ -4,7 +4,8 @@
  * suggestion when the new review still has one for the same place.
  */
 
-import { activityKey, activitySuggestions, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
+import { activitySuggestions } from '@/domain/activities/activitySuggestions';
+import { activityKey, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';

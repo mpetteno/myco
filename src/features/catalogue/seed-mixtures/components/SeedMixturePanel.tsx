@@ -83,7 +83,7 @@ export function SeedMixturePanel({
   const name = (mixture: SeedMixture) => display.name('seed_mixtures', mixture);
   const matches = mixtures
     .filter((mixture) =>
-      `${mixture.name} ${name(mixture)} ${display.field('seed_mixtures', mixture.id, 'notes', mixture.notes)}`
+      `${mixture.name} ${name(mixture)} ${display.field('seed_mixtures', { id: mixture.id }, 'notes', mixture.notes)}`
         .toLocaleLowerCase(locale)
         .includes(search.trim().toLocaleLowerCase(locale)),
     )

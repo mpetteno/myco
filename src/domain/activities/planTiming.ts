@@ -60,7 +60,7 @@ export function planTimings(use: TimingUse): (row: PlannerRow) => ActivityTiming
           sowingDestinations(row.seedbedPlan ?? []).some(({ key }) => transplantDestinations.has(key)));
       const readiness =
         combineReadiness(sowingWindows) ?? (waitsForTransplant ? { windows: [], pending: true } : undefined);
-      return seedbedTiming(garden, activity, references, today, readiness);
+      return seedbedTiming(garden, activity, references, { from: today, readiness });
     }
     return standalone.get(row.id) ?? (row.suggestion ? preparationTiming(activity, outdoor, today) : undefined);
   };
@@ -72,14 +72,10 @@ function standaloneTimings({ garden, today, references, loaded, rows, timedActiv
     rows.map((row) => [
       row.id,
       loaded
-        ? draftActivityTiming(
-            garden,
-            timedActivity(row),
-            references,
-            today,
-            undefined,
-            row.greenManureDraft && greenManureMonths[row.greenManureDraft.profile],
-          )
+        ? draftActivityTiming(garden, timedActivity(row), references, {
+            from: today,
+            allowedMonths: row.greenManureDraft && greenManureMonths[row.greenManureDraft.profile],
+          })
         : undefined,
     ]),
   );

@@ -261,7 +261,12 @@ export function GardenInspectionPage({
   function saveComposter(details: BinDetails) {
     const id = editingComposter?.id ?? newComposterId.current;
     if (!saveComposters || !id) return t('composter.unavailable');
-    const result = saveComposterInLayout(document ?? { ...garden, beds: [] }, details, id, !!editingComposter, t);
+    const result = saveComposterInLayout(
+      document ?? { ...garden, beds: [] },
+      details,
+      { id, editing: !!editingComposter },
+      t,
+    );
     if (result.error !== undefined) return result.error;
     return saveComposters(
       result.composters,

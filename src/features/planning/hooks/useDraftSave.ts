@@ -65,7 +65,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment 
           ? documentOf(garden)
           : current;
       const planting = removals.length
-        ? removeDraftPlanting(preview, removals, savedSowings, t, plan.reference.references)
+        ? removeDraftPlanting(preview, removals, { savedSowings, references: plan.reference.references }, t)
         : preview;
       const edits = stagedRemovals.flatMap(({ row }) =>
         isSeedbedPlanType(row.activityType) ? [] : (row.suggestion?.changes ?? []),

@@ -15,8 +15,7 @@ export function getPastedBed(
   copied: BedCopy,
   garden: GardenDimensions,
   beds: readonly Bed[],
-  id: string,
-  obstacles: readonly LayoutFootprint[] = beds,
+  { id, obstacles = beds }: { readonly id: string; readonly obstacles?: readonly LayoutFootprint[] },
 ): Bed | null {
   const baseName = `${copied.name} copy`;
   let name = baseName;

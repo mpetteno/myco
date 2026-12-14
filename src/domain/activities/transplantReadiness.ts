@@ -49,6 +49,13 @@ export type SowingWindow = {
   readonly issue?: SowingWindowIssue;
 };
 
+/** What the person chose for a transplant: a sowing per destination key, or one batch for all. */
+export type BatchChoice = {
+  readonly selections: Record<string, string>;
+  readonly referencesLoaded: boolean;
+  readonly explicitBatchId?: string;
+};
+
 type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { readonly destinations: readonly Destination[] };
 
 /** One crop of a transplant at one destination: the sowings that can supply it, and the one chosen. */
@@ -66,45 +73,21 @@ export type TransplantSupply = {
 export const seedbedDestinationKey = (plant: SeedbedPlanLine['plant'], destination?: Destination): string =>
   JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);
 
+/** The supplies of a transplant: per crop and destination, the sowings to choose from and the window of the chosen one. */
 export function transplantBatches(
   lines: readonly SeedbedPlanLine[],
   sowings: readonly PlannedSowing[],
   references: ReferenceData | null,
-  selections: Record<string, string>,
-  referencesLoaded: boolean,
-  explicitBatchId?: string,
+  choice: BatchChoice,
 ): TransplantSupply[] {
   return lines.flatMap(({ plant, sources }) => {
-    const cropKey = plantSelectionKey(plant);
     const growingTime = references && seedbedGrowingDays(references, plant.id, plant.cultivarId);
     return (sources.length ? sources : [undefined]).flatMap((destination) => {
       const key = seedbedDestinationKey(plant, destination);
-      const { linked, unassigned } = sowingOptions(sowings, cropKey, destination);
-      const options = explicitBatchId
-        ? sowings
-            .filter((sowing) => (sowing.batchId ?? sowing.id) === explicitBatchId)
-            .flatMap(({ id, date, title, lines }) =>
-              lines.some((line) => plantSelectionKey(line.plant) === cropKey)
-                ? [{ id, date, title, destinations: lines.flatMap((line) => line.sources) }]
-                : [],
-            )
-        : linked.length
-          ? linked
-          : unassigned;
+      const { options, selected, requiresSelection } = chooseSowing(sowings, { plant, destination, key }, choice);
       if (!options.length) return [];
-      const selected = explicitBatchId
-        ? options[0]
-        : linked.length === 1
-          ? linked[0]
-          : options.find((option) => option.id === selections[key]);
-      const batch = { key, plant, destination, options, selected, requiresSelection: linked.length > 1 };
-      if (!selected) return [{ ...batch, issue: batch.requiresSelection ? 'chooseBatch' : undefined }];
-      if (!parseDay(selected.date)) return [{ ...batch, issue: 'undated' }];
-      if (!referencesLoaded) return [batch];
-      if (!growingTime) return [{ ...batch, issue: 'missingRange' }];
-      const start = offsetDate(selected.date, growingTime.minDays);
-      if (!start) return [{ ...batch, issue: 'outsideCalendar' }];
-      return [{ ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? LAST_DAY } }];
+      const batch = { key, plant, destination, options, selected, requiresSelection };
+      return [withWindow(batch, growingTime, choice.referencesLoaded)];
     });
   });
 }
@@ -161,4 +144,50 @@ function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, desti
     }
   }
   return { linked, unassigned };
+}
+
+// The sowings that can supply one crop at one destination, and the one chosen: the named batch,
+// the only linked sowing, or the person's selection.
+function chooseSowing(
+  sowings: readonly PlannedSowing[],
+  { plant, destination, key }: { plant: SeedbedPlanLine['plant']; destination: Destination | undefined; key: string },
+  { selections, explicitBatchId }: BatchChoice,
+): { options: readonly SowingOption[]; selected?: SowingOption; requiresSelection: boolean } {
+  const cropKey = plantSelectionKey(plant);
+  const { linked, unassigned } = sowingOptions(sowings, cropKey, destination);
+  const requiresSelection = linked.length > 1;
+  if (explicitBatchId) {
+    const options = batchOptions(sowings, cropKey, explicitBatchId);
+    return { options, selected: options[0], requiresSelection };
+  }
+  const options = linked.length ? linked : unassigned;
+  const selected = linked.length === 1 ? linked[0] : options.find((option) => option.id === selections[key]);
+  return { options, selected, requiresSelection };
+}
+
+// The sowings of one batch that hold the crop.
+function batchOptions(sowings: readonly PlannedSowing[], cropKey: string, batchId: string): SowingOption[] {
+  return sowings
+    .filter((sowing) => (sowing.batchId ?? sowing.id) === batchId)
+    .flatMap(({ id, date, title, lines }) =>
+      lines.some((line) => plantSelectionKey(line.plant) === cropKey)
+        ? [{ id, date, title, destinations: lines.flatMap((line) => line.sources) }]
+        : [],
+    );
+}
+
+// The chosen sowing's window, or why there is none yet.
+function withWindow(
+  batch: TransplantSupply,
+  growingTime: ReturnType<typeof seedbedGrowingDays> | null,
+  referencesLoaded: boolean,
+): TransplantSupply {
+  const { selected } = batch;
+  if (!selected) return { ...batch, issue: batch.requiresSelection ? 'chooseBatch' : undefined };
+  if (!parseDay(selected.date)) return { ...batch, issue: 'undated' };
+  if (!referencesLoaded) return batch;
+  if (!growingTime) return { ...batch, issue: 'missingRange' };
+  const start = offsetDate(selected.date, growingTime.minDays);
+  if (!start) return { ...batch, issue: 'outsideCalendar' };
+  return { ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? LAST_DAY } };
 }

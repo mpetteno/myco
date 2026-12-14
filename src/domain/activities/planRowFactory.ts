@@ -7,7 +7,7 @@
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { activityTitle, isPreparationActivity } from './activityTitle';
 import { activityAreaLabel, suggestionInstructions } from './draftActivityPlan';
@@ -40,7 +40,11 @@ export function rowWork(suggestion: Suggestion, { source, review }: PlanContext,
     };
   return isSeedbedPlanType(suggestion.type)
     ? { workRecap: '', workItems: [] }
-    : generateTaskWork(source.garden, suggestion.bedId ?? '', suggestion.type, suggestion.areaId, language);
+    : generateTaskWork(
+        source.garden,
+        { bedId: suggestion.bedId ?? '', activity: suggestion.type, areaId: suggestion.areaId },
+        language,
+      );
 }
 
 /** A row's title: what is done, the crop when there is exactly one, and where. A sowing with a crop and preparation of a bed name no area. */
@@ -54,11 +58,7 @@ export function rowTitle(activity: TitledActivity, context: PlanContext, { t, di
     activity.seedbedPlan?.length === 1
       ? display.plant(activity.seedbedPlan[0].plant)
       : undefined;
-  const name = activity.greenManureCut
-    ? t('greenManure.cut')
-    : greenManureArea(garden, activity)
-      ? t('greenManure.sow')
-      : t(activityTypeLabels[activity.type]);
+  const name = t(activityNameKey(activity, garden));
   const scoped = activity.type !== 'seedbed_sowing' || !crop;
   const area = activity.bedId ? activityAreaLabel(garden, review.base, activity, t) : t('timeline.whole');
   const omitArea = !!activity.bedId && isPreparationActivity(activity.type);
@@ -121,4 +121,11 @@ export function pairedCut(sowing: PlannerRow, context: PlanContext, language: Pl
       greenManureCut,
     },
   ];
+}
+
+// What the row does: cutting or sowing a green manure has its own name.
+function activityNameKey(activity: TitledActivity, garden: DraftSource['garden']): TranslationKey {
+  if (activity.greenManureCut) return 'greenManure.cut';
+  if (greenManureArea(garden, activity)) return 'greenManure.sow';
+  return activityTypeLabels[activity.type];
 }

@@ -168,7 +168,7 @@ export function MulchTypeForm({
           id="mulch-type-notes"
           label={t('translation.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
-          value={readOnly && current ? display.field('mulch_types', current.id, 'notes', notes) : notes}
+          value={readOnly && current ? display.field('mulch_types', { id: current.id }, 'notes', notes) : notes}
           disabled={pending || readOnly}
           onChange={(event) => setNotes(event.target.value)}
         />

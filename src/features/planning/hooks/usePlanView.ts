@@ -6,7 +6,8 @@
 
 import { useMemo } from 'react';
 
-import { activityKey, activitySuggestions } from '@/domain/activities/draftActivityPlan';
+import { activitySuggestions } from '@/domain/activities/activitySuggestions';
+import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { sowingCardsByItem, transplantCardsByItem } from '@/domain/activities/planCards';
 import { editableSavedRows, manualDraftRows, rowActivity, storedProposal } from '@/domain/activities/plannerRows';

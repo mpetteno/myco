@@ -120,13 +120,7 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
           .filter((plant) => area.pendingTransplantCropKeys?.includes(plantSelectionKey(plant)))
           .map((plant) => ({ plant, transplant: true })),
       );
-      for (const activity of transplants) {
-        for (const { plant, sources } of activity.seedbedPlan ?? []) {
-          if (sources.some((source) => source.bedId === bed.id && source.areaId === area.id)) {
-            crops.push({ plant, transplant: true });
-          }
-        }
-      }
+      crops.push(...seedbedTransplants(transplants, bed.id, area.id));
     } else if (area.purpose === 'crop' && area.kind === 'broadcast' && area.sowing.kind === 'crop') {
       crops.push({ plant: area.sowing.plant, transplant: false });
     }
@@ -251,4 +245,13 @@ function uniqueCrops(crops: readonly AmendmentCrop[]) {
     if (!unique.has(key) || crop.transplant) unique.set(key, crop);
   }
   return [...unique.values()];
+}
+
+// The crops the seedbed transplants send to this area.
+function seedbedTransplants(transplants: readonly Suggestion[], bedId: string, areaId: string): AmendmentCrop[] {
+  return transplants.flatMap((activity) =>
+    (activity.seedbedPlan ?? [])
+      .filter(({ sources }) => sources.some((source) => source.bedId === bedId && source.areaId === areaId))
+      .map(({ plant }) => ({ plant, transplant: true })),
+  );
 }

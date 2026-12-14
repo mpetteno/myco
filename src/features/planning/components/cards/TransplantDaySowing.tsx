@@ -42,13 +42,10 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
   const [window] = sowingWindowsForTransplant(entry.date, [line], reference.references);
   const estimate =
     reference.loaded && window?.window
-      ? seedbedTiming(
-          garden,
-          { type: 'seedbed_sowing', seedbedPlan: [line] },
-          reference.references,
-          today,
-          combineReadiness([window]),
-        )
+      ? seedbedTiming(garden, { type: 'seedbed_sowing', seedbedPlan: [line] }, reference.references, {
+          from: today,
+          readiness: combineReadiness([window]),
+        })
       : undefined;
   const suggested = estimate?.suggestedDay;
   const noSuggestion = window?.issue

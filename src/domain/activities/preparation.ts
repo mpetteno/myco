@@ -168,7 +168,7 @@ export function irrigationForArea(
     return {
       plant,
       rate: validAmount(rate) ? rate : undefined,
-      notes: String(guidance.watering_notes ?? ''),
+      notes: typeof guidance.watering_notes === 'string' ? guidance.watering_notes : '',
       notesSourceId: typeof notesSourceId === 'string' ? notesSourceId : undefined,
       reduceBeforeHarvest: guidance.reduce_water_before_harvest === true,
       stopBeforeHarvest: guidance.stop_water_before_harvest === true,

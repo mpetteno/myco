@@ -269,8 +269,11 @@ test('translated choices and saved references preserve canonical snapshots and d
     'same captured source text permits spacing-only revisions',
   );
   assert.equal(text.plant({ ...snapshot, name: 'An older name', typeVersion: 1 }), 'An older name');
-  assert.equal(text.field('plant_types', 'missing', 'name', 'Saved removed crop', 1), 'Saved removed crop');
-  assert.equal(text.field('plant_types', crop.id, 'notes', 'Original note', 4), 'Nota italiana');
+  assert.equal(
+    text.field('plant_types', { id: 'missing', version: 1 }, 'name', 'Saved removed crop'),
+    'Saved removed crop',
+  );
+  assert.equal(text.field('plant_types', { id: crop.id, version: 4 }, 'notes', 'Original note'), 'Nota italiana');
   assert.deepEqual(catalogue, before);
   assert.deepEqual(m.snapshotPlant(crop, catalogue), saved);
   assert.equal(fixture.calls.length, 0);

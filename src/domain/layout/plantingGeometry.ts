@@ -55,15 +55,7 @@ export function previewPlanting(
   t: Translator = english,
 ): PlantingPreview {
   const rows = rowAreas(plan);
-  const patterns = previewAreaPlan(
-    {
-      version: AREA_PLAN_FORMAT,
-      respectAreaSpacing: false,
-      areas: rows.map((row) => ({ ...row, purpose: 'crop', name: '', mulch: [] })),
-    },
-    bed,
-    t,
-  );
+  const patterns = previewRows(rows, bed, t);
   const indices = new Map(rows.map((area, index) => [area.id, index]));
   const color = (plant: PlantSnapshot) => JSON.stringify([plant.id, plant.cultivarId ?? null]);
   const colors = new Map(
@@ -115,5 +107,18 @@ export function areaPlantCounts(
         plants: preview.counts[index]?.plants ?? 0,
       },
     ]
+  );
+}
+
+// The pattern preview of the row areas alone, as a plan of their own.
+function previewRows(rows: readonly PatternRowArea[], bed: GardenDimensions, t: Translator): PatternPreview {
+  return previewAreaPlan(
+    {
+      version: AREA_PLAN_FORMAT,
+      respectAreaSpacing: false,
+      areas: rows.map((row) => ({ ...row, purpose: 'crop', name: '', mulch: [] })),
+    },
+    bed,
+    t,
   );
 }

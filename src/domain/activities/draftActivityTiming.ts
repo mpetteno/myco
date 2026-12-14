@@ -25,6 +25,15 @@ import { isPreparationActivity } from './activityTitle';
 import type { ActivityReview, Suggestion } from './draftActivityPlan';
 import { preparationWindows } from './preparation';
 
+/** The first day an activity may fall on, and what else limits its date. */
+export type TimingOptions = {
+  readonly from: string;
+  /** The windows a seedbed sowing must leave its plants ready in. */
+  readonly readiness?: ReadinessConstraint;
+  /** The only months the activity may fall in, as a green manure's sowing months. */
+  readonly allowedMonths?: readonly number[];
+};
+
 export function plantingActivity(row: Suggestion): PlantingActivity | undefined {
   if (row.type === 'seedbed_sowing' || row.type === 'transplant') return row.type;
   if (row.type === 'planting' && !row.changes?.some((change) => change.facet === 'crop' && change.after === null))
@@ -48,20 +57,13 @@ export function draftActivityTiming(
   garden: GardenDocument,
   row: Suggestion,
   references: ReferenceData | null,
-  from: string,
-  readiness?: ReadinessConstraint,
-  allowedMonths?: readonly number[],
+  { from, readiness, allowedMonths }: TimingOptions,
 ): ActivityTiming | undefined {
   const activity = plantingActivity(row);
   return activity
     ? recommendActivityTiming(
-        references,
-        garden.location,
-        activityPlants(garden, row),
-        activity,
-        from,
-        readiness,
-        allowedMonths,
+        { references, location: garden.location },
+        { plants: activityPlants(garden, row), activity, from, readiness, allowedMonths },
       )
     : undefined;
 }
@@ -111,10 +113,9 @@ export function seedbedTiming(
   garden: GardenDocument,
   row: Suggestion,
   references: ReferenceData | null,
-  today: string,
-  readiness: ReadinessConstraint | undefined,
+  { from: today, readiness }: Omit<TimingOptions, 'allowedMonths'>,
 ): ActivityTiming | undefined {
-  const timing = draftActivityTiming(garden, row, references, today, readiness);
+  const timing = draftActivityTiming(garden, row, references, { from: today, readiness });
   if (
     !timing ||
     !readiness ||

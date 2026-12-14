@@ -90,7 +90,9 @@ export function harvestMatches(
     const existing = matches.get(key);
     if (existing) {
       if (!existing.beds.some((location) => location.id === bed.id)) existing.beds.push(bed);
-    } else if (plantingWindow(references, profileId, { id: cropId, cultivarId }, month, ['harvest']).season === 'now') {
+    } else if (
+      plantingWindow({ references, profileId }, { id: cropId, cultivarId }, month, ['harvest']).season === 'now'
+    ) {
       matches.set(key, {
         ...source,
         key,
@@ -108,15 +110,13 @@ export function harvestMatches(
     const location = { gardenId: garden.id, id: bed.id, name: bed.name };
     const plants = bed.areaPlan?.areas.filter((area) => area.purpose === 'crop').flatMap(areaPlants) ?? [];
     for (const plant of plants) add({ role: 'crop', plant }, plant.id, plant.cultivarId, location);
-    for (const area of savedMulchPlan(bed)?.areas ?? []) {
-      for (const { material } of area.layers) {
-        if (
-          material.plantTypeId &&
-          (isLivingMulch(material) || (material.categoryId && livingCategories.has(material.categoryId)))
-        ) {
-          add({ role: 'mulch', material }, material.plantTypeId, material.cultivarId ?? undefined, location);
-        }
-      }
+    const materials = (savedMulchPlan(bed)?.areas ?? []).flatMap((area) => area.layers.map((layer) => layer.material));
+    for (const material of materials) {
+      if (
+        material.plantTypeId &&
+        (isLivingMulch(material) || (material.categoryId && livingCategories.has(material.categoryId)))
+      )
+        add({ role: 'mulch', material }, material.plantTypeId, material.cultivarId ?? undefined, location);
     }
   }
   return [...matches.values()];

@@ -21,7 +21,7 @@ export function useAdviceText(): AdviceText {
   return {
     name: (candidate: PlantingSuggestion) =>
       candidate.category === 'green_manure' && candidate.id.startsWith('mixture:')
-        ? display.field('seed_mixtures', candidate.id.slice(8), 'name', candidate.label)
+        ? display.field('seed_mixtures', { id: candidate.id.slice(8) }, 'name', candidate.label)
         : candidate.plants.map(display.plant).join(', ') || candidate.label,
     reason: (reason: SuggestionReason) => {
       const values = { ...reason.values };
@@ -29,10 +29,9 @@ export function useAdviceText(): AdviceText {
       if (reason.family)
         values.family = display.field(
           'plant_families',
-          reason.family.familyId,
+          { id: reason.family.familyId, version: reason.family.familyVersion },
           'name',
           reason.family.familyName,
-          reason.family.familyVersion,
         );
       const noteEntity =
         reason.code === 'suggestions.depth'
@@ -49,7 +48,7 @@ export function useAdviceText(): AdviceText {
       );
       if (noteEntity && values.notes && noteEntries.length) {
         values.notes = noteEntries
-          .map((entry) => display.field(noteEntity, entry.entry_id, 'notes', entry.source.notes ?? ''))
+          .map((entry) => display.field(noteEntity, { id: entry.entry_id }, 'notes', entry.source.notes ?? ''))
           .join(' ');
       }
       if (values.activity) values.activity = referenceText(t, String(values.activity));

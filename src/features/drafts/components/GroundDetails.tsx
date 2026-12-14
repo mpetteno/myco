@@ -38,7 +38,7 @@ export function GroundDetails({
                     <div>
                       {display.plant(plant)}
                       {plant.familyName && (
-                        <> · {display.field('plant_families', plant.familyId, 'name', plant.familyName)}</>
+                        <> · {display.field('plant_families', { id: plant.familyId }, 'name', plant.familyName)}</>
                       )}
                     </div>
                     <div className={`text-xs ${mutedText}`}>

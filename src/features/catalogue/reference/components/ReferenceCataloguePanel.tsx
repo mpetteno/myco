@@ -110,7 +110,9 @@ export function ReferenceCataloguePanel({
     const value = row[field.key];
     if (field.reference) {
       const item = data![field.reference].find((item) => item.id === value);
-      return item ? display.field(field.reference, item.id, 'name', String(item.name)) : t('catalogue.label.unknown');
+      return item
+        ? display.field(field.reference, { id: item.id }, 'name', String(item.name))
+        : t('catalogue.label.unknown');
     }
     if (field.key.endsWith('_target')) {
       const prefix = field.key.startsWith('current') ? 'current' : 'previous';
@@ -122,7 +124,7 @@ export function ReferenceCataloguePanel({
       const target = row[`${prefix}_cultivar_id`] ?? row[`${prefix}_family_id`] ?? row[`${prefix}_plant_type_id`];
       const item = data![entity].find((item) => item.id === target);
       return item
-        ? display.field(entity, item.id, 'name', String(item.name), item.version)
+        ? display.field(entity, { id: item.id, version: item.version }, 'name', String(item.name))
         : t('catalogue.label.unknown');
     }
     if (value === null || value === undefined) return t('catalogue.label.inherit_or_unknown');
@@ -130,17 +132,16 @@ export function ReferenceCataloguePanel({
     return field.choices
       ? text(String(value))
       : ['name', 'notes', 'watering_notes'].includes(field.key) && section !== 'calendar_coverage'
-        ? display.field(section, row.id, field.key, String(value), row.version)
+        ? display.field(section, { id: row.id, version: row.version }, field.key, String(value))
         : String(value);
   }
   const title = (row: ReferenceRow) =>
     row.name
       ? display.field(
           section === 'calendar_coverage' ? 'calendar_profiles' : section,
-          row.id,
+          { id: row.id, version: row.version },
           'name',
           String(row.name),
-          row.version,
         )
       : referenceSections[section].fields
           .filter((field) => field.key !== 'notes')

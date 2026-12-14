@@ -79,7 +79,9 @@ export function CatalogueEntries({
   if (section === 'families') {
     const matches = data.families
       .filter((item) =>
-        match(`${item.name} ${familyName(item)} ${display.field('plant_families', item.id, 'notes', item.notes)}`),
+        match(
+          `${item.name} ${familyName(item)} ${display.field('plant_families', { id: item.id }, 'notes', item.notes)}`,
+        ),
       )
       .sort((a, b) => familyName(a).localeCompare(familyName(b), locale));
     cards = matches.map((item) => card(item, familyName(item), onOpen ? () => onOpen(item, matches) : undefined));
@@ -87,7 +89,7 @@ export function CatalogueEntries({
     const matches = data.plants
       .filter((item) =>
         match(
-          `${item.name} ${cropName(item)} ${display.field('plant_types', item.id, 'notes', item.notes)} ${item.scientificName ?? ''} ${data.families.find((family) => family.id === item.familyId)?.name ?? ''}`,
+          `${item.name} ${cropName(item)} ${display.field('plant_types', { id: item.id }, 'notes', item.notes)} ${item.scientificName ?? ''} ${data.families.find((family) => family.id === item.familyId)?.name ?? ''}`,
         ),
       )
       .sort((a, b) => cropName(a).localeCompare(cropName(b), locale));
@@ -105,7 +107,7 @@ export function CatalogueEntries({
         const relationship = t(
           entry.relationship === 'companion' ? 'catalogue.companionSuggestion' : 'translation.caution',
         );
-        const notes = display.field('companion_rules', entry.id, 'notes', entry.notes, entry.version);
+        const notes = display.field('companion_rules', { id: entry.id, version: entry.version }, 'notes', entry.notes);
         return match(`${title} ${relationship} ${entry.relationship} ${notes} ${entry.notes}`);
       })
       .sort((a, b) => a.title.localeCompare(b.title, locale))

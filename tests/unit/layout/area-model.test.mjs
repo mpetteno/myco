@@ -85,7 +85,7 @@ test('resizing and copying keep mixed-area content and give areas and mulch inde
     { name: 'Seed bed', widthCm: 100, lengthCm: 200, areaPlan: source },
     { widthCm: 500, lengthCm: 500 },
     [],
-    'copy',
+    { id: 'copy' },
   );
   assert.notEqual(pasted.areaPlan.areas[1].id, 'sown');
   const recap = model.getGardenRecap([{ ...bed, areaPlan: source }]);

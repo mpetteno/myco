@@ -23,13 +23,14 @@ export type PatternReplacement =
   | { readonly plan: BedAreaPlan; readonly preview: PatternPreview; readonly issue?: never }
   | { readonly issue: PatternReplacementIssue; readonly plan?: never; readonly preview?: never };
 
+/** The entry of a row area whose crop is swapped, and the crop it gets. */
+export type CropSwap = { readonly areaId: string; readonly componentId: string; readonly plant: PlantSnapshot };
+
 /** Replace one snapshot, retaining all chosen distances, IDs, lengths and other content. */
 export function replacePatternCrop(
   plan: BedAreaPlan,
   bed: GardenDimensions,
-  areaId: string,
-  componentId: string,
-  plant: PlantSnapshot,
+  { areaId, componentId, plant }: CropSwap,
   before = previewAreaPlan(plan, bed),
 ): PatternReplacement {
   const area = plan.areas.find((area) => area.id === areaId);
@@ -60,21 +61,24 @@ export function replacePatternCrop(
   };
   const preview = previewAreaPlan(next, bed);
   if (preview.error) return { issue: 'suggestions.patternInvalid' };
-  // Snapshot changes must preserve the complete point layout, including the
-  // target's count, so advice and rotation footprints stay tied to the same ground.
-  if (
-    before.points.length !== preview.points.length ||
-    before.points.some((point, index) => {
-      const other = preview.points[index];
+  if (!sameLayout(before, preview)) return { issue: 'suggestions.patternChangesLayout' };
+  return { plan: next, preview };
+}
+
+// Snapshot changes must preserve the complete point layout, including the
+// target's count, so advice and rotation footprints stay tied to the same ground.
+function sameLayout(before: PatternPreview, after: PatternPreview): boolean {
+  return (
+    before.points.length === after.points.length &&
+    before.points.every((point, index) => {
+      const other = after.points[index];
       return (
-        point.areaId !== other.areaId ||
-        point.componentId !== other.componentId ||
-        point.rowIndex !== other.rowIndex ||
-        point.xCm !== other.xCm ||
-        point.yCm !== other.yCm
+        point.areaId === other.areaId &&
+        point.componentId === other.componentId &&
+        point.rowIndex === other.rowIndex &&
+        point.xCm === other.xCm &&
+        point.yCm === other.yCm
       );
     })
-  )
-    return { issue: 'suggestions.patternChangesLayout' };
-  return { plan: next, preview };
+  );
 }

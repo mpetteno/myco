@@ -90,7 +90,7 @@ export function TimelineDialog({
     notes,
     ...(task
       ? { workRecap: task.workRecap ?? '', workItems: structuredClone(task.workItems ?? []) }
-      : generateTaskWork(garden, bedId, 'planting', undefined, { t, locale, display })),
+      : generateTaskWork(garden, { bedId, activity: 'planting' }, { t, locale, display })),
   }));
   const [initialDetails] = useState(details);
   const [confirmed, setConfirmed] = useState(false),
@@ -358,11 +358,15 @@ export function TimelineDialog({
                     ...details,
                     ...(cut
                       ? greenManureCutWork(cut.profile, t)
-                      : generateTaskWork(garden, details.bedId, details.activityType, task?.areaId, {
-                          t,
-                          locale,
-                          display,
-                        })),
+                      : generateTaskWork(
+                          garden,
+                          { bedId: details.bedId, activity: details.activityType, areaId: task?.areaId },
+                          {
+                            t,
+                            locale,
+                            display,
+                          },
+                        )),
                   })
                 }
               />

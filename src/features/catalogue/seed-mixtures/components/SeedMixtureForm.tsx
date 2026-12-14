@@ -125,7 +125,7 @@ export function SeedMixtureForm({
           id="mixture-notes"
           label={t('translation.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
-          value={readOnly && current ? display.field('seed_mixtures', current.id, 'notes', notes) : notes}
+          value={readOnly && current ? display.field('seed_mixtures', { id: current.id }, 'notes', notes) : notes}
           disabled={pending || readOnly || !!refresh}
           onChange={(event) => setNotes(event.target.value)}
         />

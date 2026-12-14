@@ -9,6 +9,7 @@ import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
+import type { PatternRegion } from '@/domain/layout/patternGeometry';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -24,17 +25,17 @@ export type GroundObservation = BedBounds & {
   readonly order: number;
 };
 
+type GroundCrop = { plant: PlantSnapshot; bounds: BedBounds };
+
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
-  if (area.kind === 'rows' && area.occupiedPlantPositions?.length === 0) return [];
-  return area.kind === 'rows'
-    ? plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
-        .map((entry) => entry.plant)
-        .filter((plant) => plant.id)
-    : area.kind === 'broadcast'
-      ? area.sowing.kind === 'crop'
-        ? [area.sowing.plant]
-        : area.sowing.mixture.components.map((c) => c.plant)
-      : [];
+  if (area.kind === 'rows') {
+    if (area.occupiedPlantPositions?.length === 0) return [];
+    return plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
+      .map((entry) => entry.plant)
+      .filter((plant) => plant.id);
+  }
+  if (area.kind !== 'broadcast') return [];
+  return area.sowing.kind === 'crop' ? [area.sowing.plant] : area.sowing.mixture.components.map((c) => c.plant);
 }
 
 export function intersection(a: BedBounds, b: BedBounds): BedBounds | null {
@@ -73,45 +74,19 @@ export function groundHistory(events: readonly GardenEventSnapshot[], date: stri
   let active = new Map<string, Mutable<GroundObservation>>();
   for (const event of [...events].filter((e) => e.status !== 'planned' && e.date <= date).sort(compareEvents)) {
     const next = new Map<string, Mutable<GroundObservation>>();
-    for (const bed of event.document.beds) {
-      const plan = areaPlanFromBed(bed);
-      const regions = previewAreaPlan(plan, bed).regions;
-      for (const area of plan.areas) {
-        const bounds = {
-          xCm: bed.xCm + area.xCm,
-          yCm: bed.yCm + area.yCm,
-          widthCm: area.widthCm,
-          lengthCm: area.lengthCm,
-        };
-        const occupied =
-          area.kind === 'rows'
-            ? regions
-                .filter((region) => region.areaId === area.id)
-                .map((region) => ({
-                  plant: region.plant,
-                  bounds: {
-                    xCm: bed.xCm + region.xCm,
-                    yCm: bed.yCm + region.yCm,
-                    widthCm: region.widthCm,
-                    lengthCm: region.lengthCm,
-                  },
-                }))
-            : areaPlants(area).map((plant) => ({ plant, bounds }));
-        for (const { plant, bounds } of occupied) {
-          const key = JSON.stringify([plant.id, plant.cultivarId, plant.familyId, bounds]);
-          const observation = active.get(key) ?? {
-            ...bounds,
-            plant,
-            since: event.date,
-            lastDate: event.date,
-            eventId: event.id,
-            order: event.order,
-          };
-          if (!active.has(key)) result.push(observation);
-          Object.assign(observation, { lastDate: event.date, eventId: event.id, order: event.order });
-          next.set(key, observation);
-        }
-      }
+    for (const { plant, bounds } of eventGround(event)) {
+      const key = JSON.stringify([plant.id, plant.cultivarId, plant.familyId, bounds]);
+      const observation = active.get(key) ?? {
+        ...bounds,
+        plant,
+        since: event.date,
+        lastDate: event.date,
+        eventId: event.id,
+        order: event.order,
+      };
+      if (!active.has(key)) result.push(observation);
+      Object.assign(observation, { lastDate: event.date, eventId: event.id, order: event.order });
+      next.set(key, observation);
     }
     for (const [key, observation] of active) if (!next.has(key)) observation.endedAt = event.date;
     active = next;
@@ -144,4 +119,36 @@ export function precedingCrops(
     for (const observation of group) uncovered = uncovered.flatMap((r) => subtract(r, observation));
   }
   return { crops: result, unknownArea: uncovered.reduce((sum, r) => sum + groundArea(r), 0) };
+}
+
+// Every crop the event's garden holds, with its ground in garden coordinates.
+function eventGround(event: GardenEventSnapshot): GroundCrop[] {
+  return event.document.beds.flatMap((bed) => {
+    const plan = areaPlanFromBed(bed);
+    const regions = previewAreaPlan(plan, bed).regions;
+    return plan.areas.flatMap((area) => areaGround(bed, area, regions));
+  });
+}
+
+// A row area's crops stand on their drawn regions; any other area's crops share the whole area.
+function areaGround(
+  bed: Pick<BedBounds, 'xCm' | 'yCm'>,
+  area: PlanArea,
+  regions: readonly PatternRegion[],
+): GroundCrop[] {
+  if (area.kind !== 'rows') {
+    const bounds = { xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm, widthCm: area.widthCm, lengthCm: area.lengthCm };
+    return areaPlants(area).map((plant) => ({ plant, bounds }));
+  }
+  return regions
+    .filter((region) => region.areaId === area.id)
+    .map((region) => ({
+      plant: region.plant,
+      bounds: {
+        xCm: bed.xCm + region.xCm,
+        yCm: bed.yCm + region.yCm,
+        widthCm: region.widthCm,
+        lengthCm: region.lengthCm,
+      },
+    }));
 }

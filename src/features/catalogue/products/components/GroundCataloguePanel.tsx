@@ -98,7 +98,9 @@ export function GroundCataloguePanel({ userId, section }: { userId: string; sect
         entry.name,
         name(entry),
         category && display.productCategory(category),
-        isProduct(entry) ? display.field('products', entry.id, 'notes', entry.notes, entry.version) : undefined,
+        isProduct(entry)
+          ? display.field('products', { id: entry.id, version: entry.version }, 'notes', entry.notes)
+          : undefined,
       ].some((part) => part?.toLocaleLowerCase(locale).includes(normalized));
     })
     .sort((a, b) => name(a).localeCompare(name(b), locale));

@@ -152,13 +152,12 @@ export function transplantSupplyPlans(
         )
       )
         return [];
-      const selections = chosen[id] ?? {};
       const explicit = activity.transplantBatch;
       const linked = explicit ? explicit.sowingBatchId : undefined;
-      const currentBatches =
-        explicit && !linked ? [] : transplantBatches(lines, visibleSowings, references, selections, loaded, linked);
+      const choice = { selections: chosen[id] ?? {}, referencesLoaded: loaded, explicitBatchId: linked };
+      const currentBatches = explicit && !linked ? [] : transplantBatches(lines, visibleSowings, references, choice);
       const draftBatches = (
-        explicit && !linked ? [] : transplantBatches(lines, hiddenSowings, references, selections, loaded, linked)
+        explicit && !linked ? [] : transplantBatches(lines, hiddenSowings, references, choice)
       ).filter(
         (batch) =>
           !currentBatches.some(

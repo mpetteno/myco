@@ -123,7 +123,7 @@ export function GrowingCalendar({
       {
         cropId: crop.id,
         cultivarId: undefined as string | undefined,
-        name: display.field('plant_types', crop.id, 'name', String(crop.name)),
+        name: display.field('plant_types', { id: crop.id }, 'name', String(crop.name)),
       },
       ...data.plant_cultivars
         .filter(
@@ -134,7 +134,7 @@ export function GrowingCalendar({
         .map((cultivar) => ({
           cropId: crop.id,
           cultivarId: cultivar.id as string | undefined,
-          name: `${display.field('plant_types', crop.id, 'name', String(crop.name))} · ${display.field('plant_cultivars', cultivar.id, 'name', String(cultivar.name))}`,
+          name: `${display.field('plant_types', { id: crop.id }, 'name', String(crop.name))} · ${display.field('plant_cultivars', { id: cultivar.id }, 'name', String(cultivar.name))}`,
         })),
     ])
     .filter(
@@ -165,7 +165,7 @@ export function GrowingCalendar({
       <div className="rounded-xl bg-green-50 p-4 text-sm text-green-950 dark:bg-green-950 dark:text-green-100">
         <p className="font-semibold">
           {profile
-            ? display.field('calendar_profiles', profile.id, 'name', String(profile.name))
+            ? display.field('calendar_profiles', { id: profile.id }, 'name', String(profile.name))
             : t('seasonal.noCalendars')}
         </p>
         <p>{coverage && !profileId ? contextLocation?.displayName : t('seasonal.reference')}</p>
@@ -184,7 +184,7 @@ export function GrowingCalendar({
         >
           {data.calendar_profiles.map((item) => (
             <option key={item.id} value={item.id}>
-              {display.field('calendar_profiles', item.id, 'name', String(item.name))}
+              {display.field('calendar_profiles', { id: item.id }, 'name', String(item.name))}
             </option>
           ))}
         </SelectField>
@@ -305,9 +305,9 @@ export function GrowingCalendar({
                       ))}
                     </div>
                   )}
-                  {display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? '')) && (
+                  {display.field('plant_calendar_entries', { id: entry.id }, 'notes', String(entry.notes ?? '')) && (
                     <p className="text-sm whitespace-pre-wrap text-stone-600 dark:text-stone-400">
-                      {display.field('plant_calendar_entries', entry.id, 'notes', String(entry.notes ?? ''))}
+                      {display.field('plant_calendar_entries', { id: entry.id }, 'notes', String(entry.notes ?? ''))}
                     </p>
                   )}
                 </li>
