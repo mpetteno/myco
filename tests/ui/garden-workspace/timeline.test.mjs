@@ -1730,6 +1730,31 @@ test('creating a draft from history preserves the exact inspected arrangement an
   assert.deepEqual(f().historyEvents, [old]);
   assert.equal(f().drafts[0].title, 'Spring');
 });
+test('the error of the workspace has a refresh that reads the garden again', async () => {
+  await open();
+  await editDraft();
+  f().draftSave = async () => {
+    throw Error('Connection failed');
+  };
+  await move(75);
+  await switchPage('inspect');
+  const alert = visible('[role="alert"]')[0];
+  assert.match(alert.textContent, /Could not reach garden storage/);
+  const drafts = f().drafts;
+  let reads = 0;
+  Object.defineProperty(f(), 'drafts', {
+    configurable: true,
+    get() {
+      reads++;
+      return drafts;
+    },
+  });
+
+  await act(async () => alert.querySelector('button').click());
+
+  assert.equal(alert.querySelector('button').textContent, 'Refresh calendar');
+  assert.ok(reads > 0);
+});
 test('failed saves preserve fields and save failures remain visible when switching to inspection', async () => {
   await open();
   await editDraft();

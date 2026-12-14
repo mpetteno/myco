@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ComponentProps } from 'react';
 
 import type { GardenDraft, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
-import { documentOf, formatDraftDate, sameDocument, latestRecorded } from '@/domain/activities/gardenTimeline';
+import { documentOf, sameDocument, latestRecorded } from '@/domain/activities/gardenTimeline';
 import { combineWork, isWorkOnlyCompletion } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent, TaskDetails } from '@/domain/activities/workModel';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -84,8 +84,15 @@ import { Sheet } from '@/shared/ui/Sheet';
 import type { GardenSettingsOptions } from './GardenSettingsPanel';
 import { PhoneActivityDetail } from './PhoneActivities';
 import { PhoneGardenWorkspace } from './PhoneGardenWorkspace';
-import { WorkspaceHeader } from './WorkspaceHeader';
+import { PlanDraftPrompt } from './PlanDraftPrompt';
+import { TimelineFeedback } from './TimelineFeedback';
 import type { EditorHeaderContext } from './WorkspaceHeader';
+import { WorkspacePageContext } from './workspacePageContext';
+import type { WorkspacePage } from './workspacePageContext';
+import { WorkspacePageHeader } from './WorkspacePageHeader';
+
+// The header reads the page through its context, so one function serves every screen and every render.
+const renderHeader = (context?: EditorHeaderContext) => <WorkspacePageHeader context={context} />;
 
 type Props = Omit<ComponentProps<typeof GardenPage>, 'session'> & {
   onCurrentState?: (garden: SavedGarden) => void;
@@ -1211,164 +1218,6 @@ export function GardenTimelinePage(props: Props) {
     });
   }
 
-  function timelineFeedback() {
-    const message = error || (!editorActive && draftError);
-    if (!message) return null;
-    const viewingCurrentLayout =
-      page === 'inspect' &&
-      inspection.kind === 'recorded' &&
-      inspection.event.id === currentEvent?.id &&
-      inspection.date === dayKey();
-    return (
-      <div
-        role="alert"
-        className="flex shrink-0 items-center gap-2 bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-      >
-        <span className="min-w-0 flex-1 break-words">{message}</span>
-        <button
-          type="button"
-          className="min-h-11 shrink-0 cursor-pointer px-2 underline"
-          disabled={refreshing}
-          onClick={() => {
-            setError('');
-            void refresh({ inspectCurrentLayout: viewingCurrentLayout });
-          }}
-        >
-          {t('timeline.refresh')}
-        </button>
-      </div>
-    );
-  }
-  const planPrompt = requestedPlan && (
-    <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-3 text-sm dark:bg-amber-950">
-      <p className="min-w-0 flex-1 break-words">{t('workspace.choosePlanDraft')}</p>
-      <button
-        type="button"
-        className="min-h-11 cursor-pointer px-2 underline"
-        onClick={() => setRequestedPlan(undefined)}
-      >
-        {t('timeline.cancel')}
-      </button>
-    </div>
-  );
-
-  function header(context: EditorHeaderContext = {}, { draftPicker = false }: { draftPicker?: boolean } = {}) {
-    if (phone && phoneInspection && page === 'inspect') {
-      const returnToRecap = !context.back || context.bedId === phoneInspection.bedId;
-      return (
-        <>
-          <PageHeader
-            title={context.title ?? (gardenView === 'seedbed' ? t('seedbed.title') : metadata.name)}
-            subtitle={context.title ? metadata.name : undefined}
-            back={{
-              label: t(returnToRecap ? 'phone.backToRecap' : 'editor.backGarden'),
-              disabled: busy || context.disabled,
-              onClick: returnToRecap ? () => request(() => setPhoneInspection(undefined)) : context.back!,
-            }}
-            actions={
-              <>
-                <ThemeToggle />
-                <WorkspaceNav
-                  user={props.user}
-                  phoneMenu
-                  onChooseGardens={chooseGardens}
-                  onOpenCalendar={openCalendarFromMenu}
-                />
-              </>
-            }
-          />
-          {timelineFeedback()}
-        </>
-      );
-    }
-    const choosingDraft = page === 'drafts' && !correction && (chooserOpen || !draft);
-    const showDraftControls = page === 'drafts' && !correction && !!draft && !draftPicker;
-    function openDraftPicker() {
-      draftPickerBed.current = context.bedId;
-      setBedDraftError(undefined);
-      setChooserOpen(true);
-    }
-    const activeGardenDraft = page === 'drafts' && !correction && !choosingDraft && !context.back ? draft : undefined;
-    const subtitle = activeGardenDraft
-      ? t('workspace.draftHeader', {
-          name: activeGardenDraft.title,
-          date: formatDraftDate(activeGardenDraft.createdAt, locale),
-        })
-      : correction
-        ? t('workspace.correcting', { date: correction.event.date })
-        : page === 'drafts'
-          ? choosingDraft
-            ? phoneBedEdit?.name
-            : draft && context.title
-              ? `${metadata.name} · ${draft.title}`
-              : metadata.name
-          : inspection.kind === 'planned'
-            ? `${t('timeline.planned', { date: inspection.date })} · ${inspection.task.title}`
-            : t(inspection.date === dayKey() ? 'workspace.current' : 'workspace.past', { date: inspection.date });
-    const title =
-      context.title ??
-      correction?.event.title ??
-      (page === 'drafts' && !choosingDraft ? draft?.title : undefined) ??
-      metadata.name;
-    const subtitleParts = correction ? [subtitle, context.subtitle] : [context.subtitle, subtitle];
-    const back = context.back;
-    const noteScope: NoteTarget | undefined =
-      gardenView === 'seedbed' ? { kind: 'seedbed' } : context.bedId ? context.noteTarget : undefined;
-    const noteTarget = context.noteTarget ?? noteScope;
-    return (
-      <>
-        <WorkspaceHeader
-          phone={phone}
-          draftPicker={draftPicker}
-          correction={!!correction}
-          bed={!!context.back}
-          title={title}
-          subtitle={subtitleParts.filter(Boolean).join(' · ') || undefined}
-          status={context.status}
-          focusKey={context.focusKey}
-          backLabel={
-            context.backLabel ??
-            (phone && page === 'drafts'
-              ? t(action ? 'workspace.backDraft' : phoneBedEdit ? 'phone.backToBedRecap' : 'phone.backToRecap')
-              : undefined)
-          }
-          page={page}
-          onPage={(next) => {
-            if (next !== page)
-              changePage(next, context.bedId && context.title ? { id: context.bedId, name: context.title } : undefined);
-          }}
-          view={gardenView}
-          onView={changeGardenView}
-          viewBusy={page === 'inspect' && reading}
-          onName={page === 'inspect' ? chooseGardens : undefined}
-          onBack={
-            back
-              ? () => {
-                  if (page === 'inspect') back();
-                  else request(back);
-                }
-              : phone && page === 'drafts'
-                ? backFromPhoneDraft
-                : chooseGardens
-          }
-          onPlan={page === 'drafts' && !correction ? () => beginDraft('plan', dayKey(), context.bedId) : undefined}
-          planDisabled={!draft || !!chooserOpen || !!action}
-          onDraftActions={showDraftControls ? () => setDraftActionsOpen(true) : undefined}
-          onChooseDraft={showDraftControls ? openDraftPicker : undefined}
-          onNotes={correction ? undefined : () => openNotes({ target: noteScope, defaultTarget: noteTarget })}
-          notesDisabled={!workLoaded || workError || reading || !!action}
-          actions={context.actions}
-          busy={busy || context.disabled}
-          user={props.user}
-          onChooseGardens={chooseGardens}
-          onOpenCalendar={openCalendarFromMenu}
-        />
-        {phone && timelineFeedback()}
-        {phone && page === 'drafts' && planPrompt}
-      </>
-    );
-  }
-
   function closeInspectionCalendar() {
     if (action?.surface === 'inspection')
       request(() => {
@@ -1512,7 +1361,7 @@ export function GardenTimelinePage(props: Props) {
     },
   };
   const editorSession: GardenSession = {
-    renderHeader: header,
+    renderHeader,
     settings,
     bridge: editor,
     draftHistory: {
@@ -1553,7 +1402,7 @@ export function GardenTimelinePage(props: Props) {
     },
   };
   const correctionSession: GardenSession = {
-    renderHeader: header,
+    renderHeader,
     busy,
     correctingRecordedLayout: true,
     primaryAction: (
@@ -1706,340 +1555,398 @@ export function GardenTimelinePage(props: Props) {
     setPhoneInspection({ composterId: id });
   }
 
+  const feedbackMessage = error || (!editorActive && draftError);
+  const viewingCurrentLayout =
+    page === 'inspect' &&
+    inspection.kind === 'recorded' &&
+    inspection.event.id === currentEvent?.id &&
+    inspection.date === dayKey();
+  const feedback = feedbackMessage ? (
+    <TimelineFeedback
+      message={feedbackMessage}
+      refreshing={refreshing}
+      onRefresh={() => {
+        setError('');
+        void refresh({ inspectCurrentLayout: viewingCurrentLayout });
+      }}
+    />
+  ) : null;
+  const planPrompt = requestedPlan && <PlanDraftPrompt onCancel={() => setRequestedPlan(undefined)} />;
+
+  const workspacePage: WorkspacePage = {
+    user: props.user,
+    phone,
+    page,
+    gardenView,
+    metadata,
+    inspection,
+    phoneInspection,
+    phoneBedEdit,
+    draft,
+    correction,
+    acting: !!action,
+    chooserOpen,
+    busy,
+    reading,
+    workLoaded,
+    workError,
+    feedback,
+    planPrompt,
+    request,
+    chooseGardens,
+    openCalendarFromMenu,
+    changePage,
+    changeGardenView,
+    backFromPhoneDraft,
+    beginPlan: (bedId) => beginDraft('plan', dayKey(), bedId),
+    openDraftPicker: (bedId) => {
+      draftPickerBed.current = bedId;
+      setBedDraftError(undefined);
+      setChooserOpen(true);
+    },
+    openDraftActions: () => setDraftActionsOpen(true),
+    closePhoneInspection: () => request(() => setPhoneInspection(undefined)),
+    openNotes,
+  };
+
   return (
-    <div
-      style={{ height: viewport.heightPx, ...(phone ? { position: 'relative', top: viewport.topPx } : {}) }}
-      className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
-    >
-      {!phone && timelineFeedback()}
-      {(phone || phoneVisited) && (
-        <PhoneGardenWorkspace
-          visible={phoneVisible}
-          active={props.active !== false}
-          user={props.user}
-          garden={actualGarden}
-          gardenName={metadata.name}
-          recordedDate={currentRecap || workError ? actualRecord?.date : undefined}
-          recapLoading={!workLoaded || (!!currentEvent && !currentRecap && !actualReadError && !workError)}
-          recapError={actualReadError}
-          workLoaded={workLoaded}
-          workError={workError}
-          entries={entries}
-          seedbedEvents={seedbedEvents}
-          targets={targets}
-          plantStatistics={recapStatistics(statistics)}
-          externalNoteRevision={externalNoteRevision}
-          locationsUnavailable={locationsUnavailable}
-          today={today}
-          refreshing={refreshing}
-          recordPending={action?.surface === 'phone'}
-          settings={settings}
-          onChooseGarden={chooseGardens}
-          onDrafts={() => openDrafts()}
-          onEditBed={editPhoneBed}
-          onCalendar={openCalendarFromMenu}
-          onRefresh={refreshPhone}
-          onMap={openPhoneMap}
-          onComposter={openPhoneComposter}
-          loadActivity={readPhoneActivity}
-          onRecord={(value) => handleSelection('done', value, 'phone')}
-        />
-      )}
-      {(!phone || phoneInspection) && (
-        <FieldScope prefix={inspectionVisible ? '' : 'hidden-inspection-'}>
-          <div hidden={!inspectionVisible} inert={!inspectionVisible} className="min-h-0 flex-1">
-            <GardenInspectionPage
-              renderHeader={header}
-              inspection={inspection}
-              view={gardenView}
-              busy={busy || reading}
-              loading={!workLoaded || reading}
-              phone={phone && !!phoneInspection}
-              visible={inspectionVisible}
-              directComposterId={phone ? phoneInspection?.composterId : undefined}
-              onCloseDirectComposter={() => setPhoneInspection(undefined)}
-              bedFocus={inspectionBed}
-              onBedFocus={setInspectionBed}
-              onDrafts={() => openDrafts()}
-              settings={settings}
-              seedbedEvents={seedbedEvents}
-              seedbedError={seedbedError}
-              onRefreshSeedbed={() => void refresh({ updateInspection: false })}
-              onSaveSeedbedAdjustment={saveSeedbedAdjustment}
-              onNotes={
-                !workError || (phone && phoneInspection)
-                  ? (target, mode, origin) =>
-                      openNotes(
-                        {
-                          target,
-                          startInForm: mode === 'new',
-                          backLabel:
-                            phone && phoneInspection && gardenView === 'seedbed' ? t('phone.backToSeedbed') : undefined,
-                        },
-                        origin,
-                      )
-                  : undefined
-              }
-              onComposterNotes={(target, mode, origin) =>
-                openNotes(
-                  {
-                    target,
-                    startInForm: mode === 'create',
-                    backLabel: t('phone.backToComposter'),
-                  },
-                  origin,
-                )
-              }
-              currentLayoutId={currentEvent?.id}
-              onRefreshComposters={() => refresh({ inspectCurrentLayout: true })}
-              plantStatistics={recapStatistics(inspectedStatistics)}
-              onPlantOutcome={
-                workLoaded && !workError && currentInspection
-                  ? (bedId, details) => savePlantOutcome(currentInspection, bedId, details)
-                  : undefined
-              }
-              onReloadPlants={() => void refresh({ inspectCurrentLayout: true })}
-              garden={metadata}
-              onSaveComposters={workLoaded && !workError ? saveComposters : undefined}
-              onAction={(kind, value) => {
-                if (kind === 'revise') setInspectionCalendar(true);
-                handleSelection(kind, value, 'inspection');
-              }}
-              onCalendar={toggleInspectionCalendar}
-              onCloseCalendar={closeInspectionCalendar}
-              calendarReviewing={inline === 'inspection'}
-              calendar={
-                inspectionCalendar &&
-                (!phone || inspectionVisible) && (
-                  <GardenCalendar
-                    inspection={inspection}
-                    bedId={inspectionBed?.id}
-                    entries={entries}
-                    events={events}
-                    garden={metadata}
-                    userId={props.user.id}
-                    visible={inspectionVisible && props.active !== false && workLoaded && !workError}
-                    busy={busy || reading}
-                    reading={!workLoaded || reading}
-                    refreshing={refreshing}
-                    historyReady={workLoaded && !workError}
-                    onDay={showDate}
-                    onToday={() => returnToCalendarDay(dayKey())}
-                    onRefresh={() => void refresh()}
-                    onClose={closeInspectionCalendar}
-                    onRecord={showCalendarRecord}
-                    onBackToDay={activityReturn && (() => returnToCalendarDay(activityReturn.date))}
-                    onEntry={(entry) =>
-                      openActivity(
-                        () => readEntry(entry),
-                        entry.task?.activityType,
-                        !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
-                        { fromCalendar: true },
-                      )
-                    }
-                    onFullCalendar={openFullCalendar}
-                    selectionActions={
-                      <TimelineSelectionActions
-                        inspection={inspection}
-                        busy={busy || reading}
-                        summary="none"
-                        onAction={(kind, value) => handleSelection(kind, value, 'inspection')}
-                      />
-                    }
-                    form={inline === 'inspection' ? form : undefined}
-                  />
-                )
-              }
-            />
-          </div>
-        </FieldScope>
-      )}
-      {notes && (
-        <GardenNotes
-          key={metadata.id}
-          gardenId={metadata.id}
-          gardenName={metadata.name}
-          target={notes.target}
-          defaultTarget={notes.defaultTarget}
-          startInForm={notes.startInForm}
-          backLabel={notes.backLabel}
-          targets={targets}
-          phone={phone}
-          locationsUnavailable={phone && locationsUnavailable}
-          onRetryLocations={refreshPhone}
-          onChange={phone ? () => setExternalNoteRevision((value) => value + 1) : undefined}
-          onClose={() => setNotes(undefined)}
-          onChooseGardens={chooseGardens}
-        />
-      )}
-      <FieldScope prefix={draftVisible ? '' : 'hidden-editor-'}>
-        <div hidden={!draftVisible} inert={!draftVisible} className="flex min-h-0 flex-1 flex-col">
-          {!phone && planPrompt}
-          <div className="min-h-0 flex-1">
-            <GardenDraftPage
-              active={draftVisible && props.active !== false}
-              chooserOpen={chooserOpen}
-              userId={props.user.id}
-              header={header({}, { draftPicker: true })}
-              drafts={drafts}
-              selectedId={draft?.id}
-              correction={correction}
-              busy={busy || !!action}
-              loaded={loaded}
-              listError={draftListError}
-              onRetryList={() => void refreshDraftList()}
-              form={inline === 'picker' ? form : undefined}
-              closableDraftIds={closableDraftIds}
-              onSetClosed={changeDraftClosed}
-              onChoose={chooseDraft}
-              onNew={() => beginCopy()}
-              newLabel={phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined}
-              selectionError={bedDraftError}
-              editor={
-                draft && (
-                  <GardenPage
-                    {...props}
-                    key={`${draft.id}:${editorRevision}`}
-                    garden={{ ...metadata, ...draft.document, version: draft.version }}
-                    session={editorSession}
-                    active={editorActive}
-                    onSaved={draftSaved}
-                    onChooseGardens={chooseGardens}
-                    pickerOpen={props.pickerOpen || editorHidden}
-                    onReload={reloadDraft}
-                    onDiscardChanges={() => void reloadDraft()}
-                  />
-                )
-              }
-              correctionEditor={
-                correction && (
-                  <GardenPage
-                    {...props}
-                    key={correction.key}
-                    garden={{ ...metadata, ...correction.event.document, version: 1 }}
-                    session={correctionSession}
-                    active={props.active !== false && page === 'drafts' && !editorHidden}
-                    onSaved={correctionSaved}
-                    onChooseGardens={chooseGardens}
-                    pickerOpen={props.pickerOpen || editorHidden}
-                    onReload={reloadDraft}
-                    onDiscardChanges={() =>
-                      leaveCorrection(() => {
-                        clearCorrection();
-                        setPage('inspect');
-                      })
-                    }
-                  />
-                )
-              }
-            />
-          </div>
-        </div>
-      </FieldScope>
-      {(fullOpen || fullVisit) && (
-        <FieldScope prefix={fullOpen && !standalonePlanner ? '' : 'hidden-full-calendar-'}>
-          <div
-            data-workspace-screen="calendar"
-            hidden={!fullOpen || standalonePlanner}
-            inert={!fullOpen || standalonePlanner}
-            className="min-h-0 flex-1 [--editor-height:100%]"
-          >
-            <CalendarPage
-              user={props.user}
-              garden={actualGarden}
-              active={fullOpen && !standalonePlanner && props.active !== false}
-              backLabel={props.fullCalendar?.backLabel ?? t('editor.backGarden')}
-              onBack={closeFullCalendar}
-              timeline={{
-                revision: fullRevision,
-                load: loadTimelineWork,
-                initialDay: inspection.date,
-                onEntry: openFullEntry,
-                onPlan: planFromFull,
-                overlay: fullOverlay,
-              }}
-            />
-          </div>
-        </FieldScope>
-      )}
-      {draftVisible && !correction && draft && draftActionsOpen && (
-        <Sheet title={t('workspace.draftActions')} onClose={() => setDraftActionsOpen(false)}>
-          <DraftActions
-            stacked
-            busy={busy}
-            onDuplicate={() => runDraftDialogAction(() => beginCopy(undefined, { duplicate: true }))}
-            onRename={() => runDraftDialogAction(() => beginDraft('rename'))}
-            onRecord={() => runDraftDialogAction(() => beginDraft('done'))}
-            onRemove={() => runDraftDialogAction(() => beginDraft('remove'))}
-            onCloseDraft={
-              closableDraftIds.has(draft.id)
-                ? () => runDraftDialogAction(() => changeDraftClosed(draft, true))
-                : undefined
-            }
+    <WorkspacePageContext value={workspacePage}>
+      <div
+        style={{ height: viewport.heightPx, ...(phone ? { position: 'relative', top: viewport.topPx } : {}) }}
+        className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
+      >
+        {!phone && feedback}
+        {(phone || phoneVisited) && (
+          <PhoneGardenWorkspace
+            visible={phoneVisible}
+            active={props.active !== false}
+            user={props.user}
+            garden={actualGarden}
+            gardenName={metadata.name}
+            recordedDate={currentRecap || workError ? actualRecord?.date : undefined}
+            recapLoading={!workLoaded || (!!currentEvent && !currentRecap && !actualReadError && !workError)}
+            recapError={actualReadError}
+            workLoaded={workLoaded}
+            workError={workError}
+            entries={entries}
+            seedbedEvents={seedbedEvents}
+            targets={targets}
+            plantStatistics={recapStatistics(statistics)}
+            externalNoteRevision={externalNoteRevision}
+            locationsUnavailable={locationsUnavailable}
+            today={today}
+            refreshing={refreshing}
+            recordPending={action?.surface === 'phone'}
+            settings={settings}
+            onChooseGarden={chooseGardens}
+            onDrafts={() => openDrafts()}
+            onEditBed={editPhoneBed}
+            onCalendar={openCalendarFromMenu}
+            onRefresh={refreshPhone}
+            onMap={openPhoneMap}
+            onComposter={openPhoneComposter}
+            loadActivity={readPhoneActivity}
+            onRecord={(value) => handleSelection('done', value, 'phone')}
           />
-        </Sheet>
-      )}
-      {standalonePlanner ? (
-        <div
-          data-workspace-screen="draft-planner"
-          className="min-h-0 flex-1 [--editor-height:100%] lg:[&>main>[data-page-scroll]]:[container-type:size]"
-        >
-          <EditorScreen
-            scroll
-            toolbar={null}
-            feedback={phone ? timelineFeedback() : undefined}
-            header={
-              <PageHeader
-                title={t('timeline.plan')}
-                headingRef={plannerHeading}
-                subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
-                  .filter(Boolean)
-                  .join(' · ')}
-                back={{
-                  label: t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft'),
-                  onClick: () => request(() => setAction(undefined)),
+        )}
+        {(!phone || phoneInspection) && (
+          <FieldScope prefix={inspectionVisible ? '' : 'hidden-inspection-'}>
+            <div hidden={!inspectionVisible} inert={!inspectionVisible} className="min-h-0 flex-1">
+              <GardenInspectionPage
+                renderHeader={renderHeader}
+                inspection={inspection}
+                view={gardenView}
+                busy={busy || reading}
+                loading={!workLoaded || reading}
+                phone={phone && !!phoneInspection}
+                visible={inspectionVisible}
+                directComposterId={phone ? phoneInspection?.composterId : undefined}
+                onCloseDirectComposter={() => setPhoneInspection(undefined)}
+                bedFocus={inspectionBed}
+                onBedFocus={setInspectionBed}
+                onDrafts={() => openDrafts()}
+                settings={settings}
+                seedbedEvents={seedbedEvents}
+                seedbedError={seedbedError}
+                onRefreshSeedbed={() => void refresh({ updateInspection: false })}
+                onSaveSeedbedAdjustment={saveSeedbedAdjustment}
+                onNotes={
+                  !workError || (phone && phoneInspection)
+                    ? (target, mode, origin) =>
+                        openNotes(
+                          {
+                            target,
+                            startInForm: mode === 'new',
+                            backLabel:
+                              phone && phoneInspection && gardenView === 'seedbed'
+                                ? t('phone.backToSeedbed')
+                                : undefined,
+                          },
+                          origin,
+                        )
+                    : undefined
+                }
+                onComposterNotes={(target, mode, origin) =>
+                  openNotes(
+                    {
+                      target,
+                      startInForm: mode === 'create',
+                      backLabel: t('phone.backToComposter'),
+                    },
+                    origin,
+                  )
+                }
+                currentLayoutId={currentEvent?.id}
+                onRefreshComposters={() => refresh({ inspectCurrentLayout: true })}
+                plantStatistics={recapStatistics(inspectedStatistics)}
+                onPlantOutcome={
+                  workLoaded && !workError && currentInspection
+                    ? (bedId, details) => savePlantOutcome(currentInspection, bedId, details)
+                    : undefined
+                }
+                onReloadPlants={() => void refresh({ inspectCurrentLayout: true })}
+                garden={metadata}
+                onSaveComposters={workLoaded && !workError ? saveComposters : undefined}
+                onAction={(kind, value) => {
+                  if (kind === 'revise') setInspectionCalendar(true);
+                  handleSelection(kind, value, 'inspection');
                 }}
-                actions={
-                  <>
-                    <ThemeToggle />
-                    <WorkspaceNav user={props.user} onOpenCalendar={openCalendarFromMenu} calendarDisabled={busy} />
-                  </>
+                onCalendar={toggleInspectionCalendar}
+                onCloseCalendar={closeInspectionCalendar}
+                calendarReviewing={inline === 'inspection'}
+                calendar={
+                  inspectionCalendar &&
+                  (!phone || inspectionVisible) && (
+                    <GardenCalendar
+                      inspection={inspection}
+                      bedId={inspectionBed?.id}
+                      entries={entries}
+                      events={events}
+                      garden={metadata}
+                      userId={props.user.id}
+                      visible={inspectionVisible && props.active !== false && workLoaded && !workError}
+                      busy={busy || reading}
+                      reading={!workLoaded || reading}
+                      refreshing={refreshing}
+                      historyReady={workLoaded && !workError}
+                      onDay={showDate}
+                      onToday={() => returnToCalendarDay(dayKey())}
+                      onRefresh={() => void refresh()}
+                      onClose={closeInspectionCalendar}
+                      onRecord={showCalendarRecord}
+                      onBackToDay={activityReturn && (() => returnToCalendarDay(activityReturn.date))}
+                      onEntry={(entry) =>
+                        openActivity(
+                          () => readEntry(entry),
+                          entry.task?.activityType,
+                          !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
+                          { fromCalendar: true },
+                        )
+                      }
+                      onFullCalendar={openFullCalendar}
+                      selectionActions={
+                        <TimelineSelectionActions
+                          inspection={inspection}
+                          busy={busy || reading}
+                          summary="none"
+                          onAction={(kind, value) => handleSelection(kind, value, 'inspection')}
+                        />
+                      }
+                      form={inline === 'inspection' ? form : undefined}
+                    />
+                  )
                 }
               />
-            }
-          >
+            </div>
+          </FieldScope>
+        )}
+        {notes && (
+          <GardenNotes
+            key={metadata.id}
+            gardenId={metadata.id}
+            gardenName={metadata.name}
+            target={notes.target}
+            defaultTarget={notes.defaultTarget}
+            startInForm={notes.startInForm}
+            backLabel={notes.backLabel}
+            targets={targets}
+            phone={phone}
+            locationsUnavailable={phone && locationsUnavailable}
+            onRetryLocations={refreshPhone}
+            onChange={phone ? () => setExternalNoteRevision((value) => value + 1) : undefined}
+            onClose={() => setNotes(undefined)}
+            onChooseGardens={chooseGardens}
+          />
+        )}
+        <FieldScope prefix={draftVisible ? '' : 'hidden-editor-'}>
+          <div hidden={!draftVisible} inert={!draftVisible} className="flex min-h-0 flex-1 flex-col">
+            {!phone && planPrompt}
+            <div className="min-h-0 flex-1">
+              <GardenDraftPage
+                active={draftVisible && props.active !== false}
+                chooserOpen={chooserOpen}
+                userId={props.user.id}
+                header={<WorkspacePageHeader draftPicker />}
+                drafts={drafts}
+                selectedId={draft?.id}
+                correction={correction}
+                busy={busy || !!action}
+                loaded={loaded}
+                listError={draftListError}
+                onRetryList={() => void refreshDraftList()}
+                form={inline === 'picker' ? form : undefined}
+                closableDraftIds={closableDraftIds}
+                onSetClosed={changeDraftClosed}
+                onChoose={chooseDraft}
+                onNew={() => beginCopy()}
+                newLabel={phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined}
+                selectionError={bedDraftError}
+                editor={
+                  draft && (
+                    <GardenPage
+                      {...props}
+                      key={`${draft.id}:${editorRevision}`}
+                      garden={{ ...metadata, ...draft.document, version: draft.version }}
+                      session={editorSession}
+                      active={editorActive}
+                      onSaved={draftSaved}
+                      onChooseGardens={chooseGardens}
+                      pickerOpen={props.pickerOpen || editorHidden}
+                      onReload={reloadDraft}
+                      onDiscardChanges={() => void reloadDraft()}
+                    />
+                  )
+                }
+                correctionEditor={
+                  correction && (
+                    <GardenPage
+                      {...props}
+                      key={correction.key}
+                      garden={{ ...metadata, ...correction.event.document, version: 1 }}
+                      session={correctionSession}
+                      active={props.active !== false && page === 'drafts' && !editorHidden}
+                      onSaved={correctionSaved}
+                      onChooseGardens={chooseGardens}
+                      pickerOpen={props.pickerOpen || editorHidden}
+                      onReload={reloadDraft}
+                      onDiscardChanges={() =>
+                        leaveCorrection(() => {
+                          clearCorrection();
+                          setPage('inspect');
+                        })
+                      }
+                    />
+                  )
+                }
+              />
+            </div>
+          </div>
+        </FieldScope>
+        {(fullOpen || fullVisit) && (
+          <FieldScope prefix={fullOpen && !standalonePlanner ? '' : 'hidden-full-calendar-'}>
             <div
-              className={
-                phone ? 'phone-content' : 'px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6'
+              data-workspace-screen="calendar"
+              hidden={!fullOpen || standalonePlanner}
+              inert={!fullOpen || standalonePlanner}
+              className="min-h-0 flex-1 [--editor-height:100%]"
+            >
+              <CalendarPage
+                user={props.user}
+                garden={actualGarden}
+                active={fullOpen && !standalonePlanner && props.active !== false}
+                backLabel={props.fullCalendar?.backLabel ?? t('editor.backGarden')}
+                onBack={closeFullCalendar}
+                timeline={{
+                  revision: fullRevision,
+                  load: loadTimelineWork,
+                  initialDay: inspection.date,
+                  onEntry: openFullEntry,
+                  onPlan: planFromFull,
+                  overlay: fullOverlay,
+                }}
+              />
+            </div>
+          </FieldScope>
+        )}
+        {draftVisible && !correction && draft && draftActionsOpen && (
+          <Sheet title={t('workspace.draftActions')} onClose={() => setDraftActionsOpen(false)}>
+            <DraftActions
+              stacked
+              busy={busy}
+              onDuplicate={() => runDraftDialogAction(() => beginCopy(undefined, { duplicate: true }))}
+              onRename={() => runDraftDialogAction(() => beginDraft('rename'))}
+              onRecord={() => runDraftDialogAction(() => beginDraft('done'))}
+              onRemove={() => runDraftDialogAction(() => beginDraft('remove'))}
+              onCloseDraft={
+                closableDraftIds.has(draft.id)
+                  ? () => runDraftDialogAction(() => changeDraftClosed(draft, true))
+                  : undefined
+              }
+            />
+          </Sheet>
+        )}
+        {standalonePlanner ? (
+          <div
+            data-workspace-screen="draft-planner"
+            className="min-h-0 flex-1 [--editor-height:100%] lg:[&>main>[data-page-scroll]]:[container-type:size]"
+          >
+            <EditorScreen
+              scroll
+              toolbar={null}
+              feedback={phone ? feedback : undefined}
+              header={
+                <PageHeader
+                  title={t('timeline.plan')}
+                  headingRef={plannerHeading}
+                  subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  back={{
+                    label: t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft'),
+                    onClick: () => request(() => setAction(undefined)),
+                  }}
+                  actions={
+                    <>
+                      <ThemeToggle />
+                      <WorkspaceNav user={props.user} onOpenCalendar={openCalendarFromMenu} calendarDisabled={busy} />
+                    </>
+                  }
+                />
               }
             >
-              <div className={action.task ? 'mx-auto max-w-3xl' : 'mx-auto max-w-[88rem]'}>{form}</div>
-            </div>
-          </EditorScreen>
-        </div>
-      ) : (
-        action && !inline && form
-      )}
-      {discard && (
-        <Sheet title={t('timeline.discardTitle')} onClose={() => setDiscard(undefined)}>
-          <div className="space-y-3">
-            <p>{t('timeline.discardHelp')}</p>
-            <Button
-              variant="danger"
-              onClick={() => {
-                const next = discard.run;
-                setDiscard(undefined);
-                next();
-              }}
-            >
-              {t('timeline.discard')}
-            </Button>
-            <Button variant="secondary" onClick={() => setDiscard(undefined)}>
-              {t('timeline.stay')}
-            </Button>
+              <div
+                className={
+                  phone ? 'phone-content' : 'px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6'
+                }
+              >
+                <div className={action.task ? 'mx-auto max-w-3xl' : 'mx-auto max-w-[88rem]'}>{form}</div>
+              </div>
+            </EditorScreen>
           </div>
-        </Sheet>
-      )}
-    </div>
+        ) : (
+          action && !inline && form
+        )}
+        {discard && (
+          <Sheet title={t('timeline.discardTitle')} onClose={() => setDiscard(undefined)}>
+            <div className="space-y-3">
+              <p>{t('timeline.discardHelp')}</p>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  const next = discard.run;
+                  setDiscard(undefined);
+                  next();
+                }}
+              >
+                {t('timeline.discard')}
+              </Button>
+              <Button variant="secondary" onClick={() => setDiscard(undefined)}>
+                {t('timeline.stay')}
+              </Button>
+            </div>
+          </Sheet>
+        )}
+      </div>
+    </WorkspacePageContext>
   );
 }

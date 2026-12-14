@@ -211,10 +211,20 @@ schema did.
   `setError`); named actions would be narrower.
 - **The linter is silent in the workspace page for refs.**
   `react/refs` reports nothing in
-  `garden-workspace/GardenTimelinePage.tsx` while its `header` function is
-  passed as a prop. `tests/architecture/render-refs.test.mjs` covers ref
-  writes there; reads during render are not covered until the page is
-  split and `header` is a component.
+  `garden-workspace/GardenTimelinePage.tsx`, not even for a ref written
+  on purpose during render. It stayed silent after the page's header
+  became a component, so the cause is not known.
+  `tests/architecture/render-refs.test.mjs` covers ref writes there;
+  reads during render are not covered.
+- **The workspace page is still one controller.**
+  `garden-workspace/GardenTimelinePage.tsx` holds 47 `useState` and
+  about 1,950 lines: the drafts and their list, what Actual state
+  inspects, recording and correcting, the phone screens and the full
+  calendar. Its header reads it through `workspacePageContext.ts`; the
+  rest of what it draws, 330 lines of markup that use 110 of its names,
+  is still in the page. Hooks for drafts, inspection, recording and view
+  state come after the same decision as for the planner above: `submit`
+  alone is 147 lines and touches all four.
 - **Numbers written twice.** `8` in `layout-editor/bed/useBedEditor.ts`
   beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 twice in
   `catalogue/plants/cropEditor.ts`; the phone media query in
