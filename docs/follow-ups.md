@@ -194,6 +194,21 @@ schema did.
   hook that keeps a result together with the request it answers would
   make "loading" something worked out while rendering and end the
   pattern. `react/set-state-in-effect` counts them until then.
+- **The plan of a draft is still one controller.**
+  `planning/ReviewSchedule.tsx` holds the state of a plan, 22 `useState`,
+  and every action on it, in about 1,500 lines. What it draws is in
+  components that read `plannerContext.ts`, and what it works out is in
+  `domain/activities`. What is left is saving, refreshing, scheduling,
+  recording and unplanning, and all of them read and set the same rows,
+  review and seedbed changes. Splitting it into hooks (rows and saving,
+  the calendar, the seedbed links) needs `refreshPlan`, `savePlan`,
+  `adoptTasks` and `unplan` cut into smaller steps first, with the app
+  open to check each flow. A hook in a `.ts` file is also held to the
+  50-line budget of a plain function, so moving these as they are would
+  raise the count of long functions. The cards still set five pieces of
+  the planner's state themselves (`setActiveSowings`,
+  `setTransplantDays`, `setScheduledEdits`, `setSowingSelections`,
+  `setError`); named actions would be narrower.
 - **The linter is silent in the workspace page for refs.**
   `react/refs` reports nothing in
   `garden-workspace/GardenTimelinePage.tsx` while its `header` function is
