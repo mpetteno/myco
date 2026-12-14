@@ -123,7 +123,11 @@ export type Field = {
 
 const crop: Field = { key: 'plant_type_id', label: 'catalogue.label.crop', required: true, reference: 'plant_types' };
 const cultivar: Field = { key: 'cultivar_id', label: 'catalogue.label.cultivar', reference: 'plant_cultivars' };
-const yesOrNo = (key: string, label: TranslationKey): Field => ({ key, label, type: 'boolean' });
+
+function yesOrNo(key: string, label: TranslationKey): Field {
+  return { key, label, type: 'boolean' };
+}
+
 const notes: Field = { key: 'notes', label: 'catalogue.label.notes' };
 const name: Field = { key: 'name', label: 'catalogue.label.name', required: true };
 
