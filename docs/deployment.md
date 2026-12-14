@@ -144,7 +144,7 @@ Rules for migration files:
   exist on the baseline. The runner does not re-apply an edited file, so
   recreate every database that already applied it: `npm run db:reset` locally,
   and the dev project by
-  [Rebuild the databases on the baseline](#rebuild-the-databases-on-the-baseline).
+  [Create a hosted project](#create-a-hosted-project).
 - Once production exists on the baseline, never edit an applied file. Put the
   change in a new file.
 - Keep each migration compatible with the frontend currently deployed. The
@@ -282,60 +282,47 @@ migration.
 Keep dumps, database URLs and credentials out of Git and CI;
 [`backups/`](../.gitignore) is ignored for that purpose.
 
-### Rebuild the databases on the baseline
+### Create a hosted project
 
-The baseline replaces every earlier migration and cannot be applied on top of
-the old schema. Each database is recreated empty and gets only the catalogue
-back. Gardens, accounts, notes and photos are not carried over.
+A new hosted project starts empty: the migrations create the schema and the
+catalogue comes from an export file. Recreating a project changes its ref, URL
+and keys. Emptying one in place would keep them, but it means dropping the
+app's schemas, Auth users, Storage objects, cron job and Vault secret by hand,
+and it has not been rehearsed.
 
-**Do not merge the baseline into `dev` or `main` until that environment's
-database has been recreated empty.** A push runs `db:migrate`, which would fail
-against the old schema.
-
-1. Back up production, in case anything is needed later:
+1. Back up the project you replace, in case anything is needed later:
 
    ```sh
-   npx supabase db dump --remote="$PROD_URL" --role-only -f backups/prod-roles.sql
-   npx supabase db dump --remote="$PROD_URL" -f backups/prod-schema.sql
-   npx supabase db dump --remote="$PROD_URL" --data-only --use-copy -f backups/prod-data.sql
+   npx supabase db dump --remote="$PROJECT_URL" --role-only -f backups/roles.sql
+   npx supabase db dump --remote="$PROJECT_URL" -f backups/schema.sql
+   npx supabase db dump --remote="$PROJECT_URL" --data-only --use-copy -f backups/data.sql
    ```
 
-2. Export the catalogue from the old production database:
-
-   ```sh
-   MYCO_LEGACY_DATABASE_URL="$PROD_URL" node scripts/db/export-legacy-catalogue.mjs
-   ```
-
-   The script only reads. It writes `backups/myco-catalogue-legacy-<date>.json`
-   in the new file format and prints the row count of each table. Keep the
-   output to compare with the counts each import reports.
-3. Local: `npm run db:reset`, sign in as the administrator, import the file
-   under **Catalogue → Data → Export and import**, and run the
-   [release smoke checks](#release-smoke-checks).
-4. Dev: delete the `myco-dev` project and create a new empty one in
+2. Export the catalogue from production, or keep a recent export file. See
+   [Catalogue transfer](#catalogue-transfer).
+3. Dev: delete the `myco-dev` project and create a new empty one in
    production's region. This also removes its Auth users, Storage objects,
    cron job and Vault secret. Then:
    - Update the `dev` GitHub Environment and `.env.remote.local` with the new
      ref, URL, keys and session pooler connection string.
-   - Merge the baseline branch into `dev` and let the workflow migrate and
-     deploy the functions, or run `npm run db:migrate` with dev's
-     `MYCO_DATABASE_URL` and `MYCO_PLATFORM=supabase`.
+   - Let the workflow migrate and deploy the functions on the next push to
+     `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL` and
+     `MYCO_PLATFORM=supabase`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
    - Set the Auth Site URL and redirect to `http://localhost:5173/`, sign up,
      make yourself [catalogue administrator](catalogues.md) and import the file.
    - Set a fresh `CALENDAR_SYNC_SIGNING_KEY`, and recreate the
      [photo cleanup](#photo-cleanup) cron job and its Vault secret.
    - Run the release smoke checks with `npm run dev:remote`.
-5. Production: repeat steps 1 and 2 so the dump and the catalogue file are
-   current, then recreate the project the same way. Then:
+4. Production: create the project the same way. Then:
    - Update the `prod` GitHub Environment, including `VITE_SUPABASE_URL` and
      `VITE_SUPABASE_PUBLISHABLE_KEY`, and set the Auth Site URL and redirects
      for the production address ([authentication](authentication.md)).
    - Set `CALENDAR_SYNC_SIGNING_KEY`, and recreate the photo cleanup cron job
      and its Vault secret.
-   - Merge `dev` into `main` and approve the deploy. It applies the baseline,
-     publishes the functions and uploads the frontend built for the new
-     project. Until the next steps are done the app has an empty catalogue.
+   - Merge `dev` into `main` and approve the deploy. It applies the
+     migrations, publishes the functions and uploads the frontend built for the
+     new project. Until the next steps are done the app has an empty catalogue.
    - Sign up in the production app and make yourself catalogue administrator.
    - Turn import on, import the file, and **turn import off again**:
 
@@ -348,14 +335,8 @@ against the old schema.
 
    - Check that **Catalogue → Data** offers export only, and run the release
      smoke checks.
-6. Cultivar and product photos are not in the catalogue file. Upload them
+5. Cultivar and product photos are not in the catalogue file. Upload them
    again in production.
-7. Delete `scripts/db/export-legacy-catalogue.mjs` and this section. From then
-   on, [catalogue transfer](#catalogue-transfer) uses the app's own export.
-
-Recreating a project changes its ref, URL and keys. Emptying one in place
-would keep them, but it means dropping the app's schemas, Auth users, Storage
-objects, cron job and Vault secret by hand, and it has not been rehearsed.
 
 ### Names
 

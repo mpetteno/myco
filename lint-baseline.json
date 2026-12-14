@@ -1,5 +1,5 @@
 {
-  "eslint(max-depth)": 57,
+  "eslint(max-depth)": 56,
   "eslint(max-lines)": 31,
   "eslint(max-lines-per-function)": 85,
   "eslint(max-params)": 37,

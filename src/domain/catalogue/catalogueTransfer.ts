@@ -12,6 +12,7 @@ export type CatalogueExport = {
   readonly format: 'myco-catalogue';
   readonly formatVersion: 2;
   readonly exportedAt: string;
+  /** The newest migration of the exporting database, or null where migrations were applied by hand. */
   readonly schemaVersion: string | null;
   readonly tables: Record<string, readonly CatalogueRow[]>;
 };
@@ -42,6 +43,7 @@ export function parseCatalogueFile(text: string): CatalogueExport {
     candidate.format !== 'myco-catalogue' ||
     candidate.formatVersion !== 2 ||
     typeof candidate.exportedAt !== 'string' ||
+    (typeof candidate.schemaVersion !== 'string' && candidate.schemaVersion !== null) ||
     !tables ||
     typeof tables !== 'object' ||
     Array.isArray(tables) ||
@@ -51,9 +53,7 @@ export function parseCatalogueFile(text: string): CatalogueExport {
   ) {
     throw storageError('catalogueTransfer.invalidFile');
   }
-  // @deprecated The catalogue exported from the old production database has no schema version.
-  // Remove when production has imported the catalogue.
-  return { ...candidate, schemaVersion: candidate.schemaVersion ?? null } as CatalogueExport;
+  return candidate as CatalogueExport;
 }
 
 export function summarizeCatalogue(data: CatalogueExport): CatalogueFileSummary {
