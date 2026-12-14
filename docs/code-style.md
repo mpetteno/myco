@@ -125,8 +125,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A function does one thing. The budgets are 50 lines for a function and 150
   for a component or a hook (`use….ts`), 300 lines for a file, four parameters and three levels of
   nesting. Blank lines and comments are not counted. Message catalogs and the
-  guide's text have no file budget, and tests have none of these. [lint,
-  counted: `max-lines-per-function`, `max-lines`, `max-params`, `max-depth`]
+  guide's text have no file budget, and tests have none of these. [lint:
+  `max-lines`, `max-depth`; counted: `max-lines-per-function`, `max-params`]
 - No ternary inside a ternary: return early, use a small component, or look
   the value up in a table. [lint, counted: `no-nested-ternary`]
 - Name a flag where it is passed. A call with several arguments does not pass a

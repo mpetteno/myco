@@ -12,6 +12,7 @@ import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The gardens a person can open, the one open now, and what can be done with them. */
@@ -39,6 +40,11 @@ export function useGardens(ownerId: string): GardenList {
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);
   const deleted = useRef(new Set<string>());
+  // A new read starts: show it as one, as the read's effect is about to begin it.
+  if (useChanged([ownerId, attempt])) {
+    setLoading(true);
+    setFailure(undefined);
+  }
 
   const remember = useCallback((garden: SavedGarden) => {
     if (deleted.current.has(garden.id)) return;
@@ -54,25 +60,9 @@ export function useGardens(ownerId: string): GardenList {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setFailure(undefined);
     void (async () => {
       try {
-        let list = (await listGardens()).filter((item) => !deleted.current.has(item.id));
-        const rememberedId = readActiveGarden(ownerId);
-        const remembered = list.find((item) => item.id === rememberedId);
-        let garden: SavedGarden | null = null;
-        if (remembered) {
-          try {
-            garden = await loadGarden(remembered.id);
-          } catch (problem) {
-            const { translationKey } = gardenStorageError(problem);
-            if (translationKey !== 'editor.gardenGone' && translationKey !== 'editor.permission') throw problem;
-            list = list.filter((item) => item.id !== remembered.id);
-          }
-        }
-        const first = list[0];
-        if (!garden && first) garden = await loadGarden(first.id);
+        const { list, garden } = await openFirstGarden(ownerId, deleted.current);
         if (alive) {
           setGardens(list.filter((item) => !deleted.current.has(item.id)));
           setActive(garden && !deleted.current.has(garden.id) ? garden : null);
@@ -124,4 +114,28 @@ export function useGardens(ownerId: string): GardenList {
     refresh,
     retry: () => setAttempt((value) => value + 1),
   };
+}
+
+// The gardens to list and the one to open: the one this tab last had open, unless it is gone
+// or no longer shared, else the first. Gardens deleted meanwhile are left out.
+async function openFirstGarden(
+  ownerId: string,
+  deleted: ReadonlySet<string>,
+): Promise<{ list: GardenSummary[]; garden: SavedGarden | null }> {
+  let list = (await listGardens()).filter((item) => !deleted.has(item.id));
+  const rememberedId = readActiveGarden(ownerId);
+  const remembered = list.find((item) => item.id === rememberedId);
+  let garden: SavedGarden | null = null;
+  if (remembered) {
+    try {
+      garden = await loadGarden(remembered.id);
+    } catch (problem) {
+      const { translationKey } = gardenStorageError(problem);
+      if (translationKey !== 'editor.gardenGone' && translationKey !== 'editor.permission') throw problem;
+      list = list.filter((item) => item.id !== remembered.id);
+    }
+  }
+  const first = list[0];
+  if (!garden && first) garden = await loadGarden(first.id);
+  return { list, garden };
 }

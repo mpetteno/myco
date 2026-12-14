@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { listGardenMembers, shareGarden, unshareGarden } from '@/features/gardens/api/sharingRepository';
-import type { GardenMember } from '@/features/gardens/api/sharingRepository';
-import type { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { shareGarden, unshareGarden } from '@/features/gardens/api/sharingRepository';
+import { useGardenMembers } from '@/features/gardens/hooks/useGardenMembers';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -16,55 +15,25 @@ type GardenSharingPanelProps = { gardenId: string; isOwner: boolean };
 
 export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProps) {
   const { t } = useI18n();
-  const [members, setMembers] = useState<readonly GardenMember[]>([]);
+  const list = useGardenMembers(gardenId, isOwner);
   const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<GardenStorageError | null>(null);
-  const showError = (problem: unknown) => setError(gardenStorageError(problem));
   const [message, setMessage] = useState('');
-  const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
-
-  useEffect(() => {
-    if (!isOwner) return;
-    let alive = true;
-    setLoading(true);
-    setLoaded(false);
-    setError(null);
-    void listGardenMembers(gardenId)
-      .then((list) => {
-        if (alive) {
-          setMembers(list);
-          setLoaded(true);
-        }
-      })
-      .catch((problem) => {
-        if (alive) showError(problem);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [gardenId, isOwner, attempt]);
+  const { members, loading, loaded, error } = list;
 
   async function change(action: () => Promise<void>, success: string) {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
-    setError(null);
+    list.clearError();
     setMessage('');
     try {
       await action();
-      setLoaded(false);
       setMessage(success);
-      setMembers(await listGardenMembers(gardenId));
-      setLoaded(true);
+      await list.reload();
     } catch (problem) {
-      showError(problem);
+      list.showError(problem);
     } finally {
       busy.current = false;
       setPending(false);
@@ -111,7 +80,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
       <SuccessText role="status">{message}</SuccessText>
       <ErrorText role="alert">{error && storageErrorText(error, t)}</ErrorText>
       {error && (
-        <Button variant="secondary" disabled={pending || loading} onClick={() => setAttempt((value) => value + 1)}>
+        <Button variant="secondary" disabled={pending || loading} onClick={list.retry}>
           {t('editor.refreshAccess')}
         </Button>
       )}

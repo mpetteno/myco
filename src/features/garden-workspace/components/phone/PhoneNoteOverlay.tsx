@@ -16,16 +16,17 @@ type Props = {
 export function PhoneNoteOverlay({ view, notes, active, revision, backLabel, onClose, onChange, onSaved }: Props) {
   return (
     <GardenNotes
-      {...notes}
-      active={active}
-      startInForm={view.mode === 'create'}
-      defaultTarget={view.target}
-      target={view.mode === 'view' ? view.target : undefined}
+      garden={notes.garden}
+      opening={{
+        startInForm: view.mode === 'create',
+        defaultTarget: view.target,
+        target: view.mode === 'view' ? view.target : undefined,
+        backLabel,
+      }}
+      display={{ phone: true, active }}
       revision={revision}
       onClose={onClose}
-      backLabel={backLabel}
-      onChange={onChange}
-      onSaved={onSaved}
+      events={{ onChange, onSaved, onChooseGardens: notes.onChooseGardens }}
     />
   );
 }

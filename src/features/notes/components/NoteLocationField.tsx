@@ -22,20 +22,10 @@ export function NoteLocationField({
   const key = value ? targetKey(value) : '';
   const current = targets.find((target) => targetKey(target) === key);
   const removed = value && !current ? value : undefined;
-  const bed =
-    current?.kind === 'area'
-      ? targets.find((target) => target.kind === 'bed' && target.id === current.bedId)
-      : current?.kind === 'bed'
-        ? current
-        : undefined;
+  const bed = bedOf(current, targets);
   const seedbed = current?.kind === 'seedbed' || current?.kind === 'seedbed_crop';
   const parent = bed ?? (seedbed ? targets.find((target) => target.kind === 'seedbed') : undefined);
-  const children =
-    bed && 'id' in bed
-      ? targets.filter((target) => target.kind === 'area' && target.bedId === bed.id)
-      : seedbed
-        ? targets.filter((target) => target.kind === 'seedbed_crop')
-        : [];
+  const children = childrenOf(bed, seedbed, targets);
   const bins = targets.filter(
     (target): target is NoteTarget & { id: string; label: string } => target.kind === 'composter',
   );
@@ -112,4 +102,16 @@ export function NoteLocationField({
       )}
     </div>
   );
+}
+
+// The bed of the chosen place: the bed itself, or the bed of the chosen area.
+function bedOf(current: NoteTarget | undefined, targets: readonly NoteTarget[]): NoteTarget | undefined {
+  if (current?.kind === 'area') return targets.find((target) => target.kind === 'bed' && target.id === current.bedId);
+  return current?.kind === 'bed' ? current : undefined;
+}
+
+// The places within the chosen bed or the seedbed, offered in a second field.
+function childrenOf(bed: NoteTarget | undefined, seedbed: boolean, targets: readonly NoteTarget[]): NoteTarget[] {
+  if (bed && 'id' in bed) return targets.filter((target) => target.kind === 'area' && target.bedId === bed.id);
+  return seedbed ? targets.filter((target) => target.kind === 'seedbed_crop') : [];
 }

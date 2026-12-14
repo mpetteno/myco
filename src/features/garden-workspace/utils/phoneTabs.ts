@@ -29,12 +29,13 @@ export function showsWork(status: PhoneStatus, entries: readonly WorkEntry[]): b
 /** What every notes screen on the phone is opened with. */
 export function phoneNotesScope(place: PhonePlace, actions: PhoneActions): PhoneNotesScope {
   return {
-    gardenId: place.garden.id,
-    gardenName: place.name,
-    targets: place.targets,
-    phone: true,
-    locationsUnavailable: place.locationsUnavailable,
-    onRetryLocations: actions.onRefresh,
+    garden: {
+      id: place.garden.id,
+      name: place.name,
+      targets: place.targets,
+      locationsUnavailable: place.locationsUnavailable,
+      onRetryLocations: actions.onRefresh,
+    },
     onChooseGardens: actions.onChooseGarden,
   };
 }

@@ -13,6 +13,7 @@ import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/g
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
+import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 
 /** The tabs at the foot of the phone workspace. */
 export type PhoneTab = 'recap' | 'activities' | 'notes';
@@ -72,11 +73,6 @@ export type PhoneActions = {
 
 /** What every notes screen on the phone is opened with. */
 export type PhoneNotesScope = {
-  readonly gardenId: string;
-  readonly gardenName: string;
-  readonly targets: readonly NoteTarget[];
-  readonly phone: true;
-  readonly locationsUnavailable: boolean;
-  readonly onRetryLocations: () => void;
+  readonly garden: NotesGarden;
   readonly onChooseGardens: () => void;
 };

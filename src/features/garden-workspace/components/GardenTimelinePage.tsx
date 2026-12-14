@@ -45,19 +45,20 @@ export function GardenTimelinePage(props: WorkspaceProps) {
         {notes && (
           <GardenNotes
             key={metadata.id}
-            gardenId={metadata.id}
-            gardenName={metadata.name}
-            target={notes.target}
-            defaultTarget={notes.defaultTarget}
-            startInForm={notes.startInForm}
-            backLabel={notes.backLabel}
-            targets={screen.targets}
-            phone={phone}
-            locationsUnavailable={phone && screen.locationsUnavailable}
-            onRetryLocations={screen.refreshPhone}
-            onChange={phone ? () => screen.setExternalNoteRevision((value) => value + 1) : undefined}
+            garden={{
+              id: metadata.id,
+              name: metadata.name,
+              targets: screen.targets,
+              locationsUnavailable: phone && screen.locationsUnavailable,
+              onRetryLocations: screen.refreshPhone,
+            }}
+            opening={notes}
+            display={{ phone }}
             onClose={() => screen.setNotes(undefined)}
-            onChooseGardens={screen.chooseGardens}
+            events={{
+              onChange: phone ? () => screen.setExternalNoteRevision((value) => value + 1) : undefined,
+              onChooseGardens: screen.chooseGardens,
+            }}
           />
         )}
         <WorkspaceDrafts screen={screen} form={form} planPrompt={planPrompt} />

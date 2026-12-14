@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/pageBackContext';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -39,16 +40,20 @@ export function GardensPicker({
   const busy = useRef(false);
   const [refreshing, setRefreshing] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  // A new read starts: show it as one, as the read's effect is about to begin it.
+  if (useChanged([onRefresh, attempt])) {
+    setRefreshing(true);
+    setError('');
+  }
+  const failed = useEffectEvent((problem: unknown) => setError(storageErrorText(gardenStorageError(problem), t)));
   useLayoutEffect(() => {
     onCreatingChange?.(creating);
   }, [creating, onCreatingChange]);
   useEffect(() => {
     let alive = true;
-    setRefreshing(true);
-    setError('');
     void onRefresh()
       .catch((problem) => {
-        if (alive) setError(storageErrorText(gardenStorageError(problem), t));
+        if (alive) failed(problem);
       })
       .finally(() => {
         if (alive) setRefreshing(false);

@@ -1,168 +1,44 @@
-import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-
-import { MAX_NOTE_LENGTH, noteCategories, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
-import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
-import { dayKey, parseDay } from '@/domain/records/gardenHistory';
-import { downloadNoteImage, noteError, saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { MAX_NOTE_LENGTH, noteTargetKindLabels } from '@/domain/notes/noteModel';
+import type { Note, NoteTarget } from '@/domain/notes/noteModel';
+import { parseDay } from '@/domain/records/gardenHistory';
+import { downloadNoteImage } from '@/features/notes/api/noteRepository';
+import { useNoteForm } from '@/features/notes/hooks/useNoteForm';
+import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
+import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
-import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
 import { paleErrorText } from '@/shared/ui/classNames';
-import { SelectField } from '@/shared/ui/SelectField';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
-import { TextField } from '@/shared/ui/TextField';
 
-import { NoteLocationField } from './NoteLocationField';
+import { NoteDetailsFields } from './NoteDetailsFields';
 
-export function NoteForm({
-  gardenId,
-  note,
-  initialTarget,
-  targets,
-  pending,
-  onPending,
-  onDirty,
-  onSaved,
-  onCancel,
-  phone,
-  locationsUnavailable,
-  onRetryLocations,
-}: {
-  gardenId: string;
+type Props = {
+  garden: NotesGarden;
+  /** The note to edit; a new note when absent. */
   note?: Note;
   initialTarget: NoteTarget;
-  targets: readonly NoteTarget[];
   pending: boolean;
-  onPending: (pending: boolean) => void;
-  onDirty: () => void;
-  onSaved: () => void;
-  onCancel: () => void;
+  events: NoteFormEvents;
   phone?: boolean;
-  locationsUnavailable?: boolean;
-  onRetryLocations?: () => void;
-}) {
+};
+
+export function NoteForm({ garden, note, initialTarget, pending, events, phone }: Props) {
   const { t, locale } = useI18n();
-  const today = dayKey();
-  const [target, setTarget] = useState(initialTarget);
-  const [date, setDate] = useState(note?.date ?? today);
-  const [body, setBody] = useState(note?.body ?? '');
-  const [category, setCategory] = useState<NoteCategory | ''>(note?.category ?? '');
-  const photo = usePhotoDraft();
-  const [error, setError] = useState<TranslationKey>();
-  const [id] = useState(() => note?.id ?? crypto.randomUUID());
-  const requestId = useRef<string>(undefined);
-  const saving = useRef(false);
-  function change() {
-    onDirty();
-    requestId.current = undefined;
-    setError(undefined);
-  }
+  const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, events });
+  const { values, edit, photo, error, submit } = draft;
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving.current || pending || photo.blocked) return;
-    const trimmed = body.trim();
-    if (!trimmed) {
-      setError('notes.bodyRequired');
-      return;
-    }
-    if (!parseDay(date) || date > today) {
-      setError('notes.invalidDate');
-      return;
-    }
-    const token = (requestId.current ??= crypto.randomUUID());
-    saving.current = true;
-    onPending(true);
-    setError(undefined);
-    try {
-      const photoPath = await photo.resolve((imageId, file) => stageNoteImage(gardenId, imageId, file));
-      const path = photoPath === undefined ? (note?.imagePath ?? null) : photoPath;
-      await saveNote(
-        gardenId,
-        { id, target, date, body: trimmed, category: category || null, imagePath: path },
-        note?.revision ?? null,
-        token,
-      );
-      onSaved();
-    } catch (problem) {
-      setError(noteError(problem, 'notes.saveFailed'));
-    } finally {
-      saving.current = false;
-      onPending(false);
-    }
-  }
-
-  const metadata = (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
-      {locationsUnavailable && (
-        <div className="space-y-2 text-sm">
-          <p role="status">{t('phone.locationsUnavailable')}</p>
-          <Button type="button" variant="secondary" disabled={pending} onClick={onRetryLocations}>
-            {t('phone.refreshLocations')}
-          </Button>
-        </div>
-      )}
-      <NoteLocationField
-        id="note-target"
-        targets={targets}
-        value={target}
-        disabled={pending}
-        onChange={(selected) => {
-          if (selected) {
-            change();
-            setTarget(selected);
-          }
-        }}
-      />
-      <TextField
-        id="note-date"
-        label={t('notes.date')}
-        type="date"
-        required
-        min="0001-01-01"
-        max={today}
-        value={date}
-        disabled={pending}
-        onChange={(event) => {
-          change();
-          setDate(event.target.value);
-        }}
-      />
-      <SelectField
-        id="note-category"
-        label={t('notes.category')}
-        value={category}
-        disabled={pending}
-        onChange={(event) => {
-          change();
-          setCategory(event.target.value as NoteCategory | '');
-        }}
-      >
-        <option value="">{t('notes.uncategorized')}</option>
-        {noteCategories.map((value) => (
-          <option key={value} value={value}>
-            {t(noteCategoryLabels[value])}
-          </option>
-        ))}
-      </SelectField>
-    </div>
-  );
+  const metadata = <NoteDetailsFields draft={draft} garden={garden} pending={pending} />;
   const bodyField = (
     <TextAreaField
       id="note-body"
       label={t('notes.body')}
-      value={body}
+      value={values.body}
       required
       maxLength={MAX_NOTE_LENGTH}
       rows={phone ? 4 : 7}
       disabled={pending}
-      onChange={(event) => {
-        change();
-        setBody(event.target.value);
-      }}
+      onChange={(event) => edit.body(event.target.value)}
     />
   );
   const photoField = (
@@ -173,10 +49,7 @@ export function NoteForm({
       onBlocked={photo.setBlocked}
       disabled={pending}
       cameraFallback={phone}
-      onChange={(value) => {
-        change();
-        photo.change(value);
-      }}
+      onChange={edit.photo}
     />
   );
   const message = error && (
@@ -186,7 +59,7 @@ export function NoteForm({
   );
   const actions = (
     <div className="grid grid-cols-2 gap-2">
-      <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
+      <Button type="button" variant="secondary" disabled={pending} onClick={events.onCancel}>
         {t('timeline.cancel')}
       </Button>
       <Button type="submit" disabled={pending || photo.blocked}>
@@ -194,7 +67,7 @@ export function NoteForm({
       </Button>
     </div>
   );
-  const observed = phone ? parseDay(date) : null;
+  const observed = phone ? parseDay(values.date) : null;
   if (phone)
     return (
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
@@ -203,10 +76,10 @@ export function NoteForm({
             {bodyField}
             <p className="text-sm break-words text-stone-700 dark:text-stone-300">
               {t('phone.observedOn', {
-                location: 'label' in target ? target.label : t(noteTargetKindLabels[target.kind]),
+                location: 'label' in values.target ? values.target.label : t(noteTargetKindLabels[values.target.kind]),
                 date: observed
                   ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(observed)
-                  : date,
+                  : values.date,
               })}
             </p>
             {photoField}

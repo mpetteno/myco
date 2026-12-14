@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 
-import type { NoteCategory, Note, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
+import type { Note } from '@/domain/notes/noteModel';
 import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { listNotes, noteError } from '@/features/notes/api/noteRepository';
+import type { NoteListFilters, NotesGarden, Screen } from '@/features/notes/types/gardenNotes';
 import { useChanged } from '@/shared/hooks/useChanged';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -12,32 +13,19 @@ import { subduedText, paleErrorText } from '@/shared/ui/classNames';
 
 import { NotePhoto } from './NotePhoto';
 
-export type CategoryFilter = NoteCategory | 'uncategorized' | '';
-
-export type Screen = { kind: 'new'; direct?: boolean } | { kind: 'edit' | 'delete'; note: Note };
-
-export function NotesFeed({
-  gardenId,
-  targets,
-  target,
-  kind,
-  category,
-  onAction,
-  phone,
-  revision,
-  locationsUnavailable,
-}: {
-  gardenId: string;
-  targets: readonly NoteTarget[];
-  target?: NoteTarget;
-  kind: NoteTargetKind | '';
-  category: CategoryFilter;
+type Props = {
+  garden: NotesGarden;
+  filters: NoteListFilters;
   onAction: (screen: Screen) => void;
   phone?: boolean;
+  /** Changes whenever the list has to be read again. */
   revision: string;
-  locationsUnavailable?: boolean;
-}) {
+};
+
+export function NotesFeed({ garden, filters, onAction, phone, revision }: Props) {
   const { t, locale } = useI18n();
+  const { id: gardenId, targets, locationsUnavailable } = garden;
+  const { target, kind, category } = filters;
   const [items, setItems] = useState<readonly Note[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<TranslationKey>();

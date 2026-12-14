@@ -17,12 +17,11 @@ export function PhoneNotesTab({ shown, notes, active, revision, onScreenChange, 
     <FieldScope prefix={shown ? '' : 'hidden-phone-feed-'}>
       <div hidden={!shown} inert={!shown} className={`${shown ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}>
         <GardenNotes
-          {...notes}
-          embedded
-          active={active && shown}
+          garden={notes.garden}
+          display={{ phone: true, embedded: true, active: active && shown }}
           revision={revision}
-          onScreenChange={onScreenChange}
           onClose={onClose}
+          events={{ onScreenChange, onChooseGardens: notes.onChooseGardens }}
         />
       </div>
     </FieldScope>

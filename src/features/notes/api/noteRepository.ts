@@ -7,6 +7,7 @@
 
 import { MAX_NOTE_TARGET_LABEL_LENGTH } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
+import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
 import { messageForCode } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -30,8 +31,6 @@ type NoteRow = {
   photo_path: string | null;
 };
 
-type Filters = { target?: NoteTarget; kind: NoteTargetKind | ''; category: NoteCategory | 'uncategorized' | '' };
-
 type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
 
 export const downloadNoteImage = downloadPhoto;
@@ -47,7 +46,7 @@ const noteMessages: CodeMessages = {
 /** `before` is the last note already shown. The notes of the seedbed include those of its crops. */
 export async function listNotes(
   gardenId: string,
-  { target, kind, category }: Filters,
+  { target, kind, category }: NoteListFilters,
   before?: NoteCursor,
 ): Promise<{ notes: Note[]; hasMore: boolean }> {
   let query = getSupabaseClient()
@@ -129,12 +128,7 @@ export function noteError(error: unknown, fallback: TranslationKey): Translation
 }
 
 function fromRow(row: NoteRow): Note {
-  const target: NoteTarget =
-    row.target_kind === 'garden' || row.target_kind === 'seedbed'
-      ? { kind: row.target_kind }
-      : row.target_kind === 'area'
-        ? { kind: 'area', id: row.target_id!, bedId: row.bed_id!, label: row.target_label! }
-        : { kind: row.target_kind, id: row.target_id!, label: row.target_label! };
+  const target = targetFromRow(row);
   return {
     id: row.id,
     revision: row.revision,
@@ -145,4 +139,12 @@ function fromRow(row: NoteRow): Note {
     category: row.category,
     imagePath: row.photo_path,
   };
+}
+
+// The id, bed and label columns are set for every kind of place that has them.
+function targetFromRow(row: NoteRow): NoteTarget {
+  if (row.target_kind === 'garden' || row.target_kind === 'seedbed') return { kind: row.target_kind };
+  if (row.target_kind === 'area')
+    return { kind: 'area', id: row.target_id!, bedId: row.bed_id!, label: row.target_label! };
+  return { kind: row.target_kind, id: row.target_id!, label: row.target_label! };
 }

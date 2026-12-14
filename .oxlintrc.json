@@ -29,10 +29,10 @@
     "file-layout/blank-lines": "error",
 
     // Budgets, shrinking through the baseline.
-    "max-lines": ["warn", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+    "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
     "max-lines-per-function": ["warn", { "max": 50, "skipBlankLines": true, "skipComments": true }],
     "max-params": ["warn", { "max": 4 }],
-    "max-depth": ["warn", { "max": 3 }],
+    "max-depth": ["error", { "max": 3 }],
     "no-nested-ternary": "warn",
     "react-budgets/max-props": ["warn", { "max": 8 }],
     "react-budgets/max-use-state": ["warn", { "max": 6 }],
