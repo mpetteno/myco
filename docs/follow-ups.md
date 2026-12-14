@@ -92,7 +92,7 @@ schema did.
   `private.schedule_activities`, and the planner still builds it when
   `transplantArea` cannot lay out the area. The code for that form is therefore
   reachable and stays:
-  - `renderTransplantSowing`, `TransplantSowingAdvice`, `SowingWindowAdvice`;
+  - `planning/TransplantSowing.tsx`, `TransplantSowingAdvice`, `SowingWindowAdvice`;
   - transplant removal through `stageRemoval` and `Removal.positionsOnly`;
   - the `legacy` flag of `positionReservations` in
     `domain/activities/draftActivityPlan.ts`, which marks an area as fully

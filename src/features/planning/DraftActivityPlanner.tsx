@@ -9,15 +9,12 @@ import {
   matchesActivityScope,
   orderDraftActivities,
   orderSeedbedBeforeTransplants,
-  positionReservations,
   scopeAreas,
-  scopeLabel,
   scopedSeedbed,
   suggestionInstructions,
 } from '@/domain/activities/draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from '@/domain/activities/draftActivityPlan';
 import {
-  activityPlants,
   draftActivityTiming,
   plantingActivity,
   preparationTiming,
@@ -33,7 +30,6 @@ import {
   greenManureMonths,
 } from '@/domain/activities/greenManurePlan';
 import { sowingCardsByItem, transplantCardsByItem } from '@/domain/activities/planCards';
-import type { SowingCardGroup, TransplantCardGroup } from '@/domain/activities/planCards';
 import {
   committedGroupStatus,
   companionCrop,
@@ -65,7 +61,7 @@ import {
   transplantOptionsIn,
   transplantSupplyPlans,
 } from '@/domain/activities/planTransplants';
-import { preparationAmendmentScope, retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
+import { preparationAmendmentScope } from '@/domain/activities/preparationAmendments';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import {
   generateTaskWork,
@@ -73,28 +69,13 @@ import {
   MAX_WORK_ITEMS,
   MAX_WORK_RECAP_LENGTH,
 } from '@/domain/activities/taskWork';
-import {
-  defaultTransplantSource,
-  homeGrownCount,
-  plantedPositions,
-  positionsForCrop,
-  transplantArea,
-  transplantBatchLines,
-} from '@/domain/activities/transplantPositions';
-import type { TransplantBatch } from '@/domain/activities/transplantPositions';
-import {
-  combineReadiness,
-  sowingWindowsForTransplant,
-  transplantReadiness,
-  sowingWindowIssueMessages,
-} from '@/domain/activities/transplantReadiness';
+import { homeGrownCount, transplantBatchLines } from '@/domain/activities/transplantPositions';
+import { combineReadiness } from '@/domain/activities/transplantReadiness';
 import type { TransplantSupply } from '@/domain/activities/transplantReadiness';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
-import { plannedActivityTypes, validateTask, activityTypeLabels } from '@/domain/activities/workModel';
+import { validateTask, activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
-import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '@/domain/advice/activityTiming';
-import { LAST_DAY } from '@/domain/calendar/days';
-import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
+import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
@@ -106,15 +87,7 @@ import {
   validActual,
 } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual, SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
-import {
-  emptySeedbed,
-  MAX_DESTINATION_SEEDS,
-  seedbedLinkKey,
-  seedbedRecommendation,
-  setEstablishment,
-  setManualSowing,
-  MAX_MANUAL_SEEDS,
-} from '@/domain/seedbed/seedbed';
+import { emptySeedbed, seedbedLinkKey, setEstablishment, setManualSowing } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed, SeedbedLink } from '@/domain/seedbed/seedbed';
 import { TimelineDialog } from '@/features/actual-state/TimelineDialog';
 import {
@@ -131,34 +104,27 @@ import {
 import { usePlanningReferences } from '@/features/advice/usePlanningReferences';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useGroundCatalogue } from '@/features/catalogue/products/groundRepository';
-import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
 import { SeedbedPage } from '@/features/seedbed/SeedbedPage';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
-import { subduedText, warningText, detailCard, plainInput } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { Select } from '@/shared/ui/SelectField';
 
-import { ActivityDateAdvice, ActivityReadiness } from './ActivityTimingAdvice';
 import { DraftActivityDisclosure, DraftActivityGroups, focusDraftActivity } from './DraftActivityGroups';
 import { DraftCalendar } from './DraftCalendar';
 import { readDraftPlan, writeDraftPlan } from './draftPlanStorage';
-import { GreenManureCutAdvice, GreenManureSowing } from './GreenManureAdvice';
 import { planCalendarEntry } from './planCalendarEntry';
 import { planColumns } from './planColumns';
+import { PlanItemCard } from './PlanItemCard';
+import { PlannerContext } from './plannerContext';
+import type { Planner, ScheduledTransplantEdit } from './plannerContext';
 import { PlantingRemovalReview } from './PlantingRemovalReview';
-import { PreparationAmendments, useAmendmentHistory } from './PreparationAmendmentFields';
+import { useAmendmentHistory } from './PreparationAmendmentFields';
 import { RecordedPlan } from './RecordedPlan';
-import { SowingDateCard } from './SowingDateCard';
-import type { SowingDate } from './SowingDateCard';
-import { SowingWindowAdvice } from './SowingWindowAdvice';
-import type { SowingWindowPreview } from './SowingWindowAdvice';
-import { TaskWorkFields } from './TaskWorkFields';
-import { TransplantDateCard } from './TransplantDateCard';
+import { SowingCard } from './SowingCard';
+import { TransplantCard } from './TransplantCard';
 import type { TransplantDay } from './TransplantDateCard';
-import { TransplantSowingAdvice } from './TransplantSowingAdvice';
 
 type Props = {
   source: DraftSource;
@@ -175,7 +141,6 @@ type Props = {
   onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
 };
 
-type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };
 type Removal = { row: PlannerRow; removeCrops: boolean; positionsOnly?: boolean };
 type ReviewContext = { source: DraftSource; review: ActivityReview; proposals: readonly Suggestion[] };
 type RefreshContext = {
@@ -678,6 +643,18 @@ function ReviewSchedule({
     focusDraftActivity(card.id);
   }
 
+  // A suggested row stays, without its date and positions; a row added for this day goes.
+  function clearTransplantDay(row: PlannerRow) {
+    if (row.suggestion) {
+      changeRow(row.id, { plannedDate: '', transplantBatch: undefined });
+      return;
+    }
+    setRows((current) => current.filter((value) => value.id !== row.id));
+    if (initialRows.some((value) => value.id === row.id) || hiddenRows.some((value) => value.id === row.id))
+      setRemovedLocalBatches((current) => new Set([...current, draftRowKey(savedRow(row))]));
+    setSaved(false);
+  }
+  const addRow = (row: PlannerRow) => setRows((current) => [...current, row]);
   function changeRow(id: string, change: Partial<PlannerRow>) {
     setSaved(false);
     setActivityStatus('');
@@ -736,85 +713,6 @@ function ReviewSchedule({
     }
   }
 
-  function renderTransplantSowing(id: string, { scheduled = false }: { scheduled?: boolean } = {}) {
-    const plan = transplantPlans.get(id);
-    if (!plan) return null;
-    if (manualTransplants.has(id) && !baseRows.find((row) => row.id === id)?.transplantCropKey) return null;
-    const eligibleBatches = plan.batches.filter(usesDraftSeedbed);
-    const batches = scheduled ? eligibleBatches : plan.batches;
-    const seenTargets = new Set<string>();
-    const windows = (scheduled && !eligibleBatches.length ? [] : [...plan.plants]).flatMap(
-      ([crop, plant]): SowingWindowPreview[] => {
-        const estimate = plan.windows.find((window) => plantSelectionKey(window.plant) === crop);
-        const cropBatches = batches.filter((batch) => plantSelectionKey(batch.plant) === crop);
-        const options = eligibleBatches.flatMap(({ plant, selected }) =>
-          selected && plantSelectionKey(plant) === crop ? [selected] : [],
-        );
-        const waiting = cropBatches.some((batch) => batch.requiresSelection && !batch.selected);
-        let noSuggestedDay: SowingWindowPreview['noSuggestedDay'];
-        const actions = options.flatMap(({ id, date }) => {
-          if (seenTargets.has(id)) return [];
-          seenTargets.add(id);
-          const row = editableSowings.get(id);
-          const timing = row && !date && estimate?.window ? timingFor(row) : undefined;
-          if (timing && !timing.suggestedDay)
-            noSuggestedDay = timing.issue === 'noReadinessOverlap' ? 'noOverlap' : 'calendar';
-          return [
-            {
-              id,
-              kind: row && !visibleIds.has(id) ? ('add' as const) : ('open' as const),
-              suggestedDay: timing?.suggestedDay,
-              onUse: () => revealActivity(id, timing?.suggestedDay),
-            },
-          ];
-        });
-        if (actions.length) return [{ ...estimate, plant, actions, noSuggestedDay }];
-        if (!estimate) return [];
-        if (!estimate.window || waiting || cropBatches.some((batch) => batch.selected)) return [estimate];
-        const timing = seedbedTiming(
-          garden,
-          { type: 'seedbed_sowing', seedbedPlan: [{ plant, planned: 1, buffer: 0, sources: [] }] },
-          reference.references,
-          today,
-          combineReadiness([estimate]),
-        );
-        return [
-          {
-            ...estimate,
-            suggestedDay: timing?.suggestedDay,
-            noSuggestedDay: timing?.suggestedDay
-              ? undefined
-              : timing?.issue === 'noReadinessOverlap'
-                ? 'noOverlap'
-                : 'calendar',
-          },
-        ];
-      },
-    );
-    const linkedSowing = !!batches.length && (
-      <TransplantSowingAdvice
-        batches={batches}
-        disabled={disabled}
-        onSelect={(key, batchId) => {
-          setSowingSelections((current) => ({ ...current, [id]: { ...current[id], [key]: batchId } }));
-        }}
-      />
-    );
-    const sowingWindow = windows.length ? <SowingWindowAdvice windows={windows} disabled={disabled} /> : null;
-    if (scheduled || !sowingWindow || !batches.length)
-      return (
-        <>
-          {linkedSowing}
-          {sowingWindow}
-        </>
-      );
-    return (
-      <div className="grid items-start gap-3 wrap-anywhere lg:@[30rem]/activity-card:grid-cols-2">
-        <div className="min-w-0 space-y-3">{linkedSowing}</div>
-        {sowingWindow}
-      </div>
-    );
-  }
   function changeScope(row: PlannerRow, type: ActivityType, nextBedId: string, areaId?: string) {
     const scope = {
       bedId: type === 'seedbed_sowing' ? undefined : nextBedId || undefined,
@@ -1795,471 +1693,6 @@ function ReviewSchedule({
     }
   }
 
-  function renderSowingControls(entry: TransplantDay, line: SeedbedPlanLine, count: number) {
-    const [window] = sowingWindowsForTransplant(entry.date, [line], reference.references);
-    const estimate =
-      reference.loaded && window?.window
-        ? seedbedTiming(
-            garden,
-            { type: 'seedbed_sowing', seedbedPlan: [line] },
-            reference.references,
-            today,
-            combineReadiness([window]),
-          )
-        : undefined;
-    const suggested = estimate?.suggestedDay;
-    const noSuggestion = window?.issue
-      ? t(sowingWindowIssueMessages[window.issue])
-      : estimate?.issue === 'noReadinessOverlap'
-        ? t('planning.sowingNoOverlap')
-        : reference.loaded
-          ? t('planning.sowingNoSuggestedDay')
-          : undefined;
-    const cropKey = plantSelectionKey(line.plant);
-    const options = sowings.filter(
-      (sowing) => sowing.lines.length === 1 && plantSelectionKey(sowing.lines[0].plant) === cropKey,
-    );
-    const linked = options.find((sowing) => (sowing.batchId ?? sowing.id) === entry.batch.sowingBatchId);
-    const outside =
-      linked?.date && window?.window && (linked.date < window.window.start || linked.date > window.window.end);
-    const source = line.sources[0];
-    const recommendation = seedbedRecommendation(count, line.plant, reference.references);
-    const canLink = !disabled && (entry.status === 'draft' || !needsDraftSave);
-    return (
-      <section className={detailCard} aria-label={t('timeline.sowingForTransplant')}>
-        <p>
-          {suggested
-            ? t('timeline.suggestedSowingForTransplant', { date: formatPlanningDay(locale, suggested) })
-            : t('timeline.sowingDateManual')}
-        </p>
-        {!suggested && noSuggestion && <p className={subduedText}>{noSuggestion}</p>}
-        {outside && (
-          <p role="status" className={warningText}>
-            {t('timeline.linkedSowingOutsideWindow')}
-          </p>
-        )}
-        {linked && (
-          <Button
-            type="button"
-            width="auto"
-            variant="secondary"
-            disabled={disabled}
-            onClick={() => revealActivity(linked.id)}
-          >
-            {linked.date
-              ? t('timeline.openLinkedSowingDate', { date: formatPlanningDay(locale, linked.date) })
-              : t('timeline.openLinkedSowing')}
-          </Button>
-        )}
-        {entry.batch.sowingBatchId && !linked && <p role="status">{t('timeline.linkedSowingUnavailable')}</p>}
-        {options.length > 0 && (
-          <label className="block">
-            {t('timeline.useExistingSowing')}
-            <Select
-              className="mt-1 w-full"
-              disabled={!canLink}
-              value={linked ? (linked.batchId ?? linked.id) : ''}
-              onChange={(event) => {
-                const id = event.target.value;
-                const draft = baseRows.find((row) => row.activityType === 'seedbed_sowing' && row.id === id);
-                if (draft && !draft.sowingBatchId)
-                  changeRow(draft.id, { sowingBatchId: draft.id, seedbedPlan: draft.seedbedPlan });
-                void linkSowing(entry, id || undefined);
-              }}
-            >
-              <option value="">{t('timeline.noLinkedSowing')}</option>
-              {options.map((sowing) => (
-                <option key={sowing.id} value={sowing.batchId ?? sowing.id}>
-                  {sowing.date ? formatPlanningDay(locale, sowing.date) : t('timeline.calendarUndated')} ·{' '}
-                  {sowing.title} · {sowing.lines[0].planned}
-                </option>
-              ))}
-            </Select>
-          </label>
-        )}
-        {(!linked || options.length > 1) && source && (
-          <>
-            {reference.loaded && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
-            <Button
-              type="button"
-              width="auto"
-              variant="secondary"
-              disabled={!canLink || !reference.loaded}
-              onClick={() => {
-                const row = newDatedSowing({
-                  ...line,
-                  planned: recommendation.count,
-                  buffer: 0,
-                  sources: [{ ...source, count: recommendation.count, transplantTarget: count }],
-                });
-                void linkSowing(entry, row.sowingBatchId, row);
-              }}
-            >
-              {t('timeline.planTransplantSowing')}
-            </Button>
-          </>
-        )}
-      </section>
-    );
-  }
-
-  function renderSowingCard(card: SowingCardGroup) {
-    const dates = card.items.map<SowingDate>((item) => {
-      const event = item.kind === 'completed' ? seedbedEvents?.find((event) => event.taskId === item.id) : undefined;
-      return {
-        id: item.id,
-        date: item.kind === 'draft' ? item.row.plannedDate : (item.row.completedDate ?? item.row.date),
-        count: item.row.seedbedPlan?.[0]?.planned ?? 0,
-        status: item.kind,
-        actual: event?.changes.reduce((total, change) => total + change.sown, 0),
-      };
-    });
-    const active =
-      dates.find((entry) => entry.id === activeSowings[card.id]) ??
-      dates.find((entry) => entry.status === 'draft') ??
-      dates[0];
-    const item = card.items.find((item) => item.id === active?.id);
-    const line = item?.row.seedbedPlan?.[0];
-    const title = line
-      ? `${t('timeline.seedbed_sowing')} · ${display.plant(line.plant)}`
-      : t('timeline.seedbed_sowing');
-    const assignDate = (id: string, date: string) => {
-      changeRow(id, { plannedDate: date });
-      setActiveSowings((current) => ({ ...current, [card.id]: id }));
-    };
-    const addDate = (date: string) => {
-      if (!line) return;
-      if (!reference.loaded && line.sources.length) {
-        setError(t('seedbed.loadingSurvival'));
-        return;
-      }
-      const cropKey = plantSelectionKey(line.plant);
-      const sources = line.sources.map((source) => {
-        const key = seedbedLinkKey({ ...source, cropKey });
-        const target =
-          source.transplantTarget ??
-          (!item?.row.sowingBatchId
-            ? (seedbedLinks.get(key)?.sowTarget ?? transplantOptionsByLink.get(key)?.planned)
-            : undefined);
-        return target
-          ? {
-              ...source,
-              transplantTarget: target,
-              count: seedbedRecommendation(target, line.plant, reference.references).count,
-            }
-          : source;
-      });
-      showNewSowing(
-        newDatedSowing(
-          { ...line, sources, planned: line.buffer + sources.reduce((total, source) => total + source.count, 0) },
-          date,
-        ),
-      );
-    };
-    return (
-      <DraftActivityDisclosure
-        id={card.id}
-        title={title}
-        summary={t('timeline.sowingBatchCount', { count: dates.length })}
-      >
-        <SowingDateCard
-          dates={dates}
-          today={today}
-          active={active}
-          disabled={disabled}
-          timing={item?.kind === 'draft' ? timingFor(item.row) : undefined}
-          onSelect={(id) => setActiveSowings((current) => ({ ...current, [card.id]: id }))}
-          onDate={assignDate}
-          onAdd={addDate}
-        >
-          {item &&
-            (item.kind === 'draft' ? renderDraftRow(item.row, { sharedSowingCalendar: true }) : renderPlanItem(item))}
-        </SowingDateCard>
-      </DraftActivityDisclosure>
-    );
-  }
-
-  function renderTransplantCard(card: TransplantCardGroup) {
-    const scope = card.row;
-    const draftItems = card.items.flatMap((item) => (item.kind === 'draft' ? [item.row] : []));
-    const relatedItems = card.items.flatMap((item) => (item.kind === 'draft' ? [] : [item.row]));
-    const cropKey =
-      draftItems.map(positionCropKey).find(Boolean) ??
-      relatedItems.find((row) => row.transplantBatch)?.transplantBatch?.cropKey;
-    const title = draftItems[0]?.title ?? relatedItems[0]?.title ?? t('timeline.transplant');
-    const dates = card.items.flatMap<TransplantDay>((item) => {
-      if (item.kind === 'draft') {
-        const batch = positionPlans.get(item.id)?.batch;
-        return batch?.positions.length
-          ? [
-              {
-                id: item.id,
-                date: item.row.plannedDate,
-                status: 'draft',
-                batch,
-              },
-            ]
-          : [];
-      }
-      const batch = item.row.transplantBatch;
-      return batch
-        ? [
-            {
-              id: item.id,
-              date: item.row.date,
-              status: item.kind === 'scheduled' ? 'planned' : item.kind,
-              batch,
-              completedCount: item.row.completedTransplantPositions?.length,
-              completedSeedbedCount: item.row.completedTransplantSeedbedCount,
-            },
-          ]
-        : [];
-    });
-    const chosen =
-      transplantDays[card.id] ??
-      dates
-        .filter((entry) => entry.date)
-        .map((entry) => entry.date)
-        .sort()
-        .find((date) => date >= today) ??
-      dates
-        .filter((entry) => entry.date)
-        .map((entry) => entry.date)
-        .sort()
-        .at(-1) ??
-      '';
-    const activeDraft = dates.find((entry) => entry.status === 'draft' && entry.date === chosen);
-    const currentDraft = draftItems.find((row) => row.id === activeDraft?.id);
-    const currentScheduled = dates.find(
-      (entry) => entry.date === chosen && entry.status === 'planned' && scheduledEdits[entry.id],
-    );
-    const edit = currentScheduled && scheduledEdits[currentScheduled.id];
-    const layout = transplantArea(edit?.task.plannedSnapshot ?? garden, scope) ?? transplantArea(review.base, scope);
-    if (!cropKey || !layout)
-      return card.items
-        .filter((item) => item.kind !== 'draft')
-        .map((item) => (
-          <DraftActivityDisclosure key={item.id} title={item.row.title}>
-            {renderPlanItem(item)}
-          </DraftActivityDisclosure>
-        ));
-    const targetPositions = positionsForCrop(layout.points, cropKey);
-    const planted = plantedPositions(layout, transplantArea(review.base, scope));
-    const reserved = positionReservations(review, scope, edit?.task.id);
-    const assigned = dates.flatMap((entry) =>
-      entry.status === 'draft' && entry.id !== activeDraft?.id ? entry.batch.positions : [],
-    );
-    const otherEdits = relatedItems.flatMap((item) =>
-      item.id !== edit?.task.id ? (scheduledEdits[item.id]?.batch.positions ?? []) : [],
-    );
-    const unavailable = new Set([...planted, ...reserved.positions, ...assigned, ...otherEdits]);
-    const available = reserved.legacy ? [] : targetPositions.filter((position) => !unavailable.has(position));
-    const targetSet = new Set(targetPositions);
-    const allReserved = positionReservations(review, scope).positions;
-    const occupied = new Set([
-      ...planted,
-      ...allReserved,
-      ...dates.flatMap((entry) => (entry.status === 'draft' ? entry.batch.positions : [])),
-    ]);
-    const summary = t('timeline.transplantCardSummary', {
-      scheduled: allReserved.filter((position) => targetSet.has(position)).length,
-      planted: planted.filter((position) => targetSet.has(position)).length,
-      remaining: targetPositions.filter((position) => !occupied.has(position)).length,
-    });
-    const line =
-      draftItems.find((row) => row.seedbedPlan?.length)?.seedbedPlan?.[0] ??
-      relatedItems.find((row) => row.seedbedPlan?.length)?.seedbedPlan?.[0];
-    function selectDay(day: string) {
-      if (!dates.some((entry) => entry.date === day && (entry.status === 'planned' || entry.status === 'draft'))) {
-        const undated = dates.find((entry) => entry.status === 'draft' && !entry.date);
-        if (undated) changeRow(undated.id, { plannedDate: day });
-      }
-      setTransplantDays((current) => ({ ...current, [card.id]: day }));
-    }
-    function clearDraftDate(row: PlannerRow) {
-      if (row.suggestion) {
-        changeRow(row.id, { plannedDate: '', transplantBatch: undefined });
-        return;
-      }
-      setRows((current) => current.filter((value) => value.id !== row.id));
-      if (initialRows.some((value) => value.id === row.id) || hiddenRows.some((value) => value.id === row.id))
-        setRemovedLocalBatches((current) => new Set([...current, draftRowKey(savedRow(row))]));
-      setSaved(false);
-    }
-    function updateDraft(batch: TransplantBatch) {
-      if (currentDraft && !batch.positions.length) clearDraftDate(currentDraft);
-      else if (activeDraft) changeRow(activeDraft.id, { transplantBatch: batch });
-      else if (batch.positions.length && line) {
-        const row = newRow(
-          { ...scope, type: 'transplant', transplantCropKey: batch.cropKey, seedbedPlan: [line] },
-          { automatic: false },
-        );
-        setRows((current) => [...current, { ...row, title, plannedDate: chosen, transplantBatch: batch }]);
-      }
-    }
-    const areaHasWork =
-      [...related, ...completed].some(
-        (row) => row.type === 'transplant' && row.bedId === scope.bedId && row.areaId === scope.areaId,
-      ) ||
-      baseRows.some(
-        (row) => row.bedId === scope.bedId && row.areaId === scope.areaId && !!row.transplantBatch?.positions.length,
-      );
-    return (
-      <DraftActivityDisclosure id={card.id} title={title} summary={summary}>
-        {!areaHasWork && (
-          <label className="block text-sm">
-            {t('timeline.plantingMethod')}
-            <Select
-              className="mt-1 w-full"
-              value="transplant"
-              disabled={disabled || hasRemovals}
-              onChange={() => chooseEstablishment(scope, 'direct')}
-            >
-              <option value="direct">{t('timeline.establishmentDirect')}</option>
-              <option value="transplant">{t('timeline.establishmentTransplant')}</option>
-            </Select>
-          </label>
-        )}
-        <TransplantDateCard
-          today={today}
-          day={chosen}
-          onDay={selectDay}
-          dates={dates}
-          timing={draftItems[0] ? timingFor(draftItems[0]) : undefined}
-          layout={layout}
-          available={available}
-          assigned={assigned}
-          scheduled={reserved.positions}
-          planted={planted}
-          activeDraft={activeDraft}
-          editing={currentScheduled && edit ? { id: currentScheduled.id, batch: edit.batch } : undefined}
-          defaultHomeGrown={defaultTransplantSource(garden, scope, cropKey) === 'seedbed'}
-          disabled={disabled}
-          commitDisabled={disabled || needsDraftSave}
-          cropKey={cropKey}
-          onDraft={updateDraft}
-          draftNotes={currentDraft?.notes}
-          onDraftNotes={(notes) => currentDraft && changeRow(currentDraft.id, { notes })}
-          onEdit={(id) => void beginScheduledEdit(id)}
-          onCancelEdit={clearScheduledEdit}
-          onChangeEdit={(id, batch) =>
-            setScheduledEdits((current) => ({ ...current, [id]: { ...current[id], batch } }))
-          }
-          onSave={(id) => void saveScheduledEdit(id)}
-          onSchedule={() => currentDraft && void schedule([currentDraft])}
-          onRecord={(entry) => {
-            if (entry.status === 'draft' && currentDraft) recordRow(currentDraft);
-            const task = relatedById.get(entry.id);
-            if (entry.status === 'planned' && task) void recordScheduled(task);
-          }}
-          onUnplan={(id) => {
-            const task = relatedById.get(id);
-            if (task) void unplan(task);
-          }}
-          onClear={(id) => {
-            const row = draftItems.find((row) => row.id === id);
-            if (row) clearDraftDate(row);
-          }}
-          sowingControls={line ? (entry, count) => renderSowingControls(entry, line, count) : undefined}
-        />
-        {currentDraft && (
-          <ActivityReadiness
-            review={review}
-            row={transplantTimingActivity(currentDraft)}
-            events={seedbedEvents}
-            today={today}
-            outdoor
-          />
-        )}
-      </DraftActivityDisclosure>
-    );
-  }
-
-  function renderPlanItem(item: PlanItem) {
-    if (item.kind === 'draft') return renderDraftRow(item.row);
-    const { row, kind } = item;
-    const cut = row.greenManureCut;
-    const waitingForSowing = cut && relatedById.get(cut.sowingId)?.status !== 'completed';
-    return (
-      <div
-        id={row.id}
-        tabIndex={-1}
-        className="space-y-2 rounded-lg border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-950"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h4 className="font-medium break-words">{row.title}</h4>
-              <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-700 dark:bg-stone-800 dark:text-stone-200">
-                {t(
-                  kind === 'scheduled'
-                    ? 'timeline.activityScheduled'
-                    : kind === 'completed'
-                      ? 'timeline.completed'
-                      : 'timeline.cancelled',
-                )}
-              </span>
-            </div>
-            {kind !== 'cancelled' && (
-              <time dateTime={row.completedDate ?? row.date}>{row.completedDate ?? row.date}</time>
-            )}
-          </div>
-          {kind === 'scheduled' && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                width="auto"
-                disabled={disabled || needsDraftSave || waitingForSowing}
-                onClick={() => void recordScheduled(row)}
-              >
-                {t('timeline.done')}
-              </Button>
-              <Button
-                type="button"
-                width="auto"
-                variant="secondary"
-                disabled={disabled || hasRemovals}
-                aria-label={t('timeline.unplanActivityFor', { activity: row.title })}
-                onClick={() => void unplan(row)}
-              >
-                {t('timeline.unplanActivity')}
-              </Button>
-            </div>
-          )}
-          {kind === 'cancelled' && cut && cancelledCuts.has(row) && (
-            <div className="inline-block">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={disabled || hasRemovals}
-                onClick={() => planCutAgain(row, cut)}
-              >
-                {t('greenManure.planAgain')}
-              </Button>
-            </div>
-          )}
-        </div>
-        {kind === 'scheduled' && cut && (
-          <GreenManureCutAdvice
-            profile={cut.profile}
-            cutDate={row.date}
-            sowingDate={sowingDateForCut(cut.sowingId)}
-            nextCropDate={cut.nextCropDate}
-          />
-        )}
-        {row.transplantBatch && (
-          <p>
-            {kind === 'completed' && row.completedTransplantPositions
-              ? t('timeline.actualPositionCount', { count: row.completedTransplantPositions.length })
-              : t('timeline.selectedPositionCount', { count: row.transplantBatch.positions.length })}
-          </p>
-        )}
-        {kind === 'scheduled' && waitingForSowing && <p>{t('greenManure.waitForSowing')}</p>}
-        {kind === 'scheduled' && renderTransplantSowing(row.id, { scheduled: true })}
-      </div>
-    );
-  }
-
   function planCutAgain(row: RelatedActivity, cut: NonNullable<RelatedActivity['greenManureCut']>) {
     const id = crypto.randomUUID();
     setSaved(false);
@@ -2278,398 +1711,6 @@ function ReviewSchedule({
         ...greenManureCutWork(cut.profile, t),
       },
     ]);
-  }
-
-  function renderDraftRow(row: PlannerRow, { sharedSowingCalendar = false }: { sharedSowingCalendar?: boolean } = {}) {
-    const bed = garden.beds.find((bed) => bed.id === row.bedId);
-    const areas = bed ? scopeAreas(bed) : [];
-    const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
-    const canRemoveCrops =
-      seedbed === 'seedbed_sowing' && !row.sowingBatchId && !!source.draftId && !!row.seedbedPlan?.length;
-    const activity = rowActivity(row);
-    const amendmentScope = amendmentScopes.get(row.id);
-    const greenArea = greenManureArea(garden, activity);
-    const isPlanting = !!plantingActivity(activity);
-    const transplant = transplantPlans.get(row.id);
-    const batches = transplant?.batches ?? [];
-    const sowingWindows = [...(windowsBySowing.get(row.id)?.values() ?? [])];
-    const timing = timingFor(row);
-    const cut = row.greenManureCut;
-    const waitingForSowing = cut && relatedById.get(cut.sowingId ?? '')?.status !== 'completed';
-    const readiness = transplantReadiness(batches);
-    const outdoorsOn = transplant?.date;
-    const outsideReadiness =
-      !!outdoorsOn && !!readiness?.windows.some((window) => outdoorsOn < window.start || outdoorsOn > window.end);
-    const outsideTiming =
-      !!row.plannedDate && !!timing?.recommended.length && !isRecommendedDay(timing, row.plannedDate);
-    const crops = row.suggestion && isPlanting ? [...new Set(activityPlants(garden, activity).map(display.plant))] : [];
-    const overview =
-      row.activityType === 'layout'
-        ? row.workRecap?.split('\n').slice(0, 2).join(' · ')
-        : row.activityType === 'seedbed_sowing' && crops.length === 1
-          ? undefined
-          : crops.join(', ');
-    const cropOptions =
-      row.activityType === 'transplant' && !row.suggestion && row.bedId ? scopedTransplantOptions(activity) : [];
-    return (
-      <fieldset
-        key={row.id}
-        id={row.id}
-        tabIndex={-1}
-        disabled={disabled}
-        className="@container/activity-card min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-950"
-      >
-        <legend className="px-1 text-sm font-semibold">
-          {row.suggestion || row.title ? row.title : t('timeline.type')}
-        </legend>
-        {activity.type === 'planting' &&
-          row.areaId &&
-          activity.changes?.some((change) => change.facet === 'crop' && change.after) &&
-          scopedTransplantOptions(activity).length > 0 && (
-            <label className="block text-sm">
-              {t('timeline.plantingMethod')}
-              <Select
-                className="mt-1 w-full"
-                value="direct"
-                disabled={hasRemovals}
-                onChange={() => chooseEstablishment(activity, 'transplant')}
-              >
-                <option value="direct">{t('timeline.establishmentDirect')}</option>
-                <option value="transplant">{t('timeline.establishmentTransplant')}</option>
-              </Select>
-            </label>
-          )}
-        {row.greenManureCut ? (
-          <GreenManureCutAdvice
-            profile={row.greenManureCut.profile}
-            cutDate={row.plannedDate}
-            sowingDate={sowingDateForCut(row.greenManureCut.sowingId)}
-            nextCropDate={row.greenManureCut.nextCropDate}
-          />
-        ) : row.suggestion ? (
-          overview && <p className="text-sm">{overview}</p>
-        ) : row.sowingBatchId ? null : (
-          <>
-            <label className="block text-sm">
-              {t('timeline.type')}
-              <Select
-                className="mt-1 w-full"
-                value={row.activityType}
-                onChange={(event) => changeScope(row, event.target.value as ActivityType, row.bedId, row.areaId)}
-              >
-                {(['layout', ...plannedActivityTypes] as const).map((type) => (
-                  <option key={type} value={type}>
-                    {t(activityTypeLabels[type])}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {seedbed !== 'seedbed_sowing' && (
-              <label className="block text-sm">
-                {t('timeline.scope')}
-                <Select
-                  className="mt-1 w-full"
-                  value={row.bedId}
-                  onChange={(event) => changeScope(row, row.activityType, event.target.value)}
-                >
-                  <option value="">{t('timeline.whole')}</option>
-                  {garden.beds.map((bed) => (
-                    <option key={bed.id} value={bed.id}>
-                      {bed.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            )}
-            {seedbed !== 'seedbed_sowing' && areas.length > 0 && (
-              <label className="block text-sm">
-                {t('workspace.area')}
-                <Select
-                  className="mt-1 w-full"
-                  value={row.areaId ?? ''}
-                  onChange={(event) => changeScope(row, row.activityType, row.bedId, event.target.value || undefined)}
-                >
-                  <option value="">{bed?.name}</option>
-                  {areas.map((id, index) => (
-                    <option key={id} value={id}>
-                      {t('editor.areaNumber', { number: index + 1 })}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            )}
-            {!!cropOptions.length && (
-              <label className="block text-sm">
-                {t('timeline.transplantCrop')}
-                <Select
-                  className="mt-1 w-full"
-                  value={
-                    row.transplantCropKey && row.areaId
-                      ? seedbedLinkKey({ bedId: row.bedId, areaId: row.areaId, cropKey: row.transplantCropKey })
-                      : ''
-                  }
-                  onChange={(event) =>
-                    chooseManualTransplant(row, row, transplantOptionsByLink.get(event.target.value))
-                  }
-                >
-                  <option value="">{t('timeline.chooseTransplantCrop')}</option>
-                  {cropOptions.map((line) => {
-                    const [destination] = line.sources;
-                    return (
-                      <option
-                        key={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.plant) })}
-                        value={seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(line.plant) })}
-                      >
-                        {display.plant(line.plant)}
-                        {!row.areaId && ` · ${scopeLabel(garden, review.base, destination, t)}`}
-                      </option>
-                    );
-                  })}
-                </Select>
-              </label>
-            )}
-          </>
-        )}
-        {renderTransplantSowing(row.id)}
-        {!!sowingWindows.length && <SowingWindowAdvice windows={sowingWindows} showTransplantDate />}
-        {greenArea && (
-          <GreenManureSowing
-            area={greenArea}
-            plan={row.greenManureDraft}
-            hasRegionalWindow={!!timing?.regional}
-            onProfile={(profile) => {
-              changeRow(row.id, {
-                greenManureDraft: profile ? { cutDate: '', ...row.greenManureDraft, profile } : undefined,
-              });
-            }}
-          />
-        )}
-        {timing?.recommended[0] && isPreparationActivity(row.activityType) && (
-          <p className="text-sm">
-            {t('timeline.preparationDateWindow', { range: formatPlanningRange(locale, timing.recommended[0]) })}
-          </p>
-        )}
-        {!sharedSowingCalendar && (
-          <ActivityDateAdvice
-            key={activityKey(activity)}
-            timing={timing}
-            date={row.plannedDate}
-            today={today}
-            constraint={sowingWindows.length ? 'seedbed_sowing' : undefined}
-            outside={outsideReadiness || outsideTiming}
-            label={row.greenManureCut ? t('greenManure.cutDate') : undefined}
-            minDay={sowingDateForCut(row.greenManureCut?.sowingId)}
-            missingDate={invalidRows.has(row.id) && !parseDay(row.plannedDate)}
-            onDate={(plannedDate) => changeRow(row.id, { plannedDate })}
-          />
-        )}
-        {sharedSowingCalendar && invalidRows.has(row.id) && !parseDay(row.plannedDate) && (
-          <ErrorText role="alert">{t('planning.calendarDateRequired')}</ErrorText>
-        )}
-        {isPlanting && (
-          <ActivityReadiness
-            review={review}
-            row={transplantTimingActivity(row)}
-            events={seedbedEvents}
-            today={today}
-            outdoor
-          />
-        )}
-        {row.greenManureCut && (
-          <label className="block text-sm">
-            {t('greenManure.nextCrop')}
-            <input
-              type="date"
-              min="0001-01-01"
-              max={LAST_DAY}
-              className={plainInput}
-              value={row.greenManureCut.nextCropDate ?? ''}
-              onChange={(event) =>
-                changeRow(row.id, {
-                  greenManureCut: { ...row.greenManureCut!, nextCropDate: event.target.value || undefined },
-                })
-              }
-            />
-          </label>
-        )}
-        {seedbed === 'seedbed_sowing' &&
-          row.seedbedPlan?.flatMap((line) =>
-            line.sources.map((destination) => {
-              const link = {
-                bedId: destination.bedId,
-                areaId: destination.areaId,
-                cropKey: plantSelectionKey(line.plant),
-              };
-              const key = seedbedLinkKey(link);
-              const currentLink = seedbedLinks.get(key);
-              const target =
-                destination.transplantTarget ??
-                (!row.sowingBatchId
-                  ? (currentLink?.sowTarget ?? transplantOptionsByLink.get(key)?.planned)
-                  : undefined);
-              const recommendation = target && seedbedRecommendation(target, line.plant, reference.references);
-              const editable = reference.loaded && (!!row.sowingBatchId || !!currentLink);
-              return (
-                <div key={key} className="space-y-1 text-sm">
-                  <label className="block">
-                    {t('timeline.seedbedSeedsFor', { area: scopeLabel(garden, review.base, destination, t) })}
-                    <input
-                      type="number"
-                      min={1}
-                      max={MAX_DESTINATION_SEEDS}
-                      step={1}
-                      inputMode="numeric"
-                      className={plainInput}
-                      disabled={!editable}
-                      value={destination.count}
-                      onChange={(event) => {
-                        const count = Number(event.target.value);
-                        if (!Number.isSafeInteger(count) || count < 1 || count > MAX_DESTINATION_SEEDS) return;
-                        if (row.sowingBatchId)
-                          changeRow(row.id, {
-                            seedbedPlan: row.seedbedPlan?.map((value) =>
-                              value === line
-                                ? {
-                                    ...line,
-                                    planned: line.planned - destination.count + count,
-                                    sources: line.sources.map((value) =>
-                                      value === destination ? { ...value, count } : value,
-                                    ),
-                                  }
-                                : value,
-                            ),
-                          });
-                        else overrideSowingCount(link, count);
-                      }}
-                    />
-                  </label>
-                  {reference.loaded && recommendation && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
-                  {editable && !row.sowingBatchId && currentLink?.sowCount !== undefined && (
-                    <Button type="button" width="auto" variant="secondary" onClick={() => overrideSowingCount(link)}>
-                      {t('seedbed.useSuggestedQuantity')}
-                    </Button>
-                  )}
-                </div>
-              );
-            }),
-          )}
-        {row.sowingBatchId &&
-          row.seedbedPlan
-            ?.filter((line) => !line.sources.length)
-            .map((line) => (
-              <label key={line.plant.id} className="block text-sm">
-                {t('timeline.sowingSeedQuantity')}
-                <input
-                  type="number"
-                  min={1}
-                  max={MAX_MANUAL_SEEDS}
-                  step={1}
-                  inputMode="numeric"
-                  className={plainInput}
-                  value={line.buffer}
-                  onChange={(event) => {
-                    const count = Number(event.target.value);
-                    if (Number.isSafeInteger(count) && count >= 1 && count <= MAX_MANUAL_SEEDS)
-                      changeRow(row.id, { seedbedPlan: [{ ...line, planned: count, buffer: count }] });
-                  }}
-                />
-              </label>
-            ))}
-        {amendmentScope && (
-          <PreparationAmendments
-            key={`${row.bedId}:${row.areaId ?? ''}`}
-            scope={amendmentScope}
-            transplants={amendmentTransplants}
-            through={row.plannedDate && row.plannedDate < today ? row.plannedDate : today}
-            catalogue={amendmentCatalogue}
-            reference={reference}
-            history={amendmentHistory}
-            items={row.workItems ?? []}
-            onChange={(workItems) => changeRow(row.id, { workItems })}
-          />
-        )}
-        <details className="text-sm">
-          <summary className="min-h-11 cursor-pointer content-center">{t('timeline.activityDetails')}</summary>
-          <div className="space-y-3">
-            <label className="block">
-              {t('timeline.title')}
-              <input
-                required
-                maxLength={MAX_TITLE_LENGTH}
-                className={plainInput}
-                value={row.title}
-                onChange={(event) => changeRow(row.id, { title: event.target.value })}
-              />
-            </label>
-            <label className="block">
-              {t('timeline.notes')}
-              <textarea
-                rows={2}
-                maxLength={MAX_NOTES_LENGTH}
-                className={plainInput}
-                value={row.notes}
-                onChange={(event) => changeRow(row.id, { notes: event.target.value })}
-              />
-            </label>
-            {seedbed ? (
-              <SeedbedPlanPreview type={seedbed} lines={row.seedbedPlan ?? []} />
-            ) : (
-              <TaskWorkFields
-                work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }}
-                pending={pending}
-                recapId={`activity-recap-${row.id}`}
-                onChange={(work) => changeRow(row.id, work)}
-                onGenerate={() => {
-                  const work = row.greenManureCut
-                    ? greenManureCutWork(row.greenManureCut.profile, t)
-                    : workFor(activity);
-                  changeRow(row.id, retainAmendmentTodos(work, row.workItems ?? []));
-                }}
-              />
-            )}
-            {canRemoveCrops && (
-              <div className="inline-block">
-                <Button type="button" variant="danger" onClick={() => stageRemoval(row, { removeCrops: true })}>
-                  {t('timeline.removeSowingCropsFromDraft')}
-                </Button>
-              </div>
-            )}
-          </div>
-        </details>
-        {row.cutParentId && <p className="text-sm">{t('greenManure.scheduleSowingFirst')}</p>}
-        {!row.cutParentId && waitingForSowing && <p className="text-sm">{t('greenManure.waitForSowing')}</p>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            type="button"
-            width="auto"
-            disabled={needsDraftSave || !!row.cutParentId}
-            onClick={() => void schedule([row])}
-          >
-            {t('timeline.scheduleOne')}
-          </Button>
-          <Button
-            type="button"
-            width="auto"
-            variant="secondary"
-            disabled={needsDraftSave || waitingForSowing}
-            onClick={() => recordRow(row)}
-          >
-            {t('timeline.done')}
-          </Button>
-          <Button
-            type="button"
-            width="auto"
-            variant="danger"
-            onClick={() => {
-              if (row.cutParentId) changeRow(row.cutParentId, { greenManureDraft: undefined });
-              else stageRemoval(row, { positionsOnly: !!row.sowingBatchId });
-            }}
-          >
-            {t('timeline.activityRemove')}
-          </Button>
-        </div>
-      </fieldset>
-    );
   }
 
   const calendarEntries = planItems
@@ -2724,8 +1765,74 @@ function ReviewSchedule({
       return 'remaining';
     return committedGroupStatus(item.items);
   }
+  const planner: Planner = {
+    source,
+    review,
+    garden,
+    today,
+    seedbedEvents,
+    reference,
+    amendmentCatalogue,
+    amendmentHistory,
+    disabled,
+    pending,
+    hasRemovals,
+    needsDraftSave,
+    baseRows,
+    visibleIds,
+    invalidRows,
+    related,
+    relatedById,
+    completed,
+    cancelledCuts,
+    amendmentScopes,
+    amendmentTransplants,
+    timingFor,
+    workFor,
+    newRow,
+    sowingDateForCut,
+    sowings,
+    editableSowings,
+    seedbedLinks,
+    transplantOptionsByLink,
+    positionPlans,
+    transplantPlans,
+    manualTransplants,
+    windowsBySowing,
+    usesDraftSeedbed,
+    scopedTransplantOptions,
+    transplantTimingActivity,
+    newDatedSowing,
+    activeSowings,
+    setActiveSowings,
+    transplantDays,
+    setTransplantDays,
+    scheduledEdits,
+    setScheduledEdits,
+    setSowingSelections,
+    setError,
+    changeRow,
+    addRow,
+    clearTransplantDay,
+    changeScope,
+    chooseEstablishment,
+    chooseManualTransplant,
+    stageRemoval,
+    overrideSowingCount,
+    planCutAgain,
+    revealActivity,
+    showNewSowing,
+    linkSowing,
+    schedule,
+    recordRow,
+    recordScheduled,
+    unplan,
+    beginScheduledEdit,
+    clearScheduledEdit,
+    saveScheduledEdit,
+  };
   return (
-    <>
+    <PlannerContext value={planner}>
       <form
         data-timeline-form
         noValidate
@@ -2832,9 +1939,9 @@ function ReviewSchedule({
               initiallyOpenBed={initiallyOpenBed}
               render={(item) =>
                 item.kind === 'transplant-card' ? (
-                  renderTransplantCard(item)
+                  <TransplantCard card={item} />
                 ) : item.kind === 'sowing-card' ? (
-                  renderSowingCard(item)
+                  <SowingCard card={item} />
                 ) : (
                   <DraftActivityDisclosure
                     title={item.row.title}
@@ -2844,7 +1951,7 @@ function ReviewSchedule({
                         : `${item.row.completedDate ?? item.row.date} · ${t(item.kind === 'scheduled' ? 'timeline.activityScheduled' : item.kind === 'completed' ? 'timeline.completed' : 'timeline.cancelled')}`
                     }
                   >
-                    {renderPlanItem(item)}
+                    <PlanItemCard item={item} />
                   </DraftActivityDisclosure>
                 )
               }
@@ -2925,6 +2032,6 @@ function ReviewSchedule({
           }
         />
       )}
-    </>
+    </PlannerContext>
   );
 }

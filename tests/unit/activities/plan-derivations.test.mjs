@@ -9,7 +9,11 @@ const { sowingCardsByItem, transplantCardsByItem } = await loadModule(
   'src/domain/activities/planCards.ts',
   'plan-cards',
 );
-const { transplantPositionPlans } = await loadModule('src/domain/activities/planPositions.ts', 'plan-positions');
+const { areaHasTransplantWork, transplantCardPositions, transplantPositionPlans } = await loadModule(
+  'src/domain/activities/planPositions.ts',
+  'plan-positions',
+);
+const { transplantArea } = await loadModule('src/domain/activities/transplantPositions.ts', 'transplant-positions');
 const {
   outdoorPlantings,
   seedbedSowings,
@@ -193,6 +197,65 @@ test('reserved positions are not free, an undated row takes none, and a row with
   assert.deepEqual(plans.get('row').batch.positions, []);
   assert.equal(plans.has('nowhere'), false);
   assert.equal(plans.has('gone'), false);
+});
+
+test('a card sorts its positions: reserved, taken by its other days, free for the active day', () => {
+  const target = transplantArea(layout, { bedId: bed.id, areaId: area.id });
+  const scope = { bedId: bed.id, areaId: area.id };
+  const use = (details = {}) => ({ scope, drafts: [], otherEdits: [], ...details });
+  const all = transplantCardPositions(target, cropKey, review(), use()).available;
+  const [reservedPosition, otherDay, activeDay, edited, ...free] = all;
+  assert.ok(free.length > 0);
+  const reservation = {
+    id: 'task',
+    bedId: bed.id,
+    areaId: area.id,
+    changes: [
+      { bed: bed.id, area: area.id, transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition] } },
+    ],
+  };
+  const reserved = review({ transplantReservations: [reservation] });
+  const drafts = [
+    { id: 'other', positions: [otherDay] },
+    { id: 'active', positions: [activeDay] },
+  ];
+
+  const positions = transplantCardPositions(
+    target,
+    cropKey,
+    reserved,
+    use({ drafts, activeDraftId: 'active', otherEdits: [edited] }),
+  );
+
+  assert.deepEqual(positions.planted, []);
+  assert.deepEqual(positions.scheduled, [reservedPosition]);
+  assert.deepEqual(positions.assigned, [otherDay]);
+  assert.deepEqual(positions.available, [activeDay, ...free]);
+  assert.deepEqual(positions.counts, { scheduled: 1, planted: 0, remaining: all.length - 3 });
+
+  const editing = transplantCardPositions(target, cropKey, reserved, use({ editedTaskId: 'task' }));
+  assert.deepEqual(editing.scheduled, []);
+  assert.deepEqual(editing.available, all);
+  assert.equal(editing.counts.scheduled, 1);
+
+  const wholeArea = review({ transplantReservations: [{ ...reservation, changes: [{ bed: bed.id, area: area.id }] }] });
+  assert.deepEqual(transplantCardPositions(target, cropKey, wholeArea, use()).available, []);
+});
+
+test('an area has transplant work once one is scheduled or done there, or a draft row has taken positions', () => {
+  const scope = { bedId: bed.id, areaId: area.id };
+  const scheduled = { id: 'task', type: 'transplant', bedId: bed.id, areaId: area.id };
+  const batch = { cropKey, source: 'seedbed', positions: ['position'] };
+
+  assert.equal(areaHasTransplantWork(scope, [], [transplant('row')]), false);
+  assert.equal(areaHasTransplantWork(scope, [{ ...scheduled, type: 'planting' }], []), false);
+  assert.equal(areaHasTransplantWork(scope, [{ ...scheduled, areaId: 'other' }], []), false);
+  assert.equal(areaHasTransplantWork(scope, [scheduled], []), true);
+  assert.equal(areaHasTransplantWork(scope, [], [transplant('row', { transplantBatch: batch })]), true);
+  assert.equal(
+    areaHasTransplantWork(scope, [], [transplant('row', { areaId: 'other', transplantBatch: batch })]),
+    false,
+  );
 });
 
 const chard = { id: 'chard', name: 'Chard' };

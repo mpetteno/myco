@@ -6,7 +6,7 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 
 import { positionReservations } from './draftActivityPlan';
-import type { ActivityReview } from './draftActivityPlan';
+import type { ActivityReview, RelatedActivity, Scope } from './draftActivityPlan';
 import { positionCropKey, positionCropScopeKey, positionScopeKey } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import { defaultTransplantSource, plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
@@ -86,5 +86,71 @@ export function transplantPositionPlans(
       };
       return [[row.id, { batch, available }] as const];
     }),
+  );
+}
+
+/** An area's positions as one transplant card sees them, and the counts its summary shows. */
+export type CardPositions = {
+  readonly planted: readonly string[];
+  /** Reserved by scheduled transplants, without the one being edited. */
+  readonly scheduled: readonly string[];
+  /** Taken by the card's draft days other than the active one. */
+  readonly assigned: readonly string[];
+  /** Free for the day being edited. None while a reservation without positions holds the area. */
+  readonly available: readonly string[];
+  readonly counts: { readonly scheduled: number; readonly planted: number; readonly remaining: number };
+};
+
+type CardUse = {
+  readonly scope: Scope;
+  /** The scheduled transplant being edited: its own reservation does not stand in its way. */
+  readonly editedTaskId?: string;
+  /** The positions of each draft day of the card, by row id. */
+  readonly drafts: readonly { readonly id: string; readonly positions: readonly string[] }[];
+  readonly activeDraftId?: string;
+  /** Positions that unsaved edits of the card's other scheduled transplants have taken. */
+  readonly otherEdits: readonly string[];
+};
+
+/** The positions of one crop in `layout`, sorted by what holds them. The counts ignore the edit in progress. */
+export function transplantCardPositions(
+  layout: TransplantArea,
+  cropKey: string,
+  review: ActivityReview,
+  { scope, editedTaskId, drafts, activeDraftId, otherEdits }: CardUse,
+): CardPositions {
+  const targetPositions = positionsForCrop(layout.points, cropKey);
+  const planted = plantedPositions(layout, transplantArea(review.base, scope));
+  const reserved = positionReservations(review, scope, editedTaskId);
+  const assigned = drafts.flatMap((draft) => (draft.id !== activeDraftId ? draft.positions : []));
+  const unavailable = new Set([...planted, ...reserved.positions, ...assigned, ...otherEdits]);
+  const available = reserved.legacy ? [] : targetPositions.filter((position) => !unavailable.has(position));
+  const targetSet = new Set(targetPositions);
+  const allReserved = positionReservations(review, scope).positions;
+  const occupied = new Set([...planted, ...allReserved, ...drafts.flatMap((draft) => draft.positions)]);
+  return {
+    planted,
+    scheduled: reserved.positions,
+    assigned,
+    available,
+    counts: {
+      scheduled: allReserved.filter((position) => targetSet.has(position)).length,
+      planted: planted.filter((position) => targetSet.has(position)).length,
+      remaining: targetPositions.filter((position) => !occupied.has(position)).length,
+    },
+  };
+}
+
+/** True when the area has a transplant on the calendar or done, or a draft row that has taken positions in it. */
+export function areaHasTransplantWork(
+  scope: Scope,
+  activities: readonly RelatedActivity[],
+  rows: readonly PlannerRow[],
+): boolean {
+  return (
+    activities.some((row) => row.type === 'transplant' && row.bedId === scope.bedId && row.areaId === scope.areaId) ||
+    rows.some(
+      (row) => row.bedId === scope.bedId && row.areaId === scope.areaId && !!row.transplantBatch?.positions.length,
+    )
   );
 }

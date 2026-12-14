@@ -1,7 +1,7 @@
 {
   "eslint(max-depth)": 57,
   "eslint(max-lines)": 34,
-  "eslint(max-lines-per-function)": 87,
+  "eslint(max-lines-per-function)": 85,
   "eslint(max-params)": 37,
   "eslint(no-nested-ternary)": 223,
   "import(no-cycle)": 2,

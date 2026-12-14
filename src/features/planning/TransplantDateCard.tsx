@@ -52,7 +52,7 @@ type Props = {
   onRecord: (entry: TransplantDay) => void;
   onUnplan: (id: string) => void;
   onClear: (id: string) => void;
-  sowingControls?: (entry: TransplantDay, count: number) => ReactNode;
+  renderSowing?: (entry: TransplantDay, count: number) => ReactNode;
   cropKey: string;
 };
 
@@ -132,7 +132,7 @@ export function TransplantDateCard({
   onRecord,
   onUnplan,
   onClear,
-  sowingControls,
+  renderSowing,
   cropKey,
 }: Props) {
   const { t, locale } = useI18n();
@@ -263,7 +263,7 @@ export function TransplantDateCard({
               {entry.status === 'planned' &&
                 editing?.id !== entry.id &&
                 homeGrownCount(entry.batch) > 0 &&
-                sowingControls?.(entry, homeGrownCount(entry.batch))}
+                renderSowing?.(entry, homeGrownCount(entry.batch))}
             </div>
           ))}
           {(canDraft || activeScheduled) && (
@@ -298,7 +298,7 @@ export function TransplantDateCard({
                       {t('timeline.plannedPurchasedCount', { count: batch.positions.length - homeGrown })}
                     </p>
                   </div>
-                  {homeGrown > 0 && !activeScheduled && activeDraft && sowingControls?.(activeDraft, homeGrown)}
+                  {homeGrown > 0 && !activeScheduled && activeDraft && renderSowing?.(activeDraft, homeGrown)}
                   {activeDraft && !activeScheduled && (
                     <details>
                       <summary className="min-h-11 cursor-pointer content-center text-sm">
