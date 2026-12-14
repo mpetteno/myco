@@ -1,5 +1,6 @@
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
 
 type StorageErrorDetails = { conflict?: boolean; translationKey?: TranslationKey };
 
@@ -24,10 +25,32 @@ export function storageErrorText(error: Pick<GardenStorageError, 'translationKey
   return error.translationKey ? t(error.translationKey) : error.message;
 }
 
+/** The message for each database code a request can be refused with. */
+export type CodeMessages = Readonly<Record<string, TranslationKey>>;
+
+/** The message a refused request's code has in `messages`, if any. */
+export function messageForCode(problem: unknown, messages: CodeMessages): TranslationKey | undefined {
+  const code = errorCodeOf(problem);
+  return code !== null && Object.hasOwn(messages, code) ? messages[code] : undefined;
+}
+
+/** Whether a request was refused because the row changed since it was loaded. */
+export function changedElsewhere(problem: unknown): boolean {
+  return errorCodeOf(problem) === errorCodes.rowChanged;
+}
+
+/** The failure to show for a refused request whose code is in `messages`. A row changed elsewhere is a conflict. */
+export function storageErrorForCode(problem: unknown, messages: CodeMessages): GardenStorageError | null {
+  const key = messageForCode(problem, messages);
+  return key ? storageError(key, { conflict: changedElsewhere(problem) }) : null;
+}
+
+const gardenMessages: CodeMessages = {
+  [errorCodes.notAllowed]: 'editor.permission',
+  [errorCodes.checkFailed]: 'editor.invalidStorage',
+};
+
 export function gardenStorageError(error: unknown): GardenStorageError {
   if (error instanceof GardenStorageError) return error;
-  const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
-  if (code === '42501') return storageError('editor.permission');
-  if (code === '23514') return storageError('editor.invalidStorage');
-  return storageError('editor.connection');
+  return storageErrorForCode(error, gardenMessages) ?? storageError('editor.connection');
 }

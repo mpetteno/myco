@@ -2,8 +2,10 @@ import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 
 type RecordRow = {
   id: string;
@@ -45,20 +47,24 @@ const eventFromRow = (row: RecordRow): GardenEvent => ({
   ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, row.record_date) } : {}),
 });
 
+const historyMessages: CodeMessages = {
+  [errorCodes.notAllowed]: 'history.accessRemoved',
+  [errorCodes.notFound]: 'history.accessRemoved',
+  [errorCodes.rowChanged]: 'history.conflict',
+  [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',
+  [errorCodes.bedConflict]: 'history.bedConflict',
+  [errorCodes.invalidInput]: 'history.invalid',
+  [errorCodes.checkFailed]: 'history.invalid',
+};
+
 export function historyError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
-  const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : null;
-  if (code === '42501' || code === 'P0002') return storageError('history.accessRemoved');
-  if (code === '40001') return storageError('history.conflict', { conflict: true });
-  if (code === 'P4501') return storageError('seedbed.balanceExceeded');
-  if (code === 'P0001') return storageError('history.bedConflict');
-  if (code === '22023' || code === '23514') return storageError('history.invalid');
-  return storageError('history.connection');
+  return storageErrorForCode(problem, historyMessages) ?? storageError('history.connection');
 }
 // A record row carries the whole garden as it stood after the record: its scene.
 export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
   const row = value as RecordRow;
-  if (row?.deleted_at) throw historyError({ code: 'P0002' });
+  if (row?.deleted_at) throw storageError('history.accessRemoved');
   const document = row?.scene;
   let invalid = true;
   try {
@@ -79,7 +85,7 @@ export async function loadGardenEvent(gardenId: string, id: string): Promise<Gar
     .is('deleted_at', null)
     .maybeSingle();
   if (error) throw historyError(error);
-  if (!data) throw historyError({ code: 'P0002' });
+  if (!data) throw storageError('history.accessRemoved');
   return parseHistorySnapshot(data);
 }
 // Every record of a garden in date order, for advice that depends on what grew where.
@@ -87,7 +93,7 @@ export async function loadSuggestionHistory(gardenId: string): Promise<GardenEve
   const client = getSupabaseClient();
   const access = await client.from('gardens').select('id').eq('id', gardenId).maybeSingle();
   if (access.error) throw historyError(access.error);
-  if (!access.data) throw historyError({ code: '42501' });
+  if (!access.data) throw storageError('history.accessRemoved');
   const rows: RecordRow[] = [];
   let cursor = 0;
   while (true) {

@@ -1,15 +1,21 @@
 import type { CatalogueExport, CatalogueImportResult } from '@/domain/catalogue/catalogueTransfer';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes, errorCodeOf, CONSTRAINT_CLASS } from '@/shared/supabase/errorCodes';
+
+const transferMessages: CodeMessages = {
+  [errorCodes.notAllowed]: 'catalogueTransfer.errorAccess',
+  [errorCodes.importDisabled]: 'catalogueTransfer.errorDisabled',
+  [errorCodes.invalidInput]: 'catalogueTransfer.invalidFile',
+  [errorCodes.timedOut]: 'catalogueTransfer.errorTimeout',
+};
 
 export function catalogueTransferError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
-  const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : null;
-  if (code === '42501') return storageError('catalogueTransfer.errorAccess');
-  if (code === '55000') return storageError('catalogueTransfer.errorDisabled');
-  if (code === '22023') return storageError('catalogueTransfer.invalidFile');
-  if (typeof code === 'string' && code.startsWith('23')) return storageError('catalogueTransfer.errorData');
-  if (code === '57014') return storageError('catalogueTransfer.errorTimeout');
+  const refused = storageErrorForCode(problem, transferMessages);
+  if (refused) return refused;
+  if (errorCodeOf(problem)?.startsWith(CONSTRAINT_CLASS)) return storageError('catalogueTransfer.errorData');
   return storageError('catalogueTransfer.errorConnection');
 }
 

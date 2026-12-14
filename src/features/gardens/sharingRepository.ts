@@ -1,13 +1,18 @@
-import { gardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages, GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 
 export type GardenMember = { userId: string; email: string };
 
-function sharingError(problem: { code?: string }) {
-  if (problem.code === 'P0002') return storageError('editor.unknownEmail');
-  if (problem.code === '22023') return storageError('editor.ownerEmail');
-  if (problem.code === '42501') return storageError('editor.sharingPermission');
-  return gardenStorageError(problem);
+const sharingMessages: CodeMessages = {
+  [errorCodes.notFound]: 'editor.unknownEmail',
+  [errorCodes.invalidInput]: 'editor.ownerEmail',
+  [errorCodes.notAllowed]: 'editor.sharingPermission',
+};
+
+function sharingError(problem: unknown): GardenStorageError {
+  return storageErrorForCode(problem, sharingMessages) ?? gardenStorageError(problem);
 }
 
 export async function listGardenMembers(gardenId: string): Promise<GardenMember[]> {

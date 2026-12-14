@@ -5,16 +5,23 @@ import type {
   TranslationData,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes } from '@/shared/supabase/errorCodes';
+
+const translationMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'translation.conflict',
+  [errorCodes.notAllowed]: 'translation.permission',
+  [errorCodes.checkFailed]: 'translation.invalid',
+  [errorCodes.invalidInput]: 'translation.invalid',
+  [errorCodes.numberOutOfRange]: 'translation.invalid',
+  [errorCodes.malformedValue]: 'translation.invalid',
+};
 
 export function translationError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
-  const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : '';
-  if (code === '40001') return storageError('translation.conflict', { conflict: true });
-  if (code === '42501') return storageError('translation.permission');
-  if (['23514', '22023', '22003', '22P02'].includes(String(code))) return storageError('translation.invalid');
-  return storageError('translation.connection');
+  return storageErrorForCode(problem, translationMessages) ?? storageError('translation.connection');
 }
 
 export async function loadTranslations(userId: string): Promise<TranslationData> {

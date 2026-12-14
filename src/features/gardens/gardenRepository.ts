@@ -2,8 +2,15 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { GardenStorageError, gardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import {
+  GardenStorageError,
+  gardenStorageError,
+  storageError,
+  storageErrorForCode,
+} from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 type Row = {
@@ -78,14 +85,17 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
   return saved(data);
 }
 
+const deleteMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'editor.deleteConflict',
+  [errorCodes.notAllowed]: 'editor.deleteOwner',
+};
+
 export async function deleteGarden(current: SavedGarden): Promise<void> {
   const { error } = await getSupabaseClient().rpc('delete_garden', {
     p_garden_id: current.id,
     p_expected_version: current.version,
   });
-  if (error?.code === '40001') throw storageError('editor.deleteConflict', { conflict: true });
-  if (error?.code === '42501') throw storageError('editor.deleteOwner');
-  if (error) throw gardenStorageError(error);
+  if (error) throw storageErrorForCode(error, deleteMessages) ?? gardenStorageError(error);
 }
 
 export async function saveGardenName(current: SavedGarden, name: string): Promise<SavedGarden> {

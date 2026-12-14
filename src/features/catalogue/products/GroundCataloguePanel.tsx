@@ -23,7 +23,6 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { downloadPhoto } from '@/shared/photos/photoRepository';
-import { photoError } from '@/shared/photos/photoStorage';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
@@ -32,6 +31,7 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
+import { groundSaveError, rateSaveError } from './groundErrors';
 import { removePreparationRate, saveGroundCatalogue, useGroundCatalogue } from './groundRepository';
 
 type GroundSection = 'products' | 'product_categories';
@@ -314,8 +314,7 @@ function GroundCatalogueForm({
       setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (problem) {
-      const code = (problem as { code?: string }).code;
-      setError(t(photoError(problem) ?? (code === '23505' || code === '23514' ? 'ground.invalid' : 'ground.conflict')));
+      setError(t(groundSaveError(problem)));
       return false;
     } finally {
       busy.current = false;
@@ -627,7 +626,7 @@ function PreparationRateForm({
       onSaved();
       return true;
     } catch (problem) {
-      setError(t((problem as { code?: string }).code === '23505' ? 'phase.duplicateRate' : 'ground.conflict'));
+      setError(t(rateSaveError(problem)));
       return false;
     } finally {
       busy.current = false;

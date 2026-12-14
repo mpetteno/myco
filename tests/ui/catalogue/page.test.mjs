@@ -17,8 +17,6 @@ const fixtures = {
     };`,
   photoRepository: `
     export const downloadPhoto = async () => new Blob(['photo'], {type:'image/webp'});`,
-  photoStorage: `
-    export const photoError = () => undefined;`,
   preparePhoto: `export const preparePhoto = async file => new File([file], 'photo.webp', {type:'image/webp'});`,
   groundRepository: `
     export const useGroundCatalogue = () => ({ data: globalThis.__page.ground, retry() {} });

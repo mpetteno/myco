@@ -9,39 +9,48 @@ import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { taskFromRow, loadWork } from '@/features/calendar/taskRepository';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
 
 import { parseHistorySnapshot } from './historyRepository';
 
 type Row = Record<string, unknown>;
+const timelineMessages: CodeMessages = {
+  [errorCodes.activityPrerequisite]: 'timeline.activityPrerequisite',
+  [errorCodes.activityGeometry]: 'timeline.activityGeometry',
+  [errorCodes.activityBackdated]: 'timeline.activityBackdated',
+  [errorCodes.activityAlreadyPlanned]: 'timeline.activityPlanned',
+  [errorCodes.draftVersionRecorded]: 'timeline.draftVersionRecorded',
+  [errorCodes.greenManureNotSown]: 'greenManure.waitForSowing',
+  [errorCodes.greenManureCutLinked]: 'greenManure.removeCutFirst',
+  [errorCodes.greenManureLayerLimit]: 'greenManure.layerLimit',
+  [errorCodes.greenManureCutUnavailable]: 'greenManure.cutUnavailable',
+  [errorCodes.greenManureCutBeforeSowing]: 'greenManure.cutDateOrder',
+  [errorCodes.productUnavailable]: 'ground.chooseActive',
+  [errorCodes.footprintChanged]: 'ground.footprintChanged',
+  [errorCodes.recordDateInFuture]: 'timeline.recordFutureDate',
+  [errorCodes.draftHasOpenActivities]: 'workspace.draftClosePending',
+  [errorCodes.draftClosed]: 'workspace.draftReopenRequired',
+  [errorCodes.transplantPositionsInvalid]: 'timeline.invalidTransplantPositions',
+  [errorCodes.transplantAlreadyScheduled]: 'timeline.transplantDateAlreadyScheduled',
+  [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',
+  [errorCodes.seedbedQuantitiesInvalid]: 'seedbed.checkQuantities',
+  [errorCodes.rowChanged]: 'timeline.conflict',
+  [errorCodes.notAllowed]: 'timeline.denied',
+  [errorCodes.notFound]: 'timeline.denied',
+  [errorCodes.bedConflict]: 'history.bedConflict',
+  [errorCodes.invalidInput]: 'timeline.invalid',
+  [errorCodes.checkFailed]: 'timeline.invalid',
+  [errorCodes.numberOutOfRange]: 'timeline.invalid',
+  [errorCodes.malformedValue]: 'timeline.invalid',
+};
+
 export function timelineError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
-  const code = problem && typeof problem === 'object' && 'code' in problem ? String(problem.code) : '';
-  if (code === 'P4510') return storageError('timeline.activityPrerequisite');
-  if (code === 'P4511') return storageError('timeline.activityGeometry');
-  if (code === 'P4512') return storageError('timeline.activityBackdated');
-  if (code === 'P4513') return storageError('timeline.activityPlanned');
-  if (code === 'P4514') return storageError('timeline.draftVersionRecorded');
-  if (code === 'P4515') return storageError('greenManure.waitForSowing');
-  if (code === 'P4516') return storageError('greenManure.removeCutFirst');
-  if (code === 'P4517') return storageError('greenManure.layerLimit');
-  if (code === 'P4518') return storageError('greenManure.cutUnavailable');
-  if (code === 'P4519') return storageError('greenManure.cutDateOrder');
-  if (code === 'P4521') return storageError('ground.footprintChanged');
-  if (code === 'P4522') return storageError('timeline.recordFutureDate');
-  if (code === 'P4523') return storageError('workspace.draftClosePending');
-  if (code === 'P4524') return storageError('workspace.draftReopenRequired');
-  if (code === 'P4525') return storageError('timeline.invalidTransplantPositions');
-  if (code === 'P4526') return storageError('timeline.transplantDateAlreadyScheduled');
-  if (code === 'P4501') return storageError('seedbed.balanceExceeded');
-  if (code === 'P4502') return storageError('seedbed.checkQuantities');
-  if (code === '40001') return storageError('timeline.conflict', { conflict: true });
-  if (['42501', 'P0002'].includes(code)) return storageError('timeline.denied');
-  if (code === 'P0001') return storageError('history.bedConflict');
-  if (['22023', '23514', '22003', '22P02'].includes(code)) return storageError('timeline.invalid');
-  return storageError('timeline.connection');
+  return storageErrorForCode(problem, timelineMessages) ?? storageError('timeline.connection');
 }
 const summary = (row: Row): GardenDraftSummary => ({
   id: String(row.id),
@@ -104,7 +113,7 @@ export async function loadDraft(id: string): Promise<GardenDraft> {
     .select(`${draftColumns},document`)
     .eq('id', id)
     .maybeSingle();
-  if (error || !data) throw timelineError(error ?? { code: '42501' });
+  if (error || !data) throw timelineError(error ?? { code: errorCodes.notAllowed });
   return draft(data);
 }
 export async function saveDraft(
@@ -153,7 +162,7 @@ export async function setDraftClosed(current: GardenDraftSummary, closed: boolea
 export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   const client = getSupabaseClient();
   const { data, error } = await client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle();
-  if (error || !data) throw timelineError(error ?? { code: '42501' });
+  if (error || !data) throw timelineError(error ?? { code: errorCodes.notAllowed });
   const selected = task(data);
   if (selected.greenManureCut && selected.status === 'planned') {
     const sowing = await client
@@ -220,7 +229,7 @@ export async function recordPlantOutcome(
       p_notes: outcome.notes,
     })
     .single();
-  if (error?.code === '22023') throw storageError('plants.outcomeInvalid');
+  if (errorCodeOf(error) === errorCodes.invalidInput) throw storageError('plants.outcomeInvalid');
   if (error) throw timelineError(error);
   return parseHistorySnapshot(data);
 }

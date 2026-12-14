@@ -1,5 +1,7 @@
 import { getSupabaseClient } from '@/shared/supabase/client';
 
+import { PHOTO_UPLOAD_FAILED } from './photoStorage';
+
 const notesBucket = 'garden-note-images';
 const catalogueBucket = 'catalogue-images';
 
@@ -13,7 +15,7 @@ export async function uploadStagedPhoto(path: string, file: File, stage: () => P
       .storage.from(bucketForPhoto(path))
       .upload(path, file, { contentType: file.type, cacheControl: '0' });
     // The upload can succeed even when the response is lost.
-    if (error && !(await stage())) throw { code: 'photo-upload' };
+    if (error && !(await stage())) throw { code: PHOTO_UPLOAD_FAILED };
   }
   return path;
 }

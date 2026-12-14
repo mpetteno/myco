@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { fillLevels } from '@/domain/layout/composter';
 import type { FillLevel } from '@/domain/layout/composter';
+import { changedElsewhere } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -97,7 +98,7 @@ export function ComposterFill({
       setSaved(true);
       request.current = null;
     } catch (problem) {
-      const stale = typeof problem === 'object' && problem !== null && 'code' in problem && problem.code === '40001';
+      const stale = changedElsewhere(problem);
       setConflict(stale);
       setError(t(stale ? 'composter.conflict' : 'composter.saveFailed'));
     } finally {

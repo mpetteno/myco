@@ -4,6 +4,7 @@ import { validateEventDetails } from '@/domain/records/gardenHistory';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
 
 import type { HistoryDraft } from './historyDraft';
 import { historyError, parseHistorySnapshot } from './historyRepository';
@@ -32,7 +33,7 @@ export async function saveHistoricalEvent(
       p_bed_id: draft.bedId ?? null,
     })
     .single();
-  if (error?.code === 'P0001') throw storageError('history.editBedConflict');
+  if (errorCodeOf(error) === errorCodes.bedConflict) throw storageError('history.editBedConflict');
   if (error) throw historyError(error);
   return parseHistorySnapshot(data);
 }

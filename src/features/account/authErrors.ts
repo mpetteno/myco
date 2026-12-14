@@ -1,29 +1,25 @@
+import { messageForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
+// The message for each code the sign-in service refuses a request with.
+const authMessages: CodeMessages = {
+  invalid_credentials: 'auth.credentials',
+  email_not_confirmed: 'auth.unconfirmed',
+  user_already_exists: 'auth.existingUser',
+  same_password: 'auth.samePassword',
+  weak_password: 'auth.weakPassword',
+  over_email_send_rate_limit: 'auth.rateLimit',
+  over_request_rate_limit: 'auth.rateLimit',
+  signup_disabled: 'auth.signupDisabled',
+  email_address_invalid: 'auth.invalidEmail',
+  email_address_not_authorized: 'auth.unauthorizedEmail',
+};
+
 export function authErrorMessage(error: unknown, t: Translator = english): string {
-  const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
-  switch (code) {
-    case 'invalid_credentials':
-      return t('auth.credentials');
-    case 'email_not_confirmed':
-      return t('auth.unconfirmed');
-    case 'user_already_exists':
-      return t('auth.existingUser');
-    case 'same_password':
-      return t('auth.samePassword');
-    case 'weak_password':
-      return t('auth.weakPassword');
-    case 'over_email_send_rate_limit':
-    case 'over_request_rate_limit':
-      return t('auth.rateLimit');
-    case 'signup_disabled':
-      return t('auth.signupDisabled');
-    case 'email_address_invalid':
-      return t('auth.invalidEmail');
-    case 'email_address_not_authorized':
-      return t('auth.unauthorizedEmail');
-  }
+  const key = messageForCode(error, authMessages);
+  if (key) return t(key);
   if (error instanceof TypeError || (error instanceof Error && error.name === 'AuthRetryableFetchError')) {
     return t('auth.connection');
   }

@@ -1,6 +1,8 @@
-import { storageError } from '@/shared/errors/gardenErrors';
+import { storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 
 export type CatalogueRemovalKind =
   | 'mulch_type'
@@ -11,6 +13,14 @@ export type CatalogueRemovalKind =
   | 'mulch_category'
   | 'product_category';
 
+// What still uses an entry of each kind, when the database refuses to remove it.
+const inUseMessages: Partial<Record<CatalogueRemovalKind, TranslationKey>> = {
+  cultivar: 'catalogue.cultivarInUse',
+  plant_family: 'catalogue.familyInUse',
+  plant_type: 'catalogue.cropInUse',
+  mulch_category: 'catalogue.categoryInUse',
+};
+
 export async function removeCatalogueEntry(
   kind: CatalogueRemovalKind,
   current: { id: string; version: number },
@@ -20,18 +30,10 @@ export async function removeCatalogueEntry(
     p_expected_version: current.version,
   });
   if (!error) return;
-  let key: TranslationKey = 'catalogue.removalFailed';
-  if (error.code === '42501') key = 'catalogue.removalAdminOnly';
-  else if (error.code === '40001') key = 'catalogue.removalStale';
-  else if (error.code === '23503')
-    key =
-      (
-        {
-          cultivar: 'catalogue.cultivarInUse',
-          plant_family: 'catalogue.familyInUse',
-          plant_type: 'catalogue.cropInUse',
-          mulch_category: 'catalogue.categoryInUse',
-        } as Partial<Record<CatalogueRemovalKind, TranslationKey>>
-      )[kind] ?? 'catalogue.removalInUse';
-  throw storageError(key, { conflict: error.code === '40001' });
+  const messages: CodeMessages = {
+    [errorCodes.notAllowed]: 'catalogue.removalAdminOnly',
+    [errorCodes.rowChanged]: 'catalogue.removalStale',
+    [errorCodes.brokenReference]: inUseMessages[kind] ?? 'catalogue.removalInUse',
+  };
+  throw storageErrorForCode(error, messages) ?? storageError('catalogue.removalFailed');
 }

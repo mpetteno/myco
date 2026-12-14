@@ -198,8 +198,12 @@ the app explains with a specific message.
 | `P4525`, `P4526` | Transplant positions or counts invalid; a transplant is already scheduled for that date |
 | `P4630`, `P4631` | Note target unavailable; photo upload expired |
 
-The repositories in `src/features/**/*Repository.ts` map these codes to
-translated messages.
+The app names each code once, in `src/shared/supabase/errorCodes.ts`. A
+repository maps the names to messages in one table and builds the failure with
+`storageErrorForCode` from `src/shared/errors/gardenErrors.ts`. When a migration
+raises a new `P4xxx` code, add its name and a message for it:
+`tests/architecture/error-codes.test.mjs` fails until both exist, and whenever a
+code is written as a literal elsewhere in `src`.
 
 ## Changing the schema
 

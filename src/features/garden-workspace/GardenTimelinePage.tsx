@@ -62,7 +62,7 @@ import { DraftActivityPlanner } from '@/features/planning/DraftActivityPlanner';
 import { clearDraftPlan } from '@/features/planning/draftPlanStorage';
 import { loadRecordedSeedbed, recordSeedbedAdjustment } from '@/features/seedbed/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/RecordedSeedbedView';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { storageErrorText, storageError } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -1070,7 +1070,7 @@ export function GardenTimelinePage(props: Props) {
   };
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
-    if (busyRef.current) throw timelineError({ code: '40001' });
+    if (busyRef.current) throw storageError('timeline.conflict', { conflict: true });
     const title = t(
       outcome.kind === 'dead'
         ? 'plants.deathRecord'

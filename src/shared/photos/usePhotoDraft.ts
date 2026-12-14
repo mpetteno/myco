@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { PHOTO_PREPARE_FAILED } from './photoStorage';
 import { preparePhoto } from './preparePhoto';
 
 export function usePhotoDraft() {
@@ -18,7 +19,7 @@ export function usePhotoDraft() {
       try {
         prepared.current = { id: crypto.randomUUID(), file: await preparePhoto(value) };
       } catch {
-        throw { code: 'photo-prepare' };
+        throw { code: PHOTO_PREPARE_FAILED };
       }
     }
     return upload(prepared.current.id, prepared.current.file);

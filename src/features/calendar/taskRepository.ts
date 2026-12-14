@@ -1,8 +1,9 @@
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-import { historyError } from '@/features/actual-state/historyRepository';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 
 type Row = Record<string, unknown>;
 const activityColumns =
@@ -42,13 +43,19 @@ export function taskFromRow(row: Row): GardenTask {
     completionEventId: optional(row.completion_record_id),
   };
 }
+const taskMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'calendar.conflict',
+  [errorCodes.invalidInput]: 'calendar.invalid',
+  [errorCodes.checkFailed]: 'calendar.invalid',
+  [errorCodes.notAllowed]: 'calendar.noAccess',
+  [errorCodes.notFound]: 'calendar.noAccess',
+  [errorCodes.bedConflict]: 'history.bedConflict',
+};
+
 export function taskError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
-  const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : '';
-  if (code === '40001') return storageError('calendar.conflict', { conflict: true });
-  if (code === '22023' || code === '23514') return storageError('calendar.invalid');
-  if (code === '42501' || code === 'P0002') return storageError('calendar.noAccess');
-  if (code === 'P0001') return historyError(problem);
+  const refused = storageErrorForCode(problem, taskMessages);
+  if (refused) return refused;
   if (problem instanceof Error && !(problem instanceof TypeError)) return new GardenStorageError(problem.message);
   return storageError('calendar.connection');
 }

@@ -1,8 +1,11 @@
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
+import { messageForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 const pageSize = 20;
 type NoteRow = {
   id: string;
@@ -117,16 +120,12 @@ export async function deleteNote(gardenId: string, note: Note) {
   if (error) throw error;
 }
 
+const noteMessages: CodeMessages = {
+  [errorCodes.rowChanged]: 'notes.conflict',
+  [errorCodes.notAllowed]: 'notes.unavailable',
+  [errorCodes.noteTargetUnavailable]: 'notes.targetUnavailable',
+};
+
 export function noteError(error: unknown, fallback: TranslationKey): TranslationKey {
-  const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
-  switch (code) {
-    case '40001':
-      return 'notes.conflict';
-    case '42501':
-      return 'notes.unavailable';
-    case 'P4630':
-      return 'notes.targetUnavailable';
-    default:
-      return photoError(error) ?? fallback;
-  }
+  return messageForCode(error, noteMessages) ?? photoError(error) ?? fallback;
 }
