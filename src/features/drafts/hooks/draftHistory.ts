@@ -11,7 +11,7 @@ import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { groundHistory, intersection, precedingCrops, subtract } from '@/domain/advice/groundHistory';
 import type { GroundObservation } from '@/domain/advice/groundHistory';
-import type { PlanArea, BedAreaPlan } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import type { MulchArea } from '@/domain/layout/mulchPlan';
@@ -19,6 +19,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { loadSuggestionHistory } from '@/features/actual-state/api/historyRepository';
+import type { BedAreas } from '@/features/drafts/types/historyPanel';
 
 export type DraftHistoryScope =
   | { kind: 'garden' }
@@ -104,10 +105,7 @@ export function describeGround(
   };
 }
 
-export function draftBedAreas(
-  bed: Bed,
-  plan = areaPlanFromBed(bed),
-): { areas: readonly { area: PlanArea; bounds: PlanArea }[]; remainder: readonly BedBounds[] } {
+export function draftBedAreas(bed: Bed, plan = areaPlanFromBed(bed)): BedAreas {
   let remainder: BedBounds[] = [bed];
   const areas = plan.areas.map((area) => {
     const bounds = { ...area, xCm: area.xCm + bed.xCm, yCm: area.yCm + bed.yCm };

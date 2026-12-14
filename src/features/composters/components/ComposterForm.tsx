@@ -6,6 +6,7 @@ import type { Bed } from '@/domain/layout/bed';
 import { validComposterShape } from '@/domain/layout/composter';
 import type { Composter, ComposterDetails, ComposterShape } from '@/domain/layout/composter';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
@@ -60,12 +61,8 @@ export function ComposterForm({
     if (disabled || saving) return false;
     if (bin && !dirty) return true;
     const name = fields.name.trim();
-    const invalid =
-      !name || name.length > MAX_NAME_LENGTH
-        ? t('composter.invalidName')
-        : !validShape
-          ? t(shape.shape === 'cube' ? 'composter.invalidCube' : 'composter.invalidCylinder')
-          : '';
+    const problemKey = invalidField(name, shape, validShape);
+    const invalid = problemKey ? t(problemKey) : '';
     setError(invalid);
     if (invalid) return false;
     setSaving(true);
@@ -163,4 +160,11 @@ export function ComposterForm({
       </div>
     </>
   );
+}
+
+// The message for the first field that cannot be saved: the name, then the shape.
+function invalidField(name: string, shape: ComposterShape, validShape: boolean): TranslationKey | null {
+  if (!name || name.length > MAX_NAME_LENGTH) return 'composter.invalidName';
+  if (validShape) return null;
+  return shape.shape === 'cube' ? 'composter.invalidCube' : 'composter.invalidCylinder';
 }

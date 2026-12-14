@@ -23,12 +23,9 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
           layouts={screen.draftHistory}
           today={today}
           onClose={onClose}
-          entries={workLoaded ? screen.entries : undefined}
-          workError={screen.workError}
-          seedbedEvents={seedbedEvents}
-          seedbedError={screen.seedbedError}
-          refreshing={screen.refreshing}
-          onRefresh={() => void screen.refresh({ updateInspection: false })}
+          work={{ items: workLoaded ? screen.entries : undefined, error: screen.workError }}
+          seedbed={{ items: seedbedEvents, error: screen.seedbedError }}
+          refresh={{ refreshing: screen.refreshing, onRefresh: () => void screen.refresh({ updateInspection: false }) }}
         />
       ),
     },

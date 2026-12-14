@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { authErrorMessage } from '@/features/account/api/authErrors';
+import { useCredentials } from '@/features/account/hooks/useCredentials';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -11,17 +13,24 @@ import { TextField } from '@/shared/ui/TextField';
 import { useAuthService } from './AuthServiceProvider';
 import { AuthShell } from './AuthShell';
 
+// The submit button's label in each mode, while nothing is pending.
+const submitLabels = { signin: 'auth.signin', signup: 'auth.signup' } as const satisfies Record<
+  AuthMode,
+  TranslationKey
+>;
+
+type AuthMode = 'signin' | 'signup';
+
 export function AuthScreen() {
   const { t } = useI18n();
   const auth = useAuthService();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmation, setConfirmation] = useState('');
+  const credentials = useCredentials();
+  const [mode, setMode] = useState<AuthMode>('signin');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const submitting = useRef(false);
+  const { email, password, confirmation } = credentials;
   const signingUp = mode === 'signup';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -44,8 +53,7 @@ export function AuthScreen() {
         );
         if (result.needsConfirmation) {
           setMode('signin');
-          setPassword('');
-          setConfirmation('');
+          credentials.clearPasswords();
           setNotice(t('auth.confirmEmail'));
         }
       } else {
@@ -61,8 +69,7 @@ export function AuthScreen() {
 
   function switchMode() {
     setMode(signingUp ? 'signin' : 'signup');
-    setPassword('');
-    setConfirmation('');
+    credentials.clearPasswords();
     setError('');
     setNotice('');
   }
@@ -89,7 +96,7 @@ export function AuthScreen() {
           disabled={pending}
           aria-describedby="auth-error"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => credentials.setEmail(event.target.value)}
         />
         <TextField
           id="auth-password"
@@ -101,7 +108,7 @@ export function AuthScreen() {
           minLength={signingUp ? 8 : undefined}
           aria-describedby={signingUp ? 'password-help auth-error' : 'auth-error'}
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => credentials.setPassword(event.target.value)}
         />
         {signingUp && (
           <>
@@ -115,7 +122,7 @@ export function AuthScreen() {
               disabled={pending}
               aria-describedby="auth-error"
               value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
+              onChange={(event) => credentials.setConfirmation(event.target.value)}
             />
           </>
         )}
@@ -123,7 +130,7 @@ export function AuthScreen() {
           {error}
         </ErrorText>
         <Button type="submit" disabled={pending}>
-          {pending ? t('auth.wait') : signingUp ? t('auth.signup') : t('auth.signin')}
+          {pending ? t('auth.wait') : t(submitLabels[mode])}
         </Button>
       </form>
       <Button type="button" variant="secondary" disabled={pending} onClick={switchMode}>

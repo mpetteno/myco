@@ -32,8 +32,8 @@ Three things run them, so nobody has to remember:
 A lint **error** fails the check. Every rule the code already keeps everywhere
 is an error.
 
-A lint **warning** is a rule the code does not keep everywhere yet: the size
-budgets below, and a few correctness rules with violations left.
+A lint **warning** is a rule the code does not keep everywhere yet. None is
+left today; a new rule that starts as a warning is counted this way.
 `scripts/lint-baseline.mjs` counts the warnings of each rule and compares them
 with `lint-baseline.json`:
 
@@ -41,8 +41,7 @@ with `lint-baseline.json`:
 - a count below it fails too, until `npm run lint:baseline` records the lower
   number, so a clean-up cannot be undone unnoticed.
 
-When a rule reaches zero, make it an error in `.oxlintrc.json`. Below,
-"counted" marks a rule that is still a warning.
+When a rule reaches zero, make it an error in `.oxlintrc.json`.
 
 To switch a rule off for one line, write the reason after two dashes:
 `// oxlint-disable-next-line no-magic-numbers -- months of the year`. A disable
@@ -126,9 +125,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   for a component or a hook (`use….ts`), 300 lines for a file, four parameters and three levels of
   nesting. Blank lines and comments are not counted. Message catalogs and the
   guide's text have no file budget, and tests have none of these. [lint:
-  `max-lines`, `max-depth`; counted: `max-lines-per-function`, `max-params`]
+  `max-lines-per-function`, `max-lines`, `max-params`, `max-depth`]
 - No ternary inside a ternary: return early, use a small component, or look
-  the value up in a table. [lint, counted: `no-nested-ternary`]
+  the value up in a table. [lint: `no-nested-ternary`]
 - Name a flag where it is passed. A call with several arguments does not pass a
   bare `true` or `false`: the function takes an options object
   (`refresh({ inspectCurrentLayout: true })`), or there are two functions with
@@ -171,7 +170,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A component takes at most eight props and holds at most six `useState`. Past
   that, group the props by what they are about, split the component or pass
   children, and move state that belongs together into a reducer or a named
-  hook. [lint, counted: `react-budgets/max-props`,
+  hook. [lint: `react-budgets/max-props`,
   `react-budgets/max-use-state`]
 - No component, and no function that returns markup, is defined inside a
   component: React would take it for a new component on every render and drop
@@ -209,7 +208,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   rendering and set the component's own state in answer; React applies it
   before anything is shown. An effect is for what lies outside React: the
   page, a listener, storage, the network.
-  [lint, counted: `react/set-state-in-effect`]
+  [lint: `react/set-state-in-effect`]
 - Hooks are called at the top of a component or hook, and an effect lists what
   it reads. [lint: `react/rules-of-hooks`, `react/exhaustive-deps`]
 - No `useMemo` or `useCallback` by default. Add one for a cost that was

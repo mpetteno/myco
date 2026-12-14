@@ -25,19 +25,23 @@ export function WorkspaceDrafts({ screen, form, planPrompt }: Props) {
             chooserOpen={chooserOpen}
             userId={props.user.id}
             header={<WorkspacePageHeader draftPicker />}
-            drafts={screen.drafts}
+            list={{
+              drafts: screen.drafts,
+              loaded: screen.loaded,
+              error: screen.draftListError,
+              onRetry: () => void screen.refreshDraftList(),
+              closableIds: screen.closableDraftIds,
+            }}
             selectedId={draft?.id}
             correction={correction}
             busy={screen.busy || !!screen.action}
-            loaded={screen.loaded}
-            listError={screen.draftListError}
-            onRetryList={() => void screen.refreshDraftList()}
             form={screen.inline === 'picker' ? form : undefined}
-            closableDraftIds={screen.closableDraftIds}
-            onSetClosed={screen.changeDraftClosed}
-            onChoose={screen.chooseDraft}
-            onNew={() => screen.beginCopy()}
-            newLabel={phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined}
+            actions={{
+              onSetClosed: screen.changeDraftClosed,
+              onChoose: screen.chooseDraft,
+              onNew: () => screen.beginCopy(),
+              newLabel: phoneBedEdit && chooserOpen ? t('phone.draftFromRecorded') : undefined,
+            }}
             selectionError={screen.bedDraftError}
             editor={draft && <WorkspaceDraftEditor screen={screen} draft={draft} />}
             correctionEditor={correction && <WorkspaceCorrectionEditor screen={screen} correction={correction} />}

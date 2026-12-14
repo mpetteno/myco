@@ -198,9 +198,7 @@ export function GardenCanvas({
                   key={`${item.id}:${camera.gesturing}`}
                   bin={item}
                   occupied={occupied}
-                  dark={dark}
-                  view={view}
-                  canvasWidthPx={sizePx.width}
+                  canvas={{ dark, view, widthPx: sizePx.width }}
                   selected={item.id === selectedId}
                   movable={canMoveComposter}
                   onSelect={(activate) => select(item.id, activate)}

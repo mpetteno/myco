@@ -102,7 +102,7 @@ export function useWorkspaceSaves(
     let problem: string | null = t('history.conflict');
     await run(async () => {
       try {
-        const event = await saveActualComposters(metadata.id, layout, token(key), details, composters);
+        const event = await saveActualComposters({ gardenId: metadata.id, layout }, token(key), details, composters);
         forgetToken(key);
         if (!isAlive()) return;
         if (inspected === ws.inspectionRequest()) {

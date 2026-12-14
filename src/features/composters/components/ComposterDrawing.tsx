@@ -9,27 +9,21 @@ import type { Composter } from '@/domain/layout/composter';
 import type { PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
-export function ComposterDrawing({
-  bin,
-  dark,
-  occupied,
-  selected,
-  movable,
-  view,
-  canvasWidthPx,
-  onSelect,
-  onMove,
-}: {
+/** The canvas a composter is drawn on: its colours, camera and width on screen. */
+export type ComposterCanvas = { dark: boolean; view: PlanCamera; widthPx: number };
+
+type Props = {
   bin: Composter;
-  dark: boolean;
+  canvas: ComposterCanvas;
   occupied: readonly LayoutFootprint[];
   selected: boolean;
   movable: boolean;
-  view: PlanCamera;
-  canvasWidthPx: number;
   onSelect: (activate: boolean) => void;
   onMove: (position: BedPosition) => void;
-}) {
+};
+
+export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onSelect, onMove }: Props) {
+  const { dark, view, widthPx: canvasWidthPx } = canvas;
   const colors = canvasPalette(dark);
   const group = useRef<Konva.Group>(null);
   const lastValid = useRef<BedPosition>(bin);

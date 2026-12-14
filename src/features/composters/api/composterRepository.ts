@@ -19,11 +19,19 @@ export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
 
 export type RecordedLayout = { id: string; version: number };
 
+/** The garden whose composters are recorded, and the recorded layout the change is made against. */
+export type ComposterTarget = { gardenId: string; layout: RecordedLayout | null };
+
+/** The composter whose fill level is recorded, in the recorded layout on screen. */
+export type FillTarget = { gardenId: string; binId: string; layout: RecordedLayout };
+
+/** A new fill level for one day; `expected` is the id of the last reading seen. */
+export type FillWrite = { expected: string | null; requestId: string; percent: FillLevel; day: string };
+
 const PAGE_SIZE = 20;
 
 export async function saveActualComposters(
-  gardenId: string,
-  layout: RecordedLayout | null,
+  { gardenId, layout }: ComposterTarget,
   eventId: string,
   { date, title, notes }: GardenEventDetails,
   composters: readonly Composter[],
@@ -79,13 +87,8 @@ export async function loadFillReadings(
 }
 
 export async function recordFillReading(
-  gardenId: string,
-  binId: string,
-  layout: RecordedLayout,
-  expected: string | null,
-  requestId: string,
-  percent: FillLevel,
-  day: string,
+  { gardenId, binId, layout }: FillTarget,
+  { expected, requestId, percent, day }: FillWrite,
 ): Promise<FillReading> {
   const { data, error } = await getSupabaseClient()
     .rpc('record_garden_composter_fill', {

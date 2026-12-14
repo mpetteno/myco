@@ -104,7 +104,10 @@ const gardenCanvasProps = ({
 });
 
 // The area canvas with its grouped props, from the flat values these tests set and override.
-const FlatAreaPlanCanvas = ({
+const FlatAreaPlanCanvas = (flat) => createElement(AreaPlanCanvas, groupAreaProps(flat));
+
+// Groups the flat test values the way AreaPlanCanvas takes them.
+const groupAreaProps = ({
   selectedId,
   onSelect,
   keyboardSelection,
@@ -117,15 +120,14 @@ const FlatAreaPlanCanvas = ({
   focus,
   focusZoom,
   ...rest
-}) =>
-  createElement(AreaPlanCanvas, {
-    ...rest,
-    selection: { selectedId, onSelect, keyboard: keyboardSelection },
-    handlers: { onBounds, onOpenArea },
-    camera: { command: cameraCommand, panning },
-    mode: { readOnly, resizing },
-    focus: focus && { area: focus, zoom: focusZoom },
-  });
+}) => ({
+  ...rest,
+  selection: { selectedId, onSelect, keyboard: keyboardSelection },
+  handlers: { onBounds, onOpenArea },
+  camera: { command: cameraCommand, panning },
+  mode: { readOnly, resizing },
+  focus: focus && { area: focus, zoom: focusZoom },
+});
 
 after(() => {
   dom.window.close();

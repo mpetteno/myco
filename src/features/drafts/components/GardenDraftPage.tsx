@@ -8,6 +8,7 @@ import { DraftPicker } from './DraftPicker';
 import type { PickerProps } from './DraftPicker';
 
 type Props = PickerProps & {
+  selectedId?: string;
   active: boolean;
   chooserOpen: boolean;
   header: ReactNode;

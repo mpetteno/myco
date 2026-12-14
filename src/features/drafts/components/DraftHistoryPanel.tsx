@@ -1,52 +1,38 @@
-import { activityTypeLabels } from '@/domain/activities/workModel';
 import type { WorkEntry } from '@/domain/activities/workModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
-import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { completedDraftWork, describeGround, draftBedAreas } from '@/features/drafts/hooks/draftHistory';
+import { draftBedAreas } from '@/features/drafts/hooks/draftHistory';
 import type { DraftHistory, DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
+import type { BedHistoryScope, HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import { BedAreaScopeField } from '@/features/layout-editor/bed/components/inspector/BedAreaScopeField';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { subduedText, outlinedCard } from '@/shared/ui/classNames';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
-import { Hint } from '@/shared/ui/Hint';
 
 import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';
-import { GroundDetails } from './GroundDetails';
-import { GroundDisclosure } from './GroundDisclosure';
+import { GroundHistory } from './GroundHistory';
 import { HistoryLoad } from './HistoryLoad';
-import { RecentRecords } from './RecentRecords';
 import { SeedbedHistory } from './SeedbedHistory';
+import { WorkHistory } from './WorkHistory';
 
 type Props = {
   scope: DraftHistoryScope;
   today: string;
   layouts: DraftHistory;
-  entries?: readonly WorkEntry[];
-  workError: boolean;
-  seedbedEvents?: readonly SeedbedEvent[];
-  seedbedError: boolean;
-  refreshing: boolean;
-  onRefresh: () => void;
+  work: LoadedRecords<WorkEntry>;
+  seedbed: LoadedRecords<SeedbedEvent>;
+  refresh: HistoryRefresh;
   onClose: () => void;
   onSelectArea?: (id: string | null) => void;
 };
 
-export function DraftHistoryPanel(props: Props) {
-  const { scope, layouts, entries, today, workError, refreshing, onRefresh } = props;
+export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refresh, onClose, onSelectArea }: Props) {
   const { t } = useI18n();
-  const date = useHistoryDate();
-  const display = useCatalogueText();
-  const bedScope = scope.kind === 'bed' ? scope : undefined;
+  const bedScope = historyBedScope(scope);
   const bed = bedScope?.bed;
-  const parts = bedScope ? draftBedAreas(bedScope.bed, bedScope.plan) : undefined;
-  const selected = parts?.areas.find(({ area }) => area.id === bedScope?.areaId);
-  const areaId = selected?.area.id;
+  const parts = bedScope?.parts;
+  const areaId = bedScope?.selected?.area.id;
   const ground = layouts.ground;
-  const latest = ground?.latest;
   const title = bed?.name ?? t(scope.kind === 'seedbed' ? 'draftHistory.seedbed' : 'draftHistory.garden');
-  const names = new Map(latest?.document.beds.map((item) => [item.id, item.name]));
+  const names = new Map(ground?.latest?.document.beds.map((item) => [item.id, item.name]));
   return (
     <EditorSidebar
       open
@@ -54,19 +40,19 @@ export function DraftHistoryPanel(props: Props) {
       title={t('draftHistory.title')}
       display={{ phoneFull: true }}
       header={{ subtitle: title }}
-      close={{ focusTarget: draftHistoryButtonId, onClose: props.onClose }}
+      close={{ focusTarget: draftHistoryButtonId, onClose }}
     >
       <div className="space-y-4 text-sm">
-        {props.onSelectArea && parts && (
+        {onSelectArea && parts && (
           <BedAreaScopeField
             id="bed-history-area"
             areas={parts.areas.map(({ area }) => area)}
             selectedId={areaId}
-            onSelect={props.onSelectArea}
+            onSelect={onSelectArea}
           />
         )}
         {scope.kind === 'seedbed' ? (
-          <SeedbedHistory {...props} />
+          <SeedbedHistory seedbed={seedbed} today={today} refresh={refresh} />
         ) : (
           <>
             <section className="space-y-3">
@@ -75,104 +61,19 @@ export function DraftHistoryPanel(props: Props) {
                 retry={layouts.retry}
                 error={layouts.error ? t('draftHistory.loadLayoutError') : undefined}
               />
-              {ground &&
-                (latest ? (
-                  <>
-                    <p className={subduedText}>{t('draftHistory.lastRecorded', { date: date(latest.date) })}</p>
-                    {bed && parts ? (
-                      <>
-                        <h3 className="font-semibold">
-                          {t(selected ? 'draftHistory.areaGround' : 'draftHistory.ground')}
-                        </h3>
-                        {selected ? (
-                          <div className={outlinedCard}>
-                            <GroundDetails
-                              details={describeGround(ground, [selected.bounds], { includePrevious: true })}
-                              bedScoped
-                            />
-                          </div>
-                        ) : parts.areas.length ? (
-                          <>
-                            {parts.areas.map(({ area, bounds }, index) => (
-                              <GroundDisclosure
-                                key={area.id}
-                                title={`${t('editor.areaNumber', { number: index + 1 })} · ${area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}`}
-                                details={describeGround(ground, [bounds], { includePrevious: true })}
-                              />
-                            ))}
-                            {parts.remainder.length > 0 && (
-                              <GroundDisclosure
-                                title={t('draftHistory.restOfBed')}
-                                details={describeGround(ground, parts.remainder, { includePrevious: true })}
-                              />
-                            )}
-                          </>
-                        ) : (
-                          <GroundDetails details={describeGround(ground, [bed], { includePrevious: true })} bedScoped />
-                        )}
-                      </>
-                    ) : latest.document.beds.length ? (
-                      latest.document.beds.map((item) => (
-                        <section key={item.id} className="space-y-1">
-                          <h3 className="font-semibold">{item.name}</h3>
-                          <GroundDetails details={describeGround(ground, [item], { includePrevious: false })} />
-                        </section>
-                      ))
-                    ) : (
-                      <p>{t('draftHistory.noBeds')}</p>
-                    )}
-                  </>
-                ) : (
-                  <p>{t('draftHistory.noState')}</p>
-                ))}
+              {ground && <GroundHistory ground={ground} bedScope={bedScope} />}
             </section>
-            <section className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800">
-              <h3 className="font-semibold">{t('draftHistory.work')}</h3>
-              {workError || !entries ? (
-                <HistoryLoad
-                  waiting={!entries}
-                  disabled={refreshing}
-                  retry={onRefresh}
-                  error={workError ? t('draftHistory.loadWorkError') : undefined}
-                />
-              ) : (
-                <RecentRecords
-                  key={areaId ?? bed?.id ?? 'garden'}
-                  items={completedDraftWork(entries, today, bed?.id, areaId)}
-                  empty={t('draftHistory.noWork')}
-                  render={(entry) => (
-                    <li key={entry.id}>
-                      <p className="font-medium">{entry.title}</p>
-                      <Hint>
-                        {date(entry.date)} ·{' '}
-                        {t(
-                          activityTypeLabels[
-                            entry.event?.kind === 'layout' && !entry.task ? 'layout' : entry.activityType
-                          ],
-                        )}
-                        {' · '}
-                        {entry.bedId
-                          ? (entry.bedName ??
-                            names.get(entry.bedId) ??
-                            (bed?.id === entry.bedId ? bed.name : t('editor.bed')))
-                          : t('draftHistory.garden')}
-                        {entry.task?.areaNumber
-                          ? ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`
-                          : ''}
-                      </Hint>
-                      {entry.event?.plantOutcome ? (
-                        <PlantOutcomeDetails outcome={entry.event.plantOutcome} notes={entry.notes} showDate={false} />
-                      ) : (
-                        entry.notes && <p className="mt-1 whitespace-pre-wrap">{entry.notes}</p>
-                      )}
-                    </li>
-                  )}
-                />
-              )}
-            </section>
+            <WorkHistory work={work} refresh={refresh} today={today} bed={bed} areaId={areaId} names={names} />
           </>
         )}
       </div>
     </EditorSidebar>
   );
+}
+
+// The bed the panel is open for, its areas and the area chosen among them.
+function historyBedScope(scope: DraftHistoryScope): BedHistoryScope | undefined {
+  if (scope.kind !== 'bed') return undefined;
+  const parts = draftBedAreas(scope.bed, scope.plan);
+  return { bed: scope.bed, parts, selected: parts.areas.find(({ area }) => area.id === scope.areaId) };
 }

@@ -16,6 +16,7 @@ export function useAuthSession(): { session: AppSession | null; loading: boolean
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- batched with a synchronous failure below, so Retry keeps the error screen and its focus instead of flashing the loading screen
     setState({ session: null, loading: true, error: false });
     const fail = () => setState({ session: null, loading: false, error: true });
     try {

@@ -295,7 +295,7 @@ export const recordDraft = async (source, details, { bedId, recordId: id }) => {
   return clone(event);
 };
 
-export async function saveActualComposters(gardenId, layout, id, { date, title, notes }, composters) {
+export async function saveActualComposters({ gardenId, layout }, id, { date, title, notes }, composters) {
   await f().composterSave?.();
   const existing = f().historyEvents.find((event) => event.id === id);
   if (existing) return clone(existing);
@@ -332,7 +332,7 @@ export async function loadFillReadings(gardenId, binId, day) {
   return { readings: clone(readings), hasMore: false };
 }
 
-export async function recordFillReading(gardenId, binId, layout, expected, requestId, percent) {
+export async function recordFillReading({ gardenId, binId, layout }, { expected, requestId, percent }) {
   f().fillWrites ??= [];
   f().fillWrites.push({ gardenId, binId, layout, expected, requestId, percent });
   const reading = {

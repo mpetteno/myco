@@ -174,69 +174,75 @@ async function main() {
   try {
     console.log(`Target: ${destination.label}`);
     await checkPlatform(client, destination.platform);
-
     if (command === 'setting') {
-      const [key, raw] = args;
-      if (!key || raw === undefined) fail('Usage: migrate.mjs setting <key> <json-value>');
-      let value;
-      try {
-        value = JSON.parse(raw);
-      } catch {
-        fail(`The value must be JSON, for example true or "text".`);
-      }
-      if (!(await client.query("select to_regclass('myco_meta.settings') is not null as present")).rows[0].present) {
-        fail('myco_meta.settings does not exist yet. Run migrations first.');
-      }
-      await client.query(
-        `insert into myco_meta.settings(key, value) values ($1, $2)
-        on conflict (key) do update set value = excluded.value, updated_at = now()`,
-        [key, JSON.stringify(value)],
-      );
-      console.log(`Set ${key} = ${JSON.stringify(value)}`);
+      await saveSetting(client, args);
       return;
     }
-
-    await withLock(client, async () => {
-      if (command === 'status') {
-        if (
-          !(await client.query("select to_regclass('myco_meta.schema_migrations') is not null as present")).rows[0]
-            .present
-        ) {
-          console.log('No migration history yet. Every file is pending:');
-          for (const file of files) console.log(`Pending: ${file.name}`);
-          if (args.includes('--strict') && files.length > 0) process.exitCode = 1;
-          return;
-        }
-        const history = await applied(client);
-        const state = compare(files, history);
-        report(state, history);
-        if (args.includes('--strict') && state.pending.length + state.changed.length + state.unknown.length > 0) {
-          console.error('migrate: the database is not up to date with db/migrations, or has warnings.');
-          process.exitCode = 1;
-        }
-        return;
-      }
-
-      await ensureHistory(client);
-
-      const history = await applied(client);
-      const state = compare(files, history);
-      report(state, history);
-      if (args.includes('--dry-run') || state.pending.length === 0) return;
-
-      if (destination.platform === 'postgres') await client.query(await readFile(platformShim, 'utf8'));
-      // Fail fast instead of queueing behind long transactions and blocking the app.
-      await client.query(`set lock_timeout = '${process.env.MYCO_LOCK_TIMEOUT || '15s'}'`);
-      for (const file of state.pending) {
-        const started = Date.now();
-        await apply(client, file);
-        console.log(`Applied: ${file.name} (${Date.now() - started} ms)`);
-      }
-      console.log(`Done: ${state.pending.length} migration(s) applied.`);
-    });
+    await withLock(client, () =>
+      command === 'status' ? showStatus(client, files, args) : migrateUp(client, { files, args, destination }),
+    );
   } finally {
     await client.end();
   }
+}
+
+// `setting <key> <json-value>`: stores one value in myco_meta.settings.
+async function saveSetting(client, [key, raw]) {
+  if (!key || raw === undefined) fail('Usage: migrate.mjs setting <key> <json-value>');
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    fail(`The value must be JSON, for example true or "text".`);
+  }
+  if (!(await client.query("select to_regclass('myco_meta.settings') is not null as present")).rows[0].present) {
+    fail('myco_meta.settings does not exist yet. Run migrations first.');
+  }
+  await client.query(
+    `insert into myco_meta.settings(key, value) values ($1, $2)
+        on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    [key, JSON.stringify(value)],
+  );
+  console.log(`Set ${key} = ${JSON.stringify(value)}`);
+}
+
+// `status [--strict]`: reports applied, pending and changed files; --strict fails when any is not clean.
+async function showStatus(client, files, args) {
+  if (
+    !(await client.query("select to_regclass('myco_meta.schema_migrations') is not null as present")).rows[0].present
+  ) {
+    console.log('No migration history yet. Every file is pending:');
+    for (const file of files) console.log(`Pending: ${file.name}`);
+    if (args.includes('--strict') && files.length > 0) process.exitCode = 1;
+    return;
+  }
+  const history = await applied(client);
+  const state = compare(files, history);
+  report(state, history);
+  if (args.includes('--strict') && state.pending.length + state.changed.length + state.unknown.length > 0) {
+    console.error('migrate: the database is not up to date with db/migrations, or has warnings.');
+    process.exitCode = 1;
+  }
+}
+
+// `up [--dry-run]`: applies the pending files in order, each in its own transaction.
+async function migrateUp(client, { files, args, destination }) {
+  await ensureHistory(client);
+
+  const history = await applied(client);
+  const state = compare(files, history);
+  report(state, history);
+  if (args.includes('--dry-run') || state.pending.length === 0) return;
+
+  if (destination.platform === 'postgres') await client.query(await readFile(platformShim, 'utf8'));
+  // Fail fast instead of queueing behind long transactions and blocking the app.
+  await client.query(`set lock_timeout = '${process.env.MYCO_LOCK_TIMEOUT || '15s'}'`);
+  for (const file of state.pending) {
+    const started = Date.now();
+    await apply(client, file);
+    console.log(`Applied: ${file.name} (${Date.now() - started} ms)`);
+  }
+  console.log(`Done: ${state.pending.length} migration(s) applied.`);
 }
 
 main().catch((error) => fail(error.message));

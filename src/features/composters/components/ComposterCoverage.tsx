@@ -103,16 +103,7 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
                       <span className="font-medium wrap-anywhere">{bed.name}</span>
                       <div className="flex flex-wrap gap-x-2 tabular-nums">
                         <span>{t('composter.coverageNeeded', { quantity: formatQuantity(litres) })}</span>
-                        <span>
-                          {t(
-                            full
-                              ? 'composter.coverageFull'
-                              : fraction < 0.01
-                                ? 'composter.coverageSmallPart'
-                                : 'composter.coveragePart',
-                            { percent },
-                          )}
-                        </span>
+                        <span>{t(coverageMessage(fraction), { percent })}</span>
                       </div>
                     </li>
                   );
@@ -150,4 +141,10 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
       )}
     </section>
   );
+}
+
+// A bed the compost covers fully, by less than one percent, or in part.
+function coverageMessage(fraction: number) {
+  if (fraction === 1) return 'composter.coverageFull';
+  return fraction < 0.01 ? 'composter.coverageSmallPart' : 'composter.coveragePart';
 }

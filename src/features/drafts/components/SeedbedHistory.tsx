@@ -1,26 +1,32 @@
 import { activityTypeLabels } from '@/domain/activities/workModel';
+import type { ActivityType } from '@/domain/activities/workModel';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { useHistoryDate } from '@/features/drafts/hooks/useHistoryDate';
+import type { HistoryRefresh, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventDetails';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { HistoryLoad } from './HistoryLoad';
 import { RecentRecords } from './RecentRecords';
 
-type Props = {
-  seedbedEvents?: readonly SeedbedEvent[];
-  seedbedError: boolean;
-  today: string;
-  refreshing: boolean;
-  onRefresh: () => void;
-};
+// The activity each kind of seedbed record is listed as.
+const seedbedActivityTypes = {
+  seedbed_sowing: 'seedbed_sowing',
+  transplant: 'transplant',
+  loss: 'seedbed_loss',
+  discard: 'seedbed_discard',
+} as const satisfies Record<SeedbedEvent['kind'], ActivityType>;
 
-export function SeedbedHistory({ seedbedEvents, seedbedError, today, refreshing, onRefresh }: Props) {
+type Props = { seedbed: LoadedRecords<SeedbedEvent>; today: string; refresh: HistoryRefresh };
+
+export function SeedbedHistory({ seedbed, today, refresh }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const date = useHistoryDate();
+  const { items: seedbedEvents, error: seedbedError } = seedbed;
+  const { refreshing, onRefresh } = refresh;
   if (seedbedError || !seedbedEvents)
     return (
       <HistoryLoad
@@ -58,8 +64,7 @@ export function SeedbedHistory({ seedbedEvents, seedbedError, today, refreshing,
           items={events}
           empty={t('draftHistory.noSeedbedWork')}
           render={(event) => {
-            const type =
-              event.kind === 'loss' ? 'seedbed_loss' : event.kind === 'discard' ? 'seedbed_discard' : event.kind;
+            const type = seedbedActivityTypes[event.kind];
             return (
               <li key={event.id}>
                 <SeedbedEventDetails event={event} heading={`${t(activityTypeLabels[type])} · ${date(event.date)}`} />
