@@ -1,3 +1,6 @@
+// Messages about mulch: layer depths and quantity estimates in the editors, and a material's
+// estimate settings in the catalogue. Each key has English and Italian.
+
 export const mulchMessages = {
   'mulch.estimateType': 'Estimate by',
   'mulch.bulk': 'Volume (litres)',

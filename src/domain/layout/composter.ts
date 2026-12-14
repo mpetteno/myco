@@ -1,3 +1,8 @@
+// A composter: a cube or a cylinder that takes a square of the map, in cm on the 5 cm grid,
+// and how far its compost goes over the beds. It may stand outside the garden but never over
+// a bed or another composter; the database refuses the same.
+// See docs/saved-gardens.md, "Composters".
+
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { english } from '@/shared/i18n/i18n';
@@ -54,6 +59,7 @@ export function getComposterMovePosition(
   return occupied.some((item) => item.id !== bounds.id && bedsOverlap(moved, item)) ? null : position;
 }
 
+/** A free place inside the garden or, failing that, beside its top edge: right first, then left. */
 export function findComposterPosition(
   size: number,
   garden: GardenDimensions,

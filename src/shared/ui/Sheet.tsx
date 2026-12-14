@@ -17,14 +17,23 @@ type SheetProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Whether Escape, a press outside and the close button close it. They do unless this is false. */
   dismissible?: boolean;
+  /** When it changes, the sheet scrolls to its top and the focus moves to its title: a new page of the same sheet. */
   focusKey?: string;
+  /** On a phone the sheet fills the screen and gets a page header with a back arrow. */
   phoneFull?: boolean;
+  /** The label of that back arrow. Close unless given. */
   phoneBackLabel?: string;
+  /** Controls shown above the content. */
   tools?: ReactNode;
+  /** The part of the sheet that scrolls. */
   bodyRef?: Ref<HTMLDivElement>;
+  /** The id of the element that gets the focus when the sheet closes. Without it, the element that had it before. */
   returnFocusId?: string;
+  /** Called in place of `onClose` when a full phone sheet is left for another screen. */
   onNavigateAway?: () => void;
+  /** Which entry of the menu this sheet is, so that the menu marks it as the current one. */
   currentPanel?: SheetPanel;
 };
 

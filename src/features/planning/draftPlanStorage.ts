@@ -1,3 +1,8 @@
+// The unscheduled planner rows of a draft, kept in this browser's local storage under the
+// account, garden and draft. Stored text is not trusted: a row that fails the shape check is
+// dropped when read. Nothing here reaches the database or another device.
+// See docs/activities.md, "Schedule a draft".
+
 import type { ScheduleRow } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { isGreenManureProfile } from '@/domain/activities/greenManurePlan';
@@ -112,6 +117,7 @@ export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow
   }
 }
 
+/** Throws when the browser refuses the write, as when storage is full. Reading and clearing never throw. */
 export function writeDraftPlan(userId: string, source: DraftSource, rows: readonly SavedPlanRow[]): void {
   const key = storageKey(userId, source.garden.id, source.draftId);
   if (rows.length) window.localStorage.setItem(key, JSON.stringify(rows));

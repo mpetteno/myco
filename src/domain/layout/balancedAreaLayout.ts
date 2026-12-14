@@ -1,3 +1,8 @@
+// Where the rows of an area lie and how many plants fit along one, in cm on the 5 cm grid:
+// centred at the chosen spacing, closer only to fit a chosen row count. Plants are not saved,
+// so a change here moves them in saved plans, and the database must count them the same way.
+// See docs/planting.md, "Placement and overrides".
+
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 

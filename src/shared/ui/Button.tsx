@@ -1,6 +1,10 @@
 import type { ComponentProps } from 'react';
 
-type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'secondary' | 'danger'; width?: 'full' | 'auto' };
+type ButtonProps = ComponentProps<'button'> & {
+  variant?: 'primary' | 'secondary' | 'danger';
+  /** `full` fills the row it is in; `auto` is as wide as its text. */
+  width?: 'full' | 'auto';
+};
 
 export function Button({ variant = 'primary', width = 'full', className = '', ...props }: ButtonProps) {
   const colors = {

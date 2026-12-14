@@ -1,3 +1,8 @@
+// Activities as the calendar lists them: the types and statuses the database accepts, and the
+// one list that joins planned tasks with recorded events. A task and the record that completed
+// it make one entry. Overdue is never stored: it is a planned task whose day has passed.
+// See docs/activities.md.
+
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
@@ -6,6 +11,7 @@ import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
+import type { GreenManureCut } from './greenManurePlan';
 import { validateWork } from './taskWork';
 import type { WorkItem } from './taskWork';
 
@@ -173,6 +179,7 @@ export type WorkFilters = {
   readonly day: string;
   readonly allDates: boolean;
 };
+/** With no status chosen, cancelled work is left out. */
 export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters): WorkEntry[] {
   return entries.filter(
     (entry) =>
@@ -184,4 +191,3 @@ export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters):
       (filters.allDates || entry.date.startsWith(filters.month)),
   );
 }
-import type { GreenManureCut } from './greenManurePlan';

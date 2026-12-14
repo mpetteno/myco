@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+
 import { PhotoPreview } from '@/shared/photos/PhotoPreview';
 
 import { downloadNoteImage } from './noteRepository';
@@ -23,4 +25,3 @@ export function NotePhoto({ path, lazy = false }: { path?: string | null; lazy?:
     <div ref={placeholder} aria-hidden="true" className="h-16" />
   );
 }
-import { useEffect, useRef, useState } from 'react';

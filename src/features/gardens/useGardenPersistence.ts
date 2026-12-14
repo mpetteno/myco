@@ -1,3 +1,8 @@
+// The save queue of one mounted garden editor, as React state. It is created once, with the
+// garden and callbacks of the first render, so another garden needs a remount or adopt. While a
+// save is waiting or failed the browser warns before unload; beforeLeaving waits for the queue
+// and returns the failure's message, or null. See docs/saved-gardens.md, "Autosave and access".
+
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import type { SavedGarden, GardenDocument } from '@/domain/gardens/gardenDocument';

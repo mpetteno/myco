@@ -12,15 +12,22 @@ type Props = {
   id: string;
   title: string;
   subtitle?: string;
+  /** Not given, the panel is hidden unless `desktopDefault` shows it. */
   open?: boolean;
+  /** Shows the panel on a wide screen while `open` is not given. */
   desktopDefault?: boolean;
+  /** The id of the control that gets the focus back when the panel is closed. */
   focusTarget: string;
   onClose: () => void;
   closeDisabled?: boolean;
+  /** Controls in the header of the panel, before the one that hides it. */
   actions?: ReactNode;
+  /** The part of the panel that scrolls. */
   bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
+  /** On a phone the panel opens as a sheet that fills the screen. */
   phoneFull?: boolean;
+  /** The label of the back arrow of that sheet. The label that hides the panel unless given. */
   phoneBackLabel?: string;
 };
 

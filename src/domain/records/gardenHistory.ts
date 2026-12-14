@@ -1,3 +1,6 @@
+// A record: the garden as it stood on a day, with the document it holds. Records are ordered by
+// day, then by the order in which they were saved. See docs/history.md, "Recorded state by date".
+
 import { isoDay, yearText } from '@/domain/calendar/days';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -26,9 +29,11 @@ export type GardenEvent = GardenEventDetails & {
 };
 export type GardenEventSnapshot = GardenEvent & { readonly document: GardenDocument };
 
+/** Today, or the given moment, as a day in the device's time zone. */
 export function dayKey(date = new Date()): string {
   return `${yearText(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
+/** Midnight UTC of a real 'YYYY-MM-DD' day from year 1 on; null for anything else. */
 export function parseDay(value: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '0001-01-01') return null;
   const [year, month, day] = value.split('-').map(Number),

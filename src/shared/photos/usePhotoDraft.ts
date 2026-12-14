@@ -1,3 +1,8 @@
+// The photo of a form until the form is saved. On save the caller passes its upload to
+// `resolve`, which prepares the file once and keeps the id it gave it, so a save that is tried
+// again uploads to the same path. A photo the browser cannot prepare is thrown as
+// { code: PHOTO_PREPARE_FAILED }.
+
 import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 

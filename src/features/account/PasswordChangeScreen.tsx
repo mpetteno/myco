@@ -11,8 +11,10 @@ import { authErrorMessage } from './authErrors';
 import { useAuthService } from './AuthServiceContext';
 import { AuthShell } from './AuthShell';
 
-// Shown instead of the workspace while the account still has a default password.
-// Saving clears the flag; the session update then opens the app.
+/**
+ * Shown instead of the workspace while the account still has a default password.
+ * Saving clears the flag; the session update then opens the app.
+ */
 export function PasswordChangeScreen({ email }: { email: string | null }) {
   const { t } = useI18n();
   const auth = useAuthService();

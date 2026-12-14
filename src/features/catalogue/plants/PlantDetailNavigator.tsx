@@ -38,7 +38,7 @@ const cultivarTargets = (data: Catalogue, cropId: string): PlantDetailTarget[] =
     .filter((cultivar) => cultivar.plantTypeId === cropId)
     .map(({ id, name, version }) => ({ kind: 'cultivar', id, cropId, name, version }));
 
-// Detail navigation owns only the current browsing sequence; the originating list stays mounted.
+/** Detail navigation owns only the current browsing sequence; the originating list stays mounted. */
 export function PlantDetailNavigator(props: Props) {
   const navigation = useWorkspaceNavigation();
   return navigation ? (

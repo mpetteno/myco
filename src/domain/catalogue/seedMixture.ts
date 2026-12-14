@@ -1,3 +1,8 @@
+// A seed mixture: one to fifty crops or varieties, none twice, each with its share of the seed
+// weight in percent, the shares adding up to 100. The database refuses the same. A snapshot
+// carries the crops themselves, so a saved sowing does not depend on the catalogue.
+// See docs/catalogues.md, "Seed mixtures".
+
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { snapshotPlant } from '@/domain/layout/plantingPlan';
@@ -55,6 +60,7 @@ export function validateSeedMixture(details: SeedMixtureDetails, t: Translator =
     return t('catalogue.mixtureTotal');
   return null;
 }
+/** Throws when the catalogue no longer has one of the mixture's crops or varieties. */
 export function snapshotSeedMixture(
   mixture: SeedMixture,
   catalogue: Catalogue,

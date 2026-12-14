@@ -1,3 +1,8 @@
+// Reads a garden's named drafts and activities, and calls the database functions that save,
+// review, schedule, revise, unplan, complete and record them. Tables are only read here: every
+// write is a function that checks the caller and what the person last saw, and whose refusal
+// code timelineError turns into the app's error. See docs/database.md, "Functions the app calls".
+
 import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
 import type { GardenDraft, GardenDraftSummary, DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
@@ -149,6 +154,7 @@ export async function removeDraft(current: GardenDraftSummary): Promise<void> {
   });
   if (error) throw timelineError(error);
 }
+/** Closing leaves the draft's version alone, so a change elsewhere is detected by `updatedAt`. */
 export async function setDraftClosed(current: GardenDraftSummary, closed: boolean): Promise<GardenDraftSummary> {
   const { data, error } = await getSupabaseClient()
     .rpc('set_garden_draft_closed', {
@@ -210,6 +216,7 @@ export async function loadTimelineWork(
   };
 }
 
+/** `layout` is the record on screen: the database refuses the outcome when the garden has a newer one. */
 export async function recordPlantOutcome(
   layout: GardenEventSnapshot,
   bedId: string,
@@ -328,6 +335,7 @@ export async function recordDraft(
   return parseHistorySnapshot(data);
 }
 
+/** The same question as private.draft_version_recorded in the database: change the two together. */
 export async function isDraftVersionRecorded(source: DraftSource): Promise<boolean> {
   if (!source.draftId) return false;
   const { data, error } = await getSupabaseClient()

@@ -1,3 +1,7 @@
+// Uploads a cultivar or product photo to catalogue/<photo id>, after stage_catalogue_photo has
+// reserved that path for the administrator. The photo is attached only when the entry that
+// names it is saved. See docs/catalogues.md, "Cultivar and product photos".
+
 import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 

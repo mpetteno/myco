@@ -38,6 +38,26 @@ an item when it is fixed or decided.
   `getAreaMeasurements` (the whole plan, occupied positions only). The two can
   show different values for a row with cleared positions, or when another row
   of the bed is invalid.
+- **A pasted bed is named in English.** `pasteBed` in
+  `domain/layout/bedOperations.ts` names the copy "<name> copy" in every
+  language. `target: 'Garden border'` in `domain/layout/bedClearances.ts` is
+  English too, but nothing reads it.
+- **Leaves have no Italian starter weight.** In `bulkDensities`
+  (`domain/layout/mulchEstimate.ts`) every material has an Italian and an
+  English name except `leaves`, so a material named "foglie" gets no weight.
+- **A malformed key setting stops the calendar function when it starts.**
+  `supabase/functions/calendar-sync/index.ts` reads
+  `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS` as JSON while the
+  module loads, with no guard. A missing setting answers 503; a malformed one
+  fails the whole function.
+- **Delete may remove a bed behind a dialog.**
+  `layout-editor/bed/useBedDeletion.ts` repeats the key filter of
+  `shared/keyboard/useEditorShortcuts.ts` without its `dialog[open]` check,
+  so it relies on the caller to turn it off. Not checked in the browser.
+- **The save queue keeps the callbacks of its first render.**
+  `gardens/useGardenPersistence.ts` creates the queue once with the `save`
+  and `onSaved` it is first given; later values of those props are ignored.
+  Decide whether that is meant.
 
 ## Database rules to tighten
 
@@ -85,9 +105,31 @@ schema did.
   still accept `enteredLocation`, `latitude` and `longitude`. The app never
   writes them; it keeps them on a garden that already has them. Decide whether
   to keep them for future geocoding or remove them from both sides.
-- **Unused message keys.** About 56 i18n keys have no literal reference in the
-  code (for example `ground.*`, `phase.*`, `catalogue.*`, `workspace.*`). Some
-  are used through built-up keys, so check each before deleting.
+- **Catalogue files without a schema version.** The catalogue exported from the
+  old production database has no schema version. The import still reads such a
+  file (`domain/catalogue/catalogueTransfer.ts`, marked `@deprecated`) and
+  shows "Not recorded" for it (`catalogueTransfer.unknownSchema`). Remove both
+  when production has imported the catalogue.
+- **Ground work kept on a plan.** Nothing in the app writes ground work into
+  a plan, although the database accepts it in a draft
+  (`private.valid_ground_work`). In `domain/layout/groundWork.ts`,
+  `productTotals`, `cloneGroundWork`, `draftGroundWork`,
+  `cloneDraftGroundWork`, `replaceGroundWork`, `groundWorkRows` and the types
+  `BedPreparationInput` and `GroundWorkScope` have no caller,
+  `validGroundWork` is called by tests only, and `setGroundWork` of
+  `layout-editor/bed/useBedEditor.ts` is never called. Delete them, or bring
+  the feature back: `copyAreaPlan` would then have to give copied rows new
+  ids, which the database wants unique across a draft.
+- **Older plant outcome shape.** `plantOutcomeFromRecord` in
+  `domain/records/plantOutcomes.ts` still reads an outcome with one crop and
+  no `groups`. `record_garden_plant_outcome` writes `groups`. Check that
+  nothing else writes the older shape, then delete that branch.
+- **Composter changes in a draft review.**
+  `domain/activities/draftActivityPlan.ts` and `undoDraftActivityChanges.ts`
+  branch on a change of the `composters` facet. `private.scene_changes` does
+  not seem to produce one. Not verified.
+- **A field nothing sets.** `HistoryDraft.basis` in
+  `actual-state/historyDraft.ts` is never set or read.
 
 ## Code structure
 
@@ -115,12 +157,51 @@ schema did.
   `user` to `WorkspaceNav` so that it can open Account. The app shell knows
   the account already and could supply it once, as it supplies the Account
   screen itself (`app/shell/WorkspaceShell.tsx`).
+- **Italian messages are not always beside their English.**
+  `shared/i18n/en.ts` holds 136 messages of its own, whose Italian is spread
+  over `catalogueMessages.ts`, `editorMessages.ts` and `uiMessages.ts`.
+  `referenceMessages.ts` has no Italian table: its Italian is in three other
+  files. `italianUiMessages` and `italianAdviceReferenceMessages` are not
+  typed by their English keys; only `tests/architecture/messages.test.mjs`
+  checks them. One file per subject, with both languages, would end this.
+- **Repositories report a refusal in three ways.** Most build a
+  `GardenStorageError`. `catalogue/products/groundRepository.ts`,
+  `composters/composterRepository.ts` and `notes/noteRepository.ts` throw the
+  database's error as it is, or `new Error('conflict')`, and leave the
+  message to the caller. `groundRepository.ts` also holds a hook
+  (`useGroundCatalogue`). `GardenStorageError` is the error of every
+  repository, not only of gardens.
+- **Day helpers live in three folders.** `shiftDay` and `dayInMonth` are in
+  `domain/activities/gardenTimeline.ts`, `dayKey` and `parseDay` in
+  `domain/records/gardenHistory.ts`, the rest in `domain/calendar/days.ts`.
+- **Screen types in the domain.** `OpenItemNotes` in
+  `domain/notes/noteModel.ts` takes an `HTMLElement`, and `SavePlantOutcome`
+  in `domain/records/plantOutcomes.ts` is a save callback.
+- **Catalogue entries recognised by their English name.**
+  `domain/activities/preparationAmendments.ts` recognises a product category
+  without a kind, and compost and green manure cuttings among the mulches,
+  by name. A renamed entry stops matching without a message.
+- **Numbers written twice.** `8` in `layout-editor/bed/useBedEditor.ts`
+  beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 twice in
+  `catalogue/plants/cropEditor.ts`; the phone media query in
+  `shared/hooks/usePhoneLayout.ts` and in `src/app/styles.css`.
 
 ## Documentation claims not verified
 
 Statements left in place because they could not be checked against the code or
 SQL:
 
+- **Calendar signing key.** `deployment.md` describes the key as 32 random
+  bytes written as 64 hex characters. `supabase/functions/calendar-sync/token.ts`
+  signs with the text of those 64 characters, not with the 32 bytes. Changing
+  the code would make every link already given out invalid, so correct the
+  wording if it matters.
+- **Moon data.** In `suggestions.md` the paragraph about
+  `scripts/import-moon-phases.mjs` sits under "Transplants from the seedbed".
+- **A comment in the baseline.**
+  `db/migrations/202612130013_calendar_sync.sql` names "the calendar-feed
+  Edge Function"; the function is `calendar-sync`. Correct it the next time
+  the baseline is edited: a changed file is not applied again.
 - **Catalogue content.** These describe imported data, not the repository:
   - `catalogues.md`: the Pak choi values and the `central-northern-italy`
     calendar profile;

@@ -1,3 +1,8 @@
+// The moon phase of a day, from the phase times that scripts/import-moon-phases.mjs writes to
+// moonPhases.json. Times are read in Europe/Rome. Waxing or waning is taken at noon there and
+// is undefined outside the years the file covers.
+// See docs/suggestions.md, "Choosing an activity date".
+
 import { dayOf } from '@/domain/calendar/days';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -52,6 +57,7 @@ function primaryPhaseAtOrBeforeNoon(day: string): PrimaryMoonPhase | undefined {
   return phases[next - 1]?.phase;
 }
 
+/** The primary phase that falls on the day, else the one the moon is passing through at noon. */
 export function moonPhaseForDay(day: string): PrimaryMoonPhase | IntermediateMoonPhase | undefined {
   if (!parseDay(day)) return undefined;
   const preceding = primaryPhaseAtOrBeforeNoon(day);

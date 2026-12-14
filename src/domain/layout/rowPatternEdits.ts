@@ -1,3 +1,8 @@
+// Edits to the rows of a plan: changing the kind of pattern, adding, removing and moving its
+// entries, splitting an area in two. Each returns a new value. Only a split is checked: the
+// others may leave a blank entry or a row spacing of 0, which a plan cannot be saved with.
+// See docs/mixed-crop-planting.md, "Controls and draft behavior".
+
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 

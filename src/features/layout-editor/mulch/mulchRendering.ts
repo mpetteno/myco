@@ -1,3 +1,8 @@
+// Draws the mulch of a bed on a canvas of its own, in cm: each area filled with the colour of
+// its top layer, or of the layer being previewed, then a circle of 5 cm radius cleared around
+// every plant. The separate canvas is what lets the clearing show soil without erasing the
+// plants or the grid. See docs/mulch.md, "Layers attached to an area".
+
 import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { MulchLayer, BedMulchPlan, MulchArea } from '@/domain/layout/mulchPlan';

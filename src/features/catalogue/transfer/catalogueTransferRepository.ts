@@ -1,3 +1,8 @@
+// Exports the whole catalogue as one JSON document and imports one, replacing the catalogue,
+// through export_catalogue and import_catalogue. The database allows the import only to an
+// administrator and only where the environment enables it.
+// See docs/catalogues.md, "Source of truth and transfer".
+
 import type { CatalogueExport, CatalogueImportResult } from '@/domain/catalogue/catalogueTransfer';
 import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';

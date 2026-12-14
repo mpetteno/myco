@@ -1,3 +1,7 @@
+// A garden's regional calendar, found from its country and region, and how a month stands
+// against a crop's entries in it. An entry without months means the work does not apply there;
+// no entry at all means nothing is known. See docs/catalogues.md, "Calendar and location".
+
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 

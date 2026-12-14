@@ -1,3 +1,8 @@
+// Ground work: a product to apply or ground to prepare, kept in a draft on a bed's plan or on
+// one of its areas. Only an area can receive a product. A dose is a fixed amount or an amount
+// per m², in g, kg, mL or L; a weight and a volume never convert into one another.
+// See docs/activities.md, "Preparation, maintenance and harvest".
+
 import { productUnits, validAmount } from '@/domain/catalogue/productCatalogue';
 import type { Product, ProductUnit } from '@/domain/catalogue/productCatalogue';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
@@ -118,6 +123,7 @@ export function compatibleUnits(unit: ProductUnit): readonly ProductUnit[] {
   return unit === 'g' || unit === 'kg' ? ['g', 'kg'] : ['mL', 'L'];
 }
 
+/** Between g and kg, or between mL and L. NaN when one unit is a weight and the other a volume. */
 export function convertAmount(amount: number, from: ProductUnit, to: ProductUnit): number {
   if (!compatibleUnits(from).includes(to)) return NaN;
   if (from === to) return amount;

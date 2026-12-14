@@ -5,6 +5,7 @@ import { useScopedId } from './FieldScope';
 type NumberFieldProps = ComponentProps<'input'> & {
   id: string;
   label: string;
+  /** Written in brackets after the label. `cm` unless given; an empty text leaves it out. */
   unit?: string;
 };
 

@@ -1,3 +1,6 @@
+// Messages of the garden workspace: Actual state and Drafts, the draft picker, inspecting a
+// recorded day, and the History panel of a draft. Each key has English and Italian.
+
 export const gardenWorkspaceMessages = {
   'workspace.inspectBed': 'Inspect bed',
   'workspace.actualState': 'Actual state',

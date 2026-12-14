@@ -1,3 +1,8 @@
+// What became of plants (picked, harvested, dead) and the counts drawn from the records: sown,
+// transplanted, harvested, lost, picked, and weight in grams. Pickings count records, harvests
+// and losses count plants, and a transplant counts once, from its task or else its seedbed event.
+// See docs/activities.md, "Record pickings, harvests and plant losses".
+
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
@@ -38,6 +43,7 @@ export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutco
   return { areaId, kind, occurredOn: date, groups: [{ plant, count, weightGrams }] };
 }
 
+/** The heaviest weight one crop of a record may carry, in grams. The database refuses more. */
 export const MAX_HARVEST_GRAMS = 1_000_000_000;
 
 /** A row area whose plants can be given an outcome, with the position of each plant. */

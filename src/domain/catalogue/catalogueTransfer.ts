@@ -1,9 +1,12 @@
+// The catalogue file an administrator exports and imports: its shape, the check a chosen file
+// passes before it is sent, and its name. Production is the source: the file is exported there
+// and imported into local or dev, where the database replaces the catalogue and keeps
+// production's ids. The format number is 2 here and in the database, and both refuse any other.
+// See docs/catalogues.md, "Source of truth and transfer".
+
 import { isoDay } from '@/domain/calendar/days';
 import { storageError } from '@/shared/errors/gardenErrors';
 
-// Moves the catalogue between environments as one JSON file. Production is the
-// source: an administrator exports there and imports into local or dev, where
-// the database function replaces the catalogue and keeps production's IDs.
 export type CatalogueRow = Record<string, unknown>;
 export type CatalogueExport = {
   readonly format: 'myco-catalogue';
@@ -48,6 +51,8 @@ export function parseCatalogueFile(text: string): CatalogueExport {
   ) {
     throw storageError('catalogueTransfer.invalidFile');
   }
+  // @deprecated The catalogue exported from the old production database has no schema version.
+  // Remove when production has imported the catalogue.
   return { ...candidate, schemaVersion: candidate.schemaVersion ?? null } as CatalogueExport;
 }
 

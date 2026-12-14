@@ -1,3 +1,8 @@
+// An area pasted into a bed: a copy with identifiers of its own, placed at the first free
+// position. Null when the bed has no room for it, already holds as many areas as a plan may,
+// or could not be saved with it.
+// See docs/planting.md, "Lay out the garden".
+
 import { copyAreaPlan, MAX_AREAS } from './areaPlan';
 import type { BedAreaPlan, PlanArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';

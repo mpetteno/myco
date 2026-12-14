@@ -1,3 +1,6 @@
+// Messages of the Help screen around its topics: search, index and Back. The topics themselves
+// are in features/guide. Each key has English and Italian.
+
 export const guideMessages = {
   'guide.back': 'Back to previous screen',
   'guide.start': 'Getting started',

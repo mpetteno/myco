@@ -1,3 +1,6 @@
+// The days a month grid shows: six whole weeks from the Monday on or before the 1st, so days of
+// the neighbouring months fill the ends. Each date is midnight UTC.
+
 import { parseDay } from '@/domain/records/gardenHistory';
 
 import { DAYS_PER_WEEK } from './days';

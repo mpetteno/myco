@@ -1,3 +1,8 @@
+// Which sowing supplies a transplant, and the dates that follow: seedlings are ready between the
+// shortest and the longest growing time the catalogue gives, in days from sowing. One sowing for
+// the same crop and destination is linked by itself; several ask the person to choose.
+// See docs/suggestions.md, "Transplants from the seedbed".
+
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
 import { isoDay, LAST_DAY, MAX_YEAR } from '@/domain/calendar/days';
 import { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
@@ -137,6 +142,7 @@ export function sowingWindowsForTransplant(
   });
 }
 
+/** Pending while any item still lacks its window. */
 export function combineReadiness(items: readonly { window?: DateRange }[]): ReadinessConstraint | undefined {
   if (!items.length) return undefined;
   const windows = items.flatMap((item) => item.window ?? []);

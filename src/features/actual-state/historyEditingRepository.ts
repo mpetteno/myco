@@ -1,3 +1,8 @@
+// Corrects and deletes one record of a garden, through save_garden_record and
+// delete_garden_record. Each call names the version of the record the person saw and a request
+// id, so a retry is safe and a stale version is refused; the database keeps the previous version
+// in garden_record_revisions. See docs/history.md, "Correct and delete history".
+
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';

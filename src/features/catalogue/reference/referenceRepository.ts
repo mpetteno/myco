@@ -1,3 +1,8 @@
+// Reads the reference catalogue whole: cultivars, care guidance, depths, rotation rules, planting
+// calendars and mulch categories, with the crops and families they name. Saves one row to its
+// table, or a calendar entry with its month windows through save_calendar_entry.
+// See docs/catalogues.md, "Crops, cultivars and reference guidance".
+
 import { referenceTables } from '@/domain/catalogue/referenceModel';
 import type { ReferenceTable, ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { catalogueError } from '@/features/catalogue/catalogueErrors';

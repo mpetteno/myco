@@ -1,3 +1,6 @@
+// Messages of the Account panel, the app menu and the dialog that edits the languages of a
+// catalogue entry. Each key has English and Italian.
+
 export const languageMessages = {
   'language.setting': 'Interface language',
   'language.system': 'Use browser language',

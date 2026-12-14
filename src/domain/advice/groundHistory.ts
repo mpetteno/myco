@@ -1,3 +1,8 @@
+// What grew where: the crops of the recorded gardens as rectangles of ground, in cm from the
+// garden's corner, with the days each one is seen. Ground is followed by position, never by bed
+// or area id, so history holds when a bed is moved, split or replaced. Surfaces are in cm².
+// See docs/suggestions.md, "What history establishes".
+
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
@@ -53,9 +58,11 @@ export function subtract(a: BedBounds, b: BedBounds): BedBounds[] {
 }
 export const groundArea = (bounds: BedBounds): number => bounds.widthCm * bounds.lengthCm;
 
-// Identity is crop + physical rectangle, never a bed or area ID. Checkpoints
-// extend observations; they are not sowing events. Absence supplies an upper
-// bound on removal, not a harvest date.
+/**
+ * Identity is crop + physical rectangle, never a bed or area ID. Checkpoints
+ * extend observations; they are not sowing events. Absence supplies an upper
+ * bound on removal, not a harvest date.
+ */
 export function groundHistory(events: readonly GardenEventSnapshot[], date: string): GroundObservation[] {
   const result: GroundObservation[] = [];
   let active = new Map<string, Mutable<GroundObservation>>();
@@ -107,8 +114,10 @@ export function groundHistory(events: readonly GardenEventSnapshot[], date: stri
   return result;
 }
 
-// Pick the most recently observed crops independently on each portion of ground.
-// Components observed together share precedence and must all remain represented.
+/**
+ * Pick the most recently observed crops independently on each portion of ground.
+ * Components observed together share precedence and must all remain represented.
+ */
 export function precedingCrops(
   observations: readonly GroundObservation[],
   target: BedBounds,

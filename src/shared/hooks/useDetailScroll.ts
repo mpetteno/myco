@@ -1,5 +1,10 @@
+// Brings a list back as it was when a detail screen closes: the scroll position of its
+// [data-page-scroll] ancestor, and the focus on the entry that opened the detail, found again by
+// its data-detail-entry when the list was rebuilt. The caller calls remember() as the detail
+// opens, while the entry has the focus, and restore() as it closes.
+
 import { useLayoutEffect, useRef } from 'react';
-// Lists keep their filters in their parent; restore the scroll and trigger after a detail reload.
+/** Lists keep their filters in their parent; restore the scroll and trigger after a detail reload. */
 export function useDetailScroll(ready: boolean): { remember: () => void; restore: () => void } {
   const memory = useRef<
     { scroller: Element; top: number; trigger: HTMLElement | null; entryId?: string; restore: boolean } | undefined

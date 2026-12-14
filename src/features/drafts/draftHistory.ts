@@ -1,3 +1,8 @@
+// What the History panel of a draft shows: the latest record, the crops recorded on a piece of
+// ground now and before, its mulch, and the completed work. Crops and mulch are matched by
+// position in the garden, in cm, so they follow the ground under a bed that moved; completed
+// work is matched by bed id. See docs/history.md, "Drafts: design and schedule".
+
 import { useEffect, useMemo, useState } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';

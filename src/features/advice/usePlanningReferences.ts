@@ -1,3 +1,6 @@
+// The reference catalogue for the planner and the Advice sidebar, loaded once for the signed-in
+// account. `loaded` is true after a failure too, with `error` set; retry loads again.
+
 import { useEffect, useState } from 'react';
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';

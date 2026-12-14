@@ -1,3 +1,8 @@
+// When to sow, plant or transplant: the months of the regional calendar that every crop shares,
+// as date ranges over the twelve months ahead, narrowed to the days seedlings are ready and then
+// to the crops' moon preference. The suggested day is the weekend day nearest the middle of the
+// first range. See docs/suggestions.md, "Choosing an activity date".
+
 import { isoDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
@@ -117,6 +122,7 @@ export function regionalGrowingWindow(
   return { status: months.status, windows };
 }
 
+/** A variety's own preference, "any" included, replaces its crop's. Undefined means any moon. */
 export function effectiveMoonPreference(
   references: ReferenceData | null,
   plant: TimingPlant,

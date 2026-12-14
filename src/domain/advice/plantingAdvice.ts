@@ -1,3 +1,7 @@
+// Companion advice for a bed plan: each pair of crops in its row areas, judged by the
+// catalogue's companion rules. Broadcast sowings take no part.
+// See docs/catalogues.md, "Using the catalogue".
+
 import { companionAdvice } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { rowAreas } from '@/domain/layout/areaPlan';

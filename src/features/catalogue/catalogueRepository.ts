@@ -1,3 +1,8 @@
+// Reads the plant catalogue (families, crops, cultivars, companion rules, and whether the caller
+// is an administrator) and saves a family, a crop or a companion rule straight to its table. An
+// update names the loaded version; no row back means the entry changed elsewhere or the caller
+// may no longer write. See docs/catalogues.md, "Database and administrators".
+
 import {
   DEFAULT_BORDER_DISTANCE_CM,
   orderedTargets,
@@ -160,6 +165,7 @@ export async function savePlant(details: PlantDetails, current?: PlantType): Pro
     )) as PlantRow,
   );
 }
+/** The two sides are saved in the order of their keys: the database refuses a pair stored the other way round. */
 export async function saveRule(details: RuleDetails, current?: CompanionRule): Promise<CompanionRule> {
   if (
     !details.first.id ||

@@ -1,3 +1,6 @@
+// The text of the Help screen in Italian. The compiler requires the same topics as
+// guideContent.en.ts. See docs/localization.md, "Fixed frontend messages".
+
 import type { englishGuide, GuideTopic } from './guideContent.en';
 
 export const italianGuide = {

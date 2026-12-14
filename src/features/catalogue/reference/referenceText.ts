@@ -1,3 +1,8 @@
+// The word for a stored option of the reference catalogue, such as a planting method, a feed
+// level or a region, looked up across the label tables of every set. A value is found by its
+// text alone, so two sets must not use the same value for different things.
+// See docs/localization.md, "A value names its message through a table".
+
 import {
   calendarActivityLabels,
   countryLabels,

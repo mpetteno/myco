@@ -1,3 +1,8 @@
+// A garden note and what it can be about: the garden, a bed, an area, a composter, the seedbed
+// or one of its crops. A note keeps the name of its subject, so it still reads once the subject
+// is gone from the layout. The database refuses the same lengths.
+// See docs/saved-gardens.md, "Garden Notes".
+
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';

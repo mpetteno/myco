@@ -1,3 +1,8 @@
+// Crop ideas for an area: every crop, variety and seed mixture of the catalogue weighed against
+// the regional calendar, what grew on the same ground, the neighbours and the room there is,
+// then ranked. Missing history or calendar data reads as unknown, never as a point in favour.
+// See docs/suggestions.md, "Choosing plants and green manure".
+
 import { monthNumberOf, shiftYears } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
@@ -51,7 +56,6 @@ export type PlantingSuggestion = {
     readonly planKey?: string;
   };
 };
-/** Whether the regional calendar says a crop can go in now. */
 export type CareReference = {
   readonly plant: PlantSnapshot;
   readonly guidance: Record<string, unknown>;

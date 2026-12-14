@@ -1,3 +1,8 @@
+// The mulch of a bed as it is drawn, estimated and checked: each mulched area with its layers,
+// bottom to top. It is built from the area plan and never saved by itself: the database
+// refuses a bed that carries a mulch plan. A layer keeps a snapshot of its material.
+// See docs/mulch.md, "Layers attached to an area".
+
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { validMulchMeasurement, validMulchEstimateSettings } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
@@ -10,9 +15,10 @@ import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
 import { mulchEstimateSettings } from './mulchEstimate';
 
+/** Mulch is left open in a circle of this radius around every plant. */
 export const PLANT_CLEARANCE_RADIUS_CM = 5;
 export const MAX_MULCH_LAYERS = 8;
-// weightPerUnit is kg/m³ for bulk mulch and kg/m² for sheet mulch.
+/** weightPerUnit is kg/m³ for bulk mulch and kg/m² for sheet mulch. */
 export type MulchLayer = {
   readonly id: string;
   readonly material: MulchType;

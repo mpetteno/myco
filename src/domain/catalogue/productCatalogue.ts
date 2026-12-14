@@ -1,3 +1,10 @@
+// Products for ground work and crop care, their categories and the rates a crop asks of them,
+// under the field names of the database's rows. A rate is an amount per square metre in g, kg,
+// mL or L, and a crop's rate names either one product or a whole category.
+// See docs/catalogues.md, "Products and preparation".
+
+import type { TranslationKey } from '@/shared/i18n/i18n';
+
 export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
 export type ProductUnit = (typeof productUnits)[number];
 type RateFields = { readonly rate_amount?: number | null; readonly rate_unit?: ProductUnit | null };
@@ -47,4 +54,3 @@ export type GroundCatalogue = {
   readonly rates: readonly PreparationRate[];
   readonly isAdmin: boolean;
 };
-import type { TranslationKey } from '@/shared/i18n/i18n';

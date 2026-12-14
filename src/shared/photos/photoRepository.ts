@@ -1,3 +1,8 @@
+// Uploads and downloads the photos of notes and catalogue entries in Supabase Storage. The path
+// names the bucket: 'catalogue/…' is in catalogue-images, any other path in garden-note-images,
+// as in the database and the cleanup-photos function. The caller stages the path in the database
+// first, so a retry after a lost answer does not upload twice. See docs/database.md, "Photos".
+
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import { PHOTO_UPLOAD_FAILED } from './photoStorage';
@@ -9,6 +14,7 @@ function bucketForPhoto(path: string) {
   return path.startsWith('catalogue/') ? catalogueBucket : notesBucket;
 }
 
+/** `stage` records the path and says whether its file is already stored. Throws { code: PHOTO_UPLOAD_FAILED }. */
 export async function uploadStagedPhoto(path: string, file: File, stage: () => Promise<boolean>): Promise<string> {
   if (!(await stage())) {
     const { error } = await getSupabaseClient()

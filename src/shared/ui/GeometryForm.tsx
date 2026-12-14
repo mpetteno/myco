@@ -13,10 +13,13 @@ type Geometry = { xCm: number; yCm: number; widthCm: number; lengthCm: number };
 type Props = {
   id: string;
   value: Geometry;
+  /** What the position is measured from. It chooses the labels. */
   container: 'garden' | 'bed';
   /** The step, in centimetres, that positions and sizes keep to. */
   gridCm: number;
+  /** Edits width and length too. Without it, the position only. */
   size?: boolean;
+  /** Returns why the geometry is refused, as text to show, or null once it is saved. */
   onSave: (next: Geometry) => string | null;
 };
 

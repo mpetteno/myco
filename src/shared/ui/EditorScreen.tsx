@@ -5,9 +5,12 @@ import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 
 type EditorScreenProps = {
   header: ReactNode;
+  /** Shown between the header and the content. */
   feedback?: ReactNode;
   children: ReactNode;
+  /** Shown below the content, at the bottom of the screen. */
   toolbar: ReactNode;
+  /** The content scrolls as one page. Without it the content is a column that fills the height. */
   scroll?: boolean;
 };
 

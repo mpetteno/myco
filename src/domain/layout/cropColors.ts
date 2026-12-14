@@ -1,3 +1,8 @@
+// The colour of each crop: one number per crop and cultivar, shared by every bed, area and
+// pattern of a garden. It is worked out from the crops' identifiers alone, so it is never saved
+// and does not depend on the order of beds or areas. It may pass the end of the palette.
+// See docs/mixed-crop-planting.md, "Pattern choices".
+
 import { canvasPalettes } from '@/shared/theme/canvasPalette';
 
 import type { BedAreaPlan } from './areaPlan';

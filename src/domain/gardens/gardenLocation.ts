@@ -1,3 +1,7 @@
+// Where a garden is: Italy, one of the twelve supported regions and an optional city. The region
+// selects the garden's planting calendar. The database checks the same fields.
+// See docs/catalogues.md, "Calendar and location".
+
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';

@@ -1,3 +1,8 @@
+// What a browser tab remembers between reloads, in session storage and per signed-in account:
+// the destination, the open garden, and for each garden the page, view and draft last shown.
+// A value that does not parse is ignored, and the workspace works without storage.
+// See docs/saved-gardens.md, "Garden identity and draft layouts".
+
 import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
 
 export type GardenWorkspacePage = 'inspect' | 'drafts';

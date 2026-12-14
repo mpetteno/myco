@@ -1,3 +1,8 @@
+// Reads and saves products, their categories and preparation rates, straight to their tables,
+// and holds the hook that keeps that catalogue loaded and reloads it when the window regains
+// focus. A refusal is thrown as the database gives it and a stale version as a plain error;
+// groundErrors.ts chooses the message. See docs/catalogues.md, "Products and preparation".
+
 import { useEffect, useState } from 'react';
 
 import type { GroundCatalogue, PreparationRate, Product, ProductCategory } from '@/domain/catalogue/productCatalogue';

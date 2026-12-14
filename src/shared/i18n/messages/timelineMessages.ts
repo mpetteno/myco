@@ -1,3 +1,7 @@
+// Messages of planned and recorded work: the draft calendar, scheduling, completing and
+// correcting an activity, transplant positions, seedbed sowing dates and the harvest calendar.
+// Each key has English and Italian.
+
 export const timelineMessages = {
   'timeline.draftCalendar': 'Draft calendar',
   'timeline.calendarCountOne': '{date}, {count} activity',

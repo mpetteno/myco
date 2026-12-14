@@ -1,3 +1,8 @@
+// The failure a repository reports to a screen: an error that carries the key of its message,
+// when it has one, and says whether the row changed elsewhere (a conflict). Its own text is
+// English, for logs. A refusal code of the database becomes one through a table from code to
+// message key. See docs/localization.md, "Text stays in the catalogs".
+
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
@@ -53,6 +58,7 @@ const gardenMessages: CodeMessages = {
   [errorCodes.checkFailed]: 'editor.invalidStorage',
 };
 
+/** Any failure of a garden request as an error to show: a code outside the table reads as a lost connection. */
 export function gardenStorageError(error: unknown): GardenStorageError {
   if (error instanceof GardenStorageError) return error;
   return storageErrorForCode(error, gardenMessages) ?? storageError('editor.connection');

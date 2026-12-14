@@ -1,3 +1,8 @@
+// The theme in use, light or dark, for the whole page. A choice is kept in localStorage under
+// 'myco-theme' and followed across tabs; without one the theme follows the system. Publishing
+// sets data-theme and the browser's theme colour, as the early script in index.html does
+// before React loads: change the two together. See docs/appearance.md.
+
 import { canvasPalette } from './canvasPalette';
 
 export type Theme = 'light' | 'dark';

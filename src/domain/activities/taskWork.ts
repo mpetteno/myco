@@ -1,3 +1,8 @@
+// The recap and checklist of an activity: their limits, which the database refuses too, and the
+// text generated for them from a saved garden in one language. The result is plain text: it
+// stays as written when the language or the garden changes.
+// See docs/activities.md, "Work instructions and completion".
+
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';

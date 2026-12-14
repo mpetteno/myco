@@ -1,3 +1,8 @@
+// Takes planned sowings and transplants out of a draft's beds and seedbed. A sowing removed on
+// its own leaves the crop in place, to be transplanted from elsewhere. Throws, with a translated
+// message, when the draft no longer holds what is being removed.
+// See docs/suggestions.md, "Transplants from the seedbed".
+
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';

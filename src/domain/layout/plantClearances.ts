@@ -1,3 +1,8 @@
+// The clearances of a row area: the least distance in cm from each edge to the centre of a
+// plant. Sides follow the bed's axes, not the rows. A side without a value takes the least
+// its crops allow; a value is on the 5 cm grid and never below that, as in the database.
+// See docs/areas.md, "Editor".
+
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 

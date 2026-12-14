@@ -1,3 +1,7 @@
+// Messages of the catalogue forms, the language editor and the workspace's unsaved-changes
+// dialog. English holds the 'translation.' keys only; the Italian table also holds the Italian
+// of the catalogue messages written in en.ts and of part of referenceMessages.ts.
+
 export const translationMessages = {
   'translation.unsavedTitle': 'Unsaved changes',
   'translation.leaveHelp': 'Save your changes before leaving, or discard them.',

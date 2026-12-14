@@ -1,3 +1,8 @@
+// What can go wrong with a photo, and the message for each: the browser could not prepare it,
+// the upload failed, or the database no longer accepts the upload (P4631). The first two are
+// the app's own codes, thrown as { code } in the shape of a database refusal, so one table
+// reads all three.
+
 import { messageForCode } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import type { TranslationKey } from '@/shared/i18n/i18n';

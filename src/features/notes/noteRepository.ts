@@ -1,3 +1,8 @@
+// Reads the notes of a garden from garden_notes, newest observation first and 20 at a time,
+// saves and deletes them through save_garden_note and delete_garden_note, and uploads their
+// photos. A write names the loaded revision. A refusal is thrown as the database gives it;
+// noteError chooses the message. See docs/saved-gardens.md, "Garden Notes".
+
 import { MAX_NOTE_TARGET_LABEL_LENGTH } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
 import { messageForCode } from '@/shared/errors/gardenErrors';
@@ -43,6 +48,7 @@ function fromRow(row: NoteRow): Note {
   };
 }
 
+/** `before` is the last note already shown. The notes of the seedbed include those of its crops. */
 export async function listNotes(
   gardenId: string,
   { target, kind, category }: Filters,

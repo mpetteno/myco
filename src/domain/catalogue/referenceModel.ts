@@ -1,3 +1,8 @@
+// The reference catalogue: care guidance, planting depths, calendars and rotation rules, as rows
+// under the database's column names, and the fields each table shows in its form. A variety
+// overrides its crop one value at a time: what it leaves empty comes from the crop.
+// See docs/catalogues.md, "Crops, cultivars and reference guidance".
+
 import { DATABASE_INTEGER_MAX } from '@/domain/fieldLimits';
 import { supportedRegions } from '@/domain/gardens/gardenLocation';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -120,6 +125,7 @@ export const moonPreferenceField: Field = {
 };
 export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_transplant_max_days'] as const;
 export const seedbedSurvivalKey = 'seedbed_survival_percent';
+/** Percent of seeds expected to give a seedling when the catalogue gives no figure. */
 export const DEFAULT_SEEDBED_SURVIVAL = 80;
 const method: Field = {
   key: 'planting_method',
@@ -281,6 +287,7 @@ export function seedbedGrowingDays(
   const guidance = effectiveGuidance(data, cropId, cultivarId);
   return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
 }
+/** A variety's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
 export function effectiveCalendar(
   data: ReferenceData,
   cropId: string,

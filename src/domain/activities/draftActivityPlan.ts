@@ -1,3 +1,8 @@
+// The work a draft still needs, as the planner lists it. The review is the answer of the database
+// function review_garden_draft, read as it arrives, so these types follow that function. A crop
+// that is transplanted gets a transplant in place of the planting, and work already scheduled is
+// not proposed again. See docs/activities.md, "Schedule a draft".
+
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
@@ -130,6 +135,7 @@ export function orderDraftActivities<T>(items: readonly T[], activityFor: (item:
   return [...items].sort((a, b) => phase(activityFor(a)) - phase(activityFor(b)));
 }
 
+/** '' is the whole garden; null is a seedbed sowing that does not feed exactly one bed. */
 export function draftActivityBed(activity: Suggestion): string | null {
   if (activity.bedId || activity.type !== 'seedbed_sowing') return activity.bedId || '';
   const beds = new Set((activity.seedbedPlan ?? []).flatMap((line) => line.sources.map((source) => source.bedId)));
@@ -190,6 +196,7 @@ const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
 
 const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
 
+/** Identifies a proposal across reviews. The planner saves its unscheduled rows in the browser under this key. */
 export function activityKey(row: Suggestion): string {
   if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);
   const groundId = groundWorkId(row);

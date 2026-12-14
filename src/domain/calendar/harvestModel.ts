@@ -1,3 +1,8 @@
+// What is in harvest season: the crops and living mulch of the recorded garden whose regional
+// calendar has a harvest month open. A day uses the last record on or before it, a future day
+// the last record as of today, and a garden without a regional calendar matches nothing.
+// See docs/activities.md, "Preparation, maintenance and harvest".
+
 import type { WorkEvent } from '@/domain/activities/workModel';
 import { areaPlants } from '@/domain/advice/groundHistory';
 import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';

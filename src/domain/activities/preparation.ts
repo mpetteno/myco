@@ -1,3 +1,8 @@
+// Amounts and dates for preparing ground and for watering. A dose per square metre is the most
+// specific rate the catalogue has (variety, crop, product, category), crops sharing an area get
+// one amount only when their rates agree, and preparation falls 10 to 15 days before planting.
+// See docs/activities.md, "Preparation, maintenance and harvest".
+
 import type { DateRange } from '@/domain/advice/activityTiming';
 import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
 import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
@@ -93,6 +98,7 @@ export function productRates(
     : [];
 }
 
+/** A typed amount is a fixed dose for the whole area; without one, the rate the crops share is used. */
 export function preparationDose(
   plants: readonly PlantSnapshot[],
   catalogue: GroundCatalogue | undefined,

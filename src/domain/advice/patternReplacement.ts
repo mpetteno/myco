@@ -1,3 +1,8 @@
+// Swaps the crop of one entry in a mixed row pattern, as advice proposes it. Every plant must
+// stay where it is: a crop that would move, add or drop a point is refused, so the advice and
+// its rotation evidence keep to the same ground.
+// See docs/suggestions.md, "Replacing one crop in a mixed pattern".
+
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';

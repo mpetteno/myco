@@ -1,3 +1,8 @@
+// The draft behind the crop editor: the details of a crop or cultivar and a row for each
+// guidance, depth, rule and calendar entry it owns or inherits, as form text. Only rows that
+// differ from the loaded draft become changes, in the shape the save_crop function reads.
+// See docs/catalogues.md, "Crops, cultivars and reference guidance".
+
 import type { Catalogue, CompanionTarget } from '@/domain/catalogue/catalogue';
 import { orderedTargets, targetKey } from '@/domain/catalogue/catalogue';
 import {

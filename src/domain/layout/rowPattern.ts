@@ -1,3 +1,8 @@
+// The pattern of a row area: one crop, crops alternating row by row, or crops alternating
+// along every row. A mixed pattern holds two to eight entries with at least two different
+// crops, and a planted position is named 'row:entry:column'. The database checks the same.
+// See docs/mixed-crop-planting.md, "Pattern choices".
+
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
@@ -25,6 +30,7 @@ export const patternComponents = (pattern: RowPattern): readonly RowComponent[] 
   pattern.kind === 'single'
     ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }]
     : pattern.entries;
+/** Names a planted position by row, entry and column, each counted from 0. Records keep them. */
 export const plantPositionId = (row: number, component: number, column: number): string =>
   `${row}:${component}:${column}`;
 export const validPlantPositionId = (value: unknown): value is string =>

@@ -1,3 +1,8 @@
+// The crops in harvest season for the month or day a calendar shows. For each day it takes the
+// record in force (the latest up to that day, never later than today), loads its scene and the
+// reference catalogue, and matches crops to the regional windows in the browser: nothing is
+// saved. See docs/activities.md, "Preparation, maintenance and harvest".
+
 import { useEffect, useMemo, useState } from 'react';
 
 import type { WorkEvent } from '@/domain/activities/workModel';
@@ -13,6 +18,7 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { loadGardenEvent } from '@/features/actual-state/historyRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/referenceRepository';
 
+/** Today's day, read again every 30 seconds and when the window regains focus, while `visible`. */
 export function useCalendarToday(visible: boolean): string {
   const [today, setToday] = useState(dayKey);
   useEffect(() => {

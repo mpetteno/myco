@@ -1,3 +1,8 @@
+// Reads the work of one or more gardens for the calendars: activities from garden_activities and
+// records, without their scene, from the garden_record_summaries view. Deleted records are
+// included and marked. Nothing is written here; taskError turns a refusal code into the app's
+// error. See docs/database.md, "Planning and history".
+
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
 import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
@@ -60,7 +65,7 @@ export function taskError(problem: unknown): GardenStorageError {
   if (problem instanceof Error && !(problem instanceof TypeError)) return new GardenStorageError(problem.message);
   return storageError('calendar.connection');
 }
-// Activities are the planned and completed work; records are the dated states of the garden.
+/** Activities are the planned and completed work; records are the dated states of the garden. */
 export async function loadWork(
   gardenIds: readonly string[],
 ): Promise<{ tasks: readonly GardenTask[]; events: readonly WorkEvent[] }> {

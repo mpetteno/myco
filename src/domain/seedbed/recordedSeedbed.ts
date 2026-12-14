@@ -1,3 +1,7 @@
+// The seedbed as recorded, and the lines of a sowing or transplant plan. The seedlings left on a
+// day are those sown minus those transplanted, lost or discarded up to that day, crop by crop.
+// See docs/history.md, "Seedbed".
+
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';

@@ -1,3 +1,6 @@
+// Named drafts and planned tasks as the timeline reads them, and the garden on a day: the last
+// record on or before it that is neither planned nor deleted. See docs/history.md.
+
 import { isoDay } from '@/domain/calendar/days';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { FrozenGroundWork } from '@/domain/layout/groundWork';
@@ -44,6 +47,7 @@ export type PlannedTask = GardenTask & {
   readonly completedTransplantSeedbedCount?: number;
   readonly sowingBatchId?: string;
 };
+/** A deep copy of what a draft or a record stores. The location stays out: it belongs to the garden. */
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name,
   dimensions: structuredClone(dimensions),
@@ -69,6 +73,7 @@ export function shiftDay(day: string, delta: number): string | null {
   const value = isoDay(date);
   return parseDay(value) ? value : null;
 }
+/** The same day number in another month, or that month's last day when it is shorter. */
 export function dayInMonth(day: string, month: string): string | null {
   const first = parseDay(`${month}-01`),
     previous = parseDay(day);

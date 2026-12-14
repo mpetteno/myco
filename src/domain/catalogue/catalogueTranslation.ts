@@ -1,3 +1,8 @@
+// Catalogue text in the reader's language: which entries and fields can be translated, the same
+// list as the database's, and the text shown for a saved reference. A translation is used only
+// when it comes from the same source text or revision; otherwise the saved text stays.
+// See docs/localization.md, "Frontend display and saved plans".
+
 import type { PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
@@ -70,8 +75,10 @@ export type CatalogueText = {
   readonly area: (value: PlanArea, t?: Translator) => string;
   readonly productCategory: (entry: NamedEntry) => string;
 };
-// The caller supplies the captured source revision for saved references. Never replace
-// their identity, geometry, recommendations, names or notes in the underlying object.
+/**
+ * The caller supplies the captured source revision for saved references. Never replace
+ * their identity, geometry, recommendations, names or notes in the underlying object.
+ */
 export function catalogueText(data: TranslationData, locale: string): CatalogueText {
   const language = locale.toLowerCase().split('-')[0];
   const index = new Map(

@@ -1,3 +1,8 @@
+// The totals of a garden's recap: the footprint of the beds in cm², plants by crop and
+// cultivar, seed to sow in grams and the mulched areas. A bed whose plan is not valid is named
+// and adds its footprint only: nothing is counted from a plan that could not be saved.
+// See docs/planting.md, "Garden recap".
+
 import { rowAreas, savedMulchPlan, sowingQuantity, seedLabel } from './areaPlan';
 import type { PlanArea, SeedSelection } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';

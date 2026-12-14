@@ -1,3 +1,8 @@
+// The camera that fits a whole garden, or a bed, into a canvas: the scale in pixels per cm, and
+// a quarter turn when that shows the plan larger. With composters outside the garden's
+// rectangle, the view fits the rectangle that takes them in. Null when the canvas has no room.
+// See docs/planting.md, "Lay out the garden".
+
 import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { PlanCamera } from '@/features/layout-editor/camera/planCamera';

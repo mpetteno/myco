@@ -1,3 +1,8 @@
+// Records the composters of a garden as a dated record through save_garden_composters, and
+// reads and records their fill levels in garden_composter_readings. Each write names the record
+// on screen, and a fill level also the last reading seen, so the database refuses one made
+// against an older state. See docs/saved-gardens.md, "Composters".
+
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { parseDay } from '@/domain/records/gardenHistory';
@@ -40,6 +45,7 @@ export async function saveActualComposters(
   return parseHistorySnapshot(data);
 }
 
+/** The first instant after `day` in the browser's time zone, as ISO text. */
 export function endOfInspectionDay(day: string): string {
   const parsed = parseDay(day);
   if (!parsed) throw new RangeError('Invalid inspection date.');
@@ -49,6 +55,7 @@ export function endOfInspectionDay(day: string): string {
   return next.toISOString();
 }
 
+/** Newest first, 20 at a time, up to the end of `day`; `before` is the order of the last reading shown. */
 export async function loadFillReadings(
   gardenId: string,
   binId: string,

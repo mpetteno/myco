@@ -1,3 +1,8 @@
+// What the rotation rules say about growing one crop after another. The most specific rule wins,
+// variety over crop over family, and among equals a caution wins. With no rule at all, a crop
+// after one of its own family is to be avoided.
+// See docs/suggestions.md, "What history establishes".
+
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import type { RotationRule } from './referenceModel';
@@ -20,8 +25,10 @@ export type RotationAdvice = {
   /** True when no rule matches and both crops belong to the same family, which is a crop to avoid. */
   readonly automatic: boolean;
 };
-// Explicit rules always take precedence over the calculated family fallback.
-// Preserve the existing specificity weights and caution-first tie breaking.
+/**
+ * Explicit rules always take precedence over the calculated family fallback.
+ * Preserve the existing specificity weights and caution-first tie breaking.
+ */
 export function rotationAdvice(
   current: RotationPlant,
   previous: RotationPlant,

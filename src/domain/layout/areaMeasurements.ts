@@ -1,3 +1,8 @@
+// The distances shown for a row area, in cm: from each edge to its plants, between its rows
+// and, in an in-row pattern, between neighbouring plants. Each warns when it is smaller than
+// the edge's clearance or the crops' recommended spacing. Rows that cannot be drawn have none.
+// See docs/planting.md, "Placement and overrides".
+
 import { rowAreas, rowClearances } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
 import { balancedAreaLayout } from './balancedAreaLayout';

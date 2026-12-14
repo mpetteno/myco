@@ -1,3 +1,8 @@
+// The plant catalogue: families, crops, varieties and the companion rules between them. An empty
+// spacing is inherited, variety from crop and crop from family, and is unknown when all are
+// empty. Spacings are any positive cm; the border distance is a multiple of the 5 cm grid.
+// See docs/catalogues.md, "Using the catalogue".
+
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import { english } from '@/shared/i18n/i18n';
@@ -87,7 +92,7 @@ export function effectiveSpacing(plant: PlantType, families: readonly PlantFamil
   };
 }
 
-// Reference recommendations stay separate from future plan-specific exceptions.
+/** Reference recommendations stay separate from future plan-specific exceptions. */
 export function recommendedPairSpacing(first: Spacing, second: Spacing): Spacing {
   const larger = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.max(a, b));
   return {

@@ -6,15 +6,20 @@ import { BackButton } from './BackButton';
 
 type Props = {
   title: string;
+  /** A line under the title. A phone does not show it. */
   subtitle?: ReactNode;
+  /** A short state after the subtitle. A phone does not show it. */
   status?: ReactNode;
   actions?: ReactNode;
+  /** A control placed right after the title. */
   titleControl?: ReactNode;
   back?: { label: string; onClick: () => void; disabled?: boolean };
   headingRef?: Ref<HTMLHeadingElement>;
+  /** Gives the actions a row of their own under the title until the screen is this wide. */
   stackActions?: 'sm' | 'xl';
   headingId?: string;
   headingAs?: 'h1' | 'h2';
+  /** `draft` colours the header amber, to set an editing mode apart from the normal screen. */
   tone?: 'default' | 'draft';
   inert?: boolean;
 };

@@ -1,3 +1,7 @@
+// Lists, adds and removes the editors of a garden through list_garden_members, share_garden
+// and unshare_garden, which only the owner may call. An editor is added by the email of an
+// existing, confirmed account. See docs/sharing.md, "Access implementation".
+
 import { gardenStorageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
 import type { CodeMessages, GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';

@@ -1,3 +1,8 @@
+// A crop as a plan holds it: a snapshot of the catalogue's plant, family and optional cultivar,
+// with their versions and recommended distances in cm, so that a later catalogue edit does not
+// change a saved plan. Also the limits of a bed's rows: 20,000 plants, as in the database.
+// See docs/planting.md, "Persistence and geometry".
+
 import type { Catalogue, CompanionVerdict, PlantType, PlantCultivar } from '@/domain/catalogue/catalogue';
 import {
   DEFAULT_BORDER_DISTANCE_CM,
@@ -102,5 +107,6 @@ export function validPlantSnapshot(value: unknown): value is PlantSnapshot {
 
 export const plantLabel = (plant: Pick<PlantSnapshot, 'name' | 'cultivarName'>): string =>
   plant.cultivarName ? `${plant.name} · ${plant.cultivarName}` : plant.name;
+/** The key of a crop choice: its plant, with its cultivar if any. The database builds the same. */
 export const plantSelectionKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>): string =>
   plant.cultivarId ? `${plant.id}:${plant.cultivarId}` : plant.id;

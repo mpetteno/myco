@@ -1,3 +1,6 @@
+// The text of the Help screen in English: the introduction and one entry per topic. A topic's
+// keywords are searched but never shown. See docs/localization.md, "Fixed frontend messages".
+
 export type GuideTopic = { title: string; summary: string; details: readonly string[]; keywords: string };
 
 export const englishGuide = {

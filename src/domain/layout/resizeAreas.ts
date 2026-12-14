@@ -1,3 +1,8 @@
+// Moving or resizing one area of a bed. A growing edge takes space from the areas on that
+// side, which keep their far edges; a move onto another area is refused and a shrink leaves
+// free space. The change is all or nothing: null when any area would no longer fit.
+// See docs/planting.md, "Using the planner".
+
 import type { BedAreaPlan, PlanArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { BedBounds } from './bed';
@@ -7,8 +12,10 @@ import type { GardenDimensions } from './garden';
 
 type Area = BedBounds & { readonly id: string };
 
-// An expanding edge takes space from neighbours on that side. Their opposite
-// edges stay fixed; shrinking never moves an unrelated area or creates a gap.
+/**
+ * An expanding edge takes space from neighbours on that side. Their opposite
+ * edges stay fixed; shrinking never moves an unrelated area or creates a gap.
+ */
 export function resizeAreas<T extends Area>(
   areas: readonly T[],
   id: string,

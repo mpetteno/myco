@@ -1,3 +1,8 @@
+// The estimate of a mulch layer over its whole area: bulk material in litres from a depth in
+// cm, sheet material in m², each with kilograms when a weight is known (kg/m³ for bulk, kg/m²
+// for sheet). A living mulch has none. Starter weights are found by the material's name.
+// See docs/mulch.md, "Quantity estimates".
+
 import type { MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { isLivingMulch, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
 import type { Mutable } from '@/shared/types/mutable';

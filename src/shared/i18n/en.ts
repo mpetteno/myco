@@ -1,3 +1,8 @@
+// The English catalogue: every message of the interface by key, spread from the files in
+// messages/ plus the messages written here, whose Italian is in catalogueMessages.ts,
+// editorMessages.ts and uiMessages.ts. Its keys are the type of a message key, and a key is
+// defined once. See docs/localization.md, "Fixed frontend messages".
+
 import { translationMessages } from './messages/catalogueMessages';
 import { catalogueTransferMessages } from './messages/catalogueTransferMessages';
 import { composterMessages } from './messages/composterMessages';

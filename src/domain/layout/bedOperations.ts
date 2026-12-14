@@ -1,3 +1,8 @@
+// A pasted bed: a copy at the first free position of the garden, under a name no other bed
+// has. Its areas, pattern entries and mulch layers get identifiers of their own. Null when the
+// garden has no room for it.
+// See docs/planting.md, "Lay out the garden".
+
 import { copyAreaPlan } from './areaPlan';
 import { findFreePosition } from './bed';
 import type { Bed, BedCopy, LayoutFootprint } from './bed';

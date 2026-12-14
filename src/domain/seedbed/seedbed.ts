@@ -1,3 +1,8 @@
+// The seedbed of a draft: links that mark a crop of a row area as transplanted, from the seedbed
+// or from elsewhere, and seeds sown without a destination. Seeds to sow are the plants wanted
+// divided by the catalogue's survival rate, rounded up. The database checks the same limits.
+// See docs/history.md, "Seedbed".
+
 import { seedbedSurvivalPercent } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { DATABASE_INTEGER_MAX, MAX_ID_LENGTH } from '@/domain/fieldLimits';

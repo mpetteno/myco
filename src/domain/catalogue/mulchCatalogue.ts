@@ -1,3 +1,8 @@
+// Mulch materials and their categories. A living mulch is a crop or variety that allows it,
+// offered as a material derived from the plant catalogue under an id that starts with "living:".
+// A default depth, in cm, belongs to bulk materials only.
+// See docs/mulch.md, "Categories and living mulch".
+
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -11,7 +16,7 @@ const SHORT_VARIETY_NAME_LENGTH = 48;
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
 export type MulchEstimateSettings = { readonly estimateMode?: MulchEstimateMode; readonly defaultDepthCm?: number };
-// The role marks the one material the app itself places: the cuttings a green manure leaves behind.
+/** The role marks the one material the app itself places: the cuttings a green manure leaves behind. */
 export type MulchRole = 'green_manure_cuttings';
 export type MulchType = MulchEstimateSettings & {
   readonly id: string;

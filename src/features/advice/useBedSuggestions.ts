@@ -1,3 +1,8 @@
+// Crop ideas for a bed on the advice date. Loads the reference catalogue and the garden's
+// recorded history, again when the revision changes, the window regains focus or retry is called,
+// and computes the suggestions in the browser. The date defaults to today and nothing is saved.
+// See docs/suggestions.md, "What is calculated and what is saved".
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { groundHistory } from '@/domain/advice/groundHistory';

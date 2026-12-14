@@ -1,3 +1,7 @@
+// Green manure in a plan: a broadcast area sown with a seed mixture at a density in g/m², and the
+// cut that ends it. The cut is expected in April or May after an autumn sowing, and six to nine
+// weeks after a spring one. See docs/activities.md, "Green manure".
+
 import type { DateRange } from '@/domain/advice/activityTiming';
 import { isoDay, LAST_DAY, MAX_YEAR, yearText } from '@/domain/calendar/days';
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';

@@ -1,3 +1,7 @@
+// Keyboard selection on a bed drawing: arrow keys step through the areas and wrap around, Enter
+// opens the selected area's controls, Escape clears the selection. A key pressed with a modifier,
+// or inside a control of the drawing, is left alone.
+
 import type { KeyboardEvent } from 'react';
 
 export function handleAreaCanvasKey(

@@ -1,3 +1,6 @@
+// Messages about composters: their form, capacity and fill readings, and the compost the beds
+// need. Each key has English and Italian.
+
 export const composterMessages = {
   'composter.name': 'Composter',
   'composter.add': 'Add composter',

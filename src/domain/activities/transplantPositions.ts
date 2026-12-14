@@ -1,3 +1,8 @@
+// A transplant batch: the positions of one crop in a row area that are planted together, and how
+// many of the plants come from the seedbed, the rest being bought. Positions carry the ids of
+// the area's full pattern, and those already planted are known only while the recorded area has
+// the draft's size and points. See docs/activities.md, "Schedule a draft".
+
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
@@ -36,6 +41,7 @@ export function isTransplantBatch(value: unknown): value is TransplantBatch {
   );
 }
 
+/** Plants from the seedbed: the stated count, else all of a seedbed batch and none of a bought one. */
 export function homeGrownCount(batch: TransplantBatch): number {
   return batch.seedbedCount ?? (batch.source === 'seedbed' ? batch.positions.length : 0);
 }
@@ -49,6 +55,7 @@ export function transplantSourceCounts(
   return { home, purchased: total - home };
 }
 
+/** A row area with every position of its pattern, planted or not. Undefined when its plan cannot be laid out. */
 export function transplantArea(garden: GardenDocument, { bedId, areaId }: TransplantScope): TransplantArea | undefined {
   const bed = garden.beds.find((bed) => bed.id === bedId);
   if (!bed || !areaId) return;

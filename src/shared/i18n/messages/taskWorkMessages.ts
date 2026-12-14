@@ -1,3 +1,6 @@
+// The wording of generated recaps and work checklists, and what their validation refuses. Each
+// key has English and Italian.
+
 export const taskWorkMessages = {
   'work.recapLength': 'Use at most 4,000 characters for the recap.',
   'work.itemLimit': 'Use up to 100 checklist items.',

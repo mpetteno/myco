@@ -1,4 +1,10 @@
-type Props = { label: string; onClick: () => void; disabled?: boolean; showLabel?: boolean };
+type Props = {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  /** Writes the label beside the arrow. Without it the label is the accessible name and the tooltip only. */
+  showLabel?: boolean;
+};
 
 export function BackButton({ label, onClick, disabled = false, showLabel = false }: Props) {
   return (

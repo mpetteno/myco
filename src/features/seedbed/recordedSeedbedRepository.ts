@@ -1,3 +1,8 @@
+// Reads the seedbed events of a garden (sowings, transplants, losses and discards) from
+// garden_seedbed_events, in the order recorded, and records a loss or discard through
+// record_garden_seedbed_adjustment. The database refuses a change that would take a crop's
+// balance below zero. See docs/history.md, "Seedbed".
+
 import type { GardenTask } from '@/domain/activities/workModel';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { timelineError } from '@/features/actual-state/timelineRepository';

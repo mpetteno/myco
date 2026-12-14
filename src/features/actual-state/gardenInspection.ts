@@ -1,3 +1,8 @@
+// What Actual state is showing: no record yet, a record, a planned activity, or completed work
+// that left no record (seedbed work, or work that changed no layout). The key changes with the
+// version of the record or activity, so a view keyed by it starts afresh after a correction.
+// See docs/history.md, "Recorded state by date".
+
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';

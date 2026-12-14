@@ -1,3 +1,8 @@
+// The distances the bed editor's canvas draws for the selected row area, in cm. Where another
+// row area faces an edge, the distance to that edge gives way to the whole gap between the
+// facing plants of the two areas; an area standing in between blocks the guide.
+// See docs/areas.md, "Editor".
+
 import type { AreaMeasurement } from './areaMeasurements';
 import { getAreaMeasurements } from './areaMeasurements';
 import { rowAreas } from './areaPlan';

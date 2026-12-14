@@ -1,3 +1,5 @@
+// Messages of the catalogue's export and import section. Each key has English and Italian.
+
 export const catalogueTransferMessages = {
   'catalogueTransfer.group': 'Data',
   'catalogueTransfer.section': 'Export and import',

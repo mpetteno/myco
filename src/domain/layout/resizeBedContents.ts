@@ -1,3 +1,8 @@
+// The areas of a bed after the bed changes size: every area edge is scaled and brought to the
+// 5 cm grid once, so areas that touched still touch. Crops, distances, row counts and
+// clearances are not scaled. The bed comes back with an error when its rows no longer fit.
+// See docs/areas.md, "Editor".
+
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
@@ -9,8 +14,10 @@ import type { GardenDimensions } from './garden';
 import { snapToGridCm, GRID_SIZE_CM, isOnGridCm } from './garden';
 import { previewPlanting } from './plantingGeometry';
 
-// Map shared edges once, rather than rounding area widths independently.
-// This preserves adjacency, gaps and IDs through both expansion and shrinking.
+/**
+ * Map shared edges once, rather than rounding area widths independently.
+ * This preserves adjacency, gaps and IDs through both expansion and shrinking.
+ */
 export function resizeBedContents(
   original: Bed,
   bounds: BedBounds,

@@ -24,7 +24,7 @@ import {
 
 type Pending = { data: CatalogueExport; summary: CatalogueFileSummary };
 
-// Administrator tools to copy the catalogue from production into local or dev.
+/** Administrator tools to copy the catalogue from production into local or dev. */
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
   const { t, locale } = useI18n();
   const [importEnabled, setImportEnabled] = useState<boolean>();

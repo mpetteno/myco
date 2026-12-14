@@ -1,3 +1,8 @@
+// Removes from Storage the photos that nothing uses. A scheduled HTTP POST calls it with the
+// project's secret API key in the `apikey` header: withSupabase refuses any other caller. A
+// batch is claimed from the database, removed from its bucket, then acknowledged, so a run that
+// fails midway is claimed again later. See docs/deployment.md, "Photo cleanup".
+
 import { withSupabase } from '@supabase/server';
 
 const notesBucket = 'garden-note-images';

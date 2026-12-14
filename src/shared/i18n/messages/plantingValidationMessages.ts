@@ -1,3 +1,6 @@
+// What the validators of a bed's plan say when they refuse it: areas, row patterns, clearances,
+// mulch, splits and resizing. Each key has English and Italian.
+
 export const plantingValidationMessages = {
   'planting.validation.invalidPlan': 'Invalid area plan.',
   'planting.validation.areaFields': 'Check area names, dimensions, purpose and grid positions.',

@@ -1,3 +1,8 @@
+// A bed: a named rectangle of the garden, in cm from the garden's top-left corner, with an
+// optional area plan. Overlap and free space are tested here for beds, areas and composters
+// alike: rectangles that only touch do not overlap, and the database judges beds the same way.
+// See docs/saved-gardens.md, "Garden identity and draft layouts".
+
 import type { BedAreaPlan } from './areaPlan';
 import type { GardenDimensions } from './garden';
 
@@ -33,6 +38,7 @@ export function bedsOverlap(a: BedBounds, b: BedBounds): boolean {
   );
 }
 
+/** The first free place for a rectangle, row by row from the top left; null when there is none. */
 export function findFreePosition(
   details: GardenDimensions,
   garden: GardenDimensions,

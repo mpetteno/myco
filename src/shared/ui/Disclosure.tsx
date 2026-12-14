@@ -2,7 +2,9 @@ import type { ComponentProps, ReactNode } from 'react';
 
 type Props = Omit<ComponentProps<'details'>, 'title'> & {
   title: ReactNode;
+  /** A second, smaller line under the title. */
   description?: ReactNode;
+  /** Leaves out the border and the padding, for a place that already has its own. */
   inline?: boolean;
 };
 

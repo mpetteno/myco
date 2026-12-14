@@ -1,3 +1,7 @@
+// Messages of crop suggestions: the panel and the reasons the advice gives for or against a
+// crop. Each key has English and Italian; a third table holds the Italian of the reference
+// labels the advice panel shows, whose English is in referenceMessages.ts.
+
 export const suggestionMessages = {
   'suggestions.title': 'Suggestions',
   'suggestions.date': 'Advice date',
@@ -134,8 +138,7 @@ export const italianSuggestionMessages: Record<keyof typeof suggestionMessages, 
     'Il calendario regionale include questo mese per la raccolta; non garantisce che la coltura sia pronta.',
 };
 
-// Reference labels used by the advice panel; other existing UI keeps its
-// ordinary English fallback until its language catalogue is extended.
+/** The Italian of the reference labels the advice panel shows. Their English is in referenceMessages.ts. */
 export const italianAdviceReferenceMessages = {
   'catalogue.label.sunlight': 'Esposizione',
   'catalogue.label.tolerates_shade': 'Tollera l’ombra',

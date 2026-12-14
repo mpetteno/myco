@@ -1,3 +1,8 @@
+// One copied bed of the garden editor, its Ctrl/Cmd+C and Ctrl/Cmd+V shortcuts, and the message
+// that says what happened. A copy keeps the bed's name, size and area plan, not its position or
+// id: the caller's onPaste places it, and returns null when there is no room.
+// See docs/planting.md, "Lay out the garden".
+
 import { useState } from 'react';
 
 import type { Bed, BedCopy } from '@/domain/layout/bed';

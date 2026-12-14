@@ -52,7 +52,7 @@ export type BroadcastArea = AreaBase & {
   readonly density: number;
   readonly densityUnit: 'g_m2';
 };
-// Left where a draft removed the planting; the editor cannot create this kind.
+/** Left where a draft removed the planting; the editor cannot create this kind. */
 export type UnplantedArea = AreaBase & { readonly kind: 'unplanted'; readonly prepared: true };
 export type PlanArea = PatternRowArea | BroadcastArea | UnplantedArea;
 export type BedAreaPlan = {
@@ -62,7 +62,7 @@ export type BedAreaPlan = {
   readonly groundWork?: readonly GroundWork[];
 };
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
-// Display names always follow the most specific saved planting selection.
+/** Display names always follow the most specific saved planting selection. */
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');

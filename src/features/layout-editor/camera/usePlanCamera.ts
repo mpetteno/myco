@@ -1,3 +1,8 @@
+// The camera of a plan canvas and the gestures that move it: wheel and pinch zoom, pan by mouse
+// or touch, and the fit, focus and zoom commands. A gesture cancels any drag on the canvas; the
+// caller must not commit geometry while `blocked` is set, nor act on a click before
+// `suppressClickUntil`. See docs/areas.md, "Editor".
+
 import type Konva from 'konva';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
@@ -12,7 +17,7 @@ import type { PlanCamera, CameraCommand, CanvasPoint, CanvasSize } from './planC
 type CameraState = { view: PlanCamera; size: CanvasSize };
 type Gesture = { view: PlanCamera; center: CanvasPoint; distance: number };
 
-// Camera gestures never write plan geometry or enter the plan's undo history.
+/** Camera gestures never write plan geometry or enter the plan's undo history. */
 export function usePlanCamera(
   element: RefObject<HTMLDivElement | null>,
   stage: RefObject<Konva.Stage | null>,

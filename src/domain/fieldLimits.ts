@@ -1,6 +1,6 @@
 // Limits that fields of every kind of saved record share: how long a text may be
 // and the largest whole number the database keeps. The database refuses the same
-// values; tests/database/limits.test.mjs holds the two together.
+// values; tests/database/layout-document/limits.test.mjs holds the two together.
 
 /** Names of gardens, beds, areas, crops, varieties, materials, mixtures and composters. */
 export const MAX_NAME_LENGTH = 100;

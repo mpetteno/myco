@@ -1,3 +1,8 @@
+// Supabase Auth behind AuthPort, and the only place that turns a Supabase account into an
+// AppUser: the interface language and the must-change-password flag are read from the account's
+// metadata. A refusal is thrown as Supabase gives it; authErrors.ts chooses its message.
+// See docs/authentication.md, "Code".
+
 import type { Session, User } from '@supabase/supabase-js';
 
 import type { AppUser } from '@/shared/account/appUser';
@@ -6,7 +11,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 
 import type { AppSession, AuthPort } from './authPort';
 
-// The only place that knows Supabase's account shape.
+/** The only place that knows Supabase's account shape. */
 export const toAppUser = (user: User): AppUser => ({
   id: user.id,
   email: user.email ?? null,

@@ -106,7 +106,8 @@ those and nothing else:
   check that behaviour against the real SQL.
 - **`src/shared/supabase/`** holds the client.
 - **Auth** has an explicit interface, `AuthPort` in
-  `features/account/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`;
+  `features/account/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`,
+  `mustChangePassword`;
   declared in `shared/account/appUser.ts` so every layer can name it)
   and `AppSession`. The UI never sees the provider's user type. `supabaseAuth`
   in `authRepository.ts` implements it, and `AuthServiceProvider` lets tests or
@@ -155,6 +156,17 @@ is already provider-free.
   `ReturnType<typeof …>`. Components are exempt. The linter checks logic
   files; `tests/architecture/return-types.test.mjs` checks hooks and helpers
   that share a file with a component.
+- Start every logic file with a header: `//` lines that say what the module
+  owns and its main rule, and `See docs/x.md` where a doc covers it. Logic
+  files are the `.ts` files of `src`, the Edge Functions and the scripts. A
+  component has no header. Below the header, comment only what the name and
+  the types cannot carry: a rule, a reason, a unit, a side effect, an error
+  the caller must handle. Write one `/** sentence */` on an export and `//`
+  inside a function. In `src/shared/ui`, a prop whose effect its name does
+  not show has such a sentence. Mark code kept only for compatibility
+  `@deprecated reason. Remove when condition.` and name its file in
+  [Follow-ups](follow-ups.md)
+  (`tests/architecture/documentation.test.mjs`).
 - Keep catalogues separate from garden ownership. Owners and added editors can
   work in a shared garden. Owners control membership and deletion. Catalogue
   writes require separate administrator rights. Preserve RLS and RPC checks

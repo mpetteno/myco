@@ -17,7 +17,7 @@ type LanguagePreference = {
 const Context = createContext<LanguagePreference | null>(null);
 export const useUserLanguage = (): LanguagePreference | null => useContext(Context);
 
-// Keep the authenticated workspace mounted across preference/auth metadata updates.
+/** Keep the authenticated workspace mounted across preference/auth metadata updates. */
 export function UserLanguageProvider({
   user,
   children,

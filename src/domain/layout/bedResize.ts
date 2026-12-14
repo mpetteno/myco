@@ -1,3 +1,8 @@
+// Resizing a bed by one of its eight handles: the dragged edge or corner goes to the 5 cm grid
+// and the opposite one stays. The areas are scaled with the bed, and the resize is refused when
+// they no longer fit, or when the bed would leave the garden or lie over something else.
+// See docs/planting.md, "Lay out the garden".
+
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
@@ -29,6 +34,7 @@ export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosi
   };
 }
 
+/** Whether a rectangle may stand where it is. Pasting a bed and resizing an area ask it too. */
 export function canResizeBed(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): boolean {
   return bedResizeError(bed, garden, beds) === null;
 }

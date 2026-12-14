@@ -1,3 +1,8 @@
+// The size of a garden and the 5 cm grid that beds, areas, composters and plants lie on, with
+// the ways a length in cm is brought to the grid. The database refuses a position or a size
+// that is off the grid.
+// See docs/saved-gardens.md, "Garden identity and draft layouts".
+
 export const GRID_SIZE_CM = 5;
 
 export type GardenDimensions = {
@@ -29,6 +34,7 @@ export function halfOnGridCm(lengthCm: number): number {
   return Math.floor(lengthCm / (2 * GRID_SIZE_CM)) * GRID_SIZE_CM;
 }
 
+/** A typed size in cm, snapped to the grid; null when it is not a number or is under one step. */
 export function parseDimensionCm(value: string): number | null {
   const valueCm = Number(value);
   const snappedCm = snapToGridCm(valueCm);

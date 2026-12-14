@@ -1,3 +1,8 @@
+// The calendar feed of a garden, over HTTP. A POST from the app carries the person's session:
+// the database checks that they own the garden and loads or changes the subscription, and the
+// answer adds its signed token. A GET of <token>.ics, from a calendar app with no session, checks
+// the signature and reads the feed as service role. See docs/deployment.md, "Calendar sync".
+
 import { createClient } from '@supabase/supabase-js';
 
 import { serializeCalendar } from './ical.ts';

@@ -1,3 +1,8 @@
+// Reads the mulch catalogue and saves or removes a material in mulch_types. Living mulch is
+// chosen as a plant: its choices are built from the plants that allow it, a stored living row is
+// never offered, and no living entry is saved or removed here.
+// See docs/mulch.md, "Categories and living mulch".
+
 import { livingMulchTypes, isLivingMulch, validateMulchDetails } from '@/domain/catalogue/mulchCatalogue';
 import type {
   MulchCatalogue,

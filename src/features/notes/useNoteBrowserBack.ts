@@ -1,3 +1,7 @@
+// Makes the browser's Back button close an open note screen: while `open`, it adds one history
+// entry and, when Back removes it, calls onBack. If onBack answers false the entry is put back
+// and the screen stays. While `dirty` it also warns before the page unloads.
+
 import { useEffect, useRef } from 'react';
 
 let nextEntry = 0;

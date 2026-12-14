@@ -1,3 +1,8 @@
+// Reads, creates, renames, relocates and deletes gardens. The gardens row holds the name,
+// location, owner and starting size, never the layout, so a garden loaded here has no beds.
+// A change names the loaded version, and a stale version is reported as a conflict.
+// See docs/saved-gardens.md, "Garden identity and draft layouts".
+
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';

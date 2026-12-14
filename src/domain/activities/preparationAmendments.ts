@@ -1,3 +1,8 @@
+// The soil amendment the planner suggests for a bed preparation: one category, chosen from crop
+// guidance, catalogue rates in grams per square metre and what the records show on that ground.
+// It reaches the checklist as an item known by its id prefix, and a checklist keeps at most one
+// suggested item. See docs/activities.md, "Preparation, maintenance and harvest".
+
 import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '@/domain/advice/groundHistory';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
@@ -27,10 +32,12 @@ const amendmentKinds: Record<string, AmendmentKind> = {
   compost: 'compost',
   'soil amendment': 'soil_amendment',
 };
+/** A category without a kind is recognised by its English name. */
 export function amendmentKind(category: ProductCategory): AmendmentKind | undefined {
   const name = category.name.trim().toLowerCase();
   return category.preparation_kind ?? (Object.hasOwn(amendmentKinds, name) ? amendmentKinds[name] : undefined);
 }
+/** In grams per square metre. */
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
   fertilizer: 100,
   manure: 1200,
@@ -214,6 +221,7 @@ export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBou
   return validAmount(amount) ? Number(amount.toPrecision(AMOUNT_SIGNIFICANT_DIGITS)) : undefined;
 }
 
+/** A suggested item takes the place of the one already listed. A full checklist is returned unchanged. */
 export function addAmendmentTodo(items: readonly WorkItem[], text: string, adviceId?: string): readonly WorkItem[] {
   if (items.some((item) => item.id === adviceId)) return items;
   const remaining = adviceId ? items.filter((item) => !isAdvice(item)) : items;

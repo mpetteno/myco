@@ -1,3 +1,8 @@
+// A value with its undo and redo history: up to 20 earlier values, held in memory. A change
+// counts when the JSON text of the value differs, so the value must be plain data. Undo and redo
+// only hand a value back: the caller validates and saves it like any other edit.
+// See docs/planting.md, "Lay out the garden".
+
 import { useRef, useState } from 'react';
 import type { RefObject, SetStateAction } from 'react';
 
@@ -17,8 +22,10 @@ export type UndoState<T> = {
   canRedo: boolean;
 };
 
-// Keep recent local edits only. Restoring a snapshot goes through the caller's
-// normal validation/save path; it never changes the server version.
+/**
+ * Keep recent local edits only. Restoring a snapshot goes through the caller's
+ * normal validation/save path; it never changes the server version.
+ */
 export function useUndoState<T>(initial: T): UndoState<T> {
   const [value, render] = useState(initial);
   const current = useRef(initial);

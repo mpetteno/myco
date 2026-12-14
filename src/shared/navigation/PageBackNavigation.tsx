@@ -40,7 +40,7 @@ export function usePageBackRegistry(): { back: PageBackAction | undefined; regis
   return { back: selected?.action, register };
 }
 
-// Nested details take over the page's Back action while they are visible.
+/** Nested details take over the page's Back action while they are visible. */
 export function usePageBackAction({ label, onClick, disabled = false }: PageBackAction, priority = 0): boolean {
   const register = useContext(Context)?.register;
   const callback = useRef(onClick);
