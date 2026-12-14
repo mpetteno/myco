@@ -77,8 +77,9 @@
       "rules": { "typescript/explicit-module-boundary-types": "error" }
     },
     {
-      // A component may be longer than a plain function.
-      "files": ["**/*.tsx"],
+      // A component may be longer than a plain function, and so may a hook: a component's
+      // state and handlers move into hooks, so the two share one limit.
+      "files": ["**/*.tsx", "src/**/use[A-Z]*.ts"],
       "rules": { "max-lines-per-function": ["warn", { "max": 150, "skipBlankLines": true, "skipComments": true }] }
     },
     {

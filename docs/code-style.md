@@ -74,7 +74,7 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 ## Functions and types
 
 - A function does one thing. The budgets are 50 lines for a function and 150
-  for a component, 300 lines for a file, four parameters and three levels of
+  for a component or a hook (`use….ts`), 300 lines for a file, four parameters and three levels of
   nesting. Blank lines and comments are not counted. Message catalogs and the
   guide's text have no file budget, and tests have none of these. [lint,
   counted: `max-lines-per-function`, `max-lines`, `max-params`, `max-depth`]
@@ -126,6 +126,12 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   typed value on each render and the parts read it through a context, as the
   cards of the plan draft do (`features/planning/plannerContext.ts`). The hook
   that reads it throws when no screen is above it.
+- A screen whose state outgrows these budgets keeps it in hooks, one per
+  concern, put together by one controller hook; the screen then only draws, as
+  `features/planning/usePlanDraftController.ts` does for `ReviewSchedule.tsx`.
+  A ref is written only by the hook that creates it: the others call a
+  function it returns (`setSaving`, `focusAfterUpdate`). [lint:
+  `react/immutability` reports a write through a hook argument]
 - Do not read or write `ref.current` while a component renders: React may
   render without committing, and what is on screen would not follow the ref.
   What the screen shows is state. A callback that outlives its render (a

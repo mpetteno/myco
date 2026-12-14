@@ -44,6 +44,16 @@ export type TimelineAction =
   | 'cancel'
   | 'remove'
   | 'deleteRecord';
+
+/** Saves what the dialog holds: the work, the record, and the seedbed and product amounts actually used. */
+export type TimelineSubmit = (
+  details: TaskDetails,
+  event: GardenEventDetails,
+  target?: PlannedTask,
+  actual?: readonly SeedbedActual[],
+  actualProductAmount?: number,
+) => Promise<void>;
+
 export function TimelineDialog({
   action,
   garden,
@@ -67,13 +77,7 @@ export function TimelineDialog({
   bedId?: string;
   pastCompletion?: boolean;
   onClose: () => void;
-  onSubmit: (
-    details: TaskDetails,
-    event: GardenEventDetails,
-    target?: PlannedTask,
-    actual?: readonly SeedbedActual[],
-    actualProductAmount?: number,
-  ) => Promise<void>;
+  onSubmit: TimelineSubmit;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();

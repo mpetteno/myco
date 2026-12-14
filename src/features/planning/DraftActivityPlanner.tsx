@@ -7,9 +7,9 @@ import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
+import type { PlanDraftProps } from './planDraftTypes';
 import { RecordedPlan } from './RecordedPlan';
 import { ReviewSchedule } from './ReviewSchedule';
-import type { PlanDraftProps } from './ReviewSchedule';
 
 /** Plan draft: reads the review of a draft, then shows its plan, or what was planned once the draft is recorded. */
 export function DraftActivityPlanner(props: PlanDraftProps) {
