@@ -233,8 +233,11 @@ database both accept the first and refuse the second.
 2. Put new helpers in `private`. Add a function to `public` only when the app
    calls it, and grant it explicitly.
 3. Give every new table row level security and a read policy in the same file.
-4. Use only the platform objects in [`db/platform/postgres.sql`](../db/platform/postgres.sql),
-   so the migrations keep running on plain PostgreSQL.
+4. Use only the part of Supabase listed in
+   [`tests/support/supabase-stand-in.sql`](../tests/support/supabase-stand-in.sql).
+   The database tests run on that stand-in, so anything more fails them,
+   except inside a PL/pgSQL function that no test calls. See
+   [Moving off Supabase](architecture.md#moving-off-supabase).
 5. Add or update tests. Database tests build their database with
    [`tests/support/database.mjs`](../tests/support/database.mjs), which applies
-   the platform contract and every migration.
+   the Supabase stand-in and every migration.

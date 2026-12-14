@@ -1,9 +1,14 @@
--- Platform contract for plain PostgreSQL.
+-- What the test database provides in place of Supabase.
 --
--- Supabase provides these objects itself, so the migration runner applies this
--- file only when MYCO_PLATFORM=postgres. It supplies the minimum the migrations
--- depend on, and nothing else: migrations must not rely on platform objects
--- beyond the ones defined here. The file is idempotent.
+-- Database tests run the migrations on PGlite, which is plain PostgreSQL, so
+-- tests/support/database.mjs applies this file first. It holds the minimum of
+-- Supabase the migrations depend on, and nothing else: a migration that uses
+-- another Supabase object fails the database tests, unless the use sits inside
+-- a PL/pgSQL function that no test calls (PostgreSQL looks those names up only
+-- when the function runs). The same list is what
+-- another provider would have to supply (docs/architecture.md, "Moving off
+-- Supabase"). Hosted and local Supabase databases never run this file. It is
+-- idempotent.
 --
 -- Contract:
 --   roles   anon, authenticated, service_role (PostgREST conventions)

@@ -1,12 +1,12 @@
 /*
- * Provider-neutral migration runner for db/migrations.
+ * Migration runner for db/migrations on Supabase.
  *
  *   node scripts/db/migrate.mjs status [--strict]   (--strict: exit 1 unless up to date with no warnings)
  *   node scripts/db/migrate.mjs up [--dry-run]
  *   node scripts/db/migrate.mjs setting <key> <json-value>
  *
- * Target: MYCO_DATABASE_URL + MYCO_PLATFORM (supabase | postgres). Without
- * MYCO_DATABASE_URL the local Supabase stack from `npm run db:start` is used.
+ * Target: MYCO_DATABASE_URL, a Supabase database. Without it the local Supabase
+ * stack from `npm run db:start` is used.
  * A project-specific variable keeps a DATABASE_URL exported for another project
  * from being picked up by mistake.
  */
@@ -16,15 +16,14 @@ import { readFile, readdir } from 'node:fs/promises';
 
 import pg from 'pg';
 
+import { MIGRATION_FILE_NAME, migrationNameProblems } from './migrationNames.mjs';
+
 const root = new URL('../../', import.meta.url);
 const migrationsDirectory = new URL('db/migrations/', root);
-const platformShim = new URL('db/platform/postgres.sql', root);
 const localDatabaseUrl = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const platforms = ['supabase', 'postgres'];
 
 // Any fixed bigint works; it only has to be the same for every runner.
 const advisoryLockKey = 4_271_830_511;
-const fileName = /^(\d{12})_([a-z0-9_]+)\.sql$/;
 
 function fail(message) {
   console.error(`migrate: ${message}`);
@@ -37,29 +36,20 @@ function warn(message) {
 }
 
 function target() {
-  const configuredUrl = process.env.MYCO_DATABASE_URL?.trim();
-  const platform = process.env.MYCO_PLATFORM?.trim() || (configuredUrl ? '' : 'supabase');
-  if (!platforms.includes(platform)) {
-    fail('Set MYCO_PLATFORM to "supabase" or "postgres" when MYCO_DATABASE_URL is set.');
-  }
-  const url = configuredUrl || localDatabaseUrl;
+  const url = process.env.MYCO_DATABASE_URL?.trim() || localDatabaseUrl;
   const parsed = new URL(url);
-  return { url, platform, label: `${parsed.hostname}:${parsed.port || 5432}${parsed.pathname} (${platform})` };
+  return { url, label: `${parsed.hostname}:${parsed.port || 5432}${parsed.pathname}` };
 }
 
 async function migrationFiles() {
+  const names = (await readdir(migrationsDirectory)).filter((name) => name.endsWith('.sql')).sort();
+  const [problem] = migrationNameProblems(names);
+  if (problem) fail(problem);
   const files = [];
-  for (const name of (await readdir(migrationsDirectory)).sort()) {
-    if (!name.endsWith('.sql')) continue;
-    const match = fileName.exec(name);
-    if (!match) fail(`Unexpected migration file name: ${name}. Use npm run db:new <name>.`);
+  for (const name of names) {
     const sql = await readFile(new URL(name, migrationsDirectory), 'utf8');
-    files.push({ version: match[1], name, sql, checksum: createHash('sha256').update(sql).digest('hex') });
-  }
-  const versions = new Set();
-  for (const file of files) {
-    if (versions.has(file.version)) fail(`Two migration files use version ${file.version}.`);
-    versions.add(file.version);
+    const version = MIGRATION_FILE_NAME.exec(name)[1];
+    files.push({ version, name, sql, checksum: createHash('sha256').update(sql).digest('hex') });
   }
   return files;
 }
@@ -70,20 +60,15 @@ async function connect({ url }) {
   return client;
 }
 
-// Refuse the shim on Supabase (it would replace auth.uid()) and refuse a plain
-// database when Supabase was requested (auth and storage would be missing).
-async function checkPlatform(client, platform) {
+// The migrations use Supabase's auth and storage, so a plain database is refused.
+// See docs/architecture.md, "Moving off Supabase".
+async function checkSupabase(client) {
   const {
     rows: [row],
-  } = await client.query(`select
-    exists (select 1 from pg_catalog.pg_roles where rolname = 'supabase_admin') as supabase,
-    to_regclass('auth.users') is not null as has_auth`);
-  if (platform === 'postgres' && row.supabase) {
-    fail('This is a Supabase database. Use MYCO_PLATFORM=supabase.');
-  }
-  if (platform === 'supabase' && !row.supabase) {
-    fail('This is not a Supabase database. Use MYCO_PLATFORM=postgres.');
-  }
+  } = await client.query(
+    "select exists (select 1 from pg_catalog.pg_roles where rolname = 'supabase_admin') as supabase",
+  );
+  if (!row.supabase) fail('This is not a Supabase database. The migrations need Supabase.');
 }
 
 async function ensureHistory(client) {
@@ -173,13 +158,13 @@ async function main() {
   const client = await connect(destination);
   try {
     console.log(`Target: ${destination.label}`);
-    await checkPlatform(client, destination.platform);
+    await checkSupabase(client);
     if (command === 'setting') {
       await saveSetting(client, args);
       return;
     }
     await withLock(client, () =>
-      command === 'status' ? showStatus(client, files, args) : migrateUp(client, { files, args, destination }),
+      command === 'status' ? showStatus(client, files, args) : migrateUp(client, files, args),
     );
   } finally {
     await client.end();
@@ -226,7 +211,7 @@ async function showStatus(client, files, args) {
 }
 
 // `up [--dry-run]`: applies the pending files in order, each in its own transaction.
-async function migrateUp(client, { files, args, destination }) {
+async function migrateUp(client, files, args) {
   await ensureHistory(client);
 
   const history = await applied(client);
@@ -234,7 +219,6 @@ async function migrateUp(client, { files, args, destination }) {
   report(state, history);
   if (args.includes('--dry-run') || state.pending.length === 0) return;
 
-  if (destination.platform === 'postgres') await client.query(await readFile(platformShim, 'utf8'));
   // Fail fast instead of queueing behind long transactions and blocking the app.
   await client.query(`set lock_timeout = '${process.env.MYCO_LOCK_TIMEOUT || '15s'}'`);
   for (const file of state.pending) {

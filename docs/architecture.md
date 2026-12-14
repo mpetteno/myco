@@ -101,8 +101,10 @@ For the actions that trigger each save, see
 
 ## Backend boundary
 
-Supabase is confined to a known set of files, so a provider change rewrites
-those and nothing else:
+Myco runs on Supabase: Postgres with Supabase Auth, Storage, PostgREST and Edge
+Functions. It supports no other backend. Supabase is still confined to a known
+set of files, so a later move to another provider rewrites those and nothing
+else:
 
 - **Repositories.** Every `*Repository.ts` file takes and returns Myco types,
   such as `SavedGarden` or `CatalogueExport`, and is the only place that builds
@@ -122,11 +124,41 @@ those and nothing else:
   writing a new `AuthPort`.
 
 `tests/architecture/backend-boundary.test.mjs` fails when any other file
-imports `@supabase/*` or the client. Outside the frontend, a provider change also
-touches the SQL contract in `db/platform/postgres.sql` (`auth.uid()`,
-`auth.users`, `storage.*`, roles) and the Edge Function entry points
-`supabase/functions/*/index.ts`. Their logic, such as `ical.ts` and `token.ts`,
-is already provider-free.
+imports `@supabase/*` or the client.
+
+### Moving off Supabase
+
+Nothing in the app or the scripts runs on another backend today. If Myco moves,
+this is the work, in the order it would be done:
+
+1. **The database.** The migrations use only this much of Supabase, listed in
+   [`tests/support/supabase-stand-in.sql`](../tests/support/supabase-stand-in.sql):
+   `auth.uid()`, the `auth.users` columns `id`, `email`,
+   `email_confirmed_at` and `raw_user_meta_data`, `storage.buckets`,
+   `storage.objects`, and the `anon`, `authenticated` and `service_role`
+   roles. The database tests run every migration on PGlite with that file in
+   place of Supabase, so a migration that needs more fails them, unless the use
+   sits inside a PL/pgSQL function that no test calls. On another Postgres
+   host, a platform file with the same contents would be applied before the
+   first migration, and `scripts/db/migrate.mjs`, which refuses a database
+   without Supabase today, would accept that host. This worked until the
+   commit "Supabase is the only backend; plain Postgres stays in the docs
+   only": its parent has the runner's `MYCO_PLATFORM=postgres` option, the
+   platform file in `db/platform/postgres.sql` and the CI step that applied
+   every migration to Postgres 17. Find it with
+   `git log --grep "Supabase is the only backend"` and start from there.
+2. **The frontend.** Rewrite the `*Repository.ts` files and
+   `src/shared/supabase/`, keeping the repositories' exported signatures, and
+   write a new `AuthPort`.
+3. **The Edge Functions.** Rewrite the entry points
+   `supabase/functions/*/index.ts`. Their logic, such as `ical.ts` and
+   `token.ts`, is already provider-free.
+4. **Deployment and project setup.** Replace the Supabase steps in
+   `.github/workflows/deploy.yml` and [deployment](deployment.md), and the
+   setup each Supabase project holds outside the code: the photo cleanup
+   schedule (Supabase Cron, with its key in Vault), the Auth settings (Site
+   URL, redirects, email), and the photo files in the `garden-note-images`
+   and `catalogue-images` buckets.
 
 ## Invariants when making changes
 
@@ -192,8 +224,8 @@ What the tests share lives in `tests/support/`:
   the garden workspace tests and `layout-editor.mjs` the layout editor tests, in
   whichever area folder a test sits. A helper only one test file uses stays in
   that file.
-- `database.mjs` builds a database from the platform contract and every
-  migration.
+- `database.mjs` builds a database from the Supabase stand-in
+  (`supabase-stand-in.sql`) and every migration.
 - `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
   more than one area.
 - `modules/` lists the app modules that tests of more than one category load
@@ -208,9 +240,9 @@ isolated garden. Follow Drafts → bed → area → Actual state → Drafts, inc
 an unfinished field, Undo, and a failed save or conflict. For schema changes,
 exercise a fresh migration chain and representative saved documents. Use
 the local Supabase stack (`npm run db:start`), then `myco-dev`, to verify Auth,
-roles, Storage and RPCs where those services are affected. Migrations may only
-depend on the portable contract in `db/platform/postgres.sql`; CI checks this
-against plain Postgres. See [deployment](deployment.md) for release smoke checks.
+roles, Storage and RPCs where those services are affected. Migrations may use only the
+part of Supabase in `tests/support/supabase-stand-in.sql`; the database tests
+check this ([Moving off Supabase](#moving-off-supabase)). See [deployment](deployment.md) for release smoke checks.
 
 ## Carrying work to another harness
 
@@ -218,8 +250,8 @@ A clean clone contains the app, migrations, tests and these guides. Migrations
 leave the catalogue empty. Its content is imported from a production export,
 as described in [catalogue transfer](deployment.md#catalogue-transfer).
 Use `.env.example` to recreate browser configuration for the appropriate
-project, and `npm run db:status` with that project's `MYCO_DATABASE_URL` and
-`MYCO_PLATFORM` to confirm its migration state.
+project, and `npm run db:status` with that project's `MYCO_DATABASE_URL` to confirm its
+migration state.
 
 See [local development](deployment.md#local-development) for isolated testing and the [UI/UX archive](ui-ux-review.md) for historical
 design and browser checks.

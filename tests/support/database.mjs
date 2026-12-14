@@ -1,7 +1,7 @@
 /*
- * Builds a test database the way a fresh environment is built: the platform
- * contract for plain PostgreSQL, then every migration in order. Every database
- * test starts here, so they all run against the schema that is deployed.
+ * Builds a test database the way a fresh environment is built: the Supabase
+ * stand-in (supabase-stand-in.sql), then every migration in order. Every
+ * database test starts here, so they all run against the schema that is deployed.
  */
 
 import { readFile, readdir } from 'node:fs/promises';
@@ -13,7 +13,9 @@ let sources;
 async function schemaSources() {
   const names = (await readdir('db/migrations')).filter((name) => name.endsWith('.sql')).sort();
   return Promise.all(
-    ['db/platform/postgres.sql', ...names.map((name) => `db/migrations/${name}`)].map((path) => readFile(path, 'utf8')),
+    ['tests/support/supabase-stand-in.sql', ...names.map((name) => `db/migrations/${name}`)].map((path) =>
+      readFile(path, 'utf8'),
+    ),
   );
 }
 

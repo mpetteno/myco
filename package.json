@@ -14,7 +14,6 @@
     "db:migrate": "node scripts/db/migrate.mjs up",
     "db:status": "node scripts/db/migrate.mjs status",
     "db:new": "node scripts/db/new-migration.mjs",
-    "db:check-portable": "MYCO_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54330/postgres MYCO_PLATFORM=postgres node scripts/db/migrate.mjs up",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b && tsc -p supabase/functions/tsconfig.json",

@@ -96,30 +96,9 @@ files are ignored by Git. Vite embeds their values in the browser app, so never
 put a secret or service-role key in a `VITE_` variable. Set dev's Auth Site URL
 and allowed redirect to `http://localhost:5173/`. See [authentication](authentication.md).
 
-### Plain Postgres check
-
-Migrations must not depend on more of Supabase than the contract in
-[`db/platform/postgres.sql`](../db/platform/postgres.sql): `auth.uid()`, the
-`auth.users` columns `id`, `email`, `email_confirmed_at` and
-`raw_user_meta_data`, `storage.buckets`, `storage.objects`, and the `anon`,
-`authenticated` and `service_role` roles. CI applies every migration to plain
-Postgres with that shim. To run the same check locally:
-
-```sh
-docker run -d --name myco-pg-check -e POSTGRES_PASSWORD=postgres \
-  -p 127.0.0.1:54330:5432 postgres:17
-until docker exec myco-pg-check pg_isready -U postgres; do sleep 1; done
-npm run db:check-portable
-docker rm -f myco-pg-check
-```
-
-This throwaway container is not needed for normal development. Its port must
-match `db:check-portable` in `package.json` (54330), and its major version must
-match production's Postgres and the service in `.github/workflows/deploy.yml`.
-
 ## Migrations
 
-`scripts/db/migrate.mjs` is provider neutral. It records each applied file in
+`scripts/db/migrate.mjs` applies `db/migrations` to a Supabase database. It records each applied file in
 `myco_meta.schema_migrations` with a SHA-256 checksum, and takes an advisory
 lock so two runs never overlap. Each file runs once, as one multi-statement
 query, so its own `begin;` and `commit;` hold. A file without them is wrapped
@@ -133,9 +112,9 @@ run; files already applied stay applied. `lock_timeout` defaults to 15 s, set
 | `up [--dry-run]` | Applies pending files in version order. |
 | `setting <key> <json>` | Writes `myco_meta.settings`, for example `catalogue_import_enabled true`. |
 
-Without `MYCO_DATABASE_URL` the runner targets the local stack. With it,
-`MYCO_PLATFORM` must be `supabase` or `postgres`, and the runner refuses the
-wrong one. The project-specific name keeps a `DATABASE_URL` exported for
+Without `MYCO_DATABASE_URL` the runner targets the local stack. With it, the
+runner targets that database and refuses one that is not Supabase. The
+project-specific name keeps a `DATABASE_URL` exported for
 another project from being used by mistake.
 
 Rules for migration files:
@@ -215,9 +194,13 @@ into `dev`, and `dev` merges into `main`.
 | Manual run on `dev` or `main` | The same as a push | The same as a push |
 
 `validate` runs on a GitHub-hosted runner without Supabase: `npm ci`,
-`npm test`, `npm run typecheck`, `npm run build`, then every migration against a
-Postgres 17 service container with the platform shim, and `db:status --strict`
-to prove a second run has nothing to do.
+`npm test`, `npm run typecheck` and `npm run build`. In `npm test`, the database tests apply every migration to a
+fresh PGlite database with the Supabase stand-in, so a migration that fails, or
+uses more of Supabase than the stand-in holds, fails `validate`;
+`tests/architecture/migrations.test.mjs` checks the file names and versions
+with the runner's own rule. The runner's history, checksums and transactions
+first run against a real database in `deploy`, which shows `db:status` before
+`db:migrate`.
 
 `lint` runs `npm run format:check` and `npm run lint`, and `deploy` waits for
 both jobs. CI never rewrites code: run `npm run format` locally and commit the
@@ -306,8 +289,7 @@ and it has not been rehearsed.
    - Update the `dev` GitHub Environment and `.env.remote.local` with the new
      ref, URL, keys and session pooler connection string.
    - Let the workflow migrate and deploy the functions on the next push to
-     `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL` and
-     `MYCO_PLATFORM=supabase`.
+     `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
    - Set the Auth Site URL and redirect to `http://localhost:5173/`, sign up,
      make yourself [catalogue administrator](catalogues.md) and import the file.
@@ -327,7 +309,7 @@ and it has not been rehearsed.
    - Turn import on, import the file, and **turn import off again**:
 
      ```sh
-     export MYCO_DATABASE_URL="$PROD_URL" MYCO_PLATFORM=supabase
+     export MYCO_DATABASE_URL="$PROD_URL"
      node scripts/db/migrate.mjs setting catalogue_import_enabled true
      # import the file in the app, check the counts, then:
      node scripts/db/migrate.mjs setting catalogue_import_enabled false
