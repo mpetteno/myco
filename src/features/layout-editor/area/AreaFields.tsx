@@ -11,6 +11,7 @@ import {
   formatMulchEstimate,
   mulchEstimateSettings,
 } from '@/domain/layout/mulchEstimate';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import type { BedEditor } from '@/features/layout-editor/bed/useBedEditor';
@@ -23,6 +24,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { GeometryForm } from '@/shared/ui/GeometryForm';
 import { Hint } from '@/shared/ui/Hint';
+import { keyedByText } from '@/shared/ui/listKeys';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -164,16 +166,18 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: BedEditor }) {
               {area.sowing.kind === 'mixture' && (
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-medium">{t('editor.mixtureComponents')}</legend>
-                  {area.sowing.mixture.components.map((component, index) => (
-                    <NumberField
-                      key={index}
-                      id={`broadcast-component-${index}`}
-                      label={`${display.plant(component.plant)} · ${component.percentage}%`}
-                      unit="g"
-                      readOnly
-                      value={Math.round(quantity.components[index].grams)}
-                    />
-                  ))}
+                  {keyedByText(area.sowing.mixture.components, (component) => plantSelectionKey(component.plant)).map(
+                    ({ key, item: component }, index) => (
+                      <NumberField
+                        key={key}
+                        id={`broadcast-component-${index}`}
+                        label={`${display.plant(component.plant)} · ${component.percentage}%`}
+                        unit="g"
+                        readOnly
+                        value={Math.round(quantity.components[index].grams)}
+                      />
+                    ),
+                  )}
                 </fieldset>
               )}
             </div>

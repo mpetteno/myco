@@ -149,6 +149,13 @@ is already provider-free.
   (a listener, a registered action, a cleanup) reads the latest value
   through `useLatest` (`shared/hooks/useLatest.ts`), which writes the ref
   in a layout effect. The linter refuses the rest (`react/refs`).
+- Give every item of a drawn list a key that belongs to the item: its id,
+  or its text through `keyedByText` (`shared/ui/listKeys.ts`) when it has
+  none. The position in the list is not a key. One exception is written
+  where it applies: rows that are edited in place, have no identity and
+  whose fields are all controlled keep their position, so the focus stays
+  on the same control when a row is removed. The linter refuses the rest
+  (`react/no-array-index-key`).
 - Name a flag where it is passed. A call with several arguments does not pass a
   bare `true` or `false`: the function takes an options object
   (`refresh({ inspectCurrentLayout: true })`), or there are two functions with

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { remainingInSeedbed, validActual } from '@/domain/seedbed/recordedSeedbed';
@@ -14,6 +15,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { keyedByText } from '@/shared/ui/listKeys';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -39,8 +41,10 @@ export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; h
     <section className="space-y-2 text-sm" aria-label={t('seedbed.recordedQuantities')}>
       <h3 className="font-semibold">{heading ?? `${t('seedbed.recordedQuantities')} · ${event.date}`}</h3>
       <ul className="space-y-1">
-        {event.changes.map((change, index) => (
-          <li key={index}>
+        {keyedByText(event.changes, (change) =>
+          JSON.stringify([plantSelectionKey(change.plant), change.area?.bedId, change.area?.areaId]),
+        ).map(({ key, item: change }) => (
+          <li key={key}>
             <strong>{display.plant(change.plant)}</strong>
             {change.area && <> · {t('seedbed.areaName', { bed: change.area.bedName, area: change.area.areaNumber })}</>}
             {event.kind === 'seedbed_sowing' && <> · {t('seedbed.sownCount', { count: change.sown })}</>}

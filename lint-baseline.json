@@ -6,7 +6,6 @@
   "eslint(no-nested-ternary)": 223,
   "import(no-cycle)": 2,
   "react(immutability)": 1,
-  "react(no-array-index-key)": 15,
   "react(no-multi-comp)": 63,
   "react(preserve-manual-memoization)": 1,
   "react(set-state-in-effect)": 39,

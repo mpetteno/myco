@@ -261,9 +261,9 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
           {[
             ...new Map(
               warnings.map((warning) => [`${warning.kind}:${warning.actualCm}:${warning.recommendedCm}`, warning]),
-            ).values(),
-          ].map((warning, index) => (
-            <ErrorText key={index} role="status">
+            ).entries(),
+          ].map(([key, warning]) => (
+            <ErrorText key={key} role="status">
               {t('editor.gapWarning', {
                 kind:
                   warning.kind === 'row-spacing'

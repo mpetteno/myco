@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { subduedText, warningText } from '@/shared/ui/classNames';
 import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
+import { keyedByText } from '@/shared/ui/listKeys';
 
 /** How many suggested crops are listed before "show more". */
 const CANDIDATES_SHOWN = 5;
@@ -107,8 +108,8 @@ export function AdviceReasons({ items }: { items: readonly SuggestionReason[] })
   if (!items.length) return null;
   return (
     <ul className="list-disc space-y-1 pl-4 text-xs">
-      {items.map((item, index) => (
-        <li key={index} className={item.caution ? warningText : ''}>
+      {keyedByText(items, JSON.stringify).map(({ key, item }) => (
+        <li key={key} className={item.caution ? warningText : ''}>
           {reason(item)}
         </li>
       ))}

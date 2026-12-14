@@ -1,8 +1,14 @@
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { keyedByText } from '@/shared/ui/listKeys';
 import { NumberField } from '@/shared/ui/NumberField';
+
+/** A line is known by its crop and the areas it is for, never by its counts, which change while they are typed. */
+const lineKey = (line: SeedbedPlanLine) =>
+  JSON.stringify([plantSelectionKey(line.plant), ...line.sources.map((source) => [source.bedId, source.areaId])]);
 
 export function SeedbedPlanPreview({ lines, type }: { lines: readonly SeedbedPlanLine[]; type: SeedbedPlanType }) {
   const { t } = useI18n();
@@ -13,8 +19,8 @@ export function SeedbedPlanPreview({ lines, type }: { lines: readonly SeedbedPla
     <section aria-label={t('seedbed.plannedQuantities')} className="space-y-2">
       <h3 className="text-sm font-semibold">{t('seedbed.plannedQuantities')}</h3>
       <ul className="space-y-2 text-sm">
-        {lines.map((line, index) => (
-          <li key={index}>
+        {keyedByText(lines, lineKey).map(({ key, item: line }) => (
+          <li key={key}>
             <strong>{display.plant(line.plant)}</strong> ·{' '}
             {t(type === 'transplant' ? 'seedbed.plannedTransplants' : 'seedbed.total', { count: line.planned })}
             {line.buffer > 0 && line.sources.length > 0 && (
@@ -64,11 +70,11 @@ export function SeedbedCompletionFields({
           {t(type === 'transplant' ? 'seedbed.recordTransplantHelp' : 'seedbed.recordSowingHelp')}
         </p>
       )}
-      {lines.map((line, index) => {
+      {keyedByText(lines, lineKey).map(({ key, item: line }, index) => {
         const area = type === 'transplant' ? line.sources[0] : undefined;
         const name = display.plant(line.plant);
         return (
-          <fieldset key={index} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
+          <fieldset key={key} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
             <legend className="px-1 text-sm font-semibold">{name}</legend>
             {!positions && (
               <p className="text-sm">

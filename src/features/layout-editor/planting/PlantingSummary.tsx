@@ -14,6 +14,7 @@ import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
+import { keyedByText } from '@/shared/ui/listKeys';
 import { formatArea } from '@/shared/units/area';
 
 import { CropColorContext } from './CropColorContext';
@@ -103,24 +104,25 @@ export function PlantingSummary({
           </li>
         ))}
       </ul>
-      {advice
-        .filter((item) => item.relationship !== 'unknown')
-        .map((item, index) => {
-          return (
-            <p
-              key={`${item.firstAreaId}:${item.secondAreaId}:${index}`}
-              className={
-                item.relationship === 'caution'
-                  ? 'text-amber-800 dark:text-amber-400'
-                  : 'text-green-800 dark:text-green-400'
-              }
-            >
-              {item.relationship === 'caution' ? t('editor.caution') : t('editor.companion')}:{' '}
-              {display.plant(item.firstPlant ?? firstCrop(item.firstAreaId))} +{' '}
-              {display.plant(item.secondPlant ?? firstCrop(item.secondAreaId))}.{item.notes && ` ${item.notes}`}
-            </p>
-          );
-        })}
+      {keyedByText(
+        advice.filter((item) => item.relationship !== 'unknown'),
+        (item) => JSON.stringify([item.firstAreaId, item.secondAreaId, item.firstPlant, item.secondPlant]),
+      ).map(({ key, item }) => {
+        return (
+          <p
+            key={key}
+            className={
+              item.relationship === 'caution'
+                ? 'text-amber-800 dark:text-amber-400'
+                : 'text-green-800 dark:text-green-400'
+            }
+          >
+            {item.relationship === 'caution' ? t('editor.caution') : t('editor.companion')}:{' '}
+            {display.plant(item.firstPlant ?? firstCrop(item.firstAreaId))} +{' '}
+            {display.plant(item.secondPlant ?? firstCrop(item.secondAreaId))}.{item.notes && ` ${item.notes}`}
+          </p>
+        );
+      })}
       {advice.some((item) => item.relationship === 'unknown') && <Hint>{t('editor.unknownCompanions')}</Hint>}
     </div>
   );

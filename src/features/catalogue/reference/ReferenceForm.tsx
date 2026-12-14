@@ -257,6 +257,7 @@ export function ReferenceForm({
         <fieldset className="space-y-2">
           <legend>{t('catalogue.monthWindows')}</legend>
           {windows.map((window, index) => (
+            // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
             <div key={index} className="grid grid-cols-2 items-end gap-2">
               {(['start_month', 'end_month'] as const).map((key) => (
                 <MonthField

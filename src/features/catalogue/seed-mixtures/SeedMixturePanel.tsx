@@ -285,6 +285,7 @@ function SeedMixtureForm({
       <fieldset className="space-y-3">
         <legend className="font-medium">{t('translation.components')}</legend>
         {components.map((component, index) => (
+          // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
           <div key={index} className={fieldGroup}>
             <SelectField
               id={`mixture-crop-${index}`}

@@ -9,6 +9,7 @@ import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
+import { keyedByText } from '@/shared/ui/listKeys';
 
 import { focusDraftActivity } from './DraftActivityGroups';
 
@@ -134,8 +135,8 @@ export function DraftCalendar({
               )}
             </div>
             <ul id={`${entry.id}-calendar-scope`} className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
-              {entry.scopes.map((scope, index) => (
-                <li key={index}>{scope}</li>
+              {keyedByText(entry.scopes, (scope) => scope).map(({ key, item: scope }) => (
+                <li key={key}>{scope}</li>
               ))}
             </ul>
           </li>

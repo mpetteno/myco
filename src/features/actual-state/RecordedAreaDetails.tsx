@@ -1,6 +1,7 @@
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents, inRowSequenceLabels } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedChange } from '@/domain/seedbed/recordedSeedbed';
@@ -8,6 +9,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { MulchLayerAmount } from '@/features/layout-editor/mulch/MulchEstimateSummary';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
+import { keyedByText } from '@/shared/ui/listKeys';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
@@ -99,11 +101,14 @@ export function RecordedAreaDetails({
                 <dt>{t('seedbed.actualTransplanted')}</dt>
                 <dd>
                   <ul>
-                    {transplants.map((change, index) => (
-                      <li key={index}>
-                        {display.plant(change.plant)} · {t('seedbed.transplantedCount', { count: change.transplanted })}
-                      </li>
-                    ))}
+                    {keyedByText(transplants, (change) => plantSelectionKey(change.plant)).map(
+                      ({ key, item: change }) => (
+                        <li key={key}>
+                          {display.plant(change.plant)} ·{' '}
+                          {t('seedbed.transplantedCount', { count: change.transplanted })}
+                        </li>
+                      ),
+                    )}
                   </ul>
                 </dd>
               </div>

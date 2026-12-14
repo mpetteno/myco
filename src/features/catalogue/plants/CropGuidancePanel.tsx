@@ -679,6 +679,7 @@ export function CropGuidancePanel({
                   <div className="space-y-2">
                     <p className="text-sm font-medium">{t('catalogue.monthWindows')}</p>
                     {row.windows.map((window, i) => (
+                      // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
                       <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
                         {(['start_month', 'end_month'] as const).map((key) => (
                           <MonthField

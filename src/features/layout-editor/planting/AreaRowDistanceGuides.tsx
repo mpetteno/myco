@@ -41,9 +41,12 @@ export function AreaRowDistanceGuides({
         return (
           <Group key={item.id}>
             <Line points={[start.xCm, start.yCm, end.xCm, end.yCm]} stroke={color} strokeWidth={1.25 / pixelsPerCm} />
-            {[start, end].map((point, index) => (
+            {[
+              { key: 'start', point: start },
+              { key: 'end', point: end },
+            ].map(({ key, point }) => (
               <Line
-                key={index}
+                key={key}
                 stroke={color}
                 strokeWidth={1.25 / pixelsPerCm}
                 points={

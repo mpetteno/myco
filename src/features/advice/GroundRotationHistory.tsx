@@ -5,6 +5,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
+import { keyedByText } from '@/shared/ui/listKeys';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AdviceReasons } from './CropAdvice';
@@ -54,12 +55,12 @@ export function GroundRotationHistory({
         <section className="space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-800/60">
           <h4 className="font-semibold">{t('planning.groundRecordedCrops')}</h4>
           <ul className="divide-y divide-stone-200 dark:divide-stone-700">
-            {observations.map((observation, index) => {
+            {keyedByText(observations, JSON.stringify).map(({ key, item: observation }) => {
               const day = String(observation.values?.date ?? '');
               const date = parseDay(day);
               const coverage = observation.values?.percent;
               return (
-                <li key={index} className="space-y-0.5 py-2 first:pt-0 last:pb-0">
+                <li key={key} className="space-y-0.5 py-2 first:pt-0 last:pb-0">
                   <p className="font-medium">{cropName(observation)}</p>
                   <Hint>{t('planning.groundRecordedOn', { date: date ? dateFormat.format(date) : day })}</Hint>
                   {typeof coverage === 'number' && (
