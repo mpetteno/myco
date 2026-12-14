@@ -1,9 +1,51 @@
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { after, afterEach, test } from 'node:test';
 
 import { JSDOM } from 'jsdom';
 
-import { loadPanel, cleanupPanel } from './mulch-panel.mjs';
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+
+const repository = join(directory, 'repository.mjs');
+
+writeFileSync(
+  repository,
+  `import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
+export const removeMulchType = async (current) => {
+  const fixture = globalThis.__mulchFixture;
+  fixture.removals.push(current);
+  if (fixture.removeError) throw new GardenStorageError('Removal failed', { translationKey: fixture.removeError === '42501' ? 'catalogue.removalAdminOnly' : 'catalogue.removalStale' });
+  await fixture.remove?.();
+  fixture.data = { ...fixture.data, types: fixture.data.types.filter(item => item.id !== current.id) };
+};
+export const loadMulchCatalogue = async () => {
+  const fixture = globalThis.__mulchFixture;
+  if (fixture.loadError) throw fixture.loadError;
+  return fixture.data;
+};
+export const saveMulchType = async (details, current) => {
+  const fixture = globalThis.__mulchFixture;
+  fixture.writes.push({ details, current });
+  await fixture.save();
+  return { id: current?.id ?? 'new-mulch', version: (current?.version ?? 0) + 1,
+    ...details, name: details.name.trim(), notes: details.notes.trim() };
+};`,
+);
+
+const loadPanel = () =>
+  loadModule('src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx', 'panel', {
+    plugins: [
+      {
+        name: 'mulch-fixtures',
+        enforce: 'pre',
+        resolveId(source) {
+          if (source.endsWith('/mulchCatalogueRepository')) return repository;
+        },
+      },
+    ],
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
+  });
 
 const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
 
@@ -31,7 +73,7 @@ afterEach(async () => {
 
 after(() => {
   dom.window.close();
-  cleanupPanel();
+  cleanupModules();
 });
 
 const button = (label) =>

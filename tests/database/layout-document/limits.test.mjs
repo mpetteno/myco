@@ -14,7 +14,7 @@ import { component, patternArea } from '../../support/fixtures/patterns.mjs';
 import { snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const model = await loadModule('tests/support/modules/limits.ts', 'limits-db');
+const model = await loadModule('tests/database/layout-document/limits-modules.ts', 'limits-db');
 let db;
 
 before(async () => {

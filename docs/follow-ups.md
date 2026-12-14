@@ -216,38 +216,39 @@ schema did.
   (`WorkspaceInspection.tsx`, `WorkspaceDrafts.tsx` and the others) take
   the whole `WorkspaceScreen` as one prop, which
   `react-budgets/max-props` cannot count.
-- **Each UI test file builds the app code for itself.** Thirty files share
-  the three harnesses in `tests/support/ui/`, and each builds its bundle
-  through `tests/support/loader.mjs`: about one second of processor time a
-  file. With every core free the suite takes 10 s; with two test files at a
-  time (`node --test --test-concurrency=2`) about 27 s. Phase 16b measured
-  what splitting the catalogue page tests costs the UI tests (three runs
-  each, alternating, on 14 December 2026): one file 13.9 s with two files at
-  a time and 25.2 s with one; two files 14.1 s and 25.4 s (1% more); three
-  files 5.5% more; six files 7% more. So they are in two files,
-  `ui/catalogue/page.test.mjs` and `entries.test.mjs`. A build shared
-  between test files would win the cost back. One was tried in phase 16b and
-  dropped: a kept build was reused after a file changed while it was being
-  built, after a reinstall that left `package-lock.json` as it was, and after
-  a change to `package.json`, and its clean-up could delete a folder another
-  test file was using. A shared build has to be keyed on the code Vite
-  actually read, on the installed packages (`node_modules/.package-lock.json`)
-  and on `package.json`, and written and cleaned up safely between test
-  files, or a test runs code that is no longer there.
+- **Each UI test file builds the app code for itself.** Twenty-nine files
+  share the three harnesses in `tests/support/ui/`, and each builds its
+  bundle through `tests/support/loader.mjs`: about one second of processor
+  time a file. With every core free the suite takes 10 s; with two test files
+  at a time (`node --test --test-concurrency=2`) about 27 s. When the
+  catalogue page tests were split, on 14 December 2026, the UI tests were
+  timed with two files at a time. Two catalogue page files cost 1% more than
+  one. Three cost 5.5% more, and six 7% more. So they are in two files,
+  `ui/catalogue/page.test.mjs` and `entries.test.mjs`.
+
+  A build shared between test files would win the cost back. One was tried
+  and dropped, because it reused a build that was out of date: after a file
+  changed while it was being built, after a reinstall that left
+  `package-lock.json` as it was, and after a change to `package.json`. Its
+  clean-up could also delete a folder another test file was using. A shared
+  build has to be rebuilt when the code Vite read, the installed packages
+  (`node_modules/.package-lock.json`) or `package.json` change. It also has
+  to be written and cleaned up safely between test files, or a test runs code
+  that is no longer there.
 - **Each database test file builds its own database.**
   `tests/support/database.mjs` starts PGlite and runs the Supabase stand-in
   and every migration for each of the 26 files in `tests/database/`, and 22 of
   them then seed the catalogue: about 0.7 s, and 1.5 s of processor time, a
-  file before its first test. Phase 16b measured it with two files at a time
-  (`node --test --test-concurrency=2 "tests/database/**/*.test.mjs"`, median
-  of eight runs on a busy machine): 12.4 s before, 12.5 s once the four
-  records tests moved to `records/direct-records.test.mjs`, 13.1 s (6% more)
-  with the planned three files and about 14% more with five. So
+  file before its first test. When the planner tests were split, the
+  database tests were timed with two files at a time. Moving the four records
+  tests to `records/direct-records.test.mjs` cost under 1%. Splitting the
+  rest into three files would have cost 6%, and into five about 14%. So
   `activities/draft-activity-planner.test.mjs` keeps 24 tests and 1,354
-  lines. Building the migrated, seeded database once and opening a copy in
-  each file (PGlite `dumpDataDir` and `loadDataDir`, keyed on the Supabase stand-in,
-  `db/migrations` and the seed) would let it split into draft work, seedbed
-  and transplants, crop scheduling and green manure.
+  lines. It could split into draft work, seedbed and transplants, crop
+  scheduling and green manure if the migrated, seeded database were built
+  once and each file opened a copy (PGlite `dumpDataDir` and `loadDataDir`).
+  That copy has to be rebuilt when the Supabase stand-in, `db/migrations` or
+  the seed change.
 - **Each unit test file starts Node and Vite for itself.** That costs about
   0.15 s of processor time a file before any test runs (starting Node,
   loading Vite and the first build, in about equal parts), so each new unit
