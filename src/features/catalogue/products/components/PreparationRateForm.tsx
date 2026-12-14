@@ -86,7 +86,7 @@ export function PreparationRateForm({
     }
   }
   return (
-    <Sheet phoneFull title={t('phase.preparationRates')} onClose={onClose} dismissible={!pending}>
+    <Sheet title={t('phase.preparationRates')} onClose={onClose} dismissible={!pending} phone={{ full: true }}>
       <form ref={form} onSubmit={submit} onChange={() => setDirty(true)} className="space-y-4">
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <fieldset disabled={pending} className="space-y-3">

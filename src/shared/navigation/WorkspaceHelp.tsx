@@ -5,7 +5,7 @@ import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
-type HelpControls = {
+export type HelpControls = {
   open: boolean;
   openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void;
 };

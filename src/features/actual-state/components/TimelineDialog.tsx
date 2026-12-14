@@ -193,10 +193,10 @@ export function TimelineDialog({
     content
   ) : (
     <Sheet
-      phoneFull={action === 'done' || action === 'revise' || action === 'correct'}
       title={label}
       dismissible={!save.pending}
       onClose={onClose}
+      phone={{ full: action === 'done' || action === 'revise' || action === 'correct' }}
     >
       {content}
     </Sheet>

@@ -10,7 +10,12 @@ export function GardenLocationSheet({ editor }: Props) {
   const { t } = useI18n();
   const { location, persistence } = editor;
   return (
-    <Sheet phoneFull title={t('location.title')} dismissible={!location.saving} onClose={() => location.setOpen(false)}>
+    <Sheet
+      title={t('location.title')}
+      dismissible={!location.saving}
+      onClose={() => location.setOpen(false)}
+      phone={{ full: true }}
+    >
       <p role="alert">{location.error}</p>
       <div inert={location.saving}>
         <GardenLocationForm initial={persistence.getCurrent().location} onSave={location.save} />

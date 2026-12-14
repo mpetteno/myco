@@ -20,7 +20,7 @@ export function OutcomeDialogs({ bedId, outcome, onPlantOutcome, onReloadPlants 
   return (
     <>
       {mode && picking.positionList && plantLayout && (
-        <Sheet title={t('plants.selectByRow')} onClose={() => picking.setPositionList(false)} phoneFull>
+        <Sheet title={t('plants.selectByRow')} onClose={() => picking.setPositionList(false)} phone={{ full: true }}>
           <TransplantPositionPicker
             layout={plantLayout}
             selected={picking.positions}

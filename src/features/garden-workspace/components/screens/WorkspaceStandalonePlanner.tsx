@@ -33,7 +33,6 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
         header={
           <PageHeader
             title={t('timeline.plan')}
-            headingRef={screen.plannerHeading}
             subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
               .filter(Boolean)
               .join(' · ')}
@@ -51,6 +50,7 @@ export function WorkspaceStandalonePlanner({ screen, action, draft, form, feedba
                 />
               </>
             }
+            heading={{ ref: screen.plannerHeading }}
           />
         }
       >

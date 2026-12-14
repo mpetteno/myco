@@ -37,11 +37,10 @@ export function GardenAdvice({
   return (
     <EditorSidebar
       open
-      phoneFull
       id={gardenAdvicePanel}
       title={t('editor.advice')}
-      focusTarget={gardenAdviceButton}
-      onClose={onClose}
+      display={{ phoneFull: true }}
+      close={{ focusTarget: gardenAdviceButton, onClose }}
     >
       <AdviceTabs view={view} onChange={setView} />
       {view === 'upcoming' ? (

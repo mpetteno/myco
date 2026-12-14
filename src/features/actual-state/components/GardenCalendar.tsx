@@ -101,21 +101,20 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   return (
     <EditorSidebar
       open
-      phoneFull
       id={calendarPanelId}
       title={t('timeline.calendar')}
-      focusTarget={calendarButtonId}
-      onClose={panel.onClose}
       bodyRef={scroll}
-      actions={
-        !form && (
+      display={{ phoneFull: true }}
+      close={{ focusTarget: calendarButtonId, onClose: panel.onClose }}
+      header={{
+        actions: !form && (
           <CalendarPanelActions
             refreshing={refreshing}
             onRefresh={panel.onRefresh}
             onFullCalendar={panel.onFullCalendar}
           />
-        )
-      }
+        ),
+      }}
     >
       {form ?? (
         <>

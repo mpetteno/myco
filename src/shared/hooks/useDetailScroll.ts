@@ -17,13 +17,7 @@ export function useDetailScroll(ready: boolean): { remember: () => void; restore
     if (ready && saved?.restore) {
       saved.restore = false;
       saved.scroller.scrollTop = saved.top;
-      const trigger = saved.trigger?.isConnected
-        ? saved.trigger
-        : saved.entryId
-          ? [...saved.scroller.querySelectorAll<HTMLElement>('[data-detail-entry]')].find(
-              (item) => item.dataset.detailEntry === saved.entryId,
-            )
-          : null;
+      const trigger = restoredTrigger(saved);
       const fallback = !trigger
         ? [...saved.scroller.querySelectorAll<HTMLElement>('input[type="search"]')].find(
             (item) => !item.closest('[hidden], [inert]'),
@@ -49,4 +43,21 @@ export function useDetailScroll(ready: boolean): { remember: () => void; restore
       if (memory.current) memory.current.restore = true;
     },
   };
+}
+
+// The control that opened the detail, or the list entry it was about when that control is gone.
+function restoredTrigger({
+  trigger,
+  entryId,
+  scroller,
+}: {
+  trigger: HTMLElement | null;
+  entryId?: string;
+  scroller: Element;
+}): HTMLElement | null | undefined {
+  if (trigger?.isConnected) return trigger;
+  if (!entryId) return null;
+  return [...scroller.querySelectorAll<HTMLElement>('[data-detail-entry]')].find(
+    (item) => item.dataset.detailEntry === entryId,
+  );
 }

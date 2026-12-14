@@ -35,9 +35,7 @@ export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, me
     <>
       <PageHeader
         title={title}
-        headingRef={headingRef}
         titleControl={mode.stateBesideTitle ? stateSelector : undefined}
-        tone={mode.correction ? 'draft' : 'default'}
         back={{ label: backLabel ?? t('editor.backGarden'), onClick: navigation.onBack, disabled: busy }}
         actions={
           <>
@@ -51,6 +49,8 @@ export function PhoneWorkspaceHeader({ heading, headingRef, mode, navigation, me
             />
           </>
         }
+        heading={{ ref: headingRef }}
+        display={{ tone: mode.correction ? 'draft' : 'default' }}
       />
       <div className="phone-editor-controls">
         {planAction ?? notesAction}

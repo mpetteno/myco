@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/account/components/AuthShell';
@@ -7,72 +7,46 @@ import { GardenTimelinePage } from '@/features/garden-workspace/components/Garde
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
 import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
-import { readDestination, writeDestination } from '@/features/gardens/utils/workspaceSession';
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
-import type { Destination } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import type { TrailStep } from './useWorkspaceDestination';
+import { useWorkspaceDestination } from './useWorkspaceDestination';
+
+const editorBackKeys: Record<EditorContext, TranslationKey> = {
+  garden: 'workspace.backGarden',
+  bed: 'workspace.backBed',
+  area: 'workspace.backArea',
+};
+
+type NoGardenStatusProps = { loading: boolean; error: string; onRetry: () => void; onCreate: () => void };
+
 export function GardensWorkspace({ user }: { user: AppUser }) {
   const { t } = useI18n();
   const store = useGardens(user.id);
   const phone = usePhoneLayout();
-  const [picking, setPicking] = useState(false);
+  const settled = !store.loading && !store.error;
+  const { destination, previous, catalogueVisited, picking, setPicking, navigate, back, restart } =
+    useWorkspaceDestination(user.id, { hasActive: !!store.active, settled });
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const [latestGarden, setLatestGarden] = useState<SavedGarden>();
-  const calendarGarden =
-    latestGarden?.id === store.active?.id ? latestGarden : store.active ? { ...store.active, beds: [] } : undefined;
+  const calendarGarden = currentGarden(latestGarden, store.active);
   const [changing, setChanging] = useState(false);
-  const [requestedDestination, setDestination] = useState<Destination>(() => readDestination(user.id));
-  const calendarUnavailable = requestedDestination === 'calendar' && !store.active;
-  const destination = calendarUnavailable ? 'gardens' : requestedDestination;
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
-  const [catalogueVisited, setCatalogueVisited] = useState(catalogueOpen);
-  const [trail, setTrail] = useState<readonly { destination: Destination; picking: boolean }[]>([]);
   const rememberCurrentState = useCallback((garden: SavedGarden) => setLatestGarden(garden), []);
-  const previous = trail.at(-1);
-  const backLabel =
-    previous?.destination === 'calendar'
-      ? t('calendar.back')
-      : previous?.destination === 'catalogue'
-        ? t('catalogue.cancel')
-        : store.active && !previous?.picking
-          ? t(
-              editorContext === 'garden'
-                ? 'workspace.backGarden'
-                : editorContext === 'bed'
-                  ? 'workspace.backBed'
-                  : 'workspace.backArea',
-            )
-          : t('catalogue.backToGardens');
+  const backLabel = t(backLabelKey(previous, !!store.active, editorContext));
 
-  // The calendar needs an open garden. Once the gardens have loaded without one, the request is dropped.
-  if (calendarUnavailable && !store.loading && !store.error) setDestination('gardens');
-  useLayoutEffect(() => {
-    if (!calendarUnavailable) writeDestination(user.id, destination);
-  }, [user.id, destination, calendarUnavailable]);
-
-  function navigate(next: Destination) {
-    if (next === destination) return;
-    setTrail([...trail, { destination, picking }]);
-    setPicking(false);
-    if (next === 'catalogue') setCatalogueVisited(true);
-    setDestination(next);
-  }
-  function back() {
-    setTrail(trail.slice(0, -1));
-    setDestination(previous?.destination ?? 'gardens');
-    setPicking(previous?.picking ?? false);
-  }
   function openPicker() {
     setCreatingGarden(false);
     setPicking(true);
@@ -80,22 +54,20 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
   async function deleteActiveGarden(garden: SavedGarden) {
     await store.remove(garden);
     setLatestGarden(undefined);
-    setTrail([]);
-    setDestination('gardens');
+    restart(store.gardens.some((item) => item.id !== garden.id));
     setCreatingGarden(false);
-    setPicking(store.gardens.some((item) => item.id !== garden.id));
   }
   return (
     <WorkspaceNavigation
       destination={destination}
       onNavigate={navigate}
       user={user}
-      calendarAvailable={!!store.active && !store.loading && !store.error}
+      calendarAvailable={!!store.active && settled}
     >
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <FieldScope prefix={catalogueOpen ? 'hidden-gardens-' : ''}>
         <div data-workspace-screen="gardens" hidden={catalogueOpen} inert={catalogueOpen}>
-          {store.active && !store.loading && !store.error ? (
+          {store.active && settled ? (
             <GardenTimelinePage
               key={`${store.active.id}:${store.editorVersion}`}
               user={user}
@@ -124,37 +96,17 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                     }
                   : undefined
               }
-              actions={
-                <WorkspaceNav
-                  phoneMenu={phone}
-                  onChooseGardens={!store.loading && !store.error ? openPicker : undefined}
-                />
-              }
+              actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? openPicker : undefined} />}
             >
-              {store.loading ? (
-                <p role="status">{t('workspace.loading')}</p>
-              ) : store.error ? (
-                <>
-                  <ErrorText role="alert">{store.error}</ErrorText>
-                  <Button onClick={store.retry}>{t('translation.retry')}</Button>
-                </>
-              ) : (
-                <>
-                  <Hint size="sm">{t('workspace.firstGarden')}</Hint>
-                  <Button onClick={openPicker}>{t('workspace.createFirstGarden')}</Button>
-                  <Button variant="secondary" onClick={store.retry}>
-                    {t('workspace.refreshGardens')}
-                  </Button>
-                </>
-              )}
+              <NoGardenStatus loading={store.loading} error={store.error} onRetry={store.retry} onCreate={openPicker} />
             </AuthShell>
           )}
           {picking && (
             <Sheet
               title={creatingGarden || !store.gardens.length ? t('workspace.createGarden') : t('workspace.yourGardens')}
-              phoneFull={creatingGarden || !store.gardens.length}
               dismissible={!changing}
               onClose={() => setPicking(false)}
+              phone={{ full: creatingGarden || !store.gardens.length }}
             >
               <GardensPicker
                 gardens={store.gardens}
@@ -184,5 +136,44 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
         </div>
       </FieldScope>
     </WorkspaceNavigation>
+  );
+}
+
+// Back names the screen it returns to: the calendar, the catalogue, the open garden's editor or the gardens.
+function backLabelKey(
+  previous: TrailStep | undefined,
+  hasActive: boolean,
+  editorContext: EditorContext,
+): TranslationKey {
+  if (previous?.destination === 'calendar') return 'calendar.back';
+  if (previous?.destination === 'catalogue') return 'catalogue.cancel';
+  if (hasActive && !previous?.picking) return editorBackKeys[editorContext];
+  return 'catalogue.backToGardens';
+}
+
+// The open garden as last edited, or as saved without its beds until the editor reports it.
+function currentGarden(latest: SavedGarden | undefined, active: SavedGarden | null) {
+  if (latest?.id === active?.id) return latest;
+  return active ? { ...active, beds: [] } : undefined;
+}
+
+function NoGardenStatus({ loading, error, onRetry, onCreate }: NoGardenStatusProps) {
+  const { t } = useI18n();
+  if (loading) return <p role="status">{t('workspace.loading')}</p>;
+  if (error)
+    return (
+      <>
+        <ErrorText role="alert">{error}</ErrorText>
+        <Button onClick={onRetry}>{t('translation.retry')}</Button>
+      </>
+    );
+  return (
+    <>
+      <Hint size="sm">{t('workspace.firstGarden')}</Hint>
+      <Button onClick={onCreate}>{t('workspace.createFirstGarden')}</Button>
+      <Button variant="secondary" onClick={onRetry}>
+        {t('workspace.refreshGardens')}
+      </Button>
+    </>
   );
 }

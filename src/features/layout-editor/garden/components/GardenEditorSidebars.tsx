@@ -50,11 +50,10 @@ export function GardenEditorSidebars({ editor }: Props) {
       {flags.addOpen && (
         <EditorSidebar
           open
-          phoneFull
           id="garden-add-bed"
           title={t('editor.addBed')}
-          focusTarget="garden-add-bed-button"
-          onClose={close}
+          display={{ phoneFull: true }}
+          close={{ focusTarget: 'garden-add-bed-button', onClose: close }}
         >
           <BedForm
             showHeading={false}
@@ -72,11 +71,10 @@ export function GardenEditorSidebars({ editor }: Props) {
       {flags.addComposterOpen && (
         <EditorSidebar
           open
-          phoneFull
           id="garden-add-composter"
           title={t('composter.add')}
-          focusTarget="garden-add-composter-button"
-          onClose={close}
+          display={{ phoneFull: true }}
+          close={{ focusTarget: 'garden-add-composter-button', onClose: close }}
         >
           <ComposterForm
             beds={layout.beds}
@@ -92,11 +90,10 @@ export function GardenEditorSidebars({ editor }: Props) {
       {view.panel === 'composter' && selectedComposter && (
         <EditorSidebar
           open
-          phoneFull={flags.canEditComposters}
           id="garden-composter"
           title={flags.canEditComposters ? t('composter.edit') : selectedComposter.name}
-          focusTarget={gardenCanvasId}
-          onClose={close}
+          display={{ phoneFull: flags.canEditComposters }}
+          close={{ focusTarget: gardenCanvasId, onClose: close }}
         >
           {flags.canEditComposters ? (
             <ComposterForm

@@ -8,6 +8,12 @@ const MAX_PHOTO_EDGE_PX = 1600;
 
 const PHOTO_QUALITY = 0.82;
 
+// The file extension of each encoded type; anything else is PNG.
+const photoExtensions: ReadonlyMap<string, string> = new Map([
+  ['image/webp', 'webp'],
+  ['image/jpeg', 'jpg'],
+]);
+
 export async function preparePhoto(file: File): Promise<File> {
   const image = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
@@ -26,7 +32,7 @@ export async function preparePhoto(file: File): Promise<File> {
       encoded = (await encode(canvas, 'image/jpeg')) ?? encoded;
     }
     if (!encoded?.size) throw new Error('Could not encode the photo.');
-    const extension = encoded.type === 'image/webp' ? 'webp' : encoded.type === 'image/jpeg' ? 'jpg' : 'png';
+    const extension = photoExtensions.get(encoded.type) ?? 'png';
     return new File([encoded], `photo.${extension}`, { type: encoded.type });
   } finally {
     image.close();

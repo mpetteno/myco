@@ -50,12 +50,11 @@ export function DraftHistoryPanel(props: Props) {
   return (
     <EditorSidebar
       open
-      phoneFull
       id={draftHistoryPanelId}
       title={t('draftHistory.title')}
-      subtitle={title}
-      focusTarget={draftHistoryButtonId}
-      onClose={props.onClose}
+      display={{ phoneFull: true }}
+      header={{ subtitle: title }}
+      close={{ focusTarget: draftHistoryButtonId, onClose: props.onClose }}
     >
       <div className="space-y-4 text-sm">
         {props.onSelectArea && parts && (

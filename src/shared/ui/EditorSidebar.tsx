@@ -8,43 +8,53 @@ import { subduedText } from './classNames';
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
 
-type Props = {
-  id: string;
-  title: string;
+/** Text and controls in the header of the panel. */
+export type SidebarHeader = {
   subtitle?: string;
-  /** Not given, the panel is hidden unless `desktopDefault` shows it. */
-  open?: boolean;
-  /** Shows the panel on a wide screen while `open` is not given. */
-  desktopDefault?: boolean;
-  /** The id of the control that gets the focus back when the panel is closed. */
-  focusTarget: string;
-  onClose: () => void;
-  closeDisabled?: boolean;
   /** Controls in the header of the panel, before the one that hides it. */
   actions?: ReactNode;
-  /** The part of the panel that scrolls. */
-  bodyRef?: Ref<HTMLDivElement>;
-  children: ReactNode;
+};
+
+/** How the panel is hidden. */
+export type SidebarClose = {
+  onClose: () => void;
+  /** The id of the control that gets the focus back when the panel is closed. */
+  focusTarget: string;
+  disabled?: boolean;
+};
+
+/** How the panel shows on a wide screen and on a phone. */
+export type SidebarDisplay = {
+  /** Shows the panel on a wide screen while `open` is not given. */
+  desktopDefault?: boolean;
   /** On a phone the panel opens as a sheet that fills the screen. */
   phoneFull?: boolean;
   /** The label of the back arrow of that sheet. The label that hides the panel unless given. */
   phoneBackLabel?: string;
 };
 
+type Props = {
+  id: string;
+  title: string;
+  /** Not given, the panel is hidden unless `display.desktopDefault` shows it. */
+  open?: boolean;
+  header?: SidebarHeader;
+  close: SidebarClose;
+  display?: SidebarDisplay;
+  /** The part of the panel that scrolls. */
+  bodyRef?: Ref<HTMLDivElement>;
+  children: ReactNode;
+};
+
 export function EditorSidebar({
   id,
   title,
-  subtitle,
   open,
-  desktopDefault,
-  focusTarget,
-  onClose,
-  closeDisabled,
-  actions,
+  header: { subtitle, actions } = {},
+  close: { onClose, focusTarget, disabled: closeDisabled },
+  display: { desktopDefault, phoneFull, phoneBackLabel } = {},
   bodyRef,
   children,
-  phoneFull,
-  phoneBackLabel,
 }: Props) {
   const { t } = useI18n();
   const panelId = useScopedId(id);
@@ -59,13 +69,12 @@ export function EditorSidebar({
     return open ? (
       <Sheet
         title={title}
-        phoneFull
-        phoneBackLabel={phoneBackLabel ?? t('editor.hideControls')}
         bodyRef={bodyRef}
-        returnFocusId={returnFocusId}
         tools={actions}
         dismissible={!closeDisabled}
         onClose={() => (navigation ? navigation.request(onClose) : onClose())}
+        phone={{ full: true, backLabel: phoneBackLabel ?? t('editor.hideControls') }}
+        focus={{ returnId: returnFocusId }}
       >
         <aside id={panelId} aria-label={title} className="space-y-4 break-words">
           {subtitle && <p className={`text-sm ${subduedText}`}>{subtitle}</p>}

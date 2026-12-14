@@ -42,7 +42,6 @@ export function PhoneDetailScreen({ nav, user, place, status, work, actions, sav
     >
       <PageHeader
         title={bed?.name ?? entry?.title ?? t('phone.activities')}
-        headingRef={nav.refs.detailHeading}
         back={{
           label: t(nav.tab === 'activities' ? 'phone.backToActivities' : 'phone.backToRecap'),
           onClick: nav.closeDetail,
@@ -60,6 +59,7 @@ export function PhoneDetailScreen({ nav, user, place, status, work, actions, sav
             />
           </>
         }
+        heading={{ ref: nav.refs.detailHeading }}
       />
       <div ref={nav.refs.detailScroll} className={`${phoneScrollClass} pb-[max(1rem,env(safe-area-inset-bottom))]`}>
         <div className="phone-content space-y-6">

@@ -54,11 +54,10 @@ export function PreviewGarden({
       {composter && (
         <EditorSidebar
           open
-          phoneFull
           id="preview-composter"
           title={composter.name}
-          focusTarget={gardenCanvasId}
-          onClose={() => setSelected(null)}
+          display={{ phoneFull: true }}
+          close={{ focusTarget: gardenCanvasId, onClose: () => setSelected(null) }}
         >
           <ComposterDetails bin={composter} beds={document.beds} />
           {gardenId && (

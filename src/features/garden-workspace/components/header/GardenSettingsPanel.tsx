@@ -93,11 +93,13 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
     return (
       <Sheet
         title={t(sectionTitles[section])}
-        phoneFull={section !== 'name' && section !== 'delete'}
-        phoneBackLabel={t(settingsBackLabel({ phone: !!phone, resizable: !!size }))}
         onClose={close}
         dismissible={!pending}
-        focusKey={section}
+        phone={{
+          full: section !== 'name' && section !== 'delete',
+          backLabel: t(settingsBackLabel({ phone: !!phone, resizable: !!size })),
+        }}
+        focus={{ key: section }}
       >
         {content}
       </Sheet>
@@ -107,9 +109,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
       open
       title={t('workspace.settings')}
       id={gardenSettingsPanelId}
-      focusTarget={gardenSettingsButtonId}
-      onClose={close}
-      closeDisabled={pending}
+      close={{ focusTarget: gardenSettingsButtonId, onClose: close, disabled: pending }}
     >
       {content}
     </EditorSidebar>

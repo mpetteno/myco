@@ -27,13 +27,10 @@ export function BedInspectorPanel({
     <EditorSidebar
       id="bed-inspector"
       title={title}
-      subtitle={subtitle}
       open={open}
-      desktopDefault={open === undefined}
-      focusTarget={focusTarget}
-      onClose={onClose}
-      phoneFull={phoneFull}
-      phoneBackLabel={phoneBackLabel}
+      header={{ subtitle }}
+      display={{ desktopDefault: open === undefined, phoneFull, phoneBackLabel }}
+      close={{ focusTarget, onClose }}
     >
       {children}
     </EditorSidebar>

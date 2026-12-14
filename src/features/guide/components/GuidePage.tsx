@@ -205,11 +205,9 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   if (phone)
     return (
       <Sheet
-        phoneFull
-        currentPanel="help"
         title={t('language.helpTitle')}
-        phoneBackLabel={t('guide.back')}
         onClose={onBack}
+        phone={{ full: true, currentPanel: 'help', backLabel: t('guide.back') }}
       >
         {content}
       </Sheet>
@@ -222,9 +220,9 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
         header={
           <PageHeader
             title={t('language.helpTitle')}
-            headingRef={title}
             back={{ label: t('guide.back'), onClick: onBack }}
             actions={<ThemeToggle />}
+            heading={{ ref: title }}
           />
         }
       >

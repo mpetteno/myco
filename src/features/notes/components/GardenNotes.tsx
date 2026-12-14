@@ -175,7 +175,6 @@ export function GardenNotes({
   const header = (
     <PageHeader
       title={t(title)}
-      headingRef={heading}
       subtitle={subtitle}
       back={{
         label: screen && !direct ? t('notes.backToNotes') : (backLabel ?? t('editor.backGarden')),
@@ -201,6 +200,7 @@ export function GardenNotes({
           )
         )
       }
+      heading={{ ref: heading }}
     />
   );
   const composer = screen && screen.kind !== 'delete' && (

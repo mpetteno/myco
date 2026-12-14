@@ -25,7 +25,6 @@ export function PhoneMainHeader({ tab, gardenName, headingRef, user, onChooseGar
   return (
     <PageHeader
       title={recap ? gardenName : t(phoneTabLabels[tab])}
-      headingRef={headingRef}
       back={{
         label: t(recap ? 'catalogue.backToGardens' : 'phone.backToRecap'),
         onClick: recap ? onChooseGarden : onRecap,
@@ -36,6 +35,7 @@ export function PhoneMainHeader({ tab, gardenName, headingRef, user, onChooseGar
           <WorkspaceNav user={user} phoneMenu onChooseGardens={onChooseGarden} onOpenCalendar={onCalendar} />
         </>
       }
+      heading={{ ref: headingRef }}
     />
   );
 }

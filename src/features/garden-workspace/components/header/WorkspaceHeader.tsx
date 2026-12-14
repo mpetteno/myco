@@ -123,10 +123,7 @@ export function WorkspaceHeader({ heading, mode, navigation, tools, menu, busy =
         title={heading.title}
         subtitle={heading.subtitle}
         status={heading.status}
-        stackActions={onChooseDraft ? 'xl' : 'sm'}
-        headingRef={headingRef}
         titleControl={stateBesideTitle ? parts.stateSelector : undefined}
-        tone={correction ? 'draft' : 'default'}
         back={{ label: heading.backLabel ?? t('editor.backGarden'), onClick: navigation.onBack, disabled: busy }}
         actions={
           correction ? (
@@ -144,6 +141,8 @@ export function WorkspaceHeader({ heading, mode, navigation, tools, menu, busy =
             </>
           )
         }
+        display={{ stackActions: onChooseDraft ? 'xl' : 'sm', tone: correction ? 'draft' : 'default' }}
+        heading={{ ref: headingRef }}
       />
     );
 

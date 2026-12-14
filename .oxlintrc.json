@@ -42,7 +42,7 @@
     "react/set-state-in-effect": "warn",
     "react/immutability": "error",
     "react/preserve-manual-memoization": "warn",
-    "import/no-cycle": "warn",
+    "import/no-cycle": "error",
     "typescript/no-base-to-string": "warn",
     "typescript/restrict-template-expressions": "warn",
     "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }]

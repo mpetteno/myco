@@ -4,6 +4,18 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 
 import { BackButton } from './BackButton';
 
+/** The title element: an `h1` unless `as` says otherwise. */
+export type PageHeading = { ref?: Ref<HTMLHeadingElement>; id?: string; as?: 'h1' | 'h2' };
+
+/** How the header looks and whether it can be used. */
+export type PageHeaderDisplay = {
+  /** `draft` colours the header amber, to set an editing mode apart from the normal screen. */
+  tone?: 'default' | 'draft';
+  /** Gives the actions a row of their own under the title until the screen is this wide. */
+  stackActions?: 'sm' | 'xl';
+  inert?: boolean;
+};
+
 type Props = {
   title: string;
   /** A line under the title. A phone does not show it. */
@@ -14,14 +26,8 @@ type Props = {
   /** A control placed right after the title. */
   titleControl?: ReactNode;
   back?: { label: string; onClick: () => void; disabled?: boolean };
-  headingRef?: Ref<HTMLHeadingElement>;
-  /** Gives the actions a row of their own under the title until the screen is this wide. */
-  stackActions?: 'sm' | 'xl';
-  headingId?: string;
-  headingAs?: 'h1' | 'h2';
-  /** `draft` colours the header amber, to set an editing mode apart from the normal screen. */
-  tone?: 'default' | 'draft';
-  inert?: boolean;
+  heading?: PageHeading;
+  display?: PageHeaderDisplay;
 };
 
 export function PageHeader({
@@ -31,12 +37,8 @@ export function PageHeader({
   actions,
   titleControl,
   back,
-  headingRef,
-  headingId,
-  headingAs: Heading = 'h1',
-  tone = 'default',
-  inert,
-  stackActions,
+  heading: { ref: headingRef, id: headingId, as: Heading = 'h1' } = {},
+  display: { tone = 'default', stackActions, inert } = {},
 }: Props) {
   const phone = usePhoneLayout();
   const surface =

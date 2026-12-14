@@ -101,7 +101,7 @@ export function PlantOutcomeForm({
   }
 
   return (
-    <Sheet title={label} dismissible={!saving} phoneFull onClose={onClose}>
+    <Sheet title={label} dismissible={!saving} onClose={onClose} phone={{ full: true }}>
       <form
         className="space-y-4"
         onSubmit={(event) => {

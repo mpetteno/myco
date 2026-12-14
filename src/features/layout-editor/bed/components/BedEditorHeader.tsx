@@ -78,7 +78,6 @@ export function BedEditorHeader({
     <>
       <PageHeader
         title={bed.name}
-        headingRef={heading}
         back={{ label: backLabel ?? t('editor.backGarden'), onClick: onBack, disabled: leaving }}
         subtitle={
           <>
@@ -94,6 +93,7 @@ export function BedEditorHeader({
             <WorkspaceNav user={user} onOpenCalendar={onOpenCalendar} calendarDisabled={leaving} />
           </>
         }
+        heading={{ ref: heading }}
       />
       {phone && (
         <div className="phone-editor-controls">

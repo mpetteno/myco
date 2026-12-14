@@ -55,10 +55,10 @@ export function CalendarSync({
 
   return (
     <Sheet
-      phoneFull
       title={t('calendarSync.title')}
       onClose={onClose}
       dismissible={!pending || subscription === undefined}
+      phone={{ full: true }}
     >
       <div className="space-y-4 pb-4 text-sm">
         {sync.error && (

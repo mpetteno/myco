@@ -15,12 +15,14 @@ export function ComposterEditor({ view }: Props) {
   return (
     <EditorSidebar
       open
-      phoneFull
       id={addingComposter ? 'garden-add-composter' : 'garden-edit-composter'}
       title={t(addingComposter ? 'composter.add' : 'composter.edit')}
-      closeDisabled={busy}
-      focusTarget={addingComposter ? 'garden-add-composter-button' : gardenCanvasId}
-      onClose={() => panels.setPanel(editingComposter ? 'composter' : undefined)}
+      display={{ phoneFull: true }}
+      close={{
+        disabled: busy,
+        focusTarget: addingComposter ? 'garden-add-composter-button' : gardenCanvasId,
+        onClose: () => panels.setPanel(editingComposter ? 'composter' : undefined),
+      }}
     >
       <ComposterForm
         key={editingComposter?.id}

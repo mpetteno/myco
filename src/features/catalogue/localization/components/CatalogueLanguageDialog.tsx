@@ -53,11 +53,10 @@ export function CatalogueLanguageDialog({
   const sourceChanged = entry && current && (entry.source[field] ?? '').trim() !== sourceValue.trim();
   return (
     <Sheet
-      phoneFull
-      onNavigateAway={onClose}
       title={t('language.dialog')}
       dismissible={!pending}
       onClose={() => (bridge.current ? bridge.current.close() : onClose())}
+      phone={{ full: true, onNavigateAway: onClose }}
     >
       {!current ? (
         <p>{t('language.saveFirst')}</p>

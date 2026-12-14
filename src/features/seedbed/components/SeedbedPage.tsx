@@ -104,9 +104,9 @@ export function SeedbedPage({ draft, references, location, userId, disabled, onS
       </div>
       {editing && (
         <Sheet
-          phoneFull
           title={editing.group ? display.plant(editing.group.plant) : t('seedbed.addManual')}
           onClose={() => setEditing(undefined)}
+          phone={{ full: true }}
         >
           <ManualSowingForm
             userId={userId}
