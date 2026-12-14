@@ -180,23 +180,20 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   [lint: `react-budgets/component-file`]
 - A component takes at most eight props, and a component or a hook holds at
   most six `useState`. Past
-  that, group the props by what they are about, split the component or pass
-  children, and move state that belongs together into a reducer or a named
-  hook. [lint: `react-budgets/max-props`,
+  that, split the component or pass children, and move state that belongs
+  together into a reducer with named events (see [State](#state)). A hook
+  does not hand out its setters. [lint: `react-budgets/max-props`,
   `react-budgets/max-use-state`]
 - No component, and no function that returns markup, is defined inside a
   component: React would take it for a new component on every render and drop
   its state. Make it a component in its own file. A prop that takes a function
   returning markup is named `render…`.
   [lint: `react/no-unstable-nested-components`]
-- When the parts of one screen need much of its state, the screen builds one
-  typed value on each render and the parts read it through a context, as the
-  cards of the plan draft do (`features/planning/hooks/plannerContext.ts`). The hook
-  that reads it throws when no screen is above it.
-- A screen whose state outgrows these budgets keeps it in hooks, one per
-  concern, put together by one controller hook; the screen then only draws, as
-  `features/planning/hooks/usePlanDraftController.ts` does for `ReviewSchedule.tsx`.
-  A ref is written only by the hook that creates it: the others call a
+- A screen whose state outgrows these budgets keeps its transitions in one
+  reducer with named events, and each of its parts and hooks takes only what
+  it reads and the actions it calls, not one value with everything the screen
+  has. How state is shared is in [State](#state).
+- A ref is written only by the hook that creates it: the others call a
   function it returns (`setSaving`, `focusAfterUpdate`). [lint:
   `react/immutability` reports a write through a hook argument]
 - Do not read or write `ref.current` while a component renders: React may
@@ -234,8 +231,83 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   measured, or for a value that must stay the same between renders. One that
   stays lists exactly what it reads.
   [lint: `react/preserve-manual-memoization`]
-- A component gets its data and its actions as props. Loading and saving
-  belong to a hook or to the page, and those call the repository.
+- A component gets its data and its actions as props, or reads server data
+  through a query hook. It does not import a repository: loading and saving
+  follow [State](#state).
+
+### State
+
+Ask first what kind of value it is. Each kind below has one home, and only
+interface state is placed by how far apart the components that read it are.
+The code does not keep all of these rules yet; [Follow-ups](follow-ups.md)
+lists what breaks them.
+
+1. **Worked out, not stored.** A value that can be worked out from props,
+   state or loaded data is not state: compute it while rendering. Keep the
+   smallest fact, an id rather than the object, and pass one fact once.
+   [lint: `react/set-state-in-effect`]
+2. **Server data is read through TanStack Query.** A copy of what the
+   database owns is read with a query hook of its feature, keyed by what it
+   asks for, which calls the repository. It is not copied into `useState`
+   and not kept in a context. A reload keeps the last data on screen, and a
+   hidden screen does not reload. Each kind of data has one reload policy,
+   set in its query: garden data reloads on window focus when it is out of
+   date; catalogue data does not.
+3. **One way to save.** A save is a mutation: one at a time, with its own
+   pending and error state, and a request id that stays the same while its
+   arguments do. When it succeeds it marks the reads it changed as out of
+   date; it does not patch copies by hand. The open garden document is the
+   exception: it saves through `features/gardens/utils/GardenSaveQueue.ts`.
+4. **A draft has one owner.** What a person is editing, a form or the open
+   document, is the editor's own state: copied once from loaded data, reset
+   with `key` when another thing opens, and saved through one path. Its copy
+   as last saved lives in the same place, not beside it. While a save
+   conflict is open, the editor accepts no edit; the camera still moves.
+   Undo covers the document only.
+5. **Where the person is lives in the address.** The garden, the page and the
+   draft are read from and written to the URL by one navigation module,
+   through the History API and `useSyncExternalStore`, so a reload, a link
+   and the Back gesture bring them back. Session storage keeps only what a
+   link should not carry. No other file calls `history.pushState` or reads
+   `location`.
+6. **Browser storage goes through one typed module per concern.** Its key
+   names its owner and a version, what it reads is checked, it is read
+   through `useSyncExternalStore` and never while rendering, and it says when
+   its keys are removed. The theme is the model (`shared/theme/theme.ts`).
+7. **What lives outside React is read with `useSyncExternalStore`.** The
+   session, a media query, the network, a save queue: one module with
+   `subscribe` and `getSnapshot`, shared by every reader. No effect copies it
+   into state.
+8. **Interface state stays as low as it can.** For one component, `useState`.
+   For values that change together, or that several handlers change, one
+   reducer with named events: a pure function, tested without rendering. Move
+   state down again when one child is its only user.
+   [lint: `react-budgets/max-use-state`]
+9. **Lifted state has one owner.** The closest common parent owns it and
+   passes down values and actions named for what they do, never a setter. A
+   child does not copy its state up through a callback or an effect. Pass
+   `children` or a slot so that layers that only forward drop out.
+   [lint: `react-budgets/max-props`]
+10. **Context carries values that rarely change, or one screen's state and
+    actions apart.** App-wide: the person, the language, the theme,
+    services. For one screen: the provider sits at the top of the screen,
+    state and actions are two contexts, actions keep their identity between
+    renders, no setter is in either value, and each holds what its readers
+    need. The hook that reads a context throws when no provider is above it,
+    and no component adds a fallback provider.
+11. **No store library without a measured need.** A store comes only where a
+    profile shows readers rendering too often after the rules above. It is
+    then scoped to that screen and reached through context.
+
+Beside these:
+
+- A ref is not state; see the rule on refs above.
+- A load has one status, `'loading' | 'ready' | 'failed'`, with its data or
+  its failure, not several flags.
+- State holds a message key or a failure, not translated text; the text is
+  made while rendering.
+- A screen that is hidden is hidden in one place; nothing below it needs its
+  own "am I visible" prop.
 
 ## Values
 
