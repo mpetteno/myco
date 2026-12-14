@@ -1,3 +1,6 @@
+import { english } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+
 import { areasFit } from './areaPlan';
 import { bedsOverlap, isInsideGarden } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
@@ -26,21 +29,28 @@ export function getResizeHandlePosition(bed: Bed, handle: ResizeHandle): BedPosi
   };
 }
 
-export function canResizeBed(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]) {
+export function canResizeBed(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): boolean {
   return bedResizeError(bed, garden, beds) === null;
 }
 
-export function bedResizeError(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): string | null {
-  const values = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm];
-  if (!values.every((value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0))
-    return 'Bed bounds must use the 5 cm grid.';
-  if (bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'Beds must be at least 5 cm wide and long.';
-  if (!isInsideGarden(bed, garden)) return 'Keep the bed inside the garden.';
-  if (!areasFit(bed.areaPlan, bed)) return 'The resized areas must stay inside the bed.';
-  if (beds.some((other) => other.id !== bed.id && bedsOverlap(bed, other)))
-    return 'This size would overlap another bed.';
+/** Why a resized bed cannot be placed, as the key of the message to show. */
+export function bedResizeError(
+  bed: Bed,
+  garden: GardenDimensions,
+  beds: readonly LayoutFootprint[],
+): TranslationKey | null {
+  const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(
+    (value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0,
+  );
+  if (!onGrid || bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'editor.geometryInvalid';
+  if (!isInsideGarden(bed, garden)) return 'editor.bedOutside';
+  if (!areasFit(bed.areaPlan, bed)) return 'planting.validation.areaInside';
+  if (beds.some((other) => other.id !== bed.id && bedsOverlap(bed, other))) return 'editor.bedOverlap';
   return null;
 }
+
+/** Who hears why a resize was refused, and in which language. */
+type BlockedResize = { t: Translator; onBlocked: (message: string | null) => void };
 
 export function getResizedBed(
   original: Bed,
@@ -48,7 +58,7 @@ export function getResizedBed(
   pointer: BedPosition,
   garden: GardenDimensions,
   beds: readonly LayoutFootprint[],
-  onBlocked?: (message: string | null) => void,
+  blocked?: BlockedResize,
 ): Bed | null {
   if (!Number.isFinite(pointer.xCm) || !Number.isFinite(pointer.yCm)) return null;
   let leftCm = original.xCm;
@@ -70,8 +80,10 @@ export function getResizedBed(
     widthCm: rightCm - leftCm,
     lengthCm: bottomCm - topCm,
   };
-  const resized = resizeBedContents(original, bounds);
-  const error = resized.error ?? bedResizeError(resized.bed, garden, beds);
-  onBlocked?.(error);
+  const t = blocked?.t ?? english;
+  const resized = resizeBedContents(original, bounds, t);
+  const problem = bedResizeError(resized.bed, garden, beds);
+  const error = resized.error ?? (problem && t(problem));
+  blocked?.onBlocked(error);
   return error ? null : resized.bed;
 }

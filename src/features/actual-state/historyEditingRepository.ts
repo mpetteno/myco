@@ -2,7 +2,7 @@ import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateEventDetails } from '@/domain/records/gardenHistory';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import type { HistoryDraft } from './historyDraft';
@@ -32,12 +32,7 @@ export async function saveHistoricalEvent(
       p_bed_id: draft.bedId ?? null,
     })
     .single();
-  if (error?.code === 'P0001')
-    throw new GardenStorageError(
-      'This bed conflicts with the recorded garden on that date. Start a new draft from the intended calendar date and check its position and size.',
-      false,
-      'history.editBedConflict',
-    );
+  if (error?.code === 'P0001') throw storageError('history.editBedConflict');
   if (error) throw historyError(error);
   return parseHistorySnapshot(data);
 }

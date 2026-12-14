@@ -258,7 +258,13 @@ function CropCareDetails({ plant, guidance, reasons }: CareReference) {
         entries.find((entry) => !entry.context.cultivar_id);
       return entry ? display.field('plant_guidance', entry.entry_id, key, value, entry.source_version) : value;
     }
-    return referenceText(t, typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value));
+    if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
+    return referenceText(t, String(value));
+  }
+
+  function careLabel(key: string): string {
+    const label = careFields.get(key);
+    return label ? t(label) : key;
   }
 
   return (
@@ -281,9 +287,7 @@ function CropCareDetails({ plant, guidance, reasons }: CareReference) {
                     }
                   >
                     <dt className={key === 'watering_notes' ? 'sr-only' : 'text-stone-600 dark:text-stone-300'}>
-                      {key === minKey && hasRange
-                        ? t('planning.careTransplantTiming')
-                        : referenceText(t, careFields.get(key) ?? key)}
+                      {key === minKey && hasRange ? t('planning.careTransplantTiming') : careLabel(key)}
                     </dt>
                     <dd
                       className={

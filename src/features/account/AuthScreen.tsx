@@ -76,7 +76,7 @@ export function AuthScreen() {
       <form onSubmit={submit} aria-busy={pending} className="space-y-4">
         <TextField
           id="auth-email"
-          label="Email"
+          label={t('auth.email')}
           type="email"
           inputMode="email"
           autoComplete="email"
@@ -91,7 +91,7 @@ export function AuthScreen() {
         />
         <TextField
           id="auth-password"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           required
           disabled={pending}

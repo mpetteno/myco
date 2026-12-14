@@ -36,8 +36,8 @@ export function validMulchEstimateSettings({ estimateMode, defaultDepthCm }: Mul
 }
 
 export function validateMulchDetails(details: MulchDetails, t: Translator = english): string | null {
-  if (!details.name.trim() || details.name.trim().length > 100) return 'Enter a name of 1 to 100 characters.';
-  if (details.notes.length > 2000) return 'Keep notes within 2000 characters.';
+  if (!details.name.trim() || details.name.trim().length > 100) return t('catalogue.invalidName');
+  if (details.notes.length > 2000) return t('catalogue.notesLimit');
   if (!validMulchEstimateSettings(details)) return t('mulch.invalidSettings');
   return null;
 }

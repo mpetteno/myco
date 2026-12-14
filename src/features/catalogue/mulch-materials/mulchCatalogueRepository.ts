@@ -9,7 +9,7 @@ import type {
 } from '@/domain/catalogue/mulchCatalogue';
 import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
 import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import { mulchCatalogueError } from './mulchCatalogueErrors';
@@ -41,8 +41,7 @@ const fromRow = (row: MulchRow): MulchType => ({
 });
 
 export async function removeMulchType(current: MulchType): Promise<void> {
-  if (isLivingMulch(current) || current.plantTypeId)
-    throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
+  if (isLivingMulch(current) || current.plantTypeId) throw storageError('mulch.livingFromPlants');
   return removeCatalogueEntry('mulch_type', current);
 }
 
@@ -69,7 +68,7 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
 
 export async function saveMulchType(details: MulchDetails, current?: MulchType): Promise<MulchType> {
   if ((current && (isLivingMulch(current) || current.plantTypeId)) || details.plantTypeId || details.cultivarId)
-    throw new GardenStorageError('Living mulch is managed from the plant catalogue.');
+    throw storageError('mulch.livingFromPlants');
   const problem = validateMulchDetails(details);
   if (problem) throw new GardenStorageError(problem);
   const payload = {
@@ -88,9 +87,6 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType):
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
     : await query.insert(payload).select(columns).single();
   if (error) throw mulchCatalogueError(error);
-  if (!data)
-    throw new GardenStorageError(
-      'This entry changed or your administrator access was removed. Return to the catalogue and refresh before editing again.',
-    );
+  if (!data) throw storageError('mulch.errorStaleOrAccess');
   return fromRow(data);
 }

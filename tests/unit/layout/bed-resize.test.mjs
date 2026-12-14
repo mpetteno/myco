@@ -83,3 +83,32 @@ test('every bed handle adjusts areas while keeping the opposite edge and enforci
   const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
   assert.equal(model.getResizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, garden, [source, neighbour]), null);
 });
+
+test('a refused bed resize reports its reason as a message in the language it is given', () => {
+  const source = { ...bed, xCm: 100, yCm: 100, areaPlan: areaPlan(rows()) };
+  const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
+  const garden = { widthCm: 500, lengthCm: 500 };
+  const reported = [];
+  const blocked = { t: (key) => key, onBlocked: (message) => reported.push(message) };
+
+  const refused = model.getResizedBed(
+    source,
+    'middle-right',
+    { xCm: 210, yCm: 200 },
+    garden,
+    [source, neighbour],
+    blocked,
+  );
+  const accepted = model.getResizedBed(
+    source,
+    'middle-right',
+    { xCm: 190, yCm: 200 },
+    garden,
+    [source, neighbour],
+    blocked,
+  );
+
+  assert.equal(refused, null);
+  assert.ok(accepted);
+  assert.deepEqual(reported, ['editor.bedOverlap', null]);
+});

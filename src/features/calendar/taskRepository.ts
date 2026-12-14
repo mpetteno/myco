@@ -1,7 +1,7 @@
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
 import { historyError } from '@/features/actual-state/historyRepository';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 type Row = Record<string, unknown>;
@@ -45,31 +45,12 @@ export function taskFromRow(row: Row): GardenTask {
 export function taskError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : '';
-  if (code === '40001')
-    return new GardenStorageError(
-      'This task or saved garden changed. Reload and review before trying again.',
-      true,
-      'calendar.conflict',
-    );
-  if (code === '22023' || code === '23514')
-    return new GardenStorageError(
-      'Check the date, title and activity, and choose a bed that still exists.',
-      false,
-      'calendar.invalid',
-    );
-  if (code === '42501' || code === 'P0002')
-    return new GardenStorageError(
-      'This task or garden is no longer available, or your access was removed.',
-      false,
-      'calendar.noAccess',
-    );
+  if (code === '40001') return storageError('calendar.conflict', { conflict: true });
+  if (code === '22023' || code === '23514') return storageError('calendar.invalid');
+  if (code === '42501' || code === 'P0002') return storageError('calendar.noAccess');
   if (code === 'P0001') return historyError(problem);
   if (problem instanceof Error && !(problem instanceof TypeError)) return new GardenStorageError(problem.message);
-  return new GardenStorageError(
-    'Could not reach task storage. Check your connection and try again.',
-    false,
-    'calendar.connection',
-  );
+  return storageError('calendar.connection');
 }
 // Activities are the planned and completed work; records are the dated states of the garden.
 export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask[]; events: WorkEvent[] }> {
@@ -77,12 +58,7 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
   const client = getSupabaseClient();
   const access = await client.from('gardens').select('id').in('id', gardenIds);
   if (access.error) throw taskError(access.error);
-  if (access.data.length !== new Set(gardenIds).size)
-    throw new GardenStorageError(
-      'A selected garden is no longer available. Refresh your gardens.',
-      false,
-      'calendar.gardenNoAccess',
-    );
+  if (access.data.length !== new Set(gardenIds).size) throw storageError('calendar.gardenNoAccess');
   async function pages(table: string, columns: string, order: string) {
     const result: Row[] = [];
     let cursor = 0;

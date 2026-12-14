@@ -1,3 +1,5 @@
+import type { TranslationKey } from '@/shared/i18n/i18n';
+
 import { moonPreferences } from './catalogue';
 
 export const referenceTables = [
@@ -72,7 +74,8 @@ export type ReferenceData = {
 };
 export type Field = {
   key: string;
-  label: string;
+  /** The message that names the field. */
+  label: TranslationKey;
   type?: 'number' | 'boolean' | 'text' | 'choice';
   required?: boolean;
   reference?: 'plant_types' | 'plant_cultivars' | 'calendar_profiles';
@@ -81,81 +84,89 @@ export type Field = {
   max?: number;
   step?: number;
 };
-const crop: Field = { key: 'plant_type_id', label: 'Crop', required: true, reference: 'plant_types' };
-const cultivar: Field = { key: 'cultivar_id', label: 'Cultivar', reference: 'plant_cultivars' };
-const notes: Field = { key: 'notes', label: 'Notes' };
-const name: Field = { key: 'name', label: 'Name', required: true };
+const crop: Field = { key: 'plant_type_id', label: 'catalogue.label.crop', required: true, reference: 'plant_types' };
+const cultivar: Field = { key: 'cultivar_id', label: 'catalogue.label.cultivar', reference: 'plant_cultivars' };
+const yesOrNo = (key: string, label: TranslationKey): Field => ({ key, label, type: 'boolean' });
+const notes: Field = { key: 'notes', label: 'catalogue.label.notes' };
+const name: Field = { key: 'name', label: 'catalogue.label.name', required: true };
 const spacing: Field[] = [
-  { key: 'plant_spacing_cm', label: 'Plant spacing (cm)', type: 'number', min: 0.01 },
-  { key: 'row_spacing_cm', label: 'Row spacing (cm)', type: 'number', min: 0.01 },
-  { key: 'border_distance_cm', label: 'Minimum border distance (cm)', type: 'number', min: 5, step: 5 },
+  { key: 'plant_spacing_cm', label: 'catalogue.label.plant_spacing_cm', type: 'number', min: 0.01 },
+  { key: 'row_spacing_cm', label: 'catalogue.label.row_spacing_cm', type: 'number', min: 0.01 },
+  { key: 'border_distance_cm', label: 'catalogue.label.minimum_border_distance_cm', type: 'number', min: 5, step: 5 },
 ];
 export const plantingMethods = ['seed', 'crown', 'bulb', 'tuber', 'sucker', 'offset', 'plant'] as const;
 export const moonPreferenceField: Field = {
   key: 'moon_preference',
-  label: 'Moon preference',
+  label: 'planning.moonPreference',
   choices: moonPreferences,
 };
 export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_transplant_max_days'] as const;
 export const seedbedSurvivalKey = 'seedbed_survival_percent';
 export const DEFAULT_SEEDBED_SURVIVAL = 80;
 const databaseIntegerMax = 2_147_483_647;
-const method: Field = { key: 'planting_method', label: 'Planting method', choices: plantingMethods, required: true };
-export const referenceSections: Record<ReferenceTable, { label: string; fields: Field[] }> = {
+const method: Field = {
+  key: 'planting_method',
+  label: 'catalogue.label.planting_method',
+  choices: plantingMethods,
+  required: true,
+};
+export const referenceSections: Record<ReferenceTable, { label: TranslationKey; fields: Field[] }> = {
   plant_cultivars: {
-    label: 'Cultivars',
+    label: 'catalogue.label.cultivars',
     fields: [
       crop,
       name,
       notes,
       ...spacing,
       moonPreferenceField,
-      { key: 'living_mulch_enabled', label: 'Can be used as living mulch', type: 'boolean' },
+      { key: 'living_mulch_enabled', label: 'catalogue.label.can_be_used_as_living_mulch', type: 'boolean' },
     ],
   },
   plant_guidance: {
-    label: 'Care guidance',
+    label: 'catalogue.label.care_guidance',
     fields: [
       crop,
       cultivar,
-      { key: 'sun_requirement', label: 'Sunlight', choices: ['full_sun', 'sun_or_part_shade'] },
-      { key: 'tolerates_shade', label: 'Tolerates shade', type: 'boolean' },
-      { key: 'rotation_years', label: 'Rotation interval (years)', type: 'number', min: 1, step: 1 },
-      { key: 'organic_feed_level', label: 'Organic feed level', choices: ['low', 'medium', 'abundant'] },
-      ...[
-        ['feed_in_planting_hole', 'Feed in planting hole'],
-        ['monthly_feed', 'Monthly feeding'],
-        ['reduce_water_before_harvest', 'Reduce water before harvest'],
-        ['stop_water_before_harvest', 'Stop water before harvest'],
-      ].map(([key, label]): Field => ({ key, label, type: 'boolean' })),
-      { key: 'watering_notes', label: 'Watering notes' },
-      { key: seedbedGrowingDayKeys[0], label: 'Sowing to transplant, minimum days', type: 'number', min: 1, step: 1 },
-      { key: seedbedGrowingDayKeys[1], label: 'Sowing to transplant, maximum days', type: 'number', min: 1, step: 1 },
-      { key: seedbedSurvivalKey, label: 'Seed-to-transplant survival (%)', type: 'number', min: 1, max: 100, step: 1 },
+      { key: 'sun_requirement', label: 'catalogue.label.sunlight', choices: ['full_sun', 'sun_or_part_shade'] },
+      { key: 'tolerates_shade', label: 'catalogue.label.tolerates_shade', type: 'boolean' },
+      { key: 'rotation_years', label: 'catalogue.label.rotation_interval_years', type: 'number', min: 1, step: 1 },
+      {
+        key: 'organic_feed_level',
+        label: 'catalogue.label.organic_feed_level',
+        choices: ['low', 'medium', 'abundant'],
+      },
+      yesOrNo('feed_in_planting_hole', 'catalogue.label.feed_in_planting_hole'),
+      yesOrNo('monthly_feed', 'catalogue.label.monthly_feeding'),
+      yesOrNo('reduce_water_before_harvest', 'catalogue.label.reduce_water_before_harvest'),
+      yesOrNo('stop_water_before_harvest', 'catalogue.label.stop_water_before_harvest'),
+      { key: 'watering_notes', label: 'catalogue.label.watering_notes' },
+      { key: seedbedGrowingDayKeys[0], label: 'planning.seedbedGrowingMinDays', type: 'number', min: 1, step: 1 },
+      { key: seedbedGrowingDayKeys[1], label: 'planning.seedbedGrowingMaxDays', type: 'number', min: 1, step: 1 },
+      { key: seedbedSurvivalKey, label: 'planning.seedbedSurvivalPercent', type: 'number', min: 1, max: 100, step: 1 },
     ],
   },
   plant_depths: {
-    label: 'Planting depths',
+    label: 'catalogue.label.planting_depths',
     fields: [
       crop,
       cultivar,
       method,
-      { key: 'depth_cm', label: 'Depth (cm)', type: 'number', min: 0.01, required: true },
+      { key: 'depth_cm', label: 'catalogue.label.depth_cm', type: 'number', min: 0.01, required: true },
       notes,
     ],
   },
   calendar_profiles: {
-    label: 'Calendars',
-    fields: [name, { key: 'code', label: 'Calendar identifier', required: true }, notes],
+    label: 'catalogue.label.calendars',
+    fields: [name, { key: 'code', label: 'catalogue.label.calendar_identifier', required: true }, notes],
   },
   calendar_coverage: {
-    label: 'Calendar coverage',
+    label: 'catalogue.label.calendar_coverage',
     fields: [
-      { key: 'calendar_profile_id', label: 'Calendar', reference: 'calendar_profiles', required: true },
-      { key: 'country_code', label: 'Country', choices: ['IT'], required: true },
+      { key: 'calendar_profile_id', label: 'catalogue.label.calendar', reference: 'calendar_profiles', required: true },
+      { key: 'country_code', label: 'catalogue.label.country', choices: ['IT'], required: true },
       {
         key: 'region_code',
-        label: 'Region',
+        label: 'catalogue.label.region',
         choices: [
           'IT-21',
           'IT-23',
@@ -175,14 +186,14 @@ export const referenceSections: Record<ReferenceTable, { label: string; fields: 
     ],
   },
   plant_calendar_entries: {
-    label: 'Growing calendar',
+    label: 'catalogue.label.growing_calendar',
     fields: [
       crop,
       cultivar,
-      { key: 'calendar_profile_id', label: 'Calendar', required: true, reference: 'calendar_profiles' },
+      { key: 'calendar_profile_id', label: 'catalogue.label.calendar', required: true, reference: 'calendar_profiles' },
       {
         key: 'activity',
-        label: 'Activity',
+        label: 'catalogue.label.activity',
         required: true,
         choices: ['seedbed_sowing', 'direct_sowing', 'transplant', 'harvest'],
       },
@@ -191,19 +202,24 @@ export const referenceSections: Record<ReferenceTable, { label: string; fields: 
     ],
   },
   rotation_rules: {
-    label: 'Rotation rules',
+    label: 'catalogue.label.rotation_rules',
     fields: [
-      { key: 'current_target', label: 'Current crop or family', required: true },
-      { key: 'previous_target', label: 'Previous crop or family', required: true },
-      { key: 'relationship', label: 'Relationship', choices: ['favourable_after', 'avoid_after'], required: true },
+      { key: 'current_target', label: 'catalogue.label.current_crop_or_family', required: true },
+      { key: 'previous_target', label: 'catalogue.label.previous_crop_or_family', required: true },
+      {
+        key: 'relationship',
+        label: 'catalogue.label.relationship',
+        choices: ['favourable_after', 'avoid_after'],
+        required: true,
+      },
       notes,
     ],
   },
   mulch_categories: {
-    label: 'Mulch categories',
+    label: 'catalogue.label.mulch_categories',
     fields: [
       name,
-      { key: 'code', label: 'Category', choices: ['organic', 'synthetic', 'living'], required: true },
+      { key: 'code', label: 'catalogue.label.category', choices: ['organic', 'synthetic', 'living'], required: true },
       notes,
     ],
   },

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { gardenStorageError } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
@@ -103,7 +103,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
         {message}
       </p>
       <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
-        {error && (error.translationKey ? t(error.translationKey) : error.message)}
+        {error && storageErrorText(error, t)}
       </p>
       {error && (
         <Button variant="secondary" disabled={pending || loading} onClick={() => setAttempt((value) => value + 1)}>

@@ -9,6 +9,7 @@ import { saveGardenLocation, saveGardenName } from '@/features/gardens/gardenRep
 import { GardenSharingPanel } from '@/features/gardens/GardenSharingPanel';
 import { GardenDimensionsForm } from '@/features/layout-editor/garden/GardenDimensionsForm';
 import { gardenSettingsButtonId, gardenSettingsPanelId } from '@/features/layout-editor/garden/GardenSettingsAction';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackAction } from '@/shared/navigation/PageBackNavigation';
@@ -66,7 +67,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
       if (mounted.current) onClose();
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setError(storageErrorText(failure, t));
     } finally {
       changePending(false);
     }

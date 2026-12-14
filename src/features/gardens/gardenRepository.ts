@@ -2,7 +2,7 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { GardenStorageError, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, gardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
@@ -48,19 +48,13 @@ export async function listGardens(): Promise<GardenSummary[]> {
 export async function loadGarden(id: string): Promise<SavedGarden> {
   const { data, error } = await getSupabaseClient().from('gardens').select(columns).eq('id', id).maybeSingle();
   if (error) throw gardenStorageError(error);
-  if (!data)
-    throw new GardenStorageError(
-      'This garden is no longer available, or your access was removed.',
-      false,
-      'editor.gardenGone',
-    );
+  if (!data) throw storageError('editor.gardenGone');
   return saved(data);
 }
 
 export async function createGarden(ownerId: string, document: GardenDocument): Promise<SavedGarden> {
   const body = payload(document);
-  if (!validGardenLocation(document.location))
-    throw new GardenStorageError('Choose a supported garden region.', false, 'editor.requiredRegion');
+  if (!validGardenLocation(document.location)) throw storageError('editor.requiredRegion');
   const { data, error } = await getSupabaseClient()
     .from('gardens')
     .insert({ ...body, owner_id: ownerId, location: document.location })
@@ -71,8 +65,7 @@ export async function createGarden(ownerId: string, document: GardenDocument): P
 }
 
 export async function saveGardenLocation(current: SavedGarden, location: GardenLocation): Promise<SavedGarden> {
-  if (!validGardenLocation(location))
-    throw new GardenStorageError('Choose a supported garden region.', false, 'editor.requiredRegion');
+  if (!validGardenLocation(location)) throw storageError('editor.requiredRegion');
   const { data, error } = await getSupabaseClient()
     .from('gardens')
     .update({ location })
@@ -81,12 +74,7 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
     .select(columns)
     .maybeSingle();
   if (error) throw gardenStorageError(error);
-  if (!data)
-    throw new GardenStorageError(
-      'Garden changed; reload before changing its location.',
-      true,
-      'editor.locationConflict',
-    );
+  if (!data) throw storageError('editor.locationConflict', { conflict: true });
   return saved(data);
 }
 
@@ -95,20 +83,13 @@ export async function deleteGarden(current: SavedGarden): Promise<void> {
     p_garden_id: current.id,
     p_expected_version: current.version,
   });
-  if (error?.code === '40001')
-    throw new GardenStorageError(
-      'This garden changed in another session. Reload it before deleting.',
-      true,
-      'editor.deleteConflict',
-    );
-  if (error?.code === '42501')
-    throw new GardenStorageError('Only the garden owner can delete this garden.', false, 'editor.deleteOwner');
+  if (error?.code === '40001') throw storageError('editor.deleteConflict', { conflict: true });
+  if (error?.code === '42501') throw storageError('editor.deleteOwner');
   if (error) throw gardenStorageError(error);
 }
 
 export async function saveGardenName(current: SavedGarden, name: string): Promise<SavedGarden> {
-  if (!name.trim() || name.trim().length > 100)
-    throw new GardenStorageError('Enter a garden name of 1 to 100 characters.');
+  if (!name.trim() || name.trim().length > 100) throw storageError('editor.gardenNameInvalid');
   const { data, error } = await getSupabaseClient()
     .from('gardens')
     .update({ name: name.trim() })
@@ -117,7 +98,6 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
     .select(columns)
     .maybeSingle();
   if (error) throw gardenStorageError(error);
-  if (!data)
-    throw new GardenStorageError('This garden changed. Reload before renaming it.', true, 'editor.gardenConflict');
+  if (!data) throw storageError('editor.gardenConflict', { conflict: true });
   return saved(data);
 }

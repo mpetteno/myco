@@ -123,13 +123,7 @@ function GardenEditor({
   const persistence = useGardenPersistence(garden, onSaved, session.save);
 
   useEffect(() => {
-    session.onSaveError?.(
-      persistence.status.state === 'error'
-        ? persistence.status.translationKey
-          ? t(persistence.status.translationKey)
-          : persistence.status.message
-        : null,
-    );
+    session.onSaveError?.(persistence.status.state === 'error' ? storageErrorText(persistence.status, t) : null);
   }, [persistence.status, session.onSaveError, t]);
   const layout = useGardenLayout(
     {
@@ -341,7 +335,7 @@ function GardenEditor({
   }
   async function deleteCurrentGarden() {
     const error = await persistence.beforeLeaving();
-    if (error) throw new GardenStorageError(error, persistence.status.conflict);
+    if (error) throw new GardenStorageError(error, { conflict: persistence.status.conflict });
     await onDeleteGarden?.(persistence.getCurrent());
   }
   const feedback = (

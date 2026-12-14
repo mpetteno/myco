@@ -166,8 +166,25 @@ Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
 catalogue and interpolate named values. Render text as React text, never HTML.
 Display-formatted numbers use the resolved locale; numeric input values and
 stored centimetres/densities stay unchanged. Pure validators retain English
-defaults for non-UI callers. Service errors can carry a typed display key alongside
-their English message and conflict flag.
+defaults for non-UI callers.
+
+### Text stays in the catalogs
+
+No sentence, label or option name is written in code outside the message files
+and the guide's content. Code passes a message key and the screen translates it:
+
+- A failure is raised with `storageError(key)` from
+  `shared/errors/gardenErrors.ts` and shown with `storageErrorText(error, t)`.
+  Its `message` is the English text, for logs.
+- A field or section of the reference catalogue names its label by key
+  (`Field.label` in `domain/catalogue/referenceModel.ts`).
+- A stored option, such as a planting method or a region, is translated through
+  the value-to-key table in `features/catalogue/reference/referenceText.ts`.
+
+A plain `new Error('…')` with English text guards a case the interface does not
+lead to; its message is for the log. The app's name, each language's own name
+and unit symbols are the same in every language and stay in the markup.
+`tests/architecture/text.test.mjs` names any other text written in code.
 
 Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
 Runtime display reads stored translations by identity.

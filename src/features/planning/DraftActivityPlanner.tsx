@@ -388,7 +388,7 @@ export function DraftActivityPlanner(props: Props) {
       },
       (problem) => {
         const failure = timelineError(problem);
-        if (active) setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+        if (active) setError(storageErrorText(failure, t));
       },
     );
     return () => {
@@ -1601,7 +1601,7 @@ function ReviewSchedule({
       return await refreshSavedPlan(next);
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setError(storageErrorText(failure, t));
       return false;
     } finally {
       saving.current = false;
@@ -2080,7 +2080,7 @@ function ReviewSchedule({
       onUnplanned(task.id);
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setError(storageErrorText(failure, t));
     } finally {
       saving.current = false;
       setPending(false);

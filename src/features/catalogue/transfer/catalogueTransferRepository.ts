@@ -1,28 +1,16 @@
-import { transferError } from '@/domain/catalogue/catalogueTransfer';
 import type { CatalogueExport, CatalogueImportResult } from '@/domain/catalogue/catalogueTransfer';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 export function catalogueTransferError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : null;
-  if (code === '42501')
-    return transferError(
-      'catalogueTransfer.errorAccess',
-      'Only catalogue administrators can export or import the catalogue.',
-    );
-  if (code === '55000')
-    return transferError('catalogueTransfer.errorDisabled', 'Import is turned off in this environment.');
-  if (code === '22023')
-    return transferError('catalogueTransfer.invalidFile', 'This file is not a Myco catalogue export.');
-  if (typeof code === 'string' && code.startsWith('23'))
-    return transferError('catalogueTransfer.errorData', 'The file does not fit this database.');
-  if (code === '57014')
-    return transferError('catalogueTransfer.errorTimeout', 'The import took too long and was cancelled.');
-  return transferError(
-    'catalogueTransfer.errorConnection',
-    'Could not reach the catalogue. Check your connection and try again.',
-  );
+  if (code === '42501') return storageError('catalogueTransfer.errorAccess');
+  if (code === '55000') return storageError('catalogueTransfer.errorDisabled');
+  if (code === '22023') return storageError('catalogueTransfer.invalidFile');
+  if (typeof code === 'string' && code.startsWith('23')) return storageError('catalogueTransfer.errorData');
+  if (code === '57014') return storageError('catalogueTransfer.errorTimeout');
+  return storageError('catalogueTransfer.errorConnection');
 }
 
 async function call<T>(name: string, args?: object): Promise<T> {

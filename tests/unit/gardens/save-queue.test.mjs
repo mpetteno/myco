@@ -90,7 +90,7 @@ test('a version conflict keeps unsaved edits and exposes reload feedback', async
   const queue = new GardenSaveQueue(
     initial,
     async () => {
-      throw new GardenStorageError('Changed elsewhere', true);
+      throw new GardenStorageError('Changed elsewhere', { conflict: true });
     },
     () => {},
   );

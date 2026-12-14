@@ -2,7 +2,7 @@ import { referenceTables } from '@/domain/catalogue/referenceModel';
 import type { ReferenceTable, ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { catalogueError } from '@/features/catalogue/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepository';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
@@ -40,7 +40,7 @@ export async function saveReference(
   current?: ReferenceRow,
   windows?: { start_month: number; end_month: number }[],
 ): Promise<ReferenceRow> {
-  if (!referenceTables.includes(table)) throw new GardenStorageError('Unknown catalogue section.');
+  if (!referenceTables.includes(table)) throw storageError('translation.errorFields');
   const client = getSupabaseClient();
   if (table === 'plant_calendar_entries') {
     const { data, error } = await client.rpc('save_calendar_entry', {
@@ -57,9 +57,6 @@ export async function saveReference(
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
     : await query.insert(payload).select('*').single();
   if (error) throw photoError(error) ? error : catalogueError(error);
-  if (!data)
-    throw new GardenStorageError(
-      'This entry changed or administrator access was removed. Refresh before editing again.',
-    );
+  if (!data) throw storageError('translation.errorStaleOrAccess');
   return data as ReferenceRow;
 }

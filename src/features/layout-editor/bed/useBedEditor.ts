@@ -30,6 +30,7 @@ import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/mulchCa
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/seedMixtureRepository';
 import { useGardenCropColors } from '@/features/layout-editor/planting/CropColorContext';
 import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -73,7 +74,7 @@ export function useBedEditor({
   const [loading, setLoading] = useState(true),
     [attempt, setAttempt] = useState(0),
     [error, setError] = useState('');
-  const [referenceError, setReferenceError] = useState('');
+  const [referenceError, setReferenceError] = useState<GardenStorageError | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false),
     [leaving, setLeaving] = useState(false);
   const busy = useRef(false),
@@ -81,7 +82,7 @@ export function useBedEditor({
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    setReferenceError('');
+    setReferenceError(null);
     void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures(), loadMulchCatalogue(userId)]).then(
       ([plants, seeds, mulch]) => {
         if (!alive) return;
@@ -89,7 +90,7 @@ export function useBedEditor({
         if (seeds.status === 'fulfilled') setMixtures(seeds.value);
         if (mulch.status === 'fulfilled') setMulchCatalogue(mulch.value);
         const failure = [plants, seeds, mulch].find((result) => result.status === 'rejected');
-        if (failure?.status === 'rejected') setReferenceError(catalogueError(failure.reason).message);
+        if (failure?.status === 'rejected') setReferenceError(catalogueError(failure.reason));
         setLoading(false);
       },
     );
@@ -565,7 +566,7 @@ export function useBedEditor({
       catalogue,
       mixtures,
       loading,
-      error: error || referenceError,
+      error: error || (referenceError ? storageErrorText(referenceError, t) : ''),
       setError,
       retry: () => setAttempt((value) => value + 1),
       updateArea,

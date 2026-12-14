@@ -13,7 +13,7 @@ await writeFile(
 export const loadReferenceData=async()=>structuredClone(globalThis.__referenceUI.data);
 export const removeCultivar=async(current)=>{
   const fixture=globalThis.__referenceUI;fixture.removals.push(current);
-  if(fixture.removeError)throw new GardenStorageError('Removal failed',false,fixture.removeError==='23503'?'catalogue.cultivarInUse':'catalogue.removalStale');
+  if(fixture.removeError)throw new GardenStorageError('Removal failed',{translationKey:fixture.removeError==='23503'?'catalogue.cultivarInUse':'catalogue.removalStale'});
   fixture.data.plant_cultivars=fixture.data.plant_cultivars.filter(item=>item.id!==current.id);
 };
 export const saveReference=async(...args)=>{globalThis.__referenceUI.writes.push(args);if(globalThis.__referenceUI.error)throw globalThis.__referenceUI.error;};`,

@@ -288,7 +288,7 @@ export function GardenTimelinePage(props: Props) {
 
   function fail(problem: unknown) {
     const failure = timelineError(problem);
-    setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+    setError(storageErrorText(failure, t));
   }
 
   async function run(operation: () => Promise<void>) {
@@ -446,7 +446,7 @@ export function GardenTimelinePage(props: Props) {
     } catch (problem) {
       if (!alive.current || id !== draftListGeneration.current) return;
       const failure = timelineError(problem);
-      setDraftListError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setDraftListError(storageErrorText(failure, t));
     }
   }
 

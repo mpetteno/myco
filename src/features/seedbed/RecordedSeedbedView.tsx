@@ -8,6 +8,7 @@ import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedS
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { timelineError } from '@/features/actual-state/timelineRepository';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -215,7 +216,7 @@ function AdjustmentForm({
       return true;
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setError(storageErrorText(failure, t));
       return false;
     } finally {
       inFlight.current = false;

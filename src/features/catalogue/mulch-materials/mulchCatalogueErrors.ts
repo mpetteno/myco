@@ -1,25 +1,10 @@
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 
 export function mulchCatalogueError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : null;
-  if (code === '42501')
-    return new GardenStorageError(
-      'Only catalogue administrators can make changes. Refresh to check your access.',
-      false,
-      'translation.errorAdmin',
-    );
-  if (code === '23505')
-    return new GardenStorageError(
-      'A mulch type with this name already exists. Edit the existing entry instead.',
-      false,
-      'mulch.duplicateMaterial',
-    );
-  if (code === '23514' || code === '22001')
-    return new GardenStorageError('Check the mulch name and notes.', false, 'mulch.invalidMaterial');
-  return new GardenStorageError(
-    'Could not reach the mulch catalogue. Check your connection and try again.',
-    false,
-    'mulch.catalogueConnection',
-  );
+  if (code === '42501') return storageError('translation.errorAdmin');
+  if (code === '23505') return storageError('mulch.duplicateMaterial');
+  if (code === '23514' || code === '22001') return storageError('mulch.invalidMaterial');
+  return storageError('mulch.catalogueConnection');
 }

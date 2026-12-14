@@ -14,6 +14,9 @@ export const mulchMessages = {
   'mulch.missingWeightOne': '1 layer has no weight estimate',
   'mulch.missingWeightMany': '{count} layers have no weight estimate',
   'mulch.invalidSettings': 'Check the mulch estimate settings.',
+  'mulch.livingFromPlants': 'Living mulch is managed from the plant catalogue.',
+  'mulch.errorStaleOrAccess':
+    'This entry changed or your administrator access was removed. Return to the catalogue and refresh before editing again.',
   'mulch.estimate': 'Estimated amount: {quantity}',
   'mulch.depthNeeded': 'Layer depth needed',
   'mulch.partialEstimate': '{quantity} estimated so far',
@@ -39,6 +42,9 @@ export const italianMulchMessages = {
   'mulch.missingWeightOne': 'Manca la stima del peso di 1 strato',
   'mulch.missingWeightMany': 'Manca la stima del peso di {count} strati',
   'mulch.invalidSettings': 'Controlla le impostazioni della stima della pacciamatura.',
+  'mulch.livingFromPlants': 'La pacciamatura viva si gestisce dal catalogo delle piante.',
+  'mulch.errorStaleOrAccess':
+    'Questa voce è cambiata o il tuo accesso da amministratore è stato rimosso. Torna al catalogo e aggiorna prima di modificarla di nuovo.',
   'mulch.estimate': 'Quantità stimata: {quantity}',
   'mulch.depthNeeded': 'Serve lo spessore dello strato',
   'mulch.partialEstimate': 'Stima parziale di {quantity}',

@@ -29,6 +29,8 @@ export const uiMessages = {
   'auth.changeHeading': 'Choose a new password',
   'auth.changeHelp': 'This account was created with a default password. Choose your own before you continue.',
   'auth.newPassword': 'New password',
+  'auth.email': 'Email',
+  'auth.password': 'Password',
   'auth.savePassword': 'Save password',
   'auth.samePassword': 'Choose a password different from the current one.',
   'workspace.appNavigation': 'App navigation',
@@ -187,6 +189,8 @@ export const italianUiMessages = {
   'auth.changeHelp':
     'Questo account è stato creato con una password predefinita. Scegline una tua prima di continuare.',
   'auth.newPassword': 'Nuova password',
+  'auth.email': 'Email',
+  'auth.password': 'Password',
   'auth.savePassword': 'Salva password',
   'auth.samePassword': 'Scegli una password diversa da quella attuale.',
   'workspace.appNavigation': 'Navigazione dell’app',

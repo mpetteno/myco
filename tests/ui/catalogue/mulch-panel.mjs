@@ -10,7 +10,7 @@ writeFileSync(
 export const removeMulchType = async (current) => {
   const fixture = globalThis.__mulchFixture;
   fixture.removals.push(current);
-  if (fixture.removeError) throw new GardenStorageError('Removal failed', false, fixture.removeError === '42501' ? 'catalogue.removalAdminOnly' : 'catalogue.removalStale');
+  if (fixture.removeError) throw new GardenStorageError('Removal failed', { translationKey: fixture.removeError === '42501' ? 'catalogue.removalAdminOnly' : 'catalogue.removalStale' });
   await fixture.remove?.();
   fixture.data = { ...fixture.data, types: fixture.data.types.filter(item => item.id !== current.id) };
 };

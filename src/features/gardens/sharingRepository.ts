@@ -1,23 +1,12 @@
-import { GardenStorageError, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 export type GardenMember = { userId: string; email: string };
 
 function sharingError(problem: { code?: string }) {
-  if (problem.code === 'P0002')
-    return new GardenStorageError(
-      'No confirmed account uses this email. Ask them to sign up and confirm their email first.',
-      false,
-      'editor.unknownEmail',
-    );
-  if (problem.code === '22023')
-    return new GardenStorageError(
-      'Enter another user’s email address. The owner already has access.',
-      false,
-      'editor.ownerEmail',
-    );
-  if (problem.code === '42501')
-    return new GardenStorageError('Only the garden owner can manage sharing.', false, 'editor.sharingPermission');
+  if (problem.code === 'P0002') return storageError('editor.unknownEmail');
+  if (problem.code === '22023') return storageError('editor.ownerEmail');
+  if (problem.code === '42501') return storageError('editor.sharingPermission');
   return gardenStorageError(problem);
 }
 

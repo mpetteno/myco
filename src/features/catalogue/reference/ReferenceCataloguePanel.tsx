@@ -109,7 +109,7 @@ export function ReferenceCataloguePanel({
     const value = row[field.key];
     if (field.reference) {
       const item = data![field.reference].find((item) => item.id === value);
-      return item ? display.field(field.reference, item.id, 'name', String(item.name)) : text('Unknown');
+      return item ? display.field(field.reference, item.id, 'name', String(item.name)) : t('catalogue.label.unknown');
     }
     if (field.key.endsWith('_target')) {
       const prefix = field.key.startsWith('current') ? 'current' : 'previous';
@@ -120,10 +120,12 @@ export function ReferenceCataloguePanel({
           : 'plant_types';
       const target = row[`${prefix}_cultivar_id`] ?? row[`${prefix}_family_id`] ?? row[`${prefix}_plant_type_id`];
       const item = data![entity].find((item) => item.id === target);
-      return item ? display.field(entity, item.id, 'name', String(item.name), item.version) : text('Unknown');
+      return item
+        ? display.field(entity, item.id, 'name', String(item.name), item.version)
+        : t('catalogue.label.unknown');
     }
-    if (value === null || value === undefined) return text(t('catalogue.label.inherit_or_unknown'));
-    if (typeof value === 'boolean') return text(value ? 'Yes' : 'No');
+    if (value === null || value === undefined) return t('catalogue.label.inherit_or_unknown');
+    if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
     return field.choices
       ? text(String(value))
       : ['name', 'notes', 'watering_notes'].includes(field.key) && section !== 'calendar_coverage'
@@ -194,7 +196,7 @@ export function ReferenceCataloguePanel({
         >
           {referenceTables.map((table) => (
             <option key={table} value={table}>
-              {text(referenceSections[table].label)}
+              {t(referenceSections[table].label)}
             </option>
           ))}
         </SelectField>

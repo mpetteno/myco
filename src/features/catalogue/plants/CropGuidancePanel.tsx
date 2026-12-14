@@ -170,7 +170,7 @@ export function CropGuidancePanel({
     }),
     ...catalogue.families.map((row) => ({
       value: `family:${row.id}`,
-      label: `${display.name('plant_families', row)} · ${text(t('catalogue.label.family'))}`,
+      label: `${display.name('plant_families', row)} · ${t('catalogue.label.family')}`,
       familyId: row.id,
     })),
   ];
@@ -236,7 +236,7 @@ export function CropGuidancePanel({
         : original;
     const props = {
       id: `${fieldPrefix}${prefix}-${spec.key}`,
-      label: text(spec.label),
+      label: t(spec.label),
       value,
       required: spec.required,
       disabled: !admin || pending || needsRefresh,
@@ -245,19 +245,14 @@ export function CropGuidancePanel({
       inherited === ''
         ? ''
         : inherited == null
-          ? text('Unknown')
+          ? t('catalogue.label.unknown')
           : typeof inherited === 'boolean'
-            ? text(inherited ? 'Yes' : 'No')
+            ? t(inherited ? 'catalogue.label.yes' : 'catalogue.label.no')
             : text(String(inherited));
-    const emptyLabel = cultivarId ? `${t('catalogue.useCrop')}: ${inheritedLabel}` : text('Unknown');
+    const emptyLabel = cultivarId ? `${t('catalogue.useCrop')}: ${inheritedLabel}` : t('catalogue.label.unknown');
     if (spec.key === 'moon_preference')
       return (
-        <SelectField
-          key={spec.key}
-          {...props}
-          label={t('planning.moonPreference')}
-          onChange={(event) => change(spec.key, event.target.value)}
-        >
+        <SelectField key={spec.key} {...props} onChange={(event) => change(spec.key, event.target.value)}>
           {cultivarId && (
             <option value="">
               {t('planning.inheritMoon', {
@@ -280,14 +275,14 @@ export function CropGuidancePanel({
       }));
     if (spec.type === 'boolean')
       choices = [
-        { value: 'true', label: text('Yes') },
-        { value: 'false', label: text('No') },
+        { value: 'true', label: t('catalogue.label.yes') },
+        { value: 'false', label: t('catalogue.label.no') },
       ];
     if (choices)
       return (
         <SelectField key={spec.key} {...props} onChange={(e) => change(spec.key, e.target.value)}>
           {(!spec.required || spec.reference) && (
-            <option value="">{spec.required ? text('Choose') : emptyLabel}</option>
+            <option value="">{spec.required ? t('catalogue.label.choose') : emptyLabel}</option>
           )}
           {choices.map((item) => (
             <option key={item.value} value={item.value}>
@@ -365,14 +360,13 @@ export function CropGuidancePanel({
   }
   const baseCare = data.plant_guidance.find((row) => row.plant_type_id === cropId && !row.cultivar_id);
   const care = draft.rows.find((row) => row.table === 'plant_guidance')!;
+  const cropOnlyFields: Field[] = [
+    { key: 'family_id', label: 'catalogue.label.family', required: true, choices: [] },
+    { key: 'scientific_name', label: 'catalogue.scientificName' },
+  ];
   const detailFields: Field[] = [
-    { key: 'name', label: 'Name', required: true },
-    ...(!cultivarId
-      ? [
-          { key: 'family_id', label: t('catalogue.label.family'), required: true, choices: [] },
-          { key: 'scientific_name', label: t('catalogue.scientificName') },
-        ]
-      : []),
+    { key: 'name', label: 'catalogue.label.name', required: true },
+    ...(cultivarId ? [] : cropOnlyFields),
     ...referenceSections.plant_cultivars.fields.filter((item) => !['name', 'plant_type_id'].includes(item.key)),
   ];
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -473,8 +467,8 @@ export function CropGuidancePanel({
         <CatalogueBack onBack={onBack} disabled={pending} />
         <span className="text-xs text-stone-500">
           {cultivarId
-            ? `${text('Cultivar')} · ${display.field('plant_types', crop.id, 'name', String(crop.name), crop.version)}`
-            : `${text('Crop')} · ${family ? display.field('plant_families', family.id, 'name', String(family.name), family.version) : ''}`}
+            ? `${t('catalogue.label.cultivar')} · ${display.field('plant_types', crop.id, 'name', String(crop.name), crop.version)}`
+            : `${t('catalogue.label.crop')} · ${family ? display.field('plant_families', family.id, 'name', String(family.name), family.version) : ''}`}
         </span>
       </div>
       <div>
@@ -500,13 +494,13 @@ export function CropGuidancePanel({
                 <SelectField
                   key={spec.key}
                   id="details-family_id"
-                  label={text(t('catalogue.label.family'))}
+                  label={t('catalogue.label.family')}
                   value={draft.details.family_id}
                   required
                   disabled={!admin || pending || needsRefresh}
                   onChange={(e) => changeDetails(spec.key, e.target.value)}
                 >
-                  <option value="">{text('Choose')}</option>
+                  <option value="">{t('catalogue.label.choose')}</option>
                   {catalogue.families.map((row) => (
                     <option key={row.id} value={row.id}>
                       {display.name('plant_families', row)}
@@ -555,7 +549,7 @@ export function CropGuidancePanel({
           />
         )}
       </Section>
-      <Section id="crop-care-heading" title={text(t('translation.care'))}>
+      <Section id="crop-care-heading" title={t('translation.care')}>
         <div className="grid gap-4 sm:grid-cols-2">
           {referenceSections.plant_guidance.fields
             .filter((spec) => !spec.reference)
@@ -569,7 +563,11 @@ export function CropGuidancePanel({
             })}
         </div>
       </Section>
-      <Section id="crop-depths-heading" title={text('Planting depths')} description={t('catalogue.depthPageHint')}>
+      <Section
+        id="crop-depths-heading"
+        title={t('catalogue.label.planting_depths')}
+        description={t('catalogue.depthPageHint')}
+      >
         <div className="space-y-3">
           {draft.rows
             .filter((row) => row.table === 'plant_depths')
@@ -581,8 +579,8 @@ export function CropGuidancePanel({
                 <span className="pt-3 text-sm font-medium">{text(row.values.planting_method)}</span>
                 <NumberField
                   id={`${row.key}-depth_cm`}
-                  label={text('Depth (cm)')}
-                  aria-label={`${text(row.values.planting_method)} ${text('Depth (cm)')}`}
+                  label={t('catalogue.label.depth_cm')}
+                  aria-label={`${text(row.values.planting_method)} ${t('catalogue.label.depth_cm')}`}
                   unit=""
                   min={0.01}
                   step="any"
@@ -604,15 +602,15 @@ export function CropGuidancePanel({
                   entity="plant_depths"
                   current={row.original ?? row.source}
                   field="notes"
-                  label={`${text(row.values.planting_method)} ${text(t('translation.notes'))}`}
+                  label={`${text(row.values.planting_method)} ${t('translation.notes')}`}
                   sourceValue={row.original ? row.values.notes : String(row.source?.notes ?? row.values.notes)}
                   disabled={pending || needsRefresh}
                   readOnly={!admin || !row.original}
                 >
                   <TextField
                     id={`${row.key}-notes`}
-                    label={text(t('translation.notes'))}
-                    aria-label={`${text(row.values.planting_method)} ${text(t('translation.notes'))}`}
+                    label={t('translation.notes')}
+                    aria-label={`${text(row.values.planting_method)} ${t('translation.notes')}`}
                     maxLength={2000}
                     value={
                       !admin && row.original
@@ -635,10 +633,14 @@ export function CropGuidancePanel({
       <Section id="crop-companions-heading" title={t('catalogue.companions')}>
         {relationships('companion_rules')}
       </Section>
-      <Section id="crop-rotation-heading" title={text('Rotation rules')} description={t('catalogue.rotationPageHint')}>
+      <Section
+        id="crop-rotation-heading"
+        title={t('catalogue.label.rotation_rules')}
+        description={t('catalogue.rotationPageHint')}
+      >
         {relationships('rotation_rules')}
       </Section>
-      <Section id="crop-calendar-heading" title={text('Growing calendar')}>
+      <Section id="crop-calendar-heading" title={t('catalogue.label.growing_calendar')}>
         <div className="space-y-4">
           {draft.rows
             .filter((row) => row.table === 'plant_calendar_entries')
@@ -657,7 +659,7 @@ export function CropGuidancePanel({
                 </div>
               ) : (
                 <div key={row.key} className="space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
-                  {rowHeader(row, `${text('Activity')} ${index + 1}`)}
+                  {rowHeader(row, `${t('catalogue.label.activity')} ${index + 1}`)}
                   <div className="grid gap-3 sm:grid-cols-2">
                     {referenceSections.plant_calendar_entries.fields
                       .filter((spec) => !['plant_type_id', 'cultivar_id'].includes(spec.key))

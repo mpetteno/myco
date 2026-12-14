@@ -1,5 +1,4 @@
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { storageError } from '@/shared/errors/gardenErrors';
 
 // Moves the catalogue between environments as one JSON file. Production is the
 // source: an administrator exports there and imports into local or dev, where
@@ -18,8 +17,6 @@ export type CatalogueImportResult = {
   ignoredColumns: Record<string, string[]>;
   missingTables: string[];
 };
-
-export const transferError = (key: TranslationKey, message: string) => new GardenStorageError(message, false, key);
 
 export function parseCatalogueFile(text: string): CatalogueExport {
   let data: unknown;
@@ -43,7 +40,7 @@ export function parseCatalogueFile(text: string): CatalogueExport {
       (rows) => Array.isArray(rows) && rows.every((row) => row && typeof row === 'object' && !Array.isArray(row)),
     )
   ) {
-    throw transferError('catalogueTransfer.invalidFile', 'This file is not a Myco catalogue export.');
+    throw storageError('catalogueTransfer.invalidFile');
   }
   return { ...candidate, schemaVersion: candidate.schemaVersion ?? null } as CatalogueExport;
 }

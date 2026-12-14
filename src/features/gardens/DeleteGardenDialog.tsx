@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { gardenStorageError } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -36,7 +36,7 @@ export function DeleteGardenDialog({
       else await onDelete();
     } catch (problem) {
       const failure = gardenStorageError(problem);
-      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setError(storageErrorText(failure, t));
       setConflict(failure.conflict);
     } finally {
       busy.current = false;

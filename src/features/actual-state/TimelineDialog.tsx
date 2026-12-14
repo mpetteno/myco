@@ -20,6 +20,7 @@ import { TaskWorkFields } from '@/features/planning/TaskWorkFields';
 import { TransplantPositionPicker } from '@/features/planning/TransplantPositionPicker';
 import { SeedbedCompletionFields, SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
 import type { ActualFields } from '@/features/seedbed/SeedbedActivityFields';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -204,7 +205,7 @@ export function TimelineDialog({
       return true;
     } catch (problem) {
       const failure = timelineError(problem);
-      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setError(storageErrorText(failure, t));
       return false;
     } finally {
       submitting.current = false;

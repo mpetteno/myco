@@ -2,8 +2,7 @@ import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { english } from '@/shared/i18n/i18n';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 type RecordRow = {
@@ -49,15 +48,12 @@ const eventFromRow = (row: RecordRow): GardenEvent => ({
 export function historyError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : null;
-  if (code === '42501' || code === 'P0002')
-    return new GardenStorageError(english('history.accessRemoved'), false, 'history.accessRemoved');
-  if (code === '40001') return new GardenStorageError(english('history.conflict'), true, 'history.conflict');
-  if (code === 'P4501')
-    return new GardenStorageError(english('seedbed.balanceExceeded'), false, 'seedbed.balanceExceeded');
-  if (code === 'P0001') return new GardenStorageError(english('history.bedConflict'), false, 'history.bedConflict');
-  if (code === '22023' || code === '23514')
-    return new GardenStorageError(english('history.invalid'), false, 'history.invalid');
-  return new GardenStorageError(english('history.connection'), false, 'history.connection');
+  if (code === '42501' || code === 'P0002') return storageError('history.accessRemoved');
+  if (code === '40001') return storageError('history.conflict', { conflict: true });
+  if (code === 'P4501') return storageError('seedbed.balanceExceeded');
+  if (code === 'P0001') return storageError('history.bedConflict');
+  if (code === '22023' || code === '23514') return storageError('history.invalid');
+  return storageError('history.connection');
 }
 // A record row carries the whole garden as it stood after the record: its scene.
 export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
@@ -70,8 +66,7 @@ export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
   } catch {
     /* Reject unsupported stored formats. */
   }
-  if (invalid || !document)
-    throw new GardenStorageError(english('history.invalidLayout'), false, 'history.invalidLayout');
+  if (invalid || !document) throw storageError('history.invalidLayout');
   return { ...eventFromRow(row), document };
 }
 

@@ -5,31 +5,16 @@ import type {
   TranslationData,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 export function translationError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : '';
-  if (code === '40001')
-    return new GardenStorageError(
-      'The entry or translation changed. Refresh before saving again.',
-      true,
-      'translation.conflict',
-    );
-  if (code === '42501')
-    return new GardenStorageError(
-      'Only catalogue administrators can edit translations.',
-      false,
-      'translation.permission',
-    );
-  if (['23514', '22023', '22003', '22P02'].includes(String(code)))
-    return new GardenStorageError('Check the language, fields and text lengths.', false, 'translation.invalid');
-  return new GardenStorageError(
-    'Could not load or save catalogue translations. Check your connection and try again.',
-    false,
-    'translation.connection',
-  );
+  if (code === '40001') return storageError('translation.conflict', { conflict: true });
+  if (code === '42501') return storageError('translation.permission');
+  if (['23514', '22023', '22003', '22P02'].includes(String(code))) return storageError('translation.invalid');
+  return storageError('translation.connection');
 }
 
 export async function loadTranslations(userId: string): Promise<TranslationData> {

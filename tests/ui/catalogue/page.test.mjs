@@ -34,7 +34,7 @@ const fixtures = {
     import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
     export const removeCatalogueEntry = async (kind, current) => {
       const data = globalThis.__page; data.removals ??= []; data.removals.push({ kind, current });
-      if (data.removalError) throw new GardenStorageError('Dependency', false, data.removalErrorKey ?? 'catalogue.removalInUse');
+      if (data.removalError) throw new GardenStorageError('Dependency', { translationKey: data.removalErrorKey ?? 'catalogue.removalInUse' });
       if (data.removalWait) await data.removalWait;
       if (kind === 'seed_mixture') data.mixtures = data.mixtures.filter(item => item.id !== current.id);
       else if (kind === 'mulch_category') data.references.mulch_categories = data.references.mulch_categories.filter(item => item.id !== current.id);

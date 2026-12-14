@@ -124,6 +124,9 @@ export const translationMessages = {
   'translation.errorReference': 'A referenced family or plant type is no longer available. Refresh the catalogue.',
   'translation.errorFields': 'Check required fields, spacing, references and living-mulch eligibility.',
   'translation.errorConnection': 'Could not reach the plant catalogue. Check your connection and try again.',
+  'translation.errorStaleOrAccess':
+    'This entry changed or your administrator access was removed. Refresh before editing again.',
+  'translation.errorRule': 'Choose two families or plant types, a relationship, and notes within 2000 characters.',
 } as const;
 
 export const italianCatalogueMessages = {
@@ -259,6 +262,9 @@ export const italianCatalogueMessages = {
     'Controlla i campi obbligatori, le distanze, i riferimenti e l’idoneità alla pacciamatura viva.',
   'translation.errorConnection':
     'Impossibile raggiungere il catalogo delle piante. Controlla la connessione e riprova.',
+  'translation.errorStaleOrAccess':
+    'Questa voce è cambiata o il tuo accesso da amministratore è stato rimosso. Aggiorna prima di modificarla di nuovo.',
+  'translation.errorRule': 'Scegli due famiglie o colture, una relazione e note di al massimo 2.000 caratteri.',
   'catalogue.accessAdmin': 'Condiviso tra tutti gli orti. Puoi aggiungere, modificare e rimuovere le voci.',
   'catalogue.accessReader': 'Condiviso tra tutti gli orti. Gli amministratori del catalogo gestiscono queste voci.',
   'catalogue.viewPlant': 'Visualizza pianta',

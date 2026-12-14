@@ -9,7 +9,7 @@ import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { taskFromRow, loadWork } from '@/features/calendar/taskRepository';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import { parseHistorySnapshot } from './historyRepository';
@@ -19,103 +19,29 @@ export function timelineError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
   const code = problem && typeof problem === 'object' && 'code' in problem ? String(problem.code) : '';
-  if (code === 'P4510')
-    return new GardenStorageError(
-      'The affected area changed or still needs preparation.',
-      false,
-      'timeline.activityPrerequisite',
-    );
-  if (code === 'P4511')
-    return new GardenStorageError('Review the affected layout changes together.', false, 'timeline.activityGeometry');
-  if (code === 'P4512')
-    return new GardenStorageError('A newer garden layout is already recorded.', false, 'timeline.activityBackdated');
-  if (code === 'P4513')
-    return new GardenStorageError('This work already has a pending activity.', false, 'timeline.activityPlanned');
-  if (code === 'P4514')
-    return new GardenStorageError('This draft version has been recorded.', false, 'timeline.draftVersionRecorded');
-  if (code === 'P4515')
-    return new GardenStorageError('Record the linked sowing before the cut.', false, 'greenManure.waitForSowing');
-  if (code === 'P4516')
-    return new GardenStorageError(
-      'Cancel or unplan the linked cutting activity first.',
-      false,
-      'greenManure.removeCutFirst',
-    );
-  if (code === 'P4517')
-    return new GardenStorageError('Make room for another mulch layer.', false, 'greenManure.layerLimit');
-  if (code === 'P4518')
-    return new GardenStorageError(
-      'The linked green manure or sowing record has changed.',
-      false,
-      'greenManure.cutUnavailable',
-    );
-  if (code === 'P4519')
-    return new GardenStorageError(
-      'Choose a cutting date on or after the sowing date.',
-      false,
-      'greenManure.cutDateOrder',
-    );
-  if (code === 'P4521')
-    return new GardenStorageError('The scheduled footprint has changed.', false, 'ground.footprintChanged');
-  if (code === 'P4522')
-    return new GardenStorageError(
-      'Choose today or an earlier date to record this draft.',
-      false,
-      'timeline.recordFutureDate',
-    );
-  if (code === 'P4523')
-    return new GardenStorageError(
-      'Complete the draft activities before closing.',
-      false,
-      'workspace.draftClosePending',
-    );
-  if (code === 'P4524')
-    return new GardenStorageError('Reopen this draft before using it.', false, 'workspace.draftReopenRequired');
-  if (code === 'P4525')
-    return new GardenStorageError(
-      'Review the transplant positions for this activity.',
-      false,
-      'timeline.invalidTransplantPositions',
-    );
-  if (code === 'P4526')
-    return new GardenStorageError(
-      'Edit the transplant already scheduled for this date.',
-      false,
-      'timeline.transplantDateAlreadyScheduled',
-    );
-  if (code === 'P4501')
-    return new GardenStorageError(
-      'This change exceeds the recorded seedbed balance on that date or a later date.',
-      false,
-      'seedbed.balanceExceeded',
-    );
-  if (code === 'P4502')
-    return new GardenStorageError('Review the seedbed quantities before saving.', false, 'seedbed.checkQuantities');
-  if (code === '40001')
-    return new GardenStorageError(
-      'This version changed. Reload it and review your changes before trying again.',
-      true,
-      'timeline.conflict',
-    );
-  if (['42501', 'P0002'].includes(code))
-    return new GardenStorageError(
-      'This garden version is unavailable, or your access was removed.',
-      false,
-      'timeline.denied',
-    );
-  if (code === 'P0001')
-    return new GardenStorageError(
-      'This bed conflicts with the recorded garden. Review its position and size before recording completion.',
-      false,
-      'history.bedConflict',
-    );
-  if (['22023', '23514', '22003', '22P02'].includes(code))
-    return new GardenStorageError('Check the draft, date, title and planting settings.', false, 'timeline.invalid');
-  return new GardenStorageError(
-    'The garden version could not be loaded or saved. Your edits are still here. Check your connection and retry.',
-    false,
-    'timeline.connection',
-  );
+  if (code === 'P4510') return storageError('timeline.activityPrerequisite');
+  if (code === 'P4511') return storageError('timeline.activityGeometry');
+  if (code === 'P4512') return storageError('timeline.activityBackdated');
+  if (code === 'P4513') return storageError('timeline.activityPlanned');
+  if (code === 'P4514') return storageError('timeline.draftVersionRecorded');
+  if (code === 'P4515') return storageError('greenManure.waitForSowing');
+  if (code === 'P4516') return storageError('greenManure.removeCutFirst');
+  if (code === 'P4517') return storageError('greenManure.layerLimit');
+  if (code === 'P4518') return storageError('greenManure.cutUnavailable');
+  if (code === 'P4519') return storageError('greenManure.cutDateOrder');
+  if (code === 'P4521') return storageError('ground.footprintChanged');
+  if (code === 'P4522') return storageError('timeline.recordFutureDate');
+  if (code === 'P4523') return storageError('workspace.draftClosePending');
+  if (code === 'P4524') return storageError('workspace.draftReopenRequired');
+  if (code === 'P4525') return storageError('timeline.invalidTransplantPositions');
+  if (code === 'P4526') return storageError('timeline.transplantDateAlreadyScheduled');
+  if (code === 'P4501') return storageError('seedbed.balanceExceeded');
+  if (code === 'P4502') return storageError('seedbed.checkQuantities');
+  if (code === '40001') return storageError('timeline.conflict', { conflict: true });
+  if (['42501', 'P0002'].includes(code)) return storageError('timeline.denied');
+  if (code === 'P0001') return storageError('history.bedConflict');
+  if (['22023', '23514', '22003', '22P02'].includes(code)) return storageError('timeline.invalid');
+  return storageError('timeline.connection');
 }
 const summary = (row: Row): GardenDraftSummary => ({
   id: String(row.id),
@@ -294,12 +220,7 @@ export async function recordPlantOutcome(
       p_notes: outcome.notes,
     })
     .single();
-  if (error?.code === '22023')
-    throw new GardenStorageError(
-      'Review the occupied plant positions and harvest weight before saving.',
-      false,
-      'plants.outcomeInvalid',
-    );
+  if (error?.code === '22023') throw storageError('plants.outcomeInvalid');
   if (error) throw timelineError(error);
   return parseHistorySnapshot(data);
 }

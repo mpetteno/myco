@@ -14,7 +14,7 @@ import type {
   CompanionRule,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import { catalogueError } from './catalogueErrors';
@@ -124,10 +124,7 @@ async function write(
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select(columns).maybeSingle()
     : await query.insert(payload).select(columns).single();
   if (error) throw catalogueError(error);
-  if (!data)
-    throw new GardenStorageError(
-      'This entry changed or your administrator access was removed. Refresh before editing again.',
-    );
+  if (!data) throw storageError('translation.errorStaleOrAccess');
   return data;
 }
 function detailsPayload(details: FamilyDetails) {
@@ -169,9 +166,7 @@ export async function saveRule(details: RuleDetails, current?: CompanionRule): P
     !['companion', 'caution'].includes(details.relationship) ||
     details.notes.length > 2000
   ) {
-    throw new GardenStorageError(
-      'Choose two families or plant types, a relationship, and notes within 2000 characters.',
-    );
+    throw storageError('translation.errorRule');
   }
   const [a, b] = orderedTargets(details.first, details.second);
   return rule(

@@ -143,7 +143,7 @@ export function ReferenceForm({
   return (
     <form ref={formRef} className="space-y-3" onSubmit={submit}>
       <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
-      <h3 className="font-semibold">{text(spec.label)}</h3>
+      <h3 className="font-semibold">{t(spec.label)}</h3>
       {['plant_cultivars', 'plant_guidance', 'plant_depths', 'plant_calendar_entries'].includes(table) && (
         <p className="text-sm">{t('catalogue.inheritance')}</p>
       )}
@@ -152,19 +152,14 @@ export function ReferenceForm({
         .map((field) => {
           const props = {
             id: `reference-${field.key}`,
-            label: text(field.label),
+            label: t(field.label),
             value: values[field.key],
             required: field.required,
             disabled: pending,
           };
           if (field.key === 'moon_preference')
             return (
-              <SelectField
-                key={field.key}
-                {...props}
-                label={t('planning.moonPreference')}
-                onChange={(event) => change(field, event.target.value)}
-              >
+              <SelectField key={field.key} {...props} onChange={(event) => change(field, event.target.value)}>
                 <option value="">{t('catalogue.useCrop')}</option>
                 {(['any', 'waxing', 'waning'] as const).map((phase) => (
                   <option key={phase} value={phase}>
@@ -183,26 +178,28 @@ export function ReferenceForm({
               }));
           if (field.type === 'boolean')
             choices = [
-              { value: 'true', label: text('Yes') },
-              { value: 'false', label: text('No') },
+              { value: 'true', label: t('catalogue.label.yes') },
+              { value: 'false', label: t('catalogue.label.no') },
             ];
           if (field.key.endsWith('_target')) {
             const targets = [
-              { entity: 'plant_families', kind: 'family', label: 'Family' },
-              { entity: 'plant_cultivars', kind: 'cultivar', label: 'Cultivar' },
-              { entity: 'plant_types', kind: 'plant', label: 'Crop' },
+              { entity: 'plant_families', kind: 'family', label: 'catalogue.label.family' },
+              { entity: 'plant_cultivars', kind: 'cultivar', label: 'catalogue.label.cultivar' },
+              { entity: 'plant_types', kind: 'plant', label: 'catalogue.label.crop' },
             ] as const;
             choices = targets.flatMap(({ entity, kind, label }) =>
               data[entity].map((row) => ({
                 value: `${kind}:${row.id}`,
-                label: `${display.field(entity, row.id, 'name', String(row.name), row.version)} · ${text(label)}`,
+                label: `${display.field(entity, row.id, 'name', String(row.name), row.version)} · ${t(label)}`,
               })),
             );
           }
           if (choices)
             return (
               <SelectField key={field.key} {...props} onChange={(e) => change(field, e.target.value)}>
-                <option value="">{text(field.required ? 'Choose' : t('catalogue.label.inherit_or_unknown'))}</option>
+                <option value="">
+                  {t(field.required ? 'catalogue.label.choose' : 'catalogue.label.inherit_or_unknown')}
+                </option>
                 {choices.map((choice) => (
                   <option key={choice.value} value={choice.value}>
                     {choice.label}

@@ -1,51 +1,9 @@
 import type { Translator, TranslationKey } from '@/shared/i18n/i18n';
 
-const keys: Record<string, TranslationKey> = {
-  'Seed-to-transplant survival (%)': 'planning.seedbedSurvivalPercent',
-  'Sowing to transplant, minimum days': 'planning.seedbedGrowingMinDays',
-  'Sowing to transplant, maximum days': 'planning.seedbedGrowingMaxDays',
-  'Rotation interval (years)': 'catalogue.label.rotation_interval_years',
-  'Calendar coverage': 'catalogue.label.calendar_coverage',
-  'Mulch categories': 'catalogue.label.mulch_categories',
-  'Inherit or unknown': 'catalogue.label.inherit_or_unknown',
-  'Current crop or family': 'catalogue.label.current_crop_or_family',
-  'Depth (cm)': 'catalogue.label.depth_cm',
-  'Tolerates shade': 'catalogue.label.tolerates_shade',
-  'Reduce water before harvest': 'catalogue.label.reduce_water_before_harvest',
-  'Planting depths': 'catalogue.label.planting_depths',
-  'Plant spacing (cm)': 'catalogue.label.plant_spacing_cm',
-  Activity: 'catalogue.label.activity',
-  'Calendar identifier': 'catalogue.label.calendar_identifier',
-  Yes: 'catalogue.label.yes',
-  'Watering notes': 'catalogue.label.watering_notes',
-  'Organic feed level': 'catalogue.label.organic_feed_level',
-  Sunlight: 'catalogue.label.sunlight',
-  'Can be used as living mulch': 'catalogue.label.can_be_used_as_living_mulch',
-  Relationship: 'catalogue.label.relationship',
-  'Care guidance': 'catalogue.label.care_guidance',
-  'Minimum border distance (cm)': 'catalogue.label.minimum_border_distance_cm',
-  Name: 'catalogue.label.name',
-  Calendar: 'catalogue.label.calendar',
-  Category: 'catalogue.label.category',
-  Choose: 'catalogue.label.choose',
-  Unknown: 'catalogue.label.unknown',
-  Crop: 'catalogue.label.crop',
-  Notes: 'catalogue.label.notes',
-  'Planting method': 'catalogue.label.planting_method',
-  Region: 'catalogue.label.region',
-  Family: 'catalogue.label.family',
-  Cultivars: 'catalogue.label.cultivars',
-  'Monthly feeding': 'catalogue.label.monthly_feeding',
-  Calendars: 'catalogue.label.calendars',
-  'Row spacing (cm)': 'catalogue.label.row_spacing_cm',
-  'Previous crop or family': 'catalogue.label.previous_crop_or_family',
-  'Stop water before harvest': 'catalogue.label.stop_water_before_harvest',
-  No: 'catalogue.label.no',
-  Cultivar: 'catalogue.label.cultivar',
-  'Rotation rules': 'catalogue.label.rotation_rules',
-  Country: 'catalogue.label.country',
-  'Growing calendar': 'catalogue.label.growing_calendar',
-  'Feed in planting hole': 'catalogue.label.feed_in_planting_hole',
+// The words for the values a reference row stores: planting methods, sunlight,
+// feed levels, calendar activities, rotation relationships, mulch categories,
+// countries and regions.
+const optionKeys: Record<string, TranslationKey> = {
   seed: 'catalogue.option.seed',
   crown: 'catalogue.option.crown',
   bulb: 'catalogue.option.bulb',
@@ -81,6 +39,8 @@ const keys: Record<string, TranslationKey> = {
   'IT-57': 'catalogue.option.IT-57',
   'IT-62': 'catalogue.option.IT-62',
 };
-export function referenceText(t: Translator, value: string) {
-  return keys[value] ? t(keys[value]) : value;
+
+/** A stored option in the reader's language. Any other value is shown as saved. */
+export function referenceText(t: Translator, value: string): string {
+  return optionKeys[value] ? t(optionKeys[value]) : value;
 }

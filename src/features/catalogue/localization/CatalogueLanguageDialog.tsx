@@ -9,6 +9,7 @@ import type {
   TranslatedFields,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -77,7 +78,7 @@ export function CatalogueLanguageDialog({
         <p>{t('language.saveFirst')}</p>
       ) : state.error ? (
         <div className="space-y-3">
-          <p role="alert">{state.error.translationKey ? t(state.error.translationKey) : state.error.message}</p>
+          <p role="alert">{storageErrorText(state.error, t)}</p>
           <Button variant="secondary" disabled={state.loading} onClick={() => void reload()}>
             {t('translation.refresh')}
           </Button>
@@ -200,7 +201,7 @@ function LanguageForm({
       return true;
     } catch (problem) {
       const failure = translationError(problem);
-      setError(failure.translationKey ? t(failure.translationKey) : failure.message);
+      setError(storageErrorText(failure, t));
       setConflict(failure.conflict);
       return false;
     } finally {

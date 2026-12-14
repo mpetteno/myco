@@ -1,9 +1,9 @@
 {
   "eslint(max-depth)": 57,
   "eslint(max-lines)": 34,
-  "eslint(max-lines-per-function)": 89,
+  "eslint(max-lines-per-function)": 88,
   "eslint(max-params)": 38,
-  "eslint(no-nested-ternary)": 227,
+  "eslint(no-nested-ternary)": 225,
   "import(no-cycle)": 2,
   "react(immutability)": 1,
   "react(no-array-index-key)": 15,

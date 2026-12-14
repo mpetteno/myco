@@ -1,5 +1,4 @@
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
-import { english } from '@/shared/i18n/i18n';
+import { storageError } from '@/shared/errors/gardenErrors';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
@@ -34,5 +33,5 @@ export async function removeCatalogueEntry(
           mulch_category: 'catalogue.categoryInUse',
         } as Partial<Record<CatalogueRemovalKind, TranslationKey>>
       )[kind] ?? 'catalogue.removalInUse';
-  throw new GardenStorageError(english(key), error.code === '40001', key);
+  throw storageError(key, { conflict: error.code === '40001' });
 }

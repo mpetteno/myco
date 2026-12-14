@@ -6,6 +6,7 @@ import type { Bed, LayoutFootprint } from '@/domain/layout/bed';
 import { getResizedBed, getResizeHandlePosition, RESIZE_HANDLES } from '@/domain/layout/bedResize';
 import type { ResizeHandle } from '@/domain/layout/bedResize';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type BedResizeHandlesProps = {
@@ -31,6 +32,7 @@ export function BedResizeHandles({
   onBlocked,
   dark = false,
 }: BedResizeHandlesProps) {
+  const { t } = useI18n();
   const colors = canvasPalette(dark);
   const gesture = useRef({ original: bed, lastValid: bed });
 
@@ -41,7 +43,7 @@ export function BedResizeHandles({
       { xCm: node.x(), yCm: node.y() },
       garden,
       beds,
-      reportBlocked ? onBlocked : undefined,
+      reportBlocked && onBlocked ? { t, onBlocked } : undefined,
     );
     const resized = proposed && (!canResize || canResize(proposed)) ? proposed : gesture.current.lastValid;
     gesture.current.lastValid = resized;
