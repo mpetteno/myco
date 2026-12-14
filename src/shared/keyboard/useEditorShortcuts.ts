@@ -11,7 +11,14 @@ type EditorShortcuts = {
   onRemove?: () => void;
 };
 
-export function useEditorShortcuts({ enabled = true, onCopy, onPaste, onUndo, onRedo, onRemove }: EditorShortcuts) {
+export function useEditorShortcuts({
+  enabled = true,
+  onCopy,
+  onPaste,
+  onUndo,
+  onRedo,
+  onRemove,
+}: EditorShortcuts): void {
   useEffect(() => {
     if (!enabled) return;
     function handleKeyDown(event: KeyboardEvent) {

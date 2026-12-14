@@ -7,6 +7,7 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { patternMinimum } from './areaPlan';
 import type { PatternRowArea } from './areaPlan';
 import { balancedAreaLayout } from './balancedAreaLayout';
+import type { RowLayout } from './balancedAreaLayout';
 import { GRID_SIZE_CM, ceilToGridCm, centredOffsetCm } from './garden';
 import { effectiveClearances } from './plantClearances';
 import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS } from './plantingPlan';
@@ -23,16 +24,34 @@ export type Band = {
   intervalStart: number;
   intervalEnd: number;
 };
-function band(entry: RowComponent, near: number, far: number, intervalStart: number, intervalEnd: number): Band {
+/** A stretch along a row, in cm on the bed. */
+type Stretch = { start: number; end: number };
+/** Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included. */
+function band(entry: RowComponent, planted: Stretch, row: Stretch): Band {
   const step = ceilToGridCm(entry.plantSpacingCm),
-    count = Math.max(0, Math.floor((far - near) / step) + 1);
-  const start = near + centredOffsetCm(far - near - (count - 1) * step);
-  return { entry, start, end: start + (count - 1) * step, step, count, intervalStart, intervalEnd };
+    count = Math.max(0, Math.floor((planted.end - planted.start) / step) + 1);
+  const start = planted.start + centredOffsetCm(planted.end - planted.start - (count - 1) * step);
+  return {
+    entry,
+    start,
+    end: start + (count - 1) * step,
+    step,
+    count,
+    intervalStart: row.start,
+    intervalEnd: row.end,
+  };
 }
 
-export type PatternRowLayout = ReturnType<typeof layoutPatternRows>;
+/** The rows of an area with the stretch each crop takes along them. */
+export type PatternRowLayout = RowLayout & {
+  bands: Band[];
+  /** The band every crop shares when crops alternate along a row; null for the other patterns. */
+  inRowBand: Band | null;
+  /** How many plants the rows hold across all crops. */
+  candidates: number;
+};
 /** The rows of one area and the plants each crop would have along them. */
-export function layoutPatternRows(area: PatternRowArea, t: Translator) {
+export function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayout {
   const entries = patternComponents(area.pattern),
     first = entries[0];
   const proxy = {
@@ -47,19 +66,13 @@ export function layoutPatternRows(area: PatternRowArea, t: Translator) {
     alongSize = rows.alongWidth ? area.widthCm : area.lengthCm;
   const near = rows.alongWidth ? margins.left : margins.top,
     far = rows.alongWidth ? margins.right : margins.bottom;
-  const bands = entries.map((entry) =>
-    band(entry, alongOrigin + near, alongOrigin + alongSize - far, alongOrigin, alongOrigin + alongSize),
-  );
+  const row = { start: alongOrigin, end: alongOrigin + alongSize };
+  const planted = { start: row.start + near, end: row.end - far };
+  const bands = entries.map((entry) => band(entry, planted, row));
   const alternating = area.pattern.kind === 'alternating';
   const inRowBand =
     area.pattern.kind === 'in-row'
-      ? band(
-          { ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) },
-          alongOrigin + near,
-          alongOrigin + alongSize - far,
-          alongOrigin,
-          alongOrigin + alongSize,
-        )
+      ? band({ ...first, plantSpacingCm: Math.max(...entries.map((entry) => entry.plantSpacingCm)) }, planted, row)
       : null;
   const candidates = inRowBand
     ? rows.rows * inRowBand.count

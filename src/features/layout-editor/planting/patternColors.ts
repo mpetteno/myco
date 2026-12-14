@@ -1,6 +1,6 @@
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
-export const mixedCropColor = (index: number, dark: boolean) => {
+export const mixedCropColor = (index: number, dark: boolean): string => {
   const colors = canvasPalette(dark).mixedPlants;
   if (index < colors.length) return colors[index];
   // Continue beyond the named palette instead of reusing a colour every eight crops.

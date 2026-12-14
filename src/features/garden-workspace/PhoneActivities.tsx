@@ -16,7 +16,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 
-export function phoneDate(day: string, locale: string) {
+export function phoneDate(day: string, locale: string): string {
   const date = parseDay(day);
   return date ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date) : day;
 }

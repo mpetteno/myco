@@ -5,7 +5,7 @@ export function handleAreaCanvasKey(
   areas: readonly { id: string }[],
   selectedId: string | null,
   select: (id: string | null, activate?: boolean) => void,
-) {
+): void {
   if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.key.startsWith('Arrow') && areas.length) {
     event.preventDefault();

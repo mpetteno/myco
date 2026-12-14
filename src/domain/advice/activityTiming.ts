@@ -41,9 +41,9 @@ export type ActivityTiming = {
 };
 
 const includesDay = (range: DateRange, day: string) => day >= range.start && day <= range.end;
-export const isRecommendedDay = (timing: ActivityTiming, day: string) =>
+export const isRecommendedDay = (timing: ActivityTiming, day: string): boolean =>
   timing.recommended.some((range) => includesDay(range, day));
-export const isRegionalDay = (timing: ActivityTiming, day: string) =>
+export const isRegionalDay = (timing: ActivityTiming, day: string): boolean =>
   !!timing.regional && includesDay(timing.regional, day);
 
 function monthlySegments(from: string) {
@@ -116,7 +116,10 @@ export function regionalGrowingWindow(
   return { status: months.status, windows };
 }
 
-export function effectiveMoonPreference(references: ReferenceData | null, plant: TimingPlant) {
+export function effectiveMoonPreference(
+  references: ReferenceData | null,
+  plant: TimingPlant,
+): MoonDirection | undefined {
   const crop = references?.plant_types.find((row) => row.id === plant.id);
   const cultivar = references?.plant_cultivars.find(
     (row) => row.id === plant.cultivarId && row.plant_type_id === plant.id,
@@ -134,7 +137,7 @@ function rangeDays(range: DateRange) {
   );
 }
 
-export function suggestedDay(range: DateRange) {
+export function suggestedDay(range: DateRange): string {
   const days = rangeDays(range);
   const middle = (days.length - 1) / 2;
   const weekend = days.reduce<number | undefined>((nearest, day, index) => {
@@ -216,14 +219,14 @@ export function recommendActivityTiming(
   };
 }
 
-export function formatPlanningDay(locale: string, day: string) {
+export function formatPlanningDay(locale: string, day: string): string {
   return (
     parseDay(day)?.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) ??
     day
   );
 }
 
-export function formatPlanningRange(locale: string, range: DateRange) {
+export function formatPlanningRange(locale: string, range: DateRange): string {
   const formatter = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',

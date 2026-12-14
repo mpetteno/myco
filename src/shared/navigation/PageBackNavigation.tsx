@@ -18,7 +18,7 @@ export function PageBackScope({
 }) {
   return <Context value={enabled ? { register, defaultLabel } : null}>{children}</Context>;
 }
-export function usePageBackLabel() {
+export function usePageBackLabel(): string | undefined {
   return useContext(Context)?.defaultLabel;
 }
 export function PageBackLabel({ label, children }: { label: string; children: ReactNode }) {
@@ -26,7 +26,7 @@ export function PageBackLabel({ label, children }: { label: string; children: Re
   return <Context value={context ? { ...context, defaultLabel: label } : null}>{children}</Context>;
 }
 
-export function usePageBackRegistry() {
+export function usePageBackRegistry(): { back: PageBackAction | undefined; register: Register } {
   const [actions, setActions] = useState<{ action: PageBackAction; priority: number }[]>([]);
   const register = useCallback<Register>((action, priority = 0) => {
     const entry = { action, priority };
@@ -41,7 +41,7 @@ export function usePageBackRegistry() {
 }
 
 // Nested details take over the page's Back action while they are visible.
-export function usePageBackAction({ label, onClick, disabled = false }: PageBackAction, priority = 0) {
+export function usePageBackAction({ label, onClick, disabled = false }: PageBackAction, priority = 0): boolean {
   const register = useContext(Context)?.register;
   const callback = useRef(onClick);
   callback.current = onClick;

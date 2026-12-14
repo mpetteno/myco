@@ -28,7 +28,7 @@ export const COVERAGE_CAPACITY_FRACTION = 0.8;
 export const compostWeightReference = { depthCm: 3, kilogramsPerSquareMetre: 4 } as const;
 export const DEFAULT_COMPOST_DEPTH_CM = compostWeightReference.depthCm;
 
-export function footprintSize(shape: ComposterShape) {
+export function footprintSize(shape: ComposterShape): number {
   return shape.shape === 'cube' ? shape.sideCm : shape.radiusCm * 2;
 }
 
@@ -73,7 +73,7 @@ export function findComposterPosition(
   return validPosition(left, size) ? left : null;
 }
 
-export function validComposterShape(shape: ComposterShape) {
+export function validComposterShape(shape: ComposterShape): boolean {
   if (shape.shape !== 'cube' && shape.shape !== 'cylinder') return false;
   const size = footprintSize(shape);
   return (
@@ -110,11 +110,20 @@ function capacityCm3(shape: ComposterShape) {
   return shape.shape === 'cube' ? shape.sideCm ** 3 : Math.PI * shape.radiusCm ** 2 * shape.heightCm;
 }
 
-export function capacityLitres(shape: ComposterShape) {
+export function capacityLitres(shape: ComposterShape): number {
   return capacityCm3(shape) / CM3_PER_LITRE;
 }
 
-export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[], depthCm: number) {
+/** How far the compost of one composter goes over the beds, smallest bed first. */
+export type BedCoverage = {
+  /** The beds reached, each with the litres it needs and the fraction of it that gets covered. */
+  rows: { bed: Bed; litres: number; fraction: number }[];
+  totalRequiredLitres: number;
+  remainingLitres: number;
+  /** What would cover the smallest bed when the compost falls short: a thinner layer, or more compost. */
+  firstBedOptions: { bedName: string; maxDepthCm: number; additionalLitres: number } | null;
+};
+export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[], depthCm: number): BedCoverage | null {
   if (!Number.isFinite(depthCm) || depthCm <= 0) return null;
   const sortedBeds = beds
     .map((bed) => ({ bed, areaCm2: bed.widthCm * bed.lengthCm }))
@@ -159,7 +168,7 @@ export function validateComposters(
   composters: Composter[] | undefined,
   beds: readonly LayoutFootprint[],
   t: Translator = english,
-) {
+): string | null {
   if (composters === undefined) return null;
   if (!Array.isArray(composters)) return t('composter.invalidCollection');
   const occupied: LayoutFootprint[] = [...beds];

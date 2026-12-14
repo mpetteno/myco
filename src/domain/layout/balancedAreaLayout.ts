@@ -19,7 +19,23 @@ export type RowLayoutArea = BedBounds &
     cropName: string;
   };
 
-export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english) {
+/** Where the rows of an area lie and how far apart its plants stand, in cm on the bed. */
+export type RowLayout = {
+  /** Whether the rows run along the width of the bed. */
+  alongWidth: boolean;
+  alongStart: number;
+  alongEnd: number;
+  /** Plants along one row. */
+  columns: number;
+  rows: number;
+  rowPosition: (index: number) => number;
+  plantStep: number;
+  rowStep: number;
+  /** Why the rows do not fit, in the reader's language; null when they do. */
+  error: string | null;
+};
+
+export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english): RowLayout {
   const margins = effectiveClearances(area);
   const alongWidth = area.rowDirection === 'width';
   const plantStep = ceilToGridCm(area.plantSpacingCm),

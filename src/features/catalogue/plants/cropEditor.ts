@@ -222,7 +222,7 @@ export function createCropDraft(
     rows,
   };
 }
-export function cropDetailsPayload(draft: CropDraft) {
+export function cropDetailsPayload(draft: CropDraft): Record<string, string | number | boolean | null> {
   return Object.fromEntries(
     Object.entries(draft.details).map(([key, value]) => [
       key,

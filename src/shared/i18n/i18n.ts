@@ -53,7 +53,9 @@ export const catalogues: Catalogues = {
   },
 };
 
-export function createI18n(requestedLocale: string, messages: Catalogues = catalogues) {
+/** The language in use and the function that writes its messages. */
+export type I18n = { locale: string; t: Translator };
+export function createI18n(requestedLocale: string, messages: Catalogues = catalogues): I18n {
   let locale = 'en';
   try {
     let candidate = Intl.getCanonicalLocales(requestedLocale)[0] ?? 'en';

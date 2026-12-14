@@ -36,7 +36,7 @@ export function isTransplantBatch(value: unknown): value is TransplantBatch {
   );
 }
 
-export function homeGrownCount(batch: TransplantBatch) {
+export function homeGrownCount(batch: TransplantBatch): number {
   return batch.seedbedCount ?? (batch.source === 'seedbed' ? batch.positions.length : 0);
 }
 
@@ -44,7 +44,7 @@ export function transplantSourceCounts(
   batch: TransplantBatch,
   total = batch.positions.length,
   actualHomeGrown?: number,
-) {
+): { home: number; purchased: number } {
   const home = actualHomeGrown ?? Math.min(total, homeGrownCount(batch));
   return { home, purchased: total - home };
 }
@@ -59,11 +59,11 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
   if (!preview.error) return { area: saved, points: preview.points };
 }
 
-export function positionsForCrop(points: PatternPoint[], cropKey: string) {
+export function positionsForCrop(points: PatternPoint[], cropKey: string): string[] {
   return points.filter((point) => plantSelectionKey(point.plant) === cropKey).map((point) => point.positionId);
 }
 
-export function plantedPositions(target: TransplantArea, current?: TransplantArea) {
+export function plantedPositions(target: TransplantArea, current?: TransplantArea): string[] {
   if (
     !current ||
     current.area.widthCm !== target.area.widthCm ||
@@ -101,7 +101,10 @@ export function defaultTransplantSource(
   return link && !link.transplantOnly ? 'seedbed' : 'external';
 }
 
-export function transplantBatchLines(lines: SeedbedPlanLine[] | undefined, batch: TransplantBatch) {
+export function transplantBatchLines(
+  lines: SeedbedPlanLine[] | undefined,
+  batch: TransplantBatch,
+): SeedbedPlanLine[] | undefined {
   return lines
     ?.filter((line) => plantSelectionKey(line.plant) === batch.cropKey)
     .map((line) => ({

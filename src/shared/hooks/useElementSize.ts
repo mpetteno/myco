@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 // Only the rendering boundary uses screen pixels; garden geometry stays in cm.
-export function useElementSize() {
+export function useElementSize(): { ref: RefObject<HTMLDivElement | null>; sizePx: { width: number; height: number } } {
   const ref = useRef<HTMLDivElement>(null);
   const [sizePx, setSizePx] = useState({ width: 0, height: 0 });
 

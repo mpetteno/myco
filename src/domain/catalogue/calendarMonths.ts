@@ -7,7 +7,7 @@ const ANY_YEAR = 2024;
 export const MAX_MONTH_WINDOWS = 24;
 
 export type MonthWindow = { start_month: number; end_month: number };
-export const monthInWindow = (month: number, start: number, end: number) =>
+export const monthInWindow = (month: number, start: number, end: number): boolean =>
   start <= end ? month >= start && month <= end : month >= start || month <= end;
 export function normalizeWindows(windows: readonly MonthWindow[]): MonthWindow[] {
   const months = new Set<number>();
@@ -31,11 +31,11 @@ export function normalizeWindows(windows: readonly MonthWindow[]): MonthWindow[]
   }
   return ranges;
 }
-export const monthName = (month: number, locale: string, format: 'short' | 'long' = 'short') =>
+export const monthName = (month: number, locale: string, format: 'short' | 'long' = 'short'): string =>
   new Intl.DateTimeFormat(locale, { month: format, timeZone: 'UTC' }).format(
     new Date(Date.UTC(ANY_YEAR, month - 1, 1)),
   );
-export function formatWindows(windows: readonly MonthWindow[], locale: string) {
+export function formatWindows(windows: readonly MonthWindow[], locale: string): string {
   return normalizeWindows(windows)
     .map((window) =>
       window.start_month === window.end_month

@@ -21,19 +21,23 @@ export type BedCopy = BedDetails & BedPlans;
 
 export type LayoutFootprint = BedBounds & { id: string };
 
-export function isInsideGarden(bed: BedBounds, garden: GardenDimensions) {
+export function isInsideGarden(bed: BedBounds, garden: GardenDimensions): boolean {
   return (
     bed.xCm >= 0 && bed.yCm >= 0 && bed.xCm <= garden.widthCm - bed.widthCm && bed.yCm <= garden.lengthCm - bed.lengthCm
   );
 }
 
-export function bedsOverlap(a: BedBounds, b: BedBounds) {
+export function bedsOverlap(a: BedBounds, b: BedBounds): boolean {
   return (
     a.xCm < b.xCm + b.widthCm && a.xCm + a.widthCm > b.xCm && a.yCm < b.yCm + b.lengthCm && a.yCm + a.lengthCm > b.yCm
   );
 }
 
-export function findFreePosition(details: GardenDimensions, garden: GardenDimensions, beds: readonly BedBounds[]) {
+export function findFreePosition(
+  details: GardenDimensions,
+  garden: GardenDimensions,
+  beds: readonly BedBounds[],
+): { xCm: number; yCm: number } | null {
   // The first free position must start at the origin or at an existing bed's edge.
   // Checking those edges avoids scanning every 5 cm cell of a large garden.
   const xPositions = [...new Set([0, ...beds.map((bed) => bed.xCm + bed.widthCm)])].sort((a, b) => a - b);

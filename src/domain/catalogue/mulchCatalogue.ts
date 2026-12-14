@@ -33,7 +33,7 @@ export function validMulchMeasurement(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
 }
 
-export function validMulchEstimateSettings({ estimateMode, defaultDepthCm }: MulchEstimateSettings) {
+export function validMulchEstimateSettings({ estimateMode, defaultDepthCm }: MulchEstimateSettings): boolean {
   return (
     (estimateMode === undefined || estimateMode === 'bulk' || estimateMode === 'sheet') &&
     (defaultDepthCm === undefined || (estimateMode === 'bulk' && validMulchMeasurement(defaultDepthCm)))
@@ -103,7 +103,7 @@ export function livingMulchTypes(plants: Catalogue, categories: MulchCategory[])
   });
   return [...crops, ...cultivars].sort((a, b) => a.name.localeCompare(b.name));
 }
-export function isLivingMulch(material: MulchType, categories: MulchCategory[] = []) {
+export function isLivingMulch(material: MulchType, categories: MulchCategory[] = []): boolean {
   return (
     material.categoryCode === 'living' ||
     material.id.startsWith('living:') ||

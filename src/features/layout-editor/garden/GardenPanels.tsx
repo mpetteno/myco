@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { GardenDimensionsForm } from './GardenDimensionsForm';
-import type { useGardenLayout } from './useGardenLayout';
+import type { GardenLayout } from './useGardenLayout';
 
 export type GardenPanel =
   | 'garden'
@@ -30,7 +30,7 @@ type GardenPanelsProps = {
   onReloadVersion?: () => void;
   panel: GardenPanel | null;
   onPanelChange: (panel: GardenPanel | null) => void;
-  layout: ReturnType<typeof useGardenLayout>;
+  layout: GardenLayout;
   selectedBedId: string | null;
   clipboard: BedClipboard;
   onDelete: () => void;

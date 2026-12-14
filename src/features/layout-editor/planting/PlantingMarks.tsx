@@ -6,12 +6,12 @@ import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 import { mixedCropColor } from './patternColors';
 
-export const areaColor = (index: number, dark = false) => {
+export const areaColor = (index: number, dark = false): string => {
   const colors = canvasPalette(dark).plants;
   return colors[index % colors.length];
 };
 
-export function plantColor(key: string, dark = false) {
+export function plantColor(key: string, dark = false): string {
   let hash = 0;
   for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return areaColor(hash, dark);

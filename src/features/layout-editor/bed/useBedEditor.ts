@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 
 import { replacePatternCrop } from '@/domain/advice/patternReplacement';
 import { planAdvice } from '@/domain/advice/plantingAdvice';
@@ -8,15 +9,26 @@ import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { snapshotMulchMaterial } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import type {
+  PatternRowArea,
+  AreaKind,
+  AreaPurpose,
+  BedAreaPlan,
+  PlanArea,
+  SeedSelection,
+} from '@/domain/layout/areaPlan';
 import { MAX_AREAS, emptyMixtureSelection, areaPlanFromBed, rowAreas } from '@/domain/layout/areaPlan';
-import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed, BedBounds, BedPlans } from '@/domain/layout/bed';
+import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { GroundWork } from '@/domain/layout/groundWork';
 import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
 import type { MulchLayer } from '@/domain/layout/mulchPlan';
 import { freeArea } from '@/domain/layout/plantingAreas';
+import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import type { PlantSnapshot, PlantingAdvice } from '@/domain/layout/plantingPlan';
 import {
   DEFAULT_AREA_ROWS,
   defaultRowDirection,
@@ -27,8 +39,8 @@ import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { changeRowPattern, splitPlanArea } from '@/domain/layout/rowPatternEdits';
+import type { BedSuggestionState, SuggestionContext } from '@/features/advice/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/useBedSuggestions';
-import type { SuggestionContext } from '@/features/advice/useBedSuggestions';
 import { catalogueError } from '@/features/catalogue/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/mulchCatalogueRepository';
@@ -38,6 +50,74 @@ import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErro
 import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useUndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+
+/** The plan of a bed while it is edited: its areas, the one selected, and what the catalogue offers. */
+export type AreaPlanDraft = {
+  plan: BedAreaPlan;
+  /** Returns false when the update changes nothing. */
+  setPlan: (update: SetStateAction<BedAreaPlan>) => boolean;
+  selected: PlanArea | undefined;
+  selectedId: string | null;
+  setSelectedId: (id: string | null) => void;
+  catalogue: Catalogue | null;
+  mixtures: SeedMixture[];
+  loading: boolean;
+  error: string;
+  setError: Dispatch<SetStateAction<string>>;
+  retry: () => void;
+  updateArea: (id: string, values: Partial<PlanArea>) => void;
+  /** Moves or resizes an area; returns why it was refused, or null. */
+  bounds: (id: string, next: BedBounds) => string | null;
+  choosePlant: (key: string) => void;
+  plantFor: (key: string) => PlantSnapshot | undefined;
+  changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
+  changeKind: (kind: AreaKind, purpose?: AreaPurpose, retainedId?: string) => void;
+  changePurpose: (purpose: AreaPurpose) => void;
+  /** Returns false when the bed cannot take another area. */
+  addArea: () => boolean;
+  splitSelected: () => void;
+  removeSelected: () => void;
+};
+/** Everything the bed editor shows and can do. */
+export type BedEditor = {
+  bed: Bed;
+  userId: string;
+  setGroundWork: (areaId: string | undefined, work: GroundWork[]) => void;
+  draft: AreaPlanDraft;
+  resizing: boolean;
+  setResizing: (active: boolean) => void;
+  suggestionComponentId: string | null;
+  selectSuggestionComponent: (componentId: string) => void;
+  suggestions: BedSuggestionState;
+  suggestionLocation: GardenLocation | undefined;
+  applySuggestion: (suggestion: PlantingSuggestion) => void;
+  applyAreaSuggestion: (suggestion: PlantingSuggestion, areaId?: string, componentId?: string | null) => void;
+  rows: PatternRowArea[];
+  preview: PlantingPreview;
+  cropColors: CropColorMap;
+  advice: PlantingAdvice[];
+  validation: string | null;
+  dirty: boolean;
+  leaving: boolean;
+  confirmLeave: boolean;
+  setConfirmLeave: Dispatch<SetStateAction<boolean>>;
+  mulchCatalogue: MulchCatalogue | null;
+  addLayer: () => void;
+  chooseMaterial: (id: string, materialId: string) => void;
+  setLayerMeasurement: (id: string, field: 'depthCm' | 'weightPerUnit', value: number | undefined) => void;
+  useCatalogueLayerSettings: (id: string) => void;
+  removeLayer: (id: string) => void;
+  reorderLayer: (id: string, step: number) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
+  back: () => void;
+  discardAndBack: () => void;
+  discardDraft: () => void;
+  resetFromBed: (next: Bed) => void;
+  removeAllAreas: () => void;
+};
 
 export function useBedEditor({
   bed,
@@ -57,7 +137,7 @@ export function useBedEditor({
   suggestionContext?: SuggestionContext;
   gardenBeds?: Bed[];
   initialAreaId?: string;
-}) {
+}): BedEditor {
   const { t } = useI18n();
   const [initial] = useState(() => areaPlanFromBed(bed));
   const edits = useUndoState<BedAreaPlan>(initial);

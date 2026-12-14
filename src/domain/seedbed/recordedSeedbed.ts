@@ -38,7 +38,7 @@ export type SeedbedEvent = {
 
 export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
   type === 'seedbed_sowing' || type === 'transplant';
-export const isSeedbedOnlyActivity = (type: string) =>
+export const isSeedbedOnlyActivity = (type: string): type is 'seedbed_discard' | 'seedbed_loss' | 'seedbed_sowing' =>
   type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
 
 function transplantLines(groups: SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
@@ -49,7 +49,7 @@ function transplantLines(groups: SeedbedGroup[], bedId = ''): SeedbedPlanLine[] 
   );
 }
 
-export function transplantCandidates(beds: Bed[]) {
+export function transplantCandidates(beds: Bed[]): SeedbedPlanLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
 }
 
@@ -67,14 +67,17 @@ export function bufferedSowingPlan(
   lines: SeedbedPlanLine[],
   links: ReadonlyMap<string, SeedbedLink>,
   references: ReferenceData | null,
-) {
+): SeedbedPlanLine[] {
   return lines.map((line) => {
     const sources = bufferedSowingSources(line.plant, line.sources, links, references);
     return { ...line, planned: line.buffer + sources.reduce((total, source) => total + source.count, 0), sources };
   });
 }
 
-export function remainingInSeedbed(events: SeedbedEvent[], date: string) {
+export function remainingInSeedbed(
+  events: SeedbedEvent[],
+  date: string,
+): { key: string; plant: SeedbedPlant; count: number }[] {
   const groups = new Map<string, { key: string; plant: SeedbedPlant; count: number }>();
   for (const event of events) {
     if (event.date > date) continue;
@@ -88,4 +91,5 @@ export function remainingInSeedbed(events: SeedbedEvent[], date: string) {
   return [...groups.values()].filter((group) => group.count > 0);
 }
 
-export const validActual = (count: number) => Number.isSafeInteger(count) && count >= 0 && count <= MAX_MANUAL_SEEDS;
+export const validActual = (count: number): boolean =>
+  Number.isSafeInteger(count) && count >= 0 && count <= MAX_MANUAL_SEEDS;

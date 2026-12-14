@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { groundHistory } from '@/domain/advice/groundHistory';
+import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggestionEngine';
 import { suggest } from '@/domain/advice/suggestionEngine';
-import type { SuggestionInput } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -17,6 +17,20 @@ export type SuggestionContext = {
   revision: string;
   initialDate?: string;
 };
+/** Planting suggestions for a bed on a chosen day. */
+export type BedSuggestionState = {
+  enabled: boolean;
+  date: string;
+  setDate: (value: string) => void;
+  today: () => void;
+  result: SuggestionResult | null;
+  forArea: (areaId: string | null, componentId?: string | null) => SuggestionResult | null;
+  references: ReferenceData | null;
+  loading: boolean;
+  referenceError: boolean;
+  historyError: boolean;
+  retry: () => void;
+};
 export function useBedSuggestions(
   userId: string,
   context: SuggestionContext | undefined,
@@ -24,7 +38,7 @@ export function useBedSuggestions(
     catalogue: SuggestionInput['catalogue'] | null;
   },
   referenceAttempt: number,
-) {
+): BedSuggestionState {
   const [today, setToday] = useState(dayKey),
     [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
   const [attempt, setAttempt] = useState(0),

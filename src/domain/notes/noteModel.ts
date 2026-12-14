@@ -47,7 +47,7 @@ export type Note = {
   imagePath: string | null;
 };
 
-export function targetKey(target: NoteTarget) {
+export function targetKey(target: NoteTarget): string {
   if (!('id' in target)) return target.kind;
   return JSON.stringify([target.kind, target.kind === 'area' ? target.bedId : null, target.id]);
 }

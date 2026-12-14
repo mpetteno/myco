@@ -11,7 +11,7 @@ import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
 import { DeleteAllAreas } from './DeleteAllAreas';
-import type { useBedEditor } from './useBedEditor';
+import type { BedEditor } from './useBedEditor';
 
 export function BedRecap({
   bed,
@@ -19,7 +19,7 @@ export function BedRecap({
   areaDeletionDisabled,
 }: {
   bed: Bed;
-  editor: ReturnType<typeof useBedEditor>;
+  editor: BedEditor;
   areaDeletionDisabled: boolean;
 }) {
   const { t, locale } = useI18n();

@@ -63,7 +63,9 @@ export const canvasPalettes = {
     mixedPlants: ['#b4cba5', '#9ec3bc', '#d3acb6', '#bcb0d0', '#d5cf9d', '#acbcd0', '#d7b5a0', '#c8c4b3'],
   },
 };
-export const canvasPalette = (dark: boolean) => canvasPalettes[dark ? 'dark' : 'light'];
+/** The drawing colours of one theme. */
+export type CanvasPalette = (typeof canvasPalettes)[keyof typeof canvasPalettes];
+export const canvasPalette = (dark: boolean): CanvasPalette => canvasPalettes[dark ? 'dark' : 'light'];
 /** Mulch materials, the same in both themes. */
 export const mulchColors = ['#d6b66c', '#9f8158', '#c29267', '#758b59', '#b7a079', '#b68e56'];
 /** The half-clear white between the cells of the seedbed grid. */

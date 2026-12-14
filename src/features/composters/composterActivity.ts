@@ -14,7 +14,11 @@ const changeTitles = {
   edited: 'composter.activity.edited',
 } as const satisfies Record<ComposterChange['kind'], TranslationKey>;
 
-export function describeComposterChange(change: ComposterChange, t: Translator, locale: string) {
+export function describeComposterChange(
+  change: ComposterChange,
+  t: Translator,
+  locale: string,
+): { title: string; notes: string } {
   const { bin, kind } = change;
   const titleCharacters = Array.from(t(changeTitles[kind], { name: bin.name }));
   const longTitle = titleCharacters.length > MAX_TITLE_LENGTH;

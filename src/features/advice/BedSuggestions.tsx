@@ -5,7 +5,7 @@ import type { PlantingSuggestion, SuggestionResult } from '@/domain/advice/sugge
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
-import type { useBedEditor } from '@/features/layout-editor/bed/useBedEditor';
+import type { BedEditor } from '@/features/layout-editor/bed/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
@@ -119,7 +119,7 @@ function AreaIdeas({
 }: {
   area: PlanArea;
   index: number;
-  editor: ReturnType<typeof useBedEditor>;
+  editor: BedEditor;
   windowContext: WindowContext;
 }) {
   const { t } = useI18n();
@@ -166,13 +166,7 @@ function AreaIdeas({
   );
 }
 
-export function BedSuggestions({
-  editor,
-  onEditMulch,
-}: {
-  editor: ReturnType<typeof useBedEditor>;
-  onEditMulch?: () => void;
-}) {
+export function BedSuggestions({ editor, onEditMulch }: { editor: BedEditor; onEditMulch?: () => void }) {
   const advice = editor.suggestions;
   const { t } = useI18n();
   if (!advice.enabled) return null;

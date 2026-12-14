@@ -112,13 +112,13 @@ export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow
   }
 }
 
-export function writeDraftPlan(userId: string, source: DraftSource, rows: SavedPlanRow[]) {
+export function writeDraftPlan(userId: string, source: DraftSource, rows: SavedPlanRow[]): void {
   const key = storageKey(userId, source.garden.id, source.draftId);
   if (rows.length) window.localStorage.setItem(key, JSON.stringify(rows));
   else window.localStorage.removeItem(key);
 }
 
-export function clearDraftPlan(userId: string, gardenId: string, draftId: string) {
+export function clearDraftPlan(userId: string, gardenId: string, draftId: string): void {
   try {
     window.localStorage.removeItem(storageKey(userId, gardenId, draftId));
   } catch {

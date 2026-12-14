@@ -3,15 +3,9 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 
-import type { useHarvestCalendar } from './useHarvestCalendar';
+import type { HarvestCalendar } from './useHarvestCalendar';
 
-export function HarvestAgenda({
-  harvest,
-  showGarden = false,
-}: {
-  harvest: ReturnType<typeof useHarvestCalendar>;
-  showGarden?: boolean;
-}) {
+export function HarvestAgenda({ harvest, showGarden = false }: { harvest: HarvestCalendar; showGarden?: boolean }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const names = new Intl.ListFormat(locale);

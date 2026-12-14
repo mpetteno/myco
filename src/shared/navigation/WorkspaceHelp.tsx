@@ -5,11 +5,12 @@ import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
-const Context = createContext<{
+type HelpControls = {
   open: boolean;
   openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void;
-} | null>(null);
-export const useWorkspaceHelp = () => useContext(Context);
+};
+const Context = createContext<HelpControls | null>(null);
+export const useWorkspaceHelp = (): HelpControls | null => useContext(Context);
 
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
   const HelpPage = useContext(WorkspacePanelsScope)?.Help;

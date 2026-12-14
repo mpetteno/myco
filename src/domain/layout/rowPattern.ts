@@ -25,11 +25,16 @@ export const patternComponents = (pattern: RowPattern): RowComponent[] =>
   pattern.kind === 'single'
     ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }]
     : pattern.entries;
-export const plantPositionId = (row: number, component: number, column: number) => `${row}:${component}:${column}`;
+export const plantPositionId = (row: number, component: number, column: number): string =>
+  `${row}:${component}:${column}`;
 export const validPlantPositionId = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{1,5}:[0-7]:\d{1,5}$/.test(value);
 
-export function plantedPatternComponents(pattern: RowPattern, pending?: string[], positions?: string[]) {
+export function plantedPatternComponents(
+  pattern: RowPattern,
+  pending?: string[],
+  positions?: string[],
+): RowComponent[] {
   const occupied = positions && new Set(positions.map((position) => Number(position.split(':')[1])));
   return patternComponents(pattern).filter(
     ({ plant }, index) => (!occupied || occupied.has(index)) && !pending?.includes(plantSelectionKey(plant)),

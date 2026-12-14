@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import type { PlantingSeason } from '@/domain/advice/suggestionEngine';
 import { monthNumberOf } from '@/domain/calendar/days';
+import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';

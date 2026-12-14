@@ -11,4 +11,4 @@ export function AuthServiceProvider({ service, children }: { service: AuthPort; 
   return <AuthServiceContext value={service}>{children}</AuthServiceContext>;
 }
 
-export const useAuthService = () => useContext(AuthServiceContext);
+export const useAuthService = (): AuthPort => useContext(AuthServiceContext);

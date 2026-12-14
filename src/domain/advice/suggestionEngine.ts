@@ -1,5 +1,6 @@
 import { monthNumberOf, shiftYears } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
+import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import type { PatternPreview } from '@/domain/layout/patternGeometry';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import { FULL_PERCENT } from '@/shared/units/percent';
@@ -46,7 +47,6 @@ export type PlantingSuggestion = {
   action?: { selectionKey: string; purpose: AreaPurpose; componentId?: string; planKey?: string };
 };
 /** Whether the regional calendar says a crop can go in now. */
-export type PlantingSeason = 'now' | 'unknown' | 'outside' | 'unavailable';
 export type CareReference = { plant: PlantSnapshot; guidance: Record<string, unknown>; reasons: SuggestionReason[] };
 export type SuggestionInput = {
   bed: Bed;

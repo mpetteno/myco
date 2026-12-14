@@ -44,7 +44,7 @@ type TransplantBatch = {
 
 const sameDestination = (a: Destination, b: Destination) => a.bedId === b.bedId && a.areaId === b.areaId;
 
-export const seedbedDestinationKey = (plant: SeedbedPlanLine['plant'], destination?: Destination) =>
+export const seedbedDestinationKey = (plant: SeedbedPlanLine['plant'], destination?: Destination): string =>
   JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);
 
 function offsetDate(day: string, days: number) {

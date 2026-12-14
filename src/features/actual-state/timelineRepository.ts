@@ -1,7 +1,7 @@
 import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
 import type { GardenDraft, GardenDraftSummary, DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
-import type { TaskDetails } from '@/domain/activities/workModel';
+import type { WorkEvent, TaskDetails } from '@/domain/activities/workModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -140,7 +140,7 @@ export async function saveDraft(
   if (error) throw timelineError(error);
   return draft(data as Row);
 }
-export async function removeDraft(current: GardenDraftSummary) {
+export async function removeDraft(current: GardenDraftSummary): Promise<void> {
   const { error } = await getSupabaseClient().rpc('delete_garden_draft', {
     p_garden_id: current.gardenId,
     p_draft_id: current.id,
@@ -176,7 +176,7 @@ export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   }
   return selected;
 }
-export async function loadTimelineWork(ids: string[]) {
+export async function loadTimelineWork(ids: string[]): Promise<{ events: WorkEvent[]; tasks: PlannedTask[] }> {
   const base = await loadWork(ids);
   if (!ids.length) return { ...base, tasks: [] as PlannedTask[] };
   const metadata: Row[] = [];
@@ -213,7 +213,7 @@ export async function recordPlantOutcome(
   outcome: PlantOutcomeInput,
   requestId: string,
   title: string,
-) {
+): Promise<GardenEventSnapshot> {
   const { data, error } = await getSupabaseClient()
     .rpc('record_garden_plant_outcome', {
       p_garden_id: layout.gardenId,
@@ -262,7 +262,7 @@ export async function reviseTransplantBatch(
   batch: TransplantBatch,
   date: string,
   requestId: string,
-) {
+): Promise<PlannedTask> {
   const { data, error } = await getSupabaseClient()
     .rpc('revise_garden_transplant', {
       p_garden_id: current.gardenId,
@@ -306,7 +306,7 @@ export async function recordDraft(
   bedId: string,
   id: string,
   requestId: string,
-) {
+): Promise<GardenEventSnapshot> {
   const { data, error } = await getSupabaseClient()
     .rpc('record_garden_draft', {
       p_garden_id: source.garden.id,
@@ -325,7 +325,7 @@ export async function recordDraft(
   return parseHistorySnapshot(data);
 }
 
-export async function isDraftVersionRecorded(source: DraftSource) {
+export async function isDraftVersionRecorded(source: DraftSource): Promise<boolean> {
   if (!source.draftId) return false;
   const { data, error } = await getSupabaseClient()
     .from('garden_records')
@@ -384,7 +384,7 @@ export async function recordDraftActivity(
   details: GardenEventDetails,
   requestId: string,
   actual?: SeedbedActual[],
-) {
+): Promise<PlannedTask> {
   const { data, error } = await getSupabaseClient()
     .rpc('record_garden_activity', {
       p_garden_id: source.garden.id,
@@ -406,7 +406,7 @@ export async function recordDraftActivity(
   return task(data as Row);
 }
 
-export async function unplanDraftActivity(source: DraftSource, current: PlannedTask) {
+export async function unplanDraftActivity(source: DraftSource, current: PlannedTask): Promise<void> {
   const { error } = await getSupabaseClient().rpc('unplan_garden_activity', {
     p_garden_id: source.garden.id,
     p_draft_id: source.draftId,

@@ -1,4 +1,4 @@
-import type { catalogueText } from '@/domain/catalogue/catalogueTranslation';
+import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
@@ -54,7 +54,7 @@ const bounded = (value: string, length: number) => (value.length > length ? valu
 type WorkLanguage = {
   t: Translator;
   locale: string;
-  display?: Pick<ReturnType<typeof catalogueText>, 'plant' | 'seed' | 'material'>;
+  display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;
 };
 
 export function generateTaskWork(

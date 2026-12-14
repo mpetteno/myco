@@ -3,23 +3,35 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import { monthInWindow } from './calendarMonths';
 import { effectiveCalendar } from './referenceModel';
-import type { ReferenceData } from './referenceModel';
+import type { CalendarProfile, PlantCalendarEntry, ReferenceData } from './referenceModel';
 import type { CalendarActivity } from './referenceOptions';
 
-export function regionalCalendar(references: ReferenceData | null, location?: GardenLocation) {
+export function regionalCalendar(
+  references: ReferenceData | null,
+  location?: GardenLocation,
+): CalendarProfile | undefined {
   const coverage = references?.calendar_coverage.find(
     (row) => row.country_code === location?.countryCode && row.region_code === location?.regionCode,
   );
   return references?.calendar_profiles.find((profile) => profile.id === coverage?.calendar_profile_id);
 }
 
+/** How a month stands against a crop's calendar: in its months, outside them, without any month in the
+ * region, or without calendar entries at all. */
+export type PlantingSeason = 'now' | 'outside' | 'unavailable' | 'unknown';
+/** The calendar entries of a crop for some kinds of work, and those open in the month asked about. */
+export type PlantingWindow = {
+  readonly entries: PlantCalendarEntry[];
+  readonly active: PlantCalendarEntry[];
+  readonly season: PlantingSeason;
+};
 export function plantingWindow(
   references: ReferenceData | null,
   profileId: string | undefined,
   plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
   month: number,
   activities: readonly CalendarActivity[],
-) {
+): PlantingWindow {
   const entries =
     references && profileId
       ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter((entry) =>
@@ -43,6 +55,6 @@ export function seedbedWindow(
   location: GardenLocation | undefined,
   plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
   month: number,
-) {
+): PlantingWindow {
   return plantingWindow(references, regionalCalendar(references, location)?.id, plant, month, ['seedbed_sowing']);
 }

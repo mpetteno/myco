@@ -95,7 +95,7 @@ export type WorkEntry = {
   plannedDate?: string;
 };
 
-export function validateTask(details: TaskDetails, t: Translator = english) {
+export function validateTask(details: TaskDetails, t: Translator = english): string | null {
   if (!details.gardenId) return t('calendar.chooseGarden');
   if (!activityTypes.includes(details.activityType)) return t('calendar.chooseType');
   if (!parseDay(details.plannedDate)) return t('calendar.invalidDate');
@@ -105,7 +105,7 @@ export function validateTask(details: TaskDetails, t: Translator = english) {
     return validateWork(details.workRecap ?? '', details.workItems ?? [], t);
   return null;
 }
-export const isWorkOnlyCompletion = (task: GardenTask) =>
+export const isWorkOnlyCompletion = (task: GardenTask): boolean =>
   !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
 export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = dayKey()): WorkEntry[] {
@@ -173,7 +173,7 @@ export type WorkFilters = {
   day: string;
   allDates: boolean;
 };
-export function filterWork(entries: WorkEntry[], filters: WorkFilters) {
+export function filterWork(entries: WorkEntry[], filters: WorkFilters): WorkEntry[] {
   return entries.filter(
     (entry) =>
       filters.gardenIds.includes(entry.gardenId) &&

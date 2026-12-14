@@ -1,9 +1,25 @@
 import { useRef, useState } from 'react';
-import type { SetStateAction } from 'react';
+import type { RefObject, SetStateAction } from 'react';
+
+/** A value with its recent history of edits. */
+export type UndoState<T> = {
+  value: T;
+  /** The latest value, readable before the next render. */
+  current: RefObject<T>;
+  /** Returns false when the update changes nothing. */
+  setValue: (update: SetStateAction<T>) => boolean;
+  /** Steps back and returns the value restored, or null when there is nothing to undo. */
+  undo: () => NonNullable<T> | null;
+  redo: () => NonNullable<T> | null;
+  /** Replaces the value and forgets the history. */
+  reset: (next: T) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+};
 
 // Keep recent local edits only. Restoring a snapshot goes through the caller's
 // normal validation/save path; it never changes the server version.
-export function useUndoState<T>(initial: T) {
+export function useUndoState<T>(initial: T): UndoState<T> {
   const [value, render] = useState(initial);
   const current = useRef(initial);
   const past = useRef<T[]>([]),

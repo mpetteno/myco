@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { loadReferenceData } from '@/features/catalogue/reference/referenceRepository';
 
-export function usePlanningReferences(userId: string | undefined) {
+export function usePlanningReferences(userId: string | undefined): {
+  references: ReferenceData | null;
+  error: boolean;
+  loaded: boolean;
+  retry: () => void;
+} {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ references: ReferenceData | null; error: boolean; loaded: boolean }>({
     references: null,

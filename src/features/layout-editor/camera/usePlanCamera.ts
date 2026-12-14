@@ -23,7 +23,7 @@ export function usePlanCamera(
   panning: boolean,
   enabled = true,
   layoutBounds?: BedBounds,
-) {
+): { view: PlanCamera | null; gesturing: boolean; blocked: RefObject<boolean>; suppressClickUntil: RefObject<number> } {
   const fit = dimensions ? getGardenViewport(dimensions, size, layoutBounds) : null;
   const ready = !!fit;
   const [camera, setCamera] = useState<CameraState | null>(null);

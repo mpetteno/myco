@@ -115,7 +115,7 @@ const activityPhase: Record<ActivityType, number> = {
   other: 7,
 };
 
-export function orderDraftActivities<T>(items: readonly T[], activityFor: (item: T) => Suggestion) {
+export function orderDraftActivities<T>(items: readonly T[], activityFor: (item: T) => Suggestion): T[] {
   function phase(activity: Suggestion) {
     const clearsCrop =
       activity.type === 'planting' &&
@@ -125,17 +125,22 @@ export function orderDraftActivities<T>(items: readonly T[], activityFor: (item:
   return [...items].sort((a, b) => phase(activityFor(a)) - phase(activityFor(b)));
 }
 
-export function draftActivityBed(activity: Suggestion) {
+export function draftActivityBed(activity: Suggestion): string | null {
   if (activity.bedId || activity.type !== 'seedbed_sowing') return activity.bedId || '';
   const beds = new Set((activity.seedbedPlan ?? []).flatMap((line) => line.sources.map((source) => source.bedId)));
   return beds.size === 1 ? [...beds][0] : null;
 }
 
-export function scopeAreas(bed: Bed) {
+export function scopeAreas(bed: Bed): string[] {
   return areaPlanFromBed(bed).areas.map(({ id }) => id);
 }
 
-export function scopeLabel(garden: GardenDocument, base: GardenDocument, { bedId, areaId }: Scope, t: Translator) {
+export function scopeLabel(
+  garden: GardenDocument,
+  base: GardenDocument,
+  { bedId, areaId }: Scope,
+  t: Translator,
+): string {
   const bed = garden.beds.find((bed) => bed.id === bedId) ?? base.beds.find((bed) => bed.id === bedId);
   if (!bed) return t('timeline.whole');
   const area = activityAreaLabel(garden, base, { bedId, areaId }, t);
@@ -147,7 +152,7 @@ export function activityAreaLabel(
   base: GardenDocument,
   { bedId, areaId }: Scope,
   t: Translator,
-) {
+): string | undefined {
   if (!areaId) return;
   for (const document of [garden, base]) {
     const bed = document.beds.find((bed) => bed.id === bedId);
@@ -156,7 +161,7 @@ export function activityAreaLabel(
   }
 }
 
-export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, scope: Scope) {
+export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, scope: Scope): SeedbedPlanLine[] {
   const lines = seedbedPlanLines(garden, type, scope.bedId);
   return scope.areaId ? lines.filter((line) => line.sources.some((source) => source.areaId === scope.areaId)) : lines;
 }
@@ -180,7 +185,7 @@ const seedbedKey = (lines: SeedbedPlanLine[]) =>
 
 const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;
 
-export function activityKey(row: Suggestion) {
+export function activityKey(row: Suggestion): string {
   if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);
   const groundId = groundWorkId(row);
   return JSON.stringify([
@@ -193,7 +198,7 @@ export function activityKey(row: Suggestion) {
   ]);
 }
 
-export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion) {
+export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion): boolean {
   if (
     proposal.type !== scheduled.type ||
     (proposal.bedId || '') !== (scheduled.bedId || '') ||
@@ -233,7 +238,11 @@ function coversSowingAfterUnlink(proposed: SeedbedPlanLine[], saved: SeedbedPlan
   });
 }
 
-export function positionReservations(review: ActivityReview, scope: Scope, exceptId?: string) {
+export function positionReservations(
+  review: ActivityReview,
+  scope: Scope,
+  exceptId?: string,
+): { positions: string[]; legacy: boolean } {
   const changes = review.transplantReservations.flatMap((row) =>
     row.id === exceptId
       ? []
@@ -245,7 +254,7 @@ export function positionReservations(review: ActivityReview, scope: Scope, excep
   };
 }
 
-export function activitySuggestions(garden: SavedGarden, review: ActivityReview) {
+export function activitySuggestions(garden: SavedGarden, review: ActivityReview): Suggestion[] {
   const pendingWork = new Set(
     review.related.filter((row) => row.status === 'planned').flatMap((row) => (row.changes ?? []).map(workKey)),
   );
@@ -378,7 +387,12 @@ export function activitySuggestions(garden: SavedGarden, review: ActivityReview)
   );
 }
 
-export function suggestionInstructions(row: Suggestion, garden: GardenDocument, base: GardenDocument, t: Translator) {
+export function suggestionInstructions(
+  row: Suggestion,
+  garden: GardenDocument,
+  base: GardenDocument,
+  t: Translator,
+): string | undefined {
   if (row.type === 'layout')
     return row.changes?.length
       ? row.changes

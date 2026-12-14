@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import { catalogues, createI18n } from './i18n';
-import type { Catalogues } from './i18n';
+import type { Catalogues, I18n } from './i18n';
 
 const I18nContext = createContext(createI18n('en'));
 
@@ -27,4 +27,4 @@ export function I18nProvider({
   return <I18nContext value={value}>{children}</I18nContext>;
 }
 
-export const useI18n = () => useContext(I18nContext);
+export const useI18n = (): I18n => useContext(I18nContext);

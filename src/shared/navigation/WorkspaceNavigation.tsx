@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -33,7 +33,7 @@ type Navigation = {
   beforeSignOut: () => Promise<string | null>;
 };
 const Context = createContext<Navigation | null>(null);
-export const useWorkspaceNavigation = () => useContext(Context);
+export const useWorkspaceNavigation = (): Navigation | null => useContext(Context);
 
 export function WorkspaceNavigation({
   destination,
@@ -342,7 +342,7 @@ export function WorkspaceNav({
   );
 }
 
-export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>) {
+export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): void {
   const register = useWorkspaceNavigation()?.registerBeforeSignOut;
   const latest = useRef(check);
   latest.current = check;
@@ -360,7 +360,7 @@ export function useFormLeave(
     validateForm = true,
     help,
   }: { saveUnavailable?: string; validateForm?: boolean; help?: string } = {},
-) {
+): RefObject<HTMLFormElement | null> {
   const navigation = useWorkspaceNavigation();
   const form = useRef<HTMLFormElement>(null);
   const latest = useRef({ submit, discard, pending });
@@ -394,7 +394,7 @@ export function WorkspaceBack({ onBack, children }: { onBack: () => void; childr
   const navigation = useWorkspaceNavigation();
   return <BackButton label={children} onClick={() => (navigation ? navigation.request(onBack) : onBack())} />;
 }
-export function useGuardedBack(onBack: () => void) {
+export function useGuardedBack(onBack: () => void): () => void {
   const navigation = useWorkspaceNavigation();
   return () => (navigation ? navigation.request(onBack) : onBack());
 }

@@ -5,7 +5,7 @@ import { DAYS_PER_WEEK } from './days';
 /** A month is drawn as whole weeks from Monday, always this many, so the grid keeps its height. */
 const WEEKS_SHOWN = 6;
 
-export function monthGridDates(month: string) {
+export function monthGridDates(month: string): Date[] {
   const first = parseDay(`${month}-01`)!;
   const start = new Date(first);
   start.setUTCDate(1 - ((first.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK));

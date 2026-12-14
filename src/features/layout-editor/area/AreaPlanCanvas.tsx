@@ -2,6 +2,7 @@ import type Konva from 'konva';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
+import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { getEditorAreaMeasurements } from '@/domain/layout/areaGapMeasurements';
 import { areaMulchPlan, rowAreas } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
@@ -49,7 +50,7 @@ type Props = {
   keyboardSelection?: boolean;
   plantSelection?: PlantCanvasSelection;
 };
-const rectangles = (plan: BedAreaPlan, t: Translator, display: ReturnType<typeof useCatalogueText>): Bed[] =>
+const rectangles = (plan: BedAreaPlan, t: Translator, display: CatalogueText): Bed[] =>
   plan.areas.map((area) => ({ ...area, name: display.area(area, t) }));
 export function AreaPlanCanvas({
   bed,

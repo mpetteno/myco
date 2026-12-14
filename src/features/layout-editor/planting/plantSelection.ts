@@ -12,7 +12,7 @@ export function plantAtPointer(
   areaIndex: number,
   pointer: CanvasPoint,
   view: PlanCamera,
-) {
+): string | undefined {
   const x = (pointer.x - view.xPx) / view.pixelsPerCm;
   const y = (pointer.y - view.yPx) / view.pixelsPerCm;
   const xCm = view.rotationDeg === 90 ? y : x;

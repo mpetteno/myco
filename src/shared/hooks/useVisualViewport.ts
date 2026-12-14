@@ -7,7 +7,7 @@ function readViewport() {
   };
 }
 
-export function useVisualViewport() {
+export function useVisualViewport(): { heightPx: number; topPx: number } {
   const [viewport, setViewport] = useState(readViewport);
   useEffect(() => {
     const update = () => setViewport(readViewport());

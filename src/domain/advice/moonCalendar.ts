@@ -43,7 +43,7 @@ const phases = imported.phases.map(([instant, phase]) => ({
 }));
 const phasesByDay = new Map(phases.map((entry) => [dayOf(entry.local), entry.phase]));
 
-export const moonPhaseOn = (day: string) => phasesByDay.get(day);
+export const moonPhaseOn = (day: string): PrimaryMoonPhase | undefined => phasesByDay.get(day);
 
 function primaryPhaseAtOrBeforeNoon(day: string): PrimaryMoonPhase | undefined {
   if (day < imported.start || day > imported.end) return undefined;

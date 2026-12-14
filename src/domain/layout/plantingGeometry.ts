@@ -89,7 +89,11 @@ export function previewPlanting(
 }
 
 /** The plants of one row area by crop. `index` is the area's place among the plan's row areas. */
-export function areaPlantCounts(area: PatternRowArea, preview: PlantingPreview, index: number) {
+export function areaPlantCounts(
+  area: PatternRowArea,
+  preview: PlantingPreview,
+  index: number,
+): { componentId: string; plant: PlantSnapshot; plants: number }[] {
   if (area.occupiedPlantPositions?.length === 0) return [];
   return (
     preview.counts[index]?.components ?? [

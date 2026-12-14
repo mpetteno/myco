@@ -13,7 +13,17 @@ type BedClipboardOptions = {
 
 export type BedClipboardFeedback = { text: string; error: boolean };
 
-export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true }: BedClipboardOptions) {
+/** Copying and pasting beds, with the message that says what happened. */
+export type BedClipboard = {
+  feedback: BedClipboardFeedback;
+  copy: () => void;
+  /** Returns false when nothing was pasted. */
+  paste: () => boolean;
+  dismissFeedback: () => void;
+  canCopy: boolean;
+  canPaste: boolean;
+};
+export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true }: BedClipboardOptions): BedClipboard {
   const { t } = useI18n();
   const [copiedBed, setCopiedBed] = useState<BedCopy | null>(null);
   const [feedback, setFeedback] = useState({ text: '', error: false });
@@ -51,5 +61,3 @@ export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true
     canPaste: !!copiedBed,
   };
 }
-
-export type BedClipboard = ReturnType<typeof useBedClipboard>;

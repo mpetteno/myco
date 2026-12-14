@@ -22,7 +22,7 @@ export type HarvestMatch = HarvestSource & {
   beds: HarvestBed[];
 };
 
-export function harvestMatchesInMonth(byDay: ReadonlyMap<string, HarvestMatch[]>, month: string) {
+export function harvestMatchesInMonth(byDay: ReadonlyMap<string, HarvestMatch[]>, month: string): HarvestMatch[] {
   const grouped = new Map<string, { match: HarvestMatch; beds: Map<string, HarvestBed> }>();
   for (const [day, matches] of byDay) {
     if (monthOf(day) !== month) continue;
@@ -35,7 +35,12 @@ export function harvestMatchesInMonth(byDay: ReadonlyMap<string, HarvestMatch[]>
   return [...grouped.values()].map(({ match, beds }) => ({ ...match, beds: [...beds.values()] }));
 }
 
-export function harvestSnapshotsByDay(gardenIds: string[], events: WorkEvent[], days: string[], today: string) {
+export function harvestSnapshotsByDay(
+  gardenIds: string[],
+  events: WorkEvent[],
+  days: string[],
+  today: string,
+): Map<string, WorkEvent[]> {
   const byDay = new Map(days.map((day) => [day, [] as WorkEvent[]]));
   for (const id of gardenIds) {
     const history = events
@@ -55,7 +60,7 @@ export function harvestMatches(
   snapshot: GardenEventSnapshot,
   month: number,
   references: ReferenceData,
-) {
+): HarvestMatch[] {
   const profileId = regionalCalendar(references, garden.location)?.id;
   if (!profileId) return [];
 

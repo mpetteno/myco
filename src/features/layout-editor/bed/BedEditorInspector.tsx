@@ -19,13 +19,13 @@ import { BedInspectorPanel } from './BedInspectorPanel';
 import type { BedAdvicePlanning } from './BedPage';
 import { BedPlantingSettings } from './BedPlantingSettings';
 import { BedRecap } from './BedRecap';
-import type { useBedEditor } from './useBedEditor';
+import type { BedEditor } from './useBedEditor';
 
 type BedEditorInspectorProps = {
   bed: Bed;
   tool: BedEditorTool;
   open?: boolean;
-  editor: ReturnType<typeof useBedEditor>;
+  editor: BedEditor;
   onClose: () => void;
   areaDeletionDisabled: boolean;
   planning?: BedAdvicePlanning;

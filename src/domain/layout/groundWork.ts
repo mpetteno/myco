@@ -52,7 +52,7 @@ export function groundApplication(work?: GroundWork): PreparationApplication | u
   return work?.type === 'apply_product' ? work : work?.application;
 }
 
-export function validPreparationApplication(application: PreparationApplication | null | undefined) {
+export function validPreparationApplication(application: PreparationApplication | null | undefined): boolean {
   return (
     !!application &&
     typeof application.productId === 'string' &&
@@ -69,7 +69,7 @@ export const MAX_GROUND_WORK_ROWS = 100;
 /** Grams in a kilogram and millilitres in a litre. */
 const SMALL_UNITS_PER_LARGE = 1000;
 
-export function validGroundWork(rows: GroundWork[] | undefined, area: boolean) {
+export function validGroundWork(rows: GroundWork[] | undefined, area: boolean): boolean {
   if (rows === undefined) return true;
   if (!Array.isArray(rows) || rows.length > MAX_GROUND_WORK_ROWS) return false;
   const ids = new Set<string>();
@@ -104,7 +104,7 @@ export function absoluteFootprint(bed: BedBounds, area?: BedBounds): BedBounds {
     : { xCm: bed.xCm, yCm: bed.yCm, widthCm: bed.widthCm, lengthCm: bed.lengthCm };
 }
 
-export function doseTotal(dose: Dose, bounds: BedBounds) {
+export function doseTotal(dose: Dose, bounds: BedBounds): number {
   return dose.basis === 'fixed' ? dose.amount : (dose.amount * bounds.widthCm * bounds.lengthCm) / CM2_PER_M2;
 }
 
@@ -112,13 +112,15 @@ export function compatibleUnits(unit: ProductUnit): readonly ProductUnit[] {
   return unit === 'g' || unit === 'kg' ? ['g', 'kg'] : ['mL', 'L'];
 }
 
-export function convertAmount(amount: number, from: ProductUnit, to: ProductUnit) {
+export function convertAmount(amount: number, from: ProductUnit, to: ProductUnit): number {
   if (!compatibleUnits(from).includes(to)) return NaN;
   if (from === to) return amount;
   return from === 'kg' || from === 'L' ? amount * SMALL_UNITS_PER_LARGE : amount / SMALL_UNITS_PER_LARGE;
 }
 
-export function productTotals(rows: { productId: string; name: string; amount: number; unit: ProductUnit }[]) {
+export function productTotals(
+  rows: { productId: string; name: string; amount: number; unit: ProductUnit }[],
+): { name: string; amount: number; unit: ProductUnit }[] {
   const sums = new Map<string, { name: string; amount: number; unit: ProductUnit }>();
   for (const { productId, name, amount, unit } of rows) {
     const [baseUnit] = compatibleUnits(unit);
@@ -137,7 +139,7 @@ export function productTotals(rows: { productId: string; name: string; amount: n
   );
 }
 
-export function cloneGroundWork(rows: GroundWork[] | undefined) {
+export function cloneGroundWork(rows: GroundWork[] | undefined): GroundWork[] | undefined {
   if (!rows) return undefined;
   const ids = new Map(rows.map((row) => [row.id, crypto.randomUUID()]));
   return rows.map((row) => ({
@@ -156,7 +158,7 @@ export function draftGroundWork(beds: Bed[]): GroundWorkScope[] {
   ]);
 }
 
-export function cloneDraftGroundWork(beds: Bed[]) {
+export function cloneDraftGroundWork(beds: Bed[]): Bed[] {
   return beds.map((bed) =>
     !bed.areaPlan
       ? bed
@@ -179,6 +181,6 @@ export function replaceGroundWork(plan: BedAreaPlan, areaId: string | undefined,
     : { ...plan, groundWork: rows };
 }
 
-export function groundWorkRows(plan: BedAreaPlan, area?: PlanArea) {
+export function groundWorkRows(plan: BedAreaPlan, area?: PlanArea): GroundWork[] {
   return (area ? area.groundWork : plan.groundWork) ?? [];
 }

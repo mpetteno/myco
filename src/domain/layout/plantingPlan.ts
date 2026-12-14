@@ -1,4 +1,4 @@
-import type { Catalogue, PlantType, PlantCultivar } from '@/domain/catalogue/catalogue';
+import type { Catalogue, CompanionVerdict, PlantType, PlantCultivar } from '@/domain/catalogue/catalogue';
 import {
   DEFAULT_BORDER_DISTANCE_CM,
   effectiveSpacing,
@@ -33,7 +33,7 @@ export type PlantSnapshot = {
 export type PlantingAdvice = {
   firstAreaId: string;
   secondAreaId: string;
-  relationship: 'companion' | 'caution' | 'unknown';
+  relationship: CompanionVerdict;
   notes: string;
   firstPlant?: PlantSnapshot;
   secondPlant?: PlantSnapshot;
@@ -100,7 +100,7 @@ export function validPlantSnapshot(value: unknown): value is PlantSnapshot {
   );
 }
 
-export const plantLabel = (plant: Pick<PlantSnapshot, 'name' | 'cultivarName'>) =>
+export const plantLabel = (plant: Pick<PlantSnapshot, 'name' | 'cultivarName'>): string =>
   plant.cultivarName ? `${plant.name} · ${plant.cultivarName}` : plant.name;
-export const plantSelectionKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>) =>
+export const plantSelectionKey = (plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>): string =>
   plant.cultivarId ? `${plant.id}:${plant.cultivarId}` : plant.id;

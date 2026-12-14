@@ -36,8 +36,9 @@ export type PreparationRate = {
   rate_unit: ProductUnit;
 };
 
-export const validAmount = (value: number) => Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
-export function formatAmount(amount: number, unit: ProductUnit, locale: string) {
+export const validAmount = (value: number): boolean =>
+  Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
+export function formatAmount(amount: number, unit: ProductUnit, locale: string): string {
   return `${amount.toLocaleString(locale, { maximumSignificantDigits: 8 })} ${unit}`;
 }
 export type GroundCatalogue = {

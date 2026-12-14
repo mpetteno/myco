@@ -4,7 +4,7 @@ import {
   greenManureSowHelp,
   greenManureCutHelp,
 } from '@/domain/activities/greenManurePlan';
-import type { greenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
+import type { GreenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
 import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
@@ -20,7 +20,7 @@ export function GreenManureSowing({
   hasRegionalWindow,
   onProfile,
 }: {
-  area: NonNullable<ReturnType<typeof greenManureArea>>;
+  area: GreenManureArea;
   plan?: GreenManureDraft;
   hasRegionalWindow: boolean;
   onProfile: (profile: GreenManureProfile | undefined) => void;

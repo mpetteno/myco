@@ -1,18 +1,34 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { createGarden, deleteGarden, listGardens, loadGarden } from './gardenRepository';
 import { readActiveGarden, writeActiveGarden } from './workspaceSession';
 
-export function useGardens(ownerId: string) {
+/** The gardens a person can open, the one open now, and what can be done with them. */
+export type GardenList = {
+  gardens: GardenSummary[];
+  active: SavedGarden | null;
+  loading: boolean;
+  error: string;
+  editorVersion: number;
+  remember: (garden: SavedGarden) => void;
+  choose: (id: string) => Promise<void>;
+  create: (document: GardenDocument) => Promise<void>;
+  remove: (garden: SavedGarden) => Promise<void>;
+  refresh: () => Promise<void>;
+  retry: () => void;
+};
+
+export function useGardens(ownerId: string): GardenList {
   const { t } = useI18n();
   const [gardens, setGardens] = useState<GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
   const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState<ReturnType<typeof gardenStorageError>>();
+  const [failure, setFailure] = useState<GardenStorageError>();
   const error = failure ? storageErrorText(failure, t) : '';
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);

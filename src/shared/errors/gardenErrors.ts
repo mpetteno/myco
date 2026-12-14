@@ -16,12 +16,15 @@ export class GardenStorageError extends Error {
 }
 
 /** The error a person reads in their own language. Its message is the English text, for logs. */
-export function storageError(translationKey: TranslationKey, { conflict = false }: { conflict?: boolean } = {}) {
+export function storageError(
+  translationKey: TranslationKey,
+  { conflict = false }: { conflict?: boolean } = {},
+): GardenStorageError {
   return new GardenStorageError(english(translationKey), { conflict, translationKey });
 }
 
 /** What to show for a failure: its message in the reader's language when it has one. */
-export function storageErrorText(error: Pick<GardenStorageError, 'translationKey' | 'message'>, t: Translator) {
+export function storageErrorText(error: Pick<GardenStorageError, 'translationKey' | 'message'>, t: Translator): string {
   return error.translationKey ? t(error.translationKey) : error.message;
 }
 

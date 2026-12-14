@@ -43,7 +43,11 @@ function fromRow(row: NoteRow): Note {
   };
 }
 
-export async function listNotes(gardenId: string, { target, kind, category }: Filters, before?: NoteCursor) {
+export async function listNotes(
+  gardenId: string,
+  { target, kind, category }: Filters,
+  before?: NoteCursor,
+): Promise<{ notes: Note[]; hasMore: boolean }> {
   let query = getSupabaseClient()
     .from('garden_notes')
     .select('id,revision,target_kind,target_id,bed_id,target_label,observed_on,created_at,body,category,photo_path')
@@ -73,7 +77,7 @@ export async function listNotes(gardenId: string, { target, kind, category }: Fi
   return { notes: (data as NoteRow[]).slice(0, PAGE_SIZE).map(fromRow), hasMore: data.length > PAGE_SIZE };
 }
 
-export function stageNoteImage(gardenId: string, imageId: string, file: File) {
+export function stageNoteImage(gardenId: string, imageId: string, file: File): Promise<string> {
   return uploadStagedPhoto(`${gardenId}/${imageId}`, file, async () => {
     const { data, error } = await getSupabaseClient().rpc('stage_note_photo', {
       p_garden_id: gardenId,
@@ -92,7 +96,7 @@ export async function saveNote(
   note: NoteContent,
   expectedRevision: number | null,
   requestId: string,
-) {
+): Promise<void> {
   const { target } = note;
   const { error } = await getSupabaseClient().rpc('save_garden_note', {
     p_garden_id: gardenId,
@@ -112,7 +116,7 @@ export async function saveNote(
   if (error) throw error;
 }
 
-export async function deleteNote(gardenId: string, note: Note) {
+export async function deleteNote(gardenId: string, note: Note): Promise<void> {
   const { error } = await getSupabaseClient().rpc('delete_garden_note', {
     p_garden_id: gardenId,
     p_id: note.id,

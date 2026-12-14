@@ -25,7 +25,7 @@ async function call<T>(name: string, args?: object): Promise<T> {
   return data as T;
 }
 
-export const exportCatalogue = () => call<CatalogueExport>('export_catalogue');
-export const catalogueImportEnabled = () => call<boolean>('catalogue_import_enabled');
-export const importCatalogue = (data: CatalogueExport) =>
+export const exportCatalogue = (): Promise<CatalogueExport> => call<CatalogueExport>('export_catalogue');
+export const catalogueImportEnabled = (): Promise<boolean> => call<boolean>('catalogue_import_enabled');
+export const importCatalogue = (data: CatalogueExport): Promise<CatalogueImportResult> =>
   call<CatalogueImportResult>('import_catalogue', { p_data: data });

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { isTextEditingEvent } from '@/shared/keyboard/isTextEditingEvent';
 
-export function useBedDeletion(selectedBedId: string | null, onDelete: (id: string) => void, enabled = true) {
+export function useBedDeletion(selectedBedId: string | null, onDelete: (id: string) => void, enabled = true): void {
   useEffect(() => {
     if (!enabled) return;
     function handleKeyDown(event: KeyboardEvent) {

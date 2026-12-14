@@ -20,7 +20,7 @@ export type GardenDraftSummary = {
   creatorLabel?: string;
 };
 export type GardenDraft = GardenDraftSummary & { document: GardenDocument };
-export function formatDraftDate(createdAt: string, locale: string) {
+export function formatDraftDate(createdAt: string, locale: string): string {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
@@ -46,10 +46,10 @@ export const documentOf = ({ name, dimensions, beds, seedbed, composters }: Gard
   ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
   ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),
 });
-export const sameDocument = (a: GardenDocument, b: GardenDocument) =>
+export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean =>
   JSON.stringify(documentOf({ ...a, composters: a.composters ?? [] })) ===
   JSON.stringify(documentOf({ ...b, composters: b.composters ?? [] }));
-export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(events: T[], date = dayKey()) =>
+export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(events: T[], date = dayKey()): T | null =>
   [...events]
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)
     .sort(compareEvents)

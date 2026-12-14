@@ -1,3 +1,4 @@
+import type { GroundObservation } from '@/domain/advice/groundHistory';
 import { areaPlants, groundArea, groundHistory, intersection, precedingCrops } from '@/domain/advice/groundHistory';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
 import type { AmendmentKind, GroundCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
@@ -8,6 +9,7 @@ import { areaPlanFromBed, savedMulchPlan } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { compareEvents } from '@/domain/records/gardenHistory';
@@ -40,7 +42,7 @@ const advicePrefix = 'bed-amendment-advice:';
 const manualPrefix = 'bed-amendment-manual:';
 const isAdvice = (item: WorkItem) => item.id.startsWith(advicePrefix);
 const isAmendment = (item: WorkItem) => isAdvice(item) || item.id.startsWith(manualPrefix);
-export const hasAmendmentAdvice = (items: WorkItem[]) => items.some(isAdvice);
+export const hasAmendmentAdvice = (items: WorkItem[]): boolean => items.some(isAdvice);
 
 export type AmendmentScope = { bed: Bed; wholeBed: boolean; areas: { area: PlanArea; number: number }[] };
 type AmendmentCrop = { plant: SeedbedPlant; transplant: boolean };
@@ -53,7 +55,7 @@ export type AmendmentAdvice = {
   abundant: boolean;
 };
 type AmendmentHistory = {
-  crops: ReturnType<typeof groundHistory>;
+  crops: GroundObservation[];
   organicCover: BedBounds[];
 };
 
@@ -136,7 +138,7 @@ export function amendmentHistory(events: GardenEventSnapshot[], through: string)
   return { crops: groundHistory(recorded, through), organicCover };
 }
 
-export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget) =>
+export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget): PlantSnapshot[] =>
   history ? precedingCrops(history.crops, target.bounds).crops.map(({ observation }) => observation.plant) : [];
 
 export function amendmentAdvice(
@@ -188,7 +190,7 @@ export function amendmentAdvice(
   )[0];
 }
 
-export function amendmentRate(category: ProductCategory | undefined) {
+export function amendmentRate(category: ProductCategory | undefined): number | undefined {
   if (category?.rate_unit !== 'g' && category?.rate_unit !== 'kg') return;
   const grams = Number(category.rate_amount) * (category.rate_unit === 'kg' ? GRAMS_PER_KG : 1);
   return validAmount(grams) ? grams : undefined;
@@ -197,13 +199,13 @@ export function amendmentRate(category: ProductCategory | undefined) {
 /** An estimate is shown to this precision, which hides the noise of the arithmetic. */
 const AMOUNT_SIGNIFICANT_DIGITS = 8;
 
-export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBounds) {
+export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBounds): number | undefined {
   if (rate === undefined) return;
   const amount = doseTotal({ basis: 'area', unit: 'g', amount: rate }, bounds);
   return validAmount(amount) ? Number(amount.toPrecision(AMOUNT_SIGNIFICANT_DIGITS)) : undefined;
 }
 
-export function addAmendmentTodo(items: WorkItem[], text: string, adviceId?: string) {
+export function addAmendmentTodo(items: WorkItem[], text: string, adviceId?: string): WorkItem[] {
   if (items.some((item) => item.id === adviceId)) return items;
   const remaining = adviceId ? items.filter((item) => !isAdvice(item)) : items;
   if (remaining.length >= MAX_WORK_ITEMS) return items;
@@ -213,11 +215,11 @@ export function addAmendmentTodo(items: WorkItem[], text: string, adviceId?: str
   ];
 }
 
-export function retainAmendmentTodos(work: TaskWork, previous: WorkItem[]) {
+export function retainAmendmentTodos(work: TaskWork, previous: WorkItem[]): TaskWork {
   const amendments = previous.filter(isAmendment);
   return { ...work, workItems: [...work.workItems.slice(0, MAX_WORK_ITEMS - amendments.length), ...amendments] };
 }
 
-export function amendmentTodoAvailable(items: WorkItem[], adviceId?: string) {
+export function amendmentTodoAvailable(items: WorkItem[], adviceId?: string): boolean {
   return (adviceId ? items.filter((item) => !isAdvice(item)).length : items.length) < MAX_WORK_ITEMS;
 }

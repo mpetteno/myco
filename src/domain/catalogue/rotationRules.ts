@@ -1,6 +1,7 @@
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import type { RotationRule } from './referenceModel';
+import type { RotationRelationship } from './referenceOptions';
 
 /** A rule about a variety outranks any mix of rules about its crop (1 a side) or family (0). */
 const VARIETY_RULE_WEIGHT = 3;
@@ -8,12 +9,20 @@ const VARIETY_RULE_WEIGHT = 3;
 /** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
 export type RuleSide = 'current' | 'previous';
 type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
-export const automaticFamilyPredecessor = (familyId: string | undefined) =>
+export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
   familyId?.trim() ? `family:${familyId}` : undefined;
 
+/** What the rotation rules say about growing one crop after another. */
+export type RotationAdvice = {
+  /** The most specific rules that match the two crops. */
+  readonly rules: RotationRule[];
+  readonly relationship: RotationRelationship | 'unknown';
+  /** True when no rule matches and both crops belong to the same family, which is a crop to avoid. */
+  readonly automatic: boolean;
+};
 // Explicit rules always take precedence over the calculated family fallback.
 // Preserve the existing specificity weights and caution-first tie breaking.
-export function rotationAdvice(current: RotationPlant, previous: RotationPlant, rules: RotationRule[]) {
+export function rotationAdvice(current: RotationPlant, previous: RotationPlant, rules: RotationRule[]): RotationAdvice {
   const matches = (rule: RotationRule, prefix: RuleSide, plant: RotationPlant) =>
     rule[`${prefix}_cultivar_id`]
       ? rule[`${prefix}_cultivar_id`] === plant.cultivarId

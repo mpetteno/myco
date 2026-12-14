@@ -1,6 +1,8 @@
 import type { DateRange } from '@/domain/advice/activityTiming';
 import { isoDay, LAST_DAY, MAX_YEAR, yearText } from '@/domain/calendar/days';
+import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
@@ -39,7 +41,7 @@ export function isGreenManureProfile(value: unknown): value is GreenManureProfil
   return value === 'autumn' || value === 'spring';
 }
 
-export function greenManureCutWork(profile: GreenManureProfile, t: Translator) {
+export function greenManureCutWork(profile: GreenManureProfile, t: Translator): TaskWork {
   const instructions = [t(greenManureCutHelp[profile]), t('greenManure.cutWork')];
   return {
     workRecap: instructions.join('\n'),
@@ -47,7 +49,9 @@ export function greenManureCutWork(profile: GreenManureProfile, t: Translator) {
   };
 }
 
-export function greenManureArea(garden: GardenDocument, activity: Suggestion) {
+/** An area sown with a green manure mixture, with that mixture at hand. */
+export type GreenManureArea = BroadcastArea & { mixture: SeedMixtureSnapshot };
+export function greenManureArea(garden: GardenDocument, activity: Suggestion): GreenManureArea | undefined {
   if (
     activity.type !== 'planting' ||
     !activity.areaId ||

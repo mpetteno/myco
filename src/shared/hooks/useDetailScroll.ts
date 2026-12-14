@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 // Lists keep their filters in their parent; restore the scroll and trigger after a detail reload.
-export function useDetailScroll(ready: boolean) {
+export function useDetailScroll(ready: boolean): { remember: () => void; restore: () => void } {
   const memory = useRef<
     { scroller: Element; top: number; trigger: HTMLElement | null; entryId?: string; restore: boolean } | undefined
   >(undefined);

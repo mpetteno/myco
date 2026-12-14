@@ -25,7 +25,7 @@ function publish() {
   listeners.forEach((listener) => listener());
 }
 
-export function initializeTheme() {
+export function initializeTheme(): void {
   if (initialized) return;
   initialized = true;
   preference = savedTheme();
@@ -46,14 +46,14 @@ export function getTheme(): Theme {
   initializeTheme();
   return theme;
 }
-export function subscribeTheme(listener: () => void) {
+export function subscribeTheme(listener: () => void): () => void {
   initializeTheme();
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
-export function toggleTheme() {
+export function toggleTheme(): void {
   initializeTheme();
   preference = theme === 'dark' ? 'light' : 'dark';
   try {

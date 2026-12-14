@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -21,7 +22,7 @@ export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProp
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<ReturnType<typeof gardenStorageError> | null>(null);
+  const [error, setError] = useState<GardenStorageError | null>(null);
   const showError = (problem: unknown) => setError(gardenStorageError(problem));
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);

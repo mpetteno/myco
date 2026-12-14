@@ -43,7 +43,7 @@ export type FamilyDetails = Omit<PlantFamily, 'id' | 'version'>;
 export type PlantDetails = Omit<PlantType, 'id' | 'version'>;
 export type RuleDetails = Omit<CompanionRule, 'id' | 'version'>;
 
-export const targetKey = (target: CompanionTarget) => `${target.kind}:${target.id}`;
+export const targetKey = (target: CompanionTarget): string => `${target.kind}:${target.id}`;
 export function orderedTargets(first: CompanionTarget, second: CompanionTarget): [CompanionTarget, CompanionTarget] {
   return targetKey(first) <= targetKey(second) ? [first, second] : [second, first];
 }
@@ -91,11 +91,15 @@ export function recommendedPairSpacing(first: Spacing, second: Spacing): Spacing
   };
 }
 
+/** How two crops stand as neighbours; unknown when no rule names the pair. */
+export type CompanionVerdict = CompanionRule['relationship'] | 'unknown';
+/** The verdict for two neighbouring crops and the rules it rests on. */
+export type CompanionAdvice = { relationship: CompanionVerdict; rules: CompanionRule[] };
 export function companionAdvice(
   first: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string },
   second: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string },
   rules: CompanionRule[],
-) {
+): CompanionAdvice {
   const matches = (target: CompanionTarget, plant: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string }) =>
     target.kind === 'cultivar'
       ? target.id === plant.cultivarId

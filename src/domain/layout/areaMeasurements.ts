@@ -147,7 +147,10 @@ export function layoutClearances(area: RowLayoutArea): Partial<Record<ClearanceS
     : { left: rowStart, right: rowEnd, top: plantStart, bottom: plantEnd };
 }
 
-export function actualClearances(measurements: AreaMeasurement[], area: { rowDirection: RowDirection }) {
+export function actualClearances(
+  measurements: AreaMeasurement[],
+  area: { rowDirection: RowDirection },
+): Record<string, number | undefined> {
   const sides = area.rowDirection === 'width' ? ['top', 'bottom', 'left', 'right'] : ['left', 'right', 'top', 'bottom'];
   return Object.fromEntries(
     ['row-start', 'row-end', 'plant-start', 'plant-end'].map((id, index) => [

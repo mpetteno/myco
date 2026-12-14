@@ -135,6 +135,13 @@ is already provider-free.
   table of data states why its entries are exempt. A layout number used once in
   a component may stay inline. Limits the database also enforces are listed in
   [Limits](database.md#limits).
+- Write the return type of every exported function and hook, so what a caller
+  gets is read from the first line and a change to it shows in review. Give a
+  return type that does not fit on that line a name beside the function
+  (`RowLayout`, `BedEditor`) and use that name elsewhere, not
+  `ReturnType<typeof …>`. Components are exempt. The linter checks logic
+  files; `tests/architecture/return-types.test.mjs` checks hooks and helpers
+  that share a file with a component.
 - Keep catalogues separate from garden ownership. Owners and added editors can
   work in a shared garden. Owners control membership and deletion. Catalogue
   writes require separate administrator rights. Preserve RLS and RPC checks

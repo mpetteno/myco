@@ -47,7 +47,11 @@ export async function saveGroundCatalogue<T extends keyof Tables>(
   return data;
 }
 
-export function useGroundCatalogue(userId: string, enabled = true, refresh = 0) {
+export function useGroundCatalogue(
+  userId: string,
+  enabled = true,
+  refresh = 0,
+): { data: GroundCatalogue | undefined; error: boolean; loading: boolean; retry: () => void } {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ userId: string; key: string; data?: GroundCatalogue; error?: true }>();
   const key = `${userId}:${revision}:${refresh}`;
@@ -83,7 +87,7 @@ export function useGroundCatalogue(userId: string, enabled = true, refresh = 0) 
   };
 }
 
-export async function removePreparationRate(rate: PreparationRate) {
+export async function removePreparationRate(rate: PreparationRate): Promise<void> {
   const { data, error } = await getSupabaseClient()
     .from('preparation_rates')
     .delete()

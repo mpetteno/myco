@@ -13,7 +13,7 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { loadGardenEvent } from '@/features/actual-state/historyRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/referenceRepository';
 
-export function useCalendarToday(visible: boolean) {
+export function useCalendarToday(visible: boolean): string {
   const [today, setToday] = useState(dayKey);
   useEffect(() => {
     if (!visible) return;
@@ -43,6 +43,18 @@ type Loaded = {
   failed: boolean;
 };
 
+/** The harvests expected in the month or on the day shown. */
+export type HarvestCalendar = {
+  matches: HarvestMatch[];
+  counts: Map<string, number>;
+  beds: Map<string, HarvestBed>;
+  /** The month the matches cover; undefined when they are those of one day. */
+  month: string | undefined;
+  future: boolean;
+  /** Gardens without a location, or in a region that has no planting calendar. */
+  uncovered: GardenSummary[];
+  failed: boolean;
+};
 export function useHarvestCalendar({
   userId,
   visible,
@@ -63,7 +75,7 @@ export function useHarvestCalendar({
   today: string;
   bedKey?: string;
   showMonth?: boolean;
-}) {
+}): HarvestCalendar {
   const cache = useMemo<HarvestCache>(() => ({ snapshots: new Map() }), [userId, visible, events]);
   const singleDay = showMonth ? '' : day;
   const requested = useMemo(() => {

@@ -8,7 +8,7 @@ import { inRowComponentIndex, patternComponents } from '@/domain/layout/rowPatte
 import type { InRowSequence, RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent, removeRowComponent, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
-import type { useBedEditor } from '@/features/layout-editor/bed/useBedEditor';
+import type { BedEditor } from '@/features/layout-editor/bed/useBedEditor';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -27,15 +27,7 @@ import { PlantClearanceFields } from './PlantClearanceFields';
 import { PlantingAreaFields } from './PlantingAreaFields';
 import { RowLayoutFields } from './RowLayoutFields';
 
-export function RowPatternFields({
-  area,
-  bed,
-  editor,
-}: {
-  area: PatternRowArea;
-  bed: Bed;
-  editor: ReturnType<typeof useBedEditor>;
-}) {
+export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; bed: Bed; editor: BedEditor }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const { draft } = editor,

@@ -44,7 +44,7 @@ export function draftActivityTiming(
   from: string,
   readiness?: ReadinessConstraint,
   allowedMonths?: readonly number[],
-) {
+): ActivityTiming | undefined {
   const activity = plantingActivity(row);
   return activity
     ? recommendActivityTiming(
@@ -63,7 +63,11 @@ export function windowTiming(window: DateRange, preferred = suggestedDay(window)
   return { recommended: [window], suggestedDay: preferred, crops: [] };
 }
 
-export function preparationTiming(row: Suggestion, outdoor: { activity: Suggestion; date: string }[], today: string) {
+export function preparationTiming(
+  row: Suggestion,
+  outdoor: { activity: Suggestion; date: string }[],
+  today: string,
+): ActivityTiming | undefined {
   if (!isPreparationActivity(row.type)) return undefined;
   const scopes =
     row.type === 'prepare_ground' && row.bedId
@@ -102,7 +106,7 @@ export function seedbedTiming(
   references: ReferenceData | null,
   today: string,
   readiness: ReadinessConstraint | undefined,
-) {
+): ActivityTiming | undefined {
   const timing = draftActivityTiming(garden, row, references, today, readiness);
   if (
     !timing ||
@@ -126,7 +130,7 @@ export function seedbedTiming(
   };
 }
 
-export function needsGroundPreparation(review: ActivityReview, row: Suggestion) {
+export function needsGroundPreparation(review: ActivityReview, row: Suggestion): boolean {
   if (row.type !== 'planting' && row.type !== 'transplant') return false;
   return [...review.proposals, ...review.related.filter((activity) => activity.status === 'planned')].some(
     (activity) =>
@@ -139,7 +143,11 @@ export function needsGroundPreparation(review: ActivityReview, row: Suggestion) 
   );
 }
 
-export function seedbedShortages(row: Suggestion, events: SeedbedEvent[] | undefined, today: string) {
+export function seedbedShortages(
+  row: Suggestion,
+  events: SeedbedEvent[] | undefined,
+  today: string,
+): { plant: TimingPlant; needed: number; available: number }[] {
   if (row.type !== 'transplant' || !events || !row.seedbedPlan?.length) return [];
   const balance = new Map(remainingInSeedbed(events, today).map((entry) => [entry.key, entry.count]));
   const needed = new Map<string, { plant: TimingPlant; needed: number }>();

@@ -18,7 +18,7 @@ export function inspectionDocument(inspection: GardenInspection): GardenDocument
     return inspection.task.plannedSnapshot;
 }
 
-export function inspectionKey(inspection: GardenInspection) {
+export function inspectionKey(inspection: GardenInspection): string {
   if (inspection.kind === 'recorded') return `${inspection.event.id}:${inspection.event.eventVersion}`;
   if (inspection.kind === 'planned' || inspection.kind === 'seedbed' || inspection.kind === 'work')
     return `${inspection.task.id}:${inspection.task.version}`;

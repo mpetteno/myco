@@ -26,7 +26,7 @@ export type GardenEvent = GardenEventDetails & {
 };
 export type GardenEventSnapshot = GardenEvent & { document: GardenDocument };
 
-export function dayKey(date = new Date()) {
+export function dayKey(date = new Date()): string {
   return `${yearText(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 export function parseDay(value: string): Date | null {
@@ -43,4 +43,5 @@ export function validateEventDetails(details: GardenEventDetails, t: Translator 
   if (details.notes.length > MAX_NOTES_LENGTH) return t('validation.eventNotes');
   return null;
 }
-export const compareEvents = (a: GardenEvent, b: GardenEvent) => a.date.localeCompare(b.date) || a.order - b.order;
+export const compareEvents = (a: GardenEvent, b: GardenEvent): number =>
+  a.date.localeCompare(b.date) || a.order - b.order;

@@ -29,15 +29,15 @@ export function readDestination(userId: string): Destination {
   return value === 'catalogue' || value === 'calendar' ? value : 'gardens';
 }
 
-export function writeDestination(userId: string, destination: Destination) {
+export function writeDestination(userId: string, destination: Destination): void {
   write(`myco:workspace:${userId}:destination`, destination);
 }
 
-export function readActiveGarden(userId: string) {
+export function readActiveGarden(userId: string): string | null {
   return read(`myco:workspace:${userId}:garden`);
 }
 
-export function writeActiveGarden(userId: string, gardenId: string | null) {
+export function writeActiveGarden(userId: string, gardenId: string | null): void {
   write(`myco:workspace:${userId}:garden`, gardenId);
 }
 
@@ -55,6 +55,6 @@ export function readGardenView(userId: string, gardenId: string): GardenView | u
   }
 }
 
-export function writeGardenView(userId: string, gardenId: string, view: GardenView) {
+export function writeGardenView(userId: string, gardenId: string, view: GardenView): void {
   write(`myco:workspace:${userId}:view:${gardenId}`, JSON.stringify(view));
 }

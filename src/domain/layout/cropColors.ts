@@ -11,7 +11,7 @@ const HASH_MULTIPLIER = 31;
 
 type CropIdentity = Pick<PlantSnapshot, 'id' | 'cultivarId'>;
 export type CropColorMap = ReadonlyMap<string, number>;
-export const cropColorKey = (plant: CropIdentity) => JSON.stringify([plant.id, plant.cultivarId ?? null]);
+export const cropColorKey = (plant: CropIdentity): string => JSON.stringify([plant.id, plant.cultivarId ?? null]);
 
 /** One assignment per crop/cultivar in the scope. Child drafts retain the garden's
  * existing assignments and allocate unused indices for their additional crops. */

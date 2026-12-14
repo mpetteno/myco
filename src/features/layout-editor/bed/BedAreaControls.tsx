@@ -3,14 +3,14 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 
-import type { useBedEditor } from './useBedEditor';
+import type { BedEditor } from './useBedEditor';
 
 export function BedAreaControls({
   editor,
   onCopyArea,
   onPasteArea,
 }: {
-  editor: ReturnType<typeof useBedEditor>;
+  editor: BedEditor;
   onCopyArea?: () => void;
   onPasteArea?: () => void;
 }) {

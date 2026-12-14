@@ -1,7 +1,7 @@
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { validateEventDetails } from '@/domain/records/gardenHistory';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
@@ -16,7 +16,7 @@ export async function saveHistoricalEvent(
   details: GardenEventDetails,
   eventId: string,
   requestId: string,
-) {
+): Promise<GardenEventSnapshot> {
   const problem = validateEventDetails(details) ?? validateGarden(document);
   if (problem) throw new GardenStorageError(problem);
   const { data, error } = await getSupabaseClient()
@@ -38,7 +38,12 @@ export async function saveHistoricalEvent(
   return parseHistorySnapshot(data);
 }
 
-export async function deleteHistoryEntry(gardenId: string, eventId: string, version: number, requestId: string) {
+export async function deleteHistoryEntry(
+  gardenId: string,
+  eventId: string,
+  version: number,
+  requestId: string,
+): Promise<void> {
   const { error } = await getSupabaseClient().rpc('delete_garden_record', {
     p_garden_id: gardenId,
     p_record_id: eventId,

@@ -19,7 +19,7 @@ import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { Hint } from '@/shared/ui/Hint';
 
 import { completedDraftWork, describeGround, draftBedAreas } from './draftHistory';
-import type { DraftHistoryScope, useDraftHistory } from './draftHistory';
+import type { DraftHistory, DraftHistoryScope, GroundSummary } from './draftHistory';
 import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';
 
 /** How many records a list shows at first, and how many more each time it is asked for more. */
@@ -28,7 +28,7 @@ const RECORDS_PER_STEP = 5;
 type Props = {
   scope: DraftHistoryScope;
   today: string;
-  layouts: ReturnType<typeof useDraftHistory>;
+  layouts: DraftHistory;
   entries?: WorkEntry[];
   workError: boolean;
   seedbedEvents?: SeedbedEvent[];
@@ -47,8 +47,6 @@ function useHistoryDate() {
     return date ? format.format(date) : value;
   };
 }
-
-type GroundSummary = ReturnType<typeof describeGround>;
 
 function useRecordedCropNames() {
   const display = useCatalogueText();

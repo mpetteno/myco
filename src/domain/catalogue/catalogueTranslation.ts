@@ -46,9 +46,22 @@ export type TranslationEntry = {
 export type TranslationData = { entries: TranslationEntry[]; translations: CatalogueTranslation[]; isAdmin: boolean };
 export const emptyTranslations: TranslationData = { entries: [], translations: [], isAdmin: false };
 
+type NamedEntry = { id: string; name: string; version?: number };
+/** Catalogue names in one language. Each falls back to the saved text when no translation applies to it. */
+export type CatalogueText = {
+  field: (entity: CatalogueEntity, id: string, key: string, fallback: string, sourceVersion?: number) => string;
+  name: (entity: CatalogueEntity, entry: NamedEntry) => string;
+  plant: (
+    saved: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>,
+  ) => string;
+  material: (saved: MulchType, captured?: boolean) => string;
+  seed: (selection: SeedSelection) => string;
+  area: (value: PlanArea, t?: Translator) => string;
+  productCategory: (entry: NamedEntry) => string;
+};
 // The caller supplies the captured source revision for saved references. Never replace
 // their identity, geometry, recommendations, names or notes in the underlying object.
-export function catalogueText(data: TranslationData, locale: string) {
+export function catalogueText(data: TranslationData, locale: string): CatalogueText {
   const language = locale.toLowerCase().split('-')[0];
   const index = new Map(
     data.translations.filter((row) => row.locale === language).map((row) => [`${row.entity}:${row.entry_id}`, row]),

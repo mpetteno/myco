@@ -50,9 +50,14 @@ export const MAX_MANUAL_SEEDS = DATABASE_INTEGER_MAX;
 export const MAX_DESTINATION_SEEDS = MAX_PREVIEW_PLANTS * FULL_PERCENT;
 /** The longest text in one field of a seedbed entry: a crop key, two identifiers joined by one character. */
 export const MAX_SEEDBED_TEXT_LENGTH = 2 * MAX_ID_LENGTH + 1;
-export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLink) => JSON.stringify([bedId, areaId, cropKey]);
+export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLink): string =>
+  JSON.stringify([bedId, areaId, cropKey]);
 
-export function seedbedRecommendation(target: number, plant: SeedbedPlant, references: ReferenceData | null) {
+export function seedbedRecommendation(
+  target: number,
+  plant: SeedbedPlant,
+  references: ReferenceData | null,
+): { target: number; rate: number; count: number } {
   const rate = seedbedSurvivalPercent(references, plant.id, plant.cultivarId);
   return { target, rate, count: Math.ceil((target * FULL_PERCENT) / rate) };
 }
@@ -115,7 +120,17 @@ export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seed
 }
 
 /** The plants of one row area by crop. `index` is the area's place among the plan's row areas. */
-export function seedbedAreaCrops(area: PatternRowArea | undefined, preview: PlantingPreview, index: number) {
+export function seedbedAreaCrops(
+  area: PatternRowArea | undefined,
+  preview: PlantingPreview,
+  index: number,
+): Map<
+  string,
+  {
+    plant: SeedbedPlant;
+    count: number;
+  }
+> {
   const counts = new Map<string, { plant: SeedbedPlant; count: number }>();
   if (!area || preview.error) return counts;
   for (const { plant, plants } of areaPlantCounts(area, preview, index)) {
@@ -170,7 +185,7 @@ export function summarizeSeedbed(
   return [...groups.values()];
 }
 
-export function validDraftSeedbed(value: DraftSeedbed) {
+export function validDraftSeedbed(value: DraftSeedbed): boolean {
   const validText = (text: unknown) =>
     typeof text === 'string' && text.trim().length > 0 && text.length <= MAX_SEEDBED_TEXT_LENGTH;
   const validVersion = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;

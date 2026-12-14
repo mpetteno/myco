@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import type { ReactNode } from 'react';
 
 import { catalogueText, emptyTranslations } from '@/domain/catalogue/catalogueTranslation';
-import type { CatalogueTranslation, TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import type { CatalogueText, CatalogueTranslation, TranslationData } from '@/domain/catalogue/catalogueTranslation';
 import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -79,8 +79,8 @@ export function CatalogueTranslationsProvider({
   }
   return <Context value={{ data, loading, error, available, refresh, saved }}>{children}</Context>;
 }
-export const useCatalogueTranslations = () => useContext(Context);
-export function useCatalogueText() {
+export const useCatalogueTranslations = (): State => useContext(Context);
+export function useCatalogueText(): CatalogueText {
   const { data } = useCatalogueTranslations(),
     { locale } = useI18n();
   return useMemo(() => catalogueText(data, locale), [data, locale]);

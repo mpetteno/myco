@@ -5,7 +5,7 @@ export type GardenDimensions = {
   lengthCm: number;
 };
 
-export function snapToGridCm(valueCm: number) {
+export function snapToGridCm(valueCm: number): number {
   return Math.round(valueCm / GRID_SIZE_CM) * GRID_SIZE_CM;
 }
 

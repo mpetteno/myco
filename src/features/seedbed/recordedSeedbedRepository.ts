@@ -1,3 +1,4 @@
+import type { GardenTask } from '@/domain/activities/workModel';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { timelineError } from '@/features/actual-state/timelineRepository';
 import { taskFromRow } from '@/features/calendar/taskRepository';
@@ -50,7 +51,7 @@ export async function recordSeedbedAdjustment(
   gardenId: string,
   requestId: string,
   details: { kind: SeedbedAdjustment; date: string; cropKey: string; count: number; title: string; notes: string },
-) {
+): Promise<GardenTask> {
   const { data, error } = await getSupabaseClient()
     .rpc('record_garden_seedbed_adjustment', {
       p_garden_id: gardenId,

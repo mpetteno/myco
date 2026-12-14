@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 let nextEntry = 0;
 
-export function useNoteBrowserBack(open: boolean, dirty: boolean, onBack: () => boolean) {
+export function useNoteBrowserBack(open: boolean, dirty: boolean, onBack: () => boolean): void {
   const back = useRef(onBack);
   back.current = onBack;
 

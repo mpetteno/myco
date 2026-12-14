@@ -34,7 +34,11 @@ import { CM2_PER_M2 } from '@/shared/units/area';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
 
 type WeightUnit = 'g' | 'kg';
-export function useAmendmentHistory(gardenId: string, revision: string, enabled: boolean) {
+export function useAmendmentHistory(
+  gardenId: string,
+  revision: string,
+  enabled: boolean,
+): { events: GardenEventSnapshot[] | undefined; loading: boolean; error: boolean; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ key: string; events?: GardenEventSnapshot[] }>();
   const key = JSON.stringify([gardenId, revision, attempt]);

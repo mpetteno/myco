@@ -71,6 +71,12 @@
       }
     },
     {
+      // An exported function says what it returns. Components are exempt, so the files that
+      // hold them are checked by tests/architecture/return-types.test.mjs instead.
+      "files": ["src/**/*.ts"],
+      "rules": { "typescript/explicit-module-boundary-types": "error" }
+    },
+    {
       // A component may be longer than a plain function.
       "files": ["**/*.tsx"],
       "rules": { "max-lines-per-function": ["warn", { "max": 150, "skipBlankLines": true, "skipComments": true }] }

@@ -12,7 +12,7 @@ export async function saveCropEditor(
   draft: CropDraft,
   initial: CropDraft,
   photoPath?: string | null,
-) {
+): Promise<void> {
   // An undefined photo path leaves the cultivar's photo as it is; null removes it.
   const { error } = await getSupabaseClient().rpc('save_crop', {
     p_plant_type_id: cropId,

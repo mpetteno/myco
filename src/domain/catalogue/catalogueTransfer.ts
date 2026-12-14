@@ -56,10 +56,10 @@ export function summarizeCatalogue(data: CatalogueExport): CatalogueFileSummary 
   };
 }
 
-export const importedRows = (result: CatalogueImportResult) =>
+export const importedRows = (result: CatalogueImportResult): number =>
   Object.values(result.tables).reduce((total, rows) => total + rows, 0);
 
-export function catalogueFileName(exportedAt: string) {
+export function catalogueFileName(exportedAt: string): string {
   const date = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? isoDay(new Date());
   return `myco-catalogue-${date}.json`;
 }

@@ -17,7 +17,7 @@ function isRotationNote({ code }: SuggestionReason) {
   return code === 'suggestions.ongoing' || code === 'suggestions.partialHistory';
 }
 
-export function isGroundNotice(reason: SuggestionReason) {
+export function isGroundNotice(reason: SuggestionReason): boolean {
   return isObservation(reason) || isRotationNote(reason);
 }
 

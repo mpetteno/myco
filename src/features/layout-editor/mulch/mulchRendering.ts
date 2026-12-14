@@ -1,17 +1,17 @@
 import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { BedMulchPlan, MulchArea } from '@/domain/layout/mulchPlan';
+import type { MulchLayer, BedMulchPlan, MulchArea } from '@/domain/layout/mulchPlan';
 import { PLANT_CLEARANCE_RADIUS_CM } from '@/domain/layout/mulchPlan';
 import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import { mulchColors } from '@/shared/theme/canvasPalette';
 
 export type MulchLayerPreview = { areaId: string; layerId: string } | null;
-export function mulchColor(id: string) {
+export function mulchColor(id: string): string {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return mulchColors[hash % mulchColors.length];
 }
-export function visibleMulchLayer(area: MulchArea, preview: MulchLayerPreview) {
+export function visibleMulchLayer(area: MulchArea, preview: MulchLayerPreview): MulchLayer | undefined {
   return (
     (preview?.areaId === area.id ? area.layers.find((layer) => layer.id === preview.layerId) : undefined) ??
     area.layers.at(-1)
@@ -23,7 +23,7 @@ export function paintMulch(
   plan: BedMulchPlan,
   points: PlantPoint[],
   preview: MulchLayerPreview,
-) {
+): void {
   for (const area of plan.areas) {
     const layer = visibleMulchLayer(area, preview);
     if (!layer) continue;
@@ -49,7 +49,7 @@ export function createMulchSurface(
   pixelsPerCm: number,
   preview: MulchLayerPreview,
   bounds: BedBounds = { ...bed, xCm: 0, yCm: 0 },
-) {
+): HTMLCanvasElement {
   const surface = document.createElement('canvas');
   const scalePxPerCm = Math.min(
     pixelsPerCm * (window.devicePixelRatio || 1),

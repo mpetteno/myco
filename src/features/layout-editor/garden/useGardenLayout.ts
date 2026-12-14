@@ -20,7 +20,30 @@ function obstacles({ beds, composters }: GardenDocument) {
   return [...beds, ...(composters ?? []).map(composterBounds)];
 }
 
-export function useGardenLayout(initial: GardenDocument, onChange: (document: GardenDocument) => void) {
+/** The garden being laid out and every change that can be made to it. A change that is refused
+ * returns the reason, in the reader's language. */
+export type GardenLayout = GardenDocument & {
+  adopt: (next: GardenDocument) => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  applyDimensions: (next: GardenDimensions) => string | null;
+  saveBed: (details: BedDetails, bedId?: string, onCreated?: (id: string) => void) => string | null;
+  moveBed: (bedId: string, proposed: BedPosition) => void;
+  positionBed: (bedId: string, position: BedPosition) => string | null;
+  resizeBed: (bedId: string, bounds: BedBounds) => void;
+  pasteBed: (copied: BedCopy) => Bed | null;
+  deleteBed: (bedId: string) => void;
+  renameGarden: (name: string) => string | null;
+  saveBedPlan: (bedId: string, plans: BedPlans) => string | null;
+  updateSeedbed: (update: (seedbed: DraftSeedbed) => DraftSeedbed) => void;
+  saveComposter: (details: ComposterDetails, id?: string, onCreated?: (id: string) => void) => string | null;
+  moveComposter: (id: string, proposed: BedPosition) => void;
+  deleteComposter: (id: string) => void;
+};
+
+export function useGardenLayout(initial: GardenDocument, onChange: (document: GardenDocument) => void): GardenLayout {
   const { t } = useI18n();
   const edits = useUndoState(initial);
   const document = edits.value,

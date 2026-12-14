@@ -22,15 +22,15 @@ export class GardenSaveQueue {
     private onSaved: (garden: SavedGarden) => void,
   ) {}
 
-  getSnapshot = () => this.status;
-  getCurrent = () => this.current;
-  adopt = (garden: SavedGarden) => {
+  getSnapshot = (): GardenSaveStatus => this.status;
+  getCurrent = (): SavedGarden => this.current;
+  adopt = (garden: SavedGarden): void => {
     if (this.pending || this.running) throw new Error('Finish saving before refreshing the current garden.');
     this.current = garden;
     this.onSaved(garden);
     this.notify({ state: 'saved', message: '', conflict: false });
   };
-  subscribe = (listener: () => void) => {
+  subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
@@ -41,7 +41,7 @@ export class GardenSaveQueue {
     this.listeners.forEach((listener) => listener());
   }
 
-  enqueue = (document: GardenDocument) => {
+  enqueue = (document: GardenDocument): void => {
     this.pending = document;
     if (this.status.state !== 'error') void this.flush().catch(() => {});
   };

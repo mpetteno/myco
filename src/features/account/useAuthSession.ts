@@ -5,7 +5,7 @@ import { useAuthService } from './AuthServiceContext';
 
 type AuthState = { session: AppSession | null; loading: boolean; error: boolean };
 
-export function useAuthSession() {
+export function useAuthSession(): { session: AppSession | null; loading: boolean; error: boolean; retry: () => void } {
   const auth = useAuthService();
   const [state, setState] = useState<AuthState>({ session: null, loading: true, error: false });
   const [attempt, setAttempt] = useState(0);

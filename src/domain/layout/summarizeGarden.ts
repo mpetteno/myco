@@ -7,6 +7,17 @@ import { previewPlanting, areaPlantCounts } from './plantingGeometry';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, plantLabel } from './plantingPlan';
 
+/** The totals a garden's recap shows. */
+export type GardenRecapTotals = {
+  occupiedAreaCm2: number;
+  totalPlants: number;
+  /** Names of the beds whose plan is not valid. */
+  invalidBeds: string[];
+  sowings: { id: string; bedName: string; name: string; quantity: number; greenManure: boolean }[];
+  mulchAreas: MulchArea[];
+  plants: { id: string; name: string; plants: number }[];
+};
+
 export function getGardenRecap(
   beds: Bed[],
   labels: {
@@ -14,7 +25,7 @@ export function getGardenRecap(
     seed: (selection: SeedSelection) => string;
     area?: (area: PlanArea) => string;
   } = { plant: plantLabel, seed: seedLabel },
-) {
+): GardenRecapTotals {
   const byType = new Map<string, { id: string; name: string; plants: number }>();
   const invalidBeds: string[] = [];
   const sowings: { id: string; bedName: string; name: string; quantity: number; greenManure: boolean }[] = [];

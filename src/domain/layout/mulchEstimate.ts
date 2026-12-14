@@ -35,7 +35,7 @@ const sheetWeights = new Map([
 ]);
 /* oxlint-enable no-magic-numbers */
 
-export function defaultMulchWeightPerUnit(material: MulchType, mode: MulchEstimateMode) {
+export function defaultMulchWeightPerUnit(material: MulchType, mode: MulchEstimateMode): number | undefined {
   const name = material.name.trim().toLowerCase().replaceAll('’', "'");
   const category = name === 'telo sintetico' || name === 'landscape fabric' ? 'synthetic' : 'organic';
   if (material.categoryCode != null && material.categoryCode !== category) return;
@@ -74,7 +74,9 @@ export function estimateMulchLayer(
   };
 }
 
-export function totalMulchEstimates(areas: readonly MulchArea[]) {
+export function totalMulchEstimates(
+  areas: readonly MulchArea[],
+): (Estimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number })[] {
   const totals = new Map<
     string,
     Estimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number }
@@ -106,12 +108,12 @@ export function totalMulchEstimates(areas: readonly MulchArea[]) {
   return [...totals.values()];
 }
 
-export function formatMulchQuantity(quantity: number, unit: Unit | 'kg', locale: string) {
+export function formatMulchQuantity(quantity: number, unit: Unit | 'kg', locale: string): string {
   if (unit === 'm²') return formatSquareMetres(quantity, locale);
   return `${quantity.toLocaleString(locale, { maximumFractionDigits: 0 })} ${unit}`;
 }
 
-export function formatMulchEstimate({ quantity, unit, weightKg }: Estimate, locale: string) {
+export function formatMulchEstimate({ quantity, unit, weightKg }: Estimate, locale: string): string {
   if (quantity === null) return '';
   const amount = formatMulchQuantity(quantity, unit, locale);
   return weightKg === null ? amount : `${amount} · ${formatMulchQuantity(weightKg, 'kg', locale)}`;

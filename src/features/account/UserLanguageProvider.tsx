@@ -15,7 +15,7 @@ type LanguagePreference = {
   change: (value: InterfaceLanguage) => Promise<void>;
 };
 const Context = createContext<LanguagePreference | null>(null);
-export const useUserLanguage = () => useContext(Context);
+export const useUserLanguage = (): LanguagePreference | null => useContext(Context);
 
 // Keep the authenticated workspace mounted across preference/auth metadata updates.
 export function UserLanguageProvider({

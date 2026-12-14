@@ -2,9 +2,9 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 
-import type { useBedEditor } from './useBedEditor';
+import type { BedEditor } from './useBedEditor';
 
-export function BedPlantingSettings({ editor }: { editor: ReturnType<typeof useBedEditor> }) {
+export function BedPlantingSettings({ editor }: { editor: BedEditor }) {
   const { t } = useI18n();
   const { draft } = editor;
   return (

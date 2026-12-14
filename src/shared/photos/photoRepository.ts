@@ -9,7 +9,7 @@ function bucketForPhoto(path: string) {
   return path.startsWith('catalogue/') ? catalogueBucket : notesBucket;
 }
 
-export async function uploadStagedPhoto(path: string, file: File, stage: () => Promise<boolean>) {
+export async function uploadStagedPhoto(path: string, file: File, stage: () => Promise<boolean>): Promise<string> {
   if (!(await stage())) {
     const { error } = await getSupabaseClient()
       .storage.from(bucketForPhoto(path))
@@ -20,7 +20,7 @@ export async function uploadStagedPhoto(path: string, file: File, stage: () => P
   return path;
 }
 
-export async function downloadPhoto(path: string) {
+export async function downloadPhoto(path: string): Promise<Blob> {
   const { data, error } = await getSupabaseClient()
     .storage.from(bucketForPhoto(path))
     .download(path, {}, { cache: 'no-store' });

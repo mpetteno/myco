@@ -1,6 +1,8 @@
+import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import type { PlantPoint, PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
@@ -31,7 +33,12 @@ export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutco
 
 export const MAX_HARVEST_GRAMS = 1_000_000_000;
 
-export function outcomeLayout(bed: Bed, areaId: string) {
+/** A row area whose plants can be given an outcome, with the position of each plant. */
+export type OutcomeLayout = {
+  area: PatternRowArea;
+  points: (PlantPoint & { positionId: string; plant: PlantSnapshot })[];
+};
+export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefined {
   const rows = rowAreas(bed.areaPlan);
   const index = rows.findIndex((area) => area.id === areaId);
   if (!bed.areaPlan || index < 0) return;
@@ -77,12 +84,18 @@ const emptyTotals = (): LifecycleTotals => ({
 const bucket = (): Totals => ({ totals: emptyTotals(), crops: new Map() });
 const areaKey = (bedId: string, areaId: string) => JSON.stringify([bedId, areaId]);
 
+/** Plant counts for one bed or area. */
+export type ScopedPlantStatistics = { totals: LifecycleTotals; crops: CropTotals[] };
+/** Plant counts for the whole garden, and for any bed or area of it. */
+export type LifecycleStatistics = ScopedPlantStatistics & {
+  forScope: (bedId: string, areaId?: string) => ScopedPlantStatistics;
+};
 export function lifecycleStatistics(
   day: string,
   events: (GardenEvent & { deleted?: boolean })[],
   seedbedEvents: SeedbedEvent[],
   tasks: TransplantRecord[],
-) {
+): LifecycleStatistics {
   const garden = bucket();
   const beds = new Map<string, Totals>();
   const areas = new Map<string, Totals>();
@@ -161,4 +174,3 @@ export function lifecycleStatistics(
       summarize(areaId ? areas.get(areaKey(bedId, areaId)) : beds.get(bedId)),
   };
 }
-export type ScopedPlantStatistics = ReturnType<ReturnType<typeof lifecycleStatistics>['forScope']>;

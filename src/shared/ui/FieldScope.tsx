@@ -6,8 +6,8 @@ export function FieldScope({ prefix, children }: { prefix: string; children: Rea
   const parent = useContext(Context);
   return <Context value={parent + prefix}>{children}</Context>;
 }
-export const useFieldPrefix = () => useContext(Context);
-export function useScopedId(id: string) {
+export const useFieldPrefix = (): string => useContext(Context);
+export function useScopedId(id: string): string {
   const prefix = useFieldPrefix();
   return prefix && !id.startsWith(prefix) ? prefix + id : id;
 }

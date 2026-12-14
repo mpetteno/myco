@@ -80,7 +80,7 @@ export function areaLabel(area: PlanArea, t: Translator = english): string {
       : area.sowing.mixture.name || t('editor.chooseMixture');
   return t('editor.unplanted');
 }
-export const seedLabel = (selection: SeedSelection, t: Translator = english) =>
+export const seedLabel = (selection: SeedSelection, t: Translator = english): string =>
   selection.kind === 'crop' ? plantLabel(selection.plant) : selection.mixture.name || t('editor.chooseMixture');
 export const emptyMixtureSelection = (): SeedSelection => ({
   kind: 'mixture',
@@ -128,10 +128,10 @@ export function areaMulchPlan(plan: BedAreaPlan, label: (area: PlanArea) => stri
 export function areaPlanFromBed(bed: Bed): BedAreaPlan {
   return bed.areaPlan ? structuredClone(bed.areaPlan) : emptyAreaPlan();
 }
-export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string) {
+export function savedMulchPlan(bed: Bed, label?: (area: PlanArea) => string): BedMulchPlan | undefined {
   return bed.areaPlan ? areaMulchPlan(bed.areaPlan, label) : undefined;
 }
-export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions) {
+export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions): boolean {
   return (
     !plan ||
     plan.areas.every(
@@ -143,7 +143,7 @@ export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions) {
     )
   );
 }
-export function sowingQuantity(area: BroadcastArea) {
+export function sowingQuantity(area: BroadcastArea): { total: number; components: { name: string; grams: number }[] } {
   const total = (area.density * area.widthCm * area.lengthCm) / CM2_PER_M2;
   return {
     total,

@@ -50,7 +50,7 @@ export function subtract(a: BedBounds, b: BedBounds): BedBounds[] {
     },
   ].filter((r) => r.widthCm > 0 && r.lengthCm > 0);
 }
-export const groundArea = (bounds: BedBounds) => bounds.widthCm * bounds.lengthCm;
+export const groundArea = (bounds: BedBounds): number => bounds.widthCm * bounds.lengthCm;
 
 // Identity is crop + physical rectangle, never a bed or area ID. Checkpoints
 // extend observations; they are not sowing events. Absence supplies an upper
@@ -108,7 +108,10 @@ export function groundHistory(events: GardenEventSnapshot[], date: string): Grou
 
 // Pick the most recently observed crops independently on each portion of ground.
 // Components observed together share precedence and must all remain represented.
-export function precedingCrops(observations: GroundObservation[], target: BedBounds) {
+export function precedingCrops(
+  observations: GroundObservation[],
+  target: BedBounds,
+): { crops: { observation: GroundObservation; overlap: number }[]; unknownArea: number } {
   const ordered = [...observations].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order);
   let uncovered = [target];
   const result: { observation: GroundObservation; overlap: number }[] = [];

@@ -8,7 +8,7 @@ import type {
   PlantOutcomeGroupInput,
   PlantOutcomeInput,
   PlantOutcomeKind,
-  outcomeLayout,
+  OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
@@ -40,7 +40,7 @@ export function PlantOutcomeForm({
   onReload,
 }: {
   kind: PlantOutcomeKind;
-  layout: NonNullable<ReturnType<typeof outcomeLayout>>;
+  layout: OutcomeLayout;
   positions: ReadonlySet<string>;
   fields: OutcomeFields;
   onFields: (fields: OutcomeFields) => void;

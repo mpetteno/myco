@@ -1,6 +1,6 @@
 import type { Composter, FillLevel } from '@/domain/layout/composter';
+import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { parseDay } from '@/domain/records/gardenHistory';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import { historyError, parseHistorySnapshot } from '@/features/actual-state/historyRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
@@ -23,7 +23,7 @@ export async function saveActualComposters(
   eventId: string,
   { date, title, notes }: GardenEventDetails,
   composters: Composter[],
-) {
+): Promise<GardenEventSnapshot> {
   const { data, error } = await getSupabaseClient()
     .rpc('save_garden_composters', {
       p_garden_id: gardenId,
@@ -40,7 +40,7 @@ export async function saveActualComposters(
   return parseHistorySnapshot(data);
 }
 
-export function endOfInspectionDay(day: string) {
+export function endOfInspectionDay(day: string): string {
   const parsed = parseDay(day);
   if (!parsed) throw new RangeError('Invalid inspection date.');
   const next = new Date(0);

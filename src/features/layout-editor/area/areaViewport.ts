@@ -1,8 +1,13 @@
 import type { BedBounds } from '@/domain/layout/bed';
+import type { PlanCamera } from '@/features/layout-editor/camera/planCamera';
 import { getGardenViewport } from '@/features/layout-editor/garden/gardenViewport';
 
 export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };
-export function getAreaViewport(area: BedBounds, sizePx: { width: number; height: number }, zoom = 1) {
+export function getAreaViewport(
+  area: BedBounds,
+  sizePx: { width: number; height: number },
+  zoom = 1,
+): PlanCamera | null {
   const view = getGardenViewport(area, sizePx);
   if (!view) return null;
   const pixelsPerCm = view.pixelsPerCm * zoom;

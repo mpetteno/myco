@@ -13,7 +13,7 @@ import {
 } from '@/domain/layout/mulchEstimate';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
-import type { useBedEditor } from '@/features/layout-editor/bed/useBedEditor';
+import type { BedEditor } from '@/features/layout-editor/bed/useBedEditor';
 import { CropCultivarFields } from '@/features/layout-editor/planting/CropCultivarFields';
 import { RowPatternFields } from '@/features/layout-editor/planting/RowPatternFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -29,7 +29,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
 type Conversion = 'broadcast' | 'green_manure';
-export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeof useBedEditor> }) {
+export function AreaFields({ bed, editor }: { bed: Bed; editor: BedEditor }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const { draft } = editor,
@@ -229,7 +229,7 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
     </div>
   );
 }
-function AreaMulchLayers({ editor }: { editor: ReturnType<typeof useBedEditor> }) {
+function AreaMulchLayers({ editor }: { editor: BedEditor }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const controlsId = useScopedId('area-mulch-controls');
