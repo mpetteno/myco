@@ -1,8 +1,9 @@
 # Follow-ups
 
 Known bugs, loose ends and unverified claims found while the database was
-rebuilt on the 13 December 2026 baseline. Each item says where to look. Remove
-an item when it is fixed or decided.
+rebuilt on the 13 December 2026 baseline and while the code was reorganised
+after it. Each item says where to look. Remove an item when it is fixed or
+decided.
 
 ## Bugs
 
@@ -23,7 +24,7 @@ an item when it is fixed or decided.
   row's index). The last row of an area is therefore never drawn as tight. The
   row-gap measurement between the two is marked correctly.
 - **A single-crop row shows the general tight-spacing wording.** The area
-  header above the canvas (`planting/AreaCanvasInfo.tsx`) says "Some plant or
+  header above the canvas (`layout-editor/planting/AreaCanvasInfo.tsx`) says "Some plant or
   row gaps are below saved recommendations" for every row area. The wording
   that named the catalogue recommendation for a single crop could not be
   reached and was removed; bring it back there if it is wanted.
@@ -233,6 +234,13 @@ schema did.
   when the tests were two large files. A build shared between test files
   would win that back, and has to be keyed on every source file and on
   `package-lock.json`, or a test runs code that is no longer there.
+- **Three style rules nothing checks.** [Code style](code-style.md) asks for
+  them in new code; older code was not brought in line and no count holds it:
+  - 34 component files import from a repository, 13 of them in the catalogue,
+    where a hook or the page should load and save;
+  - `useMemo` and `useCallback` are called 56 times in 30 files, and none
+    was checked against a measured cost;
+  - casts (`as`) were not reviewed for a reason in a comment.
 - **Numbers written twice.** `8` in `layout-editor/bed/useBedEditor.ts`
   beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 twice in
   `catalogue/plants/cropEditor.ts`; the phone media query in
