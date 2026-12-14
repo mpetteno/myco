@@ -19,6 +19,7 @@ import type {
   PlantFamily,
   PlantType,
   CompanionRule,
+  CompanionTarget,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
@@ -171,16 +172,8 @@ const rule = (row: RuleRow): CompanionRule => ({
   notes: row.notes,
   relationship: row.relationship,
   version: row.version,
-  first: row.cultivar_a_id
-    ? { kind: 'cultivar', id: row.cultivar_a_id }
-    : row.family_a_id
-      ? { kind: 'family', id: row.family_a_id }
-      : { kind: 'plant', id: row.plant_type_a_id! },
-  second: row.cultivar_b_id
-    ? { kind: 'cultivar', id: row.cultivar_b_id }
-    : row.family_b_id
-      ? { kind: 'family', id: row.family_b_id }
-      : { kind: 'plant', id: row.plant_type_b_id! },
+  first: companionTarget(row.cultivar_a_id, row.family_a_id, row.plant_type_a_id),
+  second: companionTarget(row.cultivar_b_id, row.family_b_id, row.plant_type_b_id),
 });
 
 async function write(
@@ -207,4 +200,16 @@ function detailsPayload(details: FamilyDetails) {
     plant_spacing_cm: details.plantSpacingCm,
     row_spacing_cm: details.rowSpacingCm,
   };
+}
+
+// One side of a rule names a cultivar, a family or a crop; the first one set is the target.
+function companionTarget(
+  cultivarId: string | null | undefined,
+  familyId: string | null,
+  plantTypeId: string | null,
+): CompanionTarget {
+  if (cultivarId) return { kind: 'cultivar', id: cultivarId };
+  if (familyId) return { kind: 'family', id: familyId };
+  // The database checks that exactly one of the three is set, so the crop is set here.
+  return { kind: 'plant', id: plantTypeId! };
 }

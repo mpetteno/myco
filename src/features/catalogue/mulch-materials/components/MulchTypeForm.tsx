@@ -1,17 +1,13 @@
-import { useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
-import { validateMulchDetails, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
-import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { useMulchTypeForm } from '@/features/catalogue/mulch-materials/hooks/useMulchTypeForm';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -38,64 +34,14 @@ export function MulchTypeForm({
 }: MulchTypeFormProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [categoryId, setCategoryId] = useState(current?.categoryId ?? '');
-  const [name, setName] = useState(current?.name ?? '');
-  const [notes, setNotes] = useState(current?.notes ?? '');
-  const settings = current && mulchEstimateSettings(current);
-  const [estimateMode, setEstimateMode] = useState<MulchEstimateMode>(settings?.estimateMode ?? 'bulk');
-  const [depth, setDepth] = useState(settings?.defaultDepthCm?.toString() ?? '');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const busy = useRef(false);
-  const fields = JSON.stringify([name, notes, categoryId, estimateMode, estimateMode === 'bulk' ? depth : '']);
-  const [originalFields, setOriginalFields] = useState(fields);
-  const formRef = useFormLeave({ dirty: !readOnly && fields !== originalFields, pending, submit, discard: onCancel });
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy.current || readOnly) return;
-    const defaultDepthCm = estimateMode === 'bulk' && depth !== '' ? Number(depth) : undefined;
-    const details = {
-      name,
-      notes,
-      categoryId: categoryId || null,
-      plantTypeId: null,
-      cultivarId: null,
-      estimateMode,
-      defaultDepthCm,
-    };
-    const problem =
-      defaultDepthCm !== undefined && !validMulchMeasurement(defaultDepthCm)
-        ? t('mulch.invalidDepth')
-        : validateMulchDetails(details, t);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    try {
-      await onSave(details);
-      setOriginalFields(fields);
-      setMessage(t('translation.catalogueSaved'));
-      return true;
-    } catch (problem) {
-      setError(storageErrorText(mulchCatalogueError(problem), t));
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
-  }
+  const material = useMulchTypeForm({ current, readOnly, onSave, onCancel });
+  const { fields, change, pending } = material;
+  const { categoryId, name, notes, estimateMode, depth } = fields;
   return (
-    <form ref={formRef} onSubmit={submit} className="space-y-4">
+    <form ref={material.form} onSubmit={material.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
-        {current
-          ? display.material(current, { captured: false })
-          : readOnly
-            ? t('translation.material')
-            : t('translation.addMaterial')}
+        {current ? display.material(current, { captured: false }) : t(newTitleKey(readOnly))}
       </h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
       {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
@@ -115,7 +61,7 @@ export function MulchTypeForm({
           maxLength={MAX_NAME_LENGTH}
           value={readOnly && current ? display.material(current, { captured: false }) : name}
           disabled={pending || readOnly}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => change({ name: event.target.value })}
         />
       </CatalogueLanguageField>
       <SelectField
@@ -124,7 +70,7 @@ export function MulchTypeForm({
         value={categoryId}
         required={!current || !!current.categoryId}
         disabled={pending || readOnly}
-        onChange={(e) => setCategoryId(e.target.value)}
+        onChange={(e) => change({ categoryId: e.target.value })}
       >
         <option value="">{t('catalogue.unclassified')}</option>
         {catalogue.categories
@@ -140,7 +86,7 @@ export function MulchTypeForm({
         label={t('mulch.estimateType')}
         value={estimateMode}
         disabled={pending || readOnly}
-        onChange={(event) => setEstimateMode(event.target.value as MulchEstimateMode)}
+        onChange={(event) => change({ estimateMode: event.target.value as MulchEstimateMode })}
       >
         <option value="bulk">{t('mulch.bulk')}</option>
         <option value="sheet">{t('mulch.sheet')}</option>
@@ -152,7 +98,7 @@ export function MulchTypeForm({
           step="any"
           value={depth}
           disabled={pending || readOnly}
-          onChange={(event) => setDepth(event.target.value)}
+          onChange={(event) => change({ depth: event.target.value })}
         />
       )}
       <CatalogueLanguageField
@@ -170,12 +116,12 @@ export function MulchTypeForm({
           maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field('mulch_types', { id: current.id }, 'notes', notes) : notes}
           disabled={pending || readOnly}
-          onChange={(event) => setNotes(event.target.value)}
+          onChange={(event) => change({ notes: event.target.value })}
         />
       </CatalogueLanguageField>
-      <ErrorText role="alert">{error}</ErrorText>
+      <ErrorText role="alert">{material.error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
-        {message}
+        {material.message}
       </p>
       {!readOnly && (
         <div data-phone-form-actions>
@@ -186,4 +132,9 @@ export function MulchTypeForm({
       )}
     </form>
   );
+}
+
+// The heading of a form for a material not saved yet: viewing or adding.
+function newTitleKey(readOnly: boolean): TranslationKey {
+  return readOnly ? 'translation.material' : 'translation.addMaterial';
 }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import {
   catalogueFileName,
@@ -8,25 +8,25 @@ import {
 } from '@/domain/catalogue/catalogueTransfer';
 import type { CatalogueExport, CatalogueFileSummary } from '@/domain/catalogue/catalogueTransfer';
 import {
-  catalogueImportEnabled,
   catalogueTransferError,
   exportCatalogue,
   importCatalogue,
 } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
+import { useCatalogueImportEnabled } from '@/features/catalogue/transfer/hooks/useCatalogueImportEnabled';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { mutedText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
-import { Sheet } from '@/shared/ui/Sheet';
+
+import { CatalogueImportDialog } from './CatalogueImportDialog';
 
 type Pending = { data: CatalogueExport; summary: CatalogueFileSummary };
 
 /** Administrator tools to copy the catalogue from production into local or dev. */
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
   const { t, locale } = useI18n();
-  const [importEnabled, setImportEnabled] = useState<boolean>();
+  const importEnabled = useCatalogueImportEnabled();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [pending, setPending] = useState<Pending>();
@@ -37,28 +37,6 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
   const exportHeading = useId();
   const importHeading = useId();
   const message = (problem: unknown) => storageErrorText(catalogueTransferError(problem), t);
-  const date = (value: string) => {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime())
-      ? value
-      : parsed.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
-  };
-
-  useEffect(() => {
-    let alive = true;
-    catalogueImportEnabled().then(
-      (enabled) => {
-        if (alive) setImportEnabled(enabled);
-      },
-      () => {
-        if (alive) setImportEnabled(false);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, []);
-
   async function download() {
     setExporting(true);
     setError('');
@@ -166,35 +144,13 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
       </p>
       <ErrorText role="alert">{error}</ErrorText>
       {pending && (
-        <Sheet
-          title={t('catalogueTransfer.confirmTitle')}
-          dismissible={!importing}
-          onClose={() => setPending(undefined)}
-        >
-          <div className="space-y-4">
-            <p>{t('catalogueTransfer.confirmDescription')}</p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className={mutedText}>{t('catalogueTransfer.fileExported')}</dt>
-              <dd>{date(pending.summary.exportedAt)}</dd>
-              <dt className={mutedText}>{t('catalogueTransfer.fileSchema')}</dt>
-              <dd>{pending.summary.schemaVersion ?? t('catalogueTransfer.unknownSchema')}</dd>
-              <dt className={mutedText}>{t('catalogueTransfer.fileRows')}</dt>
-              <dd>
-                {t('catalogueTransfer.fileRowsValue', {
-                  rows: pending.summary.rows.toLocaleString(locale),
-                  tables: pending.summary.tables,
-                })}
-              </dd>
-            </dl>
-            <ErrorText role="alert">{dialogError}</ErrorText>
-            <Button type="button" variant="danger" disabled={importing} onClick={() => void replace()}>
-              {t(importing ? 'catalogueTransfer.importing' : 'catalogueTransfer.confirm')}
-            </Button>
-            <Button type="button" variant="secondary" disabled={importing} onClick={() => setPending(undefined)}>
-              {t('catalogueTransfer.cancel')}
-            </Button>
-          </div>
-        </Sheet>
+        <CatalogueImportDialog
+          summary={pending.summary}
+          importing={importing}
+          error={dialogError}
+          onConfirm={() => void replace()}
+          onCancel={() => setPending(undefined)}
+        />
       )}
     </div>
   );

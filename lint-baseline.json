@@ -1,12 +1,12 @@
 {
   "eslint(max-depth)": 1,
-  "eslint(max-lines)": 2,
-  "eslint(max-lines-per-function)": 14,
+  "eslint(max-lines)": 1,
+  "eslint(max-lines-per-function)": 6,
   "eslint(max-params)": 2,
-  "eslint(no-nested-ternary)": 40,
+  "eslint(no-nested-ternary)": 22,
   "react(preserve-manual-memoization)": 1,
-  "react(set-state-in-effect)": 12,
+  "react(set-state-in-effect)": 8,
   "react-budgets(max-props)": 9,
-  "react-budgets(max-use-state)": 12,
-  "react-hooks(exhaustive-deps)": 8
+  "react-budgets(max-use-state)": 5,
+  "react-hooks(exhaustive-deps)": 3
 }

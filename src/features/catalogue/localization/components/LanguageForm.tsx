@@ -1,18 +1,11 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useImperativeHandle, useState } from 'react';
 import type { FormEvent, Ref } from 'react';
 
 import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
-import type {
-  CatalogueTranslation,
-  ContentLanguage,
-  TranslatedFields,
-  TranslationEntry,
-} from '@/domain/catalogue/catalogueTranslation';
-import { saveEntryTranslations, translationError } from '@/features/catalogue/localization/api/translationRepository';
+import type { ContentLanguage, TranslationEntry } from '@/domain/catalogue/catalogueTranslation';
+import { useLanguageDraft } from '@/features/catalogue/localization/hooks/useLanguageDraft';
 import { languageNameKey } from '@/features/catalogue/localization/utils/languageNameKey';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -44,93 +37,22 @@ export function LanguageForm({
 }) {
   const { t, locale } = useI18n(),
     state = useCatalogueTranslations();
-  const [original, setOriginal] = useState(
-    () =>
-      Object.fromEntries(
-        contentLanguages.map((language) => [
-          language,
-          state.data.translations.find(
-            (row) => row.entity === entry.entity && row.entry_id === entry.entry_id && row.locale === language,
-          ),
-        ]),
-      ) as Record<ContentLanguage, CatalogueTranslation | undefined>,
-  );
-  const initial = () =>
-    Object.fromEntries(
-      contentLanguages.map((language) => [
-        language,
-        Object.fromEntries(Object.keys(entry.source).map((key) => [key, original[language]?.fields[key] ?? null])),
-      ]),
-    ) as Record<ContentLanguage, TranslatedFields>;
-  const [baseline, setBaseline] = useState(initial),
-    [fields, setFields] = useState(initial);
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
-  const [pending, setPending] = useState(false),
-    [error, setError] = useState(''),
-    [confirm, setConfirm] = useState(false),
-    [conflict, setConflict] = useState(false);
-  const busy = useRef(false),
-    dirty = JSON.stringify(fields) !== JSON.stringify(baseline);
-  const disabled = readOnly || !state.data.isAdmin || pending;
-  const reset = () => {
-    setFields(structuredClone(baseline));
-    setError('');
-    setConflict(false);
-  };
-  const form = useFormLeave({ dirty: !readOnly && state.data.isAdmin && dirty, pending, submit, discard: reset });
-  useEffect(() => {
-    onPending(pending);
-  }, [pending, onPending]);
+  const [confirm, setConfirm] = useState(false);
+  const draft = useLanguageDraft({ entry, readOnly, onPending });
+  const { fields, baseline, original, pending, error, dirty, submit } = draft;
   useImperativeHandle(bridge, () => ({
     close: () => {
-      if (busy.current) return;
+      if (draft.isBusy()) return;
       if (dirty) setConfirm(true);
       else onClose();
     },
   }));
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    event.stopPropagation?.();
-    if (busy.current || disabled || !dirty) return false;
-    if (
-      contentLanguages.some(
-        (value) => fields[value].name !== undefined && fields[value].name !== null && !fields[value].name.trim(),
-      )
-    ) {
-      setError(t('translation.invalid'));
-      return false;
-    }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    setConflict(false);
-    try {
-      const changes = contentLanguages.filter(
-        (value) => JSON.stringify(fields[value]) !== JSON.stringify(baseline[value]),
-      );
-      const rows = await saveEntryTranslations(
-        entry,
-        changes.map((locale) => ({ locale, current: original[locale], fields: fields[locale] })),
-      );
-      rows.forEach(state.saved);
-      setOriginal((value) => ({ ...value, ...Object.fromEntries(rows.map((row) => [row.locale, row])) }));
-      setBaseline(structuredClone(fields));
-      return true;
-    } catch (problem) {
-      const failure = translationError(problem);
-      setError(storageErrorText(failure, t));
-      setConflict(failure.conflict);
-      return false;
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
-  }
   return (
     <>
       <div hidden={confirm} inert={confirm}>
         <form
-          ref={form}
+          ref={draft.form}
           onSubmit={(event) =>
             void (async () => {
               if (await submit(event)) onClose();
@@ -158,7 +80,7 @@ export function LanguageForm({
             <p className="text-sm">{t('translation.reviewSource')}</p>
           )}
           {Object.entries(entry.source)
-            .sort(([a], [b]) => (a === initialField ? -1 : b === initialField ? 1 : 0))
+            .sort(([a], [b]) => initialFirst(a, b, initialField))
             .map(([key, source]) => (
               <LanguageField
                 key={key}
@@ -166,15 +88,13 @@ export function LanguageForm({
                 source={source ?? ''}
                 value={fields[language][key]}
                 language={language}
-                disabled={disabled}
-                onChange={(value) =>
-                  setFields((previous) => ({ ...previous, [language]: { ...previous[language], [key]: value } }))
-                }
+                disabled={draft.disabled}
+                onChange={(value) => draft.change(language, key, value)}
               />
             ))}
           {error && <ErrorText role="alert">{error}</ErrorText>}
           {!state.data.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
-          {conflict && (
+          {draft.conflict && (
             <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>
               {t('language.reloadDiscard')}
             </Button>
@@ -203,7 +123,7 @@ export function LanguageForm({
           <Button
             disabled={pending}
             onClick={() => {
-              if (!form.current?.checkValidity()) {
+              if (!draft.form.current?.checkValidity()) {
                 setConfirm(false);
                 return;
               }
@@ -224,4 +144,11 @@ export function LanguageForm({
       )}
     </>
   );
+}
+
+// The field the dialog was opened for comes first; the others keep their order.
+function initialFirst(a: string, b: string, initialField: string): number {
+  if (a === initialField) return -1;
+  if (b === initialField) return 1;
+  return 0;
 }

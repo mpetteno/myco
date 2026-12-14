@@ -93,13 +93,12 @@ export function CatalogueEntries({
         ),
       )
       .sort((a, b) => cropName(a).localeCompare(cropName(b), locale));
-    cards = matches.map((item) =>
-      card(
-        item,
-        cropName(item),
-        onOpen ? () => onOpen(item, matches) : onGuidance ? () => onGuidance(item) : undefined,
-      ),
-    );
+    // A crop opens its detail where the list has one, else its guidance, else its editor.
+    const openCrop = (item: PlantType) => {
+      if (onOpen) return () => onOpen(item, matches);
+      return onGuidance && (() => onGuidance(item));
+    };
+    cards = matches.map((item) => card(item, cropName(item), openCrop(item)));
   } else {
     cards = data.rules
       .map((entry) => ({ entry, title: `${targetName(entry.first)} + ${targetName(entry.second)}` }))

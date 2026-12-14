@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
-import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { loadSeedMixtures, saveSeedMixture } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
+import { useSeedMixtures } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtures';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -28,36 +26,18 @@ export function SeedMixturePanel({
   const display = useCatalogueText();
   const [removing, setRemoving] = useState<SeedMixture>();
   const [message, setMessage] = useState('');
-  const [data, setData] = useState<{ catalogue: Catalogue; mixtures: readonly SeedMixture[] }>();
   const [editing, setEditing] = useState<{ current?: SeedMixture }>();
-  const [error, setError] = useState(''),
-    [search, setSearch] = useState(''),
-    [attempt, setAttempt] = useState(0);
+  const [search, setSearch] = useState('');
+  const { data, setData, error, reload } = useSeedMixtures(userId, () => setRemoving(undefined));
   useEffect(() => {
     onEditingChange?.(!!editing || !!removing);
     return () => onEditingChange?.(false);
   }, [editing, removing, onEditingChange]);
-  useEffect(() => {
-    let alive = true;
-    setData(undefined);
-    setError('');
-    setRemoving(undefined);
-    void Promise.all([loadCatalogue(userId), loadSeedMixtures()])
-      .then(([catalogue, mixtures]) => {
-        if (alive) setData({ catalogue, mixtures });
-      })
-      .catch((problem) => {
-        if (alive) setError(catalogueErrorMessage(problem, t));
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, attempt]);
   if (!data)
     return (
       <div className="space-y-3">
         <p role={error ? 'alert' : 'status'}>{error || t('translation.loadingMixtures')}</p>
-        {error && <Button onClick={() => setAttempt(attempt + 1)}>{t('translation.retry')}</Button>}
+        {error && <Button onClick={reload}>{t('translation.retry')}</Button>}
       </div>
     );
   const { catalogue, mixtures } = data;
@@ -156,7 +136,7 @@ export function SeedMixturePanel({
         ))}
       </ul>
       {!matches.length && <p className="text-sm">{t('translation.noMixtures')}</p>}
-      <Button variant="secondary" onClick={() => setAttempt(attempt + 1)}>
+      <Button variant="secondary" onClick={reload}>
         {t('catalogue.refresh')}
       </Button>
     </div>

@@ -1,41 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
-import { CatalogueSiblingNavigation } from '@/features/catalogue/components/CatalogueSiblingNavigation';
+import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+import type { GroundDetail } from '@/features/catalogue/products/types/groundDetail';
 import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
+import { groundEntryName, groundGroups, matchingGroundEntries } from '@/features/catalogue/products/utils/groundList';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
-import { GroundCatalogueForm } from './GroundCatalogueForm';
+import { GroundEntryDetail } from './GroundEntryDetail';
 
 export function GroundCataloguePanel({ userId, section }: { userId: string; section: GroundSection }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const navigation = useWorkspaceNavigation();
   const result = useGroundCatalogue(userId);
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<ProductCategory>();
   const [message, setMessage] = useState('');
-  const [detail, setDetail] = useState<{ current?: GroundEntry; sequence: readonly string[]; key: string }>();
-  const container = useRef<HTMLDivElement>(null);
+  const [detail, setDetail] = useState<GroundDetail>();
   const detailScroll = useDetailScroll(!detail && !!result.data);
-  useEffect(() => {
-    const element = container.current;
-    const scroller = element?.closest('[data-page-scroll]');
-    if (element && scroller)
-      scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    element?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
-  }, [detail?.key]);
+  const container = useDetailFocus(detail?.key);
   if (!result.data)
     return (
       <div className="space-y-2" role={result.error ? 'alert' : 'status'}>
@@ -48,28 +41,16 @@ export function GroundCataloguePanel({ userId, section }: { userId: string; sect
       </div>
     );
 
-  const { categories, products, isAdmin } = result.data;
-  const entries = section === 'products' ? products : categories;
-  const name = (entry: GroundEntry) =>
-    isProduct(entry) ? display.name('products', entry) : display.productCategory(entry);
-  if (detail) {
-    const { current, sequence } = detail;
-    const index = current ? sequence.indexOf(current.id) : -1;
-    const previous = index > 0 ? entries.find((item) => item.id === sequence[index - 1]) : undefined;
-    const next = index >= 0 ? entries.find((item) => item.id === sequence[index + 1]) : undefined;
-    function open(item: GroundEntry) {
-      const action = () => setDetail({ current: item, sequence, key: item.id });
-      if (navigation) navigation.request(action);
-      else action();
-    }
+  const { categories, isAdmin } = result.data;
+  const name = (entry: GroundEntry) => groundEntryName(entry, display);
+  if (detail)
     return (
       <div ref={container}>
-        <GroundCatalogueForm
-          key={detail.key}
+        <GroundEntryDetail
           section={section}
-          current={current}
-          readOnly={!isAdmin}
           catalogue={result.data}
+          detail={detail}
+          onOpen={setDetail}
           onBack={() => {
             detailScroll.restore();
             setDetail(undefined);
@@ -78,49 +59,12 @@ export function GroundCataloguePanel({ userId, section }: { userId: string; sect
             setDetail({ ...detail, current: entry });
             result.retry();
           }}
-          navigation={
-            current && sequence.length ? (
-              <CatalogueSiblingNavigation
-                onPrevious={previous ? () => open(previous) : undefined}
-                onNext={next ? () => open(next) : undefined}
-              />
-            ) : undefined
-          }
         />
       </div>
     );
-  }
-  const normalized = query.trim().toLocaleLowerCase(locale);
-  const filtered = entries
-    .filter((entry) => {
-      const category = isProduct(entry) ? categories.find((item) => item.id === entry.category_id) : undefined;
-      return [
-        entry.name,
-        name(entry),
-        category && display.productCategory(category),
-        isProduct(entry)
-          ? display.field('products', { id: entry.id, version: entry.version }, 'notes', entry.notes)
-          : undefined,
-      ].some((part) => part?.toLocaleLowerCase(locale).includes(normalized));
-    })
-    .sort((a, b) => name(a).localeCompare(name(b), locale));
-  const groups =
-    section === 'products'
-      ? [
-          ...categories.map((category) => ({
-            id: category.id,
-            label: display.productCategory(category),
-            items: filtered.filter((entry) => isProduct(entry) && entry.category_id === category.id),
-          })),
-          {
-            id: 'unclassified',
-            label: t('catalogue.unclassified'),
-            items: filtered.filter(
-              (entry) => isProduct(entry) && !categories.some((category) => category.id === entry.category_id),
-            ),
-          },
-        ]
-      : [{ id: 'all', label: undefined, items: filtered }];
+  const list = { catalogue: result.data, section, display };
+  const filtered = matchingGroundEntries({ ...list, query: query.trim().toLocaleLowerCase(locale), locale });
+  const groups = groundGroups(list, filtered, t('catalogue.unclassified'));
   return (
     <div className="space-y-4">
       {isAdmin && removing && (

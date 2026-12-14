@@ -32,13 +32,7 @@ export function PreparationRateForm({
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [target, setTarget] = useState(
-    current?.product_id
-      ? `product:${current.product_id}`
-      : current?.category_id
-        ? `category:${current.category_id}`
-        : '',
-  );
+  const [target, setTarget] = useState(initialTarget(current));
   const [amount, setAmount] = useState(String(current?.rate_amount ?? ''));
   const [unit, setUnit] = useState<ProductUnit>(current?.rate_unit ?? 'g');
   const [dirty, setDirty] = useState(false);
@@ -140,4 +134,11 @@ export function PreparationRateForm({
       </form>
     </Sheet>
   );
+}
+
+// The select value of the rate's product or category, written kind:id; empty for a new rate.
+function initialTarget(current: PreparationRate | undefined): string {
+  if (current?.product_id) return `product:${current.product_id}`;
+  if (current?.category_id) return `category:${current.category_id}`;
+  return '';
 }

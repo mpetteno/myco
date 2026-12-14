@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { catalogueText, emptyTranslations } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueText, CatalogueTranslation, TranslationData } from '@/domain/catalogue/catalogueTranslation';
 import { loadTranslations, translationError } from '@/features/catalogue/localization/api/translationRepository';
 import type { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type State = {
@@ -40,10 +41,29 @@ export function CatalogueTranslationsProvider({
   const [error, setError] = useState<GardenStorageError>();
   const [available, setAvailable] = useState(!!initial);
   const request = useRef(0);
-  async function refresh() {
-    const generation = ++request.current;
+  // A new person or loader loads again, unless data was given at the start.
+  if (useChanged([userId, loader]) && !initial) startLoading();
+  const load = useEffectEvent(() => {
+    if (!initial) void fetchTranslations();
+  });
+  useEffect(() => {
+    const requests = request;
+    load();
+    return () => {
+      requests.current++;
+    };
+  }, [userId, loader]);
+  function startLoading() {
     setLoading(true);
     setError(undefined);
+  }
+  async function refresh() {
+    startLoading();
+    await fetchTranslations();
+  }
+  // Only the latest request may change the state.
+  async function fetchTranslations() {
+    const generation = ++request.current;
     try {
       const next = await loader(userId);
       if (generation === request.current) {
@@ -56,12 +76,6 @@ export function CatalogueTranslationsProvider({
       if (generation === request.current) setLoading(false);
     }
   }
-  useEffect(() => {
-    if (!initial) void refresh();
-    return () => {
-      request.current++;
-    };
-  }, [userId, loader]);
   function saved(translation: CatalogueTranslation) {
     setData((current) => ({
       ...current,

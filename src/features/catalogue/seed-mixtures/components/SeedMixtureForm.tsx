@@ -1,25 +1,18 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { SeedMixture, SeedMixtureDetails, SeedMixtureComponent } from '@/domain/catalogue/seedMixture';
-import { validateSeedMixture, MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
+import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useSeedMixtureForm } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
-import { fieldGroup } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
-import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
-import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
-import { FULL_PERCENT } from '@/shared/units/percent';
+
+import { MixtureComponentFields } from './MixtureComponentFields';
 
 export function SeedMixtureForm({
   catalogue,
@@ -36,62 +29,13 @@ export function SeedMixtureForm({
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [name, setName] = useState(current?.name ?? ''),
-    [notes, setNotes] = useState(current?.notes ?? '');
-  const [components, setComponents] = useState<readonly SeedMixtureComponent[]>(() =>
-    current
-      ? structuredClone(current.components)
-      : [{ plantTypeId: catalogue.plants[0]?.id ?? '', cultivarId: null, percentage: 100 }],
-  );
-  const [pending, setPending] = useState(false),
-    [error, setError] = useState('');
-  function update(index: number, values: Partial<SeedMixtureComponent>) {
-    setComponents((items) => items.map((item, i) => (i === index ? { ...item, ...values } : item)));
-  }
-  const [refresh, setRefresh] = useState<() => Promise<void>>();
-  const [message, setMessage] = useState('');
-  const [originalFields, setOriginalFields] = useState(() => JSON.stringify([name, notes, components]));
-  const formRef = useFormLeave({
-    dirty: !readOnly && JSON.stringify([name, notes, components]) !== originalFields,
-    pending,
-    submit,
-    discard: onCancel,
-  });
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending || readOnly || refresh) return;
-    const details = { name, notes, components },
-      problem = validateSeedMixture(details, t);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    setPending(true);
-    setError('');
-    try {
-      const reload = await onSave(details);
-      setRefresh(() => reload);
-      setOriginalFields(JSON.stringify([name, notes, components]));
-      try {
-        await reload();
-        setRefresh(undefined);
-        setMessage(t('translation.catalogueSaved'));
-        return true;
-      } catch {
-        setError(t('translation.savedRefreshFailed'));
-      }
-    } catch (failure) {
-      setError(catalogueErrorMessage(failure, t));
-    } finally {
-      setPending(false);
-    }
-  }
+  const mixture = useSeedMixtureForm({ catalogue, current, readOnly, onSave, onCancel });
+  const { draft, pending, reloadNeeded } = mixture;
+  const { name, notes } = draft;
   return (
-    <form ref={formRef} className="space-y-4" onSubmit={submit}>
+    <form ref={mixture.form} className="space-y-4" onSubmit={mixture.submit}>
       <CatalogueBack onBack={onCancel} disabled={pending} />
-      <h3 className="font-semibold">
-        {readOnly ? t('translation.seedMixture') : current ? t('translation.editMixture') : t('translation.addMixture')}
-      </h3>
+      <h3 className="font-semibold">{t(titleKey(readOnly, !!current))}</h3>
       {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
       <CatalogueLanguageField
         entity={'seed_mixtures'}
@@ -99,7 +43,7 @@ export function SeedMixtureForm({
         field="name"
         label={t('catalogue.label.name')}
         sourceValue={name}
-        disabled={pending || !!refresh}
+        disabled={pending || reloadNeeded}
         readOnly={readOnly}
       >
         <TextField
@@ -108,8 +52,8 @@ export function SeedMixtureForm({
           required
           maxLength={MAX_NAME_LENGTH}
           value={readOnly && current ? display.name('seed_mixtures', current) : name}
-          disabled={pending || readOnly || !!refresh}
-          onChange={(event) => setName(event.target.value)}
+          disabled={pending || readOnly || reloadNeeded}
+          onChange={(event) => mixture.change({ name: event.target.value })}
         />
       </CatalogueLanguageField>
       <CatalogueLanguageField
@@ -118,7 +62,7 @@ export function SeedMixtureForm({
         field="notes"
         label={t('translation.notesOptional')}
         sourceValue={notes}
-        disabled={pending || !!refresh}
+        disabled={pending || reloadNeeded}
         readOnly={readOnly}
       >
         <TextField
@@ -126,110 +70,37 @@ export function SeedMixtureForm({
           label={t('translation.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field('seed_mixtures', { id: current.id }, 'notes', notes) : notes}
-          disabled={pending || readOnly || !!refresh}
-          onChange={(event) => setNotes(event.target.value)}
+          disabled={pending || readOnly || reloadNeeded}
+          onChange={(event) => mixture.change({ notes: event.target.value })}
         />
       </CatalogueLanguageField>
-      <fieldset className="space-y-3">
-        <legend className="font-medium">{t('translation.components')}</legend>
-        {components.map((component, index) => (
-          // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
-          <div key={index} className={fieldGroup}>
-            <SelectField
-              id={`mixture-crop-${index}`}
-              label={t('catalogue.label.crop')}
-              required
-              value={component.plantTypeId}
-              disabled={pending || readOnly || !!refresh}
-              onChange={(event) => update(index, { plantTypeId: event.target.value, cultivarId: null })}
-            >
-              <option value="">{t('editor.chooseCrop')}</option>
-              {catalogue.plants.map((crop) => (
-                <option key={crop.id} value={crop.id}>
-                  {display.name('plant_types', crop)}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              id={`mixture-cultivar-${index}`}
-              label={t('catalogue.cultivarOptional')}
-              value={component.cultivarId ?? ''}
-              disabled={pending || readOnly || !!refresh}
-              onChange={(event) => update(index, { cultivarId: event.target.value || null })}
-            >
-              <option value="">{t('translation.anyCultivar')}</option>
-              {catalogue.cultivars
-                ?.filter((cultivar) => cultivar.plantTypeId === component.plantTypeId)
-                .map((cultivar) => (
-                  <option key={cultivar.id} value={cultivar.id}>
-                    {display.name('plant_cultivars', cultivar)}
-                  </option>
-                ))}
-            </SelectField>
-            <NumberField
-              id={`mixture-percentage-${index}`}
-              label={t('translation.percentage')}
-              unit="%"
-              min={SMALLEST_POSITIVE_AMOUNT}
-              max={FULL_PERCENT}
-              step="any"
-              required
-              value={component.percentage || ''}
-              disabled={pending || readOnly || !!refresh}
-              onChange={(event) => update(index, { percentage: Number(event.target.value) })}
-            />
-            <Button
-              variant="secondary"
-              disabled={pending || readOnly || !!refresh || components.length === 1}
-              onClick={() => setComponents(components.filter((_, i) => i !== index))}
-            >
-              {t('translation.removeComponent')}
-            </Button>
-          </div>
-        ))}
-        <p role="status" className="text-sm">
-          {t('translation.totalPercentage', {
-            value: Number(components.reduce((sum, item) => sum + item.percentage, 0).toFixed(6)),
-          })}
-        </p>
-        <Button
-          variant="secondary"
-          disabled={pending || readOnly || !!refresh || components.length >= MAX_MIXTURE_COMPONENTS}
-          onClick={() => setComponents([...components, { plantTypeId: '', cultivarId: null, percentage: 0 }])}
-        >
-          {t('translation.addComponent')}
-        </Button>
-      </fieldset>
-      <ErrorText role="alert">{error}</ErrorText>
+      <MixtureComponentFields
+        catalogue={catalogue}
+        components={draft.components}
+        disabled={pending || readOnly || reloadNeeded}
+        onUpdate={mixture.update}
+        onChange={(components) => mixture.change({ components })}
+      />
+      <ErrorText role="alert">{mixture.error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
-        {message}
+        {mixture.message}
       </p>
-      {refresh && (
-        <Button
-          variant="secondary"
-          disabled={pending}
-          onClick={async () => {
-            setPending(true);
-            try {
-              await refresh();
-              setRefresh(undefined);
-              setError('');
-              setMessage(t('translation.catalogueSaved'));
-            } catch {
-              setError(t('translation.savedRefreshFailed'));
-            } finally {
-              setPending(false);
-            }
-          }}
-        >
+      {reloadNeeded && (
+        <Button variant="secondary" disabled={pending} onClick={() => void mixture.retryReload()}>
           {t('translation.refreshSaved')}
         </Button>
       )}
       {!readOnly && (
-        <Button type="submit" disabled={pending || !!refresh}>
+        <Button type="submit" disabled={pending || reloadNeeded}>
           {t('translation.saveEntry')}
         </Button>
       )}
     </form>
   );
+}
+
+// A reader views the mixture; an administrator edits it, or adds one.
+function titleKey(readOnly: boolean, existing: boolean): TranslationKey {
+  if (readOnly) return 'translation.seedMixture';
+  return existing ? 'translation.editMixture' : 'translation.addMixture';
 }

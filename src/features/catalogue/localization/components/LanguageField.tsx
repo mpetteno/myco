@@ -1,6 +1,7 @@
 import type { ContentLanguage } from '@/domain/catalogue/catalogueTranslation';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { languageNameKey } from '@/features/catalogue/localization/utils/languageNameKey';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
@@ -23,9 +24,7 @@ export function LanguageField({
 }) {
   const { t } = useI18n(),
     fallbackId = useScopedId(`translation-${field}-fallback`);
-  const label = t(
-    field === 'name' ? 'translation.name' : field === 'watering_notes' ? 'translation.watering' : 'translation.notes',
-  );
+  const label = t(labelKey(field));
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-semibold">{label}</legend>
@@ -71,4 +70,11 @@ export function LanguageField({
       )}
     </fieldset>
   );
+}
+
+// The name and the watering notes have labels of their own; every other field is notes.
+function labelKey(field: string): TranslationKey {
+  if (field === 'name') return 'translation.name';
+  if (field === 'watering_notes') return 'translation.watering';
+  return 'translation.notes';
 }

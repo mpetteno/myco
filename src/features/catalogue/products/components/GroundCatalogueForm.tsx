@@ -1,21 +1,17 @@
-import { useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { validAmount } from '@/domain/catalogue/productCatalogue';
-import type { GroundCatalogue, ProductUnit } from '@/domain/catalogue/productCatalogue';
+import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
+import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
-import { groundSaveError } from '@/features/catalogue/products/api/groundErrors';
-import { saveGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
+import { useGroundEntryForm } from '@/features/catalogue/products/hooks/useGroundEntryForm';
 import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
+import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { downloadPhoto } from '@/shared/photos/photoRepository';
-import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
@@ -44,85 +40,15 @@ export function GroundCatalogueForm({
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
+  const entry = useGroundEntryForm({ section, current, readOnly, onBack, onSaved });
+  const { fields, change, photo, pending } = entry;
+  const { name, category, notes, amount, unit } = fields;
   const existingProduct = current && isProduct(current) ? current : undefined;
-  const [name, setName] = useState(current?.name ?? '');
-  const [category, setCategory] = useState(existingProduct?.category_id ?? '');
-  const [notes, setNotes] = useState(existingProduct?.notes ?? '');
-  const [amount, setAmount] = useState(String(current?.rate_amount ?? ''));
-  const [unit, setUnit] = useState<ProductUnit>(current?.rate_unit ?? 'g');
-  const fields = JSON.stringify([name, category, notes, amount, amount ? unit : null]);
-  const [original, setOriginal] = useState(fields);
-  const photo = usePhotoDraft();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const busy = useRef(false);
-  const dirty = fields !== original || photo.dirty;
-  const form = useFormLeave({ dirty: !readOnly && dirty, pending, submit, discard: onBack });
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    return save(false);
-  }
-  async function save(changeArchive: boolean) {
-    if (busy.current || readOnly || photo.blocked) return false;
-    const rate = amount ? Number(amount) : null;
-    if (
-      !changeArchive &&
-      (!name.trim() || (section === 'products' && !category) || (rate !== null && !validAmount(rate)))
-    ) {
-      setError(t('ground.invalid'));
-      return false;
-    }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    setMessage('');
-    try {
-      const values = { name: name.trim(), rate_amount: rate, rate_unit: rate === null ? null : unit };
-      const photoPath = section === 'products' && !changeArchive ? await photo.resolve(stageCataloguePhoto) : undefined;
-      const entry =
-        changeArchive && existingProduct
-          ? await saveGroundCatalogue('products', { archived: !existingProduct.archived }, existingProduct)
-          : section === 'product_categories'
-            ? await saveGroundCatalogue('product_categories', values, current)
-            : await saveGroundCatalogue(
-                'products',
-                {
-                  ...values,
-                  category_id: category,
-                  notes: notes.trim(),
-                  ...(photoPath === undefined ? {} : { photo_path: photoPath }),
-                },
-                current,
-              );
-      if (!changeArchive) {
-        photo.change();
-        setName(entry.name);
-        if (isProduct(entry)) setNotes(entry.notes);
-        setOriginal(
-          JSON.stringify([entry.name, category, isProduct(entry) ? entry.notes : notes, amount, amount ? unit : null]),
-        );
-      }
-      onSaved(entry);
-      setMessage(t('translation.catalogueSaved'));
-      return true;
-    } catch (problem) {
-      setError(t(groundSaveError(problem)));
-      return false;
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
-  }
-  const title = current
-    ? isProduct(current)
-      ? display.name('products', current)
-      : display.productCategory(current)
-    : t(section === 'products' ? 'ground.addProduct' : 'ground.addCategory');
+  const title = entryTitle({ current, section, display, t });
   const nameLabel = t('catalogue.label.name');
   const notesLabel = t('translation.notesOptional');
   return (
-    <form ref={form} onSubmit={submit} className="space-y-4">
+    <form ref={entry.form} onSubmit={entry.submit} className="space-y-4">
       <CatalogueBack onBack={onBack} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {title}
@@ -146,7 +72,7 @@ export function GroundCatalogueForm({
             maxLength={MAX_NAME_LENGTH}
             disabled={readOnly}
             value={readOnly ? title : name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => change({ name: event.target.value })}
           />
         </CatalogueLanguageField>
         {section === 'products' && (
@@ -157,7 +83,7 @@ export function GroundCatalogueForm({
               required
               value={category}
               disabled={readOnly}
-              onChange={(event) => setCategory(event.target.value)}
+              onChange={(event) => change({ category: event.target.value })}
             >
               <option value="">{t('ground.none')}</option>
               {catalogue.categories.map((item) => (
@@ -190,17 +116,14 @@ export function GroundCatalogueForm({
                       )
                     : notes
                 }
-                onChange={(event) => setNotes(event.target.value)}
+                onChange={(event) => change({ notes: event.target.value })}
               />
             </CatalogueLanguageField>
             <PhotoField
               path={existingProduct?.photo_path}
               value={photo.value}
               download={downloadPhoto}
-              onChange={(value) => {
-                setMessage('');
-                photo.change(value);
-              }}
+              onChange={entry.changePhoto}
               onBlocked={photo.setBlocked}
               disabled={pending}
               readOnly={readOnly}
@@ -210,16 +133,16 @@ export function GroundCatalogueForm({
         <RateInput
           amount={amount}
           unit={unit}
-          onAmount={setAmount}
-          onUnit={setUnit}
+          onAmount={(value) => change({ amount: value })}
+          onUnit={(value) => change({ unit: value })}
           readOnly={readOnly}
           label={t(section === 'products' ? 'ground.rate' : 'phase.categoryRate')}
         />
       </fieldset>
       {existingProduct?.archived && <p className="text-sm">{t('ground.archived')}</p>}
-      <ErrorText role="alert">{error}</ErrorText>
+      <ErrorText role="alert">{entry.error}</ErrorText>
       <p role="status" className="text-sm empty:hidden">
-        {message}
+        {entry.message}
       </p>
       {!readOnly && (
         <div data-phone-form-actions className="flex flex-wrap gap-2">
@@ -227,7 +150,7 @@ export function GroundCatalogueForm({
             {t(pending ? 'translation.savingEntry' : 'catalogue.save')}
           </Button>
           {existingProduct && (
-            <Button type="button" variant="secondary" disabled={pending || dirty} onClick={() => void save(true)}>
+            <Button type="button" variant="secondary" disabled={pending || entry.dirty} onClick={entry.toggleArchive}>
               {t(existingProduct.archived ? 'ground.restore' : 'ground.archive')}
             </Button>
           )}
@@ -235,4 +158,20 @@ export function GroundCatalogueForm({
       )}
     </form>
   );
+}
+
+// A saved entry is named in the reader's language; a new one says what is being added.
+function entryTitle({
+  current,
+  section,
+  display,
+  t,
+}: {
+  current: GroundEntry | undefined;
+  section: GroundSection;
+  display: CatalogueText;
+  t: Translator;
+}): string {
+  if (!current) return t(section === 'products' ? 'ground.addProduct' : 'ground.addCategory');
+  return isProduct(current) ? display.name('products', current) : display.productCategory(current);
 }
