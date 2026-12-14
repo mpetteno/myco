@@ -10,6 +10,14 @@ const { sowingCardsByItem, transplantCardsByItem } = await loadModule(
   'plan-cards',
 );
 const { transplantPositionPlans } = await loadModule('src/domain/activities/planPositions.ts', 'plan-positions');
+const {
+  outdoorPlantings,
+  seedbedSowings,
+  sowingWindowsOf,
+  timedTransplant,
+  transplantOptionsIn,
+  transplantSupplyPlans,
+} = await loadModule('src/domain/activities/planTransplants.ts', 'plan-transplants');
 after(cleanupModules);
 
 const link = (details = {}) => ({ bedId: 'bed', areaId: 'rows', cropKey: 'leek', ...details });
@@ -185,4 +193,163 @@ test('reserved positions are not free, an undated row takes none, and a row with
   assert.deepEqual(plans.get('row').batch.positions, []);
   assert.equal(plans.has('nowhere'), false);
   assert.equal(plans.has('gone'), false);
+});
+
+const chard = { id: 'chard', name: 'Chard' };
+const supply = (plant, bedId = 'bed', areaId = 'rows', count = 6) => ({
+  plant,
+  planned: count,
+  buffer: 0,
+  sources: [{ bedId, areaId, count }],
+});
+const planRow = (id, details) => ({ id, bedId: 'bed', title: id, notes: '', plannedDate: '', ...details });
+
+test('the transplant options of a bed or of one area', () => {
+  const options = [supply(leek), supply(chard, 'bed', 'edge'), supply(leek, 'other', 'rows')];
+
+  assert.deepEqual(transplantOptionsIn(options, { bedId: 'bed' }), options.slice(0, 2));
+  assert.deepEqual(transplantOptionsIn(options, { bedId: 'bed', areaId: 'edge' }), [options[1]]);
+  assert.deepEqual(transplantOptionsIn(options, {}), options);
+});
+
+test('a transplant row is timed with its batch, and one added by hand with the options of its scope', () => {
+  const options = [supply(leek), supply(chard)];
+  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1', 'p2'] };
+  const proposed = planRow('proposed', { activityType: 'transplant', areaId: 'rows', seedbedPlan: [supply(leek)] });
+  const byHand = planRow('by-hand', { activityType: 'transplant', areaId: 'rows', transplantCropKey: 'chard' });
+
+  const timed = timedTransplant(proposed, batch, false, options);
+  assert.equal(timed.transplantBatch, batch);
+  assert.deepEqual(
+    timed.seedbedPlan.map((line) => [line.planned, line.sources[0].count]),
+    [[2, 2]],
+  );
+  assert.deepEqual(timedTransplant(byHand, undefined, true, options).seedbedPlan, [options[1]]);
+  assert.equal(timedTransplant(byHand, undefined, false, options).seedbedPlan, undefined);
+  assert.deepEqual(timedTransplant(proposed, undefined, true, options).seedbedPlan, [supply(leek)]);
+});
+
+test('outdoor plantings are the transplants and direct sowings, and a batch without positions has no day', () => {
+  const rows = [
+    planRow('transplant', { activityType: 'transplant', plannedDate: '2026-04-10' }),
+    planRow('empty', { activityType: 'transplant', plannedDate: '2026-04-11' }),
+    planRow('sowing', { activityType: 'seedbed_sowing', plannedDate: '2026-03-01' }),
+    planRow('weeding', { activityType: 'other', plannedDate: '2026-04-12' }),
+    planRow('direct', { activityType: 'planting', plannedDate: '2026-04-13' }),
+  ];
+  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [] };
+  const activityOf = (row) => ({
+    type: row.activityType,
+    ...(row.id === 'empty' ? { transplantBatch: emptyBatch } : {}),
+  });
+  const committed = [
+    { id: 'done', type: 'transplant', date: '2026-04-01', completedDate: '2026-04-02', status: 'completed' },
+  ];
+
+  const outdoor = outdoorPlantings(rows, committed, activityOf);
+
+  assert.deepEqual(
+    outdoor.map(({ id, date }) => [id, date]),
+    [
+      ['transplant', '2026-04-10'],
+      ['empty', ''],
+      ['direct', '2026-04-13'],
+      ['done', '2026-04-02'],
+    ],
+  );
+});
+
+test('seedbed sowings come from the rows and the scheduled or done activities that have lines', () => {
+  const rows = [
+    planRow('draft', {
+      activityType: 'seedbed_sowing',
+      plannedDate: '2026-03-01',
+      seedbedPlan: [supply(leek)],
+      sowingBatchId: 'b',
+    }),
+    planRow('no-lines', { activityType: 'seedbed_sowing', seedbedPlan: [] }),
+    planRow('transplant', { activityType: 'transplant', seedbedPlan: [supply(leek)] }),
+  ];
+  const committed = [
+    { id: 'sown', type: 'seedbed_sowing', title: 'Sown', date: '2026-02-01', seedbedPlan: [supply(chard)] },
+  ];
+
+  assert.deepEqual(seedbedSowings(rows, committed), [
+    { id: 'draft', date: '2026-03-01', title: 'draft', lines: [supply(leek)], batchId: 'b' },
+    { id: 'sown', date: '2026-02-01', title: 'Sown', lines: [supply(chard)], batchId: undefined },
+  ]);
+});
+
+test('a transplant is supplied by the sowing for its destination; a hidden sowing only where no visible one is', () => {
+  const sowingOf = (id, plant, date = '2026-03-01') => ({ id, date, title: id, lines: [supply(plant)] });
+  const outdoor = [
+    {
+      id: 'leeks',
+      activity: { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedPlan: [supply(leek)] },
+      date: '',
+    },
+    {
+      id: 'chards',
+      activity: { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedPlan: [supply(chard)] },
+      date: '',
+    },
+    {
+      id: 'bought',
+      activity: {
+        type: 'transplant',
+        seedbedPlan: [supply(leek)],
+        transplantBatch: { cropKey: 'leek', source: 'external', positions: ['p1'] },
+      },
+      date: '',
+    },
+    { id: 'direct', activity: { type: 'planting' }, date: '' },
+  ];
+  const input = {
+    options: [],
+    selections: {},
+    visibleSowings: [sowingOf('visible', leek)],
+    hiddenSowings: [sowingOf('hidden-leek', leek), sowingOf('hidden-chard', chard, '')],
+    references: null,
+    loaded: false,
+  };
+
+  const plans = transplantSupplyPlans(outdoor, input);
+
+  assert.deepEqual([...plans.keys()], ['leeks', 'chards']);
+  assert.deepEqual(
+    plans.get('leeks').batches.map((batch) => batch.selected.id),
+    ['visible'],
+  );
+  assert.deepEqual(
+    plans.get('chards').batches.map((batch) => [batch.selected.id, batch.issue]),
+    [['hidden-chard', 'undated']],
+  );
+  assert.deepEqual([...plans.get('leeks').plants.keys()], ['leek']);
+
+  const { windowsBySowing, linkedUndatedSowings } = sowingWindowsOf(plans);
+  assert.equal(windowsBySowing.size, 0);
+  assert.deepEqual([...linkedUndatedSowings].sort(), ['hidden-chard', 'visible']);
+});
+
+test('a sowing takes the sowing window of each transplant it is chosen for', () => {
+  const window = { plant: leek, transplantDate: '2026-04-10', window: { start: '2026-02-01', end: '2026-02-20' } };
+  const plans = new Map([
+    ['first', { date: '2026-04-10', batches: [{ plant: leek, selected: { id: 'sowing' } }], windows: [window] }],
+    [
+      'second',
+      {
+        date: '2026-05-01',
+        batches: [{ plant: leek, selected: { id: 'sowing' } }, { plant: chard }],
+        windows: [{ ...window, transplantDate: '2026-05-01' }],
+      },
+    ],
+  ]);
+
+  const { windowsBySowing, linkedUndatedSowings } = sowingWindowsOf(plans);
+
+  assert.deepEqual(
+    [...windowsBySowing.get('sowing').values()].map((value) => value.transplantDate),
+    ['2026-04-10', '2026-05-01'],
+  );
+  assert.equal(linkedUndatedSowings.size, 0);
 });

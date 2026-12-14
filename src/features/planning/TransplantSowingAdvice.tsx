@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 import { transplantBatchIssueMessages } from '@/domain/activities/transplantReadiness';
-import type { transplantBatches } from '@/domain/activities/transplantReadiness';
+import type { TransplantSupply } from '@/domain/activities/transplantReadiness';
 import { formatPlanningDay, formatPlanningRange } from '@/domain/advice/activityTiming';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -13,7 +13,7 @@ export function TransplantSowingAdvice({
   onSelect,
   disabled = false,
 }: {
-  batches: ReturnType<typeof transplantBatches>;
+  batches: readonly TransplantSupply[];
   onSelect: (key: string, batchId: string) => void;
   disabled?: boolean;
 }) {

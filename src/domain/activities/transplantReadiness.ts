@@ -42,7 +42,8 @@ export type SowingWindow = {
   readonly issue?: SowingWindowIssue;
 };
 type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { readonly destinations: readonly Destination[] };
-type TransplantBatch = {
+/** One crop of a transplant at one destination: the sowings that can supply it, and the one chosen. */
+export type TransplantSupply = {
   readonly key: string;
   readonly plant: SeedbedPlanLine['plant'];
   readonly destination: Destination | undefined;
@@ -89,7 +90,7 @@ export function transplantBatches(
   selections: Record<string, string>,
   referencesLoaded: boolean,
   explicitBatchId?: string,
-): TransplantBatch[] {
+): TransplantSupply[] {
   return lines.flatMap(({ plant, sources }) => {
     const cropKey = plantSelectionKey(plant);
     const growingTime = references && seedbedGrowingDays(references, plant.id, plant.cultivarId);
@@ -149,6 +150,6 @@ export function combineReadiness(items: readonly { window?: DateRange }[]): Read
   return { windows, pending: windows.length !== items.length };
 }
 
-export function transplantReadiness(batches: readonly TransplantBatch[]): ReadinessConstraint | undefined {
+export function transplantReadiness(batches: readonly TransplantSupply[]): ReadinessConstraint | undefined {
   return combineReadiness(batches.filter((batch) => batch.selected || batch.requiresSelection));
 }
