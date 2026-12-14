@@ -3,8 +3,8 @@
 // transplant card; a draft transplant joins by the batch its position plan gives it.
 
 import type { Suggestion } from './draftActivityPlan';
-import { itemActivity, sowingCrop } from './plannerRows';
-import type { PlanItem } from './plannerRows';
+import { committedGroupStatus, itemActivity, itemStatus, sowingCrop } from './plannerRows';
+import type { PlanItem, PlanItemStatus } from './plannerRows';
 import type { PositionPlan } from './planPositions';
 
 export type TransplantCardGroup = {
@@ -64,4 +64,72 @@ export function transplantCardsByItem(
     cardForItem.set(item.id, card);
   }
   return cardForItem;
+}
+
+/** One line of the plan's list: a card, or an item that belongs to no card. */
+export type PlanGroup = PlanItem | TransplantCardGroup | SowingCardGroup;
+
+type Cards = {
+  readonly transplants: ReadonlyMap<string, TransplantCardGroup>;
+  readonly sowings: ReadonlyMap<string, SowingCardGroup>;
+};
+
+/** The plan as its list shows it: each card once, where its first item stands, and every other item on its own. */
+export function groupedPlanItems(items: readonly PlanItem[], { transplants, sowings }: Cards): PlanGroup[] {
+  return [
+    ...new Map(
+      items.map((item) => {
+        const card = transplants.get(item.id) ?? sowings.get(item.id);
+        return [card?.id ?? item.id, card ?? item] as const;
+      }),
+    ).values(),
+  ];
+}
+
+/** The groups with something to show: reviewed work always, a draft row only when its id is in `visibleIds`. */
+export function visibleGroups(groups: readonly PlanGroup[], visibleIds: ReadonlySet<string>): PlanGroup[] {
+  return groups.filter((item) =>
+    item.kind === 'transplant-card' || item.kind === 'sowing-card'
+      ? item.items.some((member) => member.kind !== 'draft' || visibleIds.has(member.id))
+      : item.kind !== 'draft' || visibleIds.has(item.id),
+  );
+}
+
+/** Where a group stands: work remains while a sowing is a draft, or a transplant draft has or can take positions. */
+export function groupStatus(item: PlanGroup, positionPlans: ReadonlyMap<string, PositionPlan>): PlanItemStatus {
+  if (item.kind === 'sowing-card')
+    return item.items.some((row) => row.kind === 'draft') ? 'remaining' : committedGroupStatus(item.items);
+  if (item.kind !== 'transplant-card') return itemStatus(item);
+  if (
+    item.items.some(
+      (member) =>
+        member.kind === 'draft' &&
+        (member.row.transplantBatch?.positions.length || positionPlans.get(member.id)?.available.length),
+    )
+  )
+    return 'remaining';
+  return committedGroupStatus(item.items);
+}
+
+/**
+ * The items the calendar shows. Of a transplant card's drafts it leaves out a dated one that got no positions,
+ * and shows undated ones without a batch only once, and only while positions are free.
+ */
+export function calendarItems(
+  items: readonly PlanItem[],
+  cards: ReadonlyMap<string, TransplantCardGroup>,
+  positionPlans: ReadonlyMap<string, PositionPlan>,
+): PlanItem[] {
+  return items.filter((item) => {
+    const card = cards.get(item.id);
+    if (card && item.kind === 'draft' && item.row.plannedDate && !positionPlans.get(item.id)?.batch.positions.length)
+      return false;
+    if (!card || item.kind !== 'draft' || item.row.plannedDate || item.row.transplantBatch?.positions.length)
+      return true;
+    return (
+      !!positionPlans.get(item.id)?.available.length &&
+      card.items.find((member) => member.kind === 'draft' && !member.row.plannedDate && !member.row.transplantBatch) ===
+        item
+    );
+  });
 }
