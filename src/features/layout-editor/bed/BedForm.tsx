@@ -57,17 +57,16 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     name !== (bed?.name ?? '') ||
     width !== (bed ? String(bed.widthCm) : '') ||
     length !== (bed ? String(bed.lengthCm) : '');
-  const form = useFormLeave(
+  const form = useFormLeave({
     dirty,
-    false,
-    async (event) => handleSubmit(event),
-    () => {
+    submit: async (event) => handleSubmit(event),
+    discard: () => {
       setName(bed?.name ?? '');
       setWidth(bed ? String(bed.widthCm) : '');
       setLength(bed ? String(bed.lengthCm) : '');
       setError('');
     },
-  );
+  });
 
   return (
     <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">

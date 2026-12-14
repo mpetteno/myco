@@ -84,9 +84,14 @@ export function ComposterForm({
       setSaving(false);
     }
   }
-  const form = useFormLeave(dirty, saving, submit, () => {
-    setFields(defaults);
-    setError('');
+  const form = useFormLeave({
+    dirty,
+    pending: saving,
+    submit,
+    discard: () => {
+      setFields(defaults);
+      setError('');
+    },
   });
 
   return (

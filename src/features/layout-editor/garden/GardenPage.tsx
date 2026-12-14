@@ -200,7 +200,7 @@ function GardenEditor({
   const selectedComposter = layout.composters?.find((bin) => bin.id === selectedBedId);
   const canEditComposters = !scopeBed && !!session.correctingRecordedLayout && !persistence.status.conflict;
   const addComposterOpen = panel === 'add-composter' && canEditComposters;
-  function selectObject(id: string | null, activate: boolean) {
+  function selectObject(id: string | null, { activate }: { activate: boolean }) {
     selectBed(id);
     if (activate && id && layout.composters?.some((bin) => bin.id === id)) {
       setHistoryOpen(false);

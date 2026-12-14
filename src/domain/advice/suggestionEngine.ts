@@ -146,7 +146,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
     )
     .map((observation) => observation.plant);
 
-  function evaluate(plants: readonly PlantSnapshot[], mixture = false) {
+  function evaluate(plants: readonly PlantSnapshot[], { mixture = false }: { mixture?: boolean } = {}) {
     const reasons: SuggestionReason[] = [];
     const seasons: PlantingSuggestion['season'][] = [];
     for (const plant of plants) {
@@ -365,7 +365,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       } catch {
         continue;
       }
-      const evaluated = evaluate(plants, true),
+      const evaluated = evaluate(plants, { mixture: true }),
         id = `mixture:${mixture.id}`;
       candidates.push({
         id,
@@ -451,7 +451,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
           label: selectedPlants.map(plantLabel).join(', '),
           plants: selectedPlants,
           areaId: selected.id,
-          ...evaluate(selectedPlants, selected.purpose === 'green_manure'),
+          ...evaluate(selectedPlants, { mixture: selected.purpose === 'green_manure' }),
         }
       : null;
   if (current && mixed) addPatternWarnings(current.reasons, patternPreview);

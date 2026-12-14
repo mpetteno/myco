@@ -85,7 +85,7 @@ export type GroundSummary = {
 export function describeGround(
   ground: RecordedGround,
   bounds: readonly BedBounds[],
-  includePrevious: boolean,
+  { includePrevious }: { includePrevious: boolean },
 ): GroundSummary {
   const beds = ground.latest?.document.beds ?? [];
   const overlaps = (area: BedBounds) => bounds.some((target) => intersection(area, target));

@@ -238,7 +238,7 @@ function AreaMulchLayers({ editor }: { editor: BedEditor }) {
   if (!area) return null;
   const materials = catalogue?.types
     .filter((type) => type.available !== false)
-    .map((type) => ({ id: type.id, name: display.material(type, false) }))
+    .map((type) => ({ id: type.id, name: display.material(type, { captured: false }) }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
   return (
     <details id={controlsId} aria-label={t('editor.mulchArea')} className={dividedSection}>

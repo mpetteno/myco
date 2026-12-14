@@ -110,12 +110,12 @@ export function CompanionRuleForm({
     </>
   );
   const [originalFields, setOriginalFields] = useState(() => JSON.stringify([first, second, relationship, notes]));
-  const formRef = useFormLeave(
-    !readOnly && JSON.stringify([first, second, relationship, notes]) !== originalFields,
+  const formRef = useFormLeave({
+    dirty: !readOnly && JSON.stringify([first, second, relationship, notes]) !== originalFields,
     pending,
     submit,
-    onCancel,
-  );
+    discard: onCancel,
+  });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || readOnly) return;

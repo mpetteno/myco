@@ -36,7 +36,7 @@ type GardenCanvasProps = {
   onResizeBlocked?: (message: string | null) => void;
   selectedId: string | null;
   resizing?: boolean;
-  onSelect: (id: string | null, activate: boolean) => void;
+  onSelect: (id: string | null, options: { activate: boolean }) => void;
   onEditBed: (id: string) => void;
   onSetup: () => void;
   allowReadOnlyOpen?: boolean;
@@ -79,11 +79,11 @@ export function GardenCanvas({
   const bins = composters.map(composterBounds);
   const occupied = [...beds, ...bins];
   const layoutBounds = dimensions && bins.length ? getLayoutBounds(dimensions, bins) : undefined;
-  const camera = usePlanCamera(ref, stage, dimensions, occupied, sizePx, cameraCommand, panning, true, layoutBounds);
+  const camera = usePlanCamera(ref, stage, dimensions, occupied, sizePx, cameraCommand, panning, { layoutBounds });
   const { view } = camera;
   const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   const select = (id: string | null, activate = true) => {
-    if (canInteract()) onSelect(id, activate);
+    if (canInteract()) onSelect(id, { activate });
   };
   const selected = beds.find((bed) => bed.id === selectedId);
   const bin = composters.find((item) => item.id === selectedId);
@@ -129,13 +129,13 @@ export function GardenCanvas({
                   ? 0
                   : occupied.length - 1
                 : (current + direction + occupied.length) % occupied.length;
-            onSelect(occupied[index].id, true);
+            onSelect(occupied[index].id, { activate: true });
           } else if (event.key === 'Escape') {
             event.preventDefault();
-            onSelect(null, true);
+            onSelect(null, { activate: true });
           } else if (event.key === 'Enter' && bin) {
             event.preventDefault();
-            onSelect(bin.id, true);
+            onSelect(bin.id, { activate: true });
           } else if (
             event.key === 'Enter' &&
             selected &&

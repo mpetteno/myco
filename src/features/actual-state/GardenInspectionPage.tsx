@@ -289,7 +289,7 @@ export function GardenInspectionPage({
     setBedTool({ key: bedKey, tool: 'summary', open: !summaryActive });
   }
 
-  function selectGardenObject(id: string | null, activate: boolean) {
+  function selectGardenObject(id: string | null, { activate }: { activate: boolean }) {
     if (activate && id && document?.composters?.some((bin) => bin.id === id) && !calendarReviewing) {
       if (calendar) onCloseCalendar();
       setPanel('composter');

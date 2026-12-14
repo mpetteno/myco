@@ -51,7 +51,7 @@ export function MulchTypeForm({
   const busy = useRef(false);
   const fields = JSON.stringify([name, notes, categoryId, estimateMode, estimateMode === 'bulk' ? depth : '']);
   const [originalFields, setOriginalFields] = useState(fields);
-  const formRef = useFormLeave(!readOnly && fields !== originalFields, pending, submit, onCancel);
+  const formRef = useFormLeave({ dirty: !readOnly && fields !== originalFields, pending, submit, discard: onCancel });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || readOnly) return;
@@ -93,7 +93,7 @@ export function MulchTypeForm({
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {current
-          ? display.material(current, false)
+          ? display.material(current, { captured: false })
           : readOnly
             ? t('translation.material')
             : t('translation.addMaterial')}
@@ -114,7 +114,7 @@ export function MulchTypeForm({
           label={t('catalogue.label.name')}
           required
           maxLength={MAX_NAME_LENGTH}
-          value={readOnly && current ? display.material(current, false) : name}
+          value={readOnly && current ? display.material(current, { captured: false }) : name}
           disabled={pending || readOnly}
           onChange={(event) => setName(event.target.value)}
         />

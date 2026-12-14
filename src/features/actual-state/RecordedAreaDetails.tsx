@@ -163,7 +163,7 @@ export function RecordedAreaDetails({
           <ol className="mt-1 list-decimal space-y-1 pl-5">
             {area.mulch.map((layer) => (
               <li className="break-words" key={layer.id}>
-                {display.material(layer.material, true)}
+                {display.material(layer.material)}
                 <MulchLayerAmount area={area} layer={layer} />
               </li>
             ))}

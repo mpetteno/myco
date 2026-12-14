@@ -295,7 +295,10 @@ export function DraftHistoryPanel(props: Props) {
                         </h3>
                         {selected ? (
                           <div className={outlinedCard}>
-                            <GroundDetails details={describeGround(ground, [selected.bounds], true)} bedScoped />
+                            <GroundDetails
+                              details={describeGround(ground, [selected.bounds], { includePrevious: true })}
+                              bedScoped
+                            />
                           </div>
                         ) : parts.areas.length ? (
                           <>
@@ -303,25 +306,25 @@ export function DraftHistoryPanel(props: Props) {
                               <GroundDisclosure
                                 key={area.id}
                                 title={`${t('editor.areaNumber', { number: index + 1 })} · ${area.kind === 'unplanted' && area.name ? area.name : display.area(area, t)}`}
-                                details={describeGround(ground, [bounds], true)}
+                                details={describeGround(ground, [bounds], { includePrevious: true })}
                               />
                             ))}
                             {parts.remainder.length > 0 && (
                               <GroundDisclosure
                                 title={t('draftHistory.restOfBed')}
-                                details={describeGround(ground, parts.remainder, true)}
+                                details={describeGround(ground, parts.remainder, { includePrevious: true })}
                               />
                             )}
                           </>
                         ) : (
-                          <GroundDetails details={describeGround(ground, [bed], true)} bedScoped />
+                          <GroundDetails details={describeGround(ground, [bed], { includePrevious: true })} bedScoped />
                         )}
                       </>
                     ) : latest.document.beds.length ? (
                       latest.document.beds.map((item) => (
                         <section key={item.id} className="space-y-1">
                           <h3 className="font-semibold">{item.name}</h3>
-                          <GroundDetails details={describeGround(ground, [item], false)} />
+                          <GroundDetails details={describeGround(ground, [item], { includePrevious: false })} />
                         </section>
                       ))
                     ) : (

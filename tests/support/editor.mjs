@@ -86,7 +86,7 @@ writeFileSync(
   `import { createElement } from 'react';
   export const gardenCanvasId = 'garden-canvas';
   export const GardenCanvas = (props) => { globalThis.__gardenCanvas = props;
-    return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelect(props.beds[0].id, true) }, 'Select fixture bed'); };`,
+    return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelect(props.beds[0].id, { activate: true }) }, 'Select fixture bed'); };`,
 );
 writeFileSync(
   history,

@@ -203,12 +203,12 @@ function SeedMixtureForm({
   const [refresh, setRefresh] = useState<() => Promise<void>>();
   const [message, setMessage] = useState('');
   const [originalFields, setOriginalFields] = useState(() => JSON.stringify([name, notes, components]));
-  const formRef = useFormLeave(
-    !readOnly && JSON.stringify([name, notes, components]) !== originalFields,
+  const formRef = useFormLeave({
+    dirty: !readOnly && JSON.stringify([name, notes, components]) !== originalFields,
     pending,
     submit,
-    onCancel,
-  );
+    discard: onCancel,
+  });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || readOnly || refresh) return;

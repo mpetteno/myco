@@ -112,9 +112,14 @@ export function CropGuidancePanel({
     }
   }, [!!loaded, cropId, cultivarId, onReady]);
   const dirty = !!draft && !!loaded && (JSON.stringify(draft) !== JSON.stringify(loaded.initial) || photo.dirty);
-  const formRef = useFormLeave(dirty, pending, submit, () => {
-    photo.change();
-    if (loaded) setDraft(structuredClone(loaded.initial));
+  const formRef = useFormLeave({
+    dirty,
+    pending,
+    submit,
+    discard: () => {
+      photo.change();
+      if (loaded) setDraft(structuredClone(loaded.initial));
+    },
   });
   useEffect(() => {
     onEditingChange?.(dirty || pending);

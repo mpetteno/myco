@@ -36,7 +36,7 @@ export function BedResizeHandles({
   const colors = canvasPalette(dark);
   const gesture = useRef({ original: bed, lastValid: bed });
 
-  function resize(node: Konva.Node, handle: ResizeHandle, reportBlocked = true) {
+  function resize(node: Konva.Node, handle: ResizeHandle, { reportBlocked = true }: { reportBlocked?: boolean } = {}) {
     const proposed = getResizedBed(
       gesture.current.original,
       handle,
@@ -74,7 +74,7 @@ export function BedResizeHandles({
             }}
             onDragMove={(event) => resize(event.target, handle)}
             // Rejected moves restore the handle to valid bounds. Keep their explanation on drop.
-            onDragEnd={(event) => onCommit(resize(event.target, handle, false))}
+            onDragEnd={(event) => onCommit(resize(event.target, handle, { reportBlocked: false }))}
           />
         );
       })}

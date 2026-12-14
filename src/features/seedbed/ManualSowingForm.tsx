@@ -74,7 +74,7 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
     onSave(plant, number);
     return true;
   }
-  const form = useFormLeave(dirty, false, submit, onCancel);
+  const form = useFormLeave({ dirty, submit, discard: onCancel });
 
   return (
     <form ref={form} onSubmit={submit} className="space-y-4">

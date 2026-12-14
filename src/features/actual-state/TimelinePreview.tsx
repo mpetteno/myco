@@ -173,7 +173,7 @@ export function ReadOnlyBed({
     return { kind: 'area', id: area.id, bedId: bed.id, label: `${bed.name} › ${name}` };
   }
 
-  function selectArea(id: string | null, activate = true) {
+  function selectArea(id: string | null, { activate = true }: { activate?: boolean } = {}) {
     if (inspector?.reviewing) return;
     if (mode) {
       if (!activate) setSelected(id);

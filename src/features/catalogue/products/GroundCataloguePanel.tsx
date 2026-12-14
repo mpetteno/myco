@@ -267,7 +267,7 @@ function GroundCatalogueForm({
   const [message, setMessage] = useState('');
   const busy = useRef(false);
   const dirty = fields !== original || photo.dirty;
-  const form = useFormLeave(!readOnly && dirty, pending, submit, onBack);
+  const form = useFormLeave({ dirty: !readOnly && dirty, pending, submit, discard: onBack });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     return save(false);
@@ -593,7 +593,7 @@ function PreparationRateForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const busy = useRef(false);
-  const form = useFormLeave(dirty, pending, submit, onClose);
+  const form = useFormLeave({ dirty, pending, submit, discard: onClose });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     return save(false);

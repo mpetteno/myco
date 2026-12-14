@@ -74,7 +74,7 @@ const click = async (label) => {
     !button(label) &&
     !document.querySelector('[data-testid="bed-canvas"]')
   ) {
-    await act(async () => globalThis.__gardenCanvas.onSelect(null));
+    await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
     if (label === 'Garden settings') await act(async () => button('More').click());
   }
   const item = button(label);
@@ -916,7 +916,7 @@ test('Edit garden groups sharing, rename and size while More no longer contains 
   assert.ok(!more.textContent.includes('Help'));
   assert.ok(!more.textContent.includes('Account'));
   await click('Close');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   await click('More');
   await click('Garden settings');
   const edit = document.querySelector('dialog');
@@ -1777,7 +1777,7 @@ test('a bed opens without a selected area and clicking an area replaces the acti
   assert.equal(button('Focus area').disabled, true);
   const areaId = globalThis.__editorCanvas.plan.areas[0].id;
   await click('Settings');
-  await act(async () => globalThis.__editorCanvas.onSelect(areaId, false));
+  await act(async () => globalThis.__editorCanvas.onSelect(areaId, { activate: false }));
   assert.ok(document.getElementById('bed-name'));
   assert.equal(document.getElementById('planting-row-count'), null, 'drag selection does not open controls');
   await selectArea();
@@ -1860,7 +1860,7 @@ test('garden deletion undo preserves a complete bed and queues restoration behin
 test('selecting a garden bed swaps the sidebar tools and keeps inspection in the footer', async () => {
   await openBed();
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   const footer = document.querySelector('footer');
   const canvasButton = button('Select fixture bed');
   const rail = button('Add bed').parentElement.parentElement;
@@ -1890,7 +1890,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps inspection in the
   );
   assert.equal(button('Select fixture bed'), canvasButton);
   assert.equal(document.querySelector('[data-testid="bed-canvas"]'), null);
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   assert.equal(footer.firstElementChild, row);
   assert.ok(button('Summary'));
 });
@@ -2194,7 +2194,7 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
 test('garden and bed actions stay separate and general Help/Account live in the top-right Menu', async () => {
   await openBed();
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   const toolbar = () => [...document.querySelectorAll('footer button')].map((b) => b.textContent);
   assert.deepEqual(toolbar(), ['Summary', 'More']);
   await click('More');
@@ -2236,7 +2236,7 @@ test('garden and bed actions stay separate and general Help/Account live in the 
   assert.equal(menu.closest('[inert]'), null);
   await click('More bed actions');
   await click('Copy bed');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   await click('Paste bed');
   assert.equal(globalThis.__gardenCanvas.beds.length, 2);
   assert.match(document.querySelector('[role="status"]').textContent, /Added/);
@@ -2323,7 +2323,7 @@ test('garden deletion confirms the named garden, supports cancellation, blocks d
     },
   });
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   await click('More');
   await click('Delete garden');
   assert.equal(calls, 0);
@@ -2354,7 +2354,7 @@ test('garden deletion waits for saves and passes the latest revision; shared edi
     },
   });
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   globalThis.__editorFixture.save = () =>
     new Promise((resolve) => {
       finish = resolve;
@@ -2424,7 +2424,7 @@ test('garden navigation controls focus the selection without writes and switch P
   await click('Resize bed');
   assert.equal(globalThis.__gardenCanvas.panning, false);
   assert.equal(globalThis.__gardenCanvas.resizing, true);
-  await act(async () => globalThis.__gardenCanvas.onSelect(null));
+  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
   assert.equal(button('Focus bed').disabled, true);
   await click('Fit garden');
   assert.equal(globalThis.__gardenCanvas.cameraCommand.action, 'fit');
@@ -3044,7 +3044,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   const first = singleColor();
   assert.ok(first);
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect('other-bed'));
+  await act(async () => globalThis.__gardenCanvas.onSelect('other-bed', { activate: false }));
   await click('Edit bed');
   await selectArea();
   const colors = mixed.pattern.entries.map(
@@ -3054,7 +3054,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   assert.equal(new Set(colors).size, 8);
   assert.equal(colors[0], first, 'the same crop retains its color in another bed and pattern');
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect('third-bed'));
+  await act(async () => globalThis.__gardenCanvas.onSelect('third-bed', { activate: false }));
   await click('Edit bed');
   await selectArea();
   assert.equal(new Set([...colors, singleColor()]).size, 9, 'the ninth crop must not reuse the first eight colors');

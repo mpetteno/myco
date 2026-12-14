@@ -38,7 +38,7 @@ type Props = {
   bed: Bed;
   plan: BedAreaPlan;
   selectedId: string | null;
-  onSelect: (id: string | null, activate?: boolean) => void;
+  onSelect: (id: string | null, options?: { activate?: boolean }) => void;
   onBounds: (id: string, bounds: BedBounds) => void;
   onOpenArea?: (focus: AreaFocus) => void;
   focus?: AreaFocus;
@@ -102,7 +102,7 @@ export function AreaPlanCanvas({
   const canInteract = () =>
     !focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   const select = (id: string | null, activate = true) => {
-    if (!plantSelection?.areaId && canInteract()) onSelect(id, activate);
+    if (!plantSelection?.areaId && canInteract()) onSelect(id, { activate });
   };
   const commit = (id: string, bounds: BedBounds) => {
     if (!camera.blocked.current && !panning && !readOnly) onBounds(id, bounds);

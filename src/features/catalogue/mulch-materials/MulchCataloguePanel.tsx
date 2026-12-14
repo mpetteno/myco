@@ -166,7 +166,7 @@ export function MulchCataloguePanel({
       : { kind: 'crop', id: item.plantTypeId, name: item.name };
   }
   const query = search.trim().toLocaleLowerCase(locale);
-  const name = (item: MulchType) => display.material(item, false);
+  const name = (item: MulchType) => display.material(item, { captured: false });
   const matches = data.types
     .filter(
       (item) =>
@@ -237,7 +237,7 @@ export function MulchCataloguePanel({
               {group.items.map((item) => (
                 <CatalogueEntryRow
                   key={item.id}
-                  title={display.material(item, false)}
+                  title={display.material(item, { captured: false })}
                   titleLevel={4}
                   actions={
                     !isLivingMulch(item, categories) ? (
@@ -246,7 +246,7 @@ export function MulchCataloguePanel({
                           variant="secondary"
                           data-detail-entry={item.id}
                           aria-label={t(data.isAdmin ? 'translation.editNamed' : 'translation.viewNamed', {
-                            name: display.material(item, false),
+                            name: display.material(item, { captured: false }),
                           })}
                           onClick={() => {
                             detailScroll.remember();

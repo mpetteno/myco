@@ -80,12 +80,12 @@ export function ReferenceForm({
   const [savedEntry, setSavedEntry] = useState(current);
   const [message, setMessage] = useState('');
   const [originalFields, setOriginalFields] = useState(() => JSON.stringify([values, windows]));
-  const formRef = useFormLeave(
-    JSON.stringify([values, windows]) !== originalFields || photo.dirty,
+  const formRef = useFormLeave({
+    dirty: JSON.stringify([values, windows]) !== originalFields || photo.dirty,
     pending,
     submit,
-    onCancel,
-  );
+    discard: onCancel,
+  });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || photo.blocked) return;

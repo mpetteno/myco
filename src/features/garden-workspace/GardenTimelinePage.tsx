@@ -330,7 +330,7 @@ export function GardenTimelinePage(props: Props) {
 
   useEffect(() => {
     alive.current = true;
-    void refresh(true);
+    void refresh({ initial: true });
     return () => {
       alive.current = false;
       generation.current++;
@@ -389,7 +389,7 @@ export function GardenTimelinePage(props: Props) {
     operation: () => Promise<GardenInspection>,
     activity?: PlannedTask['activityType'],
     keepBed?: BedFocus,
-    fromCalendar = false,
+    { fromCalendar = false }: { fromCalendar?: boolean } = {},
   ) {
     void inspect(operation, (next) => {
       setActivityReturn(
@@ -451,7 +451,11 @@ export function GardenTimelinePage(props: Props) {
     }
   }
 
-  async function refresh(initial = false, updateInspection = true, inspectCurrentLayout = false) {
+  async function refresh({
+    initial = false,
+    updateInspection = true,
+    inspectCurrentLayout = false,
+  }: { initial?: boolean; updateInspection?: boolean; inspectCurrentLayout?: boolean } = {}) {
     const id = ++refreshGeneration.current;
     const inspectionRequest = generation.current;
     setRefreshing(true);
@@ -608,7 +612,7 @@ export function GardenTimelinePage(props: Props) {
       setDrafts((previous) =>
         previous.map((item) => (item.id === updated.id ? { ...updated, creatorLabel: item.creatorLabel } : item)),
       );
-      void refresh(false, false);
+      void refresh({ updateInspection: false });
     });
   }
 
@@ -787,7 +791,7 @@ export function GardenTimelinePage(props: Props) {
       : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };
   }
 
-  function beginCopy(selection?: GardenInspection, duplicate = false) {
+  function beginCopy(selection?: GardenInspection, { duplicate = false }: { duplicate?: boolean } = {}) {
     guarded(async () => {
       const document = selection
         ? inspectionDocument(selection)
@@ -1060,14 +1064,14 @@ export function GardenTimelinePage(props: Props) {
     if (action.surface === 'full') setFullRevision((value) => value + 1);
     setAction(undefined);
     if (created) reviewRequestedPlan(created);
-    void refresh(false, false);
+    void refresh({ updateInspection: false });
   }
 
   const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (requestId, details) => {
     const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
     setTasks((previous) => [...previous.filter((item) => item.id !== completed.id), completed]);
     showResult({ kind: 'seedbed', date: details.date, task: completed });
-    void refresh(false, false);
+    void refresh({ updateInspection: false });
   };
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
@@ -1110,7 +1114,7 @@ export function GardenTimelinePage(props: Props) {
             bedName: event.document.beds.find((bed) => bed.id === bedId)?.name,
           },
         ]);
-        void refresh(false, stillInspecting, true);
+        void refresh({ updateInspection: stillInspecting, inspectCurrentLayout: true });
       } catch (problem) {
         failure = problem;
       }
@@ -1137,7 +1141,7 @@ export function GardenTimelinePage(props: Props) {
             setPhoneInspection(undefined);
         }
         setEvents((previous) => [...previous.filter((item) => item.id !== event.id), { ...event, deleted: false }]);
-        void refresh(false, false);
+        void refresh({ updateInspection: false });
         problem = null;
       } catch (error) {
         problem = storageErrorText(timelineError(error), t);
@@ -1230,7 +1234,7 @@ export function GardenTimelinePage(props: Props) {
           disabled={refreshing}
           onClick={() => {
             setError('');
-            void refresh(false, true, viewingCurrentLayout);
+            void refresh({ inspectCurrentLayout: viewingCurrentLayout });
           }}
         >
           {t('timeline.refresh')}
@@ -1251,7 +1255,7 @@ export function GardenTimelinePage(props: Props) {
     </div>
   );
 
-  function header(context: EditorHeaderContext = {}, draftPicker = false) {
+  function header(context: EditorHeaderContext = {}, { draftPicker = false }: { draftPicker?: boolean } = {}) {
     if (phone && phoneInspection && page === 'inspect') {
       const returnToRecap = !context.back || context.bedId === phoneInspection.bedId;
       return (
@@ -1460,7 +1464,7 @@ export function GardenTimelinePage(props: Props) {
               setTasks((previous) => [...previous.filter((value) => !ids.has(value.id)), ...scheduled]);
               if (action.surface === 'full') setFullRevision((value) => value + 1);
               if (close) setAction(undefined);
-              void refresh(false, false);
+              void refresh({ updateInspection: false });
             }}
           />
         )
@@ -1528,7 +1532,7 @@ export function GardenTimelinePage(props: Props) {
           seedbedEvents={seedbedEvents}
           seedbedError={seedbedError}
           refreshing={refreshing}
-          onRefresh={() => void refresh(false, false)}
+          onRefresh={() => void refresh({ updateInspection: false })}
         />
       ),
     },
@@ -1763,7 +1767,7 @@ export function GardenTimelinePage(props: Props) {
               settings={settings}
               seedbedEvents={seedbedEvents}
               seedbedError={seedbedError}
-              onRefreshSeedbed={() => void refresh(false, false)}
+              onRefreshSeedbed={() => void refresh({ updateInspection: false })}
               onSaveSeedbedAdjustment={saveSeedbedAdjustment}
               onNotes={
                 !workError || (phone && phoneInspection)
@@ -1790,14 +1794,14 @@ export function GardenTimelinePage(props: Props) {
                 )
               }
               currentLayoutId={currentEvent?.id}
-              onRefreshComposters={() => refresh(false, true, true)}
+              onRefreshComposters={() => refresh({ inspectCurrentLayout: true })}
               plantStatistics={recapStatistics(inspectedStatistics)}
               onPlantOutcome={
                 workLoaded && !workError && currentInspection
                   ? (bedId, details) => savePlantOutcome(currentInspection, bedId, details)
                   : undefined
               }
-              onReloadPlants={() => void refresh(false, true, true)}
+              onReloadPlants={() => void refresh({ inspectCurrentLayout: true })}
               garden={metadata}
               onSaveComposters={workLoaded && !workError ? saveComposters : undefined}
               onAction={(kind, value) => {
@@ -1833,7 +1837,7 @@ export function GardenTimelinePage(props: Props) {
                         () => readEntry(entry),
                         entry.task?.activityType,
                         !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
-                        true,
+                        { fromCalendar: true },
                       )
                     }
                     onFullCalendar={openFullCalendar}
@@ -1879,7 +1883,7 @@ export function GardenTimelinePage(props: Props) {
               active={draftVisible && props.active !== false}
               chooserOpen={chooserOpen}
               userId={props.user.id}
-              header={header({}, true)}
+              header={header({}, { draftPicker: true })}
               drafts={drafts}
               selectedId={draft?.id}
               correction={correction}
@@ -1966,7 +1970,7 @@ export function GardenTimelinePage(props: Props) {
           <DraftActions
             stacked
             busy={busy}
-            onDuplicate={() => runDraftDialogAction(() => beginCopy(undefined, true))}
+            onDuplicate={() => runDraftDialogAction(() => beginCopy(undefined, { duplicate: true }))}
             onRename={() => runDraftDialogAction(() => beginDraft('rename'))}
             onRecord={() => runDraftDialogAction(() => beginDraft('done'))}
             onRemove={() => runDraftDialogAction(() => beginDraft('remove'))}

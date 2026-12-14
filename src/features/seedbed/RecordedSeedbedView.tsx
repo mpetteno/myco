@@ -225,7 +225,7 @@ function AdjustmentForm({
       setSaving(false);
     }
   }
-  const form = useFormLeave(dirty || saving, saving, submit, onClose);
+  const form = useFormLeave({ dirty: dirty || saving, pending: saving, submit, discard: onClose });
   return (
     <Sheet phoneFull title={t('seedbed.recordAdjustment')} onClose={onClose} dismissible={!saving}>
       <form ref={form} onSubmit={submit} className="space-y-3">

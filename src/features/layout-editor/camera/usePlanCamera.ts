@@ -21,8 +21,7 @@ export function usePlanCamera(
   size: CanvasSize,
   command: CameraCommand | undefined,
   panning: boolean,
-  enabled = true,
-  layoutBounds?: BedBounds,
+  { enabled = true, layoutBounds }: { enabled?: boolean; layoutBounds?: BedBounds } = {},
 ): { view: PlanCamera | null; gesturing: boolean; blocked: RefObject<boolean>; suppressClickUntil: RefObject<number> } {
   const fit = dimensions ? getGardenViewport(dimensions, size, layoutBounds) : null;
   const ready = !!fit;
@@ -159,17 +158,17 @@ export function usePlanCamera(
     surface.addEventListener('touchmove', touchMove, { capture: true, passive: false });
     surface.addEventListener('touchend', touchEnd, { capture: true, passive: false });
     surface.addEventListener('touchcancel', touchEnd, { capture: true, passive: false });
-    surface.addEventListener('mousedown', mouseDown, true);
+    surface.addEventListener('mousedown', mouseDown, { capture: true });
     window.addEventListener('mousemove', mouseMove);
     window.addEventListener('mouseup', mouseUp);
     window.addEventListener('blur', mouseUp);
     return () => {
       surface.removeEventListener('wheel', wheel);
-      surface.removeEventListener('touchstart', touchStart, true);
-      surface.removeEventListener('touchmove', touchMove, true);
-      surface.removeEventListener('touchend', touchEnd, true);
-      surface.removeEventListener('touchcancel', touchEnd, true);
-      surface.removeEventListener('mousedown', mouseDown, true);
+      surface.removeEventListener('touchstart', touchStart, { capture: true });
+      surface.removeEventListener('touchmove', touchMove, { capture: true });
+      surface.removeEventListener('touchend', touchEnd, { capture: true });
+      surface.removeEventListener('touchcancel', touchEnd, { capture: true });
+      surface.removeEventListener('mousedown', mouseDown, { capture: true });
       window.removeEventListener('mousemove', mouseMove);
       window.removeEventListener('mouseup', mouseUp);
       window.removeEventListener('blur', mouseUp);

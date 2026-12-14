@@ -198,7 +198,7 @@ export function BedPage({
       setControlsOpen(true);
     }
   }
-  function selectArea(id: string | null, activate = true) {
+  function selectArea(id: string | null, { activate = true }: { activate?: boolean } = {}) {
     draft.setSelectedId(id);
     if (!id && tool === 'area') {
       setTool('recap');
@@ -211,7 +211,7 @@ export function BedPage({
   }
 
   function selectPanelArea(id: string | null) {
-    selectArea(id, false);
+    selectArea(id, { activate: false });
   }
 
   function saveDetails(details: BedDetails) {

@@ -1,4 +1,4 @@
-import { canvasPalette } from '@/shared/theme/canvasPalette';
+import { canvasPalettes } from '@/shared/theme/canvasPalette';
 
 import type { BedAreaPlan } from './areaPlan';
 import type { Bed } from './bed';
@@ -23,7 +23,7 @@ export function createCropColorMap(plants: Iterable<CropIdentity>, inherited?: C
     if (colors.has(key)) continue;
     let hash = 0;
     for (const char of key) hash = (hash * HASH_MULTIPLIER + char.charCodeAt(0)) >>> 0;
-    let index = hash % canvasPalette(false).mixedPlants.length;
+    let index = hash % canvasPalettes.light.mixedPlants.length;
     while (used.has(index)) index++;
     used.add(index);
     colors.set(key, index);

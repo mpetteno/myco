@@ -163,7 +163,7 @@ function LanguageForm({
     setError('');
     setConflict(false);
   };
-  const form = useFormLeave(!readOnly && state.data.isAdmin && dirty, pending, submit, reset);
+  const form = useFormLeave({ dirty: !readOnly && state.data.isAdmin && dirty, pending, submit, discard: reset });
   useEffect(() => {
     onPending(pending);
   }, [pending, onPending]);

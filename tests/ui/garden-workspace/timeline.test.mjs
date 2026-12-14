@@ -870,7 +870,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   assert.deepEqual([bin.xCm, bin.yCm, bin.shape, bin.sideCm], [100, 0, 'cube', 100]);
   assert.deepEqual(actual().beds, garden.beds);
   assert.equal(f().drafts[0].document.composters, undefined);
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   await click('Edit composter');
   assert.equal(button('Save composter').disabled, true, 'the newly saved form starts clean');
   assert.equal(visible('button[aria-label="Edit bed"]').length, 0);
@@ -888,7 +888,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   await click('Save composter');
   assert.match(f().historyEvents.at(-1).notes, /Shape · Cube → Cylinder/);
   assert.match(f().historyEvents.at(-1).notes, /Dimensions · Side length 100 cm → Radius 25 cm, Height 80 cm/);
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   await click('Edit composter');
   assert.equal(button('Save composter').disabled, true);
   await change(document.getElementById('composter-height'), '90');
@@ -902,7 +902,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   assert.equal(actual().composters[0].xCm, 170);
   assert.equal(f().fillWrites, undefined);
   const geometryWrites = f().historyEvents.length;
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   const level = document.getElementById('composter-fill-level');
   const coverageBeforeFill = document.getElementById('composter-coverage').parentElement.textContent;
   assert.deepEqual(
@@ -949,7 +949,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   });
   const empty = record('before-beds', '2026-01-02', { ...garden, beds: [], composters: [bin] });
   await open({ historyEvents: [previous, empty, { ...record('current-bins', day(), draftLayout), order: 3 }] });
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   await click('Edit composter');
 
   const coverage = () => document.getElementById('composter-coverage').parentElement;
@@ -1043,14 +1043,14 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.equal(total(), undefined);
   assert.equal(button('Save composter').disabled, true);
   assert.equal(f().draftWrites, undefined);
-  await act(async () => canvas().onSelect(otherBin.id, true));
+  await act(async () => canvas().onSelect(otherBin.id, { activate: true }));
   await click('Edit composter');
   assert.equal(depth().value, '3');
 
   await switchPage('inspect');
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], previous.date);
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   assert.equal(depth().value, '3');
   assert.equal(total(), '47');
   await change(layerUnit(), 'kg_m2');
@@ -1070,7 +1070,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.deepEqual(percentages(), ['100% covered']);
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], empty.date);
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   assert.match(coverage().textContent, /This layout has no beds/);
   assert.equal(depth(), null);
 });
@@ -1131,7 +1131,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     await click('Back to recap');
     assert.equal(document.activeElement, recapButton);
     await click('View garden map');
-    await act(async () => canvas().onSelect(bin.id, true));
+    await act(async () => canvas().onSelect(bin.id, { activate: true }));
     assert.equal(details().getAttribute('aria-label'), bin.name);
   } finally {
     restore();
@@ -1155,7 +1155,7 @@ test('phone Activities describe composter changes and skip position-only saves',
     assert.deepEqual(f().historyEvents.at(-1).document.dimensions, small.dimensions);
     assert.deepEqual(f().historyEvents.at(-1).document.beds, []);
 
-    await act(async () => canvas().onSelect(bin.id, true));
+    await act(async () => canvas().onSelect(bin.id, { activate: true }));
     await click('Edit composter');
     await change(document.getElementById('composter-name'), 'Garden bin');
     await change(document.getElementById('composter-side'), '155');
@@ -1188,7 +1188,7 @@ test('a past layout displays only the fill readings through the viewed day', asy
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
   assert.equal(button('Add composter'), undefined);
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   const sidebar = visible('aside').find((item) => item.getAttribute('aria-label') === bin.name);
   assert.match(sidebar.textContent, /Fill level · 20%/);
   assert.deepEqual(
@@ -2064,7 +2064,7 @@ test('opening a different draft bed from Actual state protects unapplied edits i
   await change(document.getElementById('bed-name'), 'New herb bed');
   await switchPage('inspect');
   await click('Back to garden');
-  await act(async () => canvas().onSelect(other.id));
+  await act(async () => canvas().onSelect(other.id, { activate: false }));
   await click('Inspect bed');
   await switchPage('drafts');
   assert.equal(selectedPage(), 'inspect');
@@ -2170,7 +2170,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
     assert.ok(document.querySelector('dialog[open]'));
     assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
     await closeDialog();
-    if (activityTool === 'History') await act(async () => canvas().onSelect(null));
+    if (activityTool === 'History') await act(async () => canvas().onSelect(null, { activate: false }));
   }
   await click('Add bed');
   assert.equal(document.querySelector('dialog'), null);
@@ -2468,7 +2468,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.match(historyPanel().textContent, /Ground under this draft bed/);
   assert.ok(!canvas().readOnly);
   assert.equal(canvas().beds[0].xCm, 150);
-  await act(async () => canvas().onSelect(null));
+  await act(async () => canvas().onSelect(null, { activate: false }));
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
   assert.equal(button('History').getAttribute('aria-pressed'), 'false');
@@ -3269,7 +3269,7 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   const past = record('past', '2026-01-01', layout(25));
   await open({ historyEvents: [past, record('current', '2026-01-02', layout(40))], tasks: [task, areaTask] });
   const calendarPanel = () => visible('aside[aria-label="Calendar"]')[0];
-  const selectArea = (id, activate) => act(async () => globalThis.__areaCanvas.onSelect(id, activate));
+  const selectArea = (id, options) => act(async () => globalThis.__areaCanvas.onSelect(id, options));
   const details = () => visible('aside[aria-label="Area details"]')[0];
   const openEntry = (title) =>
     act(async () =>
@@ -3284,10 +3284,10 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   await calendar();
   assert.equal(globalThis.__areaCanvas.selectedId, null);
   assert.equal(details(), undefined);
-  await selectArea(area.id, false);
+  await selectArea(area.id, { activate: false });
   assert.ok(calendarPanel());
   assert.equal(details(), undefined);
-  await selectArea(area.id, true);
+  await selectArea(area.id, { activate: true });
   assert.equal(calendarPanel(), undefined);
   assert.match(details().textContent, /Saved row spacing40 cm/);
   await calendar();
@@ -6019,7 +6019,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await add(targets[2]);
   assert.equal(f().noteWrites.at(-1).note.target.bedId, bed.id);
   await click('Back to garden');
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   await openNotesIn(visible('aside[aria-label="Rear composter"]')[0]);
   await add(targets[3]);
 
@@ -6128,10 +6128,10 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   };
   await click('Select fixture bed');
   await verify(JSON.stringify(['bed', null, bed.id]));
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   await verify(JSON.stringify(['composter', null, bin.id]));
   await act(async () => canvas().onEditBed(bed.id));
-  await act(async () => globalThis.__editorCanvas.onSelect(area.id, false));
+  await act(async () => globalThis.__editorCanvas.onSelect(area.id, { activate: false }));
   await verify(JSON.stringify(['area', bed.id, area.id]));
   await click('Back to garden');
   await switchView('seedbed');
@@ -6236,7 +6236,7 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   assert.equal(globalThis.__editorCanvas.selectedId, area.id);
 
   await click('Back to garden');
-  await act(async () => canvas().onSelect(bin.id, true));
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
   await openItemForm('garden', ['composter', null, bin.id]);
   await click('Cancel');
   assert.equal(canvas().selectedId, bin.id);

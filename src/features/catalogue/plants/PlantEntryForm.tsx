@@ -75,8 +75,9 @@ export function PlantEntryForm({
   const [originalFields, setOriginalFields] = useState(() =>
     JSON.stringify([name, notes, familyId, plant, row, border, scientificName, livingMulchEnabled, moonPreference]),
   );
-  const formRef = useFormLeave(
-    !readOnly &&
+  const formRef = useFormLeave({
+    dirty:
+      !readOnly &&
       JSON.stringify([
         name,
         notes,
@@ -90,8 +91,8 @@ export function PlantEntryForm({
       ]) !== originalFields,
     pending,
     submit,
-    onCancel,
-  );
+    discard: onCancel,
+  });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || readOnly) return;

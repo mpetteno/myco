@@ -64,7 +64,8 @@ export type CatalogueText = {
   readonly plant: (
     saved: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>,
   ) => string;
-  readonly material: (saved: MulchType, captured?: boolean) => string;
+  /** `captured: false` for an entry read from the catalogue itself, which is always current. */
+  readonly material: (saved: MulchType, options?: { readonly captured?: boolean }) => string;
   readonly seed: (selection: SeedSelection) => string;
   readonly area: (value: PlanArea, t?: Translator) => string;
   readonly productCategory: (entry: NamedEntry) => string;
@@ -102,7 +103,7 @@ export function catalogueText(data: TranslationData, locale: string): CatalogueT
       ? `${cropName} · ${field('plant_cultivars', saved.cultivarId, 'name', saved.cultivarName, saved.cultivarVersion)}`
       : cropName;
   };
-  const material = (saved: MulchType, captured = true) => {
+  const material = (saved: MulchType, { captured = true }: { captured?: boolean } = {}) => {
     if (saved.id.startsWith('living:')) {
       const cultivar = saved.cultivarId
         ? data.entries.find((row) => row.entity === 'plant_cultivars' && row.entry_id === saved.cultivarId)

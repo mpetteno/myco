@@ -94,7 +94,7 @@ export function WorkspaceNavigation({
       setIntent({ action });
     } else action();
   }, []);
-  async function leave(save: boolean) {
+  async function leave({ save }: { save: boolean }) {
     if (!intent || saving || guard.current?.pending || (save && guard.current?.saveUnavailable)) return;
     setSaving(true);
     setError('');
@@ -144,11 +144,15 @@ export function WorkspaceNavigation({
             {error && <p role="alert">{error}</p>}
             <Button
               disabled={saving || guard.current?.pending || !!guard.current?.saveUnavailable}
-              onClick={() => void leave(true)}
+              onClick={() => void leave({ save: true })}
             >
               {t('translation.saveLeave')}
             </Button>
-            <Button variant="danger" disabled={saving || guard.current?.pending} onClick={() => void leave(false)}>
+            <Button
+              variant="danger"
+              disabled={saving || guard.current?.pending}
+              onClick={() => void leave({ save: false })}
+            >
               {t('translation.discardLeave')}
             </Button>
             <Button variant="secondary" disabled={saving} onClick={() => setIntent(undefined)}>
@@ -350,17 +354,29 @@ export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): 
 }
 
 // Register the actual form save operation, so navigation shares validation and error handling.
-export function useFormLeave(
-  dirty: boolean,
-  pending: boolean,
-  submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | void>,
-  discard: () => void,
-  {
-    saveUnavailable,
-    validateForm = true,
-    help,
-  }: { saveUnavailable?: string; validateForm?: boolean; help?: string } = {},
-): RefObject<HTMLFormElement | null> {
+/** What a form tells the leave guard, so that leaving with changes asks to save, discard or stay. */
+type FormLeave = {
+  dirty: boolean;
+  /** True while the form is saving. */
+  pending?: boolean;
+  submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean | void>;
+  discard: () => void;
+  /** Why the form cannot be saved now. The leave prompt shows it and turns Save off. */
+  saveUnavailable?: string;
+  /** Whether the browser checks the fields before a save from the leave prompt. On unless false. */
+  validateForm?: boolean;
+  /** Shown in the leave prompt in place of the general explanation. */
+  help?: string;
+};
+export function useFormLeave({
+  dirty,
+  pending = false,
+  submit,
+  discard,
+  saveUnavailable,
+  validateForm = true,
+  help,
+}: FormLeave): RefObject<HTMLFormElement | null> {
   const navigation = useWorkspaceNavigation();
   const form = useRef<HTMLFormElement>(null);
   const latest = useRef({ submit, discard, pending });

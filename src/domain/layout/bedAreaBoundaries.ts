@@ -7,7 +7,8 @@ export type AreaBoundarySegment = [number, number, number, number];
 export function bedAreaBoundaries(bed: Bed): AreaBoundarySegment[] {
   const areas = bed.areaPlan?.areas ?? [];
   const edges = new Map<string, { vertical: boolean; position: number; spans: [number, number][] }>();
-  const add = (vertical: boolean, position: number, start: number, end: number) => {
+  const add = (direction: 'vertical' | 'horizontal', position: number, start: number, end: number) => {
+    const vertical = direction === 'vertical';
     const across = vertical ? bed.widthCm : bed.lengthCm,
       along = vertical ? bed.lengthCm : bed.widthCm;
     if (![position, start, end].every(Number.isFinite) || position <= 0 || position >= across) return;
@@ -20,10 +21,10 @@ export function bedAreaBoundaries(bed: Bed): AreaBoundarySegment[] {
     edges.set(key, edge);
   };
   for (const area of areas) {
-    add(true, area.xCm, area.yCm, area.yCm + area.lengthCm);
-    add(true, area.xCm + area.widthCm, area.yCm, area.yCm + area.lengthCm);
-    add(false, area.yCm, area.xCm, area.xCm + area.widthCm);
-    add(false, area.yCm + area.lengthCm, area.xCm, area.xCm + area.widthCm);
+    add('vertical', area.xCm, area.yCm, area.yCm + area.lengthCm);
+    add('vertical', area.xCm + area.widthCm, area.yCm, area.yCm + area.lengthCm);
+    add('horizontal', area.yCm, area.xCm, area.xCm + area.widthCm);
+    add('horizontal', area.yCm + area.lengthCm, area.xCm, area.xCm + area.widthCm);
   }
   return [...edges.values()].flatMap(({ vertical, position, spans }) => {
     const merged: [number, number][] = [];

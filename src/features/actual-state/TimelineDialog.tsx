@@ -226,7 +226,7 @@ export function TimelineDialog({
     actualFields.some(
       (field, index) => field.actual !== String(task?.seedbedPlan?.[index]?.planned) || field.lost || field.discarded,
     );
-  const form = useFormLeave(dirty || pending, pending, submit, onClose);
+  const form = useFormLeave({ dirty: dirty || pending, pending, submit, discard: onClose });
   const content = (
     <form data-timeline-form ref={form} onSubmit={(event) => void submit(event)} className="space-y-4">
       {inline && <h3 className="font-semibold">{label}</h3>}

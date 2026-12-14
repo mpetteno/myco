@@ -27,11 +27,11 @@ export function translationError(problem: unknown): GardenStorageError {
 
 export async function loadTranslations(userId: string): Promise<TranslationData> {
   const client = getSupabaseClient();
-  async function pages<T>(table: string, columns: string, translation = false): Promise<T[]> {
+  async function pages<T>(table: string, columns: string, { byLocale = false } = {}): Promise<T[]> {
     const rows: T[] = [];
     for (let offset = 0; ; offset += READ_PAGE_SIZE) {
       let query = client.from(table).select(columns).order('entity').order('entry_id');
-      if (translation) query = query.order('locale');
+      if (byLocale) query = query.order('locale');
       const { data, error } = await query.range(offset, offset + READ_PAGE_SIZE - 1);
       if (error) throw translationError(error);
       rows.push(...(data as T[]));
@@ -43,7 +43,7 @@ export async function loadTranslations(userId: string): Promise<TranslationData>
     pages<CatalogueTranslation>(
       'catalogue_translations',
       'entity,entry_id,locale,source_version,version,fields,source_fields',
-      true,
+      { byLocale: true },
     ),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
