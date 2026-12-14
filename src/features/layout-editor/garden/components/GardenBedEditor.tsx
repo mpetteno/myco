@@ -15,59 +15,61 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
     <BedPage
       key={bed.id}
       bed={bed}
-      user={user}
-      userId={user.id}
-      status={persistence.status}
-      feedback={feedback}
-      initialAdvice={view.bedAdvice}
-      renderHeader={editor.renderHeader}
-      workflowActions={
-        session.secondaryAction ? (
-          <>
-            {session.primaryAction}
-            {session.secondaryAction}
-          </>
-        ) : undefined
-      }
-      active={active}
-      planning={
-        advice && {
+      garden={{
+        gardenId: garden.id,
+        userId: user.id,
+        getCurrent: () => ({ ...persistence.getCurrent(), location: garden.location }),
+        status: persistence.status,
+        areaClipboard: editor.areaClipboard,
+      }}
+      session={{
+        active,
+        initialAdvice: view.bedAdvice,
+        planning: advice && {
           session: advice,
           source: editor.adviceSource,
           saving: !active || persistence.status.state === 'saving',
-        }
-      }
-      returnToBedRecap={session.phoneBedOrigin === bed.id}
-      draftHistory={
-        draftHistory && {
+        },
+        draftHistory: draftHistory && {
           open: view.historyOpen,
           render: (scope, onSelectArea) => draftHistory.render(scope, () => view.setHistoryOpen(false), onSelectArea),
           onToggle: handlers.toggleHistory,
           onClose: () => view.setHistoryOpen(false),
-        }
-      }
-      workflowBusy={session.busy}
-      historyRevision={session.historyRevision}
-      onEditorContextChange={editor.actions.onEditorContextChange}
-      historyDraft={!!session.hasLocalChanges}
-      onValidityChange={editor.onBedValidityChange}
-      onOpenCalendar={onOpenCalendar ? () => void editor.leave.openCalendar() : undefined}
-      gardenId={garden.id}
-      getCurrent={() => ({ ...persistence.getCurrent(), location: garden.location })}
-      onSaveDetails={(details) => layout.saveBed(details, bed.id)}
-      onSavePlan={(plans) => layout.saveBedPlan(bed.id, plans)}
-      onPosition={(position) => layout.positionBed(bed.id, position)}
-      beforeLeaving={persistence.beforeLeaving}
-      onBack={() => {
-        view.setEditingBedId(null);
-        if (view.bedAdvice) view.setPanel('advice');
-        view.setBedAdvice(undefined);
-        if (session.phoneBedOrigin === bed.id) session.onReturnToBedRecap?.();
+        },
+        workflowBusy: session.busy,
+        workflowActions: session.secondaryAction ? (
+          <>
+            {session.primaryAction}
+            {session.secondaryAction}
+          </>
+        ) : undefined,
+        historyRevision: session.historyRevision,
+        historyDraft: !!session.hasLocalChanges,
+        returnToBedRecap: session.phoneBedOrigin === bed.id,
       }}
-      onDelete={() => handlers.removeBed(bed.id)}
-      onCopy={editor.clipboard.copy}
-      copyMessage={editor.clipboard.feedback.text}
-      areaClipboard={editor.areaClipboard}
+      frame={{
+        feedback,
+        renderHeader: editor.renderHeader,
+        user,
+        onOpenCalendar: onOpenCalendar ? () => void editor.leave.openCalendar() : undefined,
+        onEditorContextChange: editor.actions.onEditorContextChange,
+        onValidityChange: editor.onBedValidityChange,
+      }}
+      actions={{
+        onSaveDetails: (details) => layout.saveBed(details, bed.id),
+        onSavePlan: (plans) => layout.saveBedPlan(bed.id, plans),
+        onPosition: (position) => layout.positionBed(bed.id, position),
+        beforeLeaving: persistence.beforeLeaving,
+        onBack: () => {
+          view.setEditingBedId(null);
+          if (view.bedAdvice) view.setPanel('advice');
+          view.setBedAdvice(undefined);
+          if (session.phoneBedOrigin === bed.id) session.onReturnToBedRecap?.();
+        },
+        onDelete: () => handlers.removeBed(bed.id),
+        onCopy: editor.clipboard.copy,
+        copyMessage: editor.clipboard.feedback.text,
+      }}
     />
   );
 }

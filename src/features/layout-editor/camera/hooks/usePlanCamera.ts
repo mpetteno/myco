@@ -23,16 +23,54 @@ import { getGardenViewport } from '@/features/layout-editor/garden/utils/gardenV
 type CameraState = { view: PlanCamera; size: CanvasSize };
 type Gesture = { view: PlanCamera; center: CanvasPoint; distance: number };
 
+// What the gestures read between renders.
+type CameraNow = {
+  view: PlanCamera | null;
+  fit: PlanCamera | null;
+  size: CanvasSize;
+  targets: readonly CameraTarget[];
+};
+
+type CameraTarget = BedBounds & { id: string };
+
+/** The canvas element that takes the gestures and the stage whose drags they cancel. */
+export type CameraSurface = {
+  readonly element: RefObject<HTMLDivElement | null>;
+  readonly stage: RefObject<Konva.Stage | null>;
+};
+
+/** What the camera shows: the plan's size, what focus can centre on, the canvas size and the laid-out part. */
+export type CameraScene = {
+  readonly dimensions: GardenDimensions | null;
+  readonly targets: readonly CameraTarget[];
+  readonly size: CanvasSize;
+  readonly layoutBounds?: BedBounds;
+};
+
+/** How the camera is driven: the last command, whether a drag pans, and whether gestures are on. */
+export type CameraControl = {
+  readonly command: CameraCommand | undefined;
+  readonly panning: boolean;
+  readonly enabled?: boolean;
+};
+
+// What every gesture handler works with.
+type GestureScope = {
+  readonly surface: HTMLDivElement;
+  readonly stage: RefObject<Konva.Stage | null>;
+  readonly current: RefObject<CameraNow>;
+  readonly blocked: RefObject<boolean>;
+  readonly suppressClickUntil: RefObject<number>;
+  readonly update: (next: PlanCamera | null) => void;
+  readonly setGesturing: (gesturing: boolean) => void;
+  readonly panning: boolean;
+};
+
 /** Camera gestures never write plan geometry or enter the plan's undo history. */
 export function usePlanCamera(
-  element: RefObject<HTMLDivElement | null>,
-  stage: RefObject<Konva.Stage | null>,
-  dimensions: GardenDimensions | null,
-  targets: readonly (BedBounds & { id: string })[],
-  size: CanvasSize,
-  command: CameraCommand | undefined,
-  panning: boolean,
-  { enabled = true, layoutBounds }: { enabled?: boolean; layoutBounds?: BedBounds } = {},
+  { element, stage }: CameraSurface,
+  { dimensions, targets, size, layoutBounds }: CameraScene,
+  { command, panning, enabled = true }: CameraControl,
 ): { view: PlanCamera | null; gesturing: boolean; blocked: RefObject<boolean>; suppressClickUntil: RefObject<number> } {
   const fit = dimensions ? getGardenViewport(dimensions, size, layoutBounds) : null;
   const ready = !!fit;
@@ -46,7 +84,7 @@ export function usePlanCamera(
     : fit;
   // What the gestures read between renders. `update` moves the view here at once, so a second
   // event that arrives before the next render starts from where the first one ended.
-  const current = useRef({ view, fit, size, targets });
+  const current = useRef<CameraNow>({ view, fit, size, targets });
   useLayoutEffect(() => {
     current.current = { view, fit, size, targets };
   });
@@ -78,47 +116,96 @@ export function usePlanCamera(
   useEffect(() => {
     const surface = element.current;
     if (!enabled || !surface) return;
-    let gesture: Gesture | null = null;
-    let mouse: { view: PlanCamera; point: CanvasPoint } | null = null;
-    function point(client: { clientX: number; clientY: number }): CanvasPoint {
-      const rect = surface!.getBoundingClientRect();
-      return { x: client.clientX - rect.left, y: client.clientY - rect.top };
-    }
-    function stopEditing() {
-      blocked.current = true;
-      suppressClickUntil.current = Date.now() + 350;
-      // stopDrag fires dragend, so block geometry commits before cancelling it.
-      stage.current?.find((node: Konva.Node) => node.draggable()).forEach((node) => node.stopDrag());
-      setGesturing(true);
-    }
-    function wheel(event: WheelEvent) {
-      const { view, fit } = current.current;
-      if (!view || !fit || blocked.current || stage.current?.find((node: Konva.Node) => node.isDragging()).length)
-        return;
-      event.preventDefault();
-      const delta =
-        event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? current.current.size.height : 1);
-      update(zoomCamera(view, point(event), Math.exp(-Math.max(-160, Math.min(160, delta)) * 0.005), fit.pixelsPerCm));
-    }
-    function touches(event: TouchEvent) {
-      const { view } = current.current;
-      if (!view || !event.touches.length) return null;
-      const first = point(event.touches[0]),
-        second = event.touches[1] ? point(event.touches[1]) : first;
-      return {
+    return listenToGestures({ surface, stage, current, blocked, suppressClickUntil, update, setGesturing, panning });
+  }, [element, stage, panning, enabled]);
+  return { view, gesturing, blocked, suppressClickUntil };
+}
+
+// Adds the wheel, touch and mouse listeners; the cleanup removes them and ends any gesture.
+function listenToGestures(scope: GestureScope): () => void {
+  const { surface, blocked, setGesturing } = scope;
+  const wheel = wheelHandler(scope);
+  const { touchStart, touchMove, touchEnd } = touchHandlers(scope);
+  const { mouseDown, mouseMove, mouseUp } = mouseHandlers(scope);
+  surface.addEventListener('wheel', wheel, { passive: false });
+  surface.addEventListener('touchstart', touchStart, { capture: true, passive: false });
+  surface.addEventListener('touchmove', touchMove, { capture: true, passive: false });
+  surface.addEventListener('touchend', touchEnd, { capture: true, passive: false });
+  surface.addEventListener('touchcancel', touchEnd, { capture: true, passive: false });
+  surface.addEventListener('mousedown', mouseDown, { capture: true });
+  window.addEventListener('mousemove', mouseMove);
+  window.addEventListener('mouseup', mouseUp);
+  window.addEventListener('blur', mouseUp);
+  return () => {
+    surface.removeEventListener('wheel', wheel);
+    surface.removeEventListener('touchstart', touchStart, { capture: true });
+    surface.removeEventListener('touchmove', touchMove, { capture: true });
+    surface.removeEventListener('touchend', touchEnd, { capture: true });
+    surface.removeEventListener('touchcancel', touchEnd, { capture: true });
+    surface.removeEventListener('mousedown', mouseDown, { capture: true });
+    window.removeEventListener('mousemove', mouseMove);
+    window.removeEventListener('mouseup', mouseUp);
+    window.removeEventListener('blur', mouseUp);
+    blocked.current = false;
+    setGesturing(false);
+  };
+}
+
+// A point of the page in canvas pixels.
+function canvasPoint(surface: HTMLDivElement, client: { clientX: number; clientY: number }): CanvasPoint {
+  const rect = surface.getBoundingClientRect();
+  return { x: client.clientX - rect.left, y: client.clientY - rect.top };
+}
+
+// A gesture starts: geometry commits stop, a click right after is ignored and any drag is cancelled.
+function stopEditing({ stage, blocked, suppressClickUntil, setGesturing }: GestureScope): void {
+  blocked.current = true;
+  suppressClickUntil.current = Date.now() + 350;
+  // stopDrag fires dragend, so block geometry commits before cancelling it.
+  stage.current?.find((node: Konva.Node) => node.draggable()).forEach((node) => node.stopDrag());
+  setGesturing(true);
+}
+
+function wheelHandler(scope: GestureScope): (event: WheelEvent) => void {
+  const { surface, stage, current, blocked, update } = scope;
+  return (event) => {
+    const { view, fit } = current.current;
+    if (!view || !fit || blocked.current || stage.current?.find((node: Konva.Node) => node.isDragging()).length) return;
+    event.preventDefault();
+    const delta = event.deltaY * wheelUnit(event.deltaMode, current.current.size.height);
+    update(
+      zoomCamera(
         view,
-        center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
-        distance: Math.hypot(second.x - first.x, second.y - first.y),
-      };
-    }
-    function touchStart(event: TouchEvent) {
+        canvasPoint(surface, event),
+        Math.exp(-Math.max(-160, Math.min(160, delta)) * 0.005),
+        fit.pixelsPerCm,
+      ),
+    );
+  };
+}
+
+// Pixels per wheel step: lines are 16 px, pages the canvas height, pixels themselves.
+function wheelUnit(deltaMode: number, pageHeight: number): number {
+  if (deltaMode === 1) return 16;
+  return deltaMode === 2 ? pageHeight : 1;
+}
+
+// Pinch zoom and two-finger (or Pan mode) panning.
+function touchHandlers(
+  scope: GestureScope,
+): Record<'touchStart' | 'touchMove' | 'touchEnd', (event: TouchEvent) => void> {
+  const { current, blocked, suppressClickUntil, update, setGesturing, panning } = scope;
+  let gesture: Gesture | null = null;
+  const touches = (event: TouchEvent) => touchGesture(scope, event);
+  return {
+    touchStart(event) {
       if (event.touches.length < 2 && !panning && !blocked.current) return;
       event.preventDefault();
       event.stopPropagation();
-      if (!blocked.current) stopEditing();
+      if (!blocked.current) stopEditing(scope);
       gesture = touches(event);
-    }
-    function touchMove(event: TouchEvent) {
+    },
+    touchMove(event) {
       if (!blocked.current) return;
       event.preventDefault();
       event.stopPropagation();
@@ -137,8 +224,8 @@ export function usePlanCamera(
         fit.pixelsPerCm,
       );
       update(panCamera(zoomed, { x: next.center.x - gesture.center.x, y: next.center.y - gesture.center.y }));
-    }
-    function touchEnd(event: TouchEvent) {
+    },
+    touchEnd(event) {
       if (!blocked.current) return;
       event.preventDefault();
       event.stopPropagation();
@@ -148,48 +235,50 @@ export function usePlanCamera(
         blocked.current = false;
         setGesturing(false);
       }
-    }
-    function mouseDown(event: MouseEvent) {
+    },
+  };
+}
+
+// The view, centre and finger spread a touch event starts from.
+function touchGesture({ surface, current }: GestureScope, event: TouchEvent): Gesture | null {
+  const { view } = current.current;
+  if (!view || !event.touches.length) return null;
+  const first = canvasPoint(surface, event.touches[0]),
+    second = event.touches[1] ? canvasPoint(surface, event.touches[1]) : first;
+  return {
+    view,
+    center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+    distance: Math.hypot(second.x - first.x, second.y - first.y),
+  };
+}
+
+// Panning with the mouse while Pan is on.
+function mouseHandlers(scope: GestureScope): {
+  mouseDown: (event: MouseEvent) => void;
+  mouseMove: (event: MouseEvent) => void;
+  mouseUp: () => void;
+} {
+  const { surface, current, blocked, suppressClickUntil, update, setGesturing, panning } = scope;
+  let mouse: { view: PlanCamera; point: CanvasPoint } | null = null;
+  return {
+    mouseDown(event) {
       if (!panning || event.button !== 0 || !current.current.view) return;
       event.preventDefault();
       event.stopPropagation();
-      mouse = { view: current.current.view, point: point(event) };
-      stopEditing();
-    }
-    function mouseMove(event: MouseEvent) {
+      mouse = { view: current.current.view, point: canvasPoint(surface, event) };
+      stopEditing(scope);
+    },
+    mouseMove(event) {
       if (!mouse) return;
-      const next = point(event);
+      const next = canvasPoint(surface, event);
       update(panCamera(mouse.view, { x: next.x - mouse.point.x, y: next.y - mouse.point.y }));
-    }
-    function mouseUp() {
+    },
+    mouseUp() {
       if (!mouse) return;
       mouse = null;
       blocked.current = false;
       setGesturing(false);
       suppressClickUntil.current = Date.now() + 350;
-    }
-    surface.addEventListener('wheel', wheel, { passive: false });
-    surface.addEventListener('touchstart', touchStart, { capture: true, passive: false });
-    surface.addEventListener('touchmove', touchMove, { capture: true, passive: false });
-    surface.addEventListener('touchend', touchEnd, { capture: true, passive: false });
-    surface.addEventListener('touchcancel', touchEnd, { capture: true, passive: false });
-    surface.addEventListener('mousedown', mouseDown, { capture: true });
-    window.addEventListener('mousemove', mouseMove);
-    window.addEventListener('mouseup', mouseUp);
-    window.addEventListener('blur', mouseUp);
-    return () => {
-      surface.removeEventListener('wheel', wheel);
-      surface.removeEventListener('touchstart', touchStart, { capture: true });
-      surface.removeEventListener('touchmove', touchMove, { capture: true });
-      surface.removeEventListener('touchend', touchEnd, { capture: true });
-      surface.removeEventListener('touchcancel', touchEnd, { capture: true });
-      surface.removeEventListener('mousedown', mouseDown, { capture: true });
-      window.removeEventListener('mousemove', mouseMove);
-      window.removeEventListener('mouseup', mouseUp);
-      window.removeEventListener('blur', mouseUp);
-      blocked.current = false;
-      setGesturing(false);
-    };
-  }, [element, stage, panning, enabled]);
-  return { view, gesturing, blocked, suppressClickUntil };
+    },
+  };
 }

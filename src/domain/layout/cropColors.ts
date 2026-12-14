@@ -16,7 +16,8 @@ import { patternComponents } from './rowPattern';
 // Spreads the keys of crops over the colours; any odd prime does.
 const HASH_MULTIPLIER = 31;
 
-type CropIdentity = Pick<PlantSnapshot, 'id' | 'cultivarId'>;
+/** What tells one crop or cultivar apart when colours are assigned. */
+export type CropIdentity = Pick<PlantSnapshot, 'id' | 'cultivarId'>;
 export type CropColorMap = ReadonlyMap<string, number>;
 export const cropColorKey = (plant: CropIdentity): string => JSON.stringify([plant.id, plant.cultivarId ?? null]);
 

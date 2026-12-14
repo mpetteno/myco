@@ -5,34 +5,24 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 type Props = {
-  selected: boolean;
-  resizing: boolean;
-  panning: boolean;
-  disabled: boolean;
-  editDisabled: boolean;
-  canAdd: boolean;
-  settingsOpen: boolean;
-  onAdd: () => void;
-  onSettings: () => void;
-  onCamera: (action: CameraCommand['action']) => void;
-  onPan: () => void;
-  onResize: () => void;
+  /** Whether an area is selected and resized, the canvas pans, and the bed settings are open. */
+  state: { selected: boolean; resizing: boolean; panning: boolean; settingsOpen: boolean };
+  /** disabled stops the camera and resizing; editDisabled stops every edit; canAdd lets an area be added. */
+  access: { disabled: boolean; editDisabled: boolean; canAdd: boolean };
+  actions: {
+    onAdd: () => void;
+    onSettings: () => void;
+    onCamera: (action: CameraCommand['action']) => void;
+    onPan: () => void;
+    onResize: () => void;
+  };
 };
 
-export function BedCanvasToolbar({
-  selected,
-  resizing,
-  panning,
-  disabled,
-  editDisabled,
-  canAdd,
-  settingsOpen,
-  onAdd,
-  onSettings,
-  onCamera,
-  onPan,
-  onResize,
-}: Props) {
+/** The bed canvas's camera controls, with adding an area, resizing it, and the bed settings. */
+export function BedCanvasToolbar({ state, access, actions }: Props) {
+  const { selected, resizing, panning, settingsOpen } = state;
+  const { disabled, editDisabled, canAdd } = access;
+  const { onAdd, onSettings, onCamera, onPan, onResize } = actions;
   const { t } = useI18n();
   const settingsId = useScopedId('bed-tool-bed');
   const inspectorId = useScopedId('bed-inspector');

@@ -1,0 +1,36 @@
+import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
+import type { PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
+import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
+type Props = {
+  row: PatternRowArea | undefined;
+  index: number;
+  measurements: readonly AreaMeasurement[];
+  selected: PlanArea | undefined;
+};
+
+export function AreaCanvasHeader({ row, index, measurements, selected }: Props) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  if (row)
+    return (
+      <AreaCanvasInfo
+        area={row}
+        index={index}
+        measurements={measurements}
+        label={selected ? display.area(selected, t) : undefined}
+      />
+    );
+  return (
+    <div className="flex h-12 shrink-0 flex-col justify-center border-b border-stone-200 bg-white px-4 text-sm dark:border-stone-800 dark:bg-stone-900">
+      <p className="truncate font-medium">{selected ? display.area(selected, t) : t('editor.selectArea')}</p>
+      <p className="h-4 truncate text-xs text-stone-600 dark:text-stone-400">
+        {selected
+          ? `${selected.widthCm} × ${selected.lengthCm} cm · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}`
+          : t('editor.canvasHelp')}
+      </p>
+    </div>
+  );
+}

@@ -7,6 +7,7 @@ import {
 } from '@/domain/layout/mulchEstimate';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { dividedSection, fieldGroup } from '@/shared/ui/classNames';
@@ -14,6 +15,8 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
+
+type MulchLayerEstimate = NonNullable<ReturnType<typeof estimateMulchLayer>>;
 
 export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
   const { t, locale } = useI18n();
@@ -115,20 +118,7 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
                 </Button>
               )}
               {estimate && (
-                <div aria-live="polite" className="space-y-1 text-sm">
-                  <p>
-                    {invalidDepth
-                      ? t('mulch.invalidDepth')
-                      : estimate.quantity === null
-                        ? t('mulch.depthNeeded')
-                        : t('mulch.estimate', { quantity: formatMulchEstimate(estimate, locale) })}
-                  </p>
-                  {invalidWeight ? (
-                    <p>{t('mulch.invalidWeight')}</p>
-                  ) : (
-                    estimate.quantity !== null && estimate.weightKg === null && <Hint>{t('mulch.weightNeeded')}</Hint>
-                  )}
-                </div>
+                <LayerEstimate estimate={estimate} invalidDepth={invalidDepth} invalidWeight={invalidWeight} />
               )}
               <div className="grid grid-cols-3 gap-2">
                 <Button
@@ -170,4 +160,36 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
       </Button>
     </details>
   );
+}
+
+// How much material a layer needs, or why that cannot be worked out yet.
+function LayerEstimate({
+  estimate,
+  invalidDepth,
+  invalidWeight,
+}: {
+  estimate: MulchLayerEstimate;
+  invalidDepth: boolean;
+  invalidWeight: boolean;
+}) {
+  const { t, locale } = useI18n();
+  return (
+    <div aria-live="polite" className="space-y-1 text-sm">
+      <p>{estimateLine(estimate, { invalidDepth, t, locale })}</p>
+      {invalidWeight ? (
+        <p>{t('mulch.invalidWeight')}</p>
+      ) : (
+        estimate.quantity !== null && estimate.weightKg === null && <Hint>{t('mulch.weightNeeded')}</Hint>
+      )}
+    </div>
+  );
+}
+
+function estimateLine(
+  estimate: MulchLayerEstimate,
+  { invalidDepth, t, locale }: { invalidDepth: boolean; t: Translator; locale: string },
+): string {
+  if (invalidDepth) return t('mulch.invalidDepth');
+  if (estimate.quantity === null) return t('mulch.depthNeeded');
+  return t('mulch.estimate', { quantity: formatMulchEstimate(estimate, locale) });
 }

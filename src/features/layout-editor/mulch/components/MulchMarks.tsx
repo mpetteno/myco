@@ -23,9 +23,13 @@ export function MulchMarks({
   preview?: MulchLayerPreview;
   bounds?: BedBounds;
 }) {
+  const { widthCm, lengthCm } = bed;
   const surface = useMemo(
-    () => (plan?.areas.length ? createMulchSurface(plan, points, bed, pixelsPerCm, preview, bounds) : null),
-    [plan, points, bed.widthCm, bed.lengthCm, pixelsPerCm, preview, bounds],
+    () =>
+      plan?.areas.length
+        ? createMulchSurface(plan, points, { bed: { widthCm, lengthCm }, pixelsPerCm, preview, bounds })
+        : null,
+    [plan, points, widthCm, lengthCm, pixelsPerCm, preview, bounds],
   );
   return surface ? (
     <Shape

@@ -1,4 +1,5 @@
 import { areaMulchPlan, sowingQuantity } from '@/domain/layout/areaPlan';
+import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
@@ -6,12 +7,20 @@ import { useCatalogueText } from '@/features/catalogue/localization/components/C
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import { PlantingSummary } from '@/features/layout-editor/planting/components/PlantingSummary';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, errorText, recapBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
 import { DeleteAllAreas } from './DeleteAllAreas';
+
+// How each kind of area is planted, as the recap names it.
+const plantingLabels = {
+  broadcast: 'editor.broadcast',
+  unplanted: 'editor.unplanted',
+  rows: 'editor.plantRows',
+} as const satisfies Record<PlanArea['kind'], TranslationKey>;
 
 export function BedRecap({
   bed,
@@ -104,11 +113,7 @@ export function BedRecap({
             </p>
             <p>
               {area.purpose === 'green_manure' ? t('editor.greenManure') : t('editor.harvestCrop')} ·{' '}
-              {area.kind === 'broadcast'
-                ? t('editor.broadcast')
-                : area.kind === 'unplanted'
-                  ? t('editor.unplanted')
-                  : t('editor.plantRows')}
+              {t(plantingLabels[area.kind])}
             </p>
             {area.kind === 'broadcast' && !editor.validation && (
               <p>

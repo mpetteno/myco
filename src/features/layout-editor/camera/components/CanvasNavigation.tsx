@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { CanvasControl } from './CanvasControl';
@@ -29,7 +30,7 @@ export function CanvasNavigation({
   const { t } = useI18n();
   const garden = scope === 'Garden';
   const fit = t(garden ? 'editor.fitGarden' : 'editor.fitBed');
-  const focus = t(composterSelected ? 'composter.focus' : garden ? 'editor.focusBed' : 'editor.focusArea');
+  const focus = t(focusKey({ composterSelected, garden }));
   return (
     <div
       data-canvas-sidebar={scope.toLowerCase()}
@@ -57,4 +58,10 @@ export function CanvasNavigation({
       )}
     </div>
   );
+}
+
+// What the focus button centres on: the chosen composter, else a bed in the garden or an area in a bed.
+function focusKey({ composterSelected, garden }: { composterSelected?: boolean; garden: boolean }): TranslationKey {
+  if (composterSelected) return 'composter.focus';
+  return garden ? 'editor.focusBed' : 'editor.focusArea';
 }

@@ -6,8 +6,8 @@ import { UpcomingWork } from '@/features/advice/components/UpcomingWork';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { AreaFields } from '@/features/layout-editor/area/components/AreaFields';
-import type { BedAdvicePlanning } from '@/features/layout-editor/bed/components/BedPage';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import type { BedAdvicePlanning } from '@/features/layout-editor/bed/types/bedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
@@ -24,47 +24,36 @@ import { BedRecap } from './BedRecap';
 
 type BedEditorInspectorProps = {
   bed: Bed;
-  tool: BedEditorTool;
-  open?: boolean;
   editor: BedEditor;
-  onClose: () => void;
-  areaDeletionDisabled: boolean;
-  planning?: BedAdvicePlanning;
-  adviceView: AdviceView;
-  onAdviceView: (view: AdviceView) => void;
-  historyRevision?: string;
-  onSelectArea: (id: string | null) => void;
-  onCopyArea?: () => void;
-  onPasteArea?: () => void;
-  onPosition?: (position: { xCm: number; yCm: number }) => string | null;
-  onSaveDetails: (details: BedDetails) => string | null;
-  onDelete: () => void;
-  onCopy: () => void;
-  copyMessage: string;
-  historyDraft?: boolean;
+  /** The tool shown; open undefined lets the panel follow the screen width. */
+  panel: { tool: BedEditorTool; open?: boolean; onClose: () => void };
+  /** The advice tabs: planning offers the upcoming work, revision names the garden version it reads. */
+  advice: {
+    planning?: BedAdvicePlanning;
+    view: AdviceView;
+    onView: (view: AdviceView) => void;
+    historyRevision?: string;
+    onSelectArea: (id: string | null) => void;
+  };
+  /** What the selected area's controls offer; deletionDisabled guards removing every area. */
+  areas: { deletionDisabled: boolean; onCopy?: () => void; onPaste?: () => void };
+  /** The bed's own settings: saving, placing, copying and deleting it. */
+  settings: {
+    onSaveDetails: (details: BedDetails) => string | null;
+    onPosition?: (position: { xCm: number; yCm: number }) => string | null;
+    onDelete: () => void;
+    onCopy: () => void;
+    copyMessage: string;
+    historyDraft?: boolean;
+  };
 };
 
-export function BedEditorInspector({
-  bed,
-  tool,
-  open,
-  editor,
-  onClose,
-  onSaveDetails,
-  onPosition,
-  onDelete,
-  onCopy,
-  copyMessage,
-  historyDraft,
-  onCopyArea,
-  onPasteArea,
-  planning,
-  adviceView,
-  onAdviceView,
-  historyRevision,
-  onSelectArea,
-  areaDeletionDisabled,
-}: BedEditorInspectorProps) {
+/** The bed editor's inspector: the selected area, the recap, advice, or the bed's settings. */
+export function BedEditorInspector({ bed, editor, panel, advice, areas, settings }: BedEditorInspectorProps) {
+  const { tool, open, onClose } = panel;
+  const { planning, view: adviceView, onView: onAdviceView, historyRevision, onSelectArea } = advice;
+  const { deletionDisabled: areaDeletionDisabled, onCopy: onCopyArea, onPaste: onPasteArea } = areas;
+  const { onSaveDetails, onPosition, onDelete, onCopy, copyMessage, historyDraft } = settings;
   const { t } = useI18n();
   const prefix = useFieldPrefix();
   const display = useCatalogueText();

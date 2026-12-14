@@ -41,14 +41,10 @@ export function RecordedBedCanvas({ bed, plan, selection, camera, plantSelection
         <AreaPlanCanvas
           bed={bed}
           plan={plan}
-          readOnly
-          keyboardSelection={selection.keyboard}
-          selectedId={selectedId}
-          onSelect={selection.onSelect}
-          onBounds={() => {}}
-          onOpenArea={(area) => camera.move('focus', area.id)}
-          cameraCommand={camera.command}
-          panning={camera.panning}
+          selection={selection}
+          handlers={{ onBounds: () => {}, onOpenArea: (area) => camera.move('focus', area.id) }}
+          camera={{ command: camera.command, panning: camera.panning }}
+          mode={{ readOnly: true }}
           plantSelection={plantSelection}
         />
       </div>

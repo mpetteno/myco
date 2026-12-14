@@ -17,9 +17,7 @@ export function handleAreaCanvasKey(
     event.preventDefault();
     const current = areas.findIndex((area) => area.id === selectedId);
     const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-    const index =
-      current < 0 ? (direction === 1 ? 0 : areas.length - 1) : (current + direction + areas.length) % areas.length;
-    select(areas[index].id, { activate: false });
+    select(areas[nextIndex(current, direction, areas.length)].id, { activate: false });
   } else if (event.key === 'Enter' && selectedId && areas.some((area) => area.id === selectedId)) {
     event.preventDefault();
     select(selectedId, { activate: true });
@@ -27,4 +25,10 @@ export function handleAreaCanvasKey(
     event.preventDefault();
     select(null);
   }
+}
+
+// The area an arrow key moves to: from no selection, the first or the last; otherwise the next one, wrapping.
+function nextIndex(current: number, direction: number, count: number): number {
+  if (current >= 0) return (current + direction + count) % count;
+  return direction === 1 ? 0 : count - 1;
 }

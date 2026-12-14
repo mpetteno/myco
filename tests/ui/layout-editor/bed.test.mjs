@@ -210,27 +210,29 @@ test('the Konva bed surface opens on double-click and allows explicit read-only 
   let opened = 0;
   const props = {
     bed,
-    dark: false,
-    garden: { widthCm: 500, lengthCm: 500 },
-    beds: [bed],
-    onMove() {},
-    selected: false,
-    onSelect() {},
-    onOpen() {
-      opened++;
+    room: { garden: { widthCm: 500, lengthCm: 500 }, beds: [bed] },
+    look: { dark: false, selected: false, pixelsPerCm: 1 },
+    access: {},
+    handlers: {
+      onMove() {},
+      onSelect() {},
+      onOpen() {
+        opened++;
+      },
+      onMovingChange() {},
+      onMovePreview() {},
     },
-    onMovingChange() {},
-    onMovePreview() {},
-    pixelsPerCm: 1,
   };
   await act(async () => root.render(createElement(BedShape, props)));
   assert.equal(globalThis.__shapeGroup.onDblTap, undefined, 'touch keeps the existing explicit editor buttons');
   await act(async () => globalThis.__shapeGroup.onDblClick());
   assert.equal(opened, 1);
-  await act(async () => root.render(createElement(BedShape, { ...props, readOnly: true })));
+  await act(async () => root.render(createElement(BedShape, { ...props, access: { readOnly: true } })));
   await act(async () => globalThis.__shapeGroup.onDblClick());
   assert.equal(opened, 1);
-  await act(async () => root.render(createElement(BedShape, { ...props, readOnly: true, allowReadOnlyOpen: true })));
+  await act(async () =>
+    root.render(createElement(BedShape, { ...props, access: { readOnly: true, allowReadOnlyOpen: true } })),
+  );
   assert.equal(globalThis.__shapeGroup.draggable, false);
   await act(async () => globalThis.__shapeGroup.onDblClick());
   assert.equal(opened, 2);

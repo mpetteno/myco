@@ -85,7 +85,11 @@ writeFileSync(
   `import { createElement } from 'react';
   import { useScopedId } from ${JSON.stringify(resolve('src/shared/ui/FieldScope.tsx'))};
   export const BedPlantingMarks = () => null;
-  export const AreaPlanCanvas = (props) => {
+  export const AreaPlanCanvas = (grouped) => {
+    const { selection, handlers, camera, mode, focus, ...rest } = grouped;
+    const { keyboard, ...picked } = selection ?? {};
+    const props = { ...rest, ...picked, keyboardSelection: keyboard, ...handlers, cameraCommand: camera?.command,
+      panning: camera?.panning, ...mode, focus: focus?.area, focusZoom: focus?.zoom };
     const id = useScopedId('bed-area-canvas');
     const keyboardEnabled = !props.focus && (!props.readOnly || props.keyboardSelection);
     globalThis.__areaCanvas = props; globalThis.__editorCanvas = props;

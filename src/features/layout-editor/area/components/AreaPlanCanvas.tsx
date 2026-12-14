@@ -1,102 +1,88 @@
 import type Konva from 'konva';
-import { useMemo, useRef, useState } from 'react';
-import { Layer, Rect, Stage } from 'react-konva';
+import { useMemo, useRef } from 'react';
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import { getEditorAreaMeasurements } from '@/domain/layout/areaGapMeasurements';
-import { areaMulchPlan, rowAreas } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
-import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
+import type {
+  AreaCanvasCamera,
+  AreaCanvasFocus,
+  AreaCanvasHandlers,
+  AreaCanvasMode,
+  AreaCanvasSelection,
+} from '@/features/layout-editor/area/types/areaCanvas';
 import { handleAreaCanvasKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
 import { getAreaViewport } from '@/features/layout-editor/area/utils/areaViewport';
-import type { AreaFocus } from '@/features/layout-editor/area/utils/areaViewport';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
 import { usePlanCamera } from '@/features/layout-editor/camera/hooks/usePlanCamera';
-import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
-import { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
-import { MulchMarks } from '@/features/layout-editor/mulch/components/MulchMarks';
-import { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
-import { AreaRowDistanceGuides } from '@/features/layout-editor/planting/components/AreaRowDistanceGuides';
-import { BedAreaBoundaryMarks } from '@/features/layout-editor/planting/components/BedAreaBoundaryMarks';
-import { PlantingMarks } from '@/features/layout-editor/planting/components/PlantingMarks';
-import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
-import { useChanged } from '@/shared/hooks/useChanged';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useElementSize } from '@/shared/hooks/useElementSize';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
-import { AreaSurfaceMarks } from './AreaSurfaceMarks';
+import { AreaCanvasHeader } from './AreaCanvasHeader';
+import { AreaCanvasStage } from './AreaCanvasStage';
+import { AreaContentOverlay } from './AreaContentOverlay';
+import { AreaSurfaceOverlay } from './AreaSurfaceOverlay';
+
+// How much of the view a zoomed-onto area fills when no zoom is given.
+const DEFAULT_FOCUS_ZOOM = 0.8;
 
 type Props = {
   bed: Bed;
   plan: BedAreaPlan;
-  selectedId: string | null;
-  onSelect: (id: string | null, options?: { activate?: boolean }) => void;
-  onBounds: (id: string, bounds: BedBounds) => void;
-  onOpenArea?: (focus: AreaFocus) => void;
-  focus?: AreaFocus;
-  focusZoom?: number;
-  readOnly?: boolean;
-  resizing?: boolean;
-  cameraCommand?: CameraCommand;
-  panning?: boolean;
-  keyboardSelection?: boolean;
+  selection: AreaCanvasSelection;
+  handlers: AreaCanvasHandlers;
+  camera?: AreaCanvasCamera;
+  mode?: AreaCanvasMode;
+  focus?: AreaCanvasFocus;
   plantSelection?: PlantCanvasSelection;
 };
 
 export function AreaPlanCanvas({
   bed,
   plan,
-  selectedId,
-  onSelect,
-  onBounds,
-  onOpenArea,
+  selection,
+  handlers,
+  camera: cameraInput,
+  mode,
   focus,
-  focusZoom = 0.8,
-  readOnly = false,
-  resizing = false,
-  cameraCommand,
-  panning = false,
-  keyboardSelection = false,
   plantSelection,
 }: Props) {
+  const { selectedId, onSelect, keyboard: keyboardSelection = false } = selection;
+  const { onBounds, onOpenArea } = handlers;
+  const { command: cameraCommand, panning = false } = cameraInput ?? {};
+  const { readOnly = false, resizing = false } = mode ?? {};
+  const focusId = focus?.area.id;
   const { t } = useI18n();
   const canvasId = useScopedId('bed-area-canvas');
   const display = useCatalogueText();
   const { ref, sizePx } = useElementSize(),
-    dark = useDarkMode(),
-    colors = canvasPalette(dark);
+    dark = useDarkMode();
   const stage = useRef<Konva.Stage>(null);
-  const camera = usePlanCamera(ref, stage, bed, plan.areas, sizePx, cameraCommand, panning);
-  const focalArea = plan.areas.find((area) => area.id === focus?.id);
-  const view = focalArea ? getAreaViewport(focalArea, sizePx, focusZoom) : camera.view;
-  const [transient, setTransient] = useState<Bed | null>(null);
-  if (useChanged([camera.gesturing]) && camera.gesturing) setTransient(null);
+  const camera = usePlanCamera(
+    { element: ref, stage },
+    { dimensions: bed, targets: plan.areas, size: sizePx },
+    { command: cameraCommand, panning },
+  );
+  const focalArea = plan.areas.find((area) => area.id === focusId);
+  const view = focalArea ? getAreaViewport(focalArea, sizePx, focus?.zoom ?? DEFAULT_FOCUS_ZOOM) : camera.view;
+  const { setTransient, shown, preview, selected, index, row, measurements } = useAreaCanvasScene(
+    { plan, bed, selectedId },
+    camera.gesturing,
+  );
   const beds = useMemo(() => rectangles(plan, t, display), [plan, t, display]);
-  const visible = useMemo(() => (focus ? beds.filter((area) => area.id === focus.id) : beds), [beds, focus?.id]);
+  const visible = useMemo(
+    () => (focusId !== undefined ? beds.filter((area) => area.id === focusId) : beds),
+    [beds, focusId],
+  );
   const keyboardEnabled = !focus && (!readOnly || keyboardSelection);
-  const shown =
-    transient?.id === selectedId
-      ? { ...plan, areas: resizePlanAreas(plan, transient.id, transient, bed) ?? plan.areas }
-      : plan;
-  const cropColors = useGardenCropColors([{ ...bed, areaPlan: shown }]);
-  const rows = rowAreas(shown),
-    mulch = areaMulchPlan(shown);
-  const preview = rows.length
-    ? previewPlanting(shown, bed, cropColors)
-    : { points: [], rowGuides: [], counts: [], error: null };
-  const selected = shown.areas.find((area) => area.id === selectedId),
-    index = rows.findIndex((area) => area.id === selectedId);
-  const row: PatternRowArea | undefined = rows[index],
-    measurements = row ? getEditorAreaMeasurements(shown, row, bed, shown.areas) : [];
   const canInteract = () =>
     !focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   const select = (id: string | null, activate = true) => {
@@ -119,23 +105,7 @@ export function AreaPlanCanvas({
   }
   return (
     <section className="flex h-full min-h-0 w-full flex-col overflow-hidden">
-      {row ? (
-        <AreaCanvasInfo
-          area={row}
-          index={index}
-          measurements={measurements}
-          label={selected ? display.area(selected, t) : undefined}
-        />
-      ) : (
-        <div className="flex h-12 shrink-0 flex-col justify-center border-b border-stone-200 bg-white px-4 text-sm dark:border-stone-800 dark:bg-stone-900">
-          <p className="truncate font-medium">{selected ? display.area(selected, t) : t('editor.selectArea')}</p>
-          <p className="h-4 truncate text-xs text-stone-600 dark:text-stone-400">
-            {selected
-              ? `${selected.widthCm} × ${selected.lengthCm} cm · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}`
-              : t('editor.canvasHelp')}
-          </p>
-        </div>
-      )}
+      <AreaCanvasHeader row={row} index={index} measurements={measurements} selected={selected} />
       <div
         ref={ref}
         id={keyboardEnabled ? canvasId : undefined}
@@ -147,113 +117,66 @@ export function AreaPlanCanvas({
             ? (event) => handleAreaCanvasKey(event, visible, selectedId, onSelect)
             : undefined
         }
-        className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panning ? (camera.gesturing ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
+        className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panCursor(panning, camera.gesturing)}`}
       >
         {view && (
-          <Stage
-            ref={stage}
-            width={sizePx.width}
-            height={sizePx.height}
-            className="touch-none select-none"
-            onClick={tapCanvas}
-            onTap={tapCanvas}
-          >
-            <Layer
-              x={view.xPx}
-              y={view.yPx}
-              rotation={view.rotationDeg}
-              scaleX={view.pixelsPerCm}
-              scaleY={view.pixelsPerCm}
-            >
-              <Rect
-                width={bed.widthCm}
-                height={bed.lengthCm}
-                fill={colors.soil}
-                stroke={colors.bedBorder}
-                strokeWidth={1 / view.pixelsPerCm}
-                listening={false}
-              />
-              <BedDrawing
-                key={camera.gesturing ? 'camera' : 'edit'}
-                beds={visible}
-                garden={bed}
-                pixelsPerCm={view.pixelsPerCm}
-                dark={dark}
-                viewRotationDeg={view.rotationDeg}
-                readOnly={readOnly || panning || camera.gesturing}
-                resizeEnabled={resizing}
-                obstacles={beds}
-                resizeObstacles={[]}
-                showLabels={false}
-                showDistanceGuides={!row}
-                canResize={(next) => !!resizePreview(next)}
-                resizePreview={resizePreview}
-                selectedBedId={selectedId}
-                onSelectBed={select}
-                onPreviewBed={setTransient}
-                onOpenBed={
+          <AreaCanvasStage stage={stage} size={sizePx} view={view} bed={bed} dark={dark} onTap={tapCanvas}>
+            <BedDrawing
+              key={camera.gesturing ? 'camera' : 'edit'}
+              beds={visible}
+              scene={{ garden: bed, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg }}
+              edits={{
+                readOnly: readOnly || panning || camera.gesturing,
+                resizeEnabled: resizing,
+                canResize: (next) => !!resizePreview(next),
+                resizePreview,
+                onMove: (id, position) => {
+                  const area = beds.find((item) => item.id === id);
+                  if (area) commit(id, { ...area, ...position });
+                },
+                onResize: commit,
+              }}
+              obstacles={{ move: beds, resize: [] }}
+              aids={{ showLabels: false, showDistanceGuides: !row }}
+              selection={{
+                selectedId,
+                onSelect: select,
+                onPreview: setTransient,
+                onOpen:
                   focus || plantSelection
                     ? undefined
                     : (id) => {
                         select(id);
                         onOpenArea?.({ kind: 'planting', id });
-                      }
-                }
-                surfaceOverlay={
-                  <>
-                    <AreaSurfaceMarks plan={shown} pixelsPerCm={view.pixelsPerCm} dark={dark} />
-                    <MulchMarks
-                      plan={mulch}
-                      points={preview.points}
-                      bed={bed}
-                      pixelsPerCm={view.pixelsPerCm}
-                      bounds={focalArea}
-                    />
-                    <GardenGrid
-                      widthCm={bed.widthCm}
-                      lengthCm={bed.lengthCm}
-                      pixelsPerCm={view.pixelsPerCm}
-                      dark={dark}
-                      surface="bed"
-                    />
-                  </>
-                }
-                contentOverlay={
-                  <>
-                    <BedAreaBoundaryMarks
-                      bed={{ ...bed, areaPlan: shown }}
-                      pixelsPerCm={view.pixelsPerCm}
-                      dark={dark}
-                    />
-                    <PlantingMarks
-                      dark={dark}
-                      points={preview.points}
-                      rowGuides={preview.rowGuides}
-                      pixelsPerCm={view.pixelsPerCm}
-                      showRows
-                      selection={
-                        plantSelection?.areaId ? { areaIndex: index, positions: plantSelection.positions } : undefined
-                      }
-                    />
-                    {row && (
-                      <AreaRowDistanceGuides
-                        measurements={measurements}
-                        bed={bed}
-                        pixelsPerCm={view.pixelsPerCm}
-                        dark={dark}
-                        viewRotationDeg={view.rotationDeg}
-                      />
-                    )}
-                  </>
-                }
-                onMoveBed={(id, position) => {
-                  const area = beds.find((item) => item.id === id);
-                  if (area) commit(id, { ...area, ...position });
-                }}
-                onResizeBed={commit}
-              />
-            </Layer>
-          </Stage>
+                      },
+              }}
+              overlays={{
+                surface: (
+                  <AreaSurfaceOverlay
+                    plan={shown}
+                    bed={bed}
+                    points={preview.points}
+                    view={view}
+                    dark={dark}
+                    bounds={focalArea}
+                  />
+                ),
+                content: (
+                  <AreaContentOverlay
+                    bed={bed}
+                    plan={shown}
+                    preview={preview}
+                    view={view}
+                    dark={dark}
+                    selection={
+                      plantSelection?.areaId ? { areaIndex: index, positions: plantSelection.positions } : undefined
+                    }
+                    rowMeasurements={row ? measurements : null}
+                  />
+                ),
+              }}
+            />
+          </AreaCanvasStage>
         )}
       </div>
     </section>
@@ -262,3 +185,9 @@ export function AreaPlanCanvas({
 
 const rectangles = (plan: BedAreaPlan, t: Translator, display: CatalogueText): Bed[] =>
   plan.areas.map((area) => ({ ...area, name: display.area(area, t) }));
+
+// The pointer while panning: a closed hand during a drag, an open one otherwise.
+function panCursor(panning: boolean, gesturing: boolean): string {
+  if (!panning) return '';
+  return gesturing ? 'cursor-grabbing' : 'cursor-grab';
+}

@@ -59,25 +59,14 @@ export function PlantingMarks({
             context.beginPath();
             context.moveTo(guide.x1Cm, guide.y1Cm);
             context.lineTo(guide.x2Cm, guide.y2Cm);
-            context.strokeStyle = guide.warning
-              ? canvasPalette(dark).warning
-              : guide.cropColorIndex !== undefined
-                ? mixedCropColor(guide.cropColorIndex, dark)
-                : guide.colorKey
-                  ? plantColor(guide.colorKey, dark)
-                  : areaColor(guide.areaIndex, dark);
+            context.strokeStyle = guide.warning ? canvasPalette(dark).warning : markColor(guide, dark);
             context.stroke();
           }
           context.setLineDash([]);
         }
         const groups = new Map<string, PlantPoint[]>();
         for (const point of points) {
-          const color =
-            point.cropColorIndex !== undefined
-              ? mixedCropColor(point.cropColorIndex, dark)
-              : point.colorKey
-                ? plantColor(point.colorKey, dark)
-                : areaColor(point.areaIndex, dark);
+          const color = markColor(point, dark);
           const group = groups.get(color) ?? [];
           group.push(point);
           groups.set(color, group);
@@ -114,4 +103,14 @@ export function PlantingMarks({
       }}
     />
   );
+}
+
+// A mark's colour: the mixed-crop colour it was given, else its crop's colour, else its area's.
+function markColor(
+  mark: { readonly cropColorIndex?: number; readonly colorKey?: string; readonly areaIndex: number },
+  dark: boolean,
+): string {
+  if (mark.cropColorIndex !== undefined) return mixedCropColor(mark.cropColorIndex, dark);
+  if (mark.colorKey) return plantColor(mark.colorKey, dark);
+  return areaColor(mark.areaIndex, dark);
 }

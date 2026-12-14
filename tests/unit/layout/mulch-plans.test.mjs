@@ -110,11 +110,16 @@ test('focused mulch surfaces use the area resolution and translate physical cm i
   globalThis.document = { createElement: () => surface };
   globalThis.window = { devicePixelRatio: 2 };
   try {
-    model.createMulchSurface(mulchPlan(), [], { widthCm: 10000, lengthCm: 10000 }, 30, null, {
-      xCm: 150,
-      yCm: 50,
-      widthCm: 10,
-      lengthCm: 20,
+    model.createMulchSurface(mulchPlan(), [], {
+      bed: { widthCm: 10000, lengthCm: 10000 },
+      pixelsPerCm: 30,
+      preview: null,
+      bounds: {
+        xCm: 150,
+        yCm: 50,
+        widthCm: 10,
+        lengthCm: 20,
+      },
     });
     assert.equal(surface.width, 600);
     assert.equal(surface.height, 1200);

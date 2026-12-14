@@ -33,7 +33,7 @@ writeFileSync(
   export const Line=()=>null;
   export const Rect=props=>{if(props.fill)globalThis.__focusRect=props;return null};export const Shape=()=>null;
   export const Circle=(props)=>{globalThis.__focusHandles.push(props);return null};
-  export const BedShape=(props)=>{const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
+  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
@@ -103,6 +103,30 @@ const gardenCanvasProps = ({
   mode: { readOnly, allowReadOnlyOpen, allowReadOnlyComposterMove, showDimensions, resizing, editableBedId },
 });
 
+// The area canvas with its grouped props, from the flat values these tests set and override.
+const FlatAreaPlanCanvas = ({
+  selectedId,
+  onSelect,
+  keyboardSelection,
+  onBounds,
+  onOpenArea,
+  cameraCommand,
+  panning,
+  readOnly,
+  resizing,
+  focus,
+  focusZoom,
+  ...rest
+}) =>
+  createElement(AreaPlanCanvas, {
+    ...rest,
+    selection: { selectedId, onSelect, keyboard: keyboardSelection },
+    handlers: { onBounds, onOpenArea },
+    camera: { command: cameraCommand, panning },
+    mode: { readOnly, resizing },
+    focus: focus && { area: focus, zoom: focusZoom },
+  });
+
 after(() => {
   dom.window.close();
   cleanupModules();
@@ -115,15 +139,16 @@ test('current area canvas shows resize handles only in explicit Resize mode', as
   const props = {
     bed,
     plan: areaPlan(rows({ id: 'selected-area' })),
-    selectedId: 'selected-area',
-    onSelect() {},
-    onBounds() {},
+    selection: { selectedId: 'selected-area', onSelect() {} },
+    handlers: { onBounds() {} },
   };
   await act(async () => root.render(createElement(AreaPlanCanvas, props)));
   assert.equal(globalThis.__focusHandles.length, 0);
-  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, resizing: true })));
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, mode: { resizing: true } })));
   assert.equal(globalThis.__focusHandles.length, 8);
-  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, resizing: true, readOnly: true })));
+  await act(async () =>
+    root.render(createElement(AreaPlanCanvas, { ...props, mode: { resizing: true, readOnly: true } })),
+  );
   assert.equal(globalThis.__focusHandles.length, 0);
   await act(async () => root.unmount());
 });
@@ -149,7 +174,8 @@ test('area canvas distinguishes clicks from drags and supports selecting and ope
     onSelect: (...selection) => selections.push(selection),
     onBounds() {},
   };
-  const render = (selectedId) => act(async () => root.render(createElement(AreaPlanCanvas, { ...props, selectedId })));
+  const render = (selectedId) =>
+    act(async () => root.render(createElement(FlatAreaPlanCanvas, { ...props, selectedId })));
   const key = (value) =>
     act(async () =>
       surface().dispatchEvent(new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true })),
@@ -188,7 +214,7 @@ test('the read-only bed canvas supports keyboard selection in the workspace with
   const render = (id, keyboardSelection = true) =>
     act(async () =>
       root.render(
-        createElement(AreaPlanCanvas, {
+        createElement(FlatAreaPlanCanvas, {
           ...props,
           keyboardSelection,
           selectedId: id,
@@ -248,21 +274,21 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
   const first = rows({ id: 'first', widthCm: 50, lengthCm: 80 }),
     second = rows({ id: 'second', xCm: 50, widthCm: 50, lengthCm: 80 });
   const props = { bed, plan: areaPlan(first, second), selectedId: first.id, onSelect() {}, onBounds() {} };
-  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+  await act(async () => root.render(createElement(FlatAreaPlanCanvas, props)));
   const infoHeight = surface().previousElementSibling.className;
   const command = { action: 'focus', targetId: first.id, revision: 1 };
-  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, cameraCommand: command })));
+  await act(async () => root.render(createElement(FlatAreaPlanCanvas, { ...props, cameraCommand: command })));
   const focused = cameraSnapshot();
   assert.deepEqual(globalThis.__cameraAreas, ['first', 'second']);
   await act(async () =>
-    root.render(createElement(AreaPlanCanvas, { ...props, selectedId: null, cameraCommand: command })),
+    root.render(createElement(FlatAreaPlanCanvas, { ...props, selectedId: null, cameraCommand: command })),
   );
   assert.deepEqual(cameraSnapshot(), focused);
   assert.match(infoHeight, /h-12/);
   assert.match(surface().previousElementSibling.className, /h-12/);
   await act(async () =>
     root.render(
-      createElement(AreaPlanCanvas, {
+      createElement(FlatAreaPlanCanvas, {
         ...props,
         plan: areaPlan({ ...first, widthCm: 40 }, second),
         cameraCommand: command,
@@ -275,7 +301,7 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
   await act(async () => handle.onDragStart());
   assert.deepEqual(cameraSnapshot(), focused, 'preview does not refit');
   await act(async () =>
-    root.render(createElement(AreaPlanCanvas, { ...props, cameraCommand: { action: 'fit', revision: 2 } })),
+    root.render(createElement(FlatAreaPlanCanvas, { ...props, cameraCommand: { action: 'fit', revision: 2 } })),
   );
   assert.ok(cameraSnapshot().scale < focused.scale);
   await act(async () => root.unmount());
@@ -294,7 +320,7 @@ test('wheel and touch zoom and mouse pan change only the camera, including cance
     onSelect: (id) => selections.push(id),
     onBounds: (...args) => commits.push(args),
   };
-  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+  await act(async () => root.render(createElement(FlatAreaPlanCanvas, props)));
   const initial = cameraSnapshot();
   await act(async () =>
     surface().dispatchEvent(
@@ -329,7 +355,7 @@ test('wheel and touch zoom and mouse pan change only the camera, including cance
   await act(async () => touch('touchend', []));
   assert.deepEqual(commits, [], 'stopping an area or handle drag must not commit it');
   assert.deepEqual(selections, []);
-  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, panning: true })));
+  await act(async () => root.render(createElement(FlatAreaPlanCanvas, { ...props, panning: true })));
   const beforePan = cameraSnapshot();
   await act(async () =>
     surface().dispatchEvent(
@@ -817,7 +843,7 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
           commits.push(bounds);
         },
       };
-    await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+    await act(async () => root.render(createElement(FlatAreaPlanCanvas, props)));
     const camera = cameraSnapshot(),
       handle = globalThis.__focusHandles.find((item) => item.x === 100 && item.y === 100);
     assert.ok(handle);

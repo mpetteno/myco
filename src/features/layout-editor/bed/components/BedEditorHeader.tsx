@@ -14,42 +14,24 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { PlanSaveStatus } from './PlanSaveStatus';
 
 type BedEditorHeaderProps = {
-  renderHeader?: EditorHeaderRenderer;
-  gardenName?: string;
   bed: Bed;
+  /** How many plants the plan places. */
   count: number;
-  dirty: boolean;
-  status: GardenSaveStatus;
-  backLabel?: string;
-  user?: AppUser;
-  onOpenCalendar?: () => void;
-  leaving: boolean;
-  onBack: () => void;
-  historyDraft?: boolean;
-  canUndo: boolean;
-  onUndo: () => void;
-  canRedo: boolean;
-  onRedo: () => void;
+  /** The workspace's header, the garden's name, and the account menu. */
+  frame: { renderHeader?: EditorHeaderRenderer; gardenName?: string; user?: AppUser; onOpenCalendar?: () => void };
+  /** Whether the plan is unsaved, how saving goes, and whether a version from history is shown. */
+  save: { dirty: boolean; status: GardenSaveStatus; historyDraft?: boolean };
+  /** The way back; leaving disables it while the editor leaves. */
+  navigation: { backLabel?: string; onBack: () => void; leaving: boolean };
+  history: { canUndo: boolean; onUndo: () => void; canRedo: boolean; onRedo: () => void };
 };
 
-export function BedEditorHeader({
-  gardenName,
-  bed,
-  count,
-  dirty,
-  status,
-  leaving,
-  onBack,
-  backLabel,
-  historyDraft,
-  canUndo,
-  onUndo,
-  canRedo,
-  onRedo,
-  renderHeader,
-  user,
-  onOpenCalendar,
-}: BedEditorHeaderProps) {
+/** The bed editor's header: the bed's name and size, saving, Undo and Redo, and the way back. */
+export function BedEditorHeader({ bed, count, frame, save, navigation, history }: BedEditorHeaderProps) {
+  const { renderHeader, gardenName, user, onOpenCalendar } = frame;
+  const { dirty, status, historyDraft } = save;
+  const { backLabel, onBack, leaving } = navigation;
+  const { canUndo, onUndo, canRedo, onRedo } = history;
   const { t } = useI18n();
   const phone = usePhoneLayout();
   const heading = useRef<HTMLHeadingElement>(null);

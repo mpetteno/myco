@@ -14,6 +14,14 @@ import { mulchColors } from '@/shared/theme/canvasPalette';
 
 export type MulchLayerPreview = { areaId: string; layerId: string } | null;
 
+/** How a mulch surface is drawn: the bed it covers, the scale, a layer being previewed and the part shown. */
+export type MulchSurfaceView = {
+  readonly bed: GardenDimensions;
+  readonly pixelsPerCm: number;
+  readonly preview: MulchLayerPreview;
+  readonly bounds?: BedBounds;
+};
+
 export function mulchColor(id: string): string {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -54,10 +62,7 @@ export function paintMulch(
 export function createMulchSurface(
   plan: BedMulchPlan,
   points: readonly PlantPoint[],
-  bed: GardenDimensions,
-  pixelsPerCm: number,
-  preview: MulchLayerPreview,
-  bounds: BedBounds = { ...bed, xCm: 0, yCm: 0 },
+  { bed, pixelsPerCm, preview, bounds = { ...bed, xCm: 0, yCm: 0 } }: MulchSurfaceView,
 ): HTMLCanvasElement {
   const surface = document.createElement('canvas');
   const scalePxPerCm = Math.min(

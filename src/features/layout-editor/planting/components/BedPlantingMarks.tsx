@@ -12,10 +12,12 @@ import { PlantingMarks } from './PlantingMarks';
 
 export function BedPlantingMarks({ bed, pixelsPerCm, dark }: { bed: Bed; pixelsPerCm: number; dark: boolean }) {
   const cropColors = useGardenCropColors([bed]);
-  const points = useMemo(() => {
-    const plan = bed.areaPlan;
-    return plan && rowAreas(plan).length ? previewPlanting(plan, bed, cropColors).points : [];
-  }, [bed.areaPlan, bed.widthCm, bed.lengthCm, cropColors]);
+  const { areaPlan, widthCm, lengthCm } = bed;
+  const points = useMemo(
+    () =>
+      areaPlan && rowAreas(areaPlan).length ? previewPlanting(areaPlan, { widthCm, lengthCm }, cropColors).points : [],
+    [areaPlan, widthCm, lengthCm, cropColors],
+  );
   return (
     <>
       <AreaSurfaceMarks plan={bed.areaPlan} pixelsPerCm={pixelsPerCm} dark={dark} />

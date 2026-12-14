@@ -94,7 +94,11 @@ export function GardenCanvas({
   const bins = composters.map(composterBounds);
   const occupied = [...beds, ...bins];
   const layoutBounds = dimensions && bins.length ? getLayoutBounds(dimensions, bins) : undefined;
-  const camera = usePlanCamera(ref, stage, dimensions, occupied, sizePx, cameraCommand, panning, { layoutBounds });
+  const camera = usePlanCamera(
+    { element: ref, stage },
+    { dimensions, targets: occupied, size: sizePx, layoutBounds },
+    { command: cameraCommand, panning },
+  );
   const { view } = camera;
   const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   const select = (id: string | null, activate = true) => {
@@ -164,29 +168,30 @@ export function GardenCanvas({
                 listening={false}
               />
               <BedDrawing
-                allowReadOnlyOpen={allowReadOnlyOpen}
                 key={camera.gesturing ? 'camera' : 'edit'}
                 beds={beds}
-                garden={dimensions}
-                pixelsPerCm={view.pixelsPerCm}
-                dark={dark}
-                readOnly={locked}
-                editableBedId={editableBedId}
-                resizeEnabled={resizing}
-                obstacles={occupied}
-                viewRotationDeg={view.rotationDeg}
-                selectedBedId={selectedId}
-                onSelectBed={select}
-                onOpenBed={(id) => {
-                  if (canInteract()) onEditBed(id);
+                selection={{
+                  allowReadOnlyOpen,
+                  selectedId,
+                  onSelect: select,
+                  onOpen: (id) => {
+                    if (canInteract()) onEditBed(id);
+                  },
                 }}
-                onMoveBed={(id, position) => {
-                  if (!readOnly && !panning && !camera.blocked.current) onMoveBed(id, position);
+                scene={{ garden: dimensions, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg }}
+                edits={{
+                  readOnly: locked,
+                  editableBedId,
+                  resizeEnabled: resizing,
+                  onMove: (id, position) => {
+                    if (!readOnly && !panning && !camera.blocked.current) onMoveBed(id, position);
+                  },
+                  onResize: (id, bounds) => {
+                    if (!readOnly && !panning && !camera.blocked.current) onResizeBed(id, bounds);
+                  },
+                  onResizeBlocked,
                 }}
-                onResizeBed={(id, bounds) => {
-                  if (!readOnly && !panning && !camera.blocked.current) onResizeBed(id, bounds);
-                }}
-                onResizeBlocked={onResizeBlocked}
+                obstacles={{ move: occupied }}
               />
               {composters.map((item) => (
                 <ComposterDrawing

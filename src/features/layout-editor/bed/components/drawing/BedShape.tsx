@@ -2,44 +2,32 @@ import type Konva from 'konva';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Group, Rect } from 'react-konva';
 
-import type { Bed, LayoutFootprint } from '@/domain/layout/bed';
+import type { Bed } from '@/domain/layout/bed';
 import { getBedMovePosition } from '@/domain/layout/bedMovement';
 import type { BedPosition } from '@/domain/layout/bedMovement';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { BedRoom } from '@/features/layout-editor/bed/types/bedDrawing';
 import { BedPlantingMarks } from '@/features/layout-editor/planting/components/BedPlantingMarks';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
-type BedShapeProps = {
+type Props = {
   bed: Bed;
-  dark: boolean;
-  garden: GardenDimensions;
-  beds: readonly LayoutFootprint[];
-  onMove: (bedId: string, position: BedPosition) => void;
-  selected: boolean;
-  onSelect: (activate: boolean) => void;
-  onOpen?: () => void;
-  onMovingChange: (moving: boolean) => void;
-  onMovePreview: (bed: Bed) => void;
-  pixelsPerCm: number;
-  allowReadOnlyOpen?: boolean;
-  readOnly?: boolean;
+  room: BedRoom;
+  look: { pixelsPerCm: number; dark: boolean; selected: boolean };
+  access: { readOnly?: boolean; allowReadOnlyOpen?: boolean };
+  handlers: {
+    onSelect: (activate: boolean) => void;
+    onOpen?: () => void;
+    onMove: (bedId: string, position: BedPosition) => void;
+    onMovingChange: (moving: boolean) => void;
+    onMovePreview: (bed: Bed) => void;
+  };
 };
 
-export function BedShape({
-  bed,
-  dark,
-  garden,
-  beds,
-  onMove,
-  selected,
-  onSelect,
-  onOpen,
-  onMovingChange,
-  onMovePreview,
-  pixelsPerCm,
-  readOnly = false,
-  allowReadOnlyOpen = false,
-}: BedShapeProps) {
+export function BedShape({ bed, room, look, access, handlers }: Props) {
+  const { garden, beds } = room;
+  const { pixelsPerCm, dark, selected } = look;
+  const { readOnly = false, allowReadOnlyOpen = false } = access;
+  const { onSelect, onOpen, onMove, onMovingChange, onMovePreview } = handlers;
   const colors = canvasPalette(dark);
   const groupRef = useRef<Konva.Group>(null);
   const lastValidPosition = useRef<BedPosition>({ xCm: bed.xCm, yCm: bed.yCm });

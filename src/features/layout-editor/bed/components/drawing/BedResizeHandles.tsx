@@ -2,36 +2,29 @@ import type Konva from 'konva';
 import { useRef } from 'react';
 import { Circle } from 'react-konva';
 
-import type { Bed, LayoutFootprint } from '@/domain/layout/bed';
+import type { Bed } from '@/domain/layout/bed';
 import { getResizedBed, getResizeHandlePosition, RESIZE_HANDLES } from '@/domain/layout/bedResize';
 import type { ResizeHandle } from '@/domain/layout/bedResize';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { BedRoom } from '@/features/layout-editor/bed/types/bedDrawing';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
-type BedResizeHandlesProps = {
+type Props = {
   bed: Bed;
-  beds: readonly LayoutFootprint[];
-  garden: GardenDimensions;
-  pixelsPerCm: number;
-  dark?: boolean;
-  onPreview: (bed: Bed) => void;
-  onCommit: (bed: Bed) => void;
-  canResize?: (bed: Bed) => boolean;
-  onBlocked?: (message: string | null) => void;
+  room: BedRoom;
+  look: { pixelsPerCm: number; dark?: boolean };
+  handlers: {
+    onPreview: (bed: Bed) => void;
+    onCommit: (bed: Bed) => void;
+    canResize?: (bed: Bed) => boolean;
+    onBlocked?: (message: string | null) => void;
+  };
 };
 
-export function BedResizeHandles({
-  bed,
-  beds,
-  garden,
-  pixelsPerCm,
-  onPreview,
-  onCommit,
-  canResize,
-  onBlocked,
-  dark = false,
-}: BedResizeHandlesProps) {
+export function BedResizeHandles({ bed, room, look, handlers }: Props) {
+  const { garden, beds } = room;
+  const { pixelsPerCm, dark = false } = look;
+  const { onPreview, onCommit, canResize, onBlocked } = handlers;
   const { t } = useI18n();
   const colors = canvasPalette(dark);
   const gesture = useRef({ original: bed, lastValid: bed });

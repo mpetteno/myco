@@ -76,12 +76,13 @@ test('drag handles restore the last fitting geometry instead of letting rows los
     root.render(
       createElement(BedResizeHandles, {
         bed: rectangle,
-        beds: [rectangle],
-        garden: bed,
-        pixelsPerCm: 1,
-        onPreview: (value) => previews.push(value),
-        onCommit: (value) => commits.push(value),
-        canResize: (value) => value.widthCm >= 50,
+        room: { beds: [rectangle], garden: bed },
+        look: { pixelsPerCm: 1 },
+        handlers: {
+          onPreview: (value) => previews.push(value),
+          onCommit: (value) => commits.push(value),
+          canResize: (value) => value.widthCm >= 50,
+        },
       }),
     ),
   );
