@@ -11,11 +11,13 @@ type Props = {
   id: string;
   value: Geometry;
   container: 'garden' | 'bed';
+  /** The step, in centimetres, that positions and sizes keep to. */
+  gridCm: number;
   size?: boolean;
   onSave: (next: Geometry) => string | null;
 };
 
-export function GeometryForm({ id, value, container, size = false, onSave }: Props) {
+export function GeometryForm({ id, value, container, gridCm, size = false, onSave }: Props) {
   const { t } = useI18n();
   const errorId = useScopedId(`${id}-error`);
   const [fields, setFields] = useState(() =>
@@ -56,8 +58,8 @@ export function GeometryForm({ id, value, container, size = false, onSave }: Pro
             if (
               !fields[key]?.trim() ||
               !Number.isSafeInteger(n) ||
-              n % 5 !== 0 ||
-              n < (key === 'widthCm' || key === 'lengthCm' ? 5 : 0)
+              n % gridCm !== 0 ||
+              n < (key === 'widthCm' || key === 'lengthCm' ? gridCm : 0)
             ) {
               setError(t('editor.geometryInvalid'));
               return;
@@ -80,8 +82,8 @@ export function GeometryForm({ id, value, container, size = false, onSave }: Pro
               key={key}
               id={`${id}-${key}`}
               label={labels[key]}
-              min={key === 'widthCm' || key === 'lengthCm' ? 5 : 0}
-              step={5}
+              min={key === 'widthCm' || key === 'lengthCm' ? gridCm : 0}
+              step={gridCm}
               value={fields[key] ?? ''}
               aria-describedby={errorId}
               onChange={(event) => {

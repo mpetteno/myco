@@ -7,7 +7,7 @@ import { PhotoCamera } from './PhotoCamera';
 import { PhotoPreview } from './PhotoPreview';
 
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const maxImageBytes = 10 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 export function PhotoField({
   path,
@@ -39,7 +39,7 @@ export function PhotoField({
 
   function selectPhoto(next: File) {
     setCamera(false);
-    const valid = imageTypes.includes(next.type) && next.size > 0 && next.size <= maxImageBytes;
+    const valid = imageTypes.includes(next.type) && next.size > 0 && next.size <= MAX_IMAGE_BYTES;
     setInvalid(!valid);
     onBlocked(!valid);
     if (valid) onChange(next);

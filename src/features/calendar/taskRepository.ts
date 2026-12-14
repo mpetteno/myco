@@ -4,6 +4,7 @@ import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 type Row = Record<string, unknown>;
 const activityColumns =
@@ -76,11 +77,11 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
         .in('garden_id', gardenIds)
         .gt(order, cursor)
         .order(order)
-        .limit(200);
+        .limit(READ_PAGE_SIZE);
       if (error) throw taskError(error);
       const rows = data as unknown as Row[];
       result.push(...rows);
-      if (rows.length < 200) return result;
+      if (rows.length < READ_PAGE_SIZE) return result;
       cursor = Number(rows.at(-1)![order]);
     }
   }

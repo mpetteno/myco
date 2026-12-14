@@ -1,4 +1,5 @@
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
+import { isoDay, LAST_DAY, MAX_YEAR } from '@/domain/calendar/days';
 import { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
@@ -50,8 +51,9 @@ function offsetDate(day: string, days: number) {
   const date = parseDay(day);
   if (!date) return undefined;
   date.setUTCDate(date.getUTCDate() + days);
-  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) return undefined;
-  return date.toISOString().slice(0, 10);
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > MAX_YEAR)
+    return undefined;
+  return isoDay(date);
 }
 
 function sowingOptions(sowings: PlannedSowing[], cropKey: string, destination: Destination | undefined) {
@@ -107,7 +109,7 @@ export function transplantBatches(
       if (!growingTime) return [{ ...batch, issue: 'missingRange' }];
       const start = offsetDate(selected.date, growingTime.minDays);
       if (!start) return [{ ...batch, issue: 'outsideCalendar' }];
-      return [{ ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? '9999-12-31' } }];
+      return [{ ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? LAST_DAY } }];
     });
   });
 }

@@ -9,6 +9,7 @@ import {
   workStatuses,
 } from '@/domain/activities/workModel';
 import type { GardenTask, WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import { monthOf } from '@/domain/calendar/days';
 import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { listGardens } from '@/features/gardens/gardenRepository';
@@ -61,7 +62,7 @@ export function WorkCalendar({
   const [bed, setBed] = useState(''),
     [status, setStatus] = useState(''),
     [activity, setActivity] = useState('');
-  const [month, setMonth] = useState(() => (timeline.initialDay ?? dayKey()).slice(0, 7)),
+  const [month, setMonth] = useState(() => monthOf(timeline.initialDay ?? dayKey())),
     [day, setDay] = useState(''),
     [allDates, setAllDates] = useState(true);
   const today = useCalendarToday(visible);
@@ -409,11 +410,11 @@ export function WorkCalendar({
           }}
           onDay={(value) => {
             setDay(value);
-            setMonth(value.slice(0, 7));
+            setMonth(monthOf(value));
             setAllDates(false);
           }}
           onToday={() => {
-            setMonth(today.slice(0, 7));
+            setMonth(monthOf(today));
             setDay(today);
             setAllDates(false);
           }}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { createRegionLocation, supportedRegions, regionLabels } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -43,7 +44,7 @@ export function GardenLocationFields({
       <TextField
         id="garden-location-city"
         label={t('location.city')}
-        maxLength={100}
+        maxLength={MAX_NAME_LENGTH}
         value={city}
         onChange={(event) => {
           setCity(event.target.value);

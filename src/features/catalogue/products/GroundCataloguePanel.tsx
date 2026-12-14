@@ -9,6 +9,7 @@ import type {
   ProductCategory,
   ProductUnit,
 } from '@/domain/catalogue/productCatalogue';
+import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/CatalogueEntryRow';
@@ -350,7 +351,7 @@ function GroundCatalogueForm({
             id="ground-name"
             label={nameLabel}
             required
-            maxLength={100}
+            maxLength={MAX_NAME_LENGTH}
             disabled={readOnly}
             value={readOnly ? title : name}
             onChange={(event) => setName(event.target.value)}
@@ -385,7 +386,7 @@ function GroundCatalogueForm({
               <TextAreaField
                 id="ground-product-notes"
                 label={notesLabel}
-                maxLength={2000}
+                maxLength={MAX_NOTES_LENGTH}
                 disabled={readOnly}
                 value={
                   readOnly && existingProduct

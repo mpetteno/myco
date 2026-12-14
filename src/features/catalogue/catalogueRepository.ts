@@ -14,6 +14,7 @@ import type {
   CompanionRule,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
+import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
@@ -164,7 +165,7 @@ export async function saveRule(details: RuleDetails, current?: CompanionRule): P
     !details.first.id ||
     !details.second.id ||
     !['companion', 'caution'].includes(details.relationship) ||
-    details.notes.length > 2000
+    details.notes.length > MAX_NOTES_LENGTH
   ) {
     throw storageError('translation.errorRule');
   }

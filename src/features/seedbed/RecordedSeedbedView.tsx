@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
+import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { remainingInSeedbed, validActual } from '@/domain/seedbed/recordedSeedbed';
@@ -277,7 +278,7 @@ function AdjustmentForm({
           <TextAreaField
             id="seedbed-change-notes"
             label={t('timeline.notes')}
-            maxLength={2000}
+            maxLength={MAX_NOTES_LENGTH}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
           />

@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { parseDimensionCm } from '@/domain/layout/garden';
+import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -54,7 +55,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       <TextField
         id="new-garden-name"
         label={t('editor.gardenName')}
-        maxLength={100}
+        maxLength={MAX_NAME_LENGTH}
         required
         disabled={pending}
         value={name}
@@ -63,8 +64,8 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       <NumberField
         id="new-garden-width"
         label={t('editor.width')}
-        min={5}
-        step={5}
+        min={GRID_SIZE_CM}
+        step={GRID_SIZE_CM}
         required
         disabled={pending}
         value={width}
@@ -73,8 +74,8 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       <NumberField
         id="new-garden-length"
         label={t('editor.length')}
-        min={5}
-        step={5}
+        min={GRID_SIZE_CM}
+        step={GRID_SIZE_CM}
         required
         disabled={pending}
         value={length}

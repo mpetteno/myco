@@ -5,6 +5,7 @@ import { removeCatalogueEntry } from '@/features/catalogue/catalogueRemovalRepos
 import { storageError } from '@/shared/errors/gardenErrors';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 export const removeCultivar = (current: ReferenceRow): Promise<void> => removeCatalogueEntry('cultivar', current);
 
@@ -14,16 +15,16 @@ export async function loadReferenceData(userId: string): Promise<ReferenceData> 
   const results = await Promise.all(
     tables.map(async (table) => {
       const rows: ReferenceRow[] = [];
-      for (let offset = 0; ; offset += 200) {
+      for (let offset = 0; ; offset += READ_PAGE_SIZE) {
         const { data, error } = await client
           .from(table)
           .select('*')
           .order('created_at')
           .order('id')
-          .range(offset, offset + 199);
+          .range(offset, offset + READ_PAGE_SIZE - 1);
         if (error) throw catalogueError(error);
         rows.push(...(data as ReferenceRow[]));
-        if (data.length < 200) return rows;
+        if (data.length < READ_PAGE_SIZE) return rows;
       }
     }),
   );

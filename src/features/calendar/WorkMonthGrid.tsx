@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
+import { isoDay, isoMonth, LAST_MONTH, monthOf, DAYS_PER_WEEK } from '@/domain/calendar/days';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -56,10 +57,10 @@ export function WorkMonthGrid({
     const offsets: Record<string, number> = {
       ArrowLeft: -1,
       ArrowRight: 1,
-      ArrowUp: -7,
-      ArrowDown: 7,
-      Home: -(index % 7),
-      End: 6 - (index % 7),
+      ArrowUp: -DAYS_PER_WEEK,
+      ArrowDown: DAYS_PER_WEEK,
+      Home: -(index % DAYS_PER_WEEK),
+      End: DAYS_PER_WEEK - 1 - (index % DAYS_PER_WEEK),
     };
     const offset = offsets[event.key];
     if (offset === undefined) return;
@@ -72,7 +73,7 @@ export function WorkMonthGrid({
   function step(delta: number) {
     const next = new Date(first);
     next.setUTCMonth(next.getUTCMonth() + delta);
-    const value = next.toISOString().slice(0, 7);
+    const value = isoMonth(next);
     if (/^\d{4}-\d{2}$/.test(value) && value >= '0001-01') onMonth?.(value);
   }
   return (
@@ -86,7 +87,8 @@ export function WorkMonthGrid({
           className="min-h-11 min-w-11 cursor-pointer rounded-lg focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label={t(recordNavigation ? 'workspace.previousRecord' : 'timeline.previousMonth')}
           disabled={
-            disabled || (recordNavigation ? !recordNavigation.previous : month === (minDay?.slice(0, 7) || '0001-01'))
+            disabled ||
+            (recordNavigation ? !recordNavigation.previous : month === ((minDay && monthOf(minDay)) || '0001-01'))
           }
           onClick={recordNavigation ? recordNavigation.previous : () => step(-1)}
         >
@@ -99,7 +101,7 @@ export function WorkMonthGrid({
           type="button"
           className="min-h-11 min-w-11 cursor-pointer rounded-lg focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label={t(recordNavigation ? 'workspace.nextRecord' : 'timeline.nextMonth')}
-          disabled={disabled || (recordNavigation ? !recordNavigation.next : month === '9999-12')}
+          disabled={disabled || (recordNavigation ? !recordNavigation.next : month === LAST_MONTH)}
           onClick={recordNavigation ? recordNavigation.next : () => step(1)}
         >
           →
@@ -126,7 +128,7 @@ export function WorkMonthGrid({
           </div>
           <div className="grid grid-cols-7 gap-1 max-[359px]:gap-0">
             {monthGridDates(month).map((date, index) => {
-              const key = date.toISOString().slice(0, 10);
+              const key = isoDay(date);
               const items = entries.filter((entry) => entry.date === key);
               const decoration = parseDay(key) ? decorateDay?.(key) : undefined;
               const marker = dayMarker?.date === key ? dayMarker : undefined;

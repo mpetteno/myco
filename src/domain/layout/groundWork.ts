@@ -1,5 +1,7 @@
 import { productUnits, validAmount } from '@/domain/catalogue/productCatalogue';
 import type { Product, ProductUnit } from '@/domain/catalogue/productCatalogue';
+import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
+import { CM2_PER_M2 } from '@/shared/units/area';
 
 import type { BedAreaPlan, PlanArea } from './areaPlan';
 import type { Bed, BedBounds } from './bed';
@@ -62,9 +64,14 @@ export function validPreparationApplication(application: PreparationApplication 
   );
 }
 
+/** The most ground work one bed or area keeps. */
+export const MAX_GROUND_WORK_ROWS = 100;
+/** Grams in a kilogram and millilitres in a litre. */
+const SMALL_UNITS_PER_LARGE = 1000;
+
 export function validGroundWork(rows: GroundWork[] | undefined, area: boolean) {
   if (rows === undefined) return true;
-  if (!Array.isArray(rows) || rows.length > 100) return false;
+  if (!Array.isArray(rows) || rows.length > MAX_GROUND_WORK_ROWS) return false;
   const ids = new Set<string>();
   return rows.every((row) => {
     if (
@@ -74,9 +81,9 @@ export function validGroundWork(rows: GroundWork[] | undefined, area: boolean) {
       ids.has(row.id) ||
       typeof row.title !== 'string' ||
       !row.title.trim() ||
-      row.title.length > 120 ||
+      row.title.length > MAX_TITLE_LENGTH ||
       typeof row.notes !== 'string' ||
-      row.notes.length > 2000
+      row.notes.length > MAX_NOTES_LENGTH
     )
       return false;
     ids.add(row.id);
@@ -85,7 +92,8 @@ export function validGroundWork(rows: GroundWork[] | undefined, area: boolean) {
       (row.type === 'apply_product' &&
         area &&
         validPreparationApplication(row) &&
-        (row.preparation === undefined || (typeof row.preparation === 'string' && row.preparation.length <= 2000)))
+        (row.preparation === undefined ||
+          (typeof row.preparation === 'string' && row.preparation.length <= MAX_NOTES_LENGTH)))
     );
   });
 }
@@ -97,7 +105,7 @@ export function absoluteFootprint(bed: BedBounds, area?: BedBounds): BedBounds {
 }
 
 export function doseTotal(dose: Dose, bounds: BedBounds) {
-  return dose.basis === 'fixed' ? dose.amount : (dose.amount * bounds.widthCm * bounds.lengthCm) / 10000;
+  return dose.basis === 'fixed' ? dose.amount : (dose.amount * bounds.widthCm * bounds.lengthCm) / CM2_PER_M2;
 }
 
 export function compatibleUnits(unit: ProductUnit): readonly ProductUnit[] {
@@ -107,7 +115,7 @@ export function compatibleUnits(unit: ProductUnit): readonly ProductUnit[] {
 export function convertAmount(amount: number, from: ProductUnit, to: ProductUnit) {
   if (!compatibleUnits(from).includes(to)) return NaN;
   if (from === to) return amount;
-  return from === 'kg' || from === 'L' ? amount * 1000 : amount / 1000;
+  return from === 'kg' || from === 'L' ? amount * SMALL_UNITS_PER_LARGE : amount / SMALL_UNITS_PER_LARGE;
 }
 
 export function productTotals(rows: { productId: string; name: string; amount: number; unit: ProductUnit }[]) {
@@ -119,9 +127,13 @@ export function productTotals(rows: { productId: string; name: string; amount: n
     sums.set(key, { name, amount: (sums.get(key)?.amount ?? 0) + baseAmount, unit: baseUnit });
   }
   return [...sums.values()].map((item) =>
-    item.amount < 1000
+    item.amount < SMALL_UNITS_PER_LARGE
       ? item
-      : { ...item, amount: item.amount / 1000, unit: item.unit === 'g' ? ('kg' as const) : ('L' as const) },
+      : {
+          ...item,
+          amount: item.amount / SMALL_UNITS_PER_LARGE,
+          unit: item.unit === 'g' ? ('kg' as const) : ('L' as const),
+        },
   );
 }
 

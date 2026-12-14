@@ -1,8 +1,9 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { validPlantPositionId } from '@/domain/layout/rowPattern';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
@@ -24,7 +25,7 @@ export function isTransplantBatch(value: unknown): value is TransplantBatch {
     typeof batch.cropKey === 'string' &&
     (batch.source === 'seedbed' || batch.source === 'external') &&
     Array.isArray(batch.positions) &&
-    batch.positions.length <= 20000 &&
+    batch.positions.length <= MAX_PREVIEW_PLANTS &&
     batch.positions.every(validPlantPositionId) &&
     new Set(batch.positions).size === batch.positions.length &&
     (batch.sowingBatchId === undefined || typeof batch.sowingBatchId === 'string') &&
@@ -54,7 +55,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
   if (!saved || saved.kind !== 'rows') return;
   const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = saved;
-  const preview = previewAreaPlan({ version: 6, respectAreaSpacing: false, areas: [template] }, bed);
+  const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
   if (!preview.error) return { area: saved, points: preview.points };
 }
 

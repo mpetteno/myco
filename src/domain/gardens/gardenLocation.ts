@@ -1,3 +1,4 @@
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
@@ -41,9 +42,16 @@ export type GardenLocation = {
   latitude?: number;
   longitude?: number;
 };
+/** The full name of a place, as it is shown. */
+const MAX_PLACE_LENGTH = 1000;
+/** What a person typed to find a place. */
+export const MAX_ENTERED_LOCATION_LENGTH = 500;
+const MAX_LATITUDE_DEGREES = 90;
+const MAX_LONGITUDE_DEGREES = 180;
+
 export function createRegionLocation(regionCode: string, city = ''): GardenLocation | undefined {
   const name = city.trim();
-  if (!supportedRegions.some((region) => region === regionCode) || name.length > 100) return undefined;
+  if (!supportedRegions.some((region) => region === regionCode) || name.length > MAX_NAME_LENGTH) return undefined;
   const region = english(regionLabels[regionCode as RegionCode]);
   return {
     countryCode: 'IT',
@@ -58,24 +66,24 @@ export function validGardenLocation(value: unknown): value is GardenLocation {
   if (
     typeof location.displayName !== 'string' ||
     !location.displayName.trim() ||
-    location.displayName.length > 1000 ||
+    location.displayName.length > MAX_PLACE_LENGTH ||
     location.countryCode !== 'IT' ||
     !supportedRegions.some((region) => region === location.regionCode) ||
-    (location.city !== undefined && (typeof location.city !== 'string' || location.city.length > 100)) ||
+    (location.city !== undefined && (typeof location.city !== 'string' || location.city.length > MAX_NAME_LENGTH)) ||
     (location.enteredLocation !== undefined &&
       (typeof location.enteredLocation !== 'string' ||
         !location.enteredLocation.trim() ||
-        location.enteredLocation.length > 500))
+        location.enteredLocation.length > MAX_ENTERED_LOCATION_LENGTH))
   )
     return false;
   if (location.latitude !== undefined || location.longitude !== undefined) {
     return (
       typeof location.latitude === 'number' &&
       Number.isFinite(location.latitude) &&
-      Math.abs(location.latitude) <= 90 &&
+      Math.abs(location.latitude) <= MAX_LATITUDE_DEGREES &&
       typeof location.longitude === 'number' &&
       Number.isFinite(location.longitude) &&
-      Math.abs(location.longitude) <= 180
+      Math.abs(location.longitude) <= MAX_LONGITUDE_DEGREES
     );
   }
   return true;

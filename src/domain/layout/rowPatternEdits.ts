@@ -1,12 +1,13 @@
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
-import { copyAreaPlan } from './areaPlan';
+import { copyAreaPlan, MAX_AREAS } from './areaPlan';
 import type { BedAreaPlan, PlanArea, PatternRowArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
+import { GRID_SIZE_CM, halfOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
 import type { RowPattern, RowComponent } from './rowPattern';
-import { patternComponents } from './rowPattern';
+import { patternComponents, MAX_ROW_COMPONENTS } from './rowPattern';
 
 const blank = (first: RowComponent): RowComponent => ({
   id: crypto.randomUUID(),
@@ -50,7 +51,7 @@ export function changeRowPattern(
   });
 }
 export function addRowComponent({ pattern }: PatternRowArea): RowPattern {
-  if (pattern.kind === 'single' || pattern.entries.length >= 8) return pattern;
+  if (pattern.kind === 'single' || pattern.entries.length >= MAX_ROW_COMPONENTS) return pattern;
   return { ...pattern, entries: [...pattern.entries, blank(pattern.entries[0])] };
 }
 export function removeRowComponent({ pattern }: PatternRowArea, index: number): RowPattern {
@@ -72,11 +73,11 @@ export function splitPlanArea(
   t: Translator = english,
 ): { plan?: BedAreaPlan; selectedId?: string; error?: string } {
   const selected = plan.areas.find((area) => area.id === id);
-  if (!selected || plan.areas.length >= 12) return {};
+  if (!selected || plan.areas.length >= MAX_AREAS) return {};
   const width = selected.widthCm >= selected.lengthCm,
     size = width ? selected.widthCm : selected.lengthCm;
-  if (size < 10) return { error: t('planting.validation.smallSplit') };
-  const half = Math.floor(size / 10) * 5;
+  if (size < 2 * GRID_SIZE_CM) return { error: t('planting.validation.smallSplit') };
+  const half = halfOnGridCm(size);
   const first = { ...selected, ...(width ? { widthCm: half } : { lengthCm: half }) };
   const clone = copyAreaPlan({ ...plan, areas: [selected] }).areas[0];
   const second = {

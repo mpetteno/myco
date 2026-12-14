@@ -1,5 +1,7 @@
+import { DATABASE_INTEGER_MAX } from '@/domain/fieldLimits';
 import { supportedRegions } from '@/domain/gardens/gardenLocation';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { moonPreferences } from './catalogue';
 import {
@@ -115,7 +117,6 @@ export const moonPreferenceField: Field = {
 export const seedbedGrowingDayKeys = ['seedbed_transplant_min_days', 'seedbed_transplant_max_days'] as const;
 export const seedbedSurvivalKey = 'seedbed_survival_percent';
 export const DEFAULT_SEEDBED_SURVIVAL = 80;
-const databaseIntegerMax = 2_147_483_647;
 const method: Field = {
   key: 'planting_method',
   label: 'catalogue.label.planting_method',
@@ -231,7 +232,7 @@ export function effectiveGuidance(data: ReferenceData, cropId: string, cultivarI
 }
 
 function validSurvivalPercent(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= FULL_PERCENT;
 }
 
 export function validSeedbedSurvival(values: Record<string, string>) {
@@ -252,7 +253,7 @@ function growingDaysRange(minDays: unknown, maxDays: unknown) {
     !Number.isInteger(maxDays) ||
     minDays < 1 ||
     maxDays < minDays ||
-    maxDays > databaseIntegerMax
+    maxDays > DATABASE_INTEGER_MAX
   )
     return undefined;
   return { minDays, maxDays };

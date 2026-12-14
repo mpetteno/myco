@@ -5,7 +5,7 @@ import { areasFit } from './areaPlan';
 import { bedsOverlap, isInsideGarden } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
 import type { BedPosition } from './bedMovement';
-import { GRID_SIZE_CM, snapToGridCm } from './garden';
+import { GRID_SIZE_CM, snapToGridCm, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
 import { resizeBedContents } from './resizeBedContents';
 
@@ -39,9 +39,7 @@ export function bedResizeError(
   garden: GardenDimensions,
   beds: readonly LayoutFootprint[],
 ): TranslationKey | null {
-  const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(
-    (value) => Number.isSafeInteger(value) && value % GRID_SIZE_CM === 0,
-  );
+  const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm);
   if (!onGrid || bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'editor.geometryInvalid';
   if (!isInsideGarden(bed, garden)) return 'editor.bedOutside';
   if (!areasFit(bed.areaPlan, bed)) return 'planting.validation.areaInside';

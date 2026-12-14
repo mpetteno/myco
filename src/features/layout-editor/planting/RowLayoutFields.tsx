@@ -1,5 +1,5 @@
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
-import { DEFAULT_AREA_ROWS } from '@/domain/layout/plantingPlan';
+import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM } from '@/domain/layout/plantingPlan';
 import type { RowDirection } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -37,7 +37,7 @@ export function RowLayoutFields({
             type="number"
             inputMode="numeric"
             min={1}
-            max={20000}
+            max={MAX_AREA_ROWS}
             step={1}
             placeholder={t('editor.automatic')}
             value={area.rowCount ?? ''}
@@ -46,7 +46,7 @@ export function RowLayoutFields({
               onChange({
                 rowCount,
                 ...(pattern.kind === 'single' && rowCount !== null && !(area.rowSpacingCm > 0)
-                  ? { rowSpacingCm: pattern.plant.rowSpacingCm ?? 5 }
+                  ? { rowSpacingCm: pattern.plant.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM }
                   : {}),
               });
             }}

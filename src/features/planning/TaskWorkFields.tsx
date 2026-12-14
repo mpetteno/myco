@@ -1,5 +1,5 @@
 import type { TaskWork } from '@/domain/activities/taskWork';
-import { MAX_WORK_ITEMS } from '@/domain/activities/taskWork';
+import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH, MAX_WORK_RECAP_LENGTH } from '@/domain/activities/taskWork';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 
@@ -28,7 +28,7 @@ export function TaskWorkFields({
         id={recapId}
         label={t('timeline.recap')}
         rows={3}
-        maxLength={4000}
+        maxLength={MAX_WORK_RECAP_LENGTH}
         value={work.workRecap}
         disabled={pending}
         onChange={(e) => onChange({ ...work, workRecap: e.target.value })}
@@ -71,7 +71,7 @@ export function TaskWorkFields({
               aria-label={t('timeline.workItem', { number: index + 1 })}
               value={item.text}
               rows={2}
-              maxLength={500}
+              maxLength={MAX_WORK_ITEM_LENGTH}
               required
               disabled={pending}
               className="min-h-12 min-w-0 flex-1 resize-y rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900"

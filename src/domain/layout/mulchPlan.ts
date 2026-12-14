@@ -1,14 +1,16 @@
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { validMulchMeasurement, validMulchEstimateSettings } from '@/domain/catalogue/mulchCatalogue';
+import { MAX_ID_LENGTH, MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
+import { MAX_AREAS } from './areaPlan';
 import type { BedBounds } from './bed';
+import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
 import { mulchEstimateSettings } from './mulchEstimate';
 
 export const PLANT_CLEARANCE_RADIUS_CM = 5;
-export const MAX_MULCH_AREAS = 12;
 export const MAX_MULCH_LAYERS = 8;
 // weightPerUnit is kg/m³ for bulk mulch and kg/m² for sheet mulch.
 export type MulchLayer = { id: string; material: MulchType; depthCm?: number; weightPerUnit?: number };
@@ -28,11 +30,11 @@ const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) =
 export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Translator = english): string | null {
   if (!value || typeof value !== 'object') return t('planting.validation.invalidMulch');
   const plan = value as BedMulchPlan;
-  if (plan.version !== 1 || !Array.isArray(plan.areas) || plan.areas.length < 1 || plan.areas.length > MAX_MULCH_AREAS)
+  if (plan.version !== 1 || !Array.isArray(plan.areas) || plan.areas.length < 1 || plan.areas.length > MAX_AREAS)
     return t('planting.validation.mulchAreaLimit');
   const ids = new Set<string>(),
     layerIds = new Set<string>();
-  const validId = (id: unknown) => typeof id === 'string' && !!id.trim() && id.length <= 128;
+  const validId = (id: unknown) => typeof id === 'string' && !!id.trim() && id.length <= MAX_ID_LENGTH;
   for (const area of plan.areas) {
     if (
       !area ||
@@ -40,12 +42,12 @@ export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Tra
       ids.has(area.id) ||
       typeof area.name !== 'string' ||
       !area.name.trim() ||
-      area.name.trim().length > 100 ||
-      ![area.xCm, area.yCm, area.widthCm, area.lengthCm].every((n) => Number.isSafeInteger(n) && n % 5 === 0) ||
+      area.name.trim().length > MAX_NAME_LENGTH ||
+      ![area.xCm, area.yCm, area.widthCm, area.lengthCm].every(isOnGridCm) ||
       area.xCm < 0 ||
       area.yCm < 0 ||
-      area.widthCm < 5 ||
-      area.lengthCm < 5
+      area.widthCm < GRID_SIZE_CM ||
+      area.lengthCm < GRID_SIZE_CM
     )
       return t('planting.validation.mulchFields');
     if (!Array.isArray(area.layers) || area.layers.length < 1 || area.layers.length > MAX_MULCH_LAYERS)
@@ -60,9 +62,9 @@ export function validateMulchPlan(value: unknown, size: GardenDimensions, t: Tra
         !validId(material.id) ||
         typeof material.name !== 'string' ||
         !material.name.trim() ||
-        material.name.trim().length > 100 ||
+        material.name.trim().length > MAX_NAME_LENGTH ||
         typeof material.notes !== 'string' ||
-        material.notes.length > 2000 ||
+        material.notes.length > MAX_NOTES_LENGTH ||
         !Number.isSafeInteger(material.version) ||
         material.version < 1
       )

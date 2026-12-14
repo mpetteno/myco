@@ -1,6 +1,8 @@
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { CM3_PER_LITRE } from '@/shared/units/volume';
 
 import { bedsOverlap, findFreePosition } from './bed';
 import type { Bed, LayoutFootprint } from './bed';
@@ -18,11 +20,13 @@ export const composterShapeLabels = {
 } as const satisfies Record<ComposterShape['shape'], TranslationKey>;
 export type ComposterDetails = ComposterShape & { name: string };
 export type Composter = ComposterDetails & BedPosition & { id: string };
+// oxlint-disable-next-line no-magic-numbers -- the list is the definition: how full a composter can be recorded, in percent
 export const fillLevels = [0, 20, 40, 60, 80, 100] as const;
 export type FillLevel = (typeof fillLevels)[number];
-export const coverageCapacityFraction = 0.8;
+/** The share of a composter's volume that comes out as usable compost. */
+export const COVERAGE_CAPACITY_FRACTION = 0.8;
 export const compostWeightReference = { depthCm: 3, kilogramsPerSquareMetre: 4 } as const;
-export const defaultCompostDepthCm = compostWeightReference.depthCm;
+export const DEFAULT_COMPOST_DEPTH_CM = compostWeightReference.depthCm;
 
 export function footprintSize(shape: ComposterShape) {
   return shape.shape === 'cube' ? shape.sideCm : shape.radiusCm * 2;
@@ -90,7 +94,7 @@ export function saveComposterInLayout(
   t: Translator,
 ): { composters: Composter[]; error?: never } | { error: string; composters?: never } {
   const name = details.name.trim();
-  if (!name || name.length > 100 || !validComposterShape(details)) return { error: t('composter.invalid') };
+  if (!name || name.length > MAX_NAME_LENGTH || !validComposterShape(details)) return { error: t('composter.invalid') };
   const occupied = [...beds, ...composters.map(composterBounds)];
   const existing = composters.find((bin) => bin.id === id);
   if (editing && !existing) return { error: t('composter.unavailable') };
@@ -102,11 +106,12 @@ export function saveComposterInLayout(
 }
 
 function capacityCm3(shape: ComposterShape) {
+  // oxlint-disable-next-line no-magic-numbers -- the volume of a cube is its side cubed
   return shape.shape === 'cube' ? shape.sideCm ** 3 : Math.PI * shape.radiusCm ** 2 * shape.heightCm;
 }
 
 export function capacityLitres(shape: ComposterShape) {
-  return capacityCm3(shape) / 1000;
+  return capacityCm3(shape) / CM3_PER_LITRE;
 }
 
 export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[], depthCm: number) {
@@ -115,7 +120,7 @@ export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[],
     .map((bed) => ({ bed, areaCm2: bed.widthCm * bed.lengthCm }))
     .sort((a, b) => a.areaCm2 - b.areaCm2);
   const totalAreaCm2 = sortedBeds.reduce((area, bed) => area + bed.areaCm2, 0);
-  const availableCm3 = capacityCm3(shape) * coverageCapacityFraction;
+  const availableCm3 = capacityCm3(shape) * COVERAGE_CAPACITY_FRACTION;
   const toleranceCm3 = Number.EPSILON * availableCm3;
   const rows: { bed: Bed; litres: number; fraction: number }[] = [];
   let coveredAreaCm2 = 0;
@@ -126,10 +131,10 @@ export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[],
     const remainingAfterBedCm3 = availableCm3 - totalAreaCm2 * depthCm;
     // Decimal depths can leave a rounding error when the bed fits exactly.
     if (remainingAfterBedCm3 < -toleranceCm3) {
-      if (remainingCm3 > 0) rows.push({ bed, litres: neededCm3 / 1000, fraction: remainingCm3 / neededCm3 });
+      if (remainingCm3 > 0) rows.push({ bed, litres: neededCm3 / CM3_PER_LITRE, fraction: remainingCm3 / neededCm3 });
       break;
     }
-    rows.push({ bed, litres: neededCm3 / 1000, fraction: 1 });
+    rows.push({ bed, litres: neededCm3 / CM3_PER_LITRE, fraction: 1 });
     coveredAreaCm2 = totalAreaCm2;
     remainingCm3 = remainingAfterBedCm3 > toleranceCm3 ? remainingAfterBedCm3 : 0;
   }
@@ -139,13 +144,13 @@ export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[],
       ? {
           bedName: first.bed.name,
           maxDepthCm: availableCm3 / sortedBeds[0].areaCm2,
-          additionalLitres: first.litres - availableCm3 / 1000,
+          additionalLitres: first.litres - availableCm3 / CM3_PER_LITRE,
         }
       : null;
   return {
     rows,
-    totalRequiredLitres: (totalAreaCm2 * depthCm) / 1000,
-    remainingLitres: remainingCm3 / 1000,
+    totalRequiredLitres: (totalAreaCm2 * depthCm) / CM3_PER_LITRE,
+    remainingLitres: remainingCm3 / CM3_PER_LITRE,
     firstBedOptions,
   };
 }
@@ -167,7 +172,7 @@ export function validateComposters(
       ids.has(bin.id) ||
       typeof bin.name !== 'string' ||
       !bin.name.trim() ||
-      bin.name.trim().length > 100 ||
+      bin.name.trim().length > MAX_NAME_LENGTH ||
       !validComposterShape(bin) ||
       !validPosition(bin, footprintSize(bin)) ||
       'areaPlan' in bin ||

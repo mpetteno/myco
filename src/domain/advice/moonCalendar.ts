@@ -1,3 +1,4 @@
+import { dayOf } from '@/domain/calendar/days';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
@@ -40,7 +41,7 @@ const phases = imported.phases.map(([instant, phase]) => ({
   local: localTime.format(new Date(instant)),
   phase: phase as PrimaryMoonPhase,
 }));
-const phasesByDay = new Map(phases.map((entry) => [entry.local.slice(0, 10), entry.phase]));
+const phasesByDay = new Map(phases.map((entry) => [dayOf(entry.local), entry.phase]));
 
 export const moonPhaseOn = (day: string) => phasesByDay.get(day);
 

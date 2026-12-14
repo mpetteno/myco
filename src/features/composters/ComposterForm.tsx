@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed } from '@/domain/layout/bed';
 import { validComposterShape } from '@/domain/layout/composter';
 import type { Composter, ComposterDetails, ComposterShape } from '@/domain/layout/composter';
+import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -57,7 +59,7 @@ export function ComposterForm({
     if (bin && !dirty) return true;
     const name = fields.name.trim();
     const invalid =
-      !name || name.length > 100
+      !name || name.length > MAX_NAME_LENGTH
         ? t('composter.invalidName')
         : !validShape
           ? t(shape.shape === 'cube' ? 'composter.invalidCube' : 'composter.invalidCylinder')
@@ -94,7 +96,7 @@ export function ComposterForm({
           label={t('editor.name')}
           value={fields.name}
           required
-          maxLength={100}
+          maxLength={MAX_NAME_LENGTH}
           onChange={(event) => setFields({ ...fields, name: event.target.value })}
         />
         <SelectField
@@ -111,8 +113,8 @@ export function ComposterForm({
             id="composter-side"
             label={t('composter.side')}
             value={fields.side}
-            min={5}
-            step={5}
+            min={GRID_SIZE_CM}
+            step={GRID_SIZE_CM}
             required
             onChange={(event) => setFields({ ...fields, side: event.target.value })}
           />
@@ -122,8 +124,8 @@ export function ComposterForm({
               id="composter-radius"
               label={t('composter.radius')}
               value={fields.radius}
-              min={2.5}
-              step={2.5}
+              min={GRID_SIZE_CM / 2}
+              step={GRID_SIZE_CM / 2}
               required
               onChange={(event) => setFields({ ...fields, radius: event.target.value })}
             />

@@ -2,6 +2,7 @@ import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
 import type { BedBounds } from './bed';
+import { GRID_SIZE_CM, ceilToGridCm, centredOffsetCm } from './garden';
 import { effectiveClearances } from './plantClearances';
 import type { ClearanceArea } from './plantClearances';
 import type { RowDirection } from './plantingPlan';
@@ -21,8 +22,8 @@ export type RowLayoutArea = BedBounds &
 export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english) {
   const margins = effectiveClearances(area);
   const alongWidth = area.rowDirection === 'width';
-  const plantStep = Math.ceil(area.plantSpacingCm / 5) * 5,
-    targetRowStep = Math.ceil(area.rowSpacingCm / 5) * 5;
+  const plantStep = ceilToGridCm(area.plantSpacingCm),
+    targetRowStep = ceilToGridCm(area.rowSpacingCm);
   const alongOrigin = alongWidth ? area.xCm : area.yCm,
     acrossOrigin = alongWidth ? area.yCm : area.xCm;
   const alongSize = alongWidth ? area.widthCm : area.lengthCm,
@@ -34,16 +35,16 @@ export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english)
   const alongSpan = alongSize - alongNear - alongFar,
     acrossSpan = acrossSize - acrossNear - acrossFar;
   const columns = Math.max(0, Math.floor(alongSpan / plantStep) + 1);
-  const maxRows = Math.max(0, Math.floor(acrossSpan / 5) + 1);
+  const maxRows = Math.max(0, Math.floor(acrossSpan / GRID_SIZE_CM) + 1);
   const requested = area.rowCount;
   const rows = requested ?? Math.max(0, Math.floor(acrossSpan / targetRowStep) + 1);
   // Keep the chosen spacing until a border reaches the saved plant minimum.
   const rowSpan = rows > 1 ? Math.min((rows - 1) * targetRowStep, acrossSpan) : 0;
-  const rowStep = rows > 1 ? Math.floor(rowSpan / (rows - 1) / 5) * 5 : targetRowStep;
-  const rowStart = acrossOrigin + acrossNear + Math.round((acrossSpan - rowSpan) / 10) * 5;
+  const rowStep = rows > 1 ? Math.floor(rowSpan / (rows - 1) / GRID_SIZE_CM) * GRID_SIZE_CM : targetRowStep;
+  const rowStart = acrossOrigin + acrossNear + centredOffsetCm(acrossSpan - rowSpan);
   const rowPosition = (index: number) =>
-    rowStart + (rows > 1 ? Math.round((index * (rowSpan / 5)) / (rows - 1)) * 5 : 0);
-  const alongStart = alongOrigin + alongNear + Math.round((alongSpan - (columns - 1) * plantStep) / 10) * 5;
+    rowStart + (rows > 1 ? Math.round((index * (rowSpan / GRID_SIZE_CM)) / (rows - 1)) * GRID_SIZE_CM : 0);
+  const alongStart = alongOrigin + alongNear + centredOffsetCm(alongSpan - (columns - 1) * plantStep);
   const alongEnd = alongStart + (columns - 1) * plantStep;
   const error =
     (requested !== null && (requested > maxRows || columns < 1)) ||

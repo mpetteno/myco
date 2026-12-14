@@ -6,6 +6,7 @@ import { changedElsewhere } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { loadFillReadings, recordFillReading } from './composterRepository';
 import type { FillPage, RecordedLayout } from './composterRepository';
@@ -130,7 +131,7 @@ export function ComposterFill({
             >
               {fillLevels.map((level) => (
                 <option key={level} value={level}>
-                  {formatLevel.format(level / 100)}
+                  {formatLevel.format(level / FULL_PERCENT)}
                 </option>
               ))}
             </SelectField>
@@ -140,7 +141,7 @@ export function ComposterFill({
           </form>
         ) : (
           <p className="text-sm">
-            {t('composter.filled')} · {formatLevel.format(percent / 100)}
+            {t('composter.filled')} · {formatLevel.format(percent / FULL_PERCENT)}
           </p>
         ))}
       {loading && (
@@ -171,7 +172,7 @@ export function ComposterFill({
               {page.readings.map((reading) => (
                 <li key={reading.id} className="flex flex-wrap justify-between gap-x-2">
                   <time dateTime={reading.recordedAt}>{formatDate.format(new Date(reading.recordedAt))}</time>
-                  <span>{formatLevel.format(reading.percent / 100)}</span>
+                  <span>{formatLevel.format(reading.percent / FULL_PERCENT)}</span>
                 </li>
               ))}
             </ul>

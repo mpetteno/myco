@@ -17,7 +17,12 @@ import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
 import type { MulchLayer } from '@/domain/layout/mulchPlan';
 import { freeArea } from '@/domain/layout/plantingAreas';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
-import { DEFAULT_AREA_ROWS, defaultRowDirection, snapshotPlant } from '@/domain/layout/plantingPlan';
+import {
+  DEFAULT_AREA_ROWS,
+  defaultRowDirection,
+  snapshotPlant,
+  FALLBACK_ROW_SPACING_CM,
+} from '@/domain/layout/plantingPlan';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -192,7 +197,7 @@ export function useBedEditor({
       if (selected.pattern.kind !== 'single') return;
       updateArea(selected.id, {
         pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
-        rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? 5 : 0),
+        rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? FALLBACK_ROW_SPACING_CM : 0),
       });
     }
   }
@@ -274,7 +279,7 @@ export function useBedEditor({
           ...base,
           kind: 'rows' as const,
           purpose: 'crop' as const,
-          rowSpacingCm: plant.rowSpacingCm ?? (target.kind === 'rows' ? target.rowSpacingCm : 5),
+          rowSpacingCm: plant.rowSpacingCm ?? (target.kind === 'rows' ? target.rowSpacingCm : FALLBACK_ROW_SPACING_CM),
           rowDirection: target.kind === 'rows' ? target.rowDirection : defaultRowDirection(bed),
           rowCount: target.kind === 'rows' ? target.rowCount : DEFAULT_AREA_ROWS,
           ...(target.kind === 'rows' && target.clearancesCm !== undefined ? { clearancesCm: target.clearancesCm } : {}),
@@ -321,7 +326,7 @@ export function useBedEditor({
       next = {
         ...base,
         kind,
-        rowSpacingCm: plant.rowSpacingCm ?? 5,
+        rowSpacingCm: plant.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM,
         rowDirection: defaultRowDirection(bed),
         rowCount: DEFAULT_AREA_ROWS,
         pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
@@ -394,7 +399,7 @@ export function useBedEditor({
       area = {
         ...base,
         kind: 'rows',
-        rowSpacingCm: plant.rowSpacingCm ?? 5,
+        rowSpacingCm: plant.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM,
         rowDirection: defaultRowDirection(bed),
         rowCount: DEFAULT_AREA_ROWS,
         pattern: { kind: 'single', plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },

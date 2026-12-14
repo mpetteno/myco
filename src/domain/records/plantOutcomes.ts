@@ -29,7 +29,7 @@ export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutco
   return { areaId, kind, occurredOn: date, groups: [{ plant, count, weightGrams }] };
 }
 
-export const maxHarvestGrams = 1_000_000_000;
+export const MAX_HARVEST_GRAMS = 1_000_000_000;
 
 export function outcomeLayout(bed: Bed, areaId: string) {
   const rows = rowAreas(bed.areaPlan);

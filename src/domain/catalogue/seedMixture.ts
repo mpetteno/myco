@@ -1,7 +1,9 @@
+import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { snapshotPlant } from '@/domain/layout/plantingPlan';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { Catalogue } from './catalogue';
 
@@ -17,10 +19,18 @@ export type SeedMixtureDetails = Omit<SeedMixture, 'id' | 'version'>;
 export type SeedMixtureSnapshot = Omit<SeedMixture, 'components'> & {
   components: { plant: PlantSnapshot; percentage: number }[];
 };
+export const MAX_MIXTURE_COMPONENTS = 50;
+/** How far from the whole the shares of a mixture may add up, to allow for rounding. */
+export const PERCENTAGE_TOLERANCE = 0.000001;
+
 export function validateSeedMixture(details: SeedMixtureDetails, t: Translator = english): string | null {
-  if (!details.name.trim() || details.name.trim().length > 100 || details.notes.length > 2000)
+  if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH || details.notes.length > MAX_NOTES_LENGTH)
     return t('catalogue.mixtureNameNotes');
-  if (!Array.isArray(details.components) || !details.components.length || details.components.length > 50)
+  if (
+    !Array.isArray(details.components) ||
+    !details.components.length ||
+    details.components.length > MAX_MIXTURE_COMPONENTS
+  )
     return t('catalogue.mixtureComponentLimit');
   const keys = new Set<string>();
   for (const item of details.components) {
@@ -29,13 +39,15 @@ export function validateSeedMixture(details: SeedMixtureDetails, t: Translator =
       !item.plantTypeId ||
       !Number.isFinite(item.percentage) ||
       item.percentage <= 0 ||
-      item.percentage > 100 ||
+      item.percentage > FULL_PERCENT ||
       keys.has(key)
     )
       return t('catalogue.mixtureInvalidComponent');
     keys.add(key);
   }
-  if (Math.abs(details.components.reduce((sum, item) => sum + item.percentage, 0) - 100) > 0.000001)
+  if (
+    Math.abs(details.components.reduce((sum, item) => sum + item.percentage, 0) - FULL_PERCENT) > PERCENTAGE_TOLERANCE
+  )
     return t('catalogue.mixtureTotal');
   return null;
 }

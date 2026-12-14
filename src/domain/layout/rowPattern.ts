@@ -1,6 +1,8 @@
+import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
+import { GRID_SIZE_CM } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
@@ -19,7 +21,6 @@ export type RowPattern =
   | { kind: 'in-row'; sequence: InRowSequence; entries: RowComponent[] };
 
 export const MAX_ROW_COMPONENTS = 8;
-export const gridDistance = (cm: number) => Math.ceil(cm / 5) * 5;
 export const patternComponents = (pattern: RowPattern): RowComponent[] =>
   pattern.kind === 'single'
     ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }]
@@ -44,7 +45,7 @@ export function inRowComponentIndex(sequence: InRowSequence, row: number, column
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const distance = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER - 5;
+  typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER - GRID_SIZE_CM;
 export function validateRowPattern(value: unknown, t: Translator = english): string | null {
   if (!object(value) || typeof value.kind !== 'string' || !['single', 'alternating', 'in-row'].includes(value.kind))
     return t('planting.validation.choosePattern');
@@ -76,7 +77,7 @@ export function validateRowPattern(value: unknown, t: Translator = english): str
       Object.keys(entry).some((key) => !['id', 'plant', 'plantSpacingCm'].includes(key)) ||
       typeof entry.id !== 'string' ||
       !entry.id.trim() ||
-      entry.id.length > 128 ||
+      entry.id.length > MAX_ID_LENGTH ||
       ids.has(entry.id) ||
       !validPlantSnapshot(entry.plant) ||
       !distance(entry.plantSpacingCm)

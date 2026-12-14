@@ -1,3 +1,4 @@
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
@@ -99,7 +100,7 @@ export async function deleteGarden(current: SavedGarden): Promise<void> {
 }
 
 export async function saveGardenName(current: SavedGarden, name: string): Promise<SavedGarden> {
-  if (!name.trim() || name.trim().length > 100) throw storageError('editor.gardenNameInvalid');
+  if (!name.trim() || name.trim().length > MAX_NAME_LENGTH) throw storageError('editor.gardenNameInvalid');
   const { data, error } = await getSupabaseClient()
     .from('gardens')
     .update({ name: name.trim() })

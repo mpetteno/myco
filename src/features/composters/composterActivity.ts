@@ -1,3 +1,4 @@
+import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { composterShapeLabels } from '@/domain/layout/composter';
 import type { ComposterDetails } from '@/domain/layout/composter';
 import type { Translator, TranslationKey } from '@/shared/i18n/i18n';
@@ -16,8 +17,8 @@ const changeTitles = {
 export function describeComposterChange(change: ComposterChange, t: Translator, locale: string) {
   const { bin, kind } = change;
   const titleCharacters = Array.from(t(changeTitles[kind], { name: bin.name }));
-  const longTitle = titleCharacters.length > 120;
-  const title = longTitle ? `${titleCharacters.slice(0, 119).join('')}…` : titleCharacters.join('');
+  const longTitle = titleCharacters.length > MAX_TITLE_LENGTH;
+  const title = longTitle ? `${titleCharacters.slice(0, MAX_TITLE_LENGTH - 1).join('')}…` : titleCharacters.join('');
   const fieldValue = (field: string, value: string) => t('composter.activity.value', { field, value });
   const lines = longTitle ? [fieldValue(t('editor.name'), bin.name)] : [];
   const cm = new Intl.NumberFormat(locale, { style: 'unit', unit: 'centimeter' });

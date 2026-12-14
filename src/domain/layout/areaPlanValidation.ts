@@ -2,19 +2,23 @@
 // rows that fit. Drawing a plan goes through the same checks, so a plan that can be saved
 // can always be drawn. See docs/areas.md.
 
+import { MAX_MIXTURE_COMPONENTS, PERCENTAGE_TOLERANCE } from '@/domain/catalogue/seedMixture';
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
+import { MAX_ID_LENGTH, MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
-import { areasFit, MAX_AREAS, rowAreas, rowClearances } from './areaPlan';
+import { AREA_PLAN_FORMAT, areasFit, MAX_AREAS, MAX_SOWING_DENSITY, rowAreas, rowClearances } from './areaPlan';
 import type { BedAreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
 import { bedsOverlap } from './bed';
+import { GRID_SIZE_CM, isOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
-import { validateMulchPlan } from './mulchPlan';
+import { MAX_MULCH_LAYERS, validateMulchPlan } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
-import { MAX_PREVIEW_PLANTS, validPlantSnapshot } from './plantingPlan';
+import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, validPlantSnapshot } from './plantingPlan';
 import { validPlantPositionId, validateRowPattern } from './rowPattern';
 
 function validateRow(area: PatternRowArea, t: Translator): string | null {
@@ -33,10 +37,11 @@ function validateRow(area: PatternRowArea, t: Translator): string | null {
     return t('planting.validation.invalidArea');
   if (
     !['width', 'length'].includes(area.rowDirection) ||
-    (area.rowCount !== null && (!Number.isSafeInteger(area.rowCount) || area.rowCount < 1 || area.rowCount > 20000)) ||
+    (area.rowCount !== null &&
+      (!Number.isSafeInteger(area.rowCount) || area.rowCount < 1 || area.rowCount > MAX_AREA_ROWS)) ||
     !Number.isFinite(area.rowSpacingCm) ||
     area.rowSpacingCm <= 0 ||
-    area.rowSpacingCm > Number.MAX_SAFE_INTEGER - 5
+    area.rowSpacingCm > Number.MAX_SAFE_INTEGER - GRID_SIZE_CM
   )
     return t('planting.validation.rowSettings');
   return null;
@@ -46,16 +51,16 @@ function validAreaFields(area: PlanArea): boolean {
   return (
     typeof area.id === 'string' &&
     area.id.trim().length > 0 &&
-    area.id.length <= 128 &&
+    area.id.length <= MAX_ID_LENGTH &&
     typeof area.name === 'string' &&
-    area.name.length <= 100 &&
+    area.name.length <= MAX_NAME_LENGTH &&
     ['crop', 'green_manure'].includes(area.purpose) &&
     ['rows', 'broadcast', 'unplanted'].includes(area.kind) &&
-    [area.xCm, area.yCm, area.widthCm, area.lengthCm].every((n) => Number.isSafeInteger(n) && n % 5 === 0) &&
+    [area.xCm, area.yCm, area.widthCm, area.lengthCm].every(isOnGridCm) &&
     area.xCm >= 0 &&
     area.yCm >= 0 &&
-    area.widthCm >= 5 &&
-    area.lengthCm >= 5
+    area.widthCm >= GRID_SIZE_CM &&
+    area.lengthCm >= GRID_SIZE_CM
   );
 }
 
@@ -79,7 +84,7 @@ function validateAreaUse(area: PlanArea, t: Translator): string | null {
 
 /** The mulch of one area. Layer identifiers are unique in the whole plan, so `layerIds` collects them. */
 function validateAreaMulch(area: PlanArea, layerIds: Set<string>, bed: GardenDimensions, t: Translator): string | null {
-  if (!Array.isArray(area.mulch) || area.mulch.length > 8) return t('planting.validation.layerLimit');
+  if (!Array.isArray(area.mulch) || area.mulch.length > MAX_MULCH_LAYERS) return t('planting.validation.layerLimit');
   if (!area.mulch.length) return null;
   const { id, xCm, yCm, widthCm, lengthCm } = area;
   const mulchArea = { id, name: area.name.trim() || 'Area', xCm, yCm, widthCm, lengthCm, layers: area.mulch };
@@ -97,17 +102,17 @@ function validateMixture(mixture: SeedMixtureSnapshot, t: Translator): string | 
     !mixture ||
     typeof mixture.id !== 'string' ||
     !mixture.id.trim() ||
-    mixture.id.length > 128 ||
+    mixture.id.length > MAX_ID_LENGTH ||
     typeof mixture.name !== 'string' ||
     !mixture.name.trim() ||
-    mixture.name.length > 100 ||
+    mixture.name.length > MAX_NAME_LENGTH ||
     typeof mixture.notes !== 'string' ||
-    mixture.notes.length > 2000 ||
+    mixture.notes.length > MAX_NOTES_LENGTH ||
     !Number.isSafeInteger(mixture.version) ||
     mixture.version < 1 ||
     !Array.isArray(mixture.components) ||
     !mixture.components.length ||
-    mixture.components.length > 50
+    mixture.components.length > MAX_MIXTURE_COMPONENTS
   )
     return t('planting.validation.invalidMixture');
   const crops = new Set<string>();
@@ -117,7 +122,7 @@ function validateMixture(mixture: SeedMixtureSnapshot, t: Translator): string | 
       !validPlantSnapshot(component.plant) ||
       !Number.isFinite(component.percentage) ||
       component.percentage <= 0 ||
-      component.percentage > 100
+      component.percentage > FULL_PERCENT
     )
       return t('planting.validation.invalidComponent');
     const crop = `${component.plant.id}:${component.plant.cultivarId ?? ''}`;
@@ -125,11 +130,11 @@ function validateMixture(mixture: SeedMixtureSnapshot, t: Translator): string | 
     crops.add(crop);
   }
   const total = mixture.components.reduce((sum, item) => sum + item.percentage, 0);
-  return Math.abs(total - 100) > 0.000001 ? t('planting.validation.percentages') : null;
+  return Math.abs(total - FULL_PERCENT) > PERCENTAGE_TOLERANCE ? t('planting.validation.percentages') : null;
 }
 
 function validateSowing(area: BroadcastArea, t: Translator): string | null {
-  if (!Number.isFinite(area.density) || area.density <= 0 || area.density > 1000000)
+  if (!Number.isFinite(area.density) || area.density <= 0 || area.density > MAX_SOWING_DENSITY)
     return t('planting.validation.density');
   // The purpose has already settled which of the two an area sows.
   if (area.sowing.kind === 'mixture') return validateMixture(area.sowing.mixture, t);
@@ -159,7 +164,7 @@ function validateAreaPlanFields(value: unknown, bed: GardenDimensions, t: Transl
   if (
     !value ||
     typeof value !== 'object' ||
-    plan.version !== 6 ||
+    plan.version !== AREA_PLAN_FORMAT ||
     plan.respectAreaSpacing !== false ||
     !Array.isArray(plan.areas) ||
     plan.areas.length > MAX_AREAS

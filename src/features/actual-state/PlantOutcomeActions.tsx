@@ -1,8 +1,9 @@
 import { useId, useRef, useState } from 'react';
 
+import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
-import { maxHarvestGrams } from '@/domain/records/plantOutcomes';
+import { MAX_HARVEST_GRAMS } from '@/domain/records/plantOutcomes';
 import type {
   PlantOutcomeGroupInput,
   PlantOutcomeInput,
@@ -77,7 +78,7 @@ export function PlantOutcomeForm({
       const weightGrams = kind !== 'dead' && field ? Number(field) : null;
       if (
         weightGrams !== null &&
-        (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > maxHarvestGrams)
+        (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > MAX_HARVEST_GRAMS)
       ) {
         setError(t('plants.weightInvalid'));
         return;
@@ -128,7 +129,7 @@ export function PlantOutcomeForm({
                     type="number"
                     inputMode="numeric"
                     min={1}
-                    max={maxHarvestGrams}
+                    max={MAX_HARVEST_GRAMS}
                     step={1}
                     value={fields.weights[key] ?? ''}
                     disabled={saving}
@@ -157,7 +158,7 @@ export function PlantOutcomeForm({
           <textarea
             id={commentId}
             rows={3}
-            maxLength={2000}
+            maxLength={MAX_NOTES_LENGTH}
             value={fields.notes}
             disabled={saving}
             onChange={(event) => onFields({ ...fields, notes: event.target.value })}

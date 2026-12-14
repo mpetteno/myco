@@ -1,4 +1,5 @@
 import type { DateRange } from '@/domain/advice/activityTiming';
+import { isoDay, LAST_DAY, MAX_YEAR, yearText } from '@/domain/calendar/days';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
@@ -28,7 +29,9 @@ export type GreenManureCutInput = { profile: GreenManureProfile; sowingId?: stri
 export type GreenManureCut = GreenManureCutInput & { sowingId: string };
 
 export const greenManureMonths: Record<GreenManureProfile, readonly number[]> = {
+  // oxlint-disable-next-line no-magic-numbers -- months of the year: September to November
   autumn: [9, 10, 11],
+  // oxlint-disable-next-line no-magic-numbers -- months of the year: March to May
   spring: [3, 4, 5],
 };
 
@@ -65,21 +68,27 @@ export function greenManureArea(garden: GardenDocument, activity: Suggestion) {
   }
 }
 
+/** April, as `Date` counts months from zero. An autumn mixture sown from April on is cut the spring after. */
+const APRIL_INDEX = 3;
+/** A spring mixture is cut six to nine weeks after it is sown. */
+const SPRING_CUT_EARLIEST_DAYS = 42;
+const SPRING_CUT_LATEST_DAYS = 63;
+
 export function greenManureCutWindow(profile: GreenManureProfile, sowingDay: string): DateRange | undefined {
   const sowing = parseDay(sowingDay);
   if (!sowing) return;
   const year = sowing.getUTCFullYear();
   if (profile === 'autumn') {
-    const springYear = year + (sowing.getUTCMonth() >= 3 ? 1 : 0);
-    if (springYear > 9999) return;
-    const label = String(springYear).padStart(4, '0');
+    const springYear = year + (sowing.getUTCMonth() >= APRIL_INDEX ? 1 : 0);
+    if (springYear > MAX_YEAR) return;
+    const label = yearText(springYear);
     return { start: `${label}-04-01`, end: `${label}-05-31` };
   }
   const after = (days: number) => {
     const day = new Date(sowing);
     day.setUTCDate(day.getUTCDate() + days);
-    return day.getUTCFullYear() <= 9999 ? day.toISOString().slice(0, 10) : undefined;
+    return day.getUTCFullYear() <= MAX_YEAR ? isoDay(day) : undefined;
   };
-  const start = after(42);
-  if (start) return { start, end: after(63) ?? '9999-12-31' };
+  const start = after(SPRING_CUT_EARLIEST_DAYS);
+  if (start) return { start, end: after(SPRING_CUT_LATEST_DAYS) ?? LAST_DAY };
 }

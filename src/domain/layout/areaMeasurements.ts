@@ -6,6 +6,7 @@ import type { GardenDimensions } from './garden';
 import { effectiveClearances } from './plantClearances';
 import type { ClearanceSide } from './plantClearances';
 import { previewPlanting } from './plantingGeometry';
+import { MAX_PREVIEW_PLANTS } from './plantingPlan';
 import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
@@ -129,7 +130,7 @@ export function layoutClearances(area: RowLayoutArea): Partial<Record<ClearanceS
     layout.columns < 1 ||
     !Number.isFinite(layout.rows) ||
     !Number.isFinite(layout.columns) ||
-    layout.rows * layout.columns > 20000
+    layout.rows * layout.columns > MAX_PREVIEW_PLANTS
   )
     return {};
   const { alongWidth, alongStart, columns, plantStep, rows, rowPosition } = layout;
@@ -156,10 +157,13 @@ export function actualClearances(measurements: AreaMeasurement[], area: { rowDir
   );
 }
 
+/** With more gaps than this, only the first, the last, the smallest and the largest are shown. */
+const MAX_GAPS_SHOWN = 4;
+
 export function visibleAreaMeasurements(all: AreaMeasurement[]): AreaMeasurement[] {
   const borders = all.filter((item) => item.kind === 'border' || item.kind === 'area-gap'),
     gaps = all.filter((item) => item.kind !== 'border' && item.kind !== 'area-gap');
-  if (gaps.length <= 4) return all;
+  if (gaps.length <= MAX_GAPS_SHOWN) return all;
   const min = gaps.reduce((a, b) => (a.distanceCm <= b.distanceCm ? a : b));
   const max = gaps.reduce((a, b) => (a.distanceCm >= b.distanceCm ? a : b));
   return [...borders, ...new Map([gaps[0], min, max, gaps.at(-1)!].map((item) => [item.id, item])).values()];

@@ -1,9 +1,12 @@
 // The area plan of a bed: its areas and what each holds. A row area always holds a pattern,
 // and the stored format number is 6, as in the database. See docs/areas.md.
 
+import { DEFAULT_BORDER_DISTANCE_CM } from '@/domain/catalogue/catalogue';
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
+import { CM2_PER_M2 } from '@/shared/units/area';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed, BedBounds } from './bed';
@@ -17,6 +20,10 @@ import { patternComponents, plantedPatternComponents } from './rowPattern';
 import type { RowPattern } from './rowPattern';
 
 export const MAX_AREAS = 12;
+/** The number the stored plan carries as its format, as in the database. */
+export const AREA_PLAN_FORMAT = 6;
+/** The most seed an area can be sown with, in grams per square metre. */
+export const MAX_SOWING_DENSITY = 1_000_000;
 export type AreaKind = 'rows' | 'broadcast';
 export type AreaPurpose = 'crop' | 'green_manure';
 export type SeedSelection = { kind: 'crop'; plant: PlantSnapshot } | { kind: 'mixture'; mixture: SeedMixtureSnapshot };
@@ -46,8 +53,13 @@ export type BroadcastArea = AreaBase & {
 // Left where a draft removed the planting; the editor cannot create this kind.
 export type UnplantedArea = AreaBase & { kind: 'unplanted'; prepared: true };
 export type PlanArea = PatternRowArea | BroadcastArea | UnplantedArea;
-export type BedAreaPlan = { version: 6; respectAreaSpacing: false; areas: PlanArea[]; groundWork?: GroundWork[] };
-export const emptyAreaPlan = (): BedAreaPlan => ({ version: 6, respectAreaSpacing: false, areas: [] });
+export type BedAreaPlan = {
+  version: typeof AREA_PLAN_FORMAT;
+  respectAreaSpacing: false;
+  areas: PlanArea[];
+  groundWork?: GroundWork[];
+};
+export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 // Display names always follow the most specific saved planting selection.
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
@@ -80,7 +92,9 @@ export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
 }
 /** The smallest distance from the border that every crop of a row allows. */
 export function patternMinimum(area: PatternRowArea): number {
-  return Math.max(...patternComponents(area.pattern).map((entry) => entry.plant.borderDistanceCm ?? 15));
+  return Math.max(
+    ...patternComponents(area.pattern).map((entry) => entry.plant.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
+  );
 }
 /** The clearances a row asks for and the smallest its crops allow. */
 export const rowClearances = (area: PatternRowArea): ClearanceArea => ({
@@ -130,14 +144,14 @@ export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions) {
   );
 }
 export function sowingQuantity(area: BroadcastArea) {
-  const total = (area.density * area.widthCm * area.lengthCm) / 10000;
+  const total = (area.density * area.widthCm * area.lengthCm) / CM2_PER_M2;
   return {
     total,
     components:
       area.sowing.kind === 'mixture'
         ? area.sowing.mixture.components.map((item) => ({
             name: plantLabel(item.plant),
-            grams: (total * item.percentage) / 100,
+            grams: (total * item.percentage) / FULL_PERCENT,
           }))
         : [],
   };

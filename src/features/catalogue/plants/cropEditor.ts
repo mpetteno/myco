@@ -51,10 +51,13 @@ export const editorOwner = (cropId: string, cultivarId?: string): CompanionTarge
   id: cultivarId ?? cropId,
 });
 
+/** A row that is already saved outranks any new one about the same pair. */
+const SAVED_ROW_PRIORITY = 100;
+
 function uniqueRelationships(rows: EditorRow[]): EditorRow[] {
   const weights: Record<string, number> = { family: 0, plant: 1, cultivar: 3 };
   const priority = (row: EditorRow) => {
-    if (row.original) return 100;
+    if (row.original) return SAVED_ROW_PRIORITY;
     const source = row.source!;
     if (row.table === 'companion_rules') {
       const first = source.first as CompanionTarget,

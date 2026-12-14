@@ -8,7 +8,7 @@ type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recor
 export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
 export type FillPage = { readings: FillReading[]; hasMore: boolean };
 export type RecordedLayout = { id: string; version: number };
-const pageSize = 20;
+const PAGE_SIZE = 20;
 
 const readingFromRow = (row: ReadingRow): FillReading => ({
   id: row.id,
@@ -62,11 +62,11 @@ export async function loadFillReadings(
     .eq('composter_id', binId)
     .lt('recorded_at', endOfInspectionDay(day))
     .order('reading_order', { ascending: false })
-    .limit(pageSize + 1);
+    .limit(PAGE_SIZE + 1);
   if (before !== undefined) query = query.lt('reading_order', before);
   const { data, error } = await query;
   if (error) throw error;
-  return { readings: (data as ReadingRow[]).slice(0, pageSize).map(readingFromRow), hasMore: data.length > pageSize };
+  return { readings: (data as ReadingRow[]).slice(0, PAGE_SIZE).map(readingFromRow), hasMore: data.length > PAGE_SIZE };
 }
 
 export async function recordFillReading(

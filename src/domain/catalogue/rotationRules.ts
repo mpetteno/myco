@@ -2,6 +2,9 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 
 import type { RotationRule } from './referenceModel';
 
+/** A rule about a variety outranks any mix of rules about its crop (1 a side) or family (0). */
+const VARIETY_RULE_WEIGHT = 3;
+
 /** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
 export type RuleSide = 'current' | 'previous';
 type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
@@ -18,8 +21,8 @@ export function rotationAdvice(current: RotationPlant, previous: RotationPlant, 
         ? rule[`${prefix}_plant_type_id`] === plant.id
         : rule[`${prefix}_family_id`] === plant.familyId;
   const score = (rule: RotationRule) =>
-    (rule.current_cultivar_id ? 3 : rule.current_plant_type_id ? 1 : 0) +
-    (rule.previous_cultivar_id ? 3 : rule.previous_plant_type_id ? 1 : 0);
+    (rule.current_cultivar_id ? VARIETY_RULE_WEIGHT : rule.current_plant_type_id ? 1 : 0) +
+    (rule.previous_cultivar_id ? VARIETY_RULE_WEIGHT : rule.previous_plant_type_id ? 1 : 0);
   const matching = rules.filter((rule) => matches(rule, 'current', current) && matches(rule, 'previous', previous));
   const priority = Math.max(-1, ...matching.map(score));
   const applicable = matching.filter((rule) => score(rule) === priority);

@@ -10,6 +10,8 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 
+import { monthOf } from './days';
+
 type HarvestSource = { role: 'crop'; plant: PlantSnapshot } | { role: 'mulch'; material: MulchType };
 export type HarvestBed = { gardenId: string; id: string; name: string };
 export type HarvestMatch = HarvestSource & {
@@ -23,7 +25,7 @@ export type HarvestMatch = HarvestSource & {
 export function harvestMatchesInMonth(byDay: ReadonlyMap<string, HarvestMatch[]>, month: string) {
   const grouped = new Map<string, { match: HarvestMatch; beds: Map<string, HarvestBed> }>();
   for (const [day, matches] of byDay) {
-    if (day.slice(0, 7) !== month) continue;
+    if (monthOf(day) !== month) continue;
     for (const match of matches) {
       const beds = grouped.get(match.key)?.beds ?? new Map<string, HarvestBed>();
       for (const bed of match.beds) beds.set(bed.id, bed);

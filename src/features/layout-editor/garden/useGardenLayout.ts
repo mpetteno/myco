@@ -1,3 +1,4 @@
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import { bedsOverlap, findFreePosition, isInsideGarden } from '@/domain/layout/bed';
@@ -149,7 +150,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
 
   function renameGarden(name: string): string | null {
     const trimmed = name.trim();
-    if (!trimmed || trimmed.length > 100) return t('editor.gardenNameInvalid');
+    if (!trimmed || trimmed.length > MAX_NAME_LENGTH) return t('editor.gardenNameInvalid');
     commit({ ...snapshot.current, name: trimmed });
     return null;
   }

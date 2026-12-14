@@ -10,6 +10,7 @@ import type {
   PlantCultivar,
   RuleDetails,
 } from '@/domain/catalogue/catalogue';
+import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { catalogueErrorMessage } from '@/features/catalogue/catalogueErrors';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/CatalogueLanguageField';
@@ -185,7 +186,7 @@ export function CompanionRuleForm({
         <TextField
           id="companion-notes"
           label={t('translation.reason')}
-          maxLength={2000}
+          maxLength={MAX_NOTES_LENGTH}
           value={
             readOnly && current ? display.field('companion_rules', current.id, 'notes', notes, current.version) : notes
           }

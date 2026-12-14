@@ -11,6 +11,7 @@ import {
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { moonPhaseForDay, moonPhaseOn, moonPhaseLabels, primaryMoonPhases } from '@/domain/advice/moonCalendar';
 import type { PrimaryMoonPhase } from '@/domain/advice/moonCalendar';
+import { monthOf } from '@/domain/calendar/days';
 import { moonPreferenceLabels } from '@/domain/catalogue/catalogue';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedEvent, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
@@ -164,12 +165,12 @@ export function ActivityDateAdvice({
   const [open, setOpen] = useState(true);
   const calendarSummary = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (date) setMonth(date.slice(0, 7));
+    if (date) setMonth(monthOf(date));
   }, [date]);
   const suggestedDay = timing?.suggestedDay;
   const recommendedLabel = t('planning.suggestedDays');
-  const preferredMonth = month ?? (date || suggestedDay || timing?.regional?.start || today).slice(0, 7);
-  const minMonth = minDay?.slice(0, 7);
+  const preferredMonth = month ?? monthOf(date || suggestedDay || timing?.regional?.start || today);
+  const minMonth = minDay && monthOf(minDay);
   const shown = minMonth && preferredMonth < minMonth ? minMonth : preferredMonth;
   const selectedPhase = moonPhaseForDay(date);
   return (
@@ -187,7 +188,7 @@ export function ActivityDateAdvice({
               className="max-w-full wrap-anywhere"
               onClick={() => {
                 onDate(suggestedDay);
-                setMonth(suggestedDay.slice(0, 7));
+                setMonth(monthOf(suggestedDay));
               }}
             >
               {t('planning.useSuggestedDate', { date: formatPlanningDay(locale, suggestedDay) })}
@@ -240,9 +241,9 @@ export function ActivityDateAdvice({
             entries={[]}
             onMonth={setMonth}
             showToday={!minDay || today >= minDay}
-            onToday={() => setMonth(today.slice(0, 7))}
+            onToday={() => setMonth(monthOf(today))}
             onDay={(day) => {
-              setMonth(day.slice(0, 7));
+              setMonth(monthOf(day));
               onDate(day);
             }}
             decorateDay={(day) => {

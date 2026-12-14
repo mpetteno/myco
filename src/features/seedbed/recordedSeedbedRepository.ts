@@ -2,6 +2,7 @@ import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedS
 import { timelineError } from '@/features/actual-state/timelineRepository';
 import { taskFromRow } from '@/features/calendar/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 type SeedbedEventRow = {
   id: string;
@@ -25,7 +26,7 @@ export async function loadRecordedSeedbed(gardenId: string): Promise<SeedbedEven
       .is('deleted_at', null)
       .gt('event_order', cursor)
       .order('event_order')
-      .limit(200);
+      .limit(READ_PAGE_SIZE);
     if (error) throw timelineError(error);
     const rows = data as SeedbedEventRow[];
     for (const row of rows) {
@@ -40,7 +41,7 @@ export async function loadRecordedSeedbed(gardenId: string): Promise<SeedbedEven
         changes: row.changes,
       });
     }
-    if (rows.length < 200) return events;
+    if (rows.length < READ_PAGE_SIZE) return events;
     cursor = Number(rows.at(-1)!.event_order);
   }
 }

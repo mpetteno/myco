@@ -8,8 +8,11 @@ import {
   validateDetails,
   validatePlantDetails,
   moonPreferenceLabels,
+  MAX_SCIENTIFIC_NAME_LENGTH,
 } from '@/domain/catalogue/catalogue';
 import type { FamilyDetails, MoonPreference, PlantDetails, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
+import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { catalogueErrorMessage } from '@/features/catalogue/catalogueErrors';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/CatalogueLanguageField';
@@ -152,7 +155,7 @@ export function PlantEntryForm({
           id="catalogue-entry-name"
           label={t('catalogue.label.name')}
           required
-          maxLength={100}
+          maxLength={MAX_NAME_LENGTH}
           value={
             readOnly && current ? display.name(kind === 'family' ? 'plant_families' : 'plant_types', current) : name
           }
@@ -182,7 +185,7 @@ export function PlantEntryForm({
           <TextField
             id="crop-scientific-name"
             label={t('catalogue.scientificName')}
-            maxLength={200}
+            maxLength={MAX_SCIENTIFIC_NAME_LENGTH}
             value={scientificName}
             disabled={pending || readOnly}
             onChange={(event) => setScientificName(event.target.value)}
@@ -223,8 +226,8 @@ export function PlantEntryForm({
         <NumberField
           id="catalogue-border-distance"
           label={t('translation.minimumBorder')}
-          min={5}
-          step={5}
+          min={GRID_SIZE_CM}
+          step={GRID_SIZE_CM}
           required
           value={border}
           disabled={pending || readOnly}
@@ -243,7 +246,7 @@ export function PlantEntryForm({
         <TextField
           id="catalogue-entry-notes"
           label={t('translation.notesOptional')}
-          maxLength={2000}
+          maxLength={MAX_NOTES_LENGTH}
           value={
             readOnly && current
               ? display.field(kind === 'family' ? 'plant_families' : 'plant_types', current.id, 'notes', notes)

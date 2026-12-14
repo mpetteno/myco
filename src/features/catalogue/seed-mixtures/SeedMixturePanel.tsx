@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
-import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
+import { validateSeedMixture, MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
+import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/CatalogueEntryRow';
@@ -17,8 +18,10 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
+import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { loadSeedMixtures, saveSeedMixture } from './seedMixtureRepository';
 
@@ -250,7 +253,7 @@ function SeedMixtureForm({
           id="mixture-name"
           label={t('catalogue.label.name')}
           required
-          maxLength={100}
+          maxLength={MAX_NAME_LENGTH}
           value={readOnly && current ? display.name('seed_mixtures', current) : name}
           disabled={pending || readOnly || !!refresh}
           onChange={(event) => setName(event.target.value)}
@@ -268,7 +271,7 @@ function SeedMixtureForm({
         <TextField
           id="mixture-notes"
           label={t('translation.notesOptional')}
-          maxLength={2000}
+          maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field('seed_mixtures', current.id, 'notes', notes) : notes}
           disabled={pending || readOnly || !!refresh}
           onChange={(event) => setNotes(event.target.value)}
@@ -313,8 +316,8 @@ function SeedMixtureForm({
               id={`mixture-percentage-${index}`}
               label={t('translation.percentage')}
               unit="%"
-              min={0.000001}
-              max={100}
+              min={SMALLEST_POSITIVE_AMOUNT}
+              max={FULL_PERCENT}
               step="any"
               required
               value={component.percentage || ''}
@@ -337,7 +340,7 @@ function SeedMixtureForm({
         </p>
         <Button
           variant="secondary"
-          disabled={pending || readOnly || !!refresh || components.length >= 50}
+          disabled={pending || readOnly || !!refresh || components.length >= MAX_MIXTURE_COMPONENTS}
           onClick={() => setComponents([...components, { plantTypeId: '', cultivarId: null, percentage: 0 }])}
         >
           {t('translation.addComponent')}

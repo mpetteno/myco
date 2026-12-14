@@ -1,10 +1,12 @@
+import { monthNumberOf, shiftYears } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import type { PatternPreview } from '@/domain/layout/patternGeometry';
 import { previewAreaPlan } from '@/domain/layout/patternGeometry';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { replacePatternCrop } from './patternReplacement';
 export { monthInWindow } from '@/domain/catalogue/calendarMonths';
-import { companionAdvice } from '@/domain/catalogue/catalogue';
+import { companionAdvice, DEFAULT_BORDER_DISTANCE_CM } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { plantingWindow, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import { effectiveCalendar, effectiveGuidance } from '@/domain/catalogue/referenceModel';
@@ -78,7 +80,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
     : undefined;
   const patternPreview = mixed ? previewAreaPlan(plan, bed) : undefined;
   const planKey = mixed ? JSON.stringify(plan) : undefined;
-  const month = Number(date.slice(5, 7));
+  const month = monthNumberOf(date);
   const profile = regionalCalendar(references, location);
   const notices: SuggestionReason[] = [];
   if (!location) notices.push({ code: 'suggestions.regionMissing' });
@@ -113,7 +115,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
       values: {
         plant: plantLabel(observation.plant),
         date: observation.lastDate,
-        percent: Math.round((overlap / targetSurface) * 100),
+        percent: Math.round((overlap / targetSurface) * FULL_PERCENT),
       },
       sourceIds: [observation.eventId],
     });
@@ -180,7 +182,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
             // A still-recorded crop has no known removal date. For a closed
             // observation use the next checkpoint as a conservative upper bound.
             const bound = observation.endedAt ?? date;
-            const anniversary = `${String(Number(bound.slice(0, 4)) + years).padStart(4, '0')}${bound.slice(4)}`;
+            const anniversary = shiftYears(bound, years);
             if (anniversary > date) {
               intervalObservations.add(observation);
               reasons.push({
@@ -270,7 +272,10 @@ export function suggest(input: SuggestionInput): SuggestionResult {
             rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
             rowCount: selected.kind === 'rows' ? selected.rowCount : 2,
             // A row keeps the border distance of the crop it holds now, not the candidate's.
-            minimumClearanceCm: selected.kind === 'rows' ? patternMinimum(selected) : (plant.borderDistanceCm ?? 15),
+            minimumClearanceCm:
+              selected.kind === 'rows'
+                ? patternMinimum(selected)
+                : (plant.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
             cropName: plant.name,
           });
           if (layout.error || !layout.columns || !layout.rows)

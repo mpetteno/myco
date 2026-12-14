@@ -20,6 +20,7 @@ import type { WorkItem } from '@/domain/activities/taskWork';
 import { formatAmount, validAmount, amendmentReferenceLabels } from '@/domain/catalogue/productCatalogue';
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { loadSuggestionHistory } from '@/features/actual-state/historyRepository';
 import type { usePlanningReferences } from '@/features/advice/usePlanningReferences';
@@ -28,6 +29,8 @@ import type { useGroundCatalogue } from '@/features/catalogue/products/groundRep
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Select } from '@/shared/ui/SelectField';
+import { CM2_PER_M2 } from '@/shared/units/area';
+import { GRAMS_PER_KG } from '@/shared/units/mass';
 
 type WeightUnit = 'g' | 'kg';
 export function useAmendmentHistory(gardenId: string, revision: string, enabled: boolean) {
@@ -75,7 +78,7 @@ type Props = {
 const field =
   'mt-1 block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 dark:border-stone-700 dark:bg-stone-900';
 const surface = ({ bounds }: AmendmentTarget, locale: string) =>
-  `${((bounds.widthCm * bounds.lengthCm) / 10_000).toLocaleString(locale, { maximumFractionDigits: 4 })} m²`;
+  `${((bounds.widthCm * bounds.lengthCm) / CM2_PER_M2).toLocaleString(locale, { maximumFractionDigits: 4 })} m²`;
 
 export function PreparationAmendments({
   scope,
@@ -230,7 +233,7 @@ function AmendmentEntry({
   const target = advice?.target ?? targets.find((target) => (target.areaId ?? '') === areaId) ?? targets[0];
   const rate = amendmentRate(category);
   const grams = target && estimatedAmendmentGrams(rate, target.bounds);
-  const unitFactor = unit === 'kg' ? 1000 : 1;
+  const unitFactor = unit === 'kg' ? GRAMS_PER_KG : 1;
   const amount = override ?? (grams === undefined ? '' : String(Number((grams / unitFactor).toPrecision(8))));
   const kind = category && amendmentKind(category);
   const material = kind && rate === amendmentStarterRates[kind] ? t(amendmentReferenceLabels[kind]) : undefined;
@@ -310,7 +313,7 @@ function AmendmentEntry({
             {t('amendment.productName')}
             <input
               className={field}
-              maxLength={100}
+              maxLength={MAX_NAME_LENGTH}
               value={productName}
               onKeyDown={addOnEnter}
               onChange={(event) => {

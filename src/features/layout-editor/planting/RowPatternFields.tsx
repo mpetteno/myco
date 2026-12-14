@@ -3,7 +3,8 @@ import { useContext, useState } from 'react';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { patternComponentColors } from '@/domain/layout/cropColors';
-import { gridDistance, inRowComponentIndex, patternComponents } from '@/domain/layout/rowPattern';
+import { ceilToGridCm } from '@/domain/layout/garden';
+import { inRowComponentIndex, patternComponents } from '@/domain/layout/rowPattern';
 import type { InRowSequence, RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent, removeRowComponent, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
@@ -12,6 +13,7 @@ import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
+import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -116,7 +118,7 @@ export function RowPatternFields({
             {t('editor.inRowHelp', {
               gap: components.every((entry) => entry.plantSpacingCm > 0)
                 ? t('editor.gridGap', {
-                    gap: gridDistance(Math.max(...components.map((entry) => entry.plantSpacingCm))),
+                    gap: ceilToGridCm(Math.max(...components.map((entry) => entry.plantSpacingCm))),
                   })
                 : '',
             })}
@@ -200,7 +202,7 @@ export function RowPatternFields({
                     id={`pattern-spacing-${entry.id}`}
                     label={t('editor.betweenPlants')}
                     required
-                    min={0.000001}
+                    min={SMALLEST_POSITIVE_AMOUNT}
                     step="any"
                     value={entry.plantSpacingCm || ''}
                     onChange={(event) => {

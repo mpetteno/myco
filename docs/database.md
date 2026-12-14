@@ -205,6 +205,28 @@ raises a new `P4xxx` code, add its name and a message for it:
 `tests/architecture/error-codes.test.mjs` fails until both exist, and whenever a
 code is written as a literal elsewhere in `src`.
 
+## Limits
+
+The database refuses a value that is too long or too large, and the app checks
+the same limit first, to explain it. The app declares each limit once:
+
+| Limit | Declared in |
+| --- | --- |
+| Lengths shared by every record: names 100, titles 120, identifiers 128, notes 2000; the largest `integer` | `src/domain/fieldLimits.ts` |
+| Areas in a bed, sowing density, plan format number | `src/domain/layout/areaPlan.ts` |
+| Plants in a plan, rows in an area | `src/domain/layout/plantingPlan.ts` |
+| Crops in a row pattern; mulch layers; ground work rows | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
+| Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
+| Checklist items, their text, the recap | `src/domain/activities/taskWork.ts` |
+| Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
+| Note text and the name of what a note is about | `src/domain/notes/noteModel.ts` |
+
+A screen takes the limit from there, for a field's `maxLength` as much as for a
+check. When a migration changes a limit, change the constant with it:
+`tests/database/layout-document/limits.test.mjs` builds a value at each limit
+and one past it from the app's constant, and fails unless the app and the
+database both accept the first and refuse the second.
+
 ## Changing the schema
 
 1. Add a migration with `npm run db:new <name>`. Never edit an applied file.

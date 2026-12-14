@@ -4,6 +4,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { AdviceReasons } from './CropAdvice';
 
@@ -68,7 +69,7 @@ export function GroundRotationHistory({
                         observation.code === 'suggestions.componentHistoryEvidence'
                           ? 'planning.groundComponentCoverage'
                           : 'planning.groundCoverage',
-                        { percent: percentFormat.format(coverage / 100) },
+                        { percent: percentFormat.format(coverage / FULL_PERCENT) },
                       )}
                     </p>
                   )}

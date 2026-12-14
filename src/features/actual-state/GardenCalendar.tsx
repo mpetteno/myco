@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { activityTypes, activityTypeLabels, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import { LAST_DAY, monthOf } from '@/domain/calendar/days';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import { compareEvents, parseDay } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
@@ -84,7 +85,7 @@ export function GardenCalendar({
   const today = useCalendarToday(visible);
   const day = inspection.date;
   const gardens = useMemo(() => [garden], [garden]);
-  const month = day.slice(0, 7);
+  const month = monthOf(day);
   const harvestBedId = bedId ?? bed;
   const harvest = useHarvestCalendar({
     userId,
@@ -331,7 +332,7 @@ export function GardenCalendar({
                   aria-label={t('timeline.date')}
                   type="date"
                   min="0001-01-01"
-                  max="9999-12-31"
+                  max={LAST_DAY}
                   value={day}
                   disabled={busy}
                   onChange={(event) => onDay(event.target.value)}

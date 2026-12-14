@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { areaPlants } from '@/domain/advice/groundHistory';
+import { MONTHS_PER_YEAR } from '@/domain/calendar/days';
 import { formatWindows, monthInWindow, monthName } from '@/domain/catalogue/calendarMonths';
 import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
@@ -199,7 +200,7 @@ export function GrowingCalendar({
             <Button
               variant="secondary"
               aria-label={t('seasonal.previousMonth')}
-              onClick={() => setMonth(month === 1 ? 12 : month - 1)}
+              onClick={() => setMonth(month === 1 ? MONTHS_PER_YEAR : month - 1)}
             >
               ←
             </Button>
@@ -209,7 +210,11 @@ export function GrowingCalendar({
               value={month}
               onChange={(event) => setMonth(Number(event.target.value))}
             />
-            <Button variant="secondary" aria-label={t('seasonal.nextMonth')} onClick={() => setMonth((month % 12) + 1)}>
+            <Button
+              variant="secondary"
+              aria-label={t('seasonal.nextMonth')}
+              onClick={() => setMonth((month % MONTHS_PER_YEAR) + 1)}
+            >
               →
             </Button>
             <Button variant="secondary" onClick={() => setMonth(new Date().getMonth() + 1)}>
@@ -286,7 +291,7 @@ export function GrowingCalendar({
                       aria-label={formatWindows(windows(entry), locale) || t('catalogue.noWindows')}
                       className="grid grid-cols-12 gap-0.5"
                     >
-                      {Array.from({ length: 12 }, (_, i) => (
+                      {Array.from({ length: MONTHS_PER_YEAR }, (_, i) => (
                         <span
                           key={i}
                           title={monthName(i + 1, locale, 'long')}

@@ -9,6 +9,7 @@ import type {
   TranslatedFields,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
+import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
@@ -356,7 +357,7 @@ function LanguageField({
           label={t('translation.fieldLanguage', { field: label, language: t(languageMessage[language]) })}
           lang={language}
           dir="auto"
-          maxLength={100}
+          maxLength={MAX_NAME_LENGTH}
           required={value !== null}
           disabled={disabled || value === null}
           value={value ?? ''}
@@ -370,7 +371,7 @@ function LanguageField({
           lang={language}
           dir="auto"
           rows={3}
-          maxLength={2000}
+          maxLength={MAX_NOTES_LENGTH}
           disabled={disabled || value === null}
           value={value ?? ''}
           placeholder={source}

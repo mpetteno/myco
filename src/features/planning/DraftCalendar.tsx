@@ -4,6 +4,7 @@ import { dayInMonth } from '@/domain/activities/gardenTimeline';
 import { activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { formatPlanningDay } from '@/domain/advice/activityTiming';
+import { monthOf } from '@/domain/calendar/days';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -149,7 +150,7 @@ export function DraftCalendar({
     >
       <h3 className="font-semibold">{t('timeline.draftCalendar')}</h3>
       <WorkMonthGrid
-        month={day.slice(0, 7)}
+        month={monthOf(day)}
         day={day}
         entries={[]}
         onDay={setDay}

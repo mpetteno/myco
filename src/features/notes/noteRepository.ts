@@ -1,3 +1,4 @@
+import { MAX_NOTE_TARGET_LABEL_LENGTH } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
 import { messageForCode } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
@@ -6,7 +7,7 @@ import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepositor
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
-const pageSize = 20;
+const PAGE_SIZE = 20;
 type NoteRow = {
   id: string;
   revision: number;
@@ -67,9 +68,9 @@ export async function listNotes(gardenId: string, { target, kind, category }: Fi
     .order('observed_on', { ascending: false })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
-    .limit(pageSize + 1);
+    .limit(PAGE_SIZE + 1);
   if (error) throw error;
-  return { notes: (data as NoteRow[]).slice(0, pageSize).map(fromRow), hasMore: data.length > pageSize };
+  return { notes: (data as NoteRow[]).slice(0, PAGE_SIZE).map(fromRow), hasMore: data.length > PAGE_SIZE };
 }
 
 export function stageNoteImage(gardenId: string, imageId: string, file: File) {
@@ -101,7 +102,7 @@ export async function saveNote(
     p_target_kind: target.kind,
     p_target_id: 'id' in target ? target.id : null,
     p_bed_id: target.kind === 'area' ? target.bedId : null,
-    p_target_label: 'label' in target ? target.label.slice(0, 300) : null,
+    p_target_label: 'label' in target ? target.label.slice(0, MAX_NOTE_TARGET_LABEL_LENGTH) : null,
     p_observed_on: note.date,
     p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     p_body: note.body,

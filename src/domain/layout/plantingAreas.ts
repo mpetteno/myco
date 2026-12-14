@@ -1,13 +1,27 @@
 import { findFreePosition } from './bed';
 import type { BedBounds } from './bed';
+import { GRID_SIZE_CM, halfOnGridCm } from './garden';
 import type { GardenDimensions } from './garden';
+
+/** A new area that cannot have the whole bed or half of it is tried at this size. */
+const PREFERRED_AREA_SIZE_CM = 100;
 
 export function freeArea(size: GardenDimensions, areas: BedBounds[]): BedBounds | null {
   const widths = [
-    ...new Set([size.widthCm, Math.max(5, Math.floor(size.widthCm / 10) * 5), Math.min(100, size.widthCm), 5]),
+    ...new Set([
+      size.widthCm,
+      Math.max(GRID_SIZE_CM, halfOnGridCm(size.widthCm)),
+      Math.min(PREFERRED_AREA_SIZE_CM, size.widthCm),
+      GRID_SIZE_CM,
+    ]),
   ].sort((a, b) => b - a);
   const lengths = [
-    ...new Set([size.lengthCm, Math.max(5, Math.floor(size.lengthCm / 10) * 5), Math.min(100, size.lengthCm), 5]),
+    ...new Set([
+      size.lengthCm,
+      Math.max(GRID_SIZE_CM, halfOnGridCm(size.lengthCm)),
+      Math.min(PREFERRED_AREA_SIZE_CM, size.lengthCm),
+      GRID_SIZE_CM,
+    ]),
   ].sort((a, b) => b - a);
   for (const widthCm of widths)
     for (const lengthCm of lengths) {

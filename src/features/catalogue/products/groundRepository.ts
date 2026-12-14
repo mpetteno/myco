@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import type { GroundCatalogue, PreparationRate, Product, ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 type Tables = { products: Product; product_categories: ProductCategory; preparation_rates: PreparationRate };
 
@@ -9,16 +10,16 @@ export async function loadGroundCatalogue(userId: string): Promise<GroundCatalog
   const client = getSupabaseClient();
   async function rows<T>(table: keyof Tables, order: string) {
     const result: T[] = [];
-    for (let offset = 0; ; offset += 200) {
+    for (let offset = 0; ; offset += READ_PAGE_SIZE) {
       const { data, error } = await client
         .from(table)
         .select('*')
         .order(order)
         .order('id')
-        .range(offset, offset + 199);
+        .range(offset, offset + READ_PAGE_SIZE - 1);
       if (error) throw error;
       result.push(...(data as T[]));
-      if (data.length < 200) return result;
+      if (data.length < READ_PAGE_SIZE) return result;
     }
   }
   const [products, categories, rates, admin] = await Promise.all([

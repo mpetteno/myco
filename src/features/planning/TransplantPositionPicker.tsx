@@ -5,6 +5,7 @@ import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 const marks = {
   available: { style: 'border-stone-500 bg-white dark:bg-stone-950', mark: '○', label: 'timeline.positionsAvailable' },
@@ -22,7 +23,7 @@ const marks = {
     label: 'timeline.positionsOther',
   },
 } as const;
-const pageSize = 180;
+const PAGE_SIZE = 180;
 
 function axisSize(coordinates: number[], length: number, minimum: number) {
   const distinct = [...new Set(coordinates)].sort((a, b) => a - b);
@@ -57,9 +58,9 @@ export function TransplantPositionPicker({
   const display = useCatalogueText();
   const [page, setPage] = useState(0);
   const [anchor, setAnchor] = useState<{ id: string; selecting: boolean }>();
-  const pages = Math.ceil(layout.points.length / pageSize);
+  const pages = Math.ceil(layout.points.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(0, pages - 1));
-  const points = layout.points.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const points = layout.points.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
   const selection = new Set(selected);
   const editable = new Set(selectable);
   const reservations = new Set(scheduled);
@@ -143,8 +144,8 @@ export function TransplantPositionPicker({
                 y: point.yCm - layout.area.yCm,
               });
               const style = {
-                left: `${(100 * (point.xCm - layout.area.xCm)) / layout.area.widthCm}%`,
-                top: `${(100 * (point.yCm - layout.area.yCm)) / layout.area.lengthCm}%`,
+                left: `${(FULL_PERCENT * (point.xCm - layout.area.xCm)) / layout.area.widthCm}%`,
+                top: `${(FULL_PERCENT * (point.yCm - layout.area.yCm)) / layout.area.lengthCm}%`,
               };
               const className = `absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border ${mark.style}`;
               return canSelect ? (

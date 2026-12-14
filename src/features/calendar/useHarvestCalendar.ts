@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { WorkEvent } from '@/domain/activities/workModel';
 import { monthGridDates } from '@/domain/calendar/calendarMonth';
+import { isoDay, monthNumberOf } from '@/domain/calendar/days';
 import { harvestMatches, harvestMatchesInMonth, harvestSnapshotsByDay } from '@/domain/calendar/harvestModel';
 import type { HarvestBed, HarvestMatch } from '@/domain/calendar/harvestModel';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
@@ -69,7 +70,7 @@ export function useHarvestCalendar({
     const days = singleDay
       ? [singleDay]
       : monthGridDates(month)
-          .map((date) => date.toISOString().slice(0, 10))
+          .map((date) => isoDay(date))
           .filter(parseDay);
     return harvestSnapshotsByDay(
       gardens.map((garden) => garden.id),
@@ -144,7 +145,7 @@ export function useHarvestCalendar({
     const byId = new Map(gardens.map((garden) => [garden.id, garden]));
     const bySnapshotMonth = new Map<string, HarvestMatch[]>();
     for (const [date, events] of requested) {
-      const month = Number(date.slice(5, 7));
+      const month = monthNumberOf(date);
       const daily: HarvestMatch[] = [];
       for (const event of events) {
         const snapshot = current.snapshots.get(event.id);

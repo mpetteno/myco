@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { capacityLitres, coverageCapacityFraction, defaultCompostDepthCm } from '@/domain/layout/composter';
+import { capacityLitres, COVERAGE_CAPACITY_FRACTION, DEFAULT_COMPOST_DEPTH_CM } from '@/domain/layout/composter';
 import { getGardenRecap } from '@/domain/layout/summarizeGarden';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { CompostWeightBasis, createCompostQuantityFormatter } from '@/features/composters/CompostQuantity';
@@ -10,6 +10,7 @@ import { MulchEstimateSummary } from '@/features/layout-editor/mulch/MulchEstima
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
+import { CM3_PER_LITRE } from '@/shared/units/volume';
 
 export function GardenRecap({
   garden,
@@ -30,10 +31,10 @@ export function GardenRecap({
   );
   const surfaceCm2 = garden.dimensions.widthCm * garden.dimensions.lengthCm;
   const areaOutsideBedsCm2 = surfaceCm2 - recap.occupiedAreaCm2;
-  const neededLitres = (recap.occupiedAreaCm2 * defaultCompostDepthCm) / 1000;
+  const neededLitres = (recap.occupiedAreaCm2 * DEFAULT_COMPOST_DEPTH_CM) / CM3_PER_LITRE;
   const estimatedLitres =
     scope === 'garden'
-      ? (garden.composters ?? []).reduce((total, bin) => total + capacityLitres(bin), 0) * coverageCapacityFraction
+      ? (garden.composters ?? []).reduce((total, bin) => total + capacityLitres(bin), 0) * COVERAGE_CAPACITY_FRACTION
       : 0;
   const shortfallLitres = neededLitres - estimatedLitres;
   const additionalLitres = shortfallLitres > Number.EPSILON * neededLitres ? shortfallLitres : 0;
@@ -43,7 +44,7 @@ export function GardenRecap({
       <h3 className="font-semibold">{t('composter.summary')}</h3>
       <dl className="space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950">
         <div className="flex justify-between gap-3">
-          <dt>{t('composter.summaryRequired', { depth: defaultCompostDepthCm.toLocaleString(locale) })}</dt>
+          <dt>{t('composter.summaryRequired', { depth: DEFAULT_COMPOST_DEPTH_CM.toLocaleString(locale) })}</dt>
           <dd className="shrink-0 text-right tabular-nums">{formatQuantity(neededLitres)}</dd>
         </div>
         <div className="flex justify-between gap-3">
@@ -57,7 +58,7 @@ export function GardenRecap({
       </dl>
       <p className="text-xs text-stone-600 dark:text-stone-400">
         {t('composter.summaryBasis', {
-          percent: coverageCapacityFraction.toLocaleString(locale, { style: 'percent' }),
+          percent: COVERAGE_CAPACITY_FRACTION.toLocaleString(locale, { style: 'percent' }),
         })}
       </p>
       <CompostWeightBasis />

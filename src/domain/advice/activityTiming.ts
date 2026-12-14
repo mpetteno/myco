@@ -1,3 +1,4 @@
+import { isoDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY } from '@/domain/calendar/days';
 import { monthInWindow } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import { effectiveCalendar } from '@/domain/catalogue/referenceModel';
@@ -39,8 +40,6 @@ export type ActivityTiming = {
   preference?: MoonDirection;
 };
 
-const isoDay = (date: Date) => date.toISOString().slice(0, 10);
-const millisPerDay = 86_400_000;
 const includesDay = (range: DateRange, day: string) => day >= range.start && day <= range.end;
 export const isRecommendedDay = (timing: ActivityTiming, day: string) =>
   timing.recommended.some((range) => includesDay(range, day));
@@ -57,11 +56,11 @@ function monthlySegments(from: string) {
   const anniversaryMonthEnd = new Date(anniversary);
   anniversaryMonthEnd.setUTCMonth(anniversaryMonthEnd.getUTCMonth() + 1, 0);
   anniversary.setUTCDate(Math.min(start.getUTCDate(), anniversaryMonthEnd.getUTCDate()) - 1);
-  const limit = anniversary.getUTCFullYear() > 9999 ? '9999-12-31' : isoDay(anniversary);
+  const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : isoDay(anniversary);
   const segments: { month: number; range: DateRange }[] = [];
   for (
     const cursor = new Date(first);
-    cursor.getUTCFullYear() <= 9999 && isoDay(cursor) <= limit;
+    cursor.getUTCFullYear() <= MAX_YEAR && isoDay(cursor) <= limit;
     cursor.setUTCMonth(cursor.getUTCMonth() + 1)
   ) {
     const next = new Date(cursor);
@@ -78,7 +77,7 @@ function monthlySegments(from: string) {
 
 function appendRange(ranges: DateRange[], range: DateRange) {
   const last = ranges.at(-1);
-  if (last && Date.parse(range.start) - Date.parse(last.end) === millisPerDay) last.end = range.end;
+  if (last && Date.parse(range.start) - Date.parse(last.end) === MILLIS_PER_DAY) last.end = range.end;
   else ranges.push({ ...range });
 }
 
@@ -130,8 +129,8 @@ function rangeDays(range: DateRange) {
   const first = Date.parse(range.start),
     last = Date.parse(range.end);
   return Array.from(
-    { length: 1 + (last - first) / millisPerDay },
-    (_, index) => new Date(first + index * millisPerDay),
+    { length: 1 + (last - first) / MILLIS_PER_DAY },
+    (_, index) => new Date(first + index * MILLIS_PER_DAY),
   );
 }
 
@@ -139,7 +138,7 @@ export function suggestedDay(range: DateRange) {
   const days = rangeDays(range);
   const middle = (days.length - 1) / 2;
   const weekend = days.reduce<number | undefined>((nearest, day, index) => {
-    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6) return nearest;
+    if (!isWeekend(day)) return nearest;
     return nearest === undefined || Math.abs(index - middle) < Math.abs(nearest - middle) ? index : nearest;
   }, undefined);
   return isoDay(days[weekend ?? Math.floor(middle)]);
@@ -177,8 +176,7 @@ export function recommendActivityTiming(
   const firstReady =
     readiness?.windows.reduce((latest, range) => (range.start > latest ? range.start : latest), from) ?? from;
   const lastReady =
-    readiness?.windows.reduce((earliest, range) => (range.end < earliest ? range.end : earliest), '9999-12-31') ??
-    '9999-12-31';
+    readiness?.windows.reduce((earliest, range) => (range.end < earliest ? range.end : earliest), LAST_DAY) ?? LAST_DAY;
   const regional = shared.find(
     (range) => range.end >= firstReady && range.start <= lastReady && firstReady <= lastReady,
   );

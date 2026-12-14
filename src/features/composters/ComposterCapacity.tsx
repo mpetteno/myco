@@ -4,8 +4,8 @@ import type { Bed } from '@/domain/layout/bed';
 import {
   capacityLitres,
   compostWeightReference,
-  coverageCapacityFraction,
-  defaultCompostDepthCm,
+  COVERAGE_CAPACITY_FRACTION,
+  DEFAULT_COMPOST_DEPTH_CM,
   estimateBedCoverage,
 } from '@/domain/layout/composter';
 import type { ComposterShape } from '@/domain/layout/composter';
@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 import { CompostWeightBasis, createCompostQuantityFormatter } from './CompostQuantity';
 
@@ -33,7 +34,7 @@ export function Capacity({ shape }: { shape: ComposterShape }) {
 export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; beds: readonly Bed[] }) {
   const { t, locale } = useI18n();
   const [unit, setUnit] = useState<'cm' | 'kg_m2'>('cm');
-  const [amount, setAmount] = useState(String(defaultCompostDepthCm));
+  const [amount, setAmount] = useState(String(DEFAULT_COMPOST_DEPTH_CM));
   const layerInput = useRef<HTMLInputElement>(null);
   const headingId = useScopedId('composter-coverage');
   const listHeadingId = useScopedId('composter-coverage-list');
@@ -64,7 +65,7 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
         <p>{t('composter.coverageNoBeds')}</p>
       ) : (
         <>
-          <p>{t('composter.coverageBasis', { percent: formatPercent.format(coverageCapacityFraction) })}</p>
+          <p>{t('composter.coverageBasis', { percent: formatPercent.format(COVERAGE_CAPACITY_FRACTION) })}</p>
           <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-2">
             <NumberField
               ref={layerInput}
@@ -86,7 +87,9 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
                 const nextUnit = event.target.value === 'kg_m2' ? 'kg_m2' : 'cm';
                 setUnit(nextUnit);
                 setAmount(
-                  String(nextUnit === 'kg_m2' ? compostWeightReference.kilogramsPerSquareMetre : defaultCompostDepthCm),
+                  String(
+                    nextUnit === 'kg_m2' ? compostWeightReference.kilogramsPerSquareMetre : DEFAULT_COMPOST_DEPTH_CM,
+                  ),
                 );
               }}
             >
@@ -106,8 +109,10 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
               <ul aria-labelledby={listHeadingId} className="list-disc space-y-2 pl-5">
                 {estimate.rows.map(({ bed, litres, fraction }) => {
                   const full = fraction === 1;
-                  const partialPercent = Math.floor((fraction + Number.EPSILON) * 100);
-                  const percent = formatPercent.format(full ? 1 : Math.max(1, Math.min(99, partialPercent)) / 100);
+                  const partialPercent = Math.floor((fraction + Number.EPSILON) * FULL_PERCENT);
+                  const percent = formatPercent.format(
+                    full ? 1 : Math.max(1, Math.min(FULL_PERCENT - 1, partialPercent)) / FULL_PERCENT,
+                  );
                   return (
                     <li key={bed.id}>
                       <span className="font-medium wrap-anywhere">{bed.name}</span>

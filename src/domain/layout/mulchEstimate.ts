@@ -1,6 +1,7 @@
 import type { MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { isLivingMulch, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
-import { formatSquareMetres } from '@/shared/units/area';
+import { CM2_PER_M2, formatSquareMetres } from '@/shared/units/area';
+import { CM3_PER_LITRE, LITRES_PER_M3 } from '@/shared/units/volume';
 
 import type { BedBounds } from './bed';
 import { compostWeightReference } from './composter';
@@ -10,6 +11,9 @@ type Settings = { estimateMode: MulchEstimateMode; defaultDepthCm?: number };
 type Unit = 'L' | 'm²';
 type Estimate = { unit: Unit; quantity: number | null; weightKg: number | null };
 
+const CM_PER_M = 100;
+
+/* oxlint-disable no-magic-numbers -- measured weights, each named by its material */
 // Approximate as-applied densities in kg/m³ (bulk) and sheet weights in kg/m².
 const bulkDensities = new Map<string, number>([
   ['leaves', 135],
@@ -21,7 +25,7 @@ const bulkDensities = new Map<string, number>([
   ['grass clippings', 250],
   ['corteccia', 205],
   ['bark', 205],
-  ['compost', compostWeightReference.kilogramsPerSquareMetre / (compostWeightReference.depthCm / 100)],
+  ['compost', compostWeightReference.kilogramsPerSquareMetre / (compostWeightReference.depthCm / CM_PER_M)],
 ]);
 const sheetWeights = new Map([
   ['cartone', 0.5],
@@ -29,6 +33,7 @@ const sheetWeights = new Map([
   ['telo sintetico', 0.1],
   ['landscape fabric', 0.1],
 ]);
+/* oxlint-enable no-magic-numbers */
 
 export function defaultMulchWeightPerUnit(material: MulchType, mode: MulchEstimateMode) {
   const name = material.name.trim().toLowerCase().replaceAll('’', "'");
@@ -57,15 +62,15 @@ export function estimateMulchLayer(
   const areaCm2 = area.widthCm * area.lengthCm;
   const weight = layer.weightPerUnit ?? defaultMulchWeightPerUnit(layer.material, settings.estimateMode);
   if (settings.estimateMode === 'sheet') {
-    const quantity = areaCm2 / 10_000;
+    const quantity = areaCm2 / CM2_PER_M2;
     return { unit: 'm²', quantity, weightKg: validMulchMeasurement(weight) ? quantity * weight : null };
   }
   const depth = layer.depthCm ?? settings.defaultDepthCm;
-  const quantity = validMulchMeasurement(depth) ? (areaCm2 * depth) / 1000 : null;
+  const quantity = validMulchMeasurement(depth) ? (areaCm2 * depth) / CM3_PER_LITRE : null;
   return {
     unit: 'L',
     quantity,
-    weightKg: quantity !== null && validMulchMeasurement(weight) ? (quantity / 1000) * weight : null,
+    weightKg: quantity !== null && validMulchMeasurement(weight) ? (quantity / LITRES_PER_M3) * weight : null,
   };
 }
 

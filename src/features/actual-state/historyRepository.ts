@@ -6,6 +6,7 @@ import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 type RecordRow = {
   id: string;
@@ -104,11 +105,11 @@ export async function loadSuggestionHistory(gardenId: string): Promise<GardenEve
       .is('deleted_at', null)
       .gt('record_order', cursor)
       .order('record_order')
-      .limit(200);
+      .limit(READ_PAGE_SIZE);
     if (error) throw historyError(error);
     const page = data as unknown as RecordRow[];
     rows.push(...page);
-    if (page.length < 200) break;
+    if (page.length < READ_PAGE_SIZE) break;
     cursor = page.at(-1)!.record_order;
   }
   rows.sort((a, b) => a.record_date.localeCompare(b.record_date) || a.record_order - b.record_order);

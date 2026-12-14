@@ -1,7 +1,7 @@
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
-import { rowAreas } from './areaPlan';
+import { rowAreas, AREA_PLAN_FORMAT } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
 import { patternComponentColors, plantingPlanColors } from './cropColors';
 import type { CropColorMap } from './cropColors';
@@ -45,7 +45,7 @@ export function previewPlanting(
   const rows = rowAreas(plan);
   const patterns = previewAreaPlan(
     {
-      version: 6,
+      version: AREA_PLAN_FORMAT,
       respectAreaSpacing: false,
       areas: rows.map((row) => ({ ...row, purpose: 'crop', name: '', mulch: [] })),
     },

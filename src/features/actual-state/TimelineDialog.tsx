@@ -7,6 +7,8 @@ import { generateTaskWork } from '@/domain/activities/taskWork';
 import { homeGrownCount, transplantArea } from '@/domain/activities/transplantPositions';
 import { layoutActivityTypes, validateTask, activityTypeLabels } from '@/domain/activities/workModel';
 import type { TaskDetails } from '@/domain/activities/workModel';
+import { LAST_DAY } from '@/domain/calendar/days';
+import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { groundApplication, validAmount } from '@/domain/layout/groundWork';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
@@ -136,7 +138,7 @@ export function TimelineDialog({
     const problem = revise
       ? validateTask(details, t)
       : action === 'copy' || action === 'rename'
-        ? !details.title.trim() || details.title.length > 120
+        ? !details.title.trim() || details.title.length > MAX_TITLE_LENGTH
           ? t('timeline.invalid')
           : null
         : ['done', 'correct'].includes(action)
@@ -255,7 +257,7 @@ export function TimelineDialog({
               className={field}
               readOnly={action === 'done' && !!task}
               required
-              maxLength={120}
+              maxLength={MAX_TITLE_LENGTH}
               value={details.title}
               onChange={(e) => setDetails({ ...details, title: e.target.value })}
             />
@@ -269,7 +271,7 @@ export function TimelineDialog({
                 type="date"
                 required
                 min="0001-01-01"
-                max={recordDraft || pastCompletion || transplant ? dayKey() : '9999-12-31'}
+                max={recordDraft || pastCompletion || transplant ? dayKey() : LAST_DAY}
                 className={field}
                 value={details.plannedDate}
                 onChange={(e) => setDetails({ ...details, plannedDate: e.target.value })}
@@ -279,7 +281,7 @@ export function TimelineDialog({
               {t('timeline.notes')}
               <textarea
                 className={field}
-                maxLength={2000}
+                maxLength={MAX_NOTES_LENGTH}
                 rows={3}
                 value={details.notes}
                 onChange={(e) => setDetails({ ...details, notes: e.target.value })}

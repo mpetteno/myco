@@ -9,6 +9,7 @@ import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 const translationMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'translation.conflict',
@@ -28,13 +29,13 @@ export async function loadTranslations(userId: string): Promise<TranslationData>
   const client = getSupabaseClient();
   async function pages<T>(table: string, columns: string, translation = false): Promise<T[]> {
     const rows: T[] = [];
-    for (let offset = 0; ; offset += 200) {
+    for (let offset = 0; ; offset += READ_PAGE_SIZE) {
       let query = client.from(table).select(columns).order('entity').order('entry_id');
       if (translation) query = query.order('locale');
-      const { data, error } = await query.range(offset, offset + 199);
+      const { data, error } = await query.range(offset, offset + READ_PAGE_SIZE - 1);
       if (error) throw translationError(error);
       rows.push(...(data as T[]));
-      if (data.length < 200) return rows;
+      if (data.length < READ_PAGE_SIZE) return rows;
     }
   }
   const [entries, translations, admin] = await Promise.all([

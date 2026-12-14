@@ -7,9 +7,10 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { patternMinimum } from './areaPlan';
 import type { PatternRowArea } from './areaPlan';
 import { balancedAreaLayout } from './balancedAreaLayout';
+import { GRID_SIZE_CM, ceilToGridCm, centredOffsetCm } from './garden';
 import { effectiveClearances } from './plantClearances';
-import { MAX_PREVIEW_PLANTS } from './plantingPlan';
-import { gridDistance, patternComponents } from './rowPattern';
+import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS } from './plantingPlan';
+import { patternComponents } from './rowPattern';
 import type { RowComponent } from './rowPattern';
 
 /** The plants of one crop along a row, and the stretch of the row that crop takes. */
@@ -23,9 +24,9 @@ export type Band = {
   intervalEnd: number;
 };
 function band(entry: RowComponent, near: number, far: number, intervalStart: number, intervalEnd: number): Band {
-  const step = gridDistance(entry.plantSpacingCm),
+  const step = ceilToGridCm(entry.plantSpacingCm),
     count = Math.max(0, Math.floor((far - near) / step) + 1);
-  const start = near + Math.round((far - near - (count - 1) * step) / 10) * 5;
+  const start = near + centredOffsetCm(far - near - (count - 1) * step);
   return { entry, start, end: start + (count - 1) * step, step, count, intervalStart, intervalEnd };
 }
 
@@ -36,7 +37,7 @@ export function layoutPatternRows(area: PatternRowArea, t: Translator) {
     first = entries[0];
   const proxy = {
     ...area,
-    plantSpacingCm: area.pattern.kind === 'single' ? first.plantSpacingCm : 5,
+    plantSpacingCm: area.pattern.kind === 'single' ? first.plantSpacingCm : GRID_SIZE_CM,
     minimumClearanceCm: patternMinimum(area),
     cropName: first.plant.name,
   };
@@ -88,7 +89,7 @@ export function layoutRowAreas(
   let candidates = 0;
   for (const item of layouts) {
     if (item.error) return fail(item.error);
-    if (item.rows > 20000) return fail(t('planting.validation.tooManyRows'));
+    if (item.rows > MAX_AREA_ROWS) return fail(t('planting.validation.tooManyRows'));
     candidates += item.candidates;
     if (!Number.isSafeInteger(candidates) || candidates > MAX_PREVIEW_PLANTS)
       return fail(t('planting.validation.tooManyPlants'));

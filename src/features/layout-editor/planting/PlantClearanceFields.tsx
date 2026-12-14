@@ -1,6 +1,7 @@
 import { actualClearances, getAreaMeasurements, layoutClearances } from '@/domain/layout/areaMeasurements';
 import { rowClearances, singleRowLayout } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
+import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import {
   clearanceSides,
@@ -49,11 +50,11 @@ export function PlantClearanceFields({
               id={`plant-clearance-${side}`}
               label={t(clearanceSideLabels[side])}
               min={minimum}
-              step={5}
+              step={GRID_SIZE_CM}
               required
               value={values[side] || ''}
               aria-describedby={`${prefix}-${side}-actual`}
-              aria-invalid={!Number.isSafeInteger(values[side]) || values[side] < minimum || values[side] % 5 !== 0}
+              aria-invalid={!isOnGridCm(values[side]) || values[side] < minimum}
               onChange={(event) =>
                 onChange({ clearancesCm: { ...area.clearancesCm, [side]: Number(event.target.value) } })
               }

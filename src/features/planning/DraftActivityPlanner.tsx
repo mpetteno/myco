@@ -35,7 +35,12 @@ import {
 import type { GreenManureDraft } from '@/domain/activities/greenManurePlan';
 import { preparationAmendmentScope, retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
-import { generateTaskWork } from '@/domain/activities/taskWork';
+import {
+  generateTaskWork,
+  MAX_WORK_ITEM_LENGTH,
+  MAX_WORK_ITEMS,
+  MAX_WORK_RECAP_LENGTH,
+} from '@/domain/activities/taskWork';
 import {
   defaultTransplantSource,
   homeGrownCount,
@@ -57,6 +62,8 @@ import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityC
 import { plannedActivityTypes, validateTask, activityTypeLabels } from '@/domain/activities/workModel';
 import type { ActivityType } from '@/domain/activities/workModel';
 import { formatPlanningRange, isRecommendedDay, formatPlanningDay } from '@/domain/advice/activityTiming';
+import { LAST_DAY } from '@/domain/calendar/days';
+import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
@@ -75,6 +82,7 @@ import {
   seedbedRecommendation,
   setEstablishment,
   setManualSowing,
+  MAX_MANUAL_SEEDS,
 } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed, SeedbedLink } from '@/domain/seedbed/seedbed';
 import { TimelineDialog } from '@/features/actual-state/TimelineDialog';
@@ -575,11 +583,11 @@ function ReviewSchedule({
     const instruction = suggestionInstructions(suggestion, current.source.garden, current.review.base, t);
     if (instruction)
       return {
-        workRecap: instruction.slice(0, 4000),
+        workRecap: instruction.slice(0, MAX_WORK_RECAP_LENGTH),
         workItems: instruction
           .split('\n')
-          .slice(0, 100)
-          .map((text) => ({ id: crypto.randomUUID(), text: text.slice(0, 500), done: false })),
+          .slice(0, MAX_WORK_ITEMS)
+          .map((text) => ({ id: crypto.randomUUID(), text: text.slice(0, MAX_WORK_ITEM_LENGTH), done: false })),
       };
     return isSeedbedPlanType(suggestion.type)
       ? { workRecap: '', workItems: [] }
@@ -666,7 +674,7 @@ function ReviewSchedule({
     const activity = newRow({ type: 'other', bedId }, false);
     return [
       ...generated,
-      { ...activity, title: manualTitle?.slice(0, 120) ?? activity.title, plannedDate: manualDate ?? '' },
+      { ...activity, title: manualTitle?.slice(0, MAX_TITLE_LENGTH) ?? activity.title, plannedDate: manualDate ?? '' },
     ];
   });
   const [rows, setRows] = useState(initialRows);
@@ -2923,7 +2931,7 @@ function ReviewSchedule({
             <input
               type="date"
               min="0001-01-01"
-              max="9999-12-31"
+              max={LAST_DAY}
               className={field}
               value={row.greenManureCut.nextCropDate ?? ''}
               onChange={(event) =>
@@ -3004,14 +3012,14 @@ function ReviewSchedule({
                 <input
                   type="number"
                   min={1}
-                  max={2147483647}
+                  max={MAX_MANUAL_SEEDS}
                   step={1}
                   inputMode="numeric"
                   className={field}
                   value={line.buffer}
                   onChange={(event) => {
                     const count = Number(event.target.value);
-                    if (Number.isSafeInteger(count) && count >= 1 && count <= 2147483647)
+                    if (Number.isSafeInteger(count) && count >= 1 && count <= MAX_MANUAL_SEEDS)
                       changeRow(row.id, { seedbedPlan: [{ ...line, planned: count, buffer: count }] });
                   }}
                 />
@@ -3037,7 +3045,7 @@ function ReviewSchedule({
               {t('timeline.title')}
               <input
                 required
-                maxLength={120}
+                maxLength={MAX_TITLE_LENGTH}
                 className={field}
                 value={row.title}
                 onChange={(event) => changeRow(row.id, { title: event.target.value })}
@@ -3047,7 +3055,7 @@ function ReviewSchedule({
               {t('timeline.notes')}
               <textarea
                 rows={2}
-                maxLength={2000}
+                maxLength={MAX_NOTES_LENGTH}
                 className={field}
                 value={row.notes}
                 onChange={(event) => changeRow(row.id, { notes: event.target.value })}

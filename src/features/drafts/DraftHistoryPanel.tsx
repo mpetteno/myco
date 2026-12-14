@@ -20,6 +20,9 @@ import { completedDraftWork, describeGround, draftBedAreas } from './draftHistor
 import type { DraftHistoryScope, useDraftHistory } from './draftHistory';
 import { draftHistoryButtonId, draftHistoryPanelId } from './DraftHistoryButton';
 
+/** How many records a list shows at first, and how many more each time it is asked for more. */
+const RECORDS_PER_STEP = 5;
+
 type Props = {
   scope: DraftHistoryScope;
   today: string;
@@ -134,14 +137,14 @@ function GroundDetails({
 
 function RecentRecords<T>({ items, empty, render }: { items: T[]; empty: string; render: (item: T) => ReactNode }) {
   const { t } = useI18n();
-  const [limit, setLimit] = useState(5);
+  const [limit, setLimit] = useState(RECORDS_PER_STEP);
   return items.length ? (
     <>
       <ol className="divide-y divide-stone-200 dark:divide-stone-700 [&>li]:py-2">
         {items.slice(0, limit).map(render)}
       </ol>
       {items.length > limit && (
-        <Button variant="secondary" onClick={() => setLimit((value) => value + 5)}>
+        <Button variant="secondary" onClick={() => setLimit((value) => value + RECORDS_PER_STEP)}>
           {t('draftHistory.more')}
         </Button>
       )}

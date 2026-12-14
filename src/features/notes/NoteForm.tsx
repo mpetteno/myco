@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { maxNoteLength, noteCategories, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
+import { MAX_NOTE_LENGTH, noteCategories, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -155,7 +155,7 @@ export function NoteForm({
       label={t('notes.body')}
       value={body}
       required
-      maxLength={maxNoteLength}
+      maxLength={MAX_NOTE_LENGTH}
       rows={phone ? 4 : 7}
       disabled={pending}
       onChange={(event) => {

@@ -10,6 +10,7 @@ import type { ActivityReview, Scope, Suggestion } from '@/domain/activities/draf
 import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
+import { LAST_DAY } from '@/domain/calendar/days';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -243,7 +244,7 @@ export function UpcomingWork({
       const timing = activity && draftActivityTiming(garden, row, reference.references, today);
       return activity && timing ? [{ row, activity, timing, key: activityKey(proposal) }] : [];
     })
-    .sort((a, b) => (a.timing.regional?.start ?? '9999-12-31').localeCompare(b.timing.regional?.start ?? '9999-12-31'));
+    .sort((a, b) => (a.timing.regional?.start ?? LAST_DAY).localeCompare(b.timing.regional?.start ?? LAST_DAY));
   const items = orderSeedbedBeforeTransplants(chronological, (item) => item.row);
 
   if (!items.length) return <p className="text-sm">{t('planning.emptyWork')}</p>;

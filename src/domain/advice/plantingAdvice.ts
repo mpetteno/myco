@@ -5,6 +5,9 @@ import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 
+/** The notes of every rule that applies to a pair of crops, joined, are cut at this length. */
+const MAX_ADVICE_NOTES_LENGTH = 4000;
+
 export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdvice[] {
   const advice: PlantingAdvice[] = [];
   const rows = rowAreas(plan);
@@ -39,7 +42,7 @@ export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdv
             .map((rule) => rule.notes)
             .filter(Boolean)
             .join('\n')
-            .slice(0, 4000),
+            .slice(0, MAX_ADVICE_NOTES_LENGTH),
         });
       }
     return advice;
@@ -59,7 +62,7 @@ export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdv
           .map((rule) => rule.notes)
           .filter(Boolean)
           .join('\n')
-          .slice(0, 4000),
+          .slice(0, MAX_ADVICE_NOTES_LENGTH),
       });
     }
   return advice;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { timelineError } from '@/features/actual-state/timelineRepository';
@@ -145,7 +146,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
                 id="garden-identity-name"
                 label={t('workspace.identityName')}
                 required
-                maxLength={100}
+                maxLength={MAX_NAME_LENGTH}
                 value={name}
                 disabled={pending}
                 onChange={(event) => setName(event.target.value)}

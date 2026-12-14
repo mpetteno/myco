@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
+import { MAX_MONTH_WINDOWS } from '@/domain/catalogue/calendarMonths';
+import { moonPreferenceLabels, moonPreferences, MAX_SCIENTIFIC_NAME_LENGTH } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import {
@@ -12,6 +13,7 @@ import {
   validSeedbedSurvival,
 } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData, Field } from '@/domain/catalogue/referenceModel';
+import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { catalogueErrorMessage } from '@/features/catalogue/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/catalogueRepository';
@@ -339,7 +341,7 @@ export function CropGuidancePanel({
             <textarea
               {...props}
               aria-label={props.label}
-              maxLength={2000}
+              maxLength={MAX_NOTES_LENGTH}
               rows={3}
               placeholder={placeholder}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-green-600 dark:border-stone-700 dark:bg-stone-950"
@@ -352,7 +354,7 @@ export function CropGuidancePanel({
       <CatalogueLanguageField key={spec.key} {...languageTarget}>
         <TextField
           {...props}
-          maxLength={spec.key === 'name' ? 100 : 200}
+          maxLength={spec.key === 'name' ? MAX_NAME_LENGTH : MAX_SCIENTIFIC_NAME_LENGTH}
           placeholder={placeholder}
           onChange={(e) => change(spec.key, e.target.value)}
         />
@@ -612,7 +614,7 @@ export function CropGuidancePanel({
                     id={`${row.key}-notes`}
                     label={t('translation.notes')}
                     aria-label={`${text(row.values.planting_method)} ${t('translation.notes')}`}
-                    maxLength={2000}
+                    maxLength={MAX_NOTES_LENGTH}
                     value={
                       !admin && row.original
                         ? display.field('plant_depths', row.original.id, 'notes', row.values.notes)
@@ -704,7 +706,7 @@ export function CropGuidancePanel({
                       <button
                         type="button"
                         className="min-h-10 cursor-pointer text-sm text-green-800 underline dark:text-green-400"
-                        disabled={pending || needsRefresh || row.windows.length >= 24}
+                        disabled={pending || needsRefresh || row.windows.length >= MAX_MONTH_WINDOWS}
                         onClick={() =>
                           changeRow(row.key, { windows: [...row.windows, { start_month: 1, end_month: 1 }] })
                         }

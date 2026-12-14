@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
+import { monthOf } from '@/domain/calendar/days';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -50,7 +51,7 @@ export function SowingDateCard({
   const current = navigation?.batch === active?.id ? navigation : undefined;
   const day = current?.day ?? active?.date ?? '';
   const suggestedDay = timing?.suggestedDay;
-  const month = current?.month ?? (day || suggestedDay || today).slice(0, 7);
+  const month = current?.month ?? monthOf(day || suggestedDay || today);
   const byDay = new Map<string, SowingDate[]>();
   for (const entry of dates) {
     if (!entry.date) continue;
@@ -62,7 +63,7 @@ export function SowingDateCard({
     const other = byDay.get(date)?.find((entry) => entry.id !== active?.id);
     if (other) onSelect(other.id);
     else if (active?.status === 'draft') onDate(active.id, date);
-    setNavigation({ batch: other?.id ?? active?.id, month: date.slice(0, 7), day: date });
+    setNavigation({ batch: other?.id ?? active?.id, month: monthOf(date), day: date });
   }
   return (
     <section className="space-y-3" aria-label={t('timeline.sowingDates')}>
@@ -72,7 +73,7 @@ export function SowingDateCard({
         day={day}
         entries={[]}
         onMonth={(month) => setNavigation({ batch: active?.id, month })}
-        onToday={() => setNavigation({ batch: active?.id, month: today.slice(0, 7), day: today })}
+        onToday={() => setNavigation({ batch: active?.id, month: monthOf(today), day: today })}
         onDay={selectDay}
         disabled={disabled}
         compact
@@ -142,7 +143,7 @@ export function SowingDateCard({
             disabled={disabled}
             onClick={() => {
               onDate(active.id, suggestedDay);
-              setNavigation({ batch: active.id, month: suggestedDay.slice(0, 7), day: suggestedDay });
+              setNavigation({ batch: active.id, month: monthOf(suggestedDay), day: suggestedDay });
             }}
           >
             {t('planning.useSuggestedDate', { date: formatPlanningDay(locale, suggestedDay) })}

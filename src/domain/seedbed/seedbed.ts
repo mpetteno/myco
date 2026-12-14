@@ -1,5 +1,6 @@
 import { seedbedSurvivalPercent } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import { DATABASE_INTEGER_MAX, MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
@@ -7,6 +8,7 @@ import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeomet
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { FULL_PERCENT } from '@/shared/units/percent';
 
 export type SeedbedPlant = Pick<
   PlantSnapshot,
@@ -43,13 +45,16 @@ export type SeedbedGroup = {
 };
 
 export const emptySeedbed: DraftSeedbed = { links: [], manual: [] };
-export const MAX_MANUAL_SEEDS = 2_147_483_647;
-export const MAX_DESTINATION_SEEDS = MAX_PREVIEW_PLANTS * 100;
+export const MAX_MANUAL_SEEDS = DATABASE_INTEGER_MAX;
+/** With the lowest survival, one seed in a hundred, every plant of a plan needs a hundred seeds. */
+export const MAX_DESTINATION_SEEDS = MAX_PREVIEW_PLANTS * FULL_PERCENT;
+/** The longest text in one field of a seedbed entry: a crop key, two identifiers joined by one character. */
+export const MAX_SEEDBED_TEXT_LENGTH = 2 * MAX_ID_LENGTH + 1;
 export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLink) => JSON.stringify([bedId, areaId, cropKey]);
 
 export function seedbedRecommendation(target: number, plant: SeedbedPlant, references: ReferenceData | null) {
   const rate = seedbedSurvivalPercent(references, plant.id, plant.cultivarId);
-  return { target, rate, count: Math.ceil((target * 100) / rate) };
+  return { target, rate, count: Math.ceil((target * FULL_PERCENT) / rate) };
 }
 
 export function bufferedSowingSources(
@@ -166,7 +171,8 @@ export function summarizeSeedbed(
 }
 
 export function validDraftSeedbed(value: DraftSeedbed) {
-  const validText = (text: unknown) => typeof text === 'string' && text.trim().length > 0 && text.length <= 257;
+  const validText = (text: unknown) =>
+    typeof text === 'string' && text.trim().length > 0 && text.length <= MAX_SEEDBED_TEXT_LENGTH;
   const validVersion = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
   if (!value || !Array.isArray(value.links) || !Array.isArray(value.manual)) return false;
   if (

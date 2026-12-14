@@ -60,6 +60,17 @@
       }
     },
     {
+      // In the domain a number with a meaning has a name and a unit. 0, 1, -1 and 2 are
+      // plain arithmetic, and an entry of a named table is named by the table.
+      "files": ["src/domain/**"],
+      "rules": {
+        "no-magic-numbers": [
+          "error",
+          { "ignore": [0, 1, -1, 2], "ignoreArrayIndexes": true, "ignoreNumericLiteralTypes": true }
+        ]
+      }
+    },
+    {
       // A component may be longer than a plain function.
       "files": ["**/*.tsx"],
       "rules": { "max-lines-per-function": ["warn", { "max": 150, "skipBlankLines": true, "skipComments": true }] }

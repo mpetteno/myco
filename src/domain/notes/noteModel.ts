@@ -32,7 +32,9 @@ export type NoteTarget =
   | { kind: 'area'; id: string; bedId: string; label: string };
 export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
 export const wholeGarden: NoteTarget = { kind: 'garden' };
-export const maxNoteLength = 5000;
+export const MAX_NOTE_LENGTH = 5000;
+/** The name of what a note is about, kept with the note. */
+export const MAX_NOTE_TARGET_LABEL_LENGTH = 300;
 
 export type Note = {
   id: string;

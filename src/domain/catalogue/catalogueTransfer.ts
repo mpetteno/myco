@@ -1,3 +1,4 @@
+import { isoDay } from '@/domain/calendar/days';
 import { storageError } from '@/shared/errors/gardenErrors';
 
 // Moves the catalogue between environments as one JSON file. Production is the
@@ -59,6 +60,6 @@ export const importedRows = (result: CatalogueImportResult) =>
   Object.values(result.tables).reduce((total, rows) => total + rows, 0);
 
 export function catalogueFileName(exportedAt: string) {
-  const date = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? new Date().toISOString().slice(0, 10);
+  const date = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? isoDay(new Date());
   return `myco-catalogue-${date}.json`;
 }

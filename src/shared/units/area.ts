@@ -1,6 +1,8 @@
+export const CM2_PER_M2 = 10_000;
+
 // Geometry stays in centimetres; surface measurements display in square metres.
 export function formatArea(areaCm2: number, locale?: string) {
-  return formatSquareMetres(areaCm2 / 10_000, locale);
+  return formatSquareMetres(areaCm2 / CM2_PER_M2, locale);
 }
 
 export function formatSquareMetres(area: number, locale?: string) {

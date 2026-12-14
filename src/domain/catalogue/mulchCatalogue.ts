@@ -1,8 +1,13 @@
+import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
 import type { Catalogue } from './catalogue';
 import { effectiveCultivar } from './catalogue';
+
+/** A living mulch is named "crop · variety". Too long, each part is cut so the whole fits a name. */
+const SHORT_CROP_NAME_LENGTH = 47;
+const SHORT_VARIETY_NAME_LENGTH = 48;
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
 export type MulchEstimateSettings = { estimateMode?: MulchEstimateMode; defaultDepthCm?: number };
@@ -36,8 +41,8 @@ export function validMulchEstimateSettings({ estimateMode, defaultDepthCm }: Mul
 }
 
 export function validateMulchDetails(details: MulchDetails, t: Translator = english): string | null {
-  if (!details.name.trim() || details.name.trim().length > 100) return t('catalogue.invalidName');
-  if (details.notes.length > 2000) return t('catalogue.notesLimit');
+  if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH) return t('catalogue.invalidName');
+  if (details.notes.length > MAX_NOTES_LENGTH) return t('catalogue.notesLimit');
   if (!validMulchEstimateSettings(details)) return t('mulch.invalidSettings');
   return null;
 }
@@ -81,7 +86,10 @@ export function livingMulchTypes(plants: Catalogue, categories: MulchCategory[])
     const crop = plants.plants.find((item) => item.id === cultivar.plantTypeId);
     if (!crop || !effectiveCultivar(crop, cultivar).livingMulchEnabled) return [];
     const fullName = `${crop.name} · ${cultivar.name}`;
-    const name = fullName.length <= 100 ? fullName : `${crop.name.slice(0, 47)}… · ${cultivar.name.slice(0, 48)}…`;
+    const name =
+      fullName.length <= MAX_NAME_LENGTH
+        ? fullName
+        : `${crop.name.slice(0, SHORT_CROP_NAME_LENGTH)}… · ${cultivar.name.slice(0, SHORT_VARIETY_NAME_LENGTH)}…`;
     return [
       {
         ...base,

@@ -13,9 +13,10 @@ import { patternComponents } from '@/domain/layout/rowPattern';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import { GRAMS_PER_KG } from '@/shared/units/mass';
 
 import type { Suggestion } from './draftActivityPlan';
-import { MAX_WORK_ITEMS } from './taskWork';
+import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH } from './taskWork';
 import type { TaskWork, WorkItem } from './taskWork';
 
 const amendmentKinds: Record<string, AmendmentKind> = {
@@ -189,14 +190,17 @@ export function amendmentAdvice(
 
 export function amendmentRate(category: ProductCategory | undefined) {
   if (category?.rate_unit !== 'g' && category?.rate_unit !== 'kg') return;
-  const grams = Number(category.rate_amount) * (category.rate_unit === 'kg' ? 1000 : 1);
+  const grams = Number(category.rate_amount) * (category.rate_unit === 'kg' ? GRAMS_PER_KG : 1);
   return validAmount(grams) ? grams : undefined;
 }
+
+/** An estimate is shown to this precision, which hides the noise of the arithmetic. */
+const AMOUNT_SIGNIFICANT_DIGITS = 8;
 
 export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBounds) {
   if (rate === undefined) return;
   const amount = doseTotal({ basis: 'area', unit: 'g', amount: rate }, bounds);
-  return validAmount(amount) ? Number(amount.toPrecision(8)) : undefined;
+  return validAmount(amount) ? Number(amount.toPrecision(AMOUNT_SIGNIFICANT_DIGITS)) : undefined;
 }
 
 export function addAmendmentTodo(items: WorkItem[], text: string, adviceId?: string) {
@@ -205,7 +209,7 @@ export function addAmendmentTodo(items: WorkItem[], text: string, adviceId?: str
   if (remaining.length >= MAX_WORK_ITEMS) return items;
   return [
     ...remaining,
-    { id: adviceId ?? `${manualPrefix}${crypto.randomUUID()}`, text: text.slice(0, 500), done: false },
+    { id: adviceId ?? `${manualPrefix}${crypto.randomUUID()}`, text: text.slice(0, MAX_WORK_ITEM_LENGTH), done: false },
   ];
 }
 

@@ -1,4 +1,5 @@
 import type { Bed, BedDetails } from '@/domain/layout/bed';
+import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import type { AdviceView } from '@/features/advice/adviceViews';
 import { BedSuggestions } from '@/features/advice/BedSuggestions';
 import { AdviceTabs, UpcomingWork } from '@/features/advice/GardenAdvice';
@@ -118,7 +119,9 @@ export function BedEditorInspector({
       {tool === 'bed' && (
         <>
           <BedForm bed={bed} onSave={onSaveDetails} />
-          {onPosition && <GeometryForm id="bed-position" value={bed} container="garden" onSave={onPosition} />}
+          {onPosition && (
+            <GeometryForm id="bed-position" value={bed} container="garden" gridCm={GRID_SIZE_CM} onSave={onPosition} />
+          )}
           <BedPlantingSettings editor={editor} />
           <p className="text-xs text-stone-600 dark:text-stone-400">
             {historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
 import { validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
-import { sowingQuantity } from '@/domain/layout/areaPlan';
+import { MAX_SOWING_DENSITY, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { AreaKind, AreaPurpose } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
+import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import {
   defaultMulchWeightPerUnit,
   estimateMulchLayer,
@@ -20,6 +21,7 @@ import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { GeometryForm } from '@/shared/ui/GeometryForm';
 import { NumberField } from '@/shared/ui/NumberField';
+import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -142,8 +144,8 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
             id="broadcast-density"
             label={t('editor.sowingDensity')}
             unit="g/m²"
-            min={0.000001}
-            max={1000000}
+            min={SMALLEST_POSITIVE_AMOUNT}
+            max={MAX_SOWING_DENSITY}
             step="any"
             required
             value={area.density || ''}
@@ -218,6 +220,7 @@ export function AreaFields({ bed, editor }: { bed: Bed; editor: ReturnType<typeo
         key={area.id}
         id="area-bounds"
         container="bed"
+        gridCm={GRID_SIZE_CM}
         size
         value={area}
         onSave={(next) => draft.bounds(area.id, next)}

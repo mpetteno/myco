@@ -128,6 +128,13 @@ is already provider-free.
   copy and save. Update client and PostgreSQL validation together when changing a
   saved format. Saved layouts use `areaPlan` version 6 only, so a format change
   must keep stored drafts and records valid.
+- Give a number with a meaning one name, with its unit, in the module of what it
+  describes: the grid is `GRID_SIZE_CM` in `domain/layout/garden.ts`, beside the
+  helpers that round to it, and day text is handled in `domain/calendar/days.ts`.
+  In `src/domain` the linter refuses any other number than 0, 1, -1 and 2; a
+  table of data states why its entries are exempt. A layout number used once in
+  a component may stay inline. Limits the database also enforces are listed in
+  [Limits](database.md#limits).
 - Keep catalogues separate from garden ownership. Owners and added editors can
   work in a shared garden. Owners control membership and deletion. Catalogue
   writes require separate administrator rights. Preserve RLS and RPC checks

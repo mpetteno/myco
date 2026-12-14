@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
@@ -19,7 +20,7 @@ export function GardenNameForm({ name: initial, onSave }: { name: string; onSave
         id="garden-name"
         label={t('editor.gardenName')}
         value={name}
-        maxLength={100}
+        maxLength={MAX_NAME_LENGTH}
         required
         onChange={(event) => setName(event.target.value)}
       />

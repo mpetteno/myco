@@ -1,3 +1,5 @@
+import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
+import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 export type CatalogueRecord = { id: string; name: string; notes: string; version: number };
@@ -20,6 +22,7 @@ export type PlantType = CatalogueRecord &
     moonPreference?: MoonPreference;
   };
 export const DEFAULT_BORDER_DISTANCE_CM = 15;
+export const MAX_SCIENTIFIC_NAME_LENGTH = 200;
 export type CompanionTarget = { kind: 'family' | 'plant' | 'cultivar'; id: string };
 export type CompanionRule = {
   id: string;
@@ -56,15 +59,15 @@ export function validateSpacing(spacing: Spacing, t: Translator = english): stri
     : t('catalogue.invalidSpacing');
 }
 export function validateDetails(details: FamilyDetails, t: Translator = english): string | null {
-  if (!details.name.trim() || details.name.trim().length > 100) return t('catalogue.invalidName');
-  if (details.notes.length > 2000) return t('catalogue.notesLimit');
+  if (!details.name.trim() || details.name.trim().length > MAX_NAME_LENGTH) return t('catalogue.invalidName');
+  if (details.notes.length > MAX_NOTES_LENGTH) return t('catalogue.notesLimit');
   return validateSpacing(details, t);
 }
 export function validateBorderDistanceCm(value: number, t: Translator = english): string | null {
-  return Number.isSafeInteger(value) && value >= 5 && value % 5 === 0 ? null : t('catalogue.invalidBorder');
+  return isOnGridCm(value) && value >= GRID_SIZE_CM ? null : t('catalogue.invalidBorder');
 }
 export function validatePlantDetails(details: PlantDetails, t: Translator = english): string | null {
-  if ((details.scientificName?.length ?? 0) > 200) return t('catalogue.scientificNameLimit');
+  if ((details.scientificName?.length ?? 0) > MAX_SCIENTIFIC_NAME_LENGTH) return t('catalogue.scientificNameLimit');
   return (
     validateDetails(details, t) ??
     (!details.familyId ? t('catalogue.familyRequired') : null) ??

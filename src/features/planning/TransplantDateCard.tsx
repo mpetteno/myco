@@ -5,6 +5,8 @@ import type { TransplantArea, TransplantBatch } from '@/domain/activities/transp
 import { homeGrownCount, transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import { formatPlanningDay, isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
+import { monthOf } from '@/domain/calendar/days';
+import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -136,7 +138,7 @@ export function TransplantDateCard({
 }: Props) {
   const { t, locale } = useI18n();
   const [shown, showMonth] = useState<{ day: string; month: string }>();
-  const month = shown?.day === day ? shown.month : (day || timing?.suggestedDay || today).slice(0, 7);
+  const month = shown?.day === day ? shown.month : monthOf(day || timing?.suggestedDay || today);
   const markerByDate = new Map<string, TransplantDay[]>();
   for (const entry of dates) {
     if (!entry.date) continue;
@@ -174,7 +176,7 @@ export function TransplantDateCard({
         entries={[]}
         onMonth={(month) => showMonth({ day, month })}
         onToday={() => {
-          showMonth({ day: today, month: today.slice(0, 7) });
+          showMonth({ day: today, month: monthOf(today) });
           onDay(today);
         }}
         onDay={onDay}
@@ -309,7 +311,7 @@ export function TransplantDateCard({
                       <textarea
                         className={field}
                         value={draftNotes ?? ''}
-                        maxLength={2000}
+                        maxLength={MAX_NOTES_LENGTH}
                         aria-label={t('timeline.notes')}
                         onChange={(event) => onDraftNotes(event.target.value)}
                       />

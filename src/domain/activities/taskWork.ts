@@ -1,4 +1,5 @@
 import type { catalogueText } from '@/domain/catalogue/catalogueTranslation';
+import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { rowAreas, savedMulchPlan, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
@@ -23,8 +24,10 @@ const sequencePhrases = {
 export type WorkItem = { id: string; text: string; done: boolean };
 export type TaskWork = { workRecap: string; workItems: WorkItem[] };
 export const MAX_WORK_ITEMS = 100;
+export const MAX_WORK_ITEM_LENGTH = 500;
+export const MAX_WORK_RECAP_LENGTH = 4000;
 export function validateWork(recap: unknown, items: unknown, t: Translator = english): string | null {
-  if (typeof recap !== 'string' || recap.length > 4000) return t('work.recapLength');
+  if (typeof recap !== 'string' || recap.length > MAX_WORK_RECAP_LENGTH) return t('work.recapLength');
   if (!Array.isArray(items) || items.length > MAX_WORK_ITEMS) return t('work.itemLimit');
   const ids = new Set<string>();
   for (const item of items) {
@@ -34,11 +37,11 @@ export function validateWork(recap: unknown, items: unknown, t: Translator = eng
       Object.keys(item).some((key) => !['id', 'text', 'done'].includes(key)) ||
       typeof item.id !== 'string' ||
       !item.id.trim() ||
-      item.id.length > 128 ||
+      item.id.length > MAX_ID_LENGTH ||
       ids.has(item.id) ||
       typeof item.text !== 'string' ||
       !item.text.trim() ||
-      item.text.length > 500 ||
+      item.text.length > MAX_WORK_ITEM_LENGTH ||
       typeof item.done !== 'boolean'
     )
       return t('work.itemInvalid');
@@ -70,7 +73,7 @@ export function generateTaskWork(
   const lines: string[] = [],
     instructions: string[] = [];
   const add = (text: string) => {
-    if (instructions.length <= MAX_WORK_ITEMS) instructions.push(bounded(text, 500));
+    if (instructions.length <= MAX_WORK_ITEMS) instructions.push(bounded(text, MAX_WORK_ITEM_LENGTH));
   };
   for (const bed of beds) {
     if (instructions.length > MAX_WORK_ITEMS) break;
@@ -198,7 +201,7 @@ export function generateTaskWork(
         count: number(garden.beds.length),
       });
   return {
-    workRecap: bounded([scope, ...lines].join('\n'), 4000),
+    workRecap: bounded([scope, ...lines].join('\n'), MAX_WORK_RECAP_LENGTH),
     workItems: instructions.map((text) => ({ id: crypto.randomUUID(), text, done: false })),
   };
 }

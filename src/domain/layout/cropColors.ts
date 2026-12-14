@@ -6,6 +6,9 @@ import type { PlantSnapshot } from './plantingPlan';
 import type { RowPattern } from './rowPattern';
 import { patternComponents } from './rowPattern';
 
+/** Spreads the keys of crops over the colours; any odd prime does. */
+const HASH_MULTIPLIER = 31;
+
 type CropIdentity = Pick<PlantSnapshot, 'id' | 'cultivarId'>;
 export type CropColorMap = ReadonlyMap<string, number>;
 export const cropColorKey = (plant: CropIdentity) => JSON.stringify([plant.id, plant.cultivarId ?? null]);
@@ -19,7 +22,7 @@ export function createCropColorMap(plants: Iterable<CropIdentity>, inherited?: C
   for (const key of keys) {
     if (colors.has(key)) continue;
     let hash = 0;
-    for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    for (const char of key) hash = (hash * HASH_MULTIPLIER + char.charCodeAt(0)) >>> 0;
     let index = hash % canvasPalette(false).mixedPlants.length;
     while (used.has(index)) index++;
     used.add(index);

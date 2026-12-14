@@ -6,11 +6,15 @@ import type { Translator } from '@/shared/i18n/i18n';
 
 import { checkAreaPlan } from './areaPlanValidation';
 import type { BedBounds } from './bed';
+import { GRID_SIZE_CM } from './garden';
 import type { GardenDimensions } from './garden';
 import type { Band } from './patternLayout';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey } from './plantingPlan';
 import { inRowComponentIndex, patternComponents, plantPositionId } from './rowPattern';
+
+/** A plant stands in the middle of the grid cell it takes. */
+const HALF_CELL_CM = GRID_SIZE_CM / 2;
 
 export type PatternPoint = {
   xCm: number;
@@ -282,16 +286,16 @@ export function previewAreaPlan(value: unknown, bed: GardenDimensions, t: Transl
     .filter((point) => occupied.has(point.areaId) && !fullComponent(point))
     .map(({ xCm, yCm, areaId, componentId, plant }) => {
       const area = occupiedAreas.get(areaId)!;
-      const left = Math.max(area.xCm, xCm - 2.5),
-        top = Math.max(area.yCm, yCm - 2.5);
+      const left = Math.max(area.xCm, xCm - HALF_CELL_CM),
+        top = Math.max(area.yCm, yCm - HALF_CELL_CM);
       return {
         areaId,
         componentId,
         plant,
         xCm: left,
         yCm: top,
-        widthCm: Math.min(area.xCm + area.widthCm, xCm + 2.5) - left,
-        lengthCm: Math.min(area.yCm + area.lengthCm, yCm + 2.5) - top,
+        widthCm: Math.min(area.xCm + area.widthCm, xCm + HALF_CELL_CM) - left,
+        lengthCm: Math.min(area.yCm + area.lengthCm, yCm + HALF_CELL_CM) - top,
       };
     });
   return {

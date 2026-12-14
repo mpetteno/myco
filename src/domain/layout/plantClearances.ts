@@ -1,6 +1,8 @@
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
+import { isOnGridCm } from './garden';
+
 export const clearanceSides = ['top', 'right', 'bottom', 'left'] as const;
 export type ClearanceSide = (typeof clearanceSides)[number];
 /** The message that names each side. */
@@ -31,7 +33,7 @@ export function validateClearances(area: ClearanceArea, t: Translator = english)
     typeof values !== 'object' ||
     Array.isArray(values) ||
     Object.keys(values).some((key) => !clearanceSides.includes(key as ClearanceSide)) ||
-    Object.values(values).some((value) => !Number.isSafeInteger(value) || value < minimum || value % 5 !== 0)
+    Object.values(values).some((value) => !isOnGridCm(value) || value < minimum)
   )
     return t('planting.validation.minimum', { minimum });
   return null;

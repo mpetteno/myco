@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 
 import type { MulchCatalogue, MulchDetails, MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { validateMulchDetails, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
+import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { mulchEstimateSettings } from '@/domain/layout/mulchEstimate';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/CatalogueLanguageField';
@@ -110,7 +111,7 @@ export function MulchTypeForm({
           id="mulch-type-name"
           label={t('catalogue.label.name')}
           required
-          maxLength={100}
+          maxLength={MAX_NAME_LENGTH}
           value={readOnly && current ? display.material(current, false) : name}
           disabled={pending || readOnly}
           onChange={(event) => setName(event.target.value)}
@@ -165,7 +166,7 @@ export function MulchTypeForm({
         <TextField
           id="mulch-type-notes"
           label={t('translation.notesOptional')}
-          maxLength={2000}
+          maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field('mulch_types', current.id, 'notes', notes) : notes}
           disabled={pending || readOnly}
           onChange={(event) => setNotes(event.target.value)}

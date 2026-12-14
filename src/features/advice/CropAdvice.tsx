@@ -15,6 +15,9 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Disclosure } from '@/shared/ui/Disclosure';
 
+/** How many suggested crops are listed before "show more". */
+const CANDIDATES_SHOWN = 5;
+
 export function AdviceDate({
   date,
   onChange,
@@ -175,7 +178,7 @@ export function CropChoices({
     <div className="space-y-3">
       <h4 className="font-medium">{t(mixed ? 'suggestions.componentCandidates' : 'suggestions.candidates')}</h4>
       {!candidates.length && <p>{t('suggestions.empty')}</p>}
-      {(expanded ? candidates : candidates.slice(0, 5)).map((candidate) => (
+      {(expanded ? candidates : candidates.slice(0, CANDIDATES_SHOWN)).map((candidate) => (
         <article
           aria-label={name(candidate)}
           key={candidate.id}
@@ -203,7 +206,7 @@ export function CropChoices({
           )}
         </article>
       ))}
-      {!expanded && candidates.length > 5 && (
+      {!expanded && candidates.length > CANDIDATES_SHOWN && (
         <Button variant="secondary" onClick={() => setExpanded(true)}>
           {t('suggestions.more')}
         </Button>

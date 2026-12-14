@@ -1,3 +1,4 @@
+import { isoDay } from '@/domain/calendar/days';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { FrozenGroundWork } from '@/domain/layout/groundWork';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
@@ -57,7 +58,7 @@ export function shiftDay(day: string, delta: number): string | null {
   const date = parseDay(day);
   if (!date) return null;
   date.setUTCDate(date.getUTCDate() + delta);
-  const value = date.toISOString().slice(0, 10);
+  const value = isoDay(date);
   return parseDay(value) ? value : null;
 }
 export function dayInMonth(day: string, month: string): string | null {
@@ -69,5 +70,5 @@ export function dayInMonth(day: string, month: string): string | null {
   last.setUTCDate(0);
   const date = Math.min(previous.getUTCDate(), last.getUTCDate());
   first.setUTCDate(date);
-  return first.toISOString().slice(0, 10);
+  return isoDay(first);
 }

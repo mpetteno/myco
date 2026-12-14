@@ -18,6 +18,12 @@ import type { Translator } from '@/shared/i18n/i18n';
 
 import { shiftDay } from './gardenTimeline';
 
+/** The ground is prepared ten to fifteen days before planting. */
+const PREPARATION_SHORTEST_LEAD_DAYS = 10;
+const PREPARATION_LATEST_LEAD_DAYS = 15;
+/** How many rounding steps apart two doses may be and still count as the same after a unit change. */
+const DOSE_ROUNDING_STEPS = 4;
+
 export type PreparationSelection = { tillOnly?: boolean; productId?: string; amount?: string; unit?: ProductUnit };
 
 export const uniqueCrops = (plants: PlantSnapshot[]) => [
@@ -62,7 +68,7 @@ export function sharedPreparationRate(doses: (Dose | undefined)[]) {
         dose &&
         compatibleUnits(first.unit).includes(dose.unit) &&
         Math.abs(convertAmount(dose.amount, dose.unit, first.unit) - first.amount) <=
-          Number.EPSILON * Math.abs(first.amount) * 4,
+          Number.EPSILON * Math.abs(first.amount) * DOSE_ROUNDING_STEPS,
     )
     ? first
     : undefined;
@@ -131,8 +137,8 @@ export function irrigationForArea(plants: PlantSnapshot[], references: Reference
 export function preparationWindows(planting: readonly DateRange[], today?: string) {
   const windows: DateRange[] = [];
   for (const range of planting) {
-    const earliest = shiftDay(range.start, -15),
-      end = shiftDay(range.end, -10);
+    const earliest = shiftDay(range.start, -PREPARATION_LATEST_LEAD_DAYS),
+      end = shiftDay(range.end, -PREPARATION_SHORTEST_LEAD_DAYS);
     if (!earliest || !end || (today && end < today)) continue;
     const start = today && today > earliest ? today : earliest;
     const last = windows.at(-1);
@@ -143,8 +149,8 @@ export function preparationWindows(planting: readonly DateRange[], today?: strin
 }
 
 export function compatiblePlantingWindows(planting: readonly DateRange[], preparation: string) {
-  const start = shiftDay(preparation, 10),
-    end = shiftDay(preparation, 15);
+  const start = shiftDay(preparation, PREPARATION_SHORTEST_LEAD_DAYS),
+    end = shiftDay(preparation, PREPARATION_LATEST_LEAD_DAYS);
   if (!start || !end) return [];
   return planting.flatMap((range) =>
     range.end >= start && range.start <= end

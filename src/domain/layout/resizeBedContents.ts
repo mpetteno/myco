@@ -6,7 +6,7 @@ import type { BedAreaPlan } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed, BedBounds } from './bed';
 import type { GardenDimensions } from './garden';
-import { snapToGridCm } from './garden';
+import { snapToGridCm, GRID_SIZE_CM, isOnGridCm } from './garden';
 import { previewPlanting } from './plantingGeometry';
 
 // Map shared edges once, rather than rounding area widths independently.
@@ -17,7 +17,7 @@ export function resizeBedContents(
   t: Translator = english,
 ): { bed: Bed; error: string | null } {
   const bed = { ...original, ...bounds };
-  if (![bounds.widthCm, bounds.lengthCm].every((value) => Number.isSafeInteger(value) && value >= 5 && value % 5 === 0))
+  if (![bounds.widthCm, bounds.lengthCm].every((value) => isOnGridCm(value) && value >= GRID_SIZE_CM))
     return { bed, error: t('planting.validation.bedGrid') };
   if (original.widthCm === bounds.widthCm && original.lengthCm === bounds.lengthCm) return { bed, error: null };
   function scale<T extends BedBounds>(area: T): T {

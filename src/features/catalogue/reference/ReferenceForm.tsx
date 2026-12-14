@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { MAX_MONTH_WINDOWS } from '@/domain/catalogue/calendarMonths';
 import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
 import { referenceSections, validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/referenceModel';
 import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
+import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { catalogueErrorMessage } from '@/features/catalogue/catalogueErrors';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/CatalogueLanguageField';
@@ -232,7 +234,7 @@ export function ReferenceForm({
             >
               <TextField
                 {...props}
-                maxLength={field.key === 'name' ? 100 : 2000}
+                maxLength={field.key === 'name' ? MAX_NAME_LENGTH : MAX_NOTES_LENGTH}
                 onChange={(e) => change(field, e.target.value)}
               />
             </CatalogueLanguageField>
@@ -284,7 +286,7 @@ export function ReferenceForm({
           <Button
             type="button"
             variant="secondary"
-            disabled={pending || windows.length >= 24}
+            disabled={pending || windows.length >= MAX_MONTH_WINDOWS}
             onClick={() => setWindows([...windows, { start_month: 1, end_month: 1 }])}
           >
             {t('catalogue.addWindow')}

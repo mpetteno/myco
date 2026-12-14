@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { PlantingSeason } from '@/domain/advice/suggestionEngine';
+import { monthNumberOf } from '@/domain/calendar/days';
 import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
@@ -53,7 +54,7 @@ export function SeedbedAdvice({
   }, [userId, region, attempt]);
 
   const profile = regionalCalendar(references ?? null, location);
-  const { season, active } = seedbedWindow(references ?? null, location, plant, Number(date.slice(5, 7)));
+  const { season, active } = seedbedWindow(references ?? null, location, plant, monthNumberOf(date));
   return (
     <section
       aria-label={t('seedbed.sowingAdvice')}

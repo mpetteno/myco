@@ -13,6 +13,7 @@ import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
+import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
 import { parseHistorySnapshot } from './historyRepository';
 
@@ -86,17 +87,17 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
   const client = getSupabaseClient();
   const labelsRequest = client.rpc('list_garden_draft_creators', { p_garden_id: gardenId });
   const rows: GardenDraftSummary[] = [];
-  for (let offset = 0; ; offset += 200) {
+  for (let offset = 0; ; offset += READ_PAGE_SIZE) {
     const { data, error } = await client
       .from('garden_drafts')
       .select(draftColumns)
       .eq('garden_id', gardenId)
       .order('created_at')
       .order('id')
-      .range(offset, offset + 199);
+      .range(offset, offset + READ_PAGE_SIZE - 1);
     if (error) throw timelineError(error);
     rows.push(...(data as unknown as Row[]).map(summary));
-    if (data.length < 200) break;
+    if (data.length < READ_PAGE_SIZE) break;
   }
   const { data } = await labelsRequest;
   const labels = new Map(
@@ -179,16 +180,16 @@ export async function loadTimelineWork(ids: string[]) {
   const base = await loadWork(ids);
   if (!ids.length) return { ...base, tasks: [] as PlannedTask[] };
   const metadata: Row[] = [];
-  for (let offset = 0; ; offset += 200) {
+  for (let offset = 0; ; offset += READ_PAGE_SIZE) {
     const { data, error } = await getSupabaseClient()
       .from('garden_activities')
       .select('id,source_draft_id,source_draft_version,completed_transplant_count')
       .in('garden_id', ids)
       .order('id')
-      .range(offset, offset + 199);
+      .range(offset, offset + READ_PAGE_SIZE - 1);
     if (error) throw timelineError(error);
     metadata.push(...(data as unknown as Row[]));
-    if (data.length < 200) break;
+    if (data.length < READ_PAGE_SIZE) break;
   }
   const byId = new Map(metadata.map((row) => [String(row.id), row]));
   return {

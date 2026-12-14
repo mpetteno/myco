@@ -5,9 +5,16 @@ import {
   effectiveCultivar,
   validateBorderDistanceCm,
 } from '@/domain/catalogue/catalogue';
+import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+
+import { GRID_SIZE_CM } from './garden';
 
 export const DEFAULT_AREA_ROWS = 2;
+/** The row spacing of a crop the catalogue gives none for: the closest rows the grid allows. */
+export const FALLBACK_ROW_SPACING_CM = GRID_SIZE_CM;
 export const MAX_PREVIEW_PLANTS = 20000;
+/** An area never has more rows than a plan has plants. */
+export const MAX_AREA_ROWS = MAX_PREVIEW_PLANTS;
 export type RowDirection = 'width' | 'length';
 export type PlantSnapshot = {
   id: string;
@@ -63,16 +70,16 @@ export function snapshotPlant(plant: PlantType, catalogue: Catalogue, cultivar?:
 }
 
 const referenceText = (value: unknown): boolean =>
-  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 128;
+  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
 function validCultivarReference(plant: PlantSnapshot): boolean {
   if (!['cultivarId', 'cultivarName', 'cultivarVersion'].some((key) => key in plant)) return true;
   return (
     typeof plant.cultivarId === 'string' &&
     plant.cultivarId.trim().length > 0 &&
-    plant.cultivarId.length <= 128 &&
+    plant.cultivarId.length <= MAX_ID_LENGTH &&
     typeof plant.cultivarName === 'string' &&
     plant.cultivarName.trim().length > 0 &&
-    plant.cultivarName.length <= 100 &&
+    plant.cultivarName.length <= MAX_NAME_LENGTH &&
     Number.isSafeInteger(plant.cultivarVersion) &&
     plant.cultivarVersion! >= 1
   );

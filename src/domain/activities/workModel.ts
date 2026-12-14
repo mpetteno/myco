@@ -1,3 +1,4 @@
+import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
@@ -98,8 +99,8 @@ export function validateTask(details: TaskDetails, t: Translator = english) {
   if (!details.gardenId) return t('calendar.chooseGarden');
   if (!activityTypes.includes(details.activityType)) return t('calendar.chooseType');
   if (!parseDay(details.plannedDate)) return t('calendar.invalidDate');
-  if (!details.title.trim() || details.title.trim().length > 120) return t('validation.eventTitle');
-  if (details.notes.length > 2000) return t('calendar.notesLimit');
+  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return t('validation.eventTitle');
+  if (details.notes.length > MAX_NOTES_LENGTH) return t('calendar.notesLimit');
   if (details.workRecap !== undefined || details.workItems !== undefined)
     return validateWork(details.workRecap ?? '', details.workItems ?? [], t);
   return null;
