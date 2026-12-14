@@ -1,8 +1,8 @@
 /*
  * The lint ratchet and the project's own lint rules are code like any other, so
- * they are tested: scripts/lint-baseline.mjs keeps warning counts from rising,
- * scripts/lint-react-budgets.mjs counts props and useState calls, and
- * scripts/lint-file-layout.mjs checks and fixes how a file is laid out.
+ * they are tested: scripts/lint/baseline.mjs keeps warning counts from rising,
+ * scripts/lint/react-budgets.mjs counts props and useState calls, and
+ * scripts/lint/file-layout.mjs checks and fixes how a file is laid out.
  */
 
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { compareWithBaseline, countWarnings, nextBaseline } from '../../scripts/lint-baseline.mjs';
+import { compareWithBaseline, countWarnings, nextBaseline } from '../../scripts/lint/baseline.mjs';
 
 const warning = (code) => ({ severity: 'warning', code });
 
@@ -68,7 +68,7 @@ test('recording the baseline accepts lower counts and refuses higher ones and un
 test('the budget rules count props and useState calls of components and hooks', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const plugin = fileURLToPath(new URL('../../scripts/lint-react-budgets.mjs', import.meta.url));
+  const plugin = fileURLToPath(new URL('../../scripts/lint/react-budgets.mjs', import.meta.url));
   writeFileSync(
     join(directory, '.oxlintrc.json'),
     JSON.stringify({
@@ -115,7 +115,7 @@ export function helper() { useState(1); useState(2); useState(3); }
 test('a component file exports one component named like the file, and keeps only small private helpers', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const plugin = fileURLToPath(new URL('../../scripts/lint-react-budgets.mjs', import.meta.url));
+  const plugin = fileURLToPath(new URL('../../scripts/lint/react-budgets.mjs', import.meta.url));
   writeFileSync(
     join(directory, '.oxlintrc.json'),
     JSON.stringify({
@@ -161,7 +161,7 @@ export const panelId = 'panel';
 function runFileLayout(t, files) {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const plugin = fileURLToPath(new URL('../../scripts/lint-file-layout.mjs', import.meta.url));
+  const plugin = fileURLToPath(new URL('../../scripts/lint/file-layout.mjs', import.meta.url));
   const rules = ['header-comment', 'doc-comment', 'blank-lines', 'file-order', 'hook-order'];
   writeFileSync(
     join(directory, '.oxlintrc.json'),

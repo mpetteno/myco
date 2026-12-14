@@ -16,7 +16,7 @@ import { readFile, readdir } from 'node:fs/promises';
 
 import pg from 'pg';
 
-import { MIGRATION_FILE_NAME, migrationNameProblems } from './migrationNames.mjs';
+import { MIGRATION_FILE_NAME, migrationNameProblems } from './migration-names.mjs';
 
 const root = new URL('../../', import.meta.url);
 const migrationsDirectory = new URL('db/migrations/', root);

@@ -117,7 +117,7 @@ transplanting.
 The calendar includes [U.S. Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases)
 for 2025–2035. The app maps primary phases to the garden’s day in Europe/Rome
 and determines waxing or waning at local noon. Run
-`node scripts/import-moon-phases.mjs 2025 2035` to refresh the bundled data,
+`node scripts/data/import-moon-phases.mjs 2025 2035` to refresh the bundled data,
 or pass a new inclusive year range to extend coverage.
 
 ## Choosing plants and green manure

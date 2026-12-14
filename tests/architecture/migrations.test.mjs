@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { migrationNameProblems } from '../../scripts/db/migrationNames.mjs';
+import { migrationNameProblems } from '../../scripts/db/migration-names.mjs';
 
 const migrations = new URL('../../db/migrations/', import.meta.url);
 

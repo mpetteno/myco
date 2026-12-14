@@ -12,7 +12,7 @@ new and changed code.
 | --- | --- |
 | `npm run format` | Rewrites every file into the one format (Oxfmt, `.oxfmtrc.json`). |
 | `npm run format:check` | Fails when a file is not in that format. Changes nothing. |
-| `npm run lint` | Runs Oxlint (`.oxlintrc.json`), including the rules that read types and the project's own rules in `scripts/lint-react-budgets.mjs` and `scripts/lint-file-layout.mjs`. |
+| `npm run lint` | Runs Oxlint (`.oxlintrc.json`), including the rules that read types and the project's own rules in `scripts/lint/react-budgets.mjs` and `scripts/lint/file-layout.mjs`. |
 | `npx oxlint --fix` | Fixes what a rule can fix by itself, such as the comment style and the blank lines of `file-layout`. |
 | `npm run lint:baseline` | Records the warning counts after a clean-up lowered them. |
 | `npm run test:architecture` | Runs the rules that are written as tests. |
@@ -36,7 +36,7 @@ is an error.
 
 A lint **warning** is a rule the code does not keep everywhere yet. None is
 left today; a new rule that starts as a warning is counted this way.
-`scripts/lint-baseline.mjs` counts the warnings of each rule and compares them
+`scripts/lint/baseline.mjs` counts the warnings of each rule and compares them
 with `lint-baseline.json`:
 
 - a count above the recorded one fails, because the change added a violation;

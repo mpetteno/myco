@@ -6,7 +6,7 @@
  *   and the scripts. A component (`.tsx`) has no header: its name and props say what it is.
  * - A comment on an export is a doc comment, which an editor shows wherever the export is
  *   used. A line comment is for everything that hover does not show.
- *   scripts/lint-file-layout.mjs checks the same in every file, and fixes it.
+ *   scripts/lint/file-layout.mjs checks the same in every file, and fixes it.
  * - A file that a comment names exists, and so does a heading of the docs that it quotes:
  *   `See docs/areas.md, "Row patterns".` A file that moves takes its mentions with it.
  * - Code kept only for compatibility says when it goes, `@deprecated reason. Remove

@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const BASELINE_PATH = join(ROOT, 'lint-baseline.json');
 const OUTPUT_LIMIT_BYTES = 256 * 1024 * 1024;
 const UNNAMED_RULE = '(no rule)';

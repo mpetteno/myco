@@ -1,5 +1,5 @@
 /*
- * The moon phase of a day, from the phase times that scripts/import-moon-phases.mjs writes to
+ * The moon phase of a day, from the phase times that scripts/data/import-moon-phases.mjs writes to
  * moonPhases.json. Times are read in Europe/Rome. Waxing or waning is taken at noon there and
  * is undefined outside the years the file covers.
  * See docs/suggestions.md, "Choosing an activity date".

@@ -1,11 +1,11 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "react", "import", "unicorn", "oxc"],
-  "jsPlugins": ["./scripts/lint-react-budgets.mjs", "./scripts/lint-file-layout.mjs"],
+  "jsPlugins": ["./scripts/lint/react-budgets.mjs", "./scripts/lint/file-layout.mjs"],
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
   "ignorePatterns": ["/dist/", "/db/", "/docs/"],
   // Errors fail the lint job. Warnings are counted per rule against
-  // lint-baseline.json by scripts/lint-baseline.mjs: a count may only go down.
+  // lint-baseline.json by scripts/lint/baseline.mjs: a count may only go down.
   "categories": { "correctness": "error" },
   "rules": {
     // Guardrails: none of these has a violation, so each is an error.

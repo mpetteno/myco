@@ -1,7 +1,7 @@
 /*
  * Fetches the moon phase times of a range of years from the U.S. Naval Observatory and writes
  * src/domain/advice/moonPhases.json, in UTC, with the December before and the January after.
- *   node scripts/import-moon-phases.mjs [first-year] [last-year]   (default 2025 2035)
+ *   node scripts/data/import-moon-phases.mjs [first-year] [last-year]   (default 2025 2035)
  * See docs/suggestions.md, "Choosing an activity date".
  */
 
@@ -72,6 +72,6 @@ const rows = phases.filter(
 );
 
 await writeFile(
-  new URL('../src/domain/advice/moonPhases.json', import.meta.url),
+  new URL('../../src/domain/advice/moonPhases.json', import.meta.url),
   `{\n  "start": "${start}",\n  "end": "${end}",\n  "phases": [\n${rows.map((row) => '    ' + JSON.stringify(row)).join(',\n')}\n  ]\n}\n`,
 );

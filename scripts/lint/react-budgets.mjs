@@ -1,7 +1,7 @@
 /*
  * Oxlint plugin for the React rules that no built-in rule covers: how many
  * props a component takes, how many useState calls a component or hook holds
- * (warnings counted by scripts/lint-baseline.mjs), and which components may
+ * (warnings counted by scripts/lint/baseline.mjs), and which components may
  * share a file (an error). See docs/code-style.md, "React".
  */
 
