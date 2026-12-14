@@ -1,0 +1,237 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import {
+  act,
+  agenda,
+  button,
+  calendar,
+  canvas,
+  change,
+  click,
+  closeCalendar,
+  day,
+  documentOf,
+  editDraft,
+  f,
+  field,
+  garden,
+  move,
+  open,
+  plan,
+  record,
+  selectedPage,
+  submit,
+  switchPage,
+  visible,
+} from '../../support/ui/workspace.mjs';
+
+test('Garden inspects and completes the chosen planned snapshot while retaining its independently edited source draft', async () => {
+  await open();
+  await editDraft();
+  await move(75);
+  await plan();
+  await move(125);
+  await switchPage('inspect');
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.querySelector('strong').textContent === f().tasks[0].title)
+      .click(),
+  );
+  assert.equal(canvas().readOnly, true);
+  assert.equal(canvas().beds[0].xCm, 75);
+  assert.equal(button('Undo'), undefined);
+  await click('Record done');
+  assert.equal(field('Title').readOnly, true);
+  await act(async () => field('I confirm').click());
+  await submit();
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(f().historyEvents.at(-1).document.beds[0].xCm, 75);
+  assert.equal(f().drafts[0].document.beds[0].xCm, 125);
+  assert.equal(f().tasks[0].status, 'completed');
+  await editDraft();
+  assert.equal(canvas().beds[0].xCm, 125);
+  assert.equal(f().saves.length, 0);
+});
+test('inspection bed and area canvases remain read-only and cannot save or expose editor actions', async () => {
+  const doc = {
+    ...garden,
+    beds: [{ ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: true, areas: [] } }],
+  };
+  await open({ historyEvents: [record('existing', '2026-01-01', doc)] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  assert.equal(globalThis.__areaCanvas.readOnly, true);
+  await act(async () => globalThis.__areaCanvas.onBounds('missing', { xCm: 50 }));
+  assert.equal(f().draftWrites, undefined);
+  assert.equal(f().saves.length, 0);
+  assert.equal(button('Add area'), undefined);
+  assert.equal(button('Undo'), undefined);
+});
+test('recorded bed opens area details from the canvas in the shared inspector', async () => {
+  const plant = {
+    id: 'lettuce',
+    name: 'Lettuce',
+    typeVersion: 1,
+    familyId: 'leaf',
+    familyName: 'Leaf',
+    familyVersion: 1,
+    plantSpacingCm: 15,
+    rowSpacingCm: 25,
+  };
+  const rows = {
+    id: 'rows',
+    name: 'Rows',
+    xCm: 0,
+    yCm: 0,
+    widthCm: 100,
+    lengthCm: 50,
+    kind: 'rows',
+    purpose: 'crop',
+    rowDirection: 'width',
+    rowSpacingCm: 25,
+    rowCount: 1,
+    pattern: { kind: 'single', plant, plantSpacingCm: 15 },
+    mulch: [],
+  };
+  const broadcast = {
+    id: 'seeds',
+    name: 'Seed',
+    xCm: 0,
+    yCm: 50,
+    widthCm: 100,
+    lengthCm: 50,
+    kind: 'broadcast',
+    purpose: 'crop',
+    density: 13.2,
+    densityUnit: 'g_m2',
+    sowing: { kind: 'crop', plant },
+    mulch: [],
+  };
+  const bed = { ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: false, areas: [rows, broadcast] } };
+  await open({ historyEvents: [record('layout', '2026-01-01', { ...garden, beds: [bed] })] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  const inspector = () => visible('aside#bed-inspector')[0];
+  assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
+  assert.match(inspector().className, /^hidden .*lg:static lg:flex/);
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  assert.equal(visible('#recorded-bed-area').length, 0);
+  await click('Summary');
+  assert.match(inspector().className, /^flex /);
+  await act(async () => globalThis.__areaCanvas.onSelect(rows.id));
+  const details = inspector();
+  assert.equal(details.getAttribute('aria-label'), 'Area details');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.match(details.textContent, /Plant rows/);
+  assert.match(details.textContent, /Lettuce/);
+  assert.match(details.textContent, /Along bed width/);
+  assert.match(details.textContent, /15 cm/);
+  await click('Hide controls');
+  assert.equal(document.getElementById('bed-inspector').hidden, true);
+  assert.equal(globalThis.__areaCanvas.selectedId, rows.id);
+  assert.equal(document.activeElement.id, 'bed-area-canvas');
+  await act(async () => globalThis.__areaCanvas.onSelect(rows.id));
+  assert.match(inspector().className, /^flex /);
+  await act(async () => globalThis.__areaCanvas.onSelect(broadcast.id));
+  assert.equal(globalThis.__areaCanvas.selectedId, 'seeds');
+  assert.match(details.textContent, /Broadcast sowing/);
+  assert.match(details.textContent, /13\.2 g\/m²/);
+  assert.match(details.textContent, /7 g/);
+  await act(async () => globalThis.__areaCanvas.onSelect(null));
+  assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  await click('More');
+  assert.equal(button('Open drafts'), undefined);
+  assert.equal(f().draftWrites, undefined);
+});
+test('Actual state area details replace Calendar and keep the recorded or planned version on screen', async () => {
+  const area = patternArea('single', { lengthCm: 100 });
+  const layout = (rowSpacingCm) => ({
+    ...garden,
+    beds: [{ ...garden.beds[0], areaPlan: patternPlan({ ...area, rowSpacingCm }) }],
+  });
+  const task = {
+    id: 'planned',
+    gardenId: garden.id,
+    bedId: garden.beds[0].id,
+    activityType: 'planting',
+    plannedDate: day(),
+    title: 'Planned bed',
+    notes: '',
+    order: 1,
+    version: 1,
+    status: 'planned',
+    plannedSnapshot: documentOf(layout(30)),
+  };
+  const areaTask = {
+    ...task,
+    id: 'scoped',
+    title: 'Planned area',
+    areaId: area.id,
+    plannedSnapshot: documentOf(layout(35)),
+  };
+  const past = record('past', '2026-01-01', layout(25));
+  await open({ historyEvents: [past, record('current', '2026-01-02', layout(40))], tasks: [task, areaTask] });
+  const calendarPanel = () => visible('aside[aria-label="Calendar"]')[0];
+  const selectArea = (id, options) => act(async () => globalThis.__areaCanvas.onSelect(id, options));
+  const details = () => visible('aside[aria-label="Area details"]')[0];
+  const openEntry = (title) =>
+    act(async () =>
+      agenda()
+        .find((item) => item.querySelector('strong').textContent === title)
+        .click(),
+    );
+  const activityDate = () => calendarPanel().querySelector('input[type=date]');
+
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  await calendar();
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  assert.equal(details(), undefined);
+  await selectArea(area.id, { activate: false });
+  assert.ok(calendarPanel());
+  assert.equal(details(), undefined);
+  await selectArea(area.id, { activate: true });
+  assert.equal(calendarPanel(), undefined);
+  assert.match(details().textContent, /Saved row spacing40 cm/);
+  await calendar();
+  await closeCalendar();
+  assert.match(details().textContent, /Saved row spacing40 cm/);
+
+  await calendar();
+  await change(activityDate(), past.date);
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  await selectArea(area.id);
+  assert.equal(calendarPanel(), undefined);
+  assert.match(details().textContent, /Saved row spacing25 cm/);
+  await calendar();
+  assert.equal(activityDate().value, past.date);
+  await click('Today');
+  await openEntry(task.title);
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  assert.equal(globalThis.__areaCanvas.selectedId, null);
+  await click('Edit planned activity');
+  await change(field('Title'), 'Unsaved activity title');
+  await selectArea(area.id);
+  assert.equal(field('Title').value, 'Unsaved activity title');
+  assert.equal(details(), undefined);
+  await click('Cancel');
+  await selectArea(area.id);
+  assert.equal(calendarPanel(), undefined);
+  assert.equal(visible('[data-inspection-kind]')[0].dataset.inspectionKind, 'planned');
+  assert.match(details().textContent, /Saved row spacing30 cm/);
+  await calendar();
+  await openEntry(areaTask.title);
+  assert.equal(globalThis.__areaCanvas.selectedId, area.id);
+  assert.equal(details(), undefined);
+  await selectArea(area.id);
+  assert.equal(calendarPanel(), undefined);
+  assert.match(details().textContent, /Saved row spacing35 cm/);
+  assert.deepEqual(f().tasks, [task, areaTask]);
+  assert.equal(f().draftWrites, undefined);
+  assert.equal(f().planWrites, undefined);
+  assert.equal(f().saves.length, 0);
+});

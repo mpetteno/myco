@@ -14,7 +14,7 @@ an item when it is fixed or decided.
   takes `suggestion?.seedbedPlan` and also gets a `sowingBatchId`, so
   `applySowingBuffer` skips it. The test "Unplan returns one activity to the
   editable draft and leaves the matching transplant scheduled" in
-  `tests/ui/garden-workspace/timeline.test.mjs` no longer compares counts; restore the
+  `tests/ui/planning/planner.test.mjs` no longer compares counts; restore the
   count assertion when this is fixed.
 
 - **A tight gap flags only the first of its two rows.** When two rows are

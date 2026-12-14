@@ -1,0 +1,371 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  act,
+  agenda,
+  button,
+  calendar,
+  canvas,
+  change,
+  click,
+  day,
+  editDraft,
+  emulatePhone,
+  f,
+  field,
+  garden,
+  open,
+  record,
+  submit,
+  switchPage,
+  visible,
+} from '../../support/ui/workspace.mjs';
+
+test('composter geometry and fill are saved in Actual State without changing the draft', async () => {
+  await open();
+  await editDraft();
+  assert.equal(button('Add composter'), undefined);
+  assert.equal(canvas().onMoveComposter, undefined);
+  await switchPage('inspect');
+  await click('Add composter');
+  const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
+  assert.doesNotMatch(composterForm().textContent, /steps/);
+  await change(document.getElementById('composter-side'), '101');
+  await act(async () => composterForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  assert.match(visible('aside [role="alert"]')[0].textContent, /5 cm steps/);
+  assert.equal(f().historyEvents.length, 1);
+  await change(document.getElementById('composter-side'), '105');
+  assert.match(composterForm().querySelector('output').textContent, /^1,158\s*L \(154\s*kg\)$/);
+  await change(document.getElementById('composter-side'), '100');
+  assert.match(composterForm().querySelector('output').textContent, /1,000/);
+  await act(async () => composterForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  const actual = () => f().historyEvents.at(-1).document;
+  const bin = actual().composters[0];
+  assert.deepEqual([bin.xCm, bin.yCm, bin.shape, bin.sideCm], [100, 0, 'cube', 100]);
+  assert.deepEqual(actual().beds, garden.beds);
+  assert.equal(f().drafts[0].document.composters, undefined);
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  await click('Edit composter');
+  assert.equal(button('Save composter').disabled, true, 'the newly saved form starts clean');
+  assert.equal(visible('button[aria-label="Edit bed"]').length, 0);
+  assert.equal(visible('button[aria-label="Resize bed"]').length, 0);
+  await change(document.getElementById('composter-shape'), 'cylinder');
+  await change(document.getElementById('composter-radius'), '25');
+  await change(document.getElementById('composter-height'), '80');
+  assert.match(composterForm().querySelector('output').textContent, /^157\s*L \(21\s*kg\)$/);
+  await change(document.getElementById('composter-layer-depth'), '12.564');
+  const entry = visible('section[aria-labelledby="composter-coverage"] li')[0];
+  assert.equal(entry.querySelector('span').textContent, 'Herbs');
+  assert.match(entry.textContent, /126\s*L \(17\s*kg\) needed/);
+  assert.match(entry.textContent, /100% covered/);
+  assert.match(entry.closest('section').textContent, /Remaining compost0\s*L \(0\s*kg\)/);
+  await click('Save composter');
+  assert.match(f().historyEvents.at(-1).notes, /Shape · Cube → Cylinder/);
+  assert.match(f().historyEvents.at(-1).notes, /Dimensions · Side length 100 cm → Radius 25 cm, Height 80 cm/);
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  await click('Edit composter');
+  assert.equal(button('Save composter').disabled, true);
+  await change(document.getElementById('composter-height'), '90');
+  assert.equal(button('Save composter').disabled, false);
+  await change(document.getElementById('composter-height'), '80');
+  assert.equal(button('Save composter').disabled, true);
+  await click('Hide controls');
+  await act(async () => canvas().onMoveComposter(bin.id, { xCm: 17, yCm: 0 }));
+  assert.equal(actual().composters[0].xCm, 100, 'an occupied drop is rejected');
+  await act(async () => canvas().onMoveComposter(bin.id, { xCm: 172, yCm: 0 }));
+  assert.equal(actual().composters[0].xCm, 170);
+  assert.equal(f().fillWrites, undefined);
+  const geometryWrites = f().historyEvents.length;
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  const level = document.getElementById('composter-fill-level');
+  const coverageBeforeFill = document.getElementById('composter-coverage').parentElement.textContent;
+  assert.deepEqual(
+    Array.from(level.options, (option) => option.value),
+    ['0', '20', '40', '60', '80', '100'],
+  );
+  await change(level, '60');
+  await click('Save fill level');
+  assert.equal(f().fillWrites[0].percent, 60);
+  assert.equal(document.getElementById('composter-coverage').parentElement.textContent, coverageBeforeFill);
+  assert.equal(f().historyEvents.length, geometryWrites);
+  assert.match(
+    visible('aside').find((sidebar) => sidebar.getAttribute('aria-label') === bin.name).textContent,
+    /Fill history.*60%/s,
+  );
+  await click('Edit composter');
+  await click('Remove composter');
+  assert.deepEqual(actual().composters, []);
+  assert.equal(f().historyEvents.at(-1).title, 'Composter removed · Composter');
+  assert.equal(f().draftWrites, undefined);
+  await calendar();
+  assert.deepEqual(
+    agenda().map((item) => item.querySelector('strong').textContent),
+    ['Composter added · Composter', 'Composter edited · Composter', 'Composter removed · Composter'],
+  );
+  await click('Previous record');
+  assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter edited/);
+  assert.equal(canvas().composters[0].xCm, 100);
+  await click('Next record');
+  assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter removed/);
+});
+test('composter coverage uses actual bed sizes and the layout being viewed', async () => {
+  const bin = { id: crypto.randomUUID(), name: 'Full bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
+  const otherBin = { ...bin, id: crypto.randomUUID(), name: 'Second bin', xCm: 400 };
+  const large = { ...garden.beds[0], id: 'large', name: 'Tomatoes', widthCm: 250, lengthCm: 200 };
+  const small = { ...garden.beds[0], name: 'Herbs', xCm: 250 };
+  const medium = { ...garden.beds[0], id: 'medium', name: 'Beans', yCm: 200, lengthCm: 200 };
+  const draftLayout = { ...garden, beds: [large, small, medium], composters: [bin, otherBin] };
+  const previous = record('smaller-beds', '2026-01-03', {
+    ...garden,
+    beds: [{ ...small, name: 'Old bed', widthCm: 125, lengthCm: 125 }],
+    composters: [{ ...bin, sideCm: 35 }],
+  });
+  const empty = record('before-beds', '2026-01-02', { ...garden, beds: [], composters: [bin] });
+  await open({ historyEvents: [previous, empty, { ...record('current-bins', day(), draftLayout), order: 3 }] });
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  await click('Edit composter');
+
+  const coverage = () => document.getElementById('composter-coverage').parentElement;
+  const depth = () => document.getElementById('composter-layer-depth');
+  const layerUnit = () => document.getElementById('composter-layer-unit');
+  const rows = () => [...coverage().querySelectorAll('li')];
+  const names = () => rows().map((item) => item.querySelector('span').textContent);
+  const litres = () =>
+    rows().map((item) => parseFloat(item.querySelector(':scope > div > span:first-child').textContent));
+  const percentages = () => rows().map((item) => item.querySelector(':scope > div > span:last-child').textContent);
+  const remaining = () => coverage().textContent.match(/Remaining compost([\d.]+)\s*L/)?.[1];
+  const total = () => coverage().textContent.match(/Compost needed for all beds([\d,.]+)\s*L/)?.[1];
+  assert.equal(depth().value, '3');
+  assert.equal(total(), '240');
+  assert.match(coverage().textContent, /Compost needed for all beds240\s*L \(32\s*kg\)/);
+  assert.deepEqual(litres(), [30, 60, 150]);
+  assert.match(rows()[0].textContent, /30\s*L \(4\s*kg\) needed/);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 6% covered']);
+  assert.equal(remaining(), '10');
+  assert.match(coverage().textContent, /80% of maximum capacity/);
+  for (const label of ['Save composter', 'Remove composter']) {
+    assert.ok(coverage().compareDocumentPosition(button(label)) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+  assert.equal(depth().form, null);
+  assert.equal(layerUnit().form, null);
+  assert.equal(button('Save composter').form.id, 'composter-dimensions');
+  assert.equal(layerUnit().value, 'cm');
+  await change(layerUnit(), 'kg_m2');
+  assert.equal(depth().value, '4');
+  assert.match(depth().labels[0].textContent, /kg\/m²/);
+  assert.equal(total(), '240', '4 kg/m² gives the same estimate as 3 cm');
+  await change(depth(), '2');
+  assert.equal(total(), '120');
+  assert.match(coverage().textContent, /Compost needed for all beds120\s*L \(16\s*kg\)/);
+  await change(depth(), '32');
+  assert.deepEqual(percentages(), ['Optional · Up to 41% covered']);
+  await click('Try a 13.33 kg/m² layer');
+  assert.equal(layerUnit().value, 'kg_m2');
+  assert.equal(depth().value, '13.33');
+  assert.equal(document.activeElement, depth());
+  assert.deepEqual(percentages(), ['100% covered', 'Optional · Less than 1% covered']);
+  await change(depth(), '0');
+  assert.match(coverage().textContent, /Enter an amount greater than 0 kg\/m²/);
+  assert.equal(total(), undefined);
+  await change(layerUnit(), 'cm');
+  assert.equal(depth().value, '3');
+  await change(layerUnit(), 'kg_m2');
+  assert.equal(depth().value, '4');
+  await change(layerUnit(), 'cm');
+  await change(depth(), '2');
+  assert.equal(coverage().querySelector('#composter-coverage-list').textContent, 'You can cover these beds');
+  assert.deepEqual(names(), ['Herbs', 'Beans', 'Tomatoes']);
+  assert.deepEqual(litres(), [20, 40, 100]);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 40% covered']);
+  assert.equal(total(), '160');
+  assert.equal(remaining(), '40');
+  await change(depth(), '1.5');
+  assert.deepEqual(names(), ['Herbs', 'Beans', 'Tomatoes']);
+  assert.deepEqual(litres(), [15, 30, 75]);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 73% covered']);
+  assert.equal(remaining(), '55');
+  await change(depth(), '4');
+  assert.deepEqual(names(), ['Herbs', 'Beans']);
+  assert.deepEqual(litres(), [40, 80]);
+  assert.deepEqual(percentages(), ['100% covered', 'Optional · Up to 75% covered']);
+  assert.equal(remaining(), '60', 'the partial bed has not used any of the remaining compost');
+  await change(depth(), '10');
+  assert.deepEqual(names(), ['Herbs']);
+  assert.deepEqual(percentages(), ['100% covered']);
+  assert.equal(remaining(), '0');
+  await change(depth(), '20');
+  assert.deepEqual(names(), ['Herbs']);
+  assert.deepEqual(litres(), [200]);
+  assert.deepEqual(percentages(), ['Optional · Up to 50% covered']);
+  assert.equal(remaining(), '100');
+  assert.equal(total(), '1,600');
+  assert.match(coverage().textContent, /enough compost for part of Herbs/);
+  assert.match(coverage().textContent, /Add 100\s*L \(13\s*kg\) to cover all of Herbs at this depth/);
+  await click('Try a 10 cm layer');
+  assert.equal(depth().value, '10');
+  assert.equal(document.activeElement, depth());
+  assert.deepEqual(percentages(), ['100% covered']);
+  assert.equal(remaining(), '0');
+  await change(depth(), '2000');
+  assert.deepEqual(percentages(), ['Optional · Less than 1% covered']);
+  assert.equal(remaining(), '100');
+  await change(depth(), '0');
+  assert.equal(depth().getAttribute('aria-invalid'), 'true');
+  assert.deepEqual(names(), []);
+  assert.equal(remaining(), undefined);
+  assert.equal(total(), undefined);
+  assert.equal(button('Save composter').disabled, true);
+  assert.equal(f().draftWrites, undefined);
+  await act(async () => canvas().onSelect(otherBin.id, { activate: true }));
+  await click('Edit composter');
+  assert.equal(depth().value, '3');
+
+  await switchPage('inspect');
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], previous.date);
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  assert.equal(depth().value, '3');
+  assert.equal(total(), '47');
+  await change(layerUnit(), 'kg_m2');
+  assert.equal(depth().value, '4');
+  assert.equal(total(), '47');
+  await change(layerUnit(), 'cm');
+  await change(depth(), '2');
+  assert.deepEqual(names(), ['Old bed']);
+  assert.deepEqual(litres(), [31]);
+  assert.equal(remaining(), '3');
+  await change(depth(), '2.1952');
+  assert.deepEqual(names(), ['Old bed'], 'an exact decimal fit covers the whole bed');
+  assert.equal(remaining(), '0');
+  await change(depth(), '3');
+  await click('Try a 2.19 cm layer');
+  assert.equal(depth().value, '2.19');
+  assert.deepEqual(percentages(), ['100% covered']);
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], empty.date);
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  assert.match(coverage().textContent, /This layout has no beds/);
+  assert.equal(depth(), null);
+});
+test('phone recap opens alphabetized composters directly and keeps notes scoped to the selected bin', async () => {
+  const restore = emulatePhone();
+  const bin = { id: 'orchard-bin', name: 'Orchard bin', shape: 'cube', sideCm: 60, xCm: 120, yCm: 0 };
+  const other = { ...bin, id: 'other-bin', name: 'Other bin', xCm: 240 };
+  const target = { kind: 'composter', id: bin.id, label: bin.name };
+  const saved = {
+    id: 'bin-note',
+    target,
+    body: 'Added dry leaves',
+    date: day(),
+    createdAt: day(),
+    revision: 1,
+    category: null,
+    imagePath: null,
+  };
+  const details = () => document.querySelector('dialog[open] #garden-composter-inspection');
+  try {
+    await open({
+      historyEvents: [record('with-bins', day(), { ...garden, composters: [other, bin] })],
+      notes: [
+        saved,
+        {
+          ...saved,
+          id: 'other-note',
+          target: { kind: 'composter', id: other.id, label: other.name },
+          body: 'Other bin only',
+        },
+      ],
+    });
+    assert.deepEqual(
+      visible('section[aria-label="Compost bins"] button').map((item) => item.textContent),
+      [bin.name, other.name],
+    );
+    const recapButton = button(bin.name);
+    await click(bin.name);
+    assert.equal(details().getAttribute('aria-label'), bin.name);
+    assert.equal(button('Add note').parentElement, button('View notes').parentElement);
+    await click('View notes');
+    assert.equal(document.querySelector('dialog[open]'), null);
+    assert.deepEqual(f().noteQueries.at(-1).target, target);
+    const articles = visible('[data-notes-page] article');
+    assert.equal(articles.length, 1);
+    assert.match(articles[0].textContent, /Added dry leaves/);
+    await click('Back to composter');
+    assert.equal(details().getAttribute('aria-label'), bin.name);
+    await click('Add note');
+    assert.equal(field('Location').value, JSON.stringify(['composter', null, bin.id]));
+    await change(field('Note'), 'Turned the pile');
+    await submit();
+    assert.deepEqual(f().noteWrites.at(-1).note.target, target);
+    assert.ok(visible('[data-notes-page] article').some((item) => item.textContent.includes('Turned the pile')));
+    await click('Back to composter');
+    assert.equal(details().getAttribute('aria-label'), bin.name);
+    await click('Back to recap');
+    assert.equal(document.activeElement, recapButton);
+    await click('View garden map');
+    await act(async () => canvas().onSelect(bin.id, { activate: true }));
+    assert.equal(details().getAttribute('aria-label'), bin.name);
+  } finally {
+    restore();
+  }
+});
+test('phone Activities describe composter changes and skip position-only saves', async () => {
+  const small = { ...garden, dimensions: { widthCm: 100, lengthCm: 100 } };
+  const restore = emulatePhone();
+  try {
+    await open({ garden: small, currentGarden: small, historyEvents: [] });
+    await click('View garden map');
+    await click('Add composter');
+    await change(document.getElementById('composter-name'), 'Orchard bin');
+    await change(document.getElementById('composter-side'), '150');
+    await click('Add composter');
+    const bin = f().historyEvents[0].document.composters[0];
+    assert.deepEqual([bin.xCm, bin.yCm], [100, 0]);
+    await act(async () => canvas().onMoveComposter(bin.id, { xCm: -153, yCm: -17 }));
+    assert.deepEqual(f().historyEvents.at(-1).document.composters[0], { ...bin, xCm: -155, yCm: -15 });
+    assert.deepEqual(f().historyEvents.at(-1).document.dimensions, small.dimensions);
+    assert.deepEqual(f().historyEvents.at(-1).document.beds, []);
+
+    await act(async () => canvas().onSelect(bin.id, { activate: true }));
+    await click('Edit composter');
+    await change(document.getElementById('composter-name'), 'Garden bin');
+    await change(document.getElementById('composter-side'), '155');
+    await click('Save composter');
+    await click('Back to recap');
+    await click('Activities');
+    await click('Completed');
+    assert.deepEqual(
+      visible('button strong').map((title) => title.textContent),
+      ['Composter edited · Garden bin', 'Composter added · Orchard bin'],
+    );
+    await act(async () => visible('button strong')[0].closest('button').click());
+    const notes = 'Name · Orchard bin → Garden bin\nSide length · 150 cm → 155 cm';
+    assert.ok(visible('p').some((paragraph) => paragraph.textContent === notes));
+  } finally {
+    restore();
+  }
+});
+test('a past layout displays only the fill readings through the viewed day', async () => {
+  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  const past = record('past-bin', '2026-01-03', { ...garden, composters: [bin] });
+  await open({
+    historyEvents: [past],
+    fillReadings: [
+      { id: 'later', gardenId: garden.id, binId: bin.id, order: 2, percent: 80, recordedAt: '2026-01-04T12:00:00Z' },
+      { id: 'first', gardenId: garden.id, binId: bin.id, order: 1, percent: 20, recordedAt: '2026-01-03T12:00:00Z' },
+    ],
+  });
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
+  assert.equal(button('Add composter'), undefined);
+  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  const sidebar = visible('aside').find((item) => item.getAttribute('aria-label') === bin.name);
+  assert.match(sidebar.textContent, /Fill level · 20%/);
+  assert.deepEqual(
+    Array.from(sidebar.querySelectorAll('time'), (item) => item.parentElement.querySelector('span').textContent),
+    ['20%'],
+  );
+  assert.equal(document.getElementById('composter-fill-level'), null);
+  assert.equal(button('Edit composter'), undefined);
+});

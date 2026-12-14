@@ -53,12 +53,13 @@ test('a test area carries the name of the source area it covers', () => {
 test('each category uses its own harness and no other', () => {
   const browser = ['jsdom'];
   const database = ['support/database.mjs'];
-  const react = ['react'];
+  // A file split from a larger one gets React through the harness it shares with its siblings.
+  const react = ['react', 'support/ui/'];
   const supabase = ['@supabase/supabase-js'];
   assert.deepEqual(importing('unit', [...browser, ...database, ...react, ...supabase, 'support/editor.mjs']), []);
   assert.deepEqual(importing('ui', react), inCategory('ui'));
   assert.deepEqual(importing('ui', database), []);
-  assert.deepEqual(importing('repository', [...browser, ...database]), []);
+  assert.deepEqual(importing('repository', [...browser, ...database, 'support/ui/']), []);
   assert.deepEqual(importing('database', database), inCategory('database'));
-  assert.deepEqual(importing('database', browser), []);
+  assert.deepEqual(importing('database', [...browser, 'support/ui/']), []);
 });
