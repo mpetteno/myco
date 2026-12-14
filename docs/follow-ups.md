@@ -203,22 +203,16 @@ schema did.
   `setSowingSelections`, `setError`); named actions would be narrower.
   `ReviewSchedule` takes its props as one `ReviewScheduleProps` value, which
   `react-budgets/max-props` cannot count; it takes 14.
-- **The linter is silent in the workspace page for refs.**
-  `react/refs` reports nothing in
-  `garden-workspace/GardenTimelinePage.tsx`, not even for a ref written
-  on purpose during render. It stayed silent after the page's header
-  became a component, so the cause is not known.
-  `tests/architecture/render-refs.test.mjs` covers ref writes there;
-  reads during render are not covered.
-- **The workspace page is still one controller.**
-  `garden-workspace/GardenTimelinePage.tsx` holds 47 `useState` and
-  about 1,950 lines: the drafts and their list, what Actual state
-  inspects, recording and correcting, the phone screens and the full
-  calendar. Its header reads it through `workspacePageContext.ts`; the
-  rest of what it draws, 330 lines of markup that use 110 of its names,
-  is still in the page. Hooks for drafts, inspection, recording and view
-  state come after the same decision as for the planner above: `submit`
-  alone is 147 lines and touches all four.
+- **The hooks of the workspace share one wide value.** Each hook behind
+  `garden-workspace/useWorkspaceController.ts` takes `Workspace`
+  (`workspaceTypes.ts`): every piece of state, its setter and every
+  request, so a hook can still set state another one owns. The screens
+  (`WorkspaceInspection.tsx`, `WorkspaceDrafts.tsx` and the others) take
+  the whole `WorkspaceScreen` as one prop, which
+  `react-budgets/max-props` cannot count. `submit` (`useActionSubmit.ts`)
+  still takes five positional arguments, as `TimelineDialog` passes them,
+  and `beginDraft` (`useDraftChoice.ts`) seven; an options object would
+  name them at each call.
 - **Each UI test file builds the app code for itself.** Twenty-seven files
   share the two harnesses in `tests/support/ui/`, and each builds the same
   bundle through `tests/support/loader.mjs`: about one second of processor

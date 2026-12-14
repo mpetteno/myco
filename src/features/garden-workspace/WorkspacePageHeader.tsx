@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { formatDraftDate } from '@/domain/activities/gardenTimeline';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey } from '@/domain/records/gardenHistory';
@@ -160,4 +162,9 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
       {phone && page === 'drafts' && planPrompt}
     </>
   );
+}
+
+/** The header of each screen of the workspace. It reads the page through its context, so one function serves every screen and every render. */
+export function renderWorkspaceHeader(context?: EditorHeaderContext): ReactNode {
+  return <WorkspacePageHeader context={context} />;
 }

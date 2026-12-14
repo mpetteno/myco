@@ -10,7 +10,8 @@ export type GardenWorkspaceView = 'layout' | 'seedbed';
 /** What the layout editor is showing: the whole garden, one bed, or one area of a bed. */
 export type EditorContext = 'garden' | 'bed' | 'area';
 
-type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
+/** Where the workspace of a garden was left in this tab. */
+export type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
 
 function read(key: string) {
   try {
