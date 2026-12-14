@@ -13,7 +13,8 @@ import { Button } from '@/shared/ui/Button';
 import { detailCard, plainInput } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 
-import { ActivityWindow } from './ActivityTimingAdvice';
+import { ActivityWindow } from './ActivityWindow';
+import { HomeGrownCountField } from './HomeGrownCountField';
 import { TransplantPositionPicker } from './TransplantPositionPicker';
 
 export type TransplantDay = {
@@ -55,42 +56,6 @@ type Props = {
   renderSowing?: (entry: TransplantDay, count: number) => ReactNode;
   cropKey: string;
 };
-
-function HomeGrownCountField({
-  count,
-  maximum,
-  onCount,
-}: {
-  count: number;
-  maximum: number;
-  onCount: (count: number) => void;
-}) {
-  const { t } = useI18n();
-  const [blank, setBlank] = useState(false);
-  return (
-    <label className="block text-sm">
-      {t('timeline.plannedHomeGrown')}
-      <input
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={1}
-        max={maximum}
-        className={plainInput}
-        value={blank && count === 0 ? '' : count}
-        onBlur={() => setBlank(false)}
-        onChange={(event) => {
-          const text = event.target.value;
-          const value = Number(text);
-          if (Number.isSafeInteger(value) && value >= 0 && value <= maximum) {
-            setBlank(text === '');
-            if (value !== count) onCount(value);
-          }
-        }}
-      />
-    </label>
-  );
-}
 
 function dayStatus(status: TransplantDay['status']) {
   switch (status) {

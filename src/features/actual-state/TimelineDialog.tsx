@@ -16,7 +16,7 @@ import { dayKey, validateEventDetails } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType, validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
-import { GreenManureCutAdvice } from '@/features/planning/GreenManureAdvice';
+import { GreenManureCutAdvice } from '@/features/planning/GreenManureCutAdvice';
 import { GroundWorkPreview } from '@/features/planning/GroundWorkPreview';
 import { TaskWorkFields } from '@/features/planning/TaskWorkFields';
 import { TransplantPositionPicker } from '@/features/planning/TransplantPositionPicker';

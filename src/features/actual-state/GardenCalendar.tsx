@@ -10,7 +10,7 @@ import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { HarvestAgenda } from '@/features/calendar/HarvestAgenda';
 import { useCalendarToday, useHarvestCalendar } from '@/features/calendar/useHarvestCalendar';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
-import { TaskWorkPreview } from '@/features/planning/TaskWorkFields';
+import { TaskWorkPreview } from '@/features/planning/TaskWorkPreview';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -21,7 +21,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 
 import { inspectionDocument } from './gardenInspection';
 import type { GardenInspection } from './gardenInspection';
-import { PlantOutcomeDetails } from './PlantStatistics';
+import { PlantOutcomeDetails } from './PlantOutcomeDetails';
 
 export const calendarPanelId = 'timeline-calendar';
 export const calendarButtonId = 'garden-calendar-button';

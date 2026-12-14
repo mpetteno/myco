@@ -1,110 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 
-import { activityTypeLabels, workStatusLabels } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
-import { parseDay } from '@/domain/records/gardenHistory';
+import { workStatusLabels, activityTypeLabels } from '@/domain/activities/workModel';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { inspectionDocument } from '@/features/actual-state/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/gardenInspection';
-import { PlantOutcomeDetails } from '@/features/actual-state/PlantStatistics';
+import { inspectionDocument } from '@/features/actual-state/gardenInspection';
+import { PlantOutcomeDetails } from '@/features/actual-state/PlantOutcomeDetails';
 import { TimelinePreview } from '@/features/actual-state/TimelinePreview';
-import { GreenManureCutAdvice } from '@/features/planning/GreenManureAdvice';
-import { TaskWorkPreview } from '@/features/planning/TaskWorkFields';
+import { GreenManureCutAdvice } from '@/features/planning/GreenManureCutAdvice';
+import { TaskWorkPreview } from '@/features/planning/TaskWorkPreview';
 import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
-import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 
-export function phoneDate(day: string, locale: string): string {
-  const date = parseDay(day);
-  return date ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date) : day;
-}
-
-export function PhoneActivityList({
-  entries,
-  onOpen,
-}: {
-  entries: readonly WorkEntry[];
-  onOpen: (entry: WorkEntry) => void;
-}) {
-  const { t, locale } = useI18n();
-  return (
-    <ul className="space-y-2">
-      {entries.map((entry) => (
-        <li key={entry.id}>
-          <button
-            type="button"
-            onClick={() => onOpen(entry)}
-            className="flex min-h-12 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 dark:border-stone-700 dark:bg-stone-900 dark:focus-visible:outline-green-400"
-          >
-            <span className="min-w-0 space-y-1">
-              <strong className="block leading-snug break-words">{entry.title}</strong>
-              <span className="block text-sm break-words text-stone-600 dark:text-stone-300">
-                {phoneDate(entry.date, locale)} ·{' '}
-                {entry.bedName ?? (entry.bedId ? t('calendar.recordedBed') : t('timeline.whole'))}
-                {entry.task?.areaNumber && ` · ${t('editor.areaNumber', { number: entry.task.areaNumber })}`}
-              </span>
-            </span>
-            <span aria-hidden="true" className="shrink-0 text-lg text-green-800 dark:text-green-400">
-              ›
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function PhoneAgenda({
-  entries,
-  today,
-  completed,
-  onFilter,
-  onOpen,
-}: {
-  entries: readonly WorkEntry[];
-  today: string;
-  completed: boolean;
-  onFilter: (completed: boolean) => void;
-  onOpen: (entry: WorkEntry) => void;
-}) {
-  const { t } = useI18n();
-  const groups: { title: TranslationKey; items: WorkEntry[] }[] = completed
-    ? [{ title: 'timeline.completed', items: entries.filter((entry) => entry.status === 'completed').reverse() }]
-    : [
-        { title: 'timeline.overdue', items: entries.filter((entry) => entry.status === 'overdue') },
-        {
-          title: 'timeline.today',
-          items: entries.filter((entry) => entry.status === 'planned' && entry.date === today),
-        },
-        { title: 'phone.upcoming', items: entries.filter((entry) => entry.status === 'planned' && entry.date > today) },
-      ];
-  return (
-    <div className="space-y-5">
-      <div role="group" aria-label={t('workspace.activityStatus')} className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" aria-pressed={!completed} onClick={() => onFilter(false)}>
-          {t('phone.activeWork')}
-        </Button>
-        <Button variant="secondary" aria-pressed={completed} onClick={() => onFilter(true)}>
-          {t('timeline.completed')}
-        </Button>
-      </div>
-      {groups.every((group) => !group.items.length) && (
-        <p className="text-sm">{t(completed ? 'phone.noCompletedWork' : 'phone.noActiveWork')}</p>
-      )}
-      {groups.map(
-        ({ title, items }) =>
-          items.length > 0 && (
-            <section key={title} className="space-y-2">
-              {!completed && <h2 className="font-semibold">{t(title)}</h2>}
-              <PhoneActivityList entries={items} onOpen={onOpen} />
-            </section>
-          ),
-      )}
-    </div>
-  );
-}
+import { phoneDate } from './phoneDate';
 
 export function PhoneActivityDetail({
   entry,

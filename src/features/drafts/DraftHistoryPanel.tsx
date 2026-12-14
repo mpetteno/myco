@@ -7,7 +7,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { PlantOutcomeDetails } from '@/features/actual-state/PlantStatistics';
+import { PlantOutcomeDetails } from '@/features/actual-state/PlantOutcomeDetails';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { BedAreaScopeField } from '@/features/layout-editor/bed/BedAreaScopeField';
 import { SeedbedEventDetails } from '@/features/seedbed/RecordedSeedbedView';

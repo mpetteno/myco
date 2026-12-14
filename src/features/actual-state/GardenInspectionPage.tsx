@@ -21,7 +21,8 @@ import { GardenSettingsPanel } from '@/features/garden-workspace/GardenSettingsP
 import type { GardenSettingsOptions } from '@/features/garden-workspace/GardenSettingsPanel';
 import type { EditorHeaderRenderer } from '@/features/garden-workspace/WorkspaceHeader';
 import type { GardenWorkspaceView } from '@/features/gardens/workspaceSession';
-import { CanvasControl, CanvasNavigation } from '@/features/layout-editor/camera/CanvasNavigation';
+import { CanvasControl } from '@/features/layout-editor/camera/CanvasControl';
+import { CanvasNavigation } from '@/features/layout-editor/camera/CanvasNavigation';
 import type { CameraCommand } from '@/features/layout-editor/camera/planCamera';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/GardenCanvas';
 import { GardenRecap } from '@/features/layout-editor/garden/GardenRecap';
@@ -45,8 +46,9 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { calendarButtonId, calendarPanelId } from './GardenCalendar';
 import { inspectionDocument, inspectionKey } from './gardenInspection';
 import type { BedFocus, GardenInspection } from './gardenInspection';
-import type { BedTool } from './TimelinePreview';
-import { CompletedWork, ReadOnlyBed } from './TimelinePreview';
+import type { BedTool } from './ReadOnlyBed';
+import { ReadOnlyBed } from './ReadOnlyBed';
+import { CompletedWork } from './TimelinePreview';
 import { TimelineSelectionActions } from './TimelineSelectionActions';
 import type { SelectionAction } from './TimelineSelectionActions';
 

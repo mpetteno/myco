@@ -82,7 +82,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import type { GardenSettingsOptions } from './GardenSettingsPanel';
-import { PhoneActivityDetail } from './PhoneActivities';
+import { PhoneActivityDetail } from './PhoneActivityDetail';
 import { PhoneGardenWorkspace } from './PhoneGardenWorkspace';
 import { PlanDraftPrompt } from './PlanDraftPrompt';
 import { TimelineFeedback } from './TimelineFeedback';
