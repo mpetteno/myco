@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "react", "import", "unicorn", "oxc"],
-  "jsPlugins": ["./scripts/lint-react-budgets.mjs"],
+  "jsPlugins": ["./scripts/lint-react-budgets.mjs", "./scripts/lint-file-layout.mjs"],
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
   "ignorePatterns": ["/dist/", "/db/", "/docs/"],
   // Errors fail the lint job. Warnings are counted per rule against
@@ -23,6 +23,10 @@
     "no-empty": "error",
     // `const { removed, ...kept } = value` is how a field is dropped.
     "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
+    // How a file is laid out: header block, doc comments where hover shows them, blank lines.
+    "file-layout/header-comment": "error",
+    "file-layout/doc-comment": "error",
+    "file-layout/blank-lines": "error",
 
     // Budgets, shrinking through the baseline.
     "max-lines": ["warn", { "max": 300, "skipBlankLines": true, "skipComments": true }],
@@ -45,6 +49,12 @@
     "typescript/switch-exhaustiveness-check": ["warn", { "considerDefaultExhaustiveForUnions": true }]
   },
   "overrides": [
+    {
+      // The order inside a file of the app: values and types, exports, private helpers; and in
+      // a component or hook, state and refs, then memos, then effects. Counted.
+      "files": ["src/**"],
+      "rules": { "file-layout/file-order": "warn", "file-layout/hook-order": "warn" }
+    },
     {
       // The app: no default exports, no barrel files, no console output, and an import
       // that leaves its folder names the place from the root with @/.

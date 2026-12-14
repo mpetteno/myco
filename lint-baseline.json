@@ -4,6 +4,8 @@
   "eslint(max-lines-per-function)": 77,
   "eslint(max-params)": 37,
   "eslint(no-nested-ternary)": 223,
+  "file-layout(file-order)": 288,
+  "file-layout(hook-order)": 100,
   "import(no-cycle)": 2,
   "react(immutability)": 1,
   "react(no-multi-comp)": 38,

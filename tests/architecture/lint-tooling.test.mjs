@@ -1,7 +1,9 @@
-// The lint ratchet and the two React budget rules are this project's own code,
-// so they are tested like any other: scripts/lint-baseline.mjs keeps warning
-// counts from rising, and scripts/lint-react-budgets.mjs counts props and
-// useState calls.
+/*
+ * The lint ratchet and the project's own lint rules are code like any other, so
+ * they are tested: scripts/lint-baseline.mjs keeps warning counts from rising,
+ * scripts/lint-react-budgets.mjs counts props and useState calls, and
+ * scripts/lint-file-layout.mjs checks and fixes how a file is laid out.
+ */
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -107,5 +109,127 @@ export function helper() { useState(1); useState(2); useState(3); }
     "'useMany' holds 3 useState calls. Maximum allowed is 2.",
     "Component 'Destructured' takes 4 props. Maximum allowed is 3.",
     "Component 'Named' takes 4 props. Maximum allowed is 3.",
+  ]);
+});
+
+// Runs the file layout rules on `files` in a folder of their own: what they report, and each file once fixed.
+function runFileLayout(t, files) {
+  const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const plugin = fileURLToPath(new URL('../../scripts/lint-file-layout.mjs', import.meta.url));
+  const rules = ['header-comment', 'doc-comment', 'blank-lines', 'file-order', 'hook-order'];
+  writeFileSync(
+    join(directory, '.oxlintrc.json'),
+    JSON.stringify({
+      plugins: [],
+      jsPlugins: [plugin],
+      categories: { correctness: 'off' },
+      rules: Object.fromEntries(rules.map((rule) => [`file-layout/${rule}`, 'warn'])),
+    }),
+  );
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(directory, name), text);
+  const require = createRequire(import.meta.url);
+  const packagePath = require.resolve('oxlint/package.json');
+  const oxlint = join(dirname(packagePath), JSON.parse(readFileSync(packagePath, 'utf8')).bin.oxlint);
+  const lint = (...options) =>
+    spawnSync(process.execPath, [oxlint, ...options, ...Object.keys(files)], { cwd: directory, encoding: 'utf8' });
+  const reported = JSON.parse(lint('--format', 'json').stdout)
+    .diagnostics.map((diagnostic) => `${diagnostic.filename}:${diagnostic.labels[0].span.line} ${diagnostic.message}`)
+    .sort();
+  // Oxlint applies fixes that touch the same text in later runs, as the repository needed two.
+  for (let run = 0; run < 3; run++) lint('--fix');
+  const fixed = Object.fromEntries(
+    Object.keys(files).map((name) => [name, readFileSync(join(directory, name), 'utf8')]),
+  );
+  return { reported, fixed };
+}
+
+test('the file layout rules fix the header, the comment style and the blank lines', (t) => {
+  const { reported, fixed } = runFileLayout(t, {
+    'rows.ts': [
+      '// The rows of a plan.',
+      '// One line each.',
+      "import { a } from './a';",
+      '/** A private limit. */',
+      'const LIMIT = 2;',
+      'const OTHER = 3;',
+      '// The rows, as saved.',
+      'export function rows(): number {',
+      '  return LIMIT + OTHER;',
+      '}',
+      'export type Row = {',
+      '  // The title of the fields below, left as it is.',
+      '  id: string;',
+      '};',
+      '',
+    ].join('\n'),
+  });
+
+  assert.deepEqual(
+    reported,
+    [
+      'rows.ts:1 Write the file header as one /* … */ block.',
+      'rows.ts:11 Declare constants and types above the functions.',
+      'rows.ts:4 Hover shows no comment here: write it with //.',
+      'rows.ts:7 Write the comment of an export as /** … */, so that hover shows it.',
+      'rows.ts:8 Leave a blank line between top-level declarations.',
+      'rows.ts:11 Leave a blank line between top-level declarations.',
+      'rows.ts:3 Leave a blank line between top-level declarations.',
+      'rows.ts:5 Leave a blank line between top-level declarations.',
+    ].sort(),
+  );
+  assert.equal(
+    fixed['rows.ts'],
+    [
+      '/*',
+      ' * The rows of a plan.',
+      ' * One line each.',
+      ' */',
+      '',
+      "import { a } from './a';",
+      '',
+      '// A private limit.',
+      'const LIMIT = 2;',
+      'const OTHER = 3;',
+      '',
+      '/** The rows, as saved. */',
+      'export function rows(): number {',
+      '  return LIMIT + OTHER;',
+      '}',
+      '',
+      'export type Row = {',
+      '  // The title of the fields below, left as it is.',
+      '  id: string;',
+      '};',
+      '',
+    ].join('\n'),
+  );
+});
+
+test('the order rules want exports above helpers and hooks in the order state, memos, effects', (t) => {
+  const { reported } = runFileLayout(t, {
+    'Panel.tsx': [
+      "import { useEffect, useMemo, useState } from 'react';",
+      '',
+      'function label() {',
+      "  return 'a';",
+      '}',
+      '',
+      'export function Panel() {',
+      '  useEffect(() => {}, []);',
+      '  const value = useMemo(() => label(), []);',
+      '  const [open] = useState(false);',
+      '  const theme = useTheme();',
+      '  return open ? value + theme : null;',
+      '}',
+      '',
+    ].join('\n'),
+  });
+
+  assert.deepEqual(reported, [
+    'Panel.tsx:10 Call useState above the effects: state and refs, then memos, then effects.',
+    'Panel.tsx:11 Call useTheme above the effects.',
+    'Panel.tsx:7 Put the exports above the private helpers.',
+    'Panel.tsx:9 Call useMemo above the effects: state and refs, then memos, then effects.',
   ]);
 });
