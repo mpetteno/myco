@@ -99,9 +99,6 @@ export function GardenCalendar({
     showMonth: false,
     bedKey: harvestBedId ? `${garden.id}:${harvestBedId}` : undefined,
   });
-  useEffect(() => {
-    if (hasForm) scroll.current?.scrollTo?.(0, 0);
-  }, [hasForm]);
 
   const button =
     'min-h-11 min-w-11 shrink-0 cursor-pointer rounded-lg border border-stone-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 dark:border-stone-700';
@@ -149,6 +146,9 @@ export function GardenCalendar({
         .sort(compareEvents),
     [events, bedId],
   );
+  useEffect(() => {
+    if (hasForm) scroll.current?.scrollTo?.(0, 0);
+  }, [hasForm]);
   const previous = records.filter((event) => (record ? compareEvents(event, record) < 0 : event.date <= day)).at(-1);
   const next = records.find((event) => (record ? compareEvents(event, record) > 0 : event.date > day));
   const task = inspection.kind === 'empty' ? undefined : inspection.task;

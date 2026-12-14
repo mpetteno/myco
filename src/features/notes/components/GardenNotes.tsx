@@ -94,17 +94,7 @@ export function GardenNotes({
   const original = note?.target ?? location ?? defaultTarget ?? target ?? wholeGarden;
   const initialTarget = targets.find((option) => targetKey(option) === targetKey(original)) ?? original;
 
-  useLayoutEffect(() => {
-    if (!phone && scroll.current) scroll.current.scrollTop = 0;
-    if (!active) return;
-    const origin = !screen && returnFocus.current;
-    if (origin && origin.isConnected) origin.focus({ preventScroll: true });
-    else heading.current?.focus({ preventScroll: true });
-    if (!screen) returnFocus.current = null;
-  }, [active, phone, screen]);
-
   const screenOpen = !!screen && (!phone || screen.kind !== 'delete');
-  useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
 
   function openScreen(next: Screen) {
     if (phone && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
@@ -159,6 +149,16 @@ export function GardenNotes({
   useWorkspaceBeforeSignOut(async () =>
     active && screenOpen && (dirty || pending) ? t('translation.signoutDraft') : null,
   );
+  useLayoutEffect(() => {
+    if (!phone && scroll.current) scroll.current.scrollTop = 0;
+    if (!active) return;
+    const origin = !screen && returnFocus.current;
+    if (origin && origin.isConnected) origin.focus({ preventScroll: true });
+    else heading.current?.focus({ preventScroll: true });
+    if (!screen) returnFocus.current = null;
+  }, [active, phone, screen]);
+
+  useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
 
   const title =
     screen?.kind === 'new'

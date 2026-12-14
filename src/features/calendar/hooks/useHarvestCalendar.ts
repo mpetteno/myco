@@ -87,6 +87,7 @@ export function useHarvestCalendar({
   bedKey?: string;
   showMonth?: boolean;
 }): HarvestCalendar {
+  const [loaded, setLoaded] = useState<Loaded>();
   const cache = useMemo<HarvestCache>(() => ({ snapshots: new Map() }), [userId, visible, events]);
   const singleDay = showMonth ? '' : day;
   const requested = useMemo(() => {
@@ -102,8 +103,51 @@ export function useHarvestCalendar({
       today,
     );
   }, [gardens, events, month, today, singleDay]);
-  const [loaded, setLoaded] = useState<Loaded>();
 
+  const current = visible && loaded?.cache === cache && loaded.requested === requested ? loaded : undefined;
+  const { byDay, counts, beds } = useMemo(() => {
+    const byDay = new Map<string, readonly HarvestMatch[]>();
+    const counts = new Map<string, number>();
+    const beds = new Map<string, HarvestBed>();
+    for (const snapshot of current?.snapshots.values() ?? []) {
+      for (const { id, name } of snapshot.document.beds) {
+        beds.set(`${snapshot.gardenId}:${id}`, { gardenId: snapshot.gardenId, id, name });
+      }
+    }
+    if (!current?.references) return { byDay, counts, beds };
+
+    const byId = new Map(gardens.map((garden) => [garden.id, garden]));
+    const bySnapshotMonth = new Map<string, readonly HarvestMatch[]>();
+    for (const [date, events] of requested) {
+      const month = monthNumberOf(date);
+      const daily: HarvestMatch[] = [];
+      for (const event of events) {
+        const snapshot = current.snapshots.get(event.id);
+        if (!snapshot) continue;
+        const key = `${event.id}:${month}`;
+        let matches = bySnapshotMonth.get(key);
+        if (!matches) {
+          matches = harvestMatches(byId.get(event.gardenId)!, snapshot, month, current.references);
+          if (bedKey)
+            matches = matches.flatMap((match) => {
+              const locations = match.beds.filter((bed) => `${bed.gardenId}:${bed.id}` === bedKey);
+              return locations.length ? [{ ...match, beds: locations }] : [];
+            });
+          bySnapshotMonth.set(key, matches);
+        }
+        daily.push(...matches);
+      }
+      if (daily.length) {
+        byDay.set(date, daily);
+        counts.set(date, daily.length);
+      }
+    }
+    return { byDay, counts, beds };
+  }, [current, gardens, requested, bedKey]);
+  const matches = useMemo(
+    () => (day ? (byDay.get(day) ?? []) : harvestMatchesInMonth(byDay, month)),
+    [byDay, day, month],
+  );
   useEffect(() => {
     if (!userId || !visible || !gardens.length) return;
     let active = true;
@@ -152,51 +196,6 @@ export function useHarvestCalendar({
       active = false;
     };
   }, [userId, visible, gardens, requested, cache]);
-
-  const current = visible && loaded?.cache === cache && loaded.requested === requested ? loaded : undefined;
-  const { byDay, counts, beds } = useMemo(() => {
-    const byDay = new Map<string, readonly HarvestMatch[]>();
-    const counts = new Map<string, number>();
-    const beds = new Map<string, HarvestBed>();
-    for (const snapshot of current?.snapshots.values() ?? []) {
-      for (const { id, name } of snapshot.document.beds) {
-        beds.set(`${snapshot.gardenId}:${id}`, { gardenId: snapshot.gardenId, id, name });
-      }
-    }
-    if (!current?.references) return { byDay, counts, beds };
-
-    const byId = new Map(gardens.map((garden) => [garden.id, garden]));
-    const bySnapshotMonth = new Map<string, readonly HarvestMatch[]>();
-    for (const [date, events] of requested) {
-      const month = monthNumberOf(date);
-      const daily: HarvestMatch[] = [];
-      for (const event of events) {
-        const snapshot = current.snapshots.get(event.id);
-        if (!snapshot) continue;
-        const key = `${event.id}:${month}`;
-        let matches = bySnapshotMonth.get(key);
-        if (!matches) {
-          matches = harvestMatches(byId.get(event.gardenId)!, snapshot, month, current.references);
-          if (bedKey)
-            matches = matches.flatMap((match) => {
-              const locations = match.beds.filter((bed) => `${bed.gardenId}:${bed.id}` === bedKey);
-              return locations.length ? [{ ...match, beds: locations }] : [];
-            });
-          bySnapshotMonth.set(key, matches);
-        }
-        daily.push(...matches);
-      }
-      if (daily.length) {
-        byDay.set(date, daily);
-        counts.set(date, daily.length);
-      }
-    }
-    return { byDay, counts, beds };
-  }, [current, gardens, requested, bedKey]);
-  const matches = useMemo(
-    () => (day ? (byDay.get(day) ?? []) : harvestMatchesInMonth(byDay, month)),
-    [byDay, day, month],
-  );
   return {
     matches,
     counts,

@@ -85,11 +85,22 @@ export function GardenEditor({
   const [locationError, setLocationError] = useState('');
   const [locationSaving, setLocationSaving] = useState(false);
   const scopeBed = session.bedId;
+  const bedToOpen = session.bedToOpen;
+  const initialBedId = scopeBed ?? bedToOpen?.id ?? null;
+  const [selectedBedId, setSelectedBedId] = useState<string | null>(initialBedId);
+  const [resizingBedId, setResizingBedId] = useState<string | null>(null);
+  const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
+  const [panning, setPanning] = useState(false);
+  const [resizeError, setResizeError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<GardenPanel | null>(null);
+  const [settingsPending, setSettingsPending] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [bedAdvice, setBedAdvice] = useState<{ areaId?: string; date: string }>();
+  const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
+  const [editingBedId, setEditingBedId] = useState<string | null>(initialBedId);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [bedDraftValid, setBedDraftValid] = useState(true);
   const persistence = useGardenPersistence(garden, onSaved, session.save);
-
-  useEffect(() => {
-    session.onSaveError?.(persistence.status.state === 'error' ? storageErrorText(persistence.status, t) : null);
-  }, [persistence.status, session.onSaveError, t]);
   const layout = useGardenLayout(
     {
       name: garden.name,
@@ -101,12 +112,6 @@ export function GardenEditor({
     persistence.enqueue,
   );
   const cropColors = useGardenCropColors(layout.beds);
-  const bedToOpen = session.bedToOpen;
-  const initialBedId = scopeBed ?? bedToOpen?.id ?? null;
-  const [selectedBedId, setSelectedBedId] = useState<string | null>(initialBedId);
-  const [resizingBedId, setResizingBedId] = useState<string | null>(null);
-  const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
-  const [panning, setPanning] = useState(false);
   function moveCamera(action: CameraCommand['action']) {
     setCameraCommand((previous) => ({
       action,
@@ -114,9 +119,6 @@ export function GardenEditor({
       revision: (previous?.revision ?? 0) + 1,
     }));
   }
-  const [resizeError, setResizeError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<GardenPanel | null>(null);
-  const [settingsPending, setSettingsPending] = useState(false);
   if (useChanged([resizingBedId, selectedBedId])) setResizeError(null);
   function selectBed(id: string | null) {
     if (id !== selectedBedId) setResizingBedId(null);
@@ -138,11 +140,6 @@ export function GardenEditor({
     layout.redo();
     selectBed(null);
   }
-  const [leaving, setLeaving] = useState(false);
-  const [bedAdvice, setBedAdvice] = useState<{ areaId?: string; date: string }>();
-  const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
-  const [editingBedId, setEditingBedId] = useState<string | null>(initialBedId);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const draftHistory = session.draftHistory;
   const selectedBed = layout.beds.find((bed) => bed.id === selectedBedId);
   const historyScope: DraftHistoryScope = selectedBed ? { kind: 'bed', bed: selectedBed } : { kind: 'garden' };
@@ -153,10 +150,6 @@ export function GardenEditor({
     }
     setHistoryOpen(!historyOpen);
   }
-  const loadHistoryLayouts = draftHistory?.loadLayouts;
-  useEffect(() => {
-    if (historyOpen) loadHistoryLayouts?.();
-  }, [historyOpen, loadHistoryLayouts]);
   const shownSelection =
     !scopeBed || scopeBed === selectedBedId ? layout.beds.find((bed) => bed.id === selectedBedId) : undefined;
   const selectedComposter = layout.composters?.find((bin) => bin.id === selectedBedId);
@@ -178,7 +171,6 @@ export function GardenEditor({
   const adviceOpen = !!advice && panel === 'advice';
   const addOpen = panel === 'add';
   const editingBed = layout.beds.find((bed) => bed.id === editingBedId);
-  const [bedDraftValid, setBedDraftValid] = useState(true);
   const onBedValidityChange = useCallback(
     (valid: boolean) => {
       setBedDraftValid(valid);
@@ -186,12 +178,6 @@ export function GardenEditor({
     },
     [session.onValidityChange],
   );
-  useImperativeHandle(session.bridge, () => ({
-    beforeLeaving: async () => (!bedDraftValid ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
-    getCurrent: persistence.getCurrent,
-    getEditingBedId: () => editingBedId,
-    adopt: persistence.adopt,
-  }));
   async function beforeSignOut() {
     if (session.hasLocalChanges?.()) return t('timeline.discardHelp');
     if (editingBed && !bedDraftValid) return t('editor.finishAreaSignout');
@@ -201,9 +187,6 @@ export function GardenEditor({
 
   const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
   if (useChanged([active, navigation?.destination]) && elsewhere) setResizingBedId(null);
-  useEffect(() => {
-    if (active && !editingBed) onEditorContextChange?.('garden');
-  }, [active, editingBed, onEditorContextChange]);
 
   function removeBed(id: string) {
     if (scopeBed) return;
@@ -235,6 +218,23 @@ export function GardenEditor({
     onUndo: layout.canUndo ? undo : undefined,
     onRedo: layout.canRedo ? redo : undefined,
   });
+
+  useEffect(() => {
+    session.onSaveError?.(persistence.status.state === 'error' ? storageErrorText(persistence.status, t) : null);
+  }, [persistence.status, session.onSaveError, t]);
+  const loadHistoryLayouts = draftHistory?.loadLayouts;
+  useEffect(() => {
+    if (historyOpen) loadHistoryLayouts?.();
+  }, [historyOpen, loadHistoryLayouts]);
+  useImperativeHandle(session.bridge, () => ({
+    beforeLeaving: async () => (!bedDraftValid ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
+    getCurrent: persistence.getCurrent,
+    getEditingBedId: () => editingBedId,
+    adopt: persistence.adopt,
+  }));
+  useEffect(() => {
+    if (active && !editingBed) onEditorContextChange?.('garden');
+  }, [active, editingBed, onEditorContextChange]);
 
   function showBed(id: string, advice?: { areaId?: string; date: string }) {
     setBedAdvice(advice);

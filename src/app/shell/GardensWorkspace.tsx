@@ -28,7 +28,6 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const [latestGarden, setLatestGarden] = useState<SavedGarden>();
-  const rememberCurrentState = useCallback((garden: SavedGarden) => setLatestGarden(garden), []);
   const calendarGarden =
     latestGarden?.id === store.active?.id ? latestGarden : store.active ? { ...store.active, beds: [] } : undefined;
   const [changing, setChanging] = useState(false);
@@ -39,6 +38,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
   const calendarOpen = destination === 'calendar';
   const [catalogueVisited, setCatalogueVisited] = useState(catalogueOpen);
   const [trail, setTrail] = useState<readonly { destination: Destination; picking: boolean }[]>([]);
+  const rememberCurrentState = useCallback((garden: SavedGarden) => setLatestGarden(garden), []);
   const previous = trail.at(-1);
   const backLabel =
     previous?.destination === 'calendar'

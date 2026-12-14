@@ -64,48 +64,7 @@ export function useBedSuggestions(
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
   const key = `${userId}:${gardenId}:${context?.revision}:${attempt}:${referenceAttempt}:${focusVersion}:${enabled}`;
-  useEffect(() => {
-    if (!enabled) return;
-    let timeout: ReturnType<typeof setTimeout>;
-    function tick() {
-      setToday(dayKey());
-      const next = new Date();
-      next.setHours(24, 0, 0, 0);
-      timeout = setTimeout(tick, Math.max(1, next.getTime() - Date.now()));
-    }
-    function focus() {
-      setToday(dayKey());
-      setFocusVersion((v) => v + 1);
-    }
-    tick();
-    window.addEventListener('focus', focus);
-    return () => {
-      clearTimeout(timeout);
-      window.removeEventListener('focus', focus);
-    };
-  }, [enabled]);
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
-  useEffect(() => {
-    if (!enabled || !gardenId) return;
-    let alive = true;
-    setState({ key, loading: true, references: null, events: null, referenceError: false, historyError: false });
-    void Promise.allSettled([loadReferenceData(userId), loadSuggestionHistory(gardenId)]).then(
-      ([references, history]) => {
-        if (!alive) return;
-        setState({
-          key,
-          loading: false,
-          references: references.status === 'fulfilled' ? references.value : null,
-          events: history.status === 'fulfilled' ? history.value : null,
-          referenceError: references.status === 'rejected',
-          historyError: history.status === 'rejected',
-        });
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [enabled, gardenId, userId, key]);
   const date = override ?? today;
   const validState = state?.key === key ? state : null;
   const normalized = useMemo(() => {
@@ -139,6 +98,47 @@ export function useBedSuggestions(
     [enabled, bed, plan, catalogue, mixtures, date, location, references, history],
   );
   const result = useMemo(() => forArea(selectedId, componentId), [forArea, selectedId, componentId]);
+  useEffect(() => {
+    if (!enabled) return;
+    let timeout: ReturnType<typeof setTimeout>;
+    function tick() {
+      setToday(dayKey());
+      const next = new Date();
+      next.setHours(24, 0, 0, 0);
+      timeout = setTimeout(tick, Math.max(1, next.getTime() - Date.now()));
+    }
+    function focus() {
+      setToday(dayKey());
+      setFocusVersion((v) => v + 1);
+    }
+    tick();
+    window.addEventListener('focus', focus);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener('focus', focus);
+    };
+  }, [enabled]);
+  useEffect(() => {
+    if (!enabled || !gardenId) return;
+    let alive = true;
+    setState({ key, loading: true, references: null, events: null, referenceError: false, historyError: false });
+    void Promise.allSettled([loadReferenceData(userId), loadSuggestionHistory(gardenId)]).then(
+      ([references, history]) => {
+        if (!alive) return;
+        setState({
+          key,
+          loading: false,
+          references: references.status === 'fulfilled' ? references.value : null,
+          events: history.status === 'fulfilled' ? history.value : null,
+          referenceError: references.status === 'rejected',
+          historyError: history.status === 'rejected',
+        });
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [enabled, gardenId, userId, key]);
   return {
     enabled,
     date,

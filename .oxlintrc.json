@@ -50,13 +50,13 @@
   "overrides": [
     {
       // The order inside a file of the app: values and types, exports, private helpers; and in
-      // a component or hook, state and refs, then memos, then effects. Counted.
-      // A component file exports one component, named like the file; a private helper
-      // component of at most 30 lines may share it. An error.
+      // a component or hook, state and refs, then memos, then effects. A component file exports
+      // one component, named like the file; a private helper component of at most 30 lines may
+      // share it.
       "files": ["src/**"],
       "rules": {
-        "file-layout/file-order": "warn",
-        "file-layout/hook-order": "warn",
+        "file-layout/file-order": "error",
+        "file-layout/hook-order": "error",
         "react-budgets/component-file": ["error", { "maxHelperLines": 30 }]
       }
     },

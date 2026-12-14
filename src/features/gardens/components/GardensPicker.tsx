@@ -34,14 +34,14 @@ export function GardensPicker({
 }: GardensPickerProps) {
   const { t } = useI18n();
   const [creating, setCreating] = useState(gardens.length === 0);
-  useLayoutEffect(() => {
-    onCreatingChange?.(creating);
-  }, [creating, onCreatingChange]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const busy = useRef(false);
   const [refreshing, setRefreshing] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  useLayoutEffect(() => {
+    onCreatingChange?.(creating);
+  }, [creating, onCreatingChange]);
   useEffect(() => {
     let alive = true;
     setRefreshing(true);

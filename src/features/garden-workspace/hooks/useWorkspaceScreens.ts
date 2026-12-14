@@ -51,16 +51,13 @@ export type WorkspaceScreens = {
 export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const { t } = useI18n();
   const display = useCatalogueText();
+  const plannerHeading = useRef<HTMLHeadingElement>(null);
   const { props, phone, page, gardenView, draft, chooserOpen, correction, phoneInspection, restoreDraftId } = ws;
   const { tasks, events, today, seedbedEvents, workLoaded, workError, inspection, action, notes, fullOpen } = ws;
   const { actualGarden, actualRecord } = ws;
 
   const openDraftId = page === 'drafts' && !chooserOpen && !correction ? draft?.id : undefined;
   const phoneMap = !!phoneInspection && !phoneInspection.composterId;
-  useLayoutEffect(() => {
-    if (page === 'drafts' && restoreDraftId) return;
-    writeGardenView(props.user.id, props.garden.id, { page, view: gardenView, draftId: openDraftId, phoneMap });
-  }, [props.user.id, props.garden.id, page, gardenView, openDraftId, phoneMap, restoreDraftId]);
 
   const pendingDraftIds = new Set(tasks.filter((task) => task.status === 'planned').map((task) => task.sourceDraftId));
   const closableDraftIds = new Set<string>();
@@ -103,7 +100,10 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
   const locationsUnavailable =
     !workLoaded || workError || ws.actualReadError || ws.seedbedError || (!!currentEvent && !currentRecap);
   const standalonePlanner = action?.kind === 'plan' && !!draft && (action.surface !== 'full' || fullOpen);
-  const plannerHeading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (page === 'drafts' && restoreDraftId) return;
+    writeGardenView(props.user.id, props.garden.id, { page, view: gardenView, draftId: openDraftId, phoneMap });
+  }, [props.user.id, props.garden.id, page, gardenView, openDraftId, phoneMap, restoreDraftId]);
   useEffect(() => {
     if (standalonePlanner) plannerHeading.current?.focus({ preventScroll: true });
   }, [standalonePlanner]);

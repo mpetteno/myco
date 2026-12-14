@@ -95,7 +95,7 @@ it is.
 4. The exports.
 5. The private helpers that the exports use, below them. Function
    declarations make this work: they can be called before the line that
-   defines them. [lint, counted: `file-layout/file-order`]
+   defines them. [lint: `file-layout/file-order`]
 
 By kind of file:
 
@@ -113,7 +113,7 @@ last the markup or the value returned. The linter checks the order of the
 React hooks (state and refs, then `useMemo` and `useCallback`, then effects),
 and that no hook is called below an effect; the rest is checked in review.
 Moving a custom hook past an effect changes the order the effects run in, so
-such a move is tested. [lint, counted: `file-layout/hook-order`]
+such a move is tested. [lint: `file-layout/hook-order`]
 
 A blank line stands around every top-level declaration that spans several
 lines, and before one that has a comment of its own. Declarations of one line

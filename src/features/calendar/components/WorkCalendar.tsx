@@ -81,12 +81,6 @@ export function WorkCalendar({
     openingBusy = useRef(false),
     alive = useRef(true);
   const lastPlanRequest = useRef<number>(0);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
   const ids = scope === 'all' ? gardens.map((item) => item.id) : scope === 'selected' ? selected : [garden.id];
   const scopedGardens = useMemo(
     () =>
@@ -96,6 +90,26 @@ export function WorkCalendar({
     [gardens, scope, selected, garden.id],
   );
   const selectedKey = selected.join(',');
+  const entries = combineWork(data.tasks, data.events, today);
+  const baseFilters = { gardenIds: ids, bed, status, activity, month, day: '', allDates: true };
+  const filtered = filterWork(entries, { ...baseFilters, day, allDates }).sort((a, b) => b.date.localeCompare(a.date));
+  const calendarEntries = filterWork(entries, baseFilters);
+  const harvest = useHarvestCalendar({
+    userId,
+    visible: visible && !loading && !!data.loaded,
+    gardens: scopedGardens,
+    events: data.events,
+    month,
+    day,
+    today,
+    bedKey: bed,
+  });
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (!visible || !planRequest || planRequest.revision === lastPlanRequest.current || !data.loaded || loading) return;
     lastPlanRequest.current = planRequest.revision;
@@ -133,20 +147,6 @@ export function WorkCalendar({
       active = false;
     };
   }, [garden.id, scope, selectedKey, refresh, visible, timeline.revision]);
-  const entries = combineWork(data.tasks, data.events, today);
-  const baseFilters = { gardenIds: ids, bed, status, activity, month, day: '', allDates: true };
-  const filtered = filterWork(entries, { ...baseFilters, day, allDates }).sort((a, b) => b.date.localeCompare(a.date));
-  const calendarEntries = filterWork(entries, baseFilters);
-  const harvest = useHarvestCalendar({
-    userId,
-    visible: visible && !loading && !!data.loaded,
-    gardens: scopedGardens,
-    events: data.events,
-    month,
-    day,
-    today,
-    bedKey: bed,
-  });
   const bedChoices = new Map(
     entries
       .filter((entry) => entry.bedId && ids.includes(entry.gardenId))

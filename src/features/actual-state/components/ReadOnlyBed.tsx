@@ -68,21 +68,12 @@ export function ReadOnlyBed({
   const { t } = useI18n();
   const plantToolsId = useScopedId('bed-plant-selection');
   const display = useCatalogueText();
-  const plan = useMemo(() => bed.areaPlan ?? emptyAreaPlan(), [bed.areaPlan]);
-  const areas = plan.areas;
   const [selected, setSelected] = useState<string | null>(() =>
-    areaId && areas.some((area) => area.id === areaId) ? areaId : null,
+    areaId && bed.areaPlan?.areas.some((area) => area.id === areaId) ? areaId : null,
   );
   const [panning, setPanning] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [command, setCommand] = useState<CameraCommand>();
-  const area = areas.find((item) => item.id === selected);
-  const rows = useMemo(() => rowAreas(bed.areaPlan), [bed]);
-  const preview = useMemo(
-    () => (bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : undefined),
-    [rows, bed],
-  );
-  const index = rows.findIndex((item) => item.id === area?.id);
   const [selectingPlants, setSelectingPlants] = useState(false);
   const [plantArea, setPlantArea] = useState<string>();
   const [positions, setPositions] = useState<readonly string[]>([]);
@@ -91,6 +82,15 @@ export function ReadOnlyBed({
   const [kind, setKind] = useState<PlantOutcomeKind>();
   const [fields, setFields] = useState<OutcomeFields>(() => ({ date: dayKey(), notes: '', weights: {} }));
   const [savedOutcome, setSavedOutcome] = useState(false);
+  const plan = useMemo(() => bed.areaPlan ?? emptyAreaPlan(), [bed.areaPlan]);
+  const areas = plan.areas;
+  const area = areas.find((item) => item.id === selected);
+  const rows = useMemo(() => rowAreas(bed.areaPlan), [bed]);
+  const preview = useMemo(
+    () => (bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : undefined),
+    [rows, bed],
+  );
+  const index = rows.findIndex((item) => item.id === area?.id);
   const plantLayout = useMemo(() => (plantArea ? outcomeLayout(bed, plantArea) : undefined), [bed, plantArea]);
   const selectablePositions = useMemo(() => plantLayout?.points.map((point) => point.positionId) ?? [], [plantLayout]);
   const crops = useMemo(() => {

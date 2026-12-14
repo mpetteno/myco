@@ -59,9 +59,6 @@ export function Sheet({
   const content = useRef<HTMLDivElement>(null);
   // Read when the sheet closes, so the focus goes where the last render asked.
   const returnTarget = useRef(returnFocusId);
-  useLayoutEffect(() => {
-    returnTarget.current = returnFocusId;
-  });
   const titleId = useId();
   const viewport = useVisualViewport();
   const phone = usePhoneLayout();
@@ -77,6 +74,9 @@ export function Sheet({
       }
     : parentScreen;
   const { back, register } = usePageBackRegistry();
+  useLayoutEffect(() => {
+    returnTarget.current = returnFocusId;
+  });
   useImperativeHandle(bodyRef, () => content.current!, []);
   useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;

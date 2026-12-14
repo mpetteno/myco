@@ -78,12 +78,6 @@ export function CropGuidancePanel({
   const [message, setMessage] = useState('');
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const busy = useRef(false);
-  useEffect(() => {
-    if (loaded) {
-      detailHeading.current?.focus({ preventScroll: true });
-      onReady?.();
-    }
-  }, [!!loaded, cropId, cultivarId, onReady]);
   const dirty = !!draft && !!loaded && (JSON.stringify(draft) !== JSON.stringify(loaded.initial) || photo.dirty);
   const formRef = useFormLeave({
     dirty,
@@ -94,6 +88,12 @@ export function CropGuidancePanel({
       if (loaded) setDraft(structuredClone(loaded.initial));
     },
   });
+  useEffect(() => {
+    if (loaded) {
+      detailHeading.current?.focus({ preventScroll: true });
+      onReady?.();
+    }
+  }, [!!loaded, cropId, cultivarId, onReady]);
   useEffect(() => {
     onEditingChange?.(dirty || pending);
     return () => onEditingChange?.(false);

@@ -32,6 +32,15 @@ export function PlantDetailContent({
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const container = useRef<HTMLDivElement>(null);
+  const reveal = useCallback(() => {
+    const element = container.current;
+    const scroller = element?.closest('[data-page-scroll]');
+    if (element && scroller)
+      scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const heading = element?.querySelector<HTMLElement>('h3');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (target.kind !== 'family' || catalogue) return;
     let alive = true;
@@ -46,15 +55,6 @@ export function PlantDetailContent({
       alive = false;
     };
   }, [target.kind, catalogue, userId, attempt]);
-  const reveal = useCallback(() => {
-    const element = container.current;
-    const scroller = element?.closest('[data-page-scroll]');
-    if (element && scroller)
-      scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    const heading = element?.querySelector<HTMLElement>('h3');
-    heading?.setAttribute('tabindex', '-1');
-    heading?.focus({ preventScroll: true });
-  }, []);
   useEffect(reveal, [target.kind, target.id, reveal]);
 
   function open(next: PlantDetailTarget, sequence: readonly PlantDetailTarget[], data: Catalogue) {

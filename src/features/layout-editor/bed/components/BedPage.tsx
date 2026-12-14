@@ -108,7 +108,14 @@ export function BedPage({
   const display = useCatalogueText();
   const navigation = useWorkspaceNavigation();
   const help = useWorkspaceHelp();
+  const wide = useWideLayout();
+  const phone = usePhoneLayout();
   const [shortcutFeedback, setShortcutFeedback] = useState('');
+  const [selectedTool, setTool] = useState<BedEditorTool>(initialAdvice ? 'suggestions' : 'recap');
+  const [adviceView, setAdviceView] = useState<AdviceView>(initialAdvice ? 'cropIdeas' : 'upcoming');
+  const [controlsOpen, setControlsOpen] = useState<boolean | undefined>(initialAdvice ? true : undefined);
+  const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
+  const [panning, setPanning] = useState(false);
   const recapOpen = !!draftHistory?.open;
   const editor = useBedEditor({
     bed,
@@ -127,25 +134,11 @@ export function BedPage({
     },
   });
   const { draft, preview } = editor;
-  useEffect(() => {
-    onValidityChange?.(!editor.dirty);
-  }, [editor.dirty, onValidityChange]);
-  useEffect(() => () => onValidityChange?.(true), [onValidityChange]);
-  const [selectedTool, setTool] = useState<BedEditorTool>(initialAdvice ? 'suggestions' : 'recap');
   const tool = selectedTool === 'area' && !draft.selected ? 'recap' : selectedTool;
-  const [adviceView, setAdviceView] = useState<AdviceView>(initialAdvice ? 'cropIdeas' : 'upcoming');
-  const [controlsOpen, setControlsOpen] = useState<boolean | undefined>(initialAdvice ? true : undefined);
-  const wide = useWideLayout();
-  const phone = usePhoneLayout();
   const inspectorOpen = controlsOpen ?? wide;
   const adviceOpen = inspectorOpen && tool === 'suggestions' && !recapOpen;
   const editingArea = phone && inspectorOpen && tool === 'area' && !recapOpen;
   const toolDisabled = editor.leaving || workflowBusy;
-  const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
-  const [panning, setPanning] = useState(false);
-  useEffect(() => {
-    if (active) onEditorContextChange?.('bed');
-  }, [active, onEditorContextChange]);
   function moveCamera(action: CameraCommand['action'], targetId = draft.selectedId ?? undefined) {
     setCameraCommand((previous) => ({ action, targetId, revision: (previous?.revision ?? 0) + 1 }));
   }
@@ -182,6 +175,13 @@ export function BedPage({
     onRedo: editor.canRedo ? editor.redo : undefined,
     onRemove: draft.selected && !recapOpen && !workflowBusy ? draft.removeSelected : undefined,
   });
+  useEffect(() => {
+    onValidityChange?.(!editor.dirty);
+  }, [editor.dirty, onValidityChange]);
+  useEffect(() => () => onValidityChange?.(true), [onValidityChange]);
+  useEffect(() => {
+    if (active) onEditorContextChange?.('bed');
+  }, [active, onEditorContextChange]);
   useEffect(() => {
     if (!active || recapOpen || (navigation && navigation.destination !== 'gardens')) editor.setResizing(false);
   }, [active, recapOpen, navigation?.destination]);

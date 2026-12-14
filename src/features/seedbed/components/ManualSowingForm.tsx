@@ -30,6 +30,7 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
   const [dirty, setDirty] = useState(false);
   const [invalidCount, setInvalidCount] = useState(false);
   const selected = plant && groups.find((item) => item.key === plantSelectionKey(plant));
+  const form = useFormLeave({ dirty, submit, discard: onCancel });
 
   useEffect(() => {
     if (group) return;
@@ -74,7 +75,6 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
     onSave(plant, number);
     return true;
   }
-  const form = useFormLeave({ dirty, submit, discard: onCancel });
 
   return (
     <form ref={form} onSubmit={submit} className="space-y-4">

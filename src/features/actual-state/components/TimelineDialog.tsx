@@ -106,10 +106,6 @@ export function TimelineDialog({
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = task?.seedbedPlan ?? [];
   const transplant = action === 'done' ? task?.transplantBatch : undefined;
-  const transplantLayout = useMemo(
-    () => (transplant && task ? transplantArea(task.plannedSnapshot ?? garden, task) : undefined),
-    [transplant, task, garden],
-  );
   const [positions, setPositions] = useState(() => transplant?.positions ?? []);
   const sourceSplit = transplant?.seedbedCount !== undefined;
   const plannedHomeGrown = transplant ? homeGrownCount(transplant) : 0;
@@ -118,6 +114,10 @@ export function TimelineDialog({
   const homeGrown = actualHomeGrown === '' ? NaN : Number(actualHomeGrown);
   const [actualFields, setActualFields] = useState<readonly ActualFields[]>(() =>
     (task?.seedbedPlan ?? []).map((line) => ({ actual: String(line.planned), lost: '', discarded: '' })),
+  );
+  const transplantLayout = useMemo(
+    () => (transplant && task ? transplantArea(task.plannedSnapshot ?? garden, task) : undefined),
+    [transplant, task, garden],
   );
   const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
   const types = fixedType ? [task.activityType] : layoutActivityTypes;

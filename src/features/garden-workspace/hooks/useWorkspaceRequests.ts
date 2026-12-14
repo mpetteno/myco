@@ -164,10 +164,10 @@ export function useFullCalendar(
 /** The recorded layouts the draft editor compares with, read once it asks, and the editor's save error. */
 export function useWorkspaceHistory(gardenId: string, events: readonly WorkEvent[], today: string): WorkspaceHistory {
   const [historyRequested, setHistoryRequested] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
   const requestHistory = useCallback(() => setHistoryRequested(true), []);
   const historyRevision = JSON.stringify(events.map((event) => [event.id, event.eventVersion, event.deleted]));
   const draftHistory = useDraftHistory(gardenId, historyRevision, historyRequested, today);
-  const [draftError, setDraftError] = useState<string | null>(null);
   const onSaveError = useCallback((value: string | null) => setDraftError(value), []);
   return { draftHistory, requestHistory, historyRevision, draftError, onSaveError };
 }

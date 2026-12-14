@@ -172,27 +172,8 @@ export function useBedEditor({
     [leaving, setLeaving] = useState(false);
   const busy = useRef(false),
     lastAutoAttempt = useRef<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setReferenceError(null);
-    void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures(), loadMulchCatalogue(userId)]).then(
-      ([plants, seeds, mulch]) => {
-        if (!alive) return;
-        if (plants.status === 'fulfilled') setCatalogue(plants.value);
-        if (seeds.status === 'fulfilled') setMixtures(seeds.value);
-        if (mulch.status === 'fulfilled') setMulchCatalogue(mulch.value);
-        const failure = [plants, seeds, mulch].find((result) => result.status === 'rejected');
-        if (failure?.status === 'rejected') setReferenceError(catalogueError(failure.reason));
-        setLoading(false);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [userId, attempt]);
-  const selected = plan.areas.find((area) => area.id === selectedId);
   const [suggestionTarget, setSuggestionTarget] = useState<{ areaId: string; componentId: string } | null>(null);
+  const selected = plan.areas.find((area) => area.id === selectedId);
   const mixedPattern = selected?.kind === 'rows' && selected.pattern.kind !== 'single' ? selected.pattern : undefined;
   const suggestionComponentId = mixedPattern
     ? suggestionTarget?.areaId === selectedId &&
@@ -220,6 +201,25 @@ export function useBedEditor({
   const validation = useMemo(() => validateAreaPlan(plan, bed, t), [plan, bed, t]);
   const draftKey = JSON.stringify(plan),
     dirty = draftKey !== savedKey;
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setReferenceError(null);
+    void Promise.allSettled([loadCatalogue(userId), loadSeedMixtures(), loadMulchCatalogue(userId)]).then(
+      ([plants, seeds, mulch]) => {
+        if (!alive) return;
+        if (plants.status === 'fulfilled') setCatalogue(plants.value);
+        if (seeds.status === 'fulfilled') setMixtures(seeds.value);
+        if (mulch.status === 'fulfilled') setMulchCatalogue(mulch.value);
+        const failure = [plants, seeds, mulch].find((result) => result.status === 'rejected');
+        if (failure?.status === 'rejected') setReferenceError(catalogueError(failure.reason));
+        setLoading(false);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [userId, attempt]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {

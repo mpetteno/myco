@@ -26,20 +26,14 @@ export function WorkspaceNavigation({
   const { t } = useI18n();
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
-  useLayoutEffect(() => {
-    if (previous.current === destination) return;
-    previous.current = destination;
-    const heading = [...document.querySelectorAll<HTMLElement>(`[data-workspace-screen="${destination}"] h1`)].find(
-      (element) => !element.closest('[hidden], [inert]'),
-    );
-    heading?.setAttribute('tabindex', '-1');
-    heading?.focus({ preventScroll: true });
-  }, [destination]);
   const applyingIntent = useRef(false);
   const [intent, setIntent] = useState<{ action: () => void }>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const signOutChecks = useRef<(() => Promise<string | null>)[]>([]);
+  // The prompt follows the guard while it is open. The rest of the time a form registers
+  // without the workspace rendering again.
+  const guard = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.active);
   const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
     signOutChecks.current.push(callback);
     return () => {
@@ -63,9 +57,15 @@ export function WorkspaceNavigation({
     },
     [guards],
   );
-  // The prompt follows the guard while it is open. The rest of the time a form registers
-  // without the workspace rendering again.
-  const guard = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.active);
+  useLayoutEffect(() => {
+    if (previous.current === destination) return;
+    previous.current = destination;
+    const heading = [...document.querySelectorAll<HTMLElement>(`[data-workspace-screen="${destination}"] h1`)].find(
+      (element) => !element.closest('[hidden], [inert]'),
+    );
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true });
+  }, [destination]);
   async function leave({ save }: { save: boolean }) {
     const guard = guards.active();
     if (!intent || saving || guard?.pending || (save && guard?.saveUnavailable)) return;

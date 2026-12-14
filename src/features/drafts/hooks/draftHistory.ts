@@ -47,21 +47,6 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; snapshots?: readonly GardenEventSnapshot[] }>();
   const key = JSON.stringify([gardenId, revision, attempt]);
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    void loadSuggestionHistory(gardenId).then(
-      (snapshots) => {
-        if (active) setResult({ key, snapshots });
-      },
-      () => {
-        if (active) setResult({ key });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [enabled, gardenId, key]);
 
   const snapshots = result?.key === key ? result.snapshots : undefined;
   const ground = useMemo(() => {
@@ -78,6 +63,21 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
       return undefined;
     }
   }, [snapshots, today]);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void loadSuggestionHistory(gardenId).then(
+      (snapshots) => {
+        if (active) setResult({ key, snapshots });
+      },
+      () => {
+        if (active) setResult({ key });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [enabled, gardenId, key]);
   return { ground, error: result?.key === key && !ground, retry: () => setAttempt((value) => value + 1) };
 }
 

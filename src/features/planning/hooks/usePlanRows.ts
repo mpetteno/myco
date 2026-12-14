@@ -63,29 +63,15 @@ export function usePlanRows({
   }));
   const { source, review, proposals } = context;
   const [seedbedChanges, setSeedbedChanges] = useState<ReadonlyMap<string, SeedbedChange>>(new Map());
-  const savedSeedbedLinks = useMemo(
-    () => new Map(source.garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link])),
-    [source.garden.seedbed],
-  );
-  const garden = useMemo(
-    () => gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges),
-    [source.garden, savedSeedbedLinks, seedbedChanges],
-  );
   const [activityFocus, setActivityFocus] = useState(initialFocus);
-
-  function workFor(suggestion: Suggestion, current: PlanContext = context) {
-    return rowWork(suggestion, current, { t, locale, display });
-  }
-  function newRow(suggestion: Suggestion, options: { automatic: boolean }, current: PlanContext = context) {
-    return newPlannerRow(suggestion, options, current, { t, locale, display });
-  }
   const focusedProposals = activityFocus ? proposals.filter((row) => activityKey(row) === activityFocus) : proposals;
   const [initialRows, setInitialRows] = useState(() => {
     const cached = editableSavedRows(readDraftPlan(userId, source), review);
     return openingRows({
       cached,
       source,
-      garden,
+      // No seedbed change exists yet, so the garden is the saved one.
+      garden: source.garden,
       focusedProposals,
       activityFocus,
       newRow,
@@ -103,6 +89,21 @@ export function usePlanRows({
           : [],
       ),
   );
+  const savedSeedbedLinks = useMemo(
+    () => new Map(source.garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link])),
+    [source.garden.seedbed],
+  );
+  const garden = useMemo(
+    () => gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges),
+    [source.garden, savedSeedbedLinks, seedbedChanges],
+  );
+
+  function workFor(suggestion: Suggestion, current: PlanContext = context) {
+    return rowWork(suggestion, current, { t, locale, display });
+  }
+  function newRow(suggestion: Suggestion, options: { automatic: boolean }, current: PlanContext = context) {
+    return newPlannerRow(suggestion, options, current, { t, locale, display });
+  }
 
   function missingPositionRows(current: readonly PlannerRow[], next: ReviewContext) {
     const active = new Set(current.flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])));

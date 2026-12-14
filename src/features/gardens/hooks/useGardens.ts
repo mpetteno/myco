@@ -48,6 +48,9 @@ export function useGardens(ownerId: string): GardenList {
         : [...current, garden],
     );
   }, []);
+  const refresh = useCallback(async () => {
+    setGardens((await listGardens()).filter((item) => !deleted.current.has(item.id)));
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -107,9 +110,6 @@ export function useGardens(ownerId: string): GardenList {
     setActive((current) => (current?.id === garden.id ? null : current));
     setEditorVersion((value) => value + 1);
   }
-  const refresh = useCallback(async () => {
-    setGardens((await listGardens()).filter((item) => !deleted.current.has(item.id)));
-  }, []);
 
   return {
     gardens,
