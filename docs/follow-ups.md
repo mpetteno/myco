@@ -106,11 +106,6 @@ schema did.
   still accept `enteredLocation`, `latitude` and `longitude`. The app never
   writes them; it keeps them on a garden that already has them. Decide whether
   to keep them for future geocoding or remove them from both sides.
-- **Catalogue files without a schema version.** The catalogue exported from the
-  old production database has no schema version. The import still reads such a
-  file (`domain/catalogue/catalogueTransfer.ts`, marked `@deprecated`) and
-  shows "Not recorded" for it (`catalogueTransfer.unknownSchema`). Remove both
-  when production has imported the catalogue.
 - **Ground work kept on a plan.** Nothing in the app writes ground work into
   a plan, although the database accepts it in a draft
   (`private.valid_ground_work`). In `domain/layout/groundWork.ts`,
@@ -314,6 +309,3 @@ SQL:
   Restart the local stack and call both.
 - **Browser.** The release smoke checks in [Deployment](deployment.md#release-smoke-checks)
   were not run in a browser.
-- **Real catalogue.** `scripts/db/export-legacy-catalogue.mjs` was rehearsed on
-  a small catalogue only. Compare its per-table counts against production at
-  cutover, then delete the script.

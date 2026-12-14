@@ -157,6 +157,15 @@ test('import confirms the file contents before replacing the catalogue', async (
   assert.equal(fixture.imported, 1);
 });
 
+test('a database that applied its migrations by hand exports no schema version, shown as not recorded', async () => {
+  setup();
+  await render();
+  await upload(JSON.stringify({ ...catalogue, schemaVersion: null }));
+  const dialog = document.querySelector('dialog[open]');
+  assert.ok(dialog, 'confirmation');
+  assert.match(dialog.textContent, /Not recorded/);
+});
+
 test('cancelling the confirmation imports nothing', async () => {
   setup();
   await render();
@@ -175,6 +184,8 @@ test('files that are not catalogue exports are refused before any database call'
     '{"format":"myco-garden","formatVersion":1,"exportedAt":"x","tables":{}}',
     JSON.stringify({ ...catalogue, formatVersion: 1 }),
     JSON.stringify({ ...catalogue, tables: { plant_types: [1] } }),
+    JSON.stringify({ ...catalogue, schemaVersion: undefined }),
+    JSON.stringify({ ...catalogue, schemaVersion: 202612130082 }),
   ]) {
     await upload(content);
     assert.equal(document.querySelector('dialog[open]'), null, content);
