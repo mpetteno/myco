@@ -225,6 +225,14 @@ schema did.
   is still in the page. Hooks for drafts, inspection, recording and view
   state come after the same decision as for the planner above: `submit`
   alone is 147 lines and touches all four.
+- **Each UI test file builds the app code for itself.** Twenty-seven files
+  share the two harnesses in `tests/support/ui/`, and each builds the same
+  bundle through `tests/support/loader.mjs`: about one second of processor
+  time a file. With every core free the suite takes 10 s. With two test files
+  at a time (`node --test --test-concurrency=2`) it takes 27 s, against 22 s
+  when the tests were two large files. A build shared between test files
+  would win that back, and has to be keyed on every source file and on
+  `package-lock.json`, or a test runs code that is no longer there.
 - **Numbers written twice.** `8` in `layout-editor/bed/useBedEditor.ts`
   beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 twice in
   `catalogue/plants/cropEditor.ts`; the phone media query in
