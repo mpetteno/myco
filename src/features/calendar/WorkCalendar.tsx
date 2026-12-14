@@ -13,7 +13,7 @@ import { monthOf } from '@/domain/calendar/days';
 import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { listGardens } from '@/features/gardens/gardenRepository';
-import { TaskWorkPreview } from '@/features/planning/TaskWorkFields';
+import { TaskWorkPreview } from '@/features/planning/TaskWorkPreview';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';

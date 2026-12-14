@@ -11,14 +11,16 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ErrorText } from '@/shared/ui/ErrorText';
 
-import { ActivityDateAdvice, ActivityReadiness } from './ActivityTimingAdvice';
+import { ActivityDateAdvice } from './ActivityDateAdvice';
+import { ActivityReadiness } from './ActivityReadiness';
 import { DraftRowActions } from './DraftRowActions';
 import { DraftRowDetails } from './DraftRowDetails';
 import { DraftRowNextCrop } from './DraftRowNextCrop';
 import { DraftRowScope } from './DraftRowScope';
 import { DraftRowSeedCounts } from './DraftRowSeedCounts';
 import { EstablishmentSelect } from './EstablishmentSelect';
-import { GreenManureCutAdvice, GreenManureSowing } from './GreenManureAdvice';
+import { GreenManureCutAdvice } from './GreenManureCutAdvice';
+import { GreenManureSowing } from './GreenManureSowing';
 import { usePlanner } from './plannerContext';
 import { PreparationAmendments } from './PreparationAmendmentFields';
 import { SowingWindowAdvice } from './SowingWindowAdvice';

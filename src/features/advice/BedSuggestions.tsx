@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
 
-import type { PlantingSuggestion, SuggestionResult } from '@/domain/advice/suggestionEngine';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
@@ -12,9 +10,9 @@ import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { AdviceDate, AdviceReasons, CropCare, CropChoices, CropName, CropWindows } from './CropAdvice';
+import { AdviceContent } from './AdviceContent';
+import { AdviceDate, AdviceReasons } from './CropAdvice';
 import type { WindowContext } from './CropAdvice';
-import { GroundRotationHistory, isGroundNotice } from './GroundRotationHistory';
 
 function mixedPattern(area?: PlanArea) {
   const pattern = area?.kind === 'rows' ? area.pattern : undefined;
@@ -50,64 +48,6 @@ function ComponentPicker({
         </option>
       ))}
     </SelectField>
-  );
-}
-
-function AdviceContent({
-  result,
-  windowContext,
-  area,
-  mixed,
-  apply,
-  disabled,
-  onEditMulch,
-  children,
-}: {
-  result: SuggestionResult;
-  windowContext: WindowContext;
-  area?: PlanArea;
-  mixed?: boolean;
-  apply?: (suggestion: PlantingSuggestion) => void;
-  disabled?: boolean;
-  onEditMulch?: () => void;
-  children?: ReactNode;
-}) {
-  const { t } = useI18n();
-  const context = { ...windowContext, broadcast: area?.kind === 'broadcast' };
-  return (
-    <>
-      <AdviceReasons
-        items={result.notices.filter(
-          (reason) =>
-            !isGroundNotice(reason) &&
-            reason.code !== 'suggestions.regionMissing' &&
-            reason.code !== 'suggestions.calendarMissing',
-        )}
-      />
-      {result.current && (
-        <Disclosure
-          title={t('planning.draftCrop')}
-          description={
-            <span data-draft-crop>
-              <CropName candidate={result.current} />
-            </span>
-          }
-        >
-          <CropWindows candidate={result.current} {...context} />
-          <AdviceReasons items={result.current.reasons} />
-        </Disclosure>
-      )}
-      <GroundRotationHistory
-        notices={result.notices}
-        cover={result.cover}
-        onEditMulch={area ? onEditMulch : undefined}
-      />
-      <CropCare care={result.care} />
-      {area && (
-        <CropChoices candidates={result.candidates} mixed={mixed} disabled={disabled} apply={apply} {...context} />
-      )}
-      {children}
-    </>
   );
 }
 

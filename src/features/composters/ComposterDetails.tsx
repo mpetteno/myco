@@ -3,7 +3,8 @@ import { composterShapeLabels } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { Capacity, ComposterCoverage } from './ComposterCapacity';
+import { Capacity } from './ComposterCapacity';
+import { ComposterCoverage } from './ComposterCoverage';
 
 export function ComposterDetails({ bin, beds }: { bin: Composter; beds: readonly Bed[] }) {
   const { t, locale } = useI18n();

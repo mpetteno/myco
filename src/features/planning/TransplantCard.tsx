@@ -5,7 +5,7 @@ import { defaultTransplantSource, transplantArea } from '@/domain/activities/tra
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { ActivityReadiness } from './ActivityTimingAdvice';
+import { ActivityReadiness } from './ActivityReadiness';
 import { DraftActivityDisclosure } from './DraftActivityGroups';
 import { EstablishmentSelect } from './EstablishmentSelect';
 import { PlanItemCard } from './PlanItemCard';

@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { formatAmount, productUnits, validAmount } from '@/domain/catalogue/productCatalogue';
-import type {
-  GroundCatalogue,
-  PreparationRate,
-  Product,
-  ProductCategory,
-  ProductUnit,
-} from '@/domain/catalogue/productCatalogue';
+import { validAmount } from '@/domain/catalogue/productCatalogue';
+import type { GroundCatalogue, Product, ProductCategory, ProductUnit } from '@/domain/catalogue/productCatalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/CatalogueBack';
 import { CatalogueDescription } from '@/features/catalogue/CatalogueDescription';
@@ -28,15 +22,14 @@ import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
-import { Sheet } from '@/shared/ui/Sheet';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { groundSaveError, rateSaveError } from './groundErrors';
-import { removePreparationRate, saveGroundCatalogue, useGroundCatalogue } from './groundRepository';
+import { groundSaveError } from './groundErrors';
+import { saveGroundCatalogue, useGroundCatalogue } from './groundRepository';
+import { RateInput } from './RateInput';
 
 type GroundSection = 'products' | 'product_categories';
 type Entry = Product | ProductCategory;
@@ -438,254 +431,5 @@ function GroundCatalogueForm({
         </div>
       )}
     </form>
-  );
-}
-
-function RateInput({
-  amount,
-  unit,
-  onAmount,
-  onUnit,
-  label,
-  required,
-  readOnly,
-}: {
-  amount: string;
-  unit: ProductUnit;
-  onAmount: (value: string) => void;
-  onUnit: (value: ProductUnit) => void;
-  label: string;
-  required?: boolean;
-  readOnly?: boolean;
-}) {
-  const { t } = useI18n();
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <NumberField
-        id="ground-rate-amount"
-        label={label}
-        unit=""
-        required={required}
-        disabled={readOnly}
-        min={Number.MIN_VALUE}
-        max={Number.MAX_SAFE_INTEGER}
-        step="any"
-        value={amount}
-        onChange={(e) => onAmount(e.target.value)}
-      />
-      <SelectField
-        id="ground-rate-unit"
-        label={t('ground.unit')}
-        value={unit}
-        disabled={readOnly}
-        onChange={(e) => onUnit(e.target.value as ProductUnit)}
-      >
-        {productUnits.map((value) => (
-          <option key={value}>{value}</option>
-        ))}
-      </SelectField>
-    </div>
-  );
-}
-
-export function PreparationRatesPanel({
-  userId,
-  cropId,
-  cultivarId,
-}: {
-  userId: string;
-  cropId: string;
-  cultivarId?: string;
-}) {
-  const { t, locale } = useI18n();
-  const display = useCatalogueText();
-  const [open, setOpen] = useState(false);
-  const catalogue = useGroundCatalogue(userId, open);
-  const [editing, setEditing] = useState<PreparationRate | 'new'>();
-  const data = catalogue.data;
-  const rows =
-    data?.rates.filter(
-      (rate) => rate.plant_type_id === cropId && (!rate.cultivar_id || rate.cultivar_id === cultivarId),
-    ) ?? [];
-  const name = (rate: PreparationRate) => {
-    const category = data?.categories.find((item) => item.id === rate.category_id);
-    const product = data?.products.find((item) => item.id === rate.product_id);
-    return category ? display.productCategory(category) : product && display.name('products', product);
-  };
-  return (
-    <details className="space-y-3 pb-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold">{t('phase.preparationRates')}</summary>
-      {catalogue.error && (
-        <p role="status">
-          {t('ground.unavailable')}{' '}
-          <Button type="button" variant="secondary" onClick={catalogue.retry}>
-            {t('catalogue.refresh')}
-          </Button>
-        </p>
-      )}
-      {catalogue.loading && <p role="status">{t('catalogue.loadingReference')}</p>}
-      {data && !rows.length && <p className="text-sm">{t('phase.noRates')}</p>}
-      {data?.isAdmin && (
-        <Button type="button" onClick={() => setEditing('new')}>
-          {t('ground.addEntry')}
-        </Button>
-      )}
-      <ul className="space-y-2">
-        {rows.map((rate) => (
-          <li key={rate.id} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
-            <p>
-              {name(rate)} · {formatAmount(rate.rate_amount, rate.rate_unit, locale)}/m²
-              {cultivarId && !rate.cultivar_id && ` · ${t('catalogue.inherited')}`}
-            </p>
-            {data?.isAdmin && (rate.cultivar_id ?? undefined) === cultivarId && (
-              <Button type="button" variant="secondary" onClick={() => setEditing(rate)}>
-                {t('catalogue.edit')}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {data && editing && (
-        <PreparationRateForm
-          key={editing === 'new' ? 'new' : editing.id}
-          data={data}
-          cropId={cropId}
-          cultivarId={cultivarId}
-          current={editing === 'new' ? undefined : editing}
-          onClose={() => setEditing(undefined)}
-          onSaved={() => {
-            setEditing(undefined);
-            catalogue.retry();
-          }}
-        />
-      )}
-    </details>
-  );
-}
-
-function PreparationRateForm({
-  data,
-  cropId,
-  cultivarId,
-  current,
-  onClose,
-  onSaved,
-}: {
-  data: GroundCatalogue;
-  cropId: string;
-  cultivarId?: string;
-  current?: PreparationRate;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const { t } = useI18n();
-  const display = useCatalogueText();
-  const [target, setTarget] = useState(
-    current?.product_id
-      ? `product:${current.product_id}`
-      : current?.category_id
-        ? `category:${current.category_id}`
-        : '',
-  );
-  const [amount, setAmount] = useState(String(current?.rate_amount ?? ''));
-  const [unit, setUnit] = useState<ProductUnit>(current?.rate_unit ?? 'g');
-  const [dirty, setDirty] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const busy = useRef(false);
-  const form = useFormLeave({ dirty, pending, submit, discard: onClose });
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    return save(false);
-  }
-  async function save(remove: boolean) {
-    if (busy.current) return false;
-    if (!remove && (!target || !validAmount(Number(amount)))) {
-      setError(t('ground.invalid'));
-      return false;
-    }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    try {
-      if (remove && current) await removePreparationRate(current);
-      else {
-        const [kind, id] = target.split(':');
-        const values = {
-          category_id: kind === 'category' ? id : null,
-          product_id: kind === 'product' ? id : null,
-          rate_amount: Number(amount),
-          rate_unit: unit,
-        };
-        await saveGroundCatalogue(
-          'preparation_rates',
-          current ? values : { ...values, plant_type_id: cropId, cultivar_id: cultivarId ?? null },
-          current,
-        );
-      }
-      onSaved();
-      return true;
-    } catch (problem) {
-      setError(t(rateSaveError(problem)));
-      return false;
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
-  }
-  return (
-    <Sheet phoneFull title={t('phase.preparationRates')} onClose={onClose} dismissible={!pending}>
-      <form ref={form} onSubmit={submit} onChange={() => setDirty(true)} className="space-y-4">
-        {error && <ErrorText role="alert">{error}</ErrorText>}
-        <fieldset disabled={pending} className="space-y-3">
-          <SelectField
-            id="phase-rate-target"
-            label={t('phase.rateTarget')}
-            value={target}
-            required
-            onChange={(e) => setTarget(e.target.value)}
-          >
-            <option value="">{t('ground.none')}</option>
-            <optgroup label={t('ground.categories')}>
-              {data.categories.map((item) => (
-                <option key={item.id} value={`category:${item.id}`}>
-                  {display.productCategory(item)}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label={t('ground.products')}>
-              {data.products
-                .filter((item) => !item.archived || item.id === current?.product_id)
-                .map((item) => (
-                  <option key={item.id} value={`product:${item.id}`}>
-                    {display.name('products', item)}
-                  </option>
-                ))}
-            </optgroup>
-          </SelectField>
-          <RateInput
-            amount={amount}
-            unit={unit}
-            onAmount={setAmount}
-            onUnit={setUnit}
-            label={t('phase.ratePerArea')}
-            required
-          />
-        </fieldset>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={pending}>
-            {t('catalogue.save')}
-          </Button>
-          {current && (
-            <Button type="button" variant="danger" disabled={pending} onClick={() => void save(true)}>
-              {t('catalogue.remove')}
-            </Button>
-          )}
-          <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
-            {t('timeline.cancel')}
-          </Button>
-        </div>
-      </form>
-    </Sheet>
   );
 }

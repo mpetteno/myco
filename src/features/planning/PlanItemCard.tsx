@@ -3,7 +3,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
 import { DraftRow } from './DraftRow';
-import { GreenManureCutAdvice } from './GreenManureAdvice';
+import { GreenManureCutAdvice } from './GreenManureCutAdvice';
 import { usePlanner } from './plannerContext';
 import { TransplantSowing } from './TransplantSowing';
 

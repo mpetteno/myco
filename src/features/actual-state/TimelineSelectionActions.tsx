@@ -1,4 +1,4 @@
-import { GreenManureCutAdvice } from '@/features/planning/GreenManureAdvice';
+import { GreenManureCutAdvice } from '@/features/planning/GreenManureCutAdvice';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

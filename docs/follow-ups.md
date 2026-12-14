@@ -146,7 +146,7 @@ schema did.
     `drafts`, `planning` and `seedbed`, and Actual state shows screens of
     most of those;
   - Actual state and the calendar reuse planning fields (`TaskWorkFields.tsx`,
-    `TransplantPositionPicker.tsx`, `GreenManureAdvice.tsx`,
+    `TransplantPositionPicker.tsx`, `GreenManureCutAdvice.tsx`,
     `GroundWorkPreview.tsx`), and the planner opens
     `actual-state/TimelineDialog.tsx`;
   - the layout editor shows advice and draft-history parts, which use layout
@@ -234,6 +234,28 @@ schema did.
   when the tests were two large files. A build shared between test files
   would win that back, and has to be keyed on every source file and on
   `package-lock.json`, or a test runs code that is no longer there.
+- **Twenty-five larger components still share a file.** `react/no-multi-comp`
+  counts 38 extra components. Twenty are helpers under 30 lines, which may
+  stay beside the component that uses them. The others each need a small
+  decision before they can move to a file of their own:
+  - a helper that two components of a file share needs a module of its own:
+    `mixedPattern` in `advice/BedSuggestions.tsx`, `useAdviceText` and the
+    care tables in `advice/CropAdvice.tsx`, `languageMessage` in
+    `catalogue/localization/CatalogueLanguageDialog.tsx`, `isProduct` in
+    `catalogue/products/GroundCataloguePanel.tsx`, the two hooks of
+    `drafts/DraftHistoryPanel.tsx`, `surface` in
+    `planning/PreparationAmendmentFields.tsx`, `lineKey` in
+    `seedbed/SeedbedActivityFields.tsx` and `buttonId` in
+    `layout-editor/garden/GardenSummary.tsx`;
+  - a small wrapper around a large private component, with a props type that
+    other files import: `layout-editor/garden/GardenPage.tsx` (`GardenEditor`,
+    696 lines), `catalogue/plants/PlantDetailNavigator.tsx`,
+    `advice/GardenAdvice.tsx`, `seedbed/RecordedSeedbedView.tsx` and
+    `catalogue/localization/CatalogueLanguageField.tsx`. Decide whether the
+    type stays with the wrapper or goes with the content;
+  - `WorkspaceNav` in `shared/navigation/WorkspaceNavigation.tsx`: in a file
+    of its own it adds two links to the import cycle between the menu and
+    `shared/ui/Sheet.tsx`, and the linter refuses a higher count.
 - **Three style rules nothing checks.** [Code style](code-style.md) asks for
   them in new code; older code was not brought in line and no count holds it:
   - 34 component files import from a repository, 13 of them in the catalogue,

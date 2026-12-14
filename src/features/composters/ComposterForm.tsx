@@ -15,7 +15,8 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { Capacity, ComposterCoverage } from './ComposterCapacity';
+import { Capacity } from './ComposterCapacity';
+import { ComposterCoverage } from './ComposterCoverage';
 
 export function ComposterForm({
   bin,

@@ -1,147 +1,21 @@
-import { useRef, useState } from 'react';
+import { useState, useRef } from 'react';
 
-import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
-import { needsGroundPreparation, plantingActivity, seedbedShortages } from '@/domain/activities/draftActivityTiming';
-import {
-  formatPlanningDay,
-  formatPlanningRange,
-  isRecommendedDay,
-  isRegionalDay,
-} from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { moonPhaseForDay, moonPhaseOn, moonPhaseLabels, primaryMoonPhases } from '@/domain/advice/moonCalendar';
+import { formatPlanningDay, isRecommendedDay, isRegionalDay } from '@/domain/advice/activityTiming';
 import type { PrimaryMoonPhase } from '@/domain/advice/moonCalendar';
+import { moonPhaseForDay, moonPhaseLabels, moonPhaseOn, primaryMoonPhases } from '@/domain/advice/moonCalendar';
 import { monthOf } from '@/domain/calendar/days';
-import { moonPreferenceLabels } from '@/domain/catalogue/catalogue';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedEvent, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { WorkMonthGrid } from '@/features/calendar/WorkMonthGrid';
-import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { mutedText, warningText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { Hint } from '@/shared/ui/Hint';
 
-export function ActivityWindow({ timing, details = false }: { timing: ActivityTiming; details?: boolean }) {
-  const { t, locale } = useI18n();
-  const display = useCatalogueText();
-  if (timing.regional)
-    return <p className="text-sm">{t('planning.window', { range: formatPlanningRange(locale, timing.regional) })}</p>;
-  if (!details)
-    return (
-      <p className="text-sm">
-        {t(
-          timing.issue === 'noSharedWindow'
-            ? 'planning.noSharedWindow'
-            : timing.crops.length > 1
-              ? 'planning.incompleteWindow'
-              : timing.crops[0]?.status === 'unavailable'
-                ? 'planning.calendarUnavailable'
-                : 'planning.calendarUnknown',
-        )}
-      </p>
-    );
-  return (
-    <div className="space-y-2 text-sm">
-      <ActivityWindow timing={timing} />
-      {timing.crops.length > 1 && (
-        <ul className="space-y-1">
-          {timing.crops.map(({ plant, status, windows }) => (
-            <li key={plantSelectionKey(plant)}>
-              {display.plant(plant)} ·{' '}
-              {windows.length
-                ? windows.map((range) => formatPlanningRange(locale, range)).join(' · ')
-                : t(
-                    status === 'unavailable'
-                      ? 'planning.calendarUnavailable'
-                      : status === 'unknown'
-                        ? 'planning.calendarUnknown'
-                        : 'planning.nextYearEmpty',
-                  )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-export function ActivityReadiness({
-  review,
-  row,
-  events,
-  today,
-  outdoor = false,
-}: {
-  review: ActivityReview;
-  row: Suggestion;
-  events?: readonly SeedbedEvent[];
-  today: string;
-  outdoor?: boolean;
-}) {
-  const { t, locale } = useI18n();
-  const display = useCatalogueText();
-  const shortages = seedbedShortages(row, events, today);
-  const prepare = needsGroundPreparation(review, row);
-  const activity = plantingActivity(row);
-  const outdoorCheck = outdoor && (activity === 'direct_sowing' || activity === 'transplant');
-  if (!shortages.length && !prepare && !outdoorCheck) return null;
-  return (
-    <ul className="space-y-1 text-xs">
-      {prepare && <li className={warningText}>{t('planning.prepareGround')}</li>}
-      {shortages.map(({ plant, available, needed }) => (
-        <li key={plantSelectionKey(plant)} className={warningText}>
-          {t('planning.seedbedShortage', {
-            plant: display.plant(plant),
-            available: available.toLocaleString(locale),
-            needed: needed.toLocaleString(locale),
-          })}
-        </li>
-      ))}
-      {outdoorCheck && (
-        <li className={mutedText}>
-          {t(activity === 'transplant' ? 'planning.transplantCheck' : 'planning.outdoorCheck')}
-        </li>
-      )}
-    </ul>
-  );
-}
+import { ActivityTimingNotes } from './ActivityTimingNotes';
+import { ActivityWindow } from './ActivityWindow';
 
 const phaseSymbols: Record<PrimaryMoonPhase, string> = { new: '○', firstQuarter: '◑', full: '●', lastQuarter: '◐' };
-
-export function ActivityTimingNotes({
-  timing,
-  activity,
-  showMoonNote = true,
-}: {
-  timing: ActivityTiming;
-  activity?: SeedbedPlanType;
-  showMoonNote?: boolean;
-}) {
-  const { t } = useI18n();
-  const lunarMessage =
-    timing.lunar === 'preferred' && timing.preference
-      ? t('planning.moonPreferred', { phase: t(moonPreferenceLabels[timing.preference]) })
-      : timing.lunar === 'conflict'
-        ? t('planning.moonConflict')
-        : timing.lunar === 'noMatch'
-          ? t('planning.moonNoMatch')
-          : timing.lunar === 'unavailable'
-            ? t('planning.moonUnavailable')
-            : '';
-  return (
-    <>
-      {timing.issue === 'noReadinessOverlap' && (
-        <p className="text-sm text-amber-800 dark:text-amber-300">
-          {t(activity === 'seedbed_sowing' ? 'planning.sowingNoOverlap' : 'planning.transplantNoOverlap')}
-        </p>
-      )}
-      {showMoonNote && lunarMessage && <Hint>{lunarMessage}</Hint>}
-    </>
-  );
-}
 
 export function ActivityDateAdvice({
   timing,

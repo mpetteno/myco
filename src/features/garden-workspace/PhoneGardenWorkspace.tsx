@@ -23,8 +23,11 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 import { GardenSettingsPanel } from './GardenSettingsPanel';
 import type { GardenSettingsOptions } from './GardenSettingsPanel';
-import { phoneDate, PhoneActivityDetail, PhoneActivityList, PhoneAgenda } from './PhoneActivities';
+import { PhoneActivityDetail } from './PhoneActivityDetail';
+import { PhoneActivityList } from './PhoneActivityList';
+import { PhoneAgenda } from './PhoneAgenda';
 import { PhoneBedAreas } from './PhoneBedAreas';
+import { phoneDate } from './phoneDate';
 
 const tabLabels = { recap: 'phone.recap', activities: 'phone.activities', notes: 'notes.title' } as const;
 type Tab = keyof typeof tabLabels;
