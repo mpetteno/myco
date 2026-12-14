@@ -221,9 +221,11 @@ What the tests share lives in `tests/support/`:
 - `shell.mjs` mounts a screen inside the app shell, as the app does.
 - `ui/` holds what the UI tests of one screen share: the jsdom page, the screen
   built with its stand-ins, and the helpers that drive it. `workspace.mjs` serves
-  the garden workspace tests and `layout-editor.mjs` the layout editor tests, in
-  whichever area folder a test sits. A helper only one test file uses stays in
-  that file.
+  the garden workspace tests, `layout-editor.mjs` the layout editor tests and
+  `catalogue.mjs` the catalogue page tests, in whichever area folder a test
+  sits. The first two build `editor-modules.ts` through `editor.mjs`;
+  `catalogue.mjs` builds `catalogue-page-modules.ts`. A helper only one test
+  file uses stays in that file.
 - `database.mjs` builds a database from the Supabase stand-in
   (`supabase-stand-in.sql`) and every migration.
 - `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by

@@ -213,14 +213,24 @@ schema did.
   still takes five positional arguments, as `TimelineDialog` passes them,
   and `beginDraft` (`useDraftChoice.ts`) seven; an options object would
   name them at each call.
-- **Each UI test file builds the app code for itself.** Twenty-seven files
-  share the two harnesses in `tests/support/ui/`, and each builds the same
-  bundle through `tests/support/loader.mjs`: about one second of processor
-  time a file. With every core free the suite takes 10 s. With two test files
-  at a time (`node --test --test-concurrency=2`) it takes 27 s, against 22 s
-  when the tests were two large files. A build shared between test files
-  would win that back, and has to be keyed on every source file and on
-  `package-lock.json`, or a test runs code that is no longer there.
+- **Each UI test file builds the app code for itself.** Thirty files share
+  the three harnesses in `tests/support/ui/`, and each builds its bundle
+  through `tests/support/loader.mjs`: about one second of processor time a
+  file. With every core free the suite takes 10 s; with two test files at a
+  time (`node --test --test-concurrency=2`) about 27 s. Phase 16b measured
+  what splitting the catalogue page tests costs the UI tests (three runs
+  each, alternating, on 14 December 2026): one file 13.9 s with two files at
+  a time and 25.2 s with one; two files 14.1 s and 25.4 s (1% more); three
+  files 5.5% more; six files 7% more. So they are in two files,
+  `ui/catalogue/page.test.mjs` and `entries.test.mjs`. A build shared
+  between test files would win the cost back. One was tried in phase 16b and
+  dropped: a kept build was reused after a file changed while it was being
+  built, after a reinstall that left `package-lock.json` as it was, and after
+  a change to `package.json`, and its clean-up could delete a folder another
+  test file was using. A shared build has to be keyed on the code Vite
+  actually read, on the installed packages (`node_modules/.package-lock.json`)
+  and on `package.json`, and written and cleaned up safely between test
+  files, or a test runs code that is no longer there.
 - **Each database test file builds its own database.**
   `tests/support/database.mjs` starts PGlite and runs the Supabase stand-in
   and every migration for each of the 26 files in `tests/database/`, and 22 of
