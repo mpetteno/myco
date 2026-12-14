@@ -25,7 +25,7 @@ import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSee
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
-import type { TransplantDay } from '@/features/planning/components/cards/TransplantDateCard';
+import type { TransplantDay } from '@/features/planning/types/transplantDays';
 
 import type { useAmendmentHistory } from './useAmendmentHistory';
 

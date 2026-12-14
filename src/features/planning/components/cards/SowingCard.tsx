@@ -92,9 +92,11 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
         active={active}
         disabled={disabled}
         timing={item?.kind === 'draft' ? timingFor(item.row) : undefined}
-        onSelect={(id) => setActiveSowings((current) => ({ ...current, [card.id]: id }))}
-        onDate={assignDate}
-        onAdd={addDate}
+        actions={{
+          onSelect: (id) => setActiveSowings((current) => ({ ...current, [card.id]: id })),
+          onDate: assignDate,
+          onAdd: addDate,
+        }}
       >
         {item &&
           (item.kind === 'draft' ? <DraftRow row={item.row} sharedSowingCalendar /> : <PlanItemCard item={item} />)}

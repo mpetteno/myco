@@ -126,10 +126,10 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
       const crop = suggestion && sowingCrop(suggestion);
       const replaced = new Set(entries.map(draftRowKey));
       if (crop && savedGarden.seedbed?.links.some((link) => link.cropKey === crop && link.sowingManagedInPlanner)) {
-        for (const proposal of proposals)
-          if (sowingCrop(proposal) === crop) replaced.add(`activity:${activityKey(proposal)}`);
-        for (const row of rows)
-          if (row.suggestion && sowingCrop(row.suggestion) === crop) replaced.add(draftRowKey(savedRow(row)));
+        for (const proposal of proposals.filter((proposal) => sowingCrop(proposal) === crop))
+          replaced.add(`activity:${activityKey(proposal)}`);
+        for (const row of rows.filter((row) => row.suggestion && sowingCrop(row.suggestion) === crop))
+          replaced.add(draftRowKey(savedRow(row)));
       }
       const keep = (row: SavedPlanRow) => row.id !== restored.id && !replaced.has(draftRowKey(row));
       const cached = savedRows.filter(keep);

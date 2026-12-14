@@ -1,5 +1,6 @@
 import { seedbedTiming } from '@/domain/activities/draftActivityTiming';
 import { combineReadiness } from '@/domain/activities/transplantReadiness';
+import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SowingWindowPreview } from '@/features/planning/components/timing/SowingWindowAdvice';
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';
@@ -68,11 +69,7 @@ export function TransplantSowing({ id, scheduled = false }: { id: string; schedu
         {
           ...estimate,
           suggestedDay: timing?.suggestedDay,
-          noSuggestedDay: timing?.suggestedDay
-            ? undefined
-            : timing?.issue === 'noReadinessOverlap'
-              ? 'noOverlap'
-              : 'calendar',
+          noSuggestedDay: missingDayReason(timing),
         },
       ];
     },
@@ -100,4 +97,10 @@ export function TransplantSowing({ id, scheduled = false }: { id: string; schedu
       {sowingWindow}
     </div>
   );
+}
+
+// Why a sowing has no suggested day, or nothing when it has one.
+function missingDayReason(timing: ActivityTiming | undefined): SowingWindowPreview['noSuggestedDay'] {
+  if (timing?.suggestedDay) return undefined;
+  return timing?.issue === 'noReadinessOverlap' ? 'noOverlap' : 'calendar';
 }

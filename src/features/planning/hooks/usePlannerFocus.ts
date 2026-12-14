@@ -4,7 +4,7 @@
  * and the focus follows once the change has rendered.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { focusDraftActivity } from '@/features/planning/components/DraftActivityGroups';
 import type { PlannerFocus, PlanViewed } from '@/features/planning/types/planDraftTypes';
@@ -14,14 +14,18 @@ export function usePlannerFocus(plan: PlanViewed): PlannerFocus {
   const { sowingCardForItem, cardForItem, setActiveSowings, setTransplantDays } = plan;
   const { initialFocus, initialRows, rows, review, recording } = plan;
   const activityFocusAfterUpdate = useRef<string>(undefined);
-  useEffect(() => {
+  // Effect events read the latest render, so the effects below run on their own triggers only.
+  const openInitialActivity = useEffectEvent(() => {
     if (initialFocus && initialRows[0]) openPlannerActivity(initialRows[0].id);
-  }, []);
-  useEffect(() => {
+  });
+  const openMovedActivity = useEffectEvent(() => {
     if (!activityFocusAfterUpdate.current) return;
     openPlannerActivity(activityFocusAfterUpdate.current);
     activityFocusAfterUpdate.current = undefined;
-  }, [rows, review.related, recording]);
+  });
+  useEffect(() => openInitialActivity(), []);
+  // A change to the rows, the review or the recording is when a moved activity has rendered.
+  useEffect(() => openMovedActivity(), [rows, review.related, recording]);
 
   function openPlannerActivity(id: string) {
     const sowing = sowingCardForItem.get(id);

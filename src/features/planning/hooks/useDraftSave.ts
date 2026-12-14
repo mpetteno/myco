@@ -60,11 +60,9 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment 
           )
         : [];
       const current = documentOf(source.garden);
-      const preview = seedbedOverride
-        ? documentOf({ ...garden, seedbed: seedbedOverride })
-        : seedbedEdited
-          ? documentOf(garden)
-          : current;
+      // The removals are checked against the seedbed being saved, the edited one, or the recorded garden.
+      const edited = seedbedOverride ? { ...garden, seedbed: seedbedOverride } : garden;
+      const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
       const planting = removals.length
         ? removeDraftPlanting(preview, removals, { savedSowings, references: plan.reference.references }, t)
         : preview;

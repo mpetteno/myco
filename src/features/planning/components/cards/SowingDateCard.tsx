@@ -24,28 +24,26 @@ const statusLabel = {
   cancelled: 'timeline.cancelled',
 } as const;
 
-export function SowingDateCard({
-  today,
-  dates,
-  active,
-  timing,
-  disabled,
-  onSelect,
-  onDate,
-  onAdd,
-  children,
-}: {
+/** What the sowing calendar can change: which sowing is chosen, its date, and a new sowing. */
+export type SowingDateActions = {
+  onSelect: (id: string) => void;
+  onDate: (id: string, date: string) => void;
+  onAdd: (date: string) => void;
+};
+
+type Props = {
   today: string;
   dates: readonly SowingDate[];
   active: SowingDate | undefined;
   timing?: ActivityTiming;
   disabled: boolean;
-  onSelect: (id: string) => void;
-  onDate: (id: string, date: string) => void;
-  onAdd: (date: string) => void;
+  actions: SowingDateActions;
   children?: ReactNode;
-}) {
+};
+
+export function SowingDateCard({ today, dates, active, timing, disabled, actions, children }: Props) {
   const { t, locale } = useI18n();
+  const { onSelect, onDate, onAdd } = actions;
   const [navigation, setNavigation] = useState<{ batch?: string; month: string; day?: string }>();
   const current = navigation?.batch === active?.id ? navigation : undefined;
   const day = current?.day ?? active?.date ?? '';
@@ -77,8 +75,7 @@ export function SowingDateCard({
         disabled={disabled}
         compact
         decorateDay={(date) => ({
-          tone:
-            date === suggestedDay ? 'suggested' : timing && isRecommendedDay(timing, date) ? 'recommended' : undefined,
+          tone: sowingDayTone(date, timing),
           label: [
             formatPlanningDay(locale, date),
             date === suggestedDay && t('timeline.sowingCalendarSuggestion'),
@@ -161,4 +158,10 @@ export function SowingDateCard({
       {children}
     </section>
   );
+}
+
+// The suggested day stands out first, then the days the calendar recommends.
+function sowingDayTone(date: string, timing: ActivityTiming | undefined): 'suggested' | 'recommended' | undefined {
+  if (date === timing?.suggestedDay) return 'suggested';
+  return timing && isRecommendedDay(timing, date) ? 'recommended' : undefined;
 }

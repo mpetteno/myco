@@ -27,9 +27,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
   const calendarEntries = calendarItems(screen.planItems, cardForItem, screen.positionPlans).map((item) =>
     planCalendarEntry(
       item,
-      garden,
-      review.base,
-      t,
+      { garden, base: review.base, t },
       item.kind === 'draft' && !cardForItem.has(item.id) && !isPreparationActivity(item.row.activityType)
         ? screen.timingFor(item.row)?.suggestedDay
         : undefined,

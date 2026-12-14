@@ -16,16 +16,14 @@ import { formatAmount, validAmount, amendmentReferenceLabels } from '@/domain/ca
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
+import { useAmendmentAmount } from '@/features/planning/hooks/useAmendmentAmount';
+import { amendmentField } from '@/features/planning/utils/amendmentField';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Select } from '@/shared/ui/Select';
-import { GRAMS_PER_KG } from '@/shared/units/mass';
 
-type WeightUnit = 'g' | 'kg';
-
-const field =
-  'mt-1 block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 dark:border-stone-700 dark:bg-stone-900';
+import { AmendmentAmountFields } from './AmendmentAmountFields';
 
 export function AmendmentEntry({
   advice,
@@ -47,31 +45,21 @@ export function AmendmentEntry({
   const [categoryId, setCategoryId] = useState('');
   const [areaId, setAreaId] = useState(targets[0]?.areaId ?? '');
   const [productName, setProductName] = useState('');
-  const [override, setOverride] = useState<string>();
-  const [unit, setUnit] = useState<WeightUnit>('g');
-  const [invalid, setInvalid] = useState(false);
-  const [added, setAdded] = useState(false);
   const category = advice?.category ?? categories.find((category) => category.id === categoryId);
   const target = advice?.target ?? targets.find((target) => (target.areaId ?? '') === areaId) ?? targets[0];
   const rate = amendmentRate(category);
   const grams = target && estimatedAmendmentGrams(rate, target.bounds);
-  const unitFactor = unit === 'kg' ? GRAMS_PER_KG : 1;
-  const amount = override ?? (grams === undefined ? '' : String(Number((grams / unitFactor).toPrecision(8))));
+  const amountState = useAmendmentAmount(grams);
+  const { amount, unit, unitFactor, invalid, added } = amountState;
   const kind = category && amendmentKind(category);
   const material = kind && rate === amendmentStarterRates[kind] ? t(amendmentReferenceLabels[kind]) : undefined;
   const applied = !!advice && items.some((item) => item.id === advice.id);
   const hasSpace = amendmentTodoAvailable(items, advice?.id);
 
-  function resetAmount() {
-    setOverride(undefined);
-    setInvalid(false);
-    setAdded(false);
-  }
-
   function add() {
     if (!category || !target || !hasSpace) return;
     if (!validAmount(Number(amount) * unitFactor)) {
-      setInvalid(true);
+      amountState.refuse();
       return;
     }
     const name = display.productCategory(category);
@@ -82,7 +70,7 @@ export function AmendmentEntry({
     });
     onChange(addAmendmentTodo(items, text, advice?.id));
     if (!advice) setProductName('');
-    setAdded(true);
+    amountState.markAdded(true);
   }
 
   function addOnEnter(event: KeyboardEvent<HTMLInputElement>) {
@@ -103,7 +91,7 @@ export function AmendmentEntry({
               value={categoryId}
               onChange={(event) => {
                 setCategoryId(event.target.value);
-                resetAmount();
+                amountState.reset();
               }}
             >
               <option value="">{t('ground.none')}</option>
@@ -121,7 +109,7 @@ export function AmendmentEntry({
               value={target?.areaId ?? ''}
               onChange={(event) => {
                 setAreaId(event.target.value);
-                resetAmount();
+                amountState.reset();
               }}
             >
               {targets.map((target) => (
@@ -134,72 +122,39 @@ export function AmendmentEntry({
           <label className="sm:col-span-2">
             {t('amendment.productName')}
             <input
-              className={field}
+              className={amendmentField}
               maxLength={MAX_NAME_LENGTH}
               value={productName}
               onKeyDown={addOnEnter}
               onChange={(event) => {
                 setProductName(event.target.value);
-                setAdded(false);
+                amountState.markAdded(false);
               }}
             />
           </label>
         </div>
       )}
       {category && target && (
-        <>
-          {rate !== undefined && (
-            <p>
-              {t('amendment.estimate', {
-                rate: formatAmount(rate, 'g', locale),
-                area: amendmentSurface(target, locale),
-              })}
-            </p>
-          )}
-          {material && <p>{t('amendment.reference', { material })}</p>}
-          <p>{t('amendment.reviewAmount')}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <label>
-              {t('amendment.total')}
-              <input
-                className={field}
-                type="number"
-                step="any"
-                min={0}
-                value={amount}
-                aria-invalid={invalid || undefined}
-                onKeyDown={addOnEnter}
-                onChange={(event) => {
-                  setOverride(event.target.value);
-                  setInvalid(false);
-                  setAdded(false);
-                }}
-              />
-            </label>
-            <label>
-              {t('ground.unit')}
-              <Select
-                className="mt-1 w-full"
-                value={unit}
-                onChange={(event) => {
-                  setUnit(event.target.value as WeightUnit);
-                  setInvalid(false);
-                  setAdded(false);
-                }}
-              >
-                <option>g</option>
-                <option>kg</option>
-              </Select>
-            </label>
-          </div>
-        </>
+        <AmendmentAmountFields
+          target={target}
+          rate={rate}
+          material={material}
+          amount={amountState}
+          onEnter={addOnEnter}
+        />
       )}
       {invalid && <p role="alert">{t('amendment.invalidAmount')}</p>}
       {!hasSpace && <p>{t('work.itemLimit')}</p>}
       <Button type="button" width="auto" variant="secondary" disabled={!category || !target || !hasSpace} onClick={add}>
-        {t(advice ? (hasAmendmentAdvice(items) ? 'amendment.replace' : 'amendment.apply') : 'amendment.add')}
+        {t(addLabelKey(advice, items))}
       </Button>
       {!advice && added && <p role="status">{t('amendment.added')}</p>}
     </div>
   );
+}
+
+// Advice is applied, or replaces the advice already in the work list; a free entry is added.
+function addLabelKey(advice: AmendmentAdvice | undefined, items: readonly WorkItem[]): TranslationKey {
+  if (!advice) return 'amendment.add';
+  return hasAmendmentAdvice(items) ? 'amendment.replace' : 'amendment.apply';
 }

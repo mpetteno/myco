@@ -111,11 +111,13 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
       const baseline = previousDefault
         ? updatedRow(previousDefault, proposal)
         : newRow(proposal, { automatic: true }, nextContext);
+      // A row the draft already had is updated; a new one takes its cached details, if any.
+      const cachedRow = !previous && stored ? withDraftDetails(baseline, stored) : baseline;
       return {
         baseline,
         previous,
         crop: sowingCrop(proposal),
-        row: previous ? updatedRow(previous, proposal) : stored ? withDraftDetails(baseline, stored) : baseline,
+        row: previous ? updatedRow(previous, proposal) : cachedRow,
       };
     });
     const manualRows = refreshedManualRows({

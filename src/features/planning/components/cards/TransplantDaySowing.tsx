@@ -4,17 +4,19 @@ import {
   sowingWindowIssueMessages,
   sowingWindowsForTransplant,
 } from '@/domain/activities/transplantReadiness';
+import type { SowingWindowIssue } from '@/domain/activities/transplantReadiness';
+import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { formatPlanningDay } from '@/domain/advice/activityTiming';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import type { TransplantDay } from '@/features/planning/types/transplantDays';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { detailCard, subduedText, warningText } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
-
-import type { TransplantDay } from './TransplantDateCard';
 
 type Props = {
   entry: TransplantDay;
@@ -48,13 +50,8 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
         })
       : undefined;
   const suggested = estimate?.suggestedDay;
-  const noSuggestion = window?.issue
-    ? t(sowingWindowIssueMessages[window.issue])
-    : estimate?.issue === 'noReadinessOverlap'
-      ? t('planning.sowingNoOverlap')
-      : reference.loaded
-        ? t('planning.sowingNoSuggestedDay')
-        : undefined;
+  const missingKey = noSuggestionKey(window?.issue, estimate, reference.loaded);
+  const noSuggestion = missingKey ? t(missingKey) : undefined;
   const cropKey = plantSelectionKey(line.plant);
   const options = sowings.filter(
     (sowing) => sowing.lines.length === 1 && plantSelectionKey(sowing.lines[0].plant) === cropKey,
@@ -141,4 +138,15 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
       )}
     </section>
   );
+}
+
+// Why no sowing day is suggested: the window, then the readiness, then a missing day.
+function noSuggestionKey(
+  issue: SowingWindowIssue | undefined,
+  estimate: ActivityTiming | undefined,
+  loaded: boolean,
+): TranslationKey | undefined {
+  if (issue) return sowingWindowIssueMessages[issue];
+  if (estimate?.issue === 'noReadinessOverlap') return 'planning.sowingNoOverlap';
+  return loaded ? 'planning.sowingNoSuggestedDay' : undefined;
 }

@@ -9,6 +9,7 @@ import type { RefObject } from 'react';
 
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
 import type { Plan, RefreshContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -80,13 +81,8 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
 
   const edited = rowsEdited(plan.editableRows, plan.initialRows) || plan.removedLocalBatches.size > 0;
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
-  const saveUnavailable = plan.refreshContext
-    ? t('timeline.sowingRemovalRefreshFailed')
-    : plan.reviewRefreshNeeded
-      ? t('timeline.activityReviewRefreshFailed')
-      : unsavedCalendarEdit
-        ? t('timeline.transplantEditLeaveHelp')
-        : undefined;
+  const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
+  const saveUnavailable = saveBlocker && t(saveBlocker);
   const form = useFormLeave({
     dirty: edited || plan.needsDraftSave || plan.pending || unsavedCalendarEdit,
     pending: plan.pending,
@@ -107,4 +103,14 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
     unsavedCalendarEdit,
     form,
   };
+}
+
+// Why the draft cannot be saved yet, most urgent first: a failed refresh, then an unsaved calendar edit.
+function saveBlockerKey(
+  { refreshContext, reviewRefreshNeeded }: Pick<Plan, 'refreshContext' | 'reviewRefreshNeeded'>,
+  unsavedCalendarEdit: boolean,
+): TranslationKey | undefined {
+  if (refreshContext) return 'timeline.sowingRemovalRefreshFailed';
+  if (reviewRefreshNeeded) return 'timeline.activityReviewRefreshFailed';
+  return unsavedCalendarEdit ? 'timeline.transplantEditLeaveHelp' : undefined;
 }

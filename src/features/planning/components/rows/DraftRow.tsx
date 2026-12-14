@@ -14,6 +14,7 @@ import { ActivityReadiness } from '@/features/planning/components/timing/Activit
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import type { Planner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ErrorText } from '@/shared/ui/ErrorText';
 
@@ -71,12 +72,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
     !!outdoorsOn && !!readiness?.windows.some((window) => outdoorsOn < window.start || outdoorsOn > window.end);
   const outsideTiming = !!row.plannedDate && !!timing?.recommended.length && !isRecommendedDay(timing, row.plannedDate);
   const crops = row.suggestion && isPlanting ? [...new Set(activityPlants(garden, activity).map(display.plant))] : [];
-  const overview =
-    row.activityType === 'layout'
-      ? row.workRecap?.split('\n').slice(0, 2).join(' · ')
-      : row.activityType === 'seedbed_sowing' && crops.length === 1
-        ? undefined
-        : crops.join(', ');
+  const overview = rowOverview(row, crops);
   return (
     <fieldset
       key={row.id}
@@ -94,18 +90,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
         scopedTransplantOptions(activity).length > 0 && (
           <EstablishmentSelect scope={activity} method="direct" disabled={hasRemovals} />
         )}
-      {row.greenManureCut ? (
-        <GreenManureCutAdvice
-          profile={row.greenManureCut.profile}
-          cutDate={row.plannedDate}
-          sowingDate={sowingDateForCut(row.greenManureCut.sowingId)}
-          nextCropDate={row.greenManureCut.nextCropDate}
-        />
-      ) : row.suggestion ? (
-        overview && <p className="text-sm">{overview}</p>
-      ) : row.sowingBatchId ? null : (
-        <DraftRowScope row={row} />
-      )}
+      <RowLead row={row} overview={overview} sowingDateForCut={sowingDateForCut} />
       <TransplantSowing id={row.id} />
       {!!sowingWindows.length && <SowingWindowAdvice windows={sowingWindows} showTransplantDate />}
       {greenArea && (
@@ -133,8 +118,10 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
           today={today}
           constraint={sowingWindows.length ? 'seedbed_sowing' : undefined}
           outside={outsideReadiness || outsideTiming}
-          label={row.greenManureCut ? t('greenManure.cutDate') : undefined}
-          minDay={sowingDateForCut(row.greenManureCut?.sowingId)}
+          calendar={{
+            label: row.greenManureCut ? t('greenManure.cutDate') : undefined,
+            minDay: sowingDateForCut(row.greenManureCut?.sowingId),
+          }}
           missingDate={invalidRows.has(row.id) && !parseDay(row.plannedDate)}
           onDate={(plannedDate) => changeRow(row.id, { plannedDate })}
         />
@@ -170,4 +157,34 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       <DraftRowActions row={row} />
     </fieldset>
   );
+}
+
+// The first line of a layout row is its work recap; a single sown crop is already the title.
+function rowOverview(row: PlannerRow, crops: readonly string[]): string | undefined {
+  if (row.activityType === 'layout') return row.workRecap?.split('\n').slice(0, 2).join(' · ');
+  return row.activityType === 'seedbed_sowing' && crops.length === 1 ? undefined : crops.join(', ');
+}
+
+// What the card says first: the green manure cut, the planned work, or where the row goes.
+function RowLead({
+  row,
+  overview,
+  sowingDateForCut,
+}: {
+  row: PlannerRow;
+  overview: string | undefined;
+  sowingDateForCut: Planner['sowingDateForCut'];
+}) {
+  if (row.greenManureCut)
+    return (
+      <GreenManureCutAdvice
+        profile={row.greenManureCut.profile}
+        cutDate={row.plannedDate}
+        sowingDate={sowingDateForCut(row.greenManureCut.sowingId)}
+        nextCropDate={row.greenManureCut.nextCropDate}
+      />
+    );
+  if (row.suggestion) return overview && <p className="text-sm">{overview}</p>;
+  if (row.sowingBatchId) return null;
+  return <DraftRowScope row={row} />;
 }

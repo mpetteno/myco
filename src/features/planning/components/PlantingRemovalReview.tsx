@@ -2,6 +2,7 @@ import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -38,11 +39,7 @@ export function PlantingRemovalReview({
   const editsAreas = removals.some((row) =>
     row.suggestion?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
   );
-  const headingKey = removals.every((row) => row.activityType === 'seedbed_sowing')
-    ? 'timeline.sowingRemovals'
-    : removals.every((row) => row.activityType === 'transplant')
-      ? 'timeline.plantingRemovals'
-      : 'timeline.pendingActivityRemovals';
+  const headingKey = removalHeadingKey(removals);
   const crops = new Map<
     string,
     {
@@ -112,4 +109,12 @@ export function PlantingRemovalReview({
       </div>
     </section>
   );
+}
+
+// Sowings only, plantings only, or a mix of activities.
+function removalHeadingKey(removals: readonly Removal[]): TranslationKey {
+  if (removals.every((row) => row.activityType === 'seedbed_sowing')) return 'timeline.sowingRemovals';
+  return removals.every((row) => row.activityType === 'transplant')
+    ? 'timeline.plantingRemovals'
+    : 'timeline.pendingActivityRemovals';
 }

@@ -91,7 +91,7 @@ export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDat
   const [scheduledEdits, setScheduledEdits] = useState<Record<string, ScheduledTransplantEdit>>({});
   const [sowingSelections, setSowingSelections] = useState<Record<string, Record<string, string>>>({});
   const [initiallyOpenBed] = useState(() => {
-    const target = manualTitle || manualDate ? initialRows.at(-1) : initialFocus ? initialRows[0] : undefined;
+    const target = initiallyOpenRow({ initialRows, initialFocus, manualTitle, manualDate });
     return target ? draftActivityBed(rowActivity(target)) : undefined;
   });
   const removalReviewId = useId();
@@ -107,4 +107,10 @@ export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDat
     initiallyOpenBed,
     removalReviewId,
   };
+}
+
+// A new manual activity opens the last row; an activity the plan was opened for opens the first.
+function initiallyOpenRow({ initialRows, initialFocus, manualTitle, manualDate }: Opened): PlannerRow | undefined {
+  if (manualTitle || manualDate) return initialRows.at(-1);
+  return initialFocus ? initialRows[0] : undefined;
 }

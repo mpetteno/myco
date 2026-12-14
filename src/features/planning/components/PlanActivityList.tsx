@@ -1,7 +1,10 @@
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { groupedPlanItems, groupStatus, visibleGroups } from '@/domain/activities/planCards';
+import type { PlanGroup } from '@/domain/activities/planCards';
 import { companionCrop, itemActivity, rowActivity } from '@/domain/activities/plannerRows';
+import type { PlanItem } from '@/domain/activities/plannerRows';
 import type { PlanDraftScreen } from '@/features/planning/hooks/usePlanDraftController';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -10,6 +13,12 @@ import { SowingCard } from './cards/SowingCard';
 import { TransplantCard } from './cards/TransplantCard';
 import { DraftActivityDisclosure } from './DraftActivityDisclosure';
 import { DraftActivityGroups } from './DraftActivityGroups';
+
+const statusLabels = {
+  scheduled: 'timeline.activityScheduled',
+  completed: 'timeline.completed',
+  cancelled: 'timeline.cancelled',
+} as const satisfies Record<Exclude<PlanItem['kind'], 'draft'>, TranslationKey>;
 
 /** The activities of a plan draft by bed, each as its card. */
 export function PlanActivityList({ screen }: { screen: PlanDraftScreen }) {
@@ -47,28 +56,28 @@ export function PlanActivityList({ screen }: { screen: PlanDraftScreen }) {
             ? item.items.map((member) => companionCrop(itemActivity(member))).find(Boolean)
             : companionCrop(itemActivity(item))
         }
-        garden={screen.garden}
-        base={screen.review.base}
+        documents={{ garden: screen.garden, base: screen.review.base }}
         initiallyOpenBed={screen.initiallyOpenBed}
-        render={(item) =>
-          item.kind === 'transplant-card' ? (
-            <TransplantCard card={item} />
-          ) : item.kind === 'sowing-card' ? (
-            <SowingCard card={item} />
-          ) : (
-            <DraftActivityDisclosure
-              title={item.row.title}
-              summary={
-                item.kind === 'draft'
-                  ? item.row.plannedDate || t('timeline.calendarUndated')
-                  : `${item.row.completedDate ?? item.row.date} · ${t(item.kind === 'scheduled' ? 'timeline.activityScheduled' : item.kind === 'completed' ? 'timeline.completed' : 'timeline.cancelled')}`
-              }
-            >
-              <PlanItemCard item={item} />
-            </DraftActivityDisclosure>
-          )
-        }
+        render={(item) => <PlanGroupCard item={item} />}
       />
     </>
   );
+}
+
+// A transplant or sowing card, or the disclosure of a single activity.
+function PlanGroupCard({ item }: { item: PlanGroup }) {
+  const { t } = useI18n();
+  if (item.kind === 'transplant-card') return <TransplantCard card={item} />;
+  if (item.kind === 'sowing-card') return <SowingCard card={item} />;
+  return (
+    <DraftActivityDisclosure title={item.row.title} summary={itemSummary(item, t)}>
+      <PlanItemCard item={item} />
+    </DraftActivityDisclosure>
+  );
+}
+
+// A draft shows its planned day; a scheduled, done or cancelled activity its day and status.
+function itemSummary(item: PlanItem, t: Translator): string {
+  if (item.kind === 'draft') return item.row.plannedDate || t('timeline.calendarUndated');
+  return `${item.row.completedDate ?? item.row.date} · ${t(statusLabels[item.kind])}`;
 }

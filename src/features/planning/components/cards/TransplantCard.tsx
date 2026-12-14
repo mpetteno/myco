@@ -1,5 +1,6 @@
 import type { TransplantCardGroup } from '@/domain/activities/planCards';
 import { positionCropKey } from '@/domain/activities/plannerRows';
+import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { areaHasTransplantWork, transplantCardPositions } from '@/domain/activities/planPositions';
 import { defaultTransplantSource, transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
@@ -8,16 +9,17 @@ import { EstablishmentSelect } from '@/features/planning/components/rows/Establi
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import type { Planner } from '@/features/planning/hooks/plannerContext';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
+import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { PlanItemCard } from './PlanItemCard';
-import type { TransplantDay } from './TransplantDateCard';
 import { TransplantDateCard } from './TransplantDateCard';
 import { TransplantDaySowing } from './TransplantDaySowing';
 
 /** An area's transplants of one crop as a card: its days, the positions each one takes and the sowing behind them. */
 export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   const { t } = useI18n();
+  const planner = usePlanner();
   const {
     review,
     garden,
@@ -28,7 +30,6 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     needsDraftSave,
     baseRows,
     related,
-    relatedById,
     completed,
     timingFor,
     newRow,
@@ -37,18 +38,10 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     transplantDays,
     setTransplantDays,
     scheduledEdits,
-    setScheduledEdits,
     changeRow,
     addRow,
     clearTransplantDay,
-    schedule,
-    recordRow,
-    recordScheduled,
-    unplan,
-    beginScheduledEdit,
-    clearScheduledEdit,
-    saveScheduledEdit,
-  } = usePlanner();
+  } = planner;
   const scope = card.row;
   const draftItems = card.items.flatMap((item) => (item.kind === 'draft' ? [item.row] : []));
   const relatedItems = card.items.flatMap((item) => (item.kind === 'draft' ? [] : [item.row]));
@@ -111,43 +104,30 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     <DraftActivityDisclosure id={card.id} title={title} summary={summary}>
       {!areaHasWork && <EstablishmentSelect scope={scope} method="transplant" disabled={disabled || hasRemovals} />}
       <TransplantDateCard
-        today={today}
-        day={chosen}
-        onDay={selectDay}
-        dates={dates}
-        timing={draftItems[0] ? timingFor(draftItems[0]) : undefined}
-        layout={layout}
-        available={positions.available}
-        assigned={positions.assigned}
-        scheduled={positions.scheduled}
-        planted={positions.planted}
-        activeDraft={activeDraft}
-        editing={currentScheduled && edit ? { id: currentScheduled.id, batch: edit.batch } : undefined}
-        defaultHomeGrown={defaultTransplantSource(garden, scope, cropKey) === 'seedbed'}
+        calendar={{
+          today,
+          day: chosen,
+          onDay: selectDay,
+          dates,
+          timing: draftItems[0] ? timingFor(draftItems[0]) : undefined,
+        }}
+        positions={{
+          layout,
+          available: positions.available,
+          assigned: positions.assigned,
+          scheduled: positions.scheduled,
+          planted: positions.planted,
+          cropKey,
+          defaultHomeGrown: defaultTransplantSource(garden, scope, cropKey) === 'seedbed',
+        }}
+        selection={{
+          activeDraft,
+          editing: currentScheduled && edit ? { id: currentScheduled.id, batch: edit.batch } : undefined,
+          draftNotes: currentDraft?.notes,
+        }}
         disabled={disabled}
         commitDisabled={disabled || needsDraftSave}
-        cropKey={cropKey}
-        onDraft={updateDraft}
-        draftNotes={currentDraft?.notes}
-        onDraftNotes={(notes) => currentDraft && changeRow(currentDraft.id, { notes })}
-        onEdit={(id) => void beginScheduledEdit(id)}
-        onCancelEdit={clearScheduledEdit}
-        onChangeEdit={(id, batch) => setScheduledEdits((current) => ({ ...current, [id]: { ...current[id], batch } }))}
-        onSave={(id) => void saveScheduledEdit(id)}
-        onSchedule={() => currentDraft && void schedule([currentDraft])}
-        onRecord={(entry) => {
-          if (entry.status === 'draft' && currentDraft) recordRow(currentDraft);
-          const task = relatedById.get(entry.id);
-          if (entry.status === 'planned' && task) void recordScheduled(task);
-        }}
-        onUnplan={(id) => {
-          const task = relatedById.get(id);
-          if (task) void unplan(task);
-        }}
-        onClear={(id) => {
-          const row = draftItems.find((row) => row.id === id);
-          if (row) clearTransplantDay(row);
-        }}
+        actions={transplantActions(planner, { draftItems, currentDraft, onDraft: updateDraft })}
         renderSowing={
           line ? (entry, count) => <TransplantDaySowing entry={entry} line={line} count={count} /> : undefined
         }
@@ -204,4 +184,39 @@ function nearestDay(dates: readonly TransplantDay[], from: string): string {
     .map((entry) => entry.date)
     .sort();
   return days.find((date) => date >= from) ?? days.at(-1) ?? '';
+}
+
+// What the date card can change, on the planner and on the card's draft rows.
+function transplantActions(
+  planner: Planner,
+  {
+    draftItems,
+    currentDraft,
+    onDraft,
+  }: { draftItems: readonly PlannerRow[]; currentDraft?: PlannerRow; onDraft: (batch: TransplantBatch) => void },
+): TransplantDayActions {
+  const { changeRow, clearTransplantDay, relatedById } = planner;
+  return {
+    onDraft,
+    onDraftNotes: (notes) => currentDraft && changeRow(currentDraft.id, { notes }),
+    onEdit: (id) => void planner.beginScheduledEdit(id),
+    onCancelEdit: planner.clearScheduledEdit,
+    onChangeEdit: (id, batch) =>
+      planner.setScheduledEdits((current) => ({ ...current, [id]: { ...current[id], batch } })),
+    onSave: (id) => void planner.saveScheduledEdit(id),
+    onSchedule: () => currentDraft && void planner.schedule([currentDraft]),
+    onRecord: (entry) => {
+      if (entry.status === 'draft' && currentDraft) planner.recordRow(currentDraft);
+      const task = relatedById.get(entry.id);
+      if (entry.status === 'planned' && task) void planner.recordScheduled(task);
+    },
+    onUnplan: (id) => {
+      const task = relatedById.get(id);
+      if (task) void planner.unplan(task);
+    },
+    onClear: (id) => {
+      const row = draftItems.find((row) => row.id === id);
+      if (row) clearTransplantDay(row);
+    },
+  };
 }

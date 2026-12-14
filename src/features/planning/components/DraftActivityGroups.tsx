@@ -24,8 +24,7 @@ const groupStyles = {
 export function DraftActivityGroups<T extends { id: string }>({
   items,
   activityFor,
-  garden,
-  base,
+  documents,
   initiallyOpenBed,
   countItems = items,
   statusFor,
@@ -34,8 +33,8 @@ export function DraftActivityGroups<T extends { id: string }>({
 }: {
   items: readonly T[];
   activityFor: (item: T) => Suggestion;
-  garden: GardenDocument;
-  base: GardenDocument;
+  /** The draft's garden and the garden it starts from; beds from both get a group. */
+  documents: { garden: GardenDocument; base: GardenDocument };
   countItems?: readonly T[];
   statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   initiallyOpenBed?: string | null;
@@ -44,6 +43,7 @@ export function DraftActivityGroups<T extends { id: string }>({
 }) {
   const { t, locale } = useI18n();
   const headingId = useId();
+  const { garden, base } = documents;
   const groups = new Map<string | null, T[]>(
     ['', null, ...garden.beds.map((bed) => bed.id), ...base.beds.map((bed) => bed.id)].map((id) => [id, []]),
   );

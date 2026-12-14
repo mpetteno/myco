@@ -12,11 +12,16 @@ import { itemActivity } from '@/domain/activities/plannerRows';
 import type { PlanItem } from '@/domain/activities/plannerRows';
 import type { DraftCalendarEntry } from '@/features/planning/components/DraftCalendar';
 
+/** The garden and plan an entry is named in, and the language of its names. */
+export type EntryScope = {
+  readonly garden: DraftSource['garden'];
+  readonly base: ActivityReview['base'];
+  readonly t: Parameters<typeof scopeLabel>[3];
+};
+
 export function planCalendarEntry(
   item: PlanItem,
-  garden: DraftSource['garden'],
-  base: ActivityReview['base'],
-  t: Parameters<typeof scopeLabel>[3],
+  { garden, base, t }: EntryScope,
   suggestedDate?: string,
 ): DraftCalendarEntry {
   const activity = itemActivity(item);
@@ -41,8 +46,14 @@ export function planCalendarEntry(
     return {
       ...common,
       date: item.row.plannedDate || suggestedDate,
-      status: item.row.plannedDate ? 'draft' : suggestedDate ? 'suggested' : 'undated',
+      status: draftStatus(item.row.plannedDate, suggestedDate),
     };
   }
   return { ...common, date: item.row.completedDate ?? item.row.date, status: item.kind };
+}
+
+// A draft with a date is a draft; without one it shows the suggested day, or no day at all.
+function draftStatus(plannedDate: string, suggestedDate: string | undefined): DraftCalendarEntry['status'] {
+  if (plannedDate) return 'draft';
+  return suggestedDate ? 'suggested' : 'undated';
 }
