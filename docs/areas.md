@@ -6,9 +6,7 @@ the patterns. In Harvest crop → Plant rows,
 choose Pattern, select two to eight crops/cultivars, and choose Repeat (default),
 Shifted or Mirrored for within-row planting. The number of rows is independent
 of the number of crops. Reorder entries and adjust their chosen plant distances;
-within-row positions use the largest chosen gap on the 5 cm grid. Row sections
-are not offered for new patterns; a saved plan that has them stays readable and
-editable.
+within-row positions use the largest chosen gap on the 5 cm grid.
 Incomplete or impossible edits stay in the draft while the last valid plan stays
 saved. Changing to Single crop or Broadcast sowing reviews which crop to keep;
 Green manure still requires a seed mixture and density.
@@ -30,11 +28,24 @@ splitting, Copy/Paste and Undo/Redo retain component snapshots and proportions.
 Area actions offers Copy area and Paste area on all devices. Splitting restarts
 the complete pattern independently in each half and requires both halves to fit.
 
-`previewAreaPlanV6` returns plant identity, component counts, guides, warnings and
-occupancy regions. `validateAreaPlanV6` validates a complete document.
-Section allocation uses exact integer arithmetic. `rowPlan` provides a transient
-projection for canvas and summary consumers, retaining each row pattern; it is
-never persisted.
+A plan is checked and drawn along one path, in three files of `src/domain/layout`:
+
+- `areaPlan.ts` is the model: the plan, its areas and what each
+  holds.
+- `patternLayout.ts` lays out the rows of an area and counts its
+  plants before any point is built.
+- `areaPlanValidation.ts` holds `validateAreaPlan`, the one check
+  a plan passes to be saved. It checks the plan's fields, each area and what it
+  holds, then asks the layout whether the rows fit. Every crop a plan holds, in
+  a row pattern or in a sowing, passes the same `validPlantSnapshot`.
+
+`previewAreaPlan` (`patternGeometry.ts`) runs the same check and then
+builds plant identity, component counts, guides, warnings and occupancy regions
+from the same layouts, so a plan that can be saved can always be drawn.
+`previewPlanting` wraps it for the canvas and the summaries. It looks at the
+rows only, so a problem in a broadcast area, in the mulch or in the plan's own
+fields does not hide the plants. Its counts, and `areaIndex` on points and
+guides, follow `rowAreas(plan)`, the plan's row areas in order.
 
 A bed has one `areaPlan` document. The editor always saves format 6, and the
 database accepts no other version:
@@ -43,11 +54,8 @@ database accepts no other version:
 { version: 6, respectAreaSpacing: false, areas: PlanArea[] }
 ```
 
-In memory the client also uses a version 5 shape, in which a single-crop row
-holds plain `plant` and `plantSpacingCm` fields instead of a pattern. It is the
-normal form the shared validator works on. `patternDraft` wraps such a row in a
-`single` pattern without changing its positions, so the plan is version 6 when
-it is saved.
+A row always holds a `pattern`, in the editor as in the saved plan; a row of
+one crop holds a `single` pattern.
 
 Every area has a stable ID, rectangle in bed coordinates, purpose
 (`crop` or `green_manure`) and an ordered `mulch` array. Its planting `kind` is:
@@ -74,22 +82,11 @@ crop purpose. A
 mixture is a separate catalogue composition of crops/cultivars, rather than a
 botanical hierarchy level. Seed mixtures are used only for Green manure.
 
-## Row sections and separate areas
+## Patterns and separate areas
 
-Use **separate areas** for new spatial crop blocks. Row sections are retained
-only for existing saved plans, with the following compatibility semantics.
-
-
-Row sections share one rectangular area. The same section sequence repeats along
-every row, with common row direction, row count, row distance, outside minimums
-and mulch layers. Each section has its own crop/cultivar and chosen plant spacing.
-Section lengths scale together when the area or bed changes size.
-
-Separate areas have independent rectangles, row settings, crop clearances and
-mulch. They can produce the same drawing when their geometry and settings match,
-but those row settings are not linked. Each area's border clearances apply at
-its own edges; sections use one shared crop-transition gap at internal boundaries.
-Consequently the two approaches can produce different endpoint positions/counts.
+Use **separate areas** for spatial crop blocks. Separate areas have independent
+rectangles, row settings, crop clearances and mulch, and each area's border
+clearances apply at its own edges.
 
 Use separate areas for carrots followed by an onion block, or crop blocks whose
 row count, direction, dimensions or mulch need to differ. Use within-row planting

@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+// The size of an element on the screen, in pixels, kept current by a ResizeObserver. The caller
+// puts `ref` on an element that is there from the first render: it is looked for once, at mount.
+// The size is 0 by 0 until the first measurement.
 
-// Only the rendering boundary uses screen pixels; garden geometry stays in cm.
-export function useElementSize() {
+import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+
+/** Only the rendering boundary uses screen pixels; garden geometry stays in cm. */
+export function useElementSize(): { ref: RefObject<HTMLDivElement | null>; sizePx: { width: number; height: number } } {
   const ref = useRef<HTMLDivElement>(null);
   const [sizePx, setSizePx] = useState({ width: 0, height: 0 });
 

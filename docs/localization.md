@@ -142,23 +142,79 @@ canonical snapshots.
 Buttons, labels and other fixed application text belong in `src/shared/i18n/`:
 
 - `en.ts`: typed fallback catalogue and shared message groups.
-- `uiMessages.ts`: paired English and Italian copy for account, garden selection, calendars and history.
-- `features/work-calendar/taskWorkMessages.ts`: bilingual generated recap and checklist templates.
-- `editorMessages.ts`: English/Italian editor controls.
+- `i18n.ts`: registration, fallback and named interpolation.
+- `I18nProvider.tsx`: React context and locale resolution.
+- `userLanguage.ts`: the interface languages an account can choose.
+- `messages/`: every message file, each pairing English with Italian.
+
+The message files, all in `src/shared/i18n/messages/`:
+
+- `uiMessages.ts`: account, garden selection, calendars and history.
+- `taskWorkMessages.ts`: generated recap and checklist templates.
+- `editorMessages.ts`: editor controls.
 - `timelineMessages.ts` and `gardenWorkspaceMessages.ts`: Garden inspection, named Drafts, shared calendar, completion/correction forms and checklist controls.
 - `plantingValidationMessages.ts`: planting validation feedback.
 - `catalogueMessages.ts`: translation-editor/common catalogue controls and Italian catalogue labels.
-- `i18n.ts`: registration, fallback and named interpolation.
-- `I18nProvider.tsx`: React context and locale resolution.
+- `referenceMessages.ts`: English labels and options of the reference catalogue.
 - `languageMessages.ts`: Account preference and field-dialog messages.
-- `UserLanguageProvider.tsx` / `userLanguage.ts`: authenticated account preference, persistence and browser fallback.
+- One file for each other area, named after it: `seedbedMessages.ts`, `noteMessages.ts`, `mulchMessages.ts` and so on.
+
+`features/account/UserLanguageProvider.tsx` holds the signed-in account's
+preference, saves it and falls back to the browser language.
 
 Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
 catalogue and interpolate named values. Render text as React text, never HTML.
 Display-formatted numbers use the resolved locale; numeric input values and
 stored centimetres/densities stay unchanged. Pure validators retain English
-defaults for non-UI callers. Service errors can carry a typed display key alongside
-their English message and conflict flag.
+defaults for non-UI callers.
+
+### Text stays in the catalogs
+
+No sentence, label or option name is written in code outside the message files
+and the guide's content. Code passes a message key and the screen translates it:
+
+- A failure is raised with `storageError(key)` from
+  `shared/errors/gardenErrors.ts` and shown with `storageErrorText(error, t)`.
+  Its `message` is the English text, for logs.
+- A field or section of the reference catalogue names its label by key
+  (`Field.label` in `domain/catalogue/referenceModel.ts`).
+- A stored option, such as a planting method or a region, names its message
+  through a table (see below).
+
+A plain `new Error('…')` with English text guards a case the interface does not
+lead to; its message is for the log. The app's name, each language's own name
+and unit symbols are the same in every language and stay in the markup.
+`tests/architecture/text.test.mjs` names any other text written in code.
+
+### A value names its message through a table
+
+A set of fixed values, such as note categories, task statuses or planting
+methods, is defined once: an `as const` list in `src/domain/`, with its type
+derived from the list. Beside it sits a table that gives each value its message:
+
+```ts
+export const feedLevels = ['low', 'medium', 'abundant'] as const;
+export type FeedLevel = (typeof feedLevels)[number];
+export const feedLevelLabels = {
+  low: 'catalogue.option.low',
+  medium: 'catalogue.option.medium',
+  abundant: 'catalogue.option.abundant',
+} as const satisfies Record<FeedLevel, TranslationKey>;
+```
+
+A screen writes `t(feedLevelLabels[level])`. A message key is never built from
+a value, as in ``t(`catalogue.option.${level}`)``: the compiler cannot see such
+a key, so a value added to the list would show no text and a message could be
+deleted while still in use. With the table, a value without a message does not
+compile. The reference catalogue's sets are in
+`domain/catalogue/referenceOptions.ts`; a set used by one area only may sit in
+that area's folder.
+
+`tests/architecture/messages.test.mjs` keeps the catalogs in step with the
+code: every message exists in both languages, is defined once in each, is named
+by some code, and no key is built from a template.
+`tests/architecture/value-sets.test.mjs` refuses the two other ways of writing a
+set, an `enum` and a class of static members.
 
 Per-entry names and guidance are stored in Supabase, not frontend dictionaries.
 Runtime display reads stored translations by identity.

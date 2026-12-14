@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
+import { chips, straw } from '../../support/fixtures/mulch.mjs';
+import { bed } from '../../support/fixtures/planting.mjs';
+import {
+  act,
+  button,
+  choose,
+  click,
+  confirmDeleteAllAreas,
+  openBed,
+  refreshAreaReferences,
+  selectArea,
+  type,
+} from '../../support/ui/layout-editor.mjs';
+
+test('mulch layers belong to the selected area and save in bottom-to-top order', async () => {
+  await openBed();
+  await click('Add area');
+  assert.equal(button('Mulch'), undefined);
+  await click('Add mulch layer');
+  await click('Add mulch layer');
+  const area = globalThis.__editorCanvas.plan.areas[0];
+  await choose(`mulch-layer-${area.mulch[1].id}`, chips.id);
+  await click('Move layer 2 down');
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0];
+  assert.deepEqual(
+    saved.areaPlan.areas[0].mulch.map((layer) => layer.material.name),
+    ['Wood chips', 'Straw'],
+  );
+  await click('Back to garden');
+  await click('Edit bed');
+  assert.deepEqual(globalThis.__editorCanvas.plan, saved.areaPlan);
+  await selectArea();
+  await click('Remove layer 2');
+  await click('Remove layer 1');
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch.length, 0);
+});
+test('area, bed and garden mulch estimates follow saved layers, overrides, resizing and copying', async () => {
+  const bulk = { ...straw, estimateMode: 'bulk', defaultDepthCm: 5 };
+  const sheet = { ...chips, name: 'Cardboard', estimateMode: 'sheet' };
+  await openBed(bed, { mulchCatalogue: { isAdmin: false, types: [bulk, sheet] } });
+  await click('Add area');
+  for (let index = 0; index < 3; index++) await click('Add mulch layer');
+  const area = globalThis.__editorCanvas.plan.areas[0];
+  const [first, second, third] = area.mulch;
+  const depthField = `mulch-depth-${second.id}`;
+  await choose(`mulch-layer-${third.id}`, sheet.id);
+  assert.match(document.getElementById(depthField).closest('li').textContent, /Estimated amount: 100 L/);
+  assert.equal(document.getElementById(`mulch-depth-${third.id}`), null);
+  await click('Summary');
+  const estimates = () => document.querySelector('section[aria-label="Mulch estimates"]');
+  const totals = () =>
+    [...estimates().querySelectorAll('dl > div')].map((row) => [
+      row.querySelector('dt').textContent,
+      row.querySelector('dd').textContent,
+    ]);
+  assert.deepEqual(totals(), [
+    ['Cardboard', '2 m² · 1 kg'],
+    ['Straw', '200 L · 8 kg'],
+  ]);
+  assert.deepEqual(
+    [...estimates().querySelectorAll('ol li')].map((layer) => layer.textContent),
+    ['Straw · 100 L · 4 kg', 'Straw · 100 L · 4 kg', 'Cardboard · 2 m² · 1 kg'],
+  );
+
+  await selectArea(area.id);
+  const writes = globalThis.__editorFixture.saves;
+  const savedBeforeInvalid = writes.length;
+  await type(depthField, '-1');
+  assert.equal(writes.length, savedBeforeInvalid);
+  assert.equal(document.getElementById(depthField).getAttribute('aria-invalid'), 'true');
+  await type(depthField, '2.5');
+  assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].mulch[1].depthCm, 2.5);
+  await type(depthField, '');
+  assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].mulch[1].depthCm, undefined);
+  await click('Undo');
+  assert.equal(document.getElementById(depthField).value, '2.5');
+  const weightField = `mulch-weight-${second.id}`;
+  const writesBeforeInvalidWeight = writes.length;
+  await type(weightField, '-1');
+  assert.equal(writes.length, writesBeforeInvalidWeight);
+  assert.equal(document.getElementById(weightField).getAttribute('aria-invalid'), 'true');
+  await type(weightField, '61');
+  assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].mulch[1].weightPerUnit, 61);
+  await choose(`mulch-layer-${second.id}`, sheet.id);
+  assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].mulch[1].depthCm, undefined);
+  assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].mulch[1].weightPerUnit, undefined);
+  await click('Undo');
+  assert.equal(document.getElementById(depthField).value, '2.5');
+  await act(async () => globalThis.__editorCanvas.onBounds(area.id, { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 }));
+  await click('Back to garden');
+  await click('Edit bed');
+  await selectArea();
+  assert.equal(document.getElementById(depthField).value, '2.5');
+  assert.equal(document.getElementById(weightField).value, '61');
+  await click('Summary');
+  assert.deepEqual(totals(), [
+    ['Cardboard', '1 m² · 1 kg'],
+    ['Straw', '75 L · 4 kg'],
+  ]);
+
+  await click('Back to garden');
+  for (const key of ['c', 'v'])
+    await act(async () =>
+      window.dispatchEvent(
+        new window.KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }),
+      ),
+    );
+  await click('Summary');
+  assert.deepEqual(totals(), [
+    ['Cardboard', '2 m² · 1 kg'],
+    ['Straw', '150 L · 7 kg'],
+  ]);
+  assert.equal(estimates().querySelector('ol'), null);
+  assert.equal(writes.at(-1).beds[1].areaPlan.areas[0].mulch[1].depthCm, 2.5);
+  assert.notEqual(writes.at(-1).beds[1].areaPlan.areas[0].mulch[0].id, first.id);
+});
+test('an older custom mulch layer can adopt an updated catalogue default explicitly', async () => {
+  const layers = [{ id: 'legacy-straw', material: straw }];
+  const savedArea = rows({ mulch: layers });
+  await openBed(
+    { ...bed, areaPlan: areaPlan(savedArea) },
+    {
+      mulchCatalogue: { isAdmin: false, types: [{ ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 }] },
+    },
+  );
+  await click('Summary');
+  assert.match(document.querySelector('section[aria-label="Mulch estimates"]').textContent, /1 layer needs a depth/);
+  await selectArea(savedArea.id);
+  await click('Use current catalogue settings');
+  const savedLayer = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch[0];
+  assert.equal(savedLayer.material.defaultDepthCm, 6);
+  assert.equal(savedLayer.material.version, 1);
+  assert.equal(savedLayer.depthCm, undefined);
+});
+test('broadcast areas support mulch, resizing and independent area identities', async () => {
+  await openBed();
+  await click('Add area');
+  await choose('area-kind', 'broadcast');
+  await type('broadcast-density', '10');
+  await click('Add mulch layer');
+  const id = globalThis.__editorCanvas.plan.areas[0].id;
+  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 0, yCm: 0, widthCm: 50, lengthCm: 100 }));
+  await click('Add area');
+  await choose('area-kind', 'broadcast');
+  await type('broadcast-density', '10');
+  await click('Add mulch layer');
+  const second = globalThis.__editorCanvas.plan.areas[1];
+  await act(async () => globalThis.__editorCanvas.onBounds(second.id, { xCm: 0, yCm: 0, widthCm: 50, lengthCm: 100 }));
+  assert.deepEqual(globalThis.__editorCanvas.plan.areas[1], second, 'overlap is rejected');
+  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 1, yCm: 0, widthCm: 50, lengthCm: 100 }));
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].xCm, 0);
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+  assert.equal(saved.areas[0].kind, 'broadcast');
+  assert.equal(saved.areas[0].mulch.length, 1);
+  assert.notEqual(saved.areas[0].mulch[0].id, saved.areas[1].mulch[0].id);
+});
+test('automatic crop labels and attached mulch survive reference refresh and reopening', async () => {
+  await openBed();
+  await click('Add area');
+  await choose('area-kind', 'broadcast');
+  await type('broadcast-density', '10');
+  assert.equal(document.getElementById('area-name'), null);
+  await click('Add mulch layer');
+  await refreshAreaReferences();
+  assert.match(document.getElementById('selected-area-name').textContent, /Type A/);
+  await click('Back to garden');
+  await click('Edit bed');
+  await selectArea();
+  assert.equal(document.getElementById('area-name'), null);
+  assert.match(document.getElementById('selected-area-name').textContent, /Type A/);
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].mulch.length, 1);
+});
+test('bed dimensions resize mulch areas and removal clears the area and its layers together', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [{ id: 'layer-a', material: straw }] })) });
+  await click('Settings');
+  await type('bed-width', '95');
+  await click('Save bed');
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, 95);
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 95);
+  await selectArea();
+  await click('Remove selected area');
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
+});
+test('changing planting method keeps bounds, purpose and mulch while clearing the whole plan removes all areas', async () => {
+  await openBed();
+  await click('Add area');
+  await click('Add mulch layer');
+  await choose('area-purpose', 'green_manure');
+  await type('broadcast-density', '10');
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  assert.equal(saved.kind, 'broadcast');
+  assert.equal(saved.purpose, 'green_manure');
+  assert.equal(saved.mulch.length, 1);
+  assert.equal(saved.widthCm, bed.widthCm);
+  await act(async () => globalThis.__editorCanvas.onSelect(null));
+  await click('Delete all areas');
+  await confirmDeleteAllAreas();
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
+});

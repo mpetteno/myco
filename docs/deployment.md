@@ -140,7 +140,13 @@ another project from being used by mistake.
 
 Rules for migration files:
 
-- Never edit a file once it is applied anywhere. Put the change in a new file.
+- The baseline files may be edited in place only while production does not
+  exist on the baseline. The runner does not re-apply an edited file, so
+  recreate every database that already applied it: `npm run db:reset` locally,
+  and the dev project by
+  [Rebuild the databases on the baseline](#rebuild-the-databases-on-the-baseline).
+- Once production exists on the baseline, never edit an applied file. Put the
+  change in a new file.
 - Keep each migration compatible with the frontend currently deployed. The
   old frontend keeps serving for the seconds between the migration and the
   frontend upload, and stays live if the frontend step fails. Add first,
@@ -151,7 +157,7 @@ Rules for migration files:
   function nothing calls, a table without row level security, or anything
   `anon` can reach.
 - Add every new catalogue table to `private.catalogue_tables()` in a migration
-  and to the lists in `tests/catalogue/transfer-database.test.mjs`. That test
+  and to the lists in `tests/database/catalogue-transfer/transfer.test.mjs`. That test
   fails for any unclassified `public` table.
 
 The schema starts from a baseline of 13 files dated 13 December 2026, one per
@@ -203,15 +209,26 @@ into `dev`, and `dev` merges into `main`.
 
 | Trigger | Jobs | Touches |
 | --- | --- | --- |
-| Pull request into `dev` or `main` | `validate` | Nothing hosted |
-| Push to `dev` | `validate`, then `deploy` with Environment `dev` | `myco-dev` |
-| Push to `main` | `validate`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
+| Pull request into `dev` or `main` | `validate` and `lint` | Nothing hosted |
+| Push to `dev` | `validate` and `lint`, then `deploy` with Environment `dev` | `myco-dev` |
+| Push to `main` | `validate` and `lint`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
 | Manual run on `dev` or `main` | The same as a push | The same as a push |
 
 `validate` runs on a GitHub-hosted runner without Supabase: `npm ci`,
 `npm test`, `npm run typecheck`, `npm run build`, then every migration against a
 Postgres 17 service container with the platform shim, and `db:status --strict`
 to prove a second run has nothing to do.
+
+`lint` runs `npm run format:check` and `npm run lint`, and `deploy` waits for
+both jobs. CI never rewrites code: run `npm run format` locally and commit the
+result.
+
+`npm run lint` runs Oxlint with the rules in
+[`.oxlintrc.json`](../.oxlintrc.json). An error fails. Warnings are counted per
+rule against [`lint-baseline.json`](../lint-baseline.json): a count may not
+rise, and when it falls the job fails until `npm run lint:baseline` records the
+lower counts, so the baseline only shrinks. A rule whose count reaches zero is
+then made an error in `.oxlintrc.json`.
 
 `deploy` runs these steps in order and stops at the first failure:
 
@@ -245,8 +262,8 @@ different values:
 The deploy job stops at its first step until the environment has all of them.
 On `prod`, add yourself under **Required reviewers**. Every merge to `main`
 then waits in the Actions tab until you approve it, including frontend-only
-changes. Review the merged migration files before approving. Optionally require the `validate` check in the branch
-rules for `dev` and `main`.
+changes. Review the merged migration files before approving. Require the `validate` and `lint` checks in the branch
+rules for `dev` and `main`: without that rule a failing pull request can still be merged, and only the deploy stops.
 
 CI does not set Edge Function secrets, Auth URLs, the photo-cleanup cron job or
 its Vault secret, catalogue administrators or catalogue import. Those are
@@ -256,8 +273,9 @@ A frontend change and the migration it needs can ship in the same merge: the
 job applies the migration before it uploads the frontend.
 
 To roll back the frontend, use **Deployments** on the Worker in the Cloudflare
-dashboard, or re-run an earlier successful workflow run. Migrations only go
-forward: fix a bad one with a new migration.
+dashboard, or re-run an earlier successful workflow run. Once production
+exists on the baseline, migrations only go forward: fix a bad one with a new
+migration.
 
 ## Hosted project setup
 

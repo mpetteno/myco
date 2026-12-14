@@ -18,6 +18,8 @@ actions write shared data or dated history.
   Functions, Cloudflare frontend) and release checks.
 - [Database](database.md) maps the schemas, tables, the functions the app
   calls, the layout format and error codes.
+- [Follow-ups](follow-ups.md) lists known bugs, loose ends and unverified
+  documentation claims still to fix.
 
 ## Garden workflows
 

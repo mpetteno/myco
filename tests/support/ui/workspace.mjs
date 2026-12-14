@@ -1,0 +1,404 @@
+// The harness of the garden workspace UI tests: a jsdom page, the workspace built with
+// stand-in repositories (tests/support/editor.mjs), a fixture that the stand-ins read
+// (`f()`), and the helpers the tests drive the page with. Importing this file sets all
+// of that up and registers the clean-up after each test.
+
+import assert from 'node:assert/strict';
+import { afterEach, after } from 'node:test';
+
+import { JSDOM } from 'jsdom';
+
+import { loadEditor, cleanupEditor } from '../editor.mjs';
+import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
+import { shellRoot } from '../shell.mjs';
+
+const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
+for (const key of [
+  'window',
+  'document',
+  'HTMLElement',
+  'Element',
+  'HTMLInputElement',
+  'HTMLTextAreaElement',
+  'HTMLSelectElement',
+  'Event',
+  'MouseEvent',
+  'KeyboardEvent',
+])
+  globalThis[key] = dom.window[key];
+window.HTMLDialogElement.prototype.showModal = function () {
+  this.setAttribute('open', '');
+};
+window.HTMLDialogElement.prototype.close = function () {
+  this.removeAttribute('open');
+};
+globalThis.ResizeObserver = class {
+  observe() {}
+  disconnect() {}
+};
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+export const { act, createElement: h } = await import('react'),
+  { createRoot: createReactRoot } = await import('react-dom/client');
+export const {
+  GardenTimelinePage,
+  GardensWorkspace,
+  I18nProvider,
+  WorkspaceNavigation,
+  dayInMonth,
+  shiftDay,
+  latestRecorded,
+  WorkspaceShell,
+} = await loadEditor();
+export const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell });
+export let root;
+afterEach(async () => {
+  if (root) await act(async () => root.unmount());
+  root = null;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+});
+after(() => {
+  dom.window.close();
+  cleanupEditor();
+});
+export const day = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+export const garden = {
+  id: 'garden-a',
+  ownerId: 'owner-a',
+  name: 'Garden',
+  dimensions: { widthCm: 500, lengthCm: 500 },
+  beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 }],
+  version: 1,
+  updatedAt: '2026-11-24',
+};
+export const coverPlan = (mulch) => ({
+  version: 6,
+  respectAreaSpacing: false,
+  areas: [
+    {
+      id: 'cover',
+      name: 'Cover',
+      kind: 'unplanted',
+      purpose: 'crop',
+      prepared: true,
+      xCm: 0,
+      yCm: 0,
+      widthCm: 100,
+      lengthCm: 100,
+      mulch,
+    },
+  ],
+});
+export const documentOf = ({ name, dimensions, beds, composters }) =>
+  structuredClone({ name, dimensions, beds, ...(composters ? { composters } : {}) });
+export const draft = (id = 'draft-a', title = 'Spring', doc = garden) => ({
+  id,
+  title,
+  gardenId: garden.id,
+  createdBy: 'owner-a',
+  version: 1,
+  createdAt: '2026-11-10T12:00:00Z',
+  updatedAt: '2026-11-24',
+  document: documentOf(doc),
+});
+export const record = (id, date, doc = garden) => ({
+  id,
+  gardenId: garden.id,
+  date,
+  title: `Record ${id}`,
+  notes: '',
+  order: 1,
+  status: 'completed',
+  kind: 'layout',
+  eventVersion: 1,
+  sourceVersion: 1,
+  recordedAt: date,
+  document: documentOf(doc),
+});
+export const f = () => globalThis.__editorFixture;
+export const visible = (selector) =>
+  [...document.querySelectorAll(selector)].filter((item) => !item.closest('[hidden]'));
+export const button = (label) => {
+  const dialog = document.querySelector('dialog[open]');
+  return visible(dialog ? 'dialog[open] button' : 'button').find(
+    (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
+  );
+};
+export async function click(label) {
+  const target = button(label);
+  assert.ok(target, 'Missing ' + label);
+  assert.equal(target.disabled, false, label + ' disabled');
+  await act(async () => target.click());
+}
+export const stateSelector = () =>
+  visible('header select[aria-label="Garden state"],header select[aria-label="Stato dell’orto"]')[0];
+export const viewSelector = () =>
+  visible('header [aria-label="Garden or seedbed"],header [aria-label="Orto o semenzaio"]')[0];
+export const selectedGardenView = () => viewSelector()?.querySelector('button[aria-pressed="true"]')?.textContent;
+export async function switchPage(value) {
+  const control = stateSelector();
+  assert.ok(control, 'The garden state selector must be available');
+  assert.equal(control.disabled, false);
+  await change(control, value);
+}
+export async function switchView(value) {
+  const control = viewSelector()?.querySelectorAll('button')[value === 'layout' ? 0 : 1];
+  assert.ok(control, 'The garden view selector must be available');
+  assert.equal(control.disabled, false);
+  await act(async () => control.click());
+}
+export async function editDraft(id = 'draft-a') {
+  if (selectedPage() !== 'drafts') await switchPage('drafts');
+  const choice = visible('#garden-draft-choice')[0];
+  if (choice) {
+    await change(choice, id);
+    await click(button('Go to draft') ? 'Go to draft' : 'Vai alla bozza');
+  }
+}
+export async function calendar() {
+  if (!visible('aside[aria-label="Calendar"]').length) await click('Calendar');
+}
+export async function chooser() {
+  if (!document.getElementById('garden-draft-choice'))
+    await click(button('Choose draft') ? 'Choose draft' : 'Scegli bozza');
+}
+export async function closeCalendar() {
+  if (visible('aside[aria-label="Calendar"]').length) await click('Calendar');
+}
+export const historyPanel = () => visible('aside[aria-label="History"]')[0];
+export async function closeHistory() {
+  if (historyPanel()) await click('History');
+}
+export async function closeDialog() {
+  if (document.querySelector('dialog')) await click(button('Close') ? 'Close' : 'Chiudi');
+}
+export async function inspectAction(label) {
+  await closeDialog();
+  await click('More');
+  await click(label);
+}
+export async function draftAction(label) {
+  await closeDialog();
+  await click('Draft actions');
+  await click(label);
+}
+export async function change(element, value) {
+  assert.ok(element);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      element.tagName === 'SELECT'
+        ? window.HTMLSelectElement.prototype
+        : element.tagName === 'TEXTAREA'
+          ? window.HTMLTextAreaElement.prototype
+          : window.HTMLInputElement.prototype,
+      'value',
+    ).set.call(element, value);
+    element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  });
+}
+export const currentForm = () =>
+  document.querySelector('dialog[open] form, [data-notes-page] form') ??
+  visible('form[data-timeline-form], #garden-settings-panel form')[0];
+export const field = (label) =>
+  [...(currentForm()?.querySelectorAll('label') ?? [])]
+    .find((item) => item.textContent.startsWith(label))
+    ?.querySelector('input,textarea,select');
+export const planRows = () => [
+  ...currentForm().querySelectorAll(
+    '[data-draft-activity-list] > details[data-draft-activity-group] > ul > li fieldset[id]',
+  ),
+];
+export const activityRow = (prefix) =>
+  planRows().find((row) => row.querySelector('legend').textContent.startsWith(prefix));
+export const draftCalendar = () => currentForm().querySelector('section[aria-label="Draft calendar"]');
+export const planCard = (row) => row.closest('details[data-draft-activity-card]');
+export const planCards = (prefix) =>
+  [...currentForm().querySelectorAll('[data-draft-activity-list] details[data-draft-activity-card]')].filter((card) =>
+    card.querySelector(':scope > summary').textContent.startsWith(prefix),
+  );
+export const planCalendar = (row) =>
+  row.querySelector('section[aria-label="Month calendar"]') ??
+  planCard(row)?.querySelector('section[aria-label="Month calendar"]');
+export const planDay = (row, date) => {
+  const label = new Intl.DateTimeFormat('en', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(date));
+  return [...planCalendar(row).querySelectorAll('button[data-month-day]')].find((item) =>
+    item.getAttribute('aria-label').startsWith(label),
+  );
+};
+export const rowButton = (row, label) =>
+  [...row.querySelectorAll('button')].find((item) => item.textContent.startsWith(label));
+export async function choosePlanDate(row, date) {
+  const calendar = planCalendar(row);
+  assert.ok(calendar, 'Missing activity calendar');
+  const shown = new Date(`1 ${calendar.querySelector('h2').textContent}`);
+  const [year, month] = date.split('-').map(Number);
+  const months = (year - shown.getFullYear()) * 12 + month - 1 - shown.getMonth();
+  const step = calendar.querySelector(`[aria-label="${months < 0 ? 'Previous' : 'Next'} work month"]`);
+  for (let index = 0; index < Math.abs(months); index++) await act(async () => step.click());
+  const target = planDay(row, date);
+  assert.ok(target, `Missing calendar date ${date}`);
+  await act(async () => target.click());
+}
+export async function assignTransplant(card, date) {
+  if (!card.open) await act(async () => card.querySelector(':scope > summary').click());
+  await choosePlanDate(card, date);
+  await act(async () => rowButton(card, 'Select all available').click());
+}
+export async function submit() {
+  assert.ok(currentForm(), 'Missing form');
+  await act(async () => currentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+}
+export const canvas = () => visible('button').find((item) => item.textContent === 'Select fixture bed')?.fixtureProps;
+export const selectedPage = () => visible('[data-garden-page]')[0].dataset.gardenPage;
+export async function open(options = {}) {
+  globalThis.__editorFixture = {
+    saves: [],
+    save: async () => {},
+    drafts: [draft()],
+    tasks: [],
+    historyEvents: [record('existing', '2026-01-01')],
+    catalogue: { families: [], plants: [], rules: [], isAdmin: false },
+    ...options,
+  };
+  root = createRoot(document.getElementById('root'));
+  await act(async () =>
+    root.render(
+      h(
+        I18nProvider,
+        { locale: options.locale ?? 'en' },
+        h(
+          WorkspaceNavigation,
+          { destination: 'gardens', onNavigate: options.onNavigate ?? (() => {}), user: { id: 'owner-a' } },
+          h(GardenTimelinePage, {
+            user: { id: 'owner-a' },
+            garden: structuredClone(options.garden ?? garden),
+            onSaved: (value) => {
+              f().metadata = value;
+            },
+            onChooseGardens: () => {
+              f().choseGardens = true;
+            },
+            pickerOpen: false,
+            onReload: async () => {},
+            onDiscardChanges: () => {},
+            onCurrentState: options.onCurrentState,
+          }),
+        ),
+      ),
+    ),
+  );
+}
+export async function move(x) {
+  await act(async () => canvas().onMoveBed('bed-a', { xCm: x, yCm: 0 }));
+}
+export async function plan() {
+  await click('Plan draft');
+  if (!planRows().length) await click('Add activity');
+  for (const row of planRows()) await choosePlanDate(row, day());
+  await submit();
+}
+export async function manualPlan() {
+  f().activityProposals = [];
+  await click('Plan draft');
+  await click('Add activity');
+}
+export const agenda = () => visible('aside[aria-label="Calendar"] ol > li button');
+export function emulatePhone() {
+  const previous = window.matchMedia;
+  window.matchMedia = (query) => ({
+    matches: query.startsWith('(max-width: 639px)'),
+    addEventListener() {},
+    removeEventListener() {},
+  });
+  return () => {
+    window.matchMedia = previous;
+  };
+}
+export function adviceReferences() {
+  return {
+    plant_types: [{ id: 'type-a', moon_preference: 'waxing' }],
+    plant_cultivars: [],
+    calendar_profiles: [{ id: 'profile' }],
+    calendar_coverage: [{ country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'profile' }],
+    plant_calendar_entries: [
+      {
+        id: 'entry',
+        calendar_profile_id: 'profile',
+        plant_type_id: 'type-a',
+        activity: 'direct_sowing',
+        planting_method: 'seed',
+        notes: '',
+      },
+    ],
+    calendar_windows: [{ id: 'window', calendar_entry_id: 'entry', start_month: 6, end_month: 6 }],
+    plant_guidance: [],
+    plant_depths: [],
+    rotation_rules: [],
+    mulch_categories: [],
+    plant_families: [],
+    isAdmin: false,
+  };
+}
+export function transplantReadinessFixture() {
+  const area = patternArea('single', { lengthCm: 100 });
+  const plant = area.pattern.plant;
+  const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
+  const doc = {
+    ...garden,
+    beds: [bed],
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+  };
+  const saved = draft('draft-a', 'Spring', doc);
+  saved.document.seedbed = { links: [{ bedId: bed.id, areaId: area.id, cropKey: plant.id }], manual: [] };
+  const references = adviceReferences();
+  references.plant_types[0].moon_preference = 'any';
+  references.plant_guidance.push({
+    plant_type_id: plant.id,
+    cultivar_id: null,
+    seedbed_transplant_min_days: 30,
+    seedbed_transplant_max_days: 45,
+  });
+  const entry = references.plant_calendar_entries[0];
+  references.plant_calendar_entries.push(
+    { ...entry, id: 'nursery', activity: 'seedbed_sowing' },
+    { ...entry, id: 'outdoor', activity: 'transplant' },
+  );
+  references.calendar_windows.push(
+    { calendar_entry_id: 'nursery', start_month: 3, end_month: 3 },
+    { calendar_entry_id: 'outdoor', start_month: 4, end_month: 5 },
+  );
+  const activityProposals = [
+    {
+      type: 'planting',
+      bedId: bed.id,
+      areaId: area.id,
+      changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
+    },
+  ];
+  return { garden: doc, drafts: [saved], references, activityProposals, plant, bed, area };
+}
+export function plantingProposalsFor({ garden: { beds } }) {
+  return beds.flatMap((bed) =>
+    (bed.areaPlan?.areas ?? [])
+      .filter((area) => area.kind === 'rows')
+      .map((area) => ({
+        type: 'planting',
+        bedId: bed.id,
+        areaId: area.id,
+        changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
+      })),
+  );
+}
+export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
+/** Tests replace `root` through this: an imported binding cannot be assigned. */
+export function setRoot(value) {
+  root = value;
+}

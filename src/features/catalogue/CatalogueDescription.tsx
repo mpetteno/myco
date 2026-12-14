@@ -1,6 +1,11 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 
 export function CatalogueDescription({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useI18n();
-  return <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">{t(isAdmin ? 'catalogue.accessAdmin' : 'catalogue.accessReader')}</p>;
+  return (
+    <Hint size="sm" className="leading-relaxed">
+      {t(isAdmin ? 'catalogue.accessAdmin' : 'catalogue.accessReader')}
+    </Hint>
+  );
 }

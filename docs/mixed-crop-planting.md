@@ -3,9 +3,8 @@
 This guide covers row-pattern behavior and the format-6 fields that store it.
 
 Row areas support a single crop, alternating whole rows, or alternating plants
-within each row. Use separate areas for spatial crop blocks. Row sections are
-not offered for new patterns; a saved section plan keeps its geometry and stays
-editable. Family-only planting stays deferred.
+within each row. Use separate areas for spatial crop blocks. Family-only
+planting stays deferred.
 
 Within-row planting includes Repeat (default), Shifted and Mirrored. All use the
 requested number of rows independently of the number of crops, and use the same
@@ -13,16 +12,17 @@ area, autosave and history flows as other row areas.
 
 ## Implementation status
 
-Format 6 is implemented in `areaPlanV6.ts`, `rowPattern.ts` and
-`patternGeometry.ts`. They cover snapshot-preserving copies, exact section
-allocation, per-component counts, spacing warnings and crop occupancy regions.
+Row patterns are implemented in `rowPattern.ts`, `patternLayout.ts` and
+`patternGeometry.ts`, on the plan model in `areaPlan.ts`. They cover
+snapshot-preserving copies, per-component counts, spacing warnings and crop
+occupancy regions.
 The database runs matching validation on every saved layout; see
 [Database](database.md#layout-documents).
 
 The editor supports pattern selection, component crops/cultivars, spacing,
-section lengths, entry ordering, conversions and outside clearances. Canvas
+entry ordering, conversions and outside clearances. Canvas
 points, crop colours and measurements follow the shared geometry. All row
-patterns, including single crop and saved sections, use the same solid 5 px
+patterns, including single crop, use the same solid 5 px
 plant markers without outlines, glow, shadows, crop-coloured backgrounds or
 direction arrows. Area and bed resizing, neighbour adjustment, splitting,
 Copy/Paste and Undo/Redo preserve pattern configuration. Copy/Paste is also
@@ -35,9 +35,9 @@ write.
 Bed/garden summaries, occupied regions in history, companion guidance, seasonal
 crop filtering and generated task quantities enumerate every crop component.
 Existing saved task text remains unchanged. Advice supports component-targeted
-replacement suggestions: choose a stable row entry or section and replace its
-crop/cultivar snapshot while retaining all chosen distances, IDs, bounds, section
-proportions, mulch, plant positions and counts. Incompatible candidates have no
+replacement suggestions: choose a stable row entry and replace its
+crop/cultivar snapshot while retaining all chosen distances, IDs, bounds,
+mulch, plant positions and counts. Incompatible candidates have no
 Apply action. Current spacing cautions remain visible. Crop ideas uses the
 target's occupied regions for rotation and still-recorded crops elsewhere in
 the bed for companion checks. Bed summary checks companions in the current
@@ -55,7 +55,7 @@ to an area.
 
 Mixed patterns apply to Harvest crop with Plant rows. Broadcast sowing, seed
 mixtures and Green manure retain their current behavior. Individual plant editing, custom per-row sequences and succession dates remain
-outside this version. Section rules below document saved-plan compatibility.
+outside this version.
 
 Existing [area rules](areas.md) and [row geometry](planting.md) continue to apply
 unless a mixed-pattern rule below explicitly extends them.
@@ -67,32 +67,25 @@ unless a mixed-pattern rule below explicitly extends them.
 | Single crop | One crop or cultivar for every plant | Existing row controls |
 | Alternating rows | Repeat an ordered sequence across the area | Two to eight sequence entries |
 | Alternating plants within rows | Repeat two to eight entries inside every row | Repeat, Shifted or Mirrored; Repeat by default |
-| Saved row sections (compatibility only) | Repeat saved spatial sections along every row | Existing lengths and settings remain editable |
 
 Within-row entries repeat along the same axis as the plants. Their first row
 starts at the top for lengthwise rows or the left for widthwise rows. Each row
 must fit every entry once, but its final cycle can be partial. One row with three
 crops is valid. Camera rotation never changes assignment.
 
-Sequence entries and saved sections have stable IDs. Repeated crop selections are
+Sequence entries have stable IDs. Repeated crop selections are
 allowed, including A → A → B for a two-to-one row ratio. A mixed pattern must
 contain at least two distinct crop/cultivar selections. Counts aggregate repeated
 selections, while editing retains their separate entries.
 
 An alternating sequence starts at the left of the original bed when rows run
-along its length, or at the top when rows run along its width. Row sections start
-at the top for lengthwise rows, or at the left for widthwise rows. Camera rotation
-never reverses these orders. The controls describe the starting side; the canvas
+along its length, or at the top when rows run along its width. Camera rotation
+never reverses this order. The controls describe the starting side; the canvas
 does not draw a direction arrow.
 
 Alternating rows repeat the sequence until the chosen or automatic row count is
 reached. A final partial repetition is allowed. There must be at least as many
 rows as sequence entries, so every entry is represented.
-
-Sections partition the entire along-row dimension into consecutive intervals.
-Every section must contain at least one plant in every row. Section lengths
-include their share of outside clearance and spacing at crop transitions; they
-are not lengths measured between the first and last plant.
 
 Crop/cultivar colours are assigned once across the whole garden, covering all
 beds and row patterns. Repeated selections use the same colour, including when a
@@ -113,7 +106,7 @@ colour. Colour assignments are never stored in the plan.
 
 ## Spacing and clearances
 
-All plant centres, row positions and section boundaries use the 5 cm grid.
+All plant centres and row positions use the 5 cm grid.
 Positive chosen plant and row distances round upward to that grid, as they do
 today. Each entry retains its own crop snapshot and chosen plant distance.
 Catalogue values are captured references, not live layout dependencies.
@@ -155,7 +148,7 @@ New pattern drafts start with two rows; an alternating sequence longer than two
 requires increasing the count or choosing Automatic.
 
 For alternating rows, compare each actual row gap with the larger captured row
-recommendation of its two crops. For within-row patterns and saved sections, compare with the largest captured
+recommendation of its two crops. For within-row patterns, compare with the largest captured
 row recommendation across the entries. Display smaller actual gaps as advisory
 warnings. Missing references are shown as unknown rather than inferred.
 
@@ -193,29 +186,6 @@ missing reference leaves the recommendation unknown; warnings remain advisory.
 The controls show a labelled three-row sequence example and the actual uniform
 gap. Number of rows remains explicit or Automatic, independent of entry count.
 
-### Along saved row sections (compatibility only)
-
-At a transition from entry A to B, the required gap between plant centres is
-`G = max(grid(A.chosenPlantDistance), grid(B.chosenPlantDistance))`.
-This is a layout default, not a claim about horticultural compatibility.
-
-At boundary coordinate B, reserve `floor(G / 10) * 5` cm on the preceding
-section's side and the remaining distance on the following section's side.
-For example, a 25 cm gap reserves 10 cm before the boundary and 15 cm after it.
-These reservations replace outside-edge clearances at internal transitions;
-outside minima apply only at the area's actual outer edges.
-
-For each section, take its interval minus its near and far reservations. Fit
-`floor(availableSpan / grid(chosenPlantDistance)) + 1` plants and centre the
-remaining space using the current 5 cm rounding rule. Reject a negative span.
-Zero span permits one plant. The actual transition gap can exceed G after
-centring and must never be smaller. There are no shared or duplicate plants
-at a boundary.
-
-Compare actual transition gaps with the larger captured plant recommendation
-of the two crops. Recommendations remain advisory; chosen distances and reserved
-gaps are enforced. Geometry never removes plants to resolve a warning.
-
 ## Worked examples
 
 These are synthetic geometry fixtures, not growing recommendations. Coordinates
@@ -227,7 +197,6 @@ all crop border minimums are 15 cm and the chosen row target is 40 cm.
 | Single crop, 30 cm plant distance, two rows | x = 30, 70; y = 25, 55, 85, 115, 145, 175 | 12 plants |
 | Alternating A at 20 cm, B at 30 cm, two rows | A at x = 30 with y = 20…180 in 20 cm steps; B at x = 70 with y = 25…175 in 30 cm steps | A 9, B 6; total 15 |
 | Same alternating sequence, three rows | A, B, A at x = 15, 50, 85 | A 18, B 6; total 24; 35 cm row-gap warnings if both references are 40 cm |
-| Sections A at 20 cm, B at 30 cm; 100 cm each; two rows | Boundary y = 100; reserve 15 cm each side. A at y = 20, 40, 60, 80; B at y = 120, 150, 180; x = 30, 70 | A 8, B 6; total 14; actual transition gap 40 cm |
 
 Transposing width/length and x/y must produce the same counts for widthwise rows.
 Moving the area adds its origin to every point without changing relative layout.
@@ -236,15 +205,13 @@ Moving the area adds its origin to every point without changing relative layout.
 
 Keep Purpose and Planting method in their existing positions. Plant rows shows
 shared Rows run, Number of rows and target row distance controls before Pattern
-(Single crop, Alternating rows and Alternating plants within rows). Saved section plans display a disabled Saved row sections choice while
-retaining their controls. Converting away cannot recreate sections through the UI;
-Undo can restore them.
+(Single crop, Alternating rows and Alternating plants within rows).
 
 Mixed controls show an ordered list with a family filter, crop, optional cultivar,
-plant distance and Reset for each entry. Sections also show Length in cm in
-5 cm steps. Add, Remove and Move earlier/later controls work with mouse, touch
-and keyboard. Reordering moves the entry and its settings together. Removing
-below two entries is blocked; changing to Single crop is a separate action.
+plant distance and Reset for each entry. Add, Remove and Move earlier/later
+controls work with mouse, touch and keyboard. Reordering moves the entry and
+its settings together. Removing below two entries is blocked; changing to
+Single crop is a separate action. Each of these edits is one Undo step.
 
 Row direction, row count (or Automatic) and target row distance where applicable
 precede Pattern for every row mode, without duplicate controls. Outside
@@ -255,21 +222,12 @@ include the pattern and crop names; area indices distinguish duplicate areas.
 
 Changing from Single crop retains its selection as the first entry and adds an
 unselected second entry. Converting between mixed modes retains entry IDs,
-order, crops and plant distances. Within-row mode starts with Repeat. Converting
-a saved section plan to either supported mixed mode drops its length weights
-only through that explicit edit; Undo restores the original. Switching a mixed area to Single crop
+order, crops and plant distances. Within-row mode starts with Repeat. Switching a mixed area to Single crop
 or Broadcast sowing requires choosing the retained crop (initially the first
 entry) and confirmation before removing the mixed arrangement. Single crop
 retains that entry's plant distance and the common row settings. Broadcast
 sowing requires an explicit density. Switching to Green manure confirms removal
 of the mixed arrangement and requires a seed mixture and explicit density.
-
-Editing a section length changes the following section by the opposite amount;
-editing the last changes the preceding one. Reject an edit that leaves either
-section below 5 cm or unable to fit its plants. Adding a section divides the
-selected section, or the last when none is selected; the new crop starts unset.
-Removing a section gives its length to the following section, or the preceding
-one when removing the last. Every operation is one Undo step.
 
 Incomplete crop selections, missing distances and invalid dimensions remain
 editable drafts. Valid changes autosave through the existing revision queue.
@@ -287,25 +245,15 @@ Moving an area preserves all pattern settings. Resizing never changes crop
 choices, chosen distances, explicit row counts, sequence order or clearances.
 Automatic rows and plant counts recalculate.
 
-Section lengths scale proportionally when the along-row dimension changes.
-Store positive integer proportions derived from the last explicit length edit,
-independent of rounded previews. Allocate grid cells by flooring each ideal
-share, then give remaining cells to the largest fractional remainders, breaking
-ties by section order. Returning to an earlier size restores its allocations;
-intermediate resize rounding never accumulates. Reordering retains the length
-weight with its section. Changing row direction uses the same proportions along
-the new axis.
-
-Reject a resize if a section receives zero cells, any section cannot fit a plant,
-an alternating-row sequence cannot fit all entries, or a within-row sequence
-cannot fit one full cycle per row. Do not redistribute space
+Reject a resize if an alternating-row sequence cannot fit all entries, or a
+within-row sequence cannot fit one full cycle per row. Do not redistribute space
 according to crop needs or silently remove a component. Apply these rules to
 area resizing, affected neighbours and bed resizing atomically. Dragging stops
 at the last valid geometry; numeric edits explain the invalid constraint.
 
 Split area retains the existing longer-side split and duplicates the complete
-pattern into both resulting areas. Each result restarts its sequence or scales
-its section proportions independently. It does not clip existing plants. Reject
+pattern into both resulting areas. Each result restarts its sequence. It does
+not clip existing plants. Reject
 the split if either result fails validation. Explain this behavior in the action
 description. Copy/paste and the new split area receive fresh component, area and
 mulch-layer IDs; the original half keeps its IDs. Undo restores the whole edit.
@@ -332,8 +280,8 @@ comparisons for the same crop selections and areas.
 Cautions remain advisory and existing explicit-rule precedence is preserved.
 
 Ground history must enumerate crop occupancy regions rather than give every
-component the full area rectangle. Sections use their full section rectangles;
-alternating rows use strips bounded by midpoints between neighbouring row
+component the full area rectangle. Alternating rows use strips bounded by
+midpoints between neighbouring row
 centres, with outer strips reaching the area edges. Within-row planting subdivides
 each row strip at midpoints between adjacent plant centres, assigning each cell
 to its plant entry. Outer cells reach the area edges, so every part of the area
@@ -345,19 +293,18 @@ spread or inferred sowing/harvest dates.
 
 Suggestions identify the target entry explicitly. Applying a crop suggestion
 changes that entry without replacing other crops or its arrangement. Work
-recaps/checklists include each crop's count and row sequence or section location.
+recaps/checklists include each crop's count and row sequence.
 Previously saved task text changes only through explicit regeneration; history
 corrections never regenerate it automatically.
 
 ## Persistence and compatibility
 
 Area-plan format 6 stores a row area as `kind: rows` with a discriminated
-`pattern`: `single`, `alternating`, `in-row`, or `sections` for saved-plan
-compatibility. Common row settings belong to the
+`pattern`: `single`, `alternating` or `in-row`. The database rejects any
+other kind. Common row settings belong to the
 area; mixed entries hold their IDs, plant snapshots and chosen plant distances.
-Within-row patterns additionally store their sequence. Saved sections hold integer
-length weights. The plan persists configuration, not generated points, counts
-or occupancy regions.
+Within-row patterns additionally store their sequence. The plan persists
+configuration, not generated points, counts or occupancy regions.
 
 Format 6 is the only saved format, and the database rejects any other version.
 A single-crop row area is saved as a `single` pattern and uses the balanced
@@ -365,7 +312,7 @@ layout described in [row geometry](planting.md). Converting mixed planting back
 to Single crop saves a `single` pattern. Broadcast areas have no pattern.
 
 Code must not assume that one row area has one `plant`; this applies to
-`rowPlan`, `areaPlanFromBed`, summaries, ground history and task generation.
+`rowAreas`, `areaPlanFromBed`, summaries, ground history and task generation.
 Never flatten mixed entries into persisted overlapping areas or change their
 stable identity.
 
@@ -381,10 +328,9 @@ rules as for any other layout change.
 1. Implement format-6 types and a deterministic mixed preview with the examples
    above, then add matching PostgreSQL validation.
 2. Offer alternating rows and within-row patterns with Repeat, Shifted and Mirrored.
-   Preserve saved sections without offering them for new arrangements.
 3. Verify counts and positions for both directions, odd grid dimensions,
    asymmetric clearances, repeated crops, missing references, manual/automatic
-   rows, compressed spacing and every transition between sections.
+   rows and compressed spacing.
 4. Verify resize reversibility, neighbour and bed resize rejection, split,
    copy/paste, Undo/Redo, save/reload, failures, conflicts and shared editing.
 5. Verify spatial rotation evidence, internal companion advice, summaries and

@@ -1,0 +1,5 @@
+# Commits that only change layout. GitHub's blame view skips them automatically.
+# For local `git blame`, run once: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the code with Oxfmt (layout only)
+bb8efe0336037761ccdb9219906d0d9d36692a93

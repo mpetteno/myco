@@ -1,0 +1,379 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
+import { straw } from '../../support/fixtures/mulch.mjs';
+import { bed, snapshot } from '../../support/fixtures/planting.mjs';
+import {
+  AreaCanvasInfo,
+  BedResizeHandles,
+  act,
+  button,
+  choose,
+  click,
+  confirmDeleteAllAreas,
+  createElement,
+  createRoot,
+  openBed,
+  root,
+  selectArea,
+  setRoot,
+  type,
+} from '../../support/ui/layout-editor.mjs';
+
+test('each area has its own saved direction and row count, defaulting to the longer bed side', async () => {
+  await openBed({ ...bed, widthCm: 300, lengthCm: 100 });
+  await click('Add area');
+  assert.equal(document.getElementById('planting-area-direction').value, 'width');
+  assert.equal(document.getElementById('planting-row-count').value, '2');
+  assert.ok(!document.body.textContent.includes('Minimum clearances:'));
+  await click('Split selected area');
+  await choose('planting-area-direction', 'length');
+  await type('planting-row-count', '3');
+  assert.equal(document.getElementById('planting-row-spacing'), null, 'row spacing is calculated in manual-count mode');
+
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+  assert.equal(saved.version, 6);
+  assert.equal(saved.areas[0].rowDirection, 'width');
+  assert.equal(saved.areas[0].rowCount, 2);
+  assert.equal(saved.areas[1].rowDirection, 'length');
+  assert.equal(saved.areas[1].rowCount, 3);
+  await type('planting-row-count', '');
+  assert.ok(document.getElementById('planting-row-spacing'));
+});
+test('a row count can be entered even when the catalogue has no row-spacing recommendation', async () => {
+  await openBed();
+  globalThis.__editorFixture.catalogue.families[0].rowSpacingCm = null;
+  await click('Add area');
+  await type('planting-row-count', '2');
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+  assert.equal(saved.areas[0].rowCount, 2);
+  assert.equal(saved.areas[0].pattern.plant.rowSpacingCm, null);
+});
+test('area resize commits balance borders, compress rows, reject cropping and keep warnings advisory', async () => {
+  await openBed();
+  await click('Add area');
+  await type('planting-row-count', '3');
+  const id = globalThis.__editorCanvas.plan.areas[0].id;
+  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 0, yCm: 0, widthCm: 80, lengthCm: 200 }));
+  assert.match(document.body.textContent, /Row gaps reach 25 cm/);
+  assert.doesNotMatch(document.body.textContent, /All changes saved|Saving…/);
+  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 0, yCm: 0, widthCm: 35, lengthCm: 200 }));
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, 80);
+
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 80);
+});
+test('drag handles restore the last fitting geometry instead of letting rows lose their margins', async () => {
+  const rectangle = { ...rows({ rowCount: 3 }), name: 'Area fixture' };
+  const previews = [],
+    commits = [];
+  globalThis.__resizeHandles = [];
+  setRoot(createRoot(document.getElementById('root')));
+  await act(async () =>
+    root.render(
+      createElement(BedResizeHandles, {
+        bed: rectangle,
+        beds: [rectangle],
+        garden: bed,
+        pixelsPerCm: 1,
+        onPreview: (value) => previews.push(value),
+        onCommit: (value) => commits.push(value),
+        canResize: (value) => value.widthCm >= 50,
+      }),
+    ),
+  );
+  const handle = globalThis.__resizeHandles.find((item) => item.x === 100 && item.y === 100);
+  assert.ok(handle);
+  const node = {
+    value: { x: 80, y: 100 },
+    x() {
+      return this.value.x;
+    },
+    y() {
+      return this.value.y;
+    },
+    position(value) {
+      this.value = value;
+    },
+  };
+  handle.onDragStart();
+  handle.onDragMove({ target: node });
+  assert.equal(previews.at(-1).widthCm, 80);
+  node.position({ x: 45, y: 100 });
+  handle.onDragMove({ target: node });
+  assert.equal(previews.at(-1).widthCm, 80);
+  assert.equal(node.x(), 80);
+  handle.onDragEnd({ target: node });
+  assert.equal(commits[0].widthCm, 80);
+});
+test('area name and live size sit in a fixed-height information bar with a text warning', async () => {
+  setRoot(createRoot(document.getElementById('root')));
+  const area = rows({ widthCm: 80, rowCount: 3 });
+  await act(async () =>
+    root.render(
+      createElement(AreaCanvasInfo, {
+        area,
+        index: 0,
+        measurements: [{ kind: 'row-gap', warning: true, distanceCm: 20, recommendedCm: 40 }],
+      }),
+    ),
+  );
+  assert.match(document.querySelector('header').className, /h-12/);
+  assert.match(document.body.textContent, /80 × 200 cm/);
+  assert.match(document.body.textContent, /Some plant or row gaps are below saved recommendations/);
+});
+test('inline area focus keeps the bed page, editable panels and autosave history shared', async () => {
+  await openBed();
+  await click('Add area');
+  await click('Focus area');
+  const canvas = document.querySelector('[data-testid="bed-canvas"]');
+  assert.ok(button('Back to garden'));
+  assert.equal(button('Close calendar'), undefined);
+  assert.equal(globalThis.__editorCanvas.cameraCommand.action, 'focus');
+  const writes = globalThis.__editorFixture.saves.length;
+  await click('Zoom out');
+  assert.equal(globalThis.__editorCanvas.cameraCommand.action, 'zoom-out');
+  await click('Focus area');
+  assert.equal(globalThis.__editorCanvas.cameraCommand.action, 'focus');
+  assert.equal(document.getElementById('bed-inspector').hidden, false, 'focus keeps the inline controls open');
+  await selectArea();
+  assert.equal(document.querySelector('[data-testid="bed-canvas"]'), canvas);
+  assert.equal(globalThis.__editorFixture.saves.length, writes, 'view commands never save geometry');
+  await type('planting-row-count', '3');
+  assert.equal(document.getElementById('area-name'), null);
+  await click('Add mulch layer');
+  await click('Fit bed');
+  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  assert.equal(saved.rowCount, 3);
+  assert.equal(saved.mulch.length, 1);
+  assert.equal(document.querySelector('dialog'), null);
+});
+test('expanding a focused area autosaves the changed neighbour in the same garden revision', async () => {
+  await openBed();
+  await click('Add area');
+  await click('Split selected area');
+  const fixture = globalThis.__editorFixture;
+  const [first, second] = globalThis.__editorCanvas.plan.areas;
+  await selectArea(first.id);
+  await click('Focus area');
+  const writes = fixture.saves.length,
+    version = fixture.currentGarden.version;
+  await act(async () => globalThis.__editorCanvas.onBounds(first.id, { ...first, lengthCm: 120 }));
+  assert.equal(fixture.saves.length, writes + 1);
+  assert.equal(fixture.currentGarden.version, version + 1);
+  const saved = fixture.saves.at(-1).beds[0].areaPlan.areas;
+  assert.equal(saved[0].lengthCm, 120);
+  assert.equal(saved[1].yCm, 120);
+  assert.equal(saved[1].lengthCm, 80);
+  assert.equal(saved[1].rowCount, second.rowCount);
+  await act(async () => globalThis.__editorCanvas.onBounds(first.id, { ...first, lengthCm: 175 }));
+  assert.equal(fixture.saves.length, writes + 1, 'a neighbour with no room for plants rejects the whole resize');
+  await click('Fit bed');
+  await click('Back to garden');
+  await click('Edit bed');
+  assert.deepEqual(globalThis.__editorCanvas.plan.areas, saved);
+});
+test('area fields reset independently, omit orientation sizes and automatic-count wording, and use a red removal button', async () => {
+  await openBed();
+  await click('Add area');
+  assert.deepEqual(
+    [...document.getElementById('planting-area-direction').options].map((item) => item.textContent),
+    ['Along bed length', 'Along bed width'],
+  );
+  assert.ok(!document.body.textContent.includes('empty = automatic'));
+  assert.equal(button('Use current catalogue spacing'), undefined);
+  assert.match(button('Remove selected area').className, /bg-red-700/);
+  await type('planting-row-count', '4');
+  await type('planting-plant-spacing', '10');
+  await click('Reset number of rows');
+  assert.equal(document.getElementById('planting-row-count').value, '2');
+  assert.equal(document.getElementById('planting-plant-spacing').value, '10');
+  await click('Focus area');
+  await click('Reset plant spacing');
+  assert.equal(document.getElementById('planting-plant-spacing').value, '30');
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].rowCount, 2);
+});
+test('areas cannot be created without a catalogue crop or seed mixture', async () => {
+  await openBed();
+  globalThis.__editorFixture.catalogue.plants = [];
+  globalThis.__editorFixture.seedMixtures.length = 0;
+  await click('Add area');
+  assert.equal(globalThis.__editorCanvas.plan.areas.length, 0);
+  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.match(document.body.textContent, /Add a crop or seed mixture/);
+});
+test('adjacent areas retain all their plants without a cross-area spacing control or override warning', async () => {
+  const first = rows({
+    widthCm: 50,
+    rowCount: 1,
+    rowSpacingCm: 100,
+    plant: { ...snapshot, rowSpacingCm: 100, borderDistanceCm: 15 },
+  });
+  const second = { ...structuredClone(first), id: 'second', xCm: 50 };
+  await openBed({ ...bed, areaPlan: areaPlan(first, second) });
+  await selectArea();
+  assert.equal(document.querySelector('section[aria-label="Area settings"] input[type="checkbox"]'), null);
+  assert.ok(!document.body.textContent.includes('Keep spacing between areas'));
+  await click('Summary');
+  assert.match(document.querySelector('section[aria-label="Plants by type"]').textContent, /12 plants · 2 areas/);
+  assert.ok(!document.body.textContent.includes('Spacing checks between different areas are overridden'));
+  assert.equal(globalThis.__editorFixture.saves.length, 0);
+});
+test('area settings contain fields and validation without explanatory paragraphs', async () => {
+  await openBed();
+  await click('Add area');
+  await click('Focus area');
+  const controls = () => document.querySelector('aside[aria-label="Areas"]');
+  assert.ok(document.getElementById('area-purpose'));
+  assert.ok(document.getElementById('planting-crop'));
+  assert.ok(document.getElementById('planting-row-count'));
+  assert.equal([...controls().querySelectorAll('p')].filter((p) => !p.closest('details')).length, 0);
+  for (const text of [
+    'Measurements and resizing stay',
+    'Saved reference:',
+    'Minimum clearances:',
+    'Grid spacing:',
+    'Your chosen rows',
+    'Custom spacing overrides',
+  ])
+    assert.ok(!document.body.textContent.includes(text));
+  const writes = globalThis.__editorFixture.saves.length;
+  await type('planting-plant-spacing', '');
+  assert.equal(globalThis.__editorFixture.saves.length, writes);
+  assert.ok([...document.querySelectorAll('[role="alert"]')].some((element) => /spacing/.test(element.textContent)));
+  await type('planting-plant-spacing', '30');
+  await choose('area-purpose', 'green_manure');
+  await type('broadcast-density', '10.25');
+  assert.ok(document.getElementById('seed-mixture'));
+  assert.equal(document.getElementById('broadcast-total').readOnly, true);
+  assert.equal(document.getElementById('broadcast-total').value, '21');
+  assert.equal(document.getElementById('broadcast-component-0').readOnly, true);
+  assert.equal(document.getElementById('broadcast-component-0').value, '21');
+  assert.equal([...controls().querySelectorAll('p')].filter((p) => !p.closest('details')).length, 0);
+  for (const text of [
+    'Mixture proportions are by weight',
+    'Green manure is grown for the soil',
+    'No mulch on this area',
+  ])
+    assert.ok(!controls().textContent.includes(text));
+});
+test('area deletion and confirmed clearing can restore complete planting and mulch snapshots', async () => {
+  const groundWork = [{ id: 'bed-work', title: 'Prepare soil', notes: '', type: 'prepare_ground' }];
+  const area = rows({ mulch: [{ id: 'mulch-layer', material: straw }] });
+  const otherBed = { ...bed, id: 'other-bed', xCm: 200, areaPlan: areaPlan(rows({ id: 'other-area' })) };
+  await openBed({ ...bed, areaPlan: { ...areaPlan(area), groundWork } }, { otherBeds: [otherBed] });
+  const original = structuredClone(globalThis.__editorCanvas.plan);
+  await click('Remove selected area');
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
+  await click('Undo');
+  assert.deepEqual(globalThis.__editorCanvas.plan, original);
+  assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan, original);
+  assert.equal(globalThis.__editorCanvas.selectedId, null);
+  await selectArea();
+  assert.equal(button('Delete all areas'), undefined);
+  const sections = [...document.querySelectorAll('#bed-inspector details')];
+  assert.ok(sections.every((section) => section.querySelector('summary').textContent !== 'Plan tools'));
+  assert.equal(sections.find((section) => section.querySelector('summary').textContent === 'Area actions').open, true);
+  await act(async () => globalThis.__editorCanvas.onSelect(null));
+  assert.ok(document.querySelector('#bed-inspector').contains(button('Delete all areas')));
+  const count = globalThis.__editorFixture.saves.length;
+  await click('Delete all areas');
+  assert.equal(globalThis.__editorFixture.saves.length, count, 'opening confirmation does not clear');
+  await click('Keep areas');
+  assert.deepEqual(globalThis.__editorCanvas.plan, original);
+  await click('Delete all areas');
+  await confirmDeleteAllAreas();
+  assert.equal(button('Delete all areas'), undefined);
+  assert.equal(globalThis.__editorCanvas.plan.areas.length, 0);
+  assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.groundWork, groundWork);
+  assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[1].areaPlan, otherBed.areaPlan);
+  await click('Undo');
+  assert.deepEqual(globalThis.__editorCanvas.plan, original);
+});
+test('undoing a zoomed area keeps the bed page usable', async () => {
+  await openBed();
+  await click('Add area');
+  await click('Focus area');
+  assert.ok(button('Fit bed'));
+  await click('Undo');
+  assert.ok(button('Back to garden'));
+  assert.equal(globalThis.__editorCanvas.plan.areas.length, 0);
+  assert.equal(button('Undo').disabled, true);
+});
+test('numeric geometry rejects overflow and off-grid input and saves valid positions through the usual queue', async () => {
+  await openBed();
+  await click('Settings');
+  await type('bed-position-xCm', '450');
+  await click('Update position');
+  assert.match(document.body.textContent, /extend outside the garden/);
+  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  await type('bed-position-xCm', '101');
+  await click('Update position');
+  assert.match(document.body.textContent, /multiples of 5 cm/);
+  await type('bed-position-xCm', '100');
+  await click('Update position');
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].xCm, 100);
+  await click('Back to garden');
+  await click('Undo');
+  assert.equal(globalThis.__gardenCanvas.beds[0].xCm, 0);
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Add area');
+  await type('area-bounds-xCm', '25');
+  await click('Update area bounds');
+  assert.match(document.body.textContent, /extend outside the bed/);
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].xCm, 0);
+  await type('area-bounds-xCm', '0');
+  await type('area-bounds-lengthCm', '150');
+  await click('Update area bounds');
+  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].lengthCm, 150);
+  await click('Undo');
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].lengthCm, 200);
+});
+test('explicit area resize survives adjustments and ends on Done, deselection, undo and redo', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ id: 'resize-area' })) });
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+  await click('Resize area');
+  assert.equal(globalThis.__editorCanvas.resizing, true);
+  const area = globalThis.__editorCanvas.plan.areas[0];
+  await act(async () => globalThis.__editorCanvas.onBounds(area.id, { ...area, widthCm: area.widthCm - 5 }));
+  assert.equal(globalThis.__editorCanvas.resizing, true);
+  assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, area.widthCm - 5);
+  await click('Done resizing');
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+  await click('Resize area');
+  await act(async () => globalThis.__editorCanvas.onSelect(null));
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+  await click('Undo');
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.equal(button('Redo').disabled, false);
+  await click('Redo');
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+  await act(async () => globalThis.__editorCanvas.onSelect('resize-area'));
+  await click('Pan view');
+  assert.equal(globalThis.__editorCanvas.panning, true);
+  await click('Resize area');
+  assert.equal(globalThis.__editorCanvas.panning, false);
+  assert.equal(globalThis.__editorCanvas.resizing, true);
+  await click('Pan view');
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+  await click('Pan view');
+  await selectArea();
+  assert.equal(globalThis.__editorCanvas.panning, false);
+});
+test('creating an area starts resizing; focused editor shares mode and visible redo', async () => {
+  await openBed();
+  await click('Add area');
+  assert.equal(globalThis.__editorCanvas.resizing, true);
+  const id = globalThis.__editorCanvas.selectedId;
+  await act(async () => globalThis.__editorCanvas.onOpenArea({ kind: 'planting', id }));
+  assert.equal(globalThis.__editorCanvas.resizing, true);
+  await click('Done resizing');
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.ok(button('Redo'));
+  assert.equal(button('Redo').disabled, true);
+  await click('Undo');
+  assert.ok(button('Back to garden'));
+  await click('Redo');
+  assert.equal(globalThis.__editorCanvas.resizing, false);
+});

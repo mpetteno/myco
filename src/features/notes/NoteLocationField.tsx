@@ -1,0 +1,115 @@
+import { targetKey, noteTargetKindLabels } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/noteModel';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { SelectField } from '@/shared/ui/SelectField';
+
+export function NoteLocationField({
+  id,
+  targets,
+  value,
+  disabled,
+  allowAll,
+  onChange,
+}: {
+  id: string;
+  targets: readonly NoteTarget[];
+  value?: NoteTarget;
+  disabled?: boolean;
+  allowAll?: boolean;
+  onChange: (value?: NoteTarget) => void;
+}) {
+  const { t } = useI18n();
+  const key = value ? targetKey(value) : '';
+  const current = targets.find((target) => targetKey(target) === key);
+  const removed = value && !current ? value : undefined;
+  const bed =
+    current?.kind === 'area'
+      ? targets.find((target) => target.kind === 'bed' && target.id === current.bedId)
+      : current?.kind === 'bed'
+        ? current
+        : undefined;
+  const seedbed = current?.kind === 'seedbed' || current?.kind === 'seedbed_crop';
+  const parent = bed ?? (seedbed ? targets.find((target) => target.kind === 'seedbed') : undefined);
+  const children =
+    bed && 'id' in bed
+      ? targets.filter((target) => target.kind === 'area' && target.bedId === bed.id)
+      : seedbed
+        ? targets.filter((target) => target.kind === 'seedbed_crop')
+        : [];
+  const bins = targets.filter(
+    (target): target is NoteTarget & { id: string; label: string } => target.kind === 'composter',
+  );
+  const beds = targets.filter((target): target is NoteTarget & { id: string; label: string } => target.kind === 'bed');
+
+  function select(key: string) {
+    onChange(
+      targets.find((target) => targetKey(target) === key) ??
+        (removed && targetKey(removed) === key ? removed : undefined),
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <SelectField
+        id={id}
+        label={t('notes.target')}
+        disabled={disabled}
+        value={parent ? targetKey(parent) : key}
+        onChange={(event) => select(event.target.value)}
+      >
+        {allowAll && <option value="">{t('notes.allTargets')}</option>}
+        {targets
+          .filter((target) => !('id' in target))
+          .map((target) => (
+            <option key={target.kind} value={target.kind}>
+              {t(noteTargetKindLabels[target.kind])}
+            </option>
+          ))}
+        {!!beds.length && (
+          <optgroup label={t('notes.beds')}>
+            {beds.map((target) => (
+              <option key={target.id} value={targetKey(target)}>
+                {target.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {!!bins.length && (
+          <optgroup label={t('notes.composters')}>
+            {bins.map((target) => (
+              <option key={target.id} value={targetKey(target)}>
+                {target.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {removed && 'label' in removed && (
+          <option value={key}>
+            {removed.label} ({t('notes.removed')})
+          </option>
+        )}
+      </SelectField>
+      {parent && !!children.length && (
+        <div className="border-s-2 border-stone-200 ps-3 dark:border-stone-700">
+          <SelectField
+            id={`${id}-within`}
+            label={t(bed ? 'notes.area' : 'notes.seedbed_crop')}
+            disabled={disabled}
+            value={key}
+            onChange={(event) => select(event.target.value)}
+          >
+            <option value={targetKey(parent)}>{t(bed ? 'notes.entireBed' : 'notes.entireSeedbed')}</option>
+            {children.map(
+              (child) =>
+                'label' in child && (
+                  <option key={targetKey(child)} value={targetKey(child)}>
+                    {bed && 'label' in bed ? child.label.slice(bed.label.length + ' › '.length) : child.label}
+                  </option>
+                ),
+            )}
+          </SelectField>
+        </div>
+      )}
+    </div>
+  );
+}

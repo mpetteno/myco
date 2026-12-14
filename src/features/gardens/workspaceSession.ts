@@ -1,11 +1,23 @@
-import type { Destination } from '../../shared/navigation/WorkspaceNavigation';
-import type { GardenWorkspacePage, GardenWorkspaceView } from '../garden-timeline/gardenTimeline';
+// What a browser tab remembers between reloads, in session storage and per signed-in account:
+// the destination, the open garden, and for each garden the page, view and draft last shown.
+// A value that does not parse is ignored, and the workspace works without storage.
+// See docs/saved-gardens.md, "Garden identity and draft layouts".
+
+import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
+
+export type GardenWorkspacePage = 'inspect' | 'drafts';
+export type GardenWorkspaceView = 'layout' | 'seedbed';
+/** What the layout editor is showing: the whole garden, one bed, or one area of a bed. */
+export type EditorContext = 'garden' | 'bed' | 'area';
 
 type GardenView = { page: GardenWorkspacePage; view: GardenWorkspaceView; draftId?: string; phoneMap: boolean };
 
 function read(key: string) {
-  try { return window.sessionStorage.getItem(key); }
-  catch { return null; }
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 function write(key: string, value: string | null) {
@@ -22,15 +34,15 @@ export function readDestination(userId: string): Destination {
   return value === 'catalogue' || value === 'calendar' ? value : 'gardens';
 }
 
-export function writeDestination(userId: string, destination: Destination) {
+export function writeDestination(userId: string, destination: Destination): void {
   write(`myco:workspace:${userId}:destination`, destination);
 }
 
-export function readActiveGarden(userId: string) {
+export function readActiveGarden(userId: string): string | null {
   return read(`myco:workspace:${userId}:garden`);
 }
 
-export function writeActiveGarden(userId: string, gardenId: string | null) {
+export function writeActiveGarden(userId: string, gardenId: string | null): void {
   write(`myco:workspace:${userId}:garden`, gardenId);
 }
 
@@ -48,6 +60,6 @@ export function readGardenView(userId: string, gardenId: string): GardenView | u
   }
 }
 
-export function writeGardenView(userId: string, gardenId: string, view: GardenView) {
+export function writeGardenView(userId: string, gardenId: string, view: GardenView): void {
   write(`myco:workspace:${userId}:view:${gardenId}`, JSON.stringify(view));
 }

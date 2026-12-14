@@ -1,0 +1,225 @@
+// The source has four layers: app, features, domain, shared. A layer imports
+// only from the layers below it, and domain is plain TypeScript. This test reads
+// every import in src and names the ones that break either rule.
+// See docs/architecture.md, "Layers".
+
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { test } from 'node:test';
+
+const root = new URL('../../', import.meta.url).pathname;
+const importPattern = /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)['"]([^'"]+)['"]/g;
+// What each layer may not import. src/main.tsx is the entry and belongs to no layer.
+const forbidden = {
+  shared: ['domain', 'features', 'app'],
+  domain: ['features', 'app'],
+  features: ['app'],
+};
+// Which feature area imports which, as measured when the areas were formed. The
+// list may only shrink. account, catalogue, gardens, guide and notes import no
+// other area.
+const areaImports = {
+  'actual-state': [
+    'calendar',
+    'catalogue',
+    'composters',
+    'garden-workspace',
+    'gardens',
+    'layout-editor',
+    'notes',
+    'planning',
+    'seedbed',
+  ],
+  advice: ['actual-state', 'catalogue', 'layout-editor', 'planning'],
+  calendar: ['actual-state', 'catalogue', 'gardens', 'planning'],
+  composters: ['actual-state', 'layout-editor'],
+  drafts: ['actual-state', 'catalogue', 'layout-editor', 'seedbed'],
+  'garden-workspace': [
+    'actual-state',
+    'calendar',
+    'catalogue',
+    'composters',
+    'drafts',
+    'gardens',
+    'layout-editor',
+    'notes',
+    'planning',
+    'seedbed',
+  ],
+  'layout-editor': ['actual-state', 'advice', 'catalogue', 'composters', 'drafts', 'garden-workspace', 'gardens'],
+  planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'seedbed'],
+  seedbed: ['actual-state', 'calendar', 'catalogue', 'layout-editor'],
+};
+// The areas that still import each other in a circle, because a screen of one
+// shows parts of another. The aim is an empty list: see docs/follow-ups.md.
+const knot = [
+  'actual-state',
+  'advice',
+  'calendar',
+  'composters',
+  'drafts',
+  'garden-workspace',
+  'layout-editor',
+  'planning',
+  'seedbed',
+];
+// The domain layer describes saved data. It runs without a screen or a backend.
+const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
+
+function sources(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return sources(path);
+    return /\.(ts|tsx)$/.test(entry.name) ? [relative(root, path)] : [];
+  });
+}
+
+function layerOf(path) {
+  const [top, layer, ...rest] = path.split('/');
+  return top === 'src' && rest.length > 0 ? layer : null;
+}
+
+function importedPath(path, specifier) {
+  if (specifier.startsWith('@/')) return `src/${specifier.slice(2)}`;
+  if (specifier.startsWith('.')) return join(dirname(path), specifier);
+  return null;
+}
+
+export function violations(
+  files = sources(join(root, 'src')),
+  read = (path) => readFileSync(join(root, path), 'utf8'),
+) {
+  return files.flatMap((path) => {
+    const banned = forbidden[layerOf(path)] ?? [];
+    return [...read(path).matchAll(importPattern)]
+      .filter((match) => banned.includes(layerOf(importedPath(path, match[1]) ?? '')))
+      .map((match) => `${path} imports ${match[1]}`);
+  });
+}
+
+const areaOf = (path) => (path.startsWith('src/features/') ? path.split('/')[2] : null);
+
+/** The other areas each feature area imports, both sorted. */
+export function areaEdges(
+  files = sources(join(root, 'src/features')),
+  read = (path) => readFileSync(join(root, path), 'utf8'),
+) {
+  const edges = {};
+  for (const path of files)
+    for (const match of read(path).matchAll(importPattern)) {
+      const to = areaOf(importedPath(path, match[1]) ?? '');
+      if (to && to !== areaOf(path)) (edges[areaOf(path)] ??= new Set()).add(to);
+    }
+  return Object.fromEntries(
+    Object.keys(edges)
+      .sort()
+      .map((area) => [area, [...edges[area]].sort()]),
+  );
+}
+
+/** The areas that can reach themselves through imports. */
+export function areasInCycles(edges) {
+  const reaches = (from, to, seen = new Set()) =>
+    (edges[from] ?? []).some((next) => next === to || (!seen.has(next) && reaches(next, to, seen.add(next))));
+  return Object.keys(edges)
+    .filter((area) => reaches(area, area))
+    .sort();
+}
+
+export function impurities(
+  files = sources(join(root, 'src/domain')),
+  read = (path) => readFileSync(join(root, path), 'utf8'),
+) {
+  return files.flatMap((path) => [
+    ...(path.endsWith('.tsx') ? [`${path} is a component`] : []),
+    ...[...read(path).matchAll(importPattern)]
+      .filter((match) => outsideDomain.test(match[1]))
+      .map((match) => `${path} imports ${match[1]}`),
+  ]);
+}
+
+test('no layer imports from a layer above it', () => {
+  assert.deepEqual(
+    violations(),
+    [],
+    'Move the shared part down, or pass the upper part in: see WorkspacePanelsScope for an example.',
+  );
+});
+
+test('the check catches alias, relative, type-only and dynamic imports that point upward', () => {
+  const files = {
+    'src/shared/ui/Sheet.tsx': "import { Page } from '@/features/x/Page';",
+    'src/shared/i18n/en.ts': "import type { Model } from '../../features/x/model';",
+    'src/shared/navigation/Menu.tsx': "const App = await import('@/app/App');",
+    'src/features/x/Workspace.tsx': "import { WorkspaceShell } from '@/app/shell/WorkspaceShell';",
+    'src/domain/layout/bed.ts': "import type { Form } from '@/features/x/Form';",
+    'src/shared/units/area.ts': "import { GRID_SIZE_CM } from '@/domain/layout/garden';",
+    'src/domain/layout/garden.ts': "import { english } from '@/shared/i18n/i18n';\nimport { bed } from './bed';",
+    'src/shared/ui/Button.tsx':
+      "import { useI18n } from '@/shared/i18n/I18nProvider';\nimport { x } from './features';",
+    'src/features/x/Form.tsx': "import { Button } from '@/shared/ui/Button';\nimport { useState } from 'react';",
+    'src/app/App.tsx': "import { Screen } from '@/features/x/Screen';",
+    'src/main.tsx': "import { App } from './app/App';",
+  };
+  assert.deepEqual(
+    violations(Object.keys(files), (path) => files[path]),
+    [
+      'src/shared/ui/Sheet.tsx imports @/features/x/Page',
+      'src/shared/i18n/en.ts imports ../../features/x/model',
+      'src/shared/navigation/Menu.tsx imports @/app/App',
+      'src/features/x/Workspace.tsx imports @/app/shell/WorkspaceShell',
+      'src/domain/layout/bed.ts imports @/features/x/Form',
+      'src/shared/units/area.ts imports @/domain/layout/garden',
+    ],
+  );
+});
+
+test('the domain layer has no components and imports no React, canvas or backend code', () => {
+  assert.deepEqual(impurities(), [], 'Keep screens, hooks and repositories in features.');
+});
+
+test('the domain check catches components, React, the canvas and the backend client', () => {
+  const files = {
+    'src/domain/layout/BedLabel.tsx': "import { Text } from 'react-konva';",
+    'src/domain/layout/useBed.ts': "import { useState } from 'react';",
+    'src/domain/gardens/gardens.ts': "import { getSupabaseClient } from '@/shared/supabase/client';",
+    'src/domain/gardens/session.ts': "import type { User } from '@supabase/supabase-js';",
+    'src/domain/layout/bed.ts':
+      "import { snapToGridCm } from './garden';\nimport { english } from '@/shared/i18n/i18n';",
+  };
+  assert.deepEqual(
+    impurities(Object.keys(files), (path) => files[path]),
+    [
+      'src/domain/layout/BedLabel.tsx is a component',
+      'src/domain/layout/BedLabel.tsx imports react-konva',
+      'src/domain/layout/useBed.ts imports react',
+      'src/domain/gardens/gardens.ts imports @/shared/supabase/client',
+      'src/domain/gardens/session.ts imports @supabase/supabase-js',
+    ],
+  );
+});
+
+test('feature areas import each other only along the recorded list', () => {
+  assert.deepEqual(
+    areaEdges(),
+    areaImports,
+    'A new pair needs a reason before it joins the list. A pair that is gone is deleted from it.',
+  );
+});
+
+test('no feature area outside the recorded knot is part of an import cycle', () => {
+  assert.deepEqual(areasInCycles(areaEdges()), knot, 'When an area leaves the knot, delete it from the list.');
+});
+
+test('the area check reads the area from the path and finds the areas in a cycle', () => {
+  const files = {
+    'src/features/a/Page.tsx': "import { Panel } from '@/features/b/Panel';\nimport { Row } from './Row';",
+    'src/features/b/Panel.tsx': "import type { Item } from '@/features/c/sub/item';",
+    'src/features/c/sub/item.ts': "import { load } from '@/features/b/bRepository';\nimport { x } from '@/domain/x/x';",
+    'src/features/d/Leaf.tsx': "import { Button } from '@/shared/ui/Button';\nimport { c } from '@/features/c/c';",
+  };
+  const edges = areaEdges(Object.keys(files), (path) => files[path]);
+  assert.deepEqual(edges, { a: ['b'], b: ['c'], c: ['b'], d: ['c'] });
+  assert.deepEqual(areasInCycles(edges), ['b', 'c']);
+});

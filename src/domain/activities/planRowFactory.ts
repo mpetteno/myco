@@ -1,0 +1,122 @@
+// How the planner makes a row from a suggestion of the review: its title, the work it
+// lists, and the row itself. Titles and work are words, so each function is given the
+// language to write them in. A green manure sowing with a cut planned carries that cut
+// as a second row, which is derived from the sowing and never stored on its own.
+
+import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
+import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { Translator } from '@/shared/i18n/i18n';
+
+import { activityTitle, isPreparationActivity } from './activityTitle';
+import { activityAreaLabel, suggestionInstructions } from './draftActivityPlan';
+import type { ActivityReview, ScheduleRow, Suggestion } from './draftActivityPlan';
+import type { DraftSource } from './gardenTimeline';
+import { greenManureArea, greenManureCutWork } from './greenManurePlan';
+import type { PlannerRow, SavedPlanRow } from './plannerRows';
+import { generateTaskWork, MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, MAX_WORK_RECAP_LENGTH } from './taskWork';
+import type { TaskWork } from './taskWork';
+import { activityTypeLabels } from './workModel';
+
+/** The draft and the review of it that a row is written for. */
+export type PlanContext = { readonly source: DraftSource; readonly review: ActivityReview };
+
+/** The language rows are written in: interface text, number format and catalogue names. */
+export type PlanLanguage = { readonly t: Translator; readonly locale: string; readonly display: CatalogueText };
+
+type TitledActivity = Suggestion & { readonly greenManureCut?: ScheduleRow['greenManureCut'] };
+
+/** The work of a new row: the review's instructions when it has some, else generated work. Seedbed rows list none. */
+export function rowWork(suggestion: Suggestion, { source, review }: PlanContext, language: PlanLanguage): TaskWork {
+  const instruction = suggestionInstructions(suggestion, source.garden, review.base, language.t);
+  if (instruction)
+    return {
+      workRecap: instruction.slice(0, MAX_WORK_RECAP_LENGTH),
+      workItems: instruction
+        .split('\n')
+        .slice(0, MAX_WORK_ITEMS)
+        .map((text) => ({ id: crypto.randomUUID(), text: text.slice(0, MAX_WORK_ITEM_LENGTH), done: false })),
+    };
+  return isSeedbedPlanType(suggestion.type)
+    ? { workRecap: '', workItems: [] }
+    : generateTaskWork(source.garden, suggestion.bedId ?? '', suggestion.type, suggestion.areaId, language);
+}
+
+/** A row's title: what is done, the crop when there is exactly one, and where. A sowing with a crop and preparation of a bed name no area. */
+export function rowTitle(activity: TitledActivity, context: PlanContext, { t, display }: PlanLanguage): string {
+  const {
+    source: { garden },
+    review,
+  } = context;
+  const crop =
+    (activity.type === 'seedbed_sowing' || activity.transplantCropKey || activity.transplantBatch) &&
+    activity.seedbedPlan?.length === 1
+      ? display.plant(activity.seedbedPlan[0].plant)
+      : undefined;
+  const name = activity.greenManureCut
+    ? t('greenManure.cut')
+    : greenManureArea(garden, activity)
+      ? t('greenManure.sow')
+      : t(activityTypeLabels[activity.type]);
+  const scoped = activity.type !== 'seedbed_sowing' || !crop;
+  const area = activity.bedId ? activityAreaLabel(garden, review.base, activity, t) : t('timeline.whole');
+  const omitArea = !!activity.bedId && isPreparationActivity(activity.type);
+  return activityTitle(name, crop, scoped && !omitArea ? area : undefined);
+}
+
+/** The row with what was saved for it. The activity, the place and the crop stay the row's own. */
+export function withDraftDetails(row: PlannerRow, saved: SavedPlanRow): PlannerRow {
+  const {
+    activityKey: _key,
+    activityType: _type,
+    bedId: _bed,
+    areaId: _area,
+    transplantCropKey: _crop,
+    ...fields
+  } = saved;
+  return { ...row, ...fields };
+}
+
+/** A new, undated row for a suggestion. An `automatic` row keeps the suggestion, which marks it as proposed by the review. */
+export function newPlannerRow(
+  suggestion: Suggestion,
+  { automatic }: { readonly automatic: boolean },
+  context: PlanContext,
+  language: PlanLanguage,
+): PlannerRow {
+  return {
+    id: crypto.randomUUID(),
+    suggestion: automatic ? suggestion : undefined,
+    activityType: suggestion.type,
+    bedId: suggestion.bedId ?? '',
+    areaId: suggestion.areaId,
+    seedbedPlan: suggestion.seedbedPlan,
+    transplantCropKey: suggestion.transplantCropKey,
+    title: rowTitle(suggestion, context, language),
+    notes: '',
+    plannedDate: '',
+    ...rowWork(suggestion, context, language),
+  };
+}
+
+/** The cut a green manure sowing has planned, as a row whose id ends in `-cut`. No row without a plan. */
+export function pairedCut(sowing: PlannerRow, context: PlanContext, language: PlanLanguage): PlannerRow[] {
+  const plan = sowing.greenManureDraft;
+  if (!plan) return [];
+  const greenManureCut = { profile: plan.profile, sowingId: sowing.id, nextCropDate: plan.nextCropDate };
+  const activity = { type: 'mulch' as const, bedId: sowing.bedId, areaId: sowing.areaId, greenManureCut };
+  return [
+    {
+      id: `${sowing.id}-cut`,
+      cutParentId: sowing.id,
+      activityType: 'mulch',
+      bedId: sowing.bedId,
+      areaId: sowing.areaId,
+      title: rowTitle(activity, context, language),
+      plannedDate: plan.cutDate,
+      notes: '',
+      ...greenManureCutWork(plan.profile, language.t),
+      ...plan.cutDetails,
+      greenManureCut,
+    },
+  ];
+}

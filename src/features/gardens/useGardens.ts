@@ -1,16 +1,39 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
+// The gardens a person can open and the one open now. On load it opens the garden this tab last
+// had open, or else the most recently updated one, and keeps the tab's memory in step. A
+// deleted garden is remembered here so that a slower response cannot bring it back.
+// See docs/saved-gardens.md, "Garden identity and draft layouts".
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { GardenDocument, GardenSummary, SavedGarden } from './gardenDocument';
+
+import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
 import { createGarden, deleteGarden, listGardens, loadGarden } from './gardenRepository';
-import { storageErrorText, gardenStorageError } from './gardenErrors';
 import { readActiveGarden, writeActiveGarden } from './workspaceSession';
 
-export function useGardens(ownerId: string) {
+/** The gardens a person can open, the one open now, and what can be done with them. */
+export type GardenList = {
+  gardens: readonly GardenSummary[];
+  active: SavedGarden | null;
+  loading: boolean;
+  error: string;
+  editorVersion: number;
+  remember: (garden: SavedGarden) => void;
+  choose: (id: string) => Promise<void>;
+  create: (document: GardenDocument) => Promise<void>;
+  remove: (garden: SavedGarden) => Promise<void>;
+  refresh: () => Promise<void>;
+  retry: () => void;
+};
+
+export function useGardens(ownerId: string): GardenList {
   const { t } = useI18n();
-  const [gardens, setGardens] = useState<GardenSummary[]>([]);
+  const [gardens, setGardens] = useState<readonly GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
   const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState<ReturnType<typeof gardenStorageError>>();
+  const [failure, setFailure] = useState<GardenStorageError>();
   const error = failure ? storageErrorText(failure, t) : '';
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);
@@ -18,13 +41,17 @@ export function useGardens(ownerId: string) {
 
   const remember = useCallback((garden: SavedGarden) => {
     if (deleted.current.has(garden.id)) return;
-    setGardens((current) => current.some((item) => item.id === garden.id)
-      ? current.map((item) => item.id === garden.id ? garden : item) : [...current, garden]);
+    setGardens((current) =>
+      current.some((item) => item.id === garden.id)
+        ? current.map((item) => (item.id === garden.id ? garden : item))
+        : [...current, garden],
+    );
   }, []);
 
   useEffect(() => {
     let alive = true;
-    setLoading(true); setFailure(undefined);
+    setLoading(true);
+    setFailure(undefined);
     void (async () => {
       try {
         let list = (await listGardens()).filter((item) => !deleted.current.has(item.id));
@@ -32,8 +59,9 @@ export function useGardens(ownerId: string) {
         const remembered = list.find((item) => item.id === rememberedId);
         let garden: SavedGarden | null = null;
         if (remembered) {
-          try { garden = await loadGarden(remembered.id); }
-          catch (problem) {
+          try {
+            garden = await loadGarden(remembered.id);
+          } catch (problem) {
             const { translationKey } = gardenStorageError(problem);
             if (translationKey !== 'editor.gardenGone' && translationKey !== 'editor.permission') throw problem;
             list = list.filter((item) => item.id !== remembered.id);
@@ -41,11 +69,19 @@ export function useGardens(ownerId: string) {
         }
         const first = list[0];
         if (!garden && first) garden = await loadGarden(first.id);
-        if (alive) { setGardens(list.filter((item) => !deleted.current.has(item.id))); setActive(garden && !deleted.current.has(garden.id) ? garden : null); }
-      } catch (problem) { if (alive) setFailure(gardenStorageError(problem)); }
-      finally { if (alive) setLoading(false); }
+        if (alive) {
+          setGardens(list.filter((item) => !deleted.current.has(item.id)));
+          setActive(garden && !deleted.current.has(garden.id) ? garden : null);
+        }
+      } catch (problem) {
+        if (alive) setFailure(gardenStorageError(problem));
+      } finally {
+        if (alive) setLoading(false);
+      }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [ownerId, attempt]);
 
   useLayoutEffect(() => {
@@ -54,21 +90,37 @@ export function useGardens(ownerId: string) {
 
   async function choose(id: string) {
     const garden = await loadGarden(id);
-    remember(garden); setActive(garden); setEditorVersion((value) => value + 1);
+    remember(garden);
+    setActive(garden);
+    setEditorVersion((value) => value + 1);
   }
   async function create(document: GardenDocument) {
     const garden = await createGarden(ownerId, document);
-    remember(garden); setActive(garden);
+    remember(garden);
+    setActive(garden);
   }
   async function remove(garden: SavedGarden) {
     await deleteGarden(garden);
     deleted.current.add(garden.id);
     setGardens((current) => current.filter((item) => item.id !== garden.id));
-    setActive((current) => current?.id === garden.id ? null : current);
+    setActive((current) => (current?.id === garden.id ? null : current));
     setEditorVersion((value) => value + 1);
   }
-  const refresh = useCallback(async () => { setGardens((await listGardens()).filter((item) => !deleted.current.has(item.id))); }, []);
+  const refresh = useCallback(async () => {
+    setGardens((await listGardens()).filter((item) => !deleted.current.has(item.id)));
+  }, []);
 
-  return { gardens, active, loading, error, editorVersion, remember, choose, create, remove, refresh,
-    retry: () => setAttempt((value) => value + 1) };
+  return {
+    gardens,
+    active,
+    loading,
+    error,
+    editorVersion,
+    remember,
+    choose,
+    create,
+    remove,
+    refresh,
+    retry: () => setAttempt((value) => value + 1),
+  };
 }

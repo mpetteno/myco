@@ -1,19 +1,28 @@
-import type { Translator } from '../../shared/i18n/i18n';
-import { english } from '../../shared/i18n/i18n';
-import { GardenStorageError } from '../gardens/gardenErrors';
+// The message for each code the database refuses a catalogue request with: not an administrator,
+// a stale version, a duplicate, a broken reference or an invalid field. A failure with any other
+// code, or none, reads as a lost connection. See docs/database.md, "Error codes".
+
+import { GardenStorageError, storageError, storageErrorText, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import type { Translator } from '@/shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
+import { errorCodes } from '@/shared/supabase/errorCodes';
+
+const catalogueMessages: CodeMessages = {
+  [errorCodes.notAllowed]: 'translation.errorAdmin',
+  [errorCodes.rowChanged]: 'translation.errorStale',
+  [errorCodes.duplicate]: 'translation.errorDuplicate',
+  [errorCodes.brokenReference]: 'translation.errorReference',
+  [errorCodes.checkFailed]: 'translation.errorFields',
+  [errorCodes.numberOutOfRange]: 'translation.errorFields',
+};
 
 export function catalogueError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
-  const code = problem && typeof problem === 'object' && 'code' in problem ? problem.code : null;
-  if (code === '42501') return new GardenStorageError('Only catalogue administrators can make changes. Refresh to check your access.', false, 'translation.errorAdmin');
-  if (code === '40001') return new GardenStorageError('This entry changed. Refresh the catalogue before editing again.', true, 'translation.errorStale');
-  if (code === '23505') return new GardenStorageError('This name, guidance entry or relationship already exists. Edit the existing entry instead.', false, 'translation.errorDuplicate');
-  if (code === '23503') return new GardenStorageError('A referenced family or plant type is no longer available. Refresh the catalogue.', false, 'translation.errorReference');
-  if (code === '23514' || code === '22003') return new GardenStorageError('Check required fields, spacing, references and living-mulch eligibility.', false, 'translation.errorFields');
-  return new GardenStorageError('Could not reach the plant catalogue. Check your connection and try again.', false, 'translation.errorConnection');
+  return storageErrorForCode(problem, catalogueMessages) ?? storageError('translation.errorConnection');
 }
 
 export function catalogueErrorMessage(problem: unknown, t: Translator = english): string {
   const error = catalogueError(problem);
-  return error.translationKey ? t(error.translationKey) : error.message;
+  return storageErrorText(error, t);
 }

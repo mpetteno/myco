@@ -28,6 +28,8 @@ locally only.
 ```sh
 npm test
 npm run typecheck
+npm run lint
+npm run format
 npm run build
 npm run preview
 ```

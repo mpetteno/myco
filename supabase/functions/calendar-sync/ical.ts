@@ -1,3 +1,8 @@
+// Writes a garden's feed as iCalendar text: one all-day event per entry, with a UID that stays
+// the same between reads so a calendar app updates the event it already has. Text is escaped,
+// and lines are folded at 75 bytes and end in CRLF, as RFC 5545 asks.
+// See docs/activities.md, "Calendar sync".
+
 export type CalendarFeed = {
   name: string;
   events: { id: string; title: string; day: string; updated_at: string }[];
@@ -6,10 +11,16 @@ export type CalendarFeed = {
 const encoder = new TextEncoder();
 
 function escapeText(value: string) {
-  return value.replace(/\r\n?/g, '\n').replace(/[\\;,\n]/g, character => {
-    if (character === '\n') return '\\n';
-    return '\\' + character;
-  }).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
+  return (
+    value
+      .replace(/\r\n?/g, '\n')
+      .replace(/[\\;,\n]/g, (character) => {
+        if (character === '\n') return '\\n';
+        return '\\' + character;
+      })
+      // oxlint-disable-next-line no-control-regex -- control characters are not valid in calendar text, so they are removed
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+  );
 }
 
 function fold(line: string) {
@@ -38,16 +49,17 @@ export function serializeCalendar({ name, events }: CalendarFeed) {
     'X-WR-CALNAME:' + title,
   ];
   // iCalendar requires a component even when no events match the saved filters.
-  if (!events.length) lines.push(
-    'BEGIN:VTIMEZONE',
-    'TZID:Etc/UTC',
-    'BEGIN:STANDARD',
-    'DTSTART:19700101T000000',
-    'TZOFFSETFROM:+0000',
-    'TZOFFSETTO:+0000',
-    'END:STANDARD',
-    'END:VTIMEZONE',
-  );
+  if (!events.length)
+    lines.push(
+      'BEGIN:VTIMEZONE',
+      'TZID:Etc/UTC',
+      'BEGIN:STANDARD',
+      'DTSTART:19700101T000000',
+      'TZOFFSETFROM:+0000',
+      'TZOFFSETTO:+0000',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+    );
   for (const event of events) {
     const stamp = new Date(event.updated_at).toISOString().replace(/[-:]|\.\d{3}/g, '');
     lines.push(

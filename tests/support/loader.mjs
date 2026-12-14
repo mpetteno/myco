@@ -1,0 +1,70 @@
+// Builds a piece of the app with Vite and imports the result, so a test runs the
+// TypeScript sources the way the browser bundle does. Every test that needs app
+// code starts here: there is one build, and one place that decides what stands
+// in for the Supabase client.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { build } from 'vite';
+
+// Inside node_modules, so a built module finds the packages it leaves out of its bundle.
+mkdirSync('node_modules/.tmp', { recursive: true });
+/** Holds the built modules and the stand-ins a test writes for them. `cleanupModules` removes it. */
+export const moduleDirectory = mkdtempSync(resolve('node_modules/.tmp/myco-tests-'));
+
+// The app reaches Supabase through one file. A built module never gets that file:
+// it gets a stand-in that hands out whatever `client` evaluates to when asked.
+const supabaseClientFile = resolve('src/shared/supabase/client');
+function standInForSupabase(name, client) {
+  const standIn = join(moduleDirectory, `supabase-client-${name}.mjs`);
+  writeFileSync(standIn, `export const getSupabaseClient = () => (${client});`);
+  return {
+    name: 'supabase-client-stand-in',
+    enforce: 'pre',
+    // Matches the file an import leads to, however the import is written.
+    resolveId(source, importer) {
+      if (!importer || !(source.startsWith('.') || isAbsolute(source))) return undefined;
+      const target = resolve(dirname(importer), source).replace(/\.ts$/, '');
+      return target === supabaseClientFile ? standIn : undefined;
+    },
+  };
+}
+
+/**
+ * Builds `entry` and returns the path of the built file. `name` names that file, so it is
+ * unique within a test file.
+ * - `external`: packages left out of the bundle, so the test and the built code share one copy
+ *   (React, when the test renders).
+ * - `plugins`: Vite plugins of the test, usually to swap modules for stand-ins.
+ * - `supabaseClient`: the expression the built code gets its Supabase client from. By default
+ *   the client the test put in `globalThis.__mycoAuthClient`.
+ */
+export async function buildModule(
+  entry,
+  name,
+  { external = [], plugins = [], supabaseClient = 'globalThis.__mycoAuthClient' } = {},
+) {
+  const result = await build({
+    configFile: false,
+    envFile: false,
+    logLevel: 'silent',
+    plugins: [...plugins, standInForSupabase(name, supabaseClient)],
+    // The alias of vite.config.ts: `@/` is `src/`.
+    resolve: { alias: { '@': resolve('src') } },
+    build: { write: false, minify: false, lib: { entry, formats: ['es'] }, rolldownOptions: { external } },
+  });
+  const output = (Array.isArray(result) ? result[0] : result).output;
+  const file = join(moduleDirectory, `${name}.mjs`);
+  writeFileSync(file, output.find((item) => item.type === 'chunk').code);
+  return file;
+}
+
+/** Builds `entry` and imports it. Takes what `buildModule` takes. */
+export async function loadModule(entry, name, options) {
+  return import(pathToFileURL(await buildModule(entry, name, options)).href);
+}
+
+export function cleanupModules() {
+  rmSync(moduleDirectory, { recursive: true, force: true });
+}

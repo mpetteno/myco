@@ -1,15 +1,20 @@
-import { GardenLocationFields } from './GardenLocationFields';
-import { validGardenLocation } from './gardenLocation';
-import type { GardenLocation } from './gardenLocation';
-import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Button } from '../../shared/ui/Button';
-import { TextField } from '../../shared/ui/TextField';
-import { NumberField } from '../../shared/ui/NumberField';
-import { parseDimensionCm } from '../garden/garden';
-import type { GardenDocument } from './gardenDocument';
-import { storageErrorText, gardenStorageError } from './gardenErrors';
+
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { validGardenLocation } from '@/domain/gardens/gardenLocation';
+import type { GardenLocation } from '@/domain/gardens/gardenLocation';
+import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
+import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
+import { NumberField } from '@/shared/ui/NumberField';
+import { TextField } from '@/shared/ui/TextField';
+
+import { GardenLocationFields } from './GardenLocationFields';
 
 export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument) => Promise<void> }) {
   const { t } = useI18n();
@@ -24,28 +29,67 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
-    const widthCm = parseDimensionCm(width), lengthCm = parseDimensionCm(length);
-    if (!name.trim() || !widthCm || !lengthCm) { setError(t('workspace.gardenDimensionsInvalid')); return; }
-    if (!validGardenLocation(location)) { setError(t('location.required')); return; }
-    busy.current = true; setPending(true); setError('');
-    try { await onCreate({ name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location }); }
-    catch (problem) { setError(storageErrorText(gardenStorageError(problem), t)); }
-    finally { busy.current = false; setPending(false); }
+    const widthCm = parseDimensionCm(width),
+      lengthCm = parseDimensionCm(length);
+    if (!name.trim() || !widthCm || !lengthCm) {
+      setError(t('workspace.gardenDimensionsInvalid'));
+      return;
+    }
+    if (!validGardenLocation(location)) {
+      setError(t('location.required'));
+      return;
+    }
+    busy.current = true;
+    setPending(true);
+    setError('');
+    try {
+      await onCreate({ name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location });
+    } catch (problem) {
+      setError(storageErrorText(gardenStorageError(problem), t));
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
   }
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <TextField id="new-garden-name" label={t('editor.gardenName')} maxLength={100} required disabled={pending}
-        value={name} onChange={(event) => setName(event.target.value)} />
-      <NumberField id="new-garden-width" label={t('editor.width')} min={5} step={5} required disabled={pending}
-        value={width} onChange={(event) => setWidth(event.target.value)} />
-      <NumberField id="new-garden-length" label={t('editor.length')} min={5} step={5} required disabled={pending}
-        value={length} onChange={(event) => setLength(event.target.value)} />
+      <TextField
+        id="new-garden-name"
+        label={t('editor.gardenName')}
+        maxLength={MAX_NAME_LENGTH}
+        required
+        disabled={pending}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <NumberField
+        id="new-garden-width"
+        label={t('editor.width')}
+        min={GRID_SIZE_CM}
+        step={GRID_SIZE_CM}
+        required
+        disabled={pending}
+        value={width}
+        onChange={(event) => setWidth(event.target.value)}
+      />
+      <NumberField
+        id="new-garden-length"
+        label={t('editor.length')}
+        min={GRID_SIZE_CM}
+        step={GRID_SIZE_CM}
+        required
+        disabled={pending}
+        value={length}
+        onChange={(event) => setLength(event.target.value)}
+      />
       <GardenLocationFields value={location} onChange={setLocation} disabled={pending} />
-      <p className="text-xs text-stone-600 dark:text-stone-400">{t('workspace.newGardenDimensions')}</p>
+      <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
-        <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">{error}</p>
-        <Button type="submit" disabled={pending}>{pending ? t('workspace.creatingGarden') : t('workspace.createGarden')}</Button>
+        <ErrorText role="alert">{error}</ErrorText>
+        <Button type="submit" disabled={pending}>
+          {pending ? t('workspace.creatingGarden') : t('workspace.createGarden')}
+        </Button>
       </div>
     </form>
   );

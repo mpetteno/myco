@@ -1,4 +1,4 @@
-# Validates every pull request, then deploys in order: migrations, Edge Functions,
+# Validates and lints every pull request, then deploys in order: migrations, Edge Functions,
 # then (prod only) the frontend Worker. A failing step stops everything after it.
 #   push to dev  -> GitHub Environment "dev"  (myco-dev; no hosted frontend)
 #   push to main -> GitHub Environment "prod" (myco-prod, waits for a required reviewer)
@@ -49,8 +49,26 @@ jobs:
           echo "A second look must find nothing pending and no warnings:"
           npm run --silent db:status -- --strict
 
+  # Style checks in their own job, so they report without waiting for the tests.
+  # CI never rewrites code: fix locally with `npm run format`, and see
+  # docs/deployment.md, "Continuous deployment", for the lint baseline.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Formatting (fix with npm run format)
+        run: npm run format:check
+      - name: Lint (errors fail; a rule's warning count may only go down)
+        run: npm run lint
+
   deploy:
-    needs: validate
+    needs: [validate, lint]
     if: github.event_name != 'pull_request' && (github.ref_name == 'dev' || github.ref_name == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 20

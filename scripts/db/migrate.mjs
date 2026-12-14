@@ -10,6 +10,7 @@
 // from being picked up by mistake.
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
+
 import pg from 'pg';
 
 const root = new URL('../../', import.meta.url);
@@ -68,7 +69,9 @@ async function connect({ url }) {
 // Refuse the shim on Supabase (it would replace auth.uid()) and refuse a plain
 // database when Supabase was requested (auth and storage would be missing).
 async function checkPlatform(client, platform) {
-  const { rows: [row] } = await client.query(`select
+  const {
+    rows: [row],
+  } = await client.query(`select
     exists (select 1 from pg_catalog.pg_roles where rolname = 'supabase_admin') as supabase,
     to_regclass('auth.users') is not null as has_auth`);
   if (platform === 'postgres' && row.supabase) {
@@ -92,7 +95,9 @@ async function ensureHistory(client) {
 }
 
 async function applied(client) {
-  const { rows } = await client.query('select version, name, checksum from myco_meta.schema_migrations order by version');
+  const { rows } = await client.query(
+    'select version, name, checksum from myco_meta.schema_migrations order by version',
+  );
   return new Map(rows.map((row) => [row.version, row]));
 }
 
@@ -108,7 +113,10 @@ function compare(files, history) {
 
 function report({ pending, changed, unknown, latest }, history) {
   console.log(`Applied: ${history.size}${latest ? ` (latest ${latest})` : ''}`);
-  for (const file of changed) warn(`${file.name} changed after it was applied. Put the change in a new migration instead.`);
+  for (const file of changed)
+    warn(
+      `${file.name} changed after it was applied and is not applied again. Recreate this database, or put the change in a new migration (docs/deployment.md).`,
+    );
   for (const row of unknown) warn(`Version ${row.version} (${row.name}) is applied but has no file here.`);
   for (const file of pending) {
     const early = latest && file.version < latest ? ' (older than the latest applied version)' : '';
@@ -144,7 +152,11 @@ async function apply(client, file) {
 
 async function withLock(client, action) {
   await client.query('select pg_advisory_lock($1)', [advisoryLockKey]);
-  try { return await action(); } finally { await client.query('select pg_advisory_unlock($1)', [advisoryLockKey]); }
+  try {
+    return await action();
+  } finally {
+    await client.query('select pg_advisory_unlock($1)', [advisoryLockKey]);
+  }
 }
 
 async function main() {
@@ -163,19 +175,29 @@ async function main() {
       const [key, raw] = args;
       if (!key || raw === undefined) fail('Usage: migrate.mjs setting <key> <json-value>');
       let value;
-      try { value = JSON.parse(raw); } catch { fail(`The value must be JSON, for example true or "text".`); }
+      try {
+        value = JSON.parse(raw);
+      } catch {
+        fail(`The value must be JSON, for example true or "text".`);
+      }
       if (!(await client.query("select to_regclass('myco_meta.settings') is not null as present")).rows[0].present) {
         fail('myco_meta.settings does not exist yet. Run migrations first.');
       }
-      await client.query(`insert into myco_meta.settings(key, value) values ($1, $2)
-        on conflict (key) do update set value = excluded.value, updated_at = now()`, [key, JSON.stringify(value)]);
+      await client.query(
+        `insert into myco_meta.settings(key, value) values ($1, $2)
+        on conflict (key) do update set value = excluded.value, updated_at = now()`,
+        [key, JSON.stringify(value)],
+      );
       console.log(`Set ${key} = ${JSON.stringify(value)}`);
       return;
     }
 
     await withLock(client, async () => {
       if (command === 'status') {
-        if (!(await client.query("select to_regclass('myco_meta.schema_migrations') is not null as present")).rows[0].present) {
+        if (
+          !(await client.query("select to_regclass('myco_meta.schema_migrations') is not null as present")).rows[0]
+            .present
+        ) {
           console.log('No migration history yet. Every file is pending:');
           for (const file of files) console.log(`Pending: ${file.name}`);
           if (args.includes('--strict') && files.length > 0) process.exitCode = 1;
