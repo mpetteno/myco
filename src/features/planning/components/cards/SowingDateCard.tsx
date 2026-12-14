@@ -69,47 +69,53 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
         month={month}
         day={day}
         entries={[]}
-        onMonth={(month) => setNavigation({ batch: active?.id, month })}
-        onToday={() => setNavigation({ batch: active?.id, month: monthOf(today), day: today })}
-        onDay={selectDay}
-        disabled={disabled}
-        compact
-        decorateDay={(date) => ({
-          tone: sowingDayTone(date, timing),
-          label: [
-            formatPlanningDay(locale, date),
-            date === suggestedDay && t('timeline.sowingCalendarSuggestion'),
-            ...(byDay.get(date) ?? []).map(
-              (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
-            ),
-          ]
-            .filter(Boolean)
-            .join('. '),
-        })}
-        renderDayContent={(date) => {
-          const entries = byDay.get(date);
-          return (
-            entries && (
-              <span aria-hidden="true" className="block text-center text-xs">
-                {entries.reduce((total, entry) => total + (entry.actual ?? entry.count), 0).toLocaleString(locale)}
-              </span>
-            )
-          );
+        navigation={{
+          onMonth: (month) => setNavigation({ batch: active?.id, month }),
+          onToday: () => setNavigation({ batch: active?.id, month: monthOf(today), day: today }),
+          onDay: selectDay,
         }}
-        legend={
-          <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
-            <p>{t('timeline.sowingCalendarHelp')}</p>
-            {suggestedDay && (
-              <p>
-                <span
-                  aria-hidden="true"
-                  className="me-1 inline-block size-2.5 rounded-xs bg-amber-100 ring-1 ring-amber-600 dark:bg-amber-950 dark:ring-amber-400"
-                />
-                {t('timeline.sowingCalendarSuggestion')}
-              </p>
-            )}
-          </div>
-        }
+        days={{
+          decorate: (date) => ({
+            tone: sowingDayTone(date, timing),
+            label: [
+              formatPlanningDay(locale, date),
+              date === suggestedDay && t('timeline.sowingCalendarSuggestion'),
+              ...(byDay.get(date) ?? []).map(
+                (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
+              ),
+            ]
+              .filter(Boolean)
+              .join('. '),
+          }),
+          renderContent: (date) => {
+            const entries = byDay.get(date);
+            return (
+              entries && (
+                <span aria-hidden="true" className="block text-center text-xs">
+                  {entries.reduce((total, entry) => total + (entry.actual ?? entry.count), 0).toLocaleString(locale)}
+                </span>
+              )
+            );
+          },
+        }}
+        display={{
+          disabled,
+          compact: true,
+          legend: (
+            <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
+              <p>{t('timeline.sowingCalendarHelp')}</p>
+              {suggestedDay && (
+                <p>
+                  <span
+                    aria-hidden="true"
+                    className="me-1 inline-block size-2.5 rounded-xs bg-amber-100 ring-1 ring-amber-600 dark:bg-amber-950 dark:ring-amber-400"
+                  />
+                  {t('timeline.sowingCalendarSuggestion')}
+                </p>
+              )}
+            </div>
+          ),
+        }}
       />
       <ul className="flex flex-wrap gap-2">
         {dates.map((entry) => (

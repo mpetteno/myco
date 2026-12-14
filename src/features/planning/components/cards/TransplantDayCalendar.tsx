@@ -20,40 +20,46 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
       month={month}
       day={day}
       entries={[]}
-      onMonth={(month) => showMonth({ day, month })}
-      onToday={() => {
-        showMonth({ day: today, month: monthOf(today) });
-        onDay(today);
+      navigation={{
+        onMonth: (month) => showMonth({ day, month }),
+        onToday: () => {
+          showMonth({ day: today, month: monthOf(today) });
+          onDay(today);
+        },
+        onDay,
       }}
-      onDay={onDay}
-      disabled={disabled}
-      compact
-      decorateDay={(date) => {
-        const batches = byDate.get(date) ?? [];
-        const tone = timing && isRecommendedDay(timing, date) ? ('recommended' as const) : undefined;
-        return {
-          tone,
-          label: [
-            formatPlanningDay(locale, date),
-            ...batches.map((entry) => `${t(dayStatus(entry.status))} · ${dayCount(entry)}`),
-          ].join('. '),
-        };
+      days={{
+        decorate: (date) => {
+          const batches = byDate.get(date) ?? [];
+          const tone = timing && isRecommendedDay(timing, date) ? ('recommended' as const) : undefined;
+          return {
+            tone,
+            label: [
+              formatPlanningDay(locale, date),
+              ...batches.map((entry) => `${t(dayStatus(entry.status))} · ${dayCount(entry)}`),
+            ].join('. '),
+          };
+        },
+        renderContent: (date) => {
+          const entries = byDate.get(date) ?? [];
+          if (!entries.length) return null;
+          const count = entries.reduce((sum, entry) => sum + dayCount(entry), 0);
+          return (
+            <span aria-hidden="true" className="block text-center text-xs">
+              {dayMark(entries)} {count}
+            </span>
+          );
+        },
       }}
-      renderDayContent={(date) => {
-        const entries = byDate.get(date) ?? [];
-        if (!entries.length) return null;
-        const count = entries.reduce((sum, entry) => sum + dayCount(entry), 0);
-        return (
-          <span aria-hidden="true" className="block text-center text-xs">
-            {dayMark(entries)} {count}
-          </span>
-        );
+      display={{
+        disabled,
+        compact: true,
+        legend: (
+          <Hint>
+            ○ {t('timeline.calendarDraftSelection')} · ● {t('timeline.activityScheduled')} · ✓ {t('timeline.completed')}
+          </Hint>
+        ),
       }}
-      legend={
-        <Hint>
-          ○ {t('timeline.calendarDraftSelection')} · ● {t('timeline.activityScheduled')} · ✓ {t('timeline.completed')}
-        </Hint>
-      }
     />
   );
 }

@@ -41,17 +41,17 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
         <WorkMonthGrid
           month={month}
           day={date}
-          minDay={minDay}
           entries={[]}
-          onMonth={onMonth}
-          showToday={!minDay || today >= minDay}
-          onToday={() => onMonth(monthOf(today))}
-          onDay={(day) => {
-            onMonth(monthOf(day));
-            onDate(day);
+          navigation={{
+            onMonth,
+            onToday: () => onMonth(monthOf(today)),
+            onDay: (day) => {
+              onMonth(monthOf(day));
+              onDate(day);
+            },
           }}
-          decorateDay={(day) => decorateDay(day, timing, { t, locale })}
-          legend={<CalendarLegend timing={timing} />}
+          days={{ minDay, decorate: (day) => decorateDay(day, timing, { t, locale }) }}
+          display={{ showToday: !minDay || today >= minDay, legend: <CalendarLegend timing={timing} /> }}
         />
       )}
     </details>

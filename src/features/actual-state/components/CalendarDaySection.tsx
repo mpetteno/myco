@@ -40,19 +40,19 @@ export function CalendarDaySection({ day, entries, marker, adjacent, status, nav
         </label>
       </div>
       <WorkMonthGrid
-        compact
-        showToday={false}
         month={monthOf(day)}
         day={day}
         entries={entries}
-        disabled={status.busy || !status.historyReady}
-        dayMarker={marker}
-        recordNavigation={{
-          previous: previous && (() => onRecord(previous)),
-          next: next && (() => onRecord(next)),
+        navigation={{
+          records: {
+            previous: previous && (() => onRecord(previous)),
+            next: next && (() => onRecord(next)),
+          },
+          onDay,
+          onToday: navigation.onToday,
         }}
-        onDay={onDay}
-        onToday={navigation.onToday}
+        days={{ marker }}
+        display={{ compact: true, showToday: false, disabled: status.busy || !status.historyReady }}
       />
     </section>
   );

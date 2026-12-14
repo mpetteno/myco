@@ -159,31 +159,35 @@ export function DraftCalendar({
         month={monthOf(day)}
         day={day}
         entries={[]}
-        onDay={setDay}
-        onToday={() => setDay(today)}
-        onMonth={(month) => {
-          const date = dayInMonth(day, month);
-          if (date) setDay(date);
+        navigation={{
+          onDay: setDay,
+          onToday: () => setDay(today),
+          onMonth: (month) => {
+            const date = dayInMonth(day, month);
+            if (date) setDay(date);
+          },
         }}
-        legend={<></>}
-        decorateDay={(date) => {
-          const activities = byDay.get(date) ?? [];
-          const count = activities.length;
-          const countLabel = t(count === 1 ? 'timeline.calendarCountOne' : 'timeline.calendarCountMany', {
-            date: formatPlanningDay(locale, date),
-            count: count.toLocaleString(locale),
-          });
-          return {
-            label: [
-              countLabel,
-              ...activities.map(
-                (entry) => `${entry.title} · ${bedNames.format(entry.beds)} · ${t(statusLabels[entry.status])}`,
-              ),
-            ].join('. '),
-            tone: activities.some((entry) => entry.status === 'suggested') ? 'recommended' : undefined,
-          };
+        days={{
+          decorate: (date) => {
+            const activities = byDay.get(date) ?? [];
+            const count = activities.length;
+            const countLabel = t(count === 1 ? 'timeline.calendarCountOne' : 'timeline.calendarCountMany', {
+              date: formatPlanningDay(locale, date),
+              count: count.toLocaleString(locale),
+            });
+            return {
+              label: [
+                countLabel,
+                ...activities.map(
+                  (entry) => `${entry.title} · ${bedNames.format(entry.beds)} · ${t(statusLabels[entry.status])}`,
+                ),
+              ].join('. '),
+              tone: activities.some((entry) => entry.status === 'suggested') ? 'recommended' : undefined,
+            };
+          },
+          renderContent: dayActivities,
         }}
-        renderDayContent={dayActivities}
+        display={{ legend: <></> }}
       />
       <section
         aria-label={t('workspace.agenda')}

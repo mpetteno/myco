@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
 import { GrowingCalendar } from '@/features/catalogue/reference/components/GrowingCalendar';
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -17,7 +18,6 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 
 import { CalendarSync } from './CalendarSync';
 import { WorkCalendar } from './WorkCalendar';
-import type { TimelineWorkCalendar } from './WorkCalendar';
 
 type CalendarView = 'work' | 'seasonal';
 
@@ -136,7 +136,12 @@ export function CalendarPage({
         </EditorScreen>
       </div>
       {active && owner && syncGardenId === garden.id && (
-        <CalendarSync gardenId={garden.id} gardenName={garden.name} onClose={() => setSyncGardenId(undefined)} />
+        <CalendarSync
+          key={garden.id}
+          gardenId={garden.id}
+          gardenName={garden.name}
+          onClose={() => setSyncGardenId(undefined)}
+        />
       )}
       {timeline.overlay}
     </>

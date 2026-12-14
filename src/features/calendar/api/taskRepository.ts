@@ -5,6 +5,8 @@
  * error. See docs/database.md, "Planning and history".
  */
 
+import type { SupabaseClient } from '@supabase/supabase-js';
+
 import type { GardenTask, WorkEvent } from '@/domain/activities/workModel';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
 import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
@@ -35,7 +37,7 @@ export function taskFromRow(row: Row): GardenTask {
     id: String(row.id),
     gardenId: String(row.garden_id),
     order: Number(row.activity_order),
-    bedId: String(row.bed_id ?? ''),
+    bedId: optional(row.bed_id) ?? '',
     bedName: optional(row.bed_name),
     ...(row.activity_changes != null
       ? {
@@ -53,7 +55,7 @@ export function taskFromRow(row: Row): GardenTask {
     title: String(row.title),
     notes: String(row.notes),
     ...(row.work_items !== undefined
-      ? { workRecap: String(row.work_recap ?? ''), workItems: row.work_items as GardenTask['workItems'] }
+      ? { workRecap: optional(row.work_recap) ?? '', workItems: row.work_items as GardenTask['workItems'] }
       : {}),
     status: row.status as GardenTask['status'],
     version: Number(row.version),
@@ -80,53 +82,62 @@ export async function loadWork(
   const access = await client.from('gardens').select('id').in('id', gardenIds);
   if (access.error) throw taskError(access.error);
   if (access.data.length !== new Set(gardenIds).size) throw storageError('calendar.gardenNoAccess');
-  async function pages(table: string, columns: string, order: string) {
-    const result: Row[] = [];
-    let cursor = 0;
-    while (true) {
-      const { data, error } = await client
-        .from(table)
-        .select(columns)
-        .in('garden_id', gardenIds)
-        .gt(order, cursor)
-        .order(order)
-        .limit(READ_PAGE_SIZE);
-      if (error) throw taskError(error);
-      const rows = data as unknown as readonly Row[];
-      result.push(...rows);
-      if (rows.length < READ_PAGE_SIZE) return result;
-      cursor = Number(rows.at(-1)![order]);
-    }
-  }
   const [activities, records] = await Promise.all([
-    pages('garden_activities', activityColumns, 'activity_order'),
-    pages('garden_record_summaries', recordColumns, 'record_order'),
+    readPages(client, gardenIds, { table: 'garden_activities', columns: activityColumns, order: 'activity_order' }),
+    readPages(client, gardenIds, { table: 'garden_record_summaries', columns: recordColumns, order: 'record_order' }),
   ]);
+  return { tasks: activities.map(taskFromRow), events: records.map(eventFromRow) };
+}
+
+function eventFromRow(row: Row): WorkEvent {
   return {
-    tasks: activities.map(taskFromRow),
-    events: records.map((row) => ({
-      id: String(row.id),
-      gardenId: String(row.garden_id),
-      order: Number(row.record_order),
-      date: String(row.record_date),
-      title: String(row.title),
-      notes: String(row.notes),
-      recordedAt: String(row.recorded_at),
-      actorId: optional(row.actor_id) ?? null,
-      eventVersion: Number(row.version),
-      updatedAt: String(row.updated_at),
-      kind: row.kind as WorkEvent['kind'],
-      status: 'completed',
-      bedId: optional(row.bed_id),
-      bedName: optional(row.bed_name),
-      plannedDate: optional(row.planned_date),
-      deleted: !!row.deleted_at,
-      ...(row.layout_only === true ? { layoutOnly: true } : {}),
-      ...(row.plant_outcome
-        ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, String(row.record_date)) }
-        : {}),
-    })),
+    id: String(row.id),
+    gardenId: String(row.garden_id),
+    order: Number(row.record_order),
+    date: String(row.record_date),
+    title: String(row.title),
+    notes: String(row.notes),
+    recordedAt: String(row.recorded_at),
+    actorId: optional(row.actor_id) ?? null,
+    eventVersion: Number(row.version),
+    updatedAt: String(row.updated_at),
+    kind: row.kind as WorkEvent['kind'],
+    status: 'completed',
+    bedId: optional(row.bed_id),
+    bedName: optional(row.bed_name),
+    plannedDate: optional(row.planned_date),
+    deleted: !!row.deleted_at,
+    ...(row.layout_only === true ? { layoutOnly: true } : {}),
+    ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, String(row.record_date)) } : {}),
   };
 }
 
-const optional = (value: unknown) => (value == null ? undefined : String(value));
+// Every page of one table for the gardens, in its order column.
+async function readPages(
+  client: SupabaseClient,
+  gardenIds: readonly string[],
+  { table, columns, order }: { table: string; columns: string; order: string },
+): Promise<Row[]> {
+  const result: Row[] = [];
+  let cursor = 0;
+  while (true) {
+    const { data, error } = await client
+      .from(table)
+      .select(columns)
+      .in('garden_id', gardenIds)
+      .gt(order, cursor)
+      .order(order)
+      .limit(READ_PAGE_SIZE);
+    if (error) throw taskError(error);
+    const rows = data as unknown as readonly Row[];
+    result.push(...rows);
+    if (rows.length < READ_PAGE_SIZE) return result;
+    cursor = Number(rows.at(-1)![order]);
+  }
+}
+
+// The optional columns read here are text, uuid or date, so they arrive as text or null.
+function optional(value: unknown): string | undefined {
+  if (typeof value === 'string') return value;
+  return typeof value === 'number' ? String(value) : undefined;
+}
