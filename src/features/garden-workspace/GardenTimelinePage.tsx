@@ -63,6 +63,7 @@ import { clearDraftPlan } from '@/features/planning/draftPlanStorage';
 import { loadRecordedSeedbed, recordSeedbedAdjustment } from '@/features/seedbed/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/RecordedSeedbedView';
 import { storageErrorText, storageError } from '@/shared/errors/gardenErrors';
+import { useLatest } from '@/shared/hooks/useLatest';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -202,8 +203,7 @@ export function GardenTimelinePage(props: Props) {
   const [gardenView, setGardenView] = useState<GardenWorkspaceView>(initialView?.view ?? 'layout');
   const [inspection, setInspection] = useState<GardenInspection>({ kind: 'empty', date: dayKey() });
   const [activityReturn, setActivityReturn] = useState<{ date: string; view: GardenWorkspaceView; bed?: BedFocus }>();
-  const inspectionRef = useRef(inspection);
-  inspectionRef.current = inspection;
+  const inspectionRef = useLatest(inspection);
   const [drafts, setDrafts] = useState<readonly GardenDraftSummary[]>([]);
   const [tasks, setTasks] = useState<readonly PlannedTask[]>([]);
   const [events, setEvents] = useState<readonly WorkEvent[]>([]);
@@ -229,8 +229,7 @@ export function GardenTimelinePage(props: Props) {
   const [editorRevision, setEditorRevision] = useState(0);
   const [correction, setCorrection] = useState<GardenCorrection>();
   const draftRef = useRef<GardenDraft>(undefined);
-  const correctionRef = useRef(correction);
-  correctionRef.current = correction;
+  const correctionRef = useLatest(correction);
   const editor = useRef<HistoryDraftBridge>(null);
   const corrector = useRef<HistoryDraftBridge>(null);
   const correctionDirty = useRef(false);
@@ -257,8 +256,7 @@ export function GardenTimelinePage(props: Props) {
     entry: WorkEntry;
   }>();
   const fullOpen = props.fullCalendar?.active ?? localFullOpen;
-  const fullOpenRef = useRef(fullOpen);
-  fullOpenRef.current = fullOpen;
+  const fullOpenRef = useLatest(fullOpen);
   const [requestedPlan, setRequestedPlan] = useState<{ date: string; title?: string }>();
   const [discard, setDiscard] = useState<{ run: () => void }>();
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -349,7 +347,7 @@ export function GardenTimelinePage(props: Props) {
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, []);
+  }, [correctionRef]);
 
   useWorkspaceBeforeSignOut(async () => {
     if (correctionRef.current) {

@@ -148,7 +148,9 @@ is already provider-free.
   ref. What the screen shows is state. A callback that outlives its render
   (a listener, a registered action, a cleanup) reads the latest value
   through `useLatest` (`shared/hooks/useLatest.ts`), which writes the ref
-  in a layout effect. The linter refuses the rest (`react/refs`).
+  in a layout effect. The linter refuses the rest (`react/refs`); it says
+  nothing about a component it cannot analyse, so
+  `tests/architecture/render-refs.test.mjs` checks the writes on its own.
 - Give every item of a drawn list a key that belongs to the item: its id,
   or its text through `keyedByText` (`shared/ui/listKeys.ts`) when it has
   none. The position in the list is not a key. One exception is written
