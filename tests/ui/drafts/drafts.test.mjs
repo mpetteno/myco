@@ -56,6 +56,7 @@ test('empty history never shows a draft as actual state, and a fresh garden can 
   assert.deepEqual(f().drafts[0].document.beds, []);
   assert.equal(f().historyEvents.length, 0);
 });
+
 test('draft edits, incomplete bed fields and Undo survive inspection/calendar browsing without changing draft selection', async () => {
   await open({
     historyEvents: [
@@ -92,6 +93,7 @@ test('draft edits, incomplete bed fields and Undo survive inspection/calendar br
   await click('Save and leave');
   assert.equal(f().drafts[0].document.beds[0].name, 'Unapplied name');
 });
+
 test('all draft choices are ordinary named drafts; duplicate and rename preserve contents and future autosave revisions', async () => {
   await open({ drafts: [draft(), draft('draft-b', 'Summer', { ...garden, beds: [{ ...garden.beds[0], xCm: 150 }] })] });
   await switchPage('drafts');
@@ -115,6 +117,7 @@ test('all draft choices are ordinary named drafts; duplicate and rename preserve
   assert.equal(f().drafts[2].document.beds[0].xCm, 175);
   assert.equal(f().saves.length, 0);
 });
+
 test('scheduling stays on Drafts, continuing to edit never changes the frozen plan, and updates are explicit', async () => {
   await open();
   await editDraft();
@@ -137,6 +140,7 @@ test('scheduling stays on Drafts, continuing to edit never changes the frozen pl
   assert.equal(f().tasks[0].plannedSnapshot.beds[0].xCm, 50);
   assert.equal(f().tasks[1].plannedSnapshot.beds[0].xCm, 100);
 });
+
 test('a draft can be closed from the picker after its last scheduled activity and reopened with its edits', async () => {
   await open();
   await editDraft();
@@ -167,6 +171,7 @@ test('a draft can be closed from the picker after its last scheduled activity an
   assert.equal(canvas().beds[0].xCm, 75);
   assert.equal(f().drafts[0].closedAt, undefined);
 });
+
 test('future plans require explicit selection and never become the current garden automatically', async () => {
   const task = {
     id: 'future',
@@ -193,6 +198,7 @@ test('future plans require explicit selection and never become the current garde
   await click('Today');
   assert.equal(canvas().beds[0].xCm, 0);
 });
+
 test('creating a draft from history preserves the exact inspected arrangement and all existing versions', async () => {
   const old = record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] });
   await open({ historyEvents: [old] });
@@ -204,6 +210,7 @@ test('creating a draft from history preserves the exact inspected arrangement an
   assert.deepEqual(f().historyEvents, [old]);
   assert.equal(f().drafts[0].title, 'Spring');
 });
+
 test('the error of the workspace has a refresh that reads the garden again', async () => {
   await open();
   await editDraft();
@@ -229,6 +236,7 @@ test('the error of the workspace has a refresh that reads the garden again', asy
   assert.equal(alert.querySelector('button').textContent, 'Refresh calendar');
   assert.ok(reads > 0);
 });
+
 test('failed saves preserve fields and save failures remain visible when switching to inspection', async () => {
   await open();
   await editDraft();
@@ -244,6 +252,7 @@ test('failed saves preserve fields and save failures remain visible when switchi
   await click('Retry save');
   assert.equal(f().drafts[0].document.beds[0].xCm, 75);
 });
+
 test('deleting a draft never deletes a plan snapshot, and deleting a history record preserves later states', async () => {
   const old = record('old', '2026-01-01'),
     later = record('later', '2026-02-01');
@@ -261,6 +270,7 @@ test('deleting a draft never deletes a plan snapshot, and deleting a history rec
   await submit();
   assert.deepEqual(f().historyEvents, [later]);
 });
+
 test('read errors preserve the selected draft and late inspection responses cannot switch the editing page', async () => {
   const old = record('old', '2026-01-01');
   await open();
@@ -279,6 +289,7 @@ test('read errors preserve the selected draft and late inspection responses cann
   assert.equal(selectedPage(), 'drafts');
   assert.equal(canvas().beds[0].xCm, 100);
 });
+
 test('hidden draft shortcuts cannot mutate the draft during inspection and Undo remains available on return', async () => {
   await open();
   await editDraft();
@@ -290,6 +301,7 @@ test('hidden draft shortcuts cannot mutate the draft during inspection and Undo 
   await click('Undo');
   assert.equal(canvas().beds[0].xCm, 0);
 });
+
 test('entering Drafts requires an explicit selection and filters by the original creator', async () => {
   const collaborator = {
     ...draft('draft-b', 'Summer'),
@@ -346,6 +358,7 @@ test('entering Drafts requires an explicit selection and filters by the original
   await editDraft();
   assert.equal(canvas().beds[0].xCm, 75);
 });
+
 test('the draft garden header shows its name and original creation date after renaming', async () => {
   await open();
   await editDraft();
@@ -361,6 +374,7 @@ test('the draft garden header shows its name and original creation date after re
   await submit();
   assert.equal(subtitle(), `Draft · Created ${created} · Updated spring`);
 });
+
 test('a failed draft list can be retried while the seedbed is still loading', async () => {
   let releaseSeedbed;
   const seedbed = new Promise((resolve) => {
@@ -388,6 +402,7 @@ test('a failed draft list can be retried while the seedbed is still loading', as
     await act(async () => releaseSeedbed());
   }
 });
+
 test('the selector has no default draft when the signed-in user owns none', async () => {
   await open({ drafts: [{ ...draft(), createdBy: 'editor-b', creatorLabel: 'Alex' }] });
   await switchPage('drafts');

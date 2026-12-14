@@ -27,7 +27,7 @@ import { loadReferenceData } from '@/features/catalogue/reference/api/referenceR
 import { MonthField } from '@/features/catalogue/reference/components/MonthField';
 import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { downloadPhoto } from '@/shared/photos/photoRepository';
 import { photoError } from '@/shared/photos/photoStorage';
@@ -53,6 +53,7 @@ type Props = {
   navigation?: (catalogue: Catalogue) => ReactNode;
   onReady?: () => void;
 };
+
 function Section({
   id,
   title,

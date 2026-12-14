@@ -1,5 +1,7 @@
-// Messages of the phone workspace: Recap, Activities and the way back between its screens. Each
-// key has English and Italian.
+/*
+ * Messages of the phone workspace: Recap, Activities and the way back between its screens. Each
+ * key has English and Italian.
+ */
 
 export const phoneMessages = {
   'phone.back': 'Back',

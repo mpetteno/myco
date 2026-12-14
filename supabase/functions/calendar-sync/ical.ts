@@ -1,7 +1,9 @@
-// Writes a garden's feed as iCalendar text: one all-day event per entry, with a UID that stays
-// the same between reads so a calendar app updates the event it already has. Text is escaped,
-// and lines are folded at 75 bytes and end in CRLF, as RFC 5545 asks.
-// See docs/activities.md, "Calendar sync".
+/*
+ * Writes a garden's feed as iCalendar text: one all-day event per entry, with a UID that stays
+ * the same between reads so a calendar app updates the event it already has. Text is escaped,
+ * and lines are folded at 75 bytes and end in CRLF, as RFC 5545 asks.
+ * See docs/activities.md, "Calendar sync".
+ */
 
 export type CalendarFeed = {
   name: string;

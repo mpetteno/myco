@@ -18,6 +18,7 @@ dom.window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text)
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const stub = join(directory, 'surfaces.mjs');
+
 writeFileSync(
   stub,
   `import {createElement,forwardRef,useImperativeHandle,useRef} from 'react';
@@ -40,11 +41,14 @@ writeFileSync(
   export const BedAlignmentGuides=()=>null;export const BedDistanceGuides=()=>null;
 `,
 );
+
 const entry = join(directory, 'entry.ts');
+
 writeFileSync(
   entry,
   `export * from ${JSON.stringify(resolve('src/features/layout-editor/camera/utils/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
 );
+
 const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await loadModule(entry, 'canvas', {
   plugins: [
     {
@@ -71,6 +75,7 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
   ],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();
@@ -102,6 +107,7 @@ const cameraSnapshot = () => ({
   scale: globalThis.__focusLayer.scaleX,
   rotation: globalThis.__focusLayer.rotation,
 });
+
 const surface = () => document.getElementById('bed-area-canvas');
 
 test('area canvas distinguishes clicks from drags and supports selecting and opening areas by keyboard', async () => {

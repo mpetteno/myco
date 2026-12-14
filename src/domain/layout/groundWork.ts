@@ -1,7 +1,9 @@
-// Ground work: a product to apply or ground to prepare, kept in a draft on a bed's plan or on
-// one of its areas. Only an area can receive a product. A dose is a fixed amount or an amount
-// per m², in g, kg, mL or L; a weight and a volume never convert into one another.
-// See docs/activities.md, "Preparation, maintenance and harvest".
+/*
+ * Ground work: a product to apply or ground to prepare, kept in a draft on a bed's plan or on
+ * one of its areas. Only an area can receive a product. A dose is a fixed amount or an amount
+ * per m², in g, kg, mL or L; a weight and a volume never convert into one another.
+ * See docs/activities.md, "Preparation, maintenance and harvest".
+ */
 
 import { productUnits, validAmount } from '@/domain/catalogue/productCatalogue';
 import type { Product, ProductUnit } from '@/domain/catalogue/productCatalogue';
@@ -28,6 +30,7 @@ export type WorkReason = {
   readonly maxDays?: number;
   readonly sourceUrl?: string;
 };
+
 type WorkBase = {
   readonly id: string;
   readonly title: string;
@@ -35,21 +38,25 @@ type WorkBase = {
   readonly reason?: WorkReason;
   readonly reviewedBounds?: BedBounds;
 };
+
 export type ProductApplication = WorkBase & {
   readonly type: 'apply_product';
   readonly productId: string;
   readonly dose: Dose;
   readonly preparation?: string;
 };
+
 export type GroundPreparation = WorkBase & {
   readonly type: 'prepare_ground';
   readonly preparationFor?: string;
   readonly application?: PreparationApplication;
   readonly phase?: 'bed_preparation';
 };
+
 export type GroundWork = ProductApplication | GroundPreparation;
 export type GroundWorkScope = { readonly bedId: string; readonly areaId?: string; readonly work: GroundWork };
 export type WorkAnchor = { readonly taskId?: string; readonly date: string };
+
 export type FrozenGroundWork = {
   readonly work: GroundWork;
   readonly bounds: BedBounds;
@@ -77,7 +84,8 @@ export function validPreparationApplication(application: PreparationApplication 
 
 /** The most ground work one bed or area keeps. */
 export const MAX_GROUND_WORK_ROWS = 100;
-/** Grams in a kilogram and millilitres in a litre. */
+
+// Grams in a kilogram and millilitres in a litre.
 const SMALL_UNITS_PER_LARGE = 1000;
 
 export function validGroundWork(rows: readonly GroundWork[] | undefined, area: boolean): boolean {

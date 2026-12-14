@@ -1,7 +1,9 @@
-// Reads the notes of a garden from garden_notes, newest observation first and 20 at a time,
-// saves and deletes them through save_garden_note and delete_garden_note, and uploads their
-// photos. A write names the loaded revision. A refusal is thrown as the database gives it;
-// noteError chooses the message. See docs/saved-gardens.md, "Garden Notes".
+/*
+ * Reads the notes of a garden from garden_notes, newest observation first and 20 at a time,
+ * saves and deletes them through save_garden_note and delete_garden_note, and uploads their
+ * photos. A write names the loaded revision. A refusal is thrown as the database gives it;
+ * noteError chooses the message. See docs/saved-gardens.md, "Garden Notes".
+ */
 
 import { MAX_NOTE_TARGET_LABEL_LENGTH } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
@@ -13,6 +15,7 @@ import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 const PAGE_SIZE = 20;
+
 type NoteRow = {
   id: string;
   revision: number;
@@ -26,6 +29,7 @@ type NoteRow = {
   category: NoteCategory | null;
   photo_path: string | null;
 };
+
 type Filters = { target?: NoteTarget; kind: NoteTargetKind | ''; category: NoteCategory | 'uncategorized' | '' };
 type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
 
@@ -97,6 +101,7 @@ export function stageNoteImage(gardenId: string, imageId: string, file: File): P
 export const downloadNoteImage = downloadPhoto;
 
 type NoteContent = Pick<Note, 'id' | 'target' | 'date' | 'body' | 'category' | 'imagePath'>;
+
 export async function saveNote(
   gardenId: string,
   note: NoteContent,

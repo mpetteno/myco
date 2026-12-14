@@ -1,6 +1,8 @@
-// The size of an element on the screen, in pixels, kept current by a ResizeObserver. The caller
-// puts `ref` on an element that is there from the first render: it is looked for once, at mount.
-// The size is 0 by 0 until the first measurement.
+/*
+ * The size of an element on the screen, in pixels, kept current by a ResizeObserver. The caller
+ * puts `ref` on an element that is there from the first render: it is looked for once, at mount.
+ * The size is 0 by 0 until the first measurement.
+ */
 
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';

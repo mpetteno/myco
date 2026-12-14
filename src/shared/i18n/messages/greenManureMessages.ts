@@ -1,5 +1,7 @@
-// Messages about sowing and cutting green manure, in planning and in recorded work. Each key
-// has English and Italian.
+/*
+ * Messages about sowing and cutting green manure, in planning and in recorded work. Each key
+ * has English and Italian.
+ */
 
 export const greenManureMessages = {
   'greenManure.profile': 'Green manure profile',

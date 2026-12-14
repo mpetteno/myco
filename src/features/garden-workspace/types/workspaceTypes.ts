@@ -1,6 +1,8 @@
-// What the garden workspace is given, and the state its hooks share. Each hook behind
-// useWorkspaceController.ts owns one part of it; the types live here so that the hooks
-// can be put together without importing each other.
+/*
+ * What the garden workspace is given, and the state its hooks share. Each hook behind
+ * useWorkspaceController.ts owns one part of it; the types live here so that the hooks
+ * can be put together without importing each other.
+ */
 
 import type { ComponentProps, Dispatch, RefObject, SetStateAction } from 'react';
 

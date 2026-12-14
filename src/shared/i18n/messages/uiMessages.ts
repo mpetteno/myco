@@ -1,7 +1,9 @@
-// Messages of sign-in, garden selection, the work and seasonal calendars, and what the
-// validators of gardens and catalogue entries say; calendar sync follows as a second pair. The
-// first Italian table also holds the Italian of the history messages written in en.ts and of
-// the region names of referenceMessages.ts.
+/*
+ * Messages of sign-in, garden selection, the work and seasonal calendars, and what the
+ * validators of gardens and catalogue entries say; calendar sync follows as a second pair. The
+ * first Italian table also holds the Italian of the history messages written in en.ts and of
+ * the region names of referenceMessages.ts.
+ */
 
 export const uiMessages = {
   'auth.welcome': 'Welcome to Myco',

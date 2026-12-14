@@ -1,7 +1,9 @@
-// A composter: a cube or a cylinder that takes a square of the map, in cm on the 5 cm grid,
-// and how far its compost goes over the beds. It may stand outside the garden but never over
-// a bed or another composter; the database refuses the same.
-// See docs/saved-gardens.md, "Composters".
+/*
+ * A composter: a cube or a cylinder that takes a square of the map, in cm on the 5 cm grid,
+ * and how far its compost goes over the beds. It may stand outside the garden but never over
+ * a bed or another composter; the database refuses the same.
+ * See docs/saved-gardens.md, "Composters".
+ */
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -18,16 +20,20 @@ import type { GardenDimensions } from './garden';
 export type ComposterShape =
   | { readonly shape: 'cube'; readonly sideCm: number }
   | { readonly shape: 'cylinder'; readonly radiusCm: number; readonly heightCm: number };
+
 /** The message that names each shape. */
 export const composterShapeLabels = {
   cube: 'composter.cube',
   cylinder: 'composter.cylinder',
 } as const satisfies Record<ComposterShape['shape'], TranslationKey>;
+
 export type ComposterDetails = ComposterShape & { readonly name: string };
 export type Composter = ComposterDetails & BedPosition & { readonly id: string };
+
 // oxlint-disable-next-line no-magic-numbers -- the list is the definition: how full a composter can be recorded, in percent
 export const fillLevels = [0, 20, 40, 60, 80, 100] as const;
 export type FillLevel = (typeof fillLevels)[number];
+
 /** The share of a composter's volume that comes out as usable compost. */
 export const COVERAGE_CAPACITY_FRACTION = 0.8;
 export const compostWeightReference = { depthCm: 3, kilogramsPerSquareMetre: 4 } as const;
@@ -133,6 +139,7 @@ export type BedCoverage = {
     readonly additionalLitres: number;
   } | null;
 };
+
 export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[], depthCm: number): BedCoverage | null {
   if (!Number.isFinite(depthCm) || depthCm <= 0) return null;
   const sortedBeds = beds

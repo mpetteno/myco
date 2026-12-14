@@ -1,6 +1,8 @@
-// Records an activity of a plan draft as done, from the record dialog. A recorded activity
-// changes what the review suggests, so the review is asked again and each row keeps its
-// suggestion when the new review still has one for the same place.
+/*
+ * Records an activity of a plan draft as done, from the record dialog. A recorded activity
+ * changes what the review suggests, so the review is asked again and each row keeps its
+ * suggestion when the new review still has one for the same place.
+ */
 
 import { activityKey, activitySuggestions, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';

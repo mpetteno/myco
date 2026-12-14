@@ -1,6 +1,8 @@
-// The colour of the crop at a given index of the garden's crop colours, for the light or the
-// dark theme. The first eight come from the canvas palette; later ones step the hue by the
-// golden angle instead of starting the palette again. See docs/areas.md.
+/*
+ * The colour of the crop at a given index of the garden's crop colours, for the light or the
+ * dark theme. The first eight come from the canvas palette; later ones step the hue by the
+ * golden angle instead of starting the palette again. See docs/areas.md.
+ */
 
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 

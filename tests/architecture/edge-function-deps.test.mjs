@@ -1,7 +1,9 @@
-// Edge Functions deploy with the versions in their deno.json, while the type
-// check (`tsc -p supabase/functions/tsconfig.json`) resolves the same packages
-// from the root package.json. Both must name the same exact version, so what is
-// deployed is what was type-checked. See docs/deployment.md, "Edge Function dependencies".
+/*
+ * Edge Functions deploy with the versions in their deno.json, while the type
+ * check (`tsc -p supabase/functions/tsconfig.json`) resolves the same packages
+ * from the root package.json. Both must name the same exact version, so what is
+ * deployed is what was type-checked. See docs/deployment.md, "Edge Function dependencies".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

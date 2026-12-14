@@ -1,6 +1,8 @@
-// Turns a line of the plan into what the plan calendar draws: its day, its beds and areas by
-// name, and whether it is a draft, a suggestion, scheduled, done or cancelled. A draft without
-// a date takes the suggested day when one is given.
+/*
+ * Turns a line of the plan into what the plan calendar draws: its day, its beds and areas by
+ * name, and whether it is a draft, a suggestion, scheduled, done or cancelled. A draft without
+ * a date takes the suggested day when one is given.
+ */
 
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
 import { scopeLabel } from '@/domain/activities/draftActivityPlan';

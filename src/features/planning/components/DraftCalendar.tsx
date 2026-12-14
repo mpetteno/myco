@@ -23,10 +23,12 @@ const statusLabels = {
 } as const;
 
 type CalendarActivity = ActivityType | 'direct_sowing';
+
 const activityLabels = {
   ...activityTypeLabels,
   direct_sowing: 'timeline.establishmentDirect',
 } as const satisfies Record<CalendarActivity, TranslationKey>;
+
 const activityColors: Partial<Record<CalendarActivity, string>> = {
   prepare_ground:
     'border-amber-500 bg-amber-100 text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100',
@@ -35,8 +37,10 @@ const activityColors: Partial<Record<CalendarActivity, string>> = {
   direct_sowing: 'border-cyan-600 bg-cyan-100 text-cyan-950 dark:border-cyan-400 dark:bg-cyan-950 dark:text-cyan-100',
   transplant: 'border-rose-500 bg-rose-100 text-rose-950 dark:border-rose-400 dark:bg-rose-950 dark:text-rose-100',
 };
+
 const neutralDay =
   'border-transparent bg-white/70 text-stone-800 group-aria-pressed:bg-white/15 group-aria-pressed:text-white dark:bg-black/25 dark:text-stone-100 dark:group-aria-pressed:bg-black/10 dark:group-aria-pressed:text-green-950';
+
 const neutralMarker = 'border-stone-600 bg-stone-300 dark:border-stone-300 dark:bg-stone-500';
 
 export type DraftCalendarEntry = {

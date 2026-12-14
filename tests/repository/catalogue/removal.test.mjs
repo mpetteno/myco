@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const { removeCatalogueEntry } = await loadModule('tests/repository/catalogue/removal-modules.ts', 'catalogue-removal');
 after(cleanupModules);
+
 function fixture(code) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://test.supabase.co', 'fixture', {
@@ -22,6 +23,7 @@ function fixture(code) {
   });
   return requests;
 }
+
 test('all removal kinds submit the loaded ID and revision through their scoped RPC', async () => {
   const requests = fixture();
   for (const kind of ['plant_family', 'plant_type', 'seed_mixture', 'mulch_category', 'cultivar', 'mulch_type'])
@@ -39,6 +41,7 @@ test('all removal kinds submit the loaded ID and revision through their scoped R
   );
   assert.ok(requests.every((request) => request.body.p_entry_id === 'entry' && request.body.p_expected_version === 4));
 });
+
 test('removal errors explain dependency, access and stale-data failures', async () => {
   for (const [kind, message] of [
     ['plant_family', /used by crops/],

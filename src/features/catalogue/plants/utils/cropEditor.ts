@@ -1,7 +1,9 @@
-// The draft behind the crop editor: the details of a crop or cultivar and a row for each
-// guidance, depth, rule and calendar entry it owns or inherits, as form text. Only rows that
-// differ from the loaded draft become changes, in the shape the save_crop function reads.
-// See docs/catalogues.md, "Crops, cultivars and reference guidance".
+/*
+ * The draft behind the crop editor: the details of a crop or cultivar and a row for each
+ * guidance, depth, rule and calendar entry it owns or inherits, as form text. Only rows that
+ * differ from the loaded draft become changes, in the shape the save_crop function reads.
+ * See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ */
 
 import type { Catalogue, CompanionTarget } from '@/domain/catalogue/catalogue';
 import { orderedTargets, targetKey } from '@/domain/catalogue/catalogue';
@@ -16,12 +18,14 @@ import { plantingMethods } from '@/domain/catalogue/referenceOptions';
 import type { RuleSide } from '@/domain/catalogue/rotationRules';
 
 export type RelationshipTable = Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;
+
 export type EditorTable =
   | 'plant_guidance'
   | 'plant_depths'
   | 'companion_rules'
   | 'rotation_rules'
   | 'plant_calendar_entries';
+
 export type EditorRow = {
   key: string;
   table: EditorTable;
@@ -32,7 +36,9 @@ export type EditorRow = {
   removed: boolean;
   windows: readonly { start_month: number; end_month: number }[];
 };
+
 export type CropDraft = { details: Record<string, string>; rows: readonly EditorRow[] };
+
 export type CropChange = {
   table: EditorTable;
   id: string | null;
@@ -43,20 +49,23 @@ export type CropChange = {
   source_version?: number;
   windows: EditorRow['windows'];
 };
+
 const strings = (values: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value == null ? '' : String(value)]));
+
 const endpoint = (row: ReferenceRow, prefix: RuleSide) =>
   row[`${prefix}_cultivar_id`]
     ? `cultivar:${row[`${prefix}_cultivar_id`]}`
     : row[`${prefix}_plant_type_id`]
       ? `plant:${row[`${prefix}_plant_type_id`]}`
       : `family:${row[`${prefix}_family_id`]}`;
+
 export const editorOwner = (cropId: string, cultivarId?: string): CompanionTarget => ({
   kind: cultivarId ? 'cultivar' : 'plant',
   id: cultivarId ?? cropId,
 });
 
-/** A row that is already saved outranks any new one about the same pair. */
+// A row that is already saved outranks any new one about the same pair.
 const SAVED_ROW_PRIORITY = 100;
 
 function uniqueRelationships(rows: readonly EditorRow[]): EditorRow[] {
@@ -227,6 +236,7 @@ export function createCropDraft(
     rows,
   };
 }
+
 export function cropDetailsPayload(draft: CropDraft): Record<string, string | number | boolean | null> {
   return Object.fromEntries(
     Object.entries(draft.details).map(([key, value]) => [
@@ -245,6 +255,7 @@ export function cropDetailsPayload(draft: CropDraft): Record<string, string | nu
     ]),
   );
 }
+
 export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string, cultivarId?: string): CropChange[] {
   const owner = editorOwner(cropId, cultivarId);
   return draft.rows.flatMap((row) => {

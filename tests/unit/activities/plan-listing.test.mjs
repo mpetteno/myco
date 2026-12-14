@@ -4,29 +4,37 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { listedPlan, reviewedWork, sowingDate } = await loadModule('src/domain/activities/planReview.ts', 'plan-review');
+
 const { rowProblem, rowsEdited, scheduleRowOf, transplantEditsPending } = await loadModule(
   'src/domain/activities/planChecks.ts',
   'plan-checks',
 );
+
 const { calendarItems, groupedPlanItems, groupStatus, visibleGroups } = await loadModule(
   'src/domain/activities/planCards.ts',
   'plan-groups',
 );
+
 const { rowsReadyToSchedule } = await loadModule('src/domain/activities/planPositions.ts', 'plan-ready');
+
 const { bufferedSowing, seedbedProjection } = await loadModule(
   'src/domain/activities/plannerSeedbed.ts',
   'plan-projection',
 );
+
 const { newPlannerRow, pairedCut, withDraftDetails } = await loadModule(
   'src/domain/activities/planRowFactory.ts',
   'plan-row-factory',
 );
+
 const { planTimings } = await loadModule('src/domain/activities/planTiming.ts', 'plan-timing');
 after(cleanupModules);
 
 const activity = (id, status, details = {}) => ({ id, status, type: 'other', title: id, sourceVersion: 3, ...details });
+
 const cut = (id, status, sowingId, details = {}) =>
   activity(id, status, { type: 'mulch', greenManureCut: { profile: 'autumn', sowingId }, ...details });
+
 const row = (id, details = {}) => ({
   id,
   activityType: 'other',
@@ -36,6 +44,7 @@ const row = (id, details = {}) => ({
   plannedDate: '2026-04-10',
   ...details,
 });
+
 const leek = { id: 'leek', name: 'Leek' };
 const batch = (positions, details = {}) => ({ cropKey: 'leek', source: 'seedbed', positions, ...details });
 
@@ -280,6 +289,7 @@ test('rows are left alone without seedbed changes, and a proposed sowing of a ch
 });
 
 const language = { t: (key) => key, locale: 'en', display: { plant: (plant) => plant.name } };
+
 const context = {
   source: { garden: { id: 'garden', beds: [] }, version: 3 },
   review: { base: { beds: [] }, related: [] },

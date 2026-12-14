@@ -1,7 +1,10 @@
-// Builds a piece of the app with Vite and imports the result, so a test runs the
-// TypeScript sources the way the browser bundle does. Every test that needs app
-// code starts here: there is one build, and one place that decides what stands
-// in for the Supabase client.
+/*
+ * Builds a piece of the app with Vite and imports the result, so a test runs the
+ * TypeScript sources the way the browser bundle does. Every test that needs app
+ * code starts here: there is one build, and one place that decides what stands
+ * in for the Supabase client.
+ */
+
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,12 +13,14 @@ import { build } from 'vite';
 
 // Inside node_modules, so a built module finds the packages it leaves out of its bundle.
 mkdirSync('node_modules/.tmp', { recursive: true });
+
 /** Holds the built modules and the stand-ins a test writes for them. `cleanupModules` removes it. */
 export const moduleDirectory = mkdtempSync(resolve('node_modules/.tmp/myco-tests-'));
 
 // The app reaches Supabase through one file. A built module never gets that file:
 // it gets a stand-in that hands out whatever `client` evaluates to when asked.
 const supabaseClientFile = resolve('src/shared/supabase/client');
+
 function standInForSupabase(name, client) {
   const standIn = join(moduleDirectory, `supabase-client-${name}.mjs`);
   writeFileSync(standIn, `export const getSupabaseClient = () => (${client});`);

@@ -1,11 +1,13 @@
 import { snapshot, bed } from './planting.mjs';
 export { bed };
+
 export const component = (id, values = {}) => ({
   id,
   plant: { ...snapshot, id: `crop-${id}`, name: `Crop ${id}` },
   plantSpacingCm: id === 'a' ? 20 : 30,
   ...values,
 });
+
 export const patternArea = (kind = 'alternating', values = {}) => ({
   id: 'area-a',
   name: '',
@@ -25,4 +27,5 @@ export const patternArea = (kind = 'alternating', values = {}) => ({
       : { kind, ...(kind === 'in-row' ? { sequence: 'repeat' } : {}), entries: [component('a'), component('b')] },
   ...values,
 });
+
 export const patternPlan = (...areas) => ({ version: 6, respectAreaSpacing: false, areas });

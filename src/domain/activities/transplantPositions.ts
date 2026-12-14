@@ -1,7 +1,9 @@
-// A transplant batch: the positions of one crop in a row area that are planted together, and how
-// many of the plants come from the seedbed, the rest being bought. Positions carry the ids of
-// the area's full pattern, and those already planted are known only while the recorded area has
-// the draft's size and points. See docs/activities.md, "Schedule a draft".
+/*
+ * A transplant batch: the positions of one crop in a row area that are planted together, and how
+ * many of the plants come from the seedbed, the rest being bought. Positions carry the ids of
+ * the area's full pattern, and those already planted are known only while the recorded area has
+ * the draft's size and points. See docs/activities.md, "Schedule a draft".
+ */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
@@ -13,6 +15,7 @@ import { validPlantPositionId } from '@/domain/layout/rowPattern';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
 export type TransplantSource = 'seedbed' | 'external';
+
 export type TransplantBatch = {
   readonly cropKey: string;
   readonly source: TransplantSource;
@@ -20,6 +23,7 @@ export type TransplantBatch = {
   readonly seedbedCount?: number;
   readonly sowingBatchId?: string;
 };
+
 export type TransplantScope = { readonly bedId?: string; readonly areaId?: string };
 export type TransplantArea = { readonly area: PatternRowArea; readonly points: readonly PatternPoint[] };
 

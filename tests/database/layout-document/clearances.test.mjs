@@ -7,12 +7,15 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { planV5, areaV2 } from '../../support/fixtures/planting.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/areas.ts', 'clearances-db');
+
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',
   outsider = '33333333-3333-4333-8333-333333333333';
+
 const draftId = crypto.randomUUID();
 let db, garden;
 const asUser = (id) => actAs(db, id);
+
 before(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
@@ -28,10 +31,12 @@ before(async () => {
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
   await actAs(db);
 });
+
 after(async () => {
   await db.close();
   cleanupModules();
 });
+
 // The validators are internal, so these checks run as the superuser.
 const serverValid = async (document) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify([document])])).rows[0].valid;

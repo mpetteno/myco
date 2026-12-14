@@ -1,8 +1,10 @@
-// The plans the plan model is characterised on: every kind of saved plan, with
-// each field at its limits and just past them. unit/layout/plan-corpus.test.mjs
-// records how the client validates and previews each one, and
-// database/layout-document/plan-corpus.test.mjs how the database judges it.
-// Those records must not change unnoticed.
+/*
+ * The plans the plan model is characterised on: every kind of saved plan, with
+ * each field at its limits and just past them. unit/layout/plan-corpus.test.mjs
+ * records how the client validates and previews each one, and
+ * database/layout-document/plan-corpus.test.mjs how the database judges it.
+ * Those records must not change unnoticed.
+ */
 
 import { broadcast, mixture, unplanted } from '../fixtures/areas.mjs';
 import { chips, straw } from '../fixtures/mulch.mjs';
@@ -12,23 +14,30 @@ import { bed, snapshot } from '../fixtures/planting.mjs';
 const KINDS = ['single', 'alternating', 'in-row'];
 const DIRECTIONS = ['length', 'width'];
 const LARGEST = Number.MAX_SAFE_INTEGER;
+
 const text = (value) => {
   if (typeof value === 'string') return value.length > 12 ? `${value.length} characters` : `"${value}"`;
   return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
 };
 
 const single = (values = {}) => patternArea('single', values);
+
 const withPlant = (plant, values = {}) =>
   single({ pattern: { kind: 'single', plant: { ...snapshot, ...plant }, plantSpacingCm: 30 }, ...values });
+
 const withPattern = (kind, pattern, values = {}) => {
   const area = patternArea(kind, values);
   return { ...area, pattern: { ...area.pattern, ...pattern } };
 };
+
 const prepared = (values = {}) => unplanted({ prepared: true, ...values });
+
 const cropSowing = (values = {}) =>
   broadcast({ purpose: 'crop', sowing: { kind: 'crop', plant: { ...snapshot } }, ...values });
+
 const layer = (id, values = {}) => ({ id, material: { ...straw }, ...values });
-/** Twelve areas fill the bed in strips; only the first holds rows. */
+
+// Twelve areas fill the bed in strips; only the first holds rows.
 const strips = (count) =>
   Array.from({ length: count }, (_, index) =>
     index

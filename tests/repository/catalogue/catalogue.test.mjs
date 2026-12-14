@@ -8,6 +8,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const repository = await loadModule('tests/support/modules/catalogue.ts', 'catalogue-repository');
 after(cleanupModules);
 const familyRow = { id: 'family-a', name: 'Family A', notes: '', plant_spacing_cm: 30, row_spacing_cm: 40, version: 1 };
+
 const plantRow = {
   ...familyRow,
   id: 'plant-a',
@@ -16,6 +17,7 @@ const plantRow = {
   plant_spacing_cm: null,
   border_distance_cm: 25,
 };
+
 const ruleRow = {
   id: 'rule-a',
   family_a_id: familyRow.id,
@@ -26,7 +28,9 @@ const ruleRow = {
   notes: '',
   version: 1,
 };
+
 const details = { name: ' Family A ', notes: '', plantSpacingCm: 30, rowSpacingCm: 40, borderDistanceCm: 25 };
+
 function fixture(handler) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://catalogue-test.supabase.co', 'sb_publishable_fixture', {

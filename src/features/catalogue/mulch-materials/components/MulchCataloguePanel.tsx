@@ -14,11 +14,11 @@ import {
   removeMulchType,
 } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { PlantDetailNavigator } from '@/features/catalogue/plants/components/PlantDetailNavigator';
-import type { PlantDetailTarget } from '@/features/catalogue/plants/components/PlantDetailNavigator';
+import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';

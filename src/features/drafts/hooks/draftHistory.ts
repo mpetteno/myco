@@ -1,7 +1,9 @@
-// What the History panel of a draft shows: the latest record, the crops recorded on a piece of
-// ground now and before, its mulch, and the completed work. Crops and mulch are matched by
-// position in the garden, in cm, so they follow the ground under a bed that moved; completed
-// work is matched by bed id. See docs/history.md, "Drafts: design and schedule".
+/*
+ * What the History panel of a draft shows: the latest record, the crops recorded on a piece of
+ * ground now and before, its mulch, and the completed work. Crops and mulch are matched by
+ * position in the garden, in cm, so they follow the ground under a bed that moved; completed
+ * work is matched by bed id. See docs/history.md, "Drafts: design and schedule".
+ */
 
 import { useEffect, useMemo, useState } from 'react';
 
@@ -29,8 +31,10 @@ export type RecordedGround = {
   current: readonly GroundObservation[];
   previous: readonly GroundObservation[];
 };
+
 /** The recorded ground of a garden; `ground` is undefined while it loads and when loading failed. */
 export type DraftHistory = { ground: RecordedGround | undefined; error: boolean; retry: () => void };
+
 export function useDraftHistory(gardenId: string, revision: string, enabled: boolean, today: string): DraftHistory {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; snapshots?: readonly GardenEventSnapshot[] }>();
@@ -87,6 +91,7 @@ export type GroundSummary = {
   previous: readonly GroundObservation[];
   mulch: readonly (MulchArea & { bedId: string })[];
 };
+
 export function describeGround(
   ground: RecordedGround,
   bounds: readonly BedBounds[],

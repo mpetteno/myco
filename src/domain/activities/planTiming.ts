@@ -1,7 +1,9 @@
-// When each row of a plan is best done. A seedbed sowing is timed backwards from the
-// transplants it supplies; a green manure cut from the day of its sowing; preparation
-// from the plantings it prepares for; any other row from the calendar of its crops.
-// Nothing is timed from the catalogue until the reference data has loaded.
+/*
+ * When each row of a plan is best done. A seedbed sowing is timed backwards from the
+ * transplants it supplies; a green manure cut from the day of its sowing; preparation
+ * from the plantings it prepares for; any other row from the calendar of its crops.
+ * Nothing is timed from the catalogue until the reference data has loaded.
+ */
 
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
@@ -33,7 +35,7 @@ type TimingUse = {
 
 type Timings = ReadonlyMap<string, ActivityTiming | undefined>;
 
-/** Each row timed on its own, from the calendar of its crops. */
+// Each row timed on its own, from the calendar of its crops.
 function standaloneTimings({ garden, today, references, loaded, rows, timedActivity }: TimingUse): Timings {
   return new Map(
     rows.map((row) => [

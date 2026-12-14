@@ -1,7 +1,9 @@
-// How the planner makes a row from a suggestion of the review: its title, the work it
-// lists, and the row itself. Titles and work are words, so each function is given the
-// language to write them in. A green manure sowing with a cut planned carries that cut
-// as a second row, which is derived from the sowing and never stored on its own.
+/*
+ * How the planner makes a row from a suggestion of the review: its title, the work it
+ * lists, and the row itself. Titles and work are words, so each function is given the
+ * language to write them in. A green manure sowing with a cut planned carries that cut
+ * as a second row, which is derived from the sowing and never stored on its own.
+ */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';

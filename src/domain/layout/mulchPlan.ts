@@ -1,7 +1,9 @@
-// The mulch of a bed as it is drawn, estimated and checked: each mulched area with its layers,
-// bottom to top. It is built from the area plan and never saved by itself: the database
-// refuses a bed that carries a mulch plan. A layer keeps a snapshot of its material.
-// See docs/mulch.md, "Layers attached to an area".
+/*
+ * The mulch of a bed as it is drawn, estimated and checked: each mulched area with its layers,
+ * bottom to top. It is built from the area plan and never saved by itself: the database
+ * refuses a bed that carries a mulch plan. A layer keeps a snapshot of its material.
+ * See docs/mulch.md, "Layers attached to an area".
+ */
 
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { validMulchMeasurement, validMulchEstimateSettings } from '@/domain/catalogue/mulchCatalogue';
@@ -18,6 +20,7 @@ import { mulchEstimateSettings } from './mulchEstimate';
 /** Mulch is left open in a circle of this radius around every plant. */
 export const PLANT_CLEARANCE_RADIUS_CM = 5;
 export const MAX_MULCH_LAYERS = 8;
+
 /** weightPerUnit is kg/m³ for bulk mulch and kg/m² for sheet mulch. */
 export type MulchLayer = {
   readonly id: string;
@@ -25,11 +28,13 @@ export type MulchLayer = {
   readonly depthCm?: number;
   readonly weightPerUnit?: number;
 };
+
 export type MulchArea = BedBounds & {
   readonly id: string;
   readonly name: string;
   readonly layers: readonly MulchLayer[];
 };
+
 export type BedMulchPlan = { readonly version: 1; readonly areas: readonly MulchArea[] };
 
 const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) =>

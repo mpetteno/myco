@@ -1,6 +1,8 @@
-// What a plan must satisfy to be saved: its own fields, each area and what it holds, and
-// rows that fit. Drawing a plan goes through the same checks, so a plan that can be saved
-// can always be drawn. See docs/areas.md.
+/*
+ * What a plan must satisfy to be saved: its own fields, each area and what it holds, and
+ * rows that fit. Drawing a plan goes through the same checks, so a plan that can be saved
+ * can always be drawn. See docs/areas.md.
+ */
 
 import { MAX_MIXTURE_COMPONENTS, PERCENTAGE_TOLERANCE } from '@/domain/catalogue/seedMixture';
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
@@ -64,7 +66,7 @@ function validAreaFields(area: PlanArea): boolean {
   );
 }
 
-/** What an area of this kind may be used for: rows grow a crop, green manure is a sown mixture. */
+// What an area of this kind may be used for: rows grow a crop, green manure is a sown mixture.
 function validateAreaUse(area: PlanArea, t: Translator): string | null {
   if (area.kind === 'unplanted' && (area.prepared !== true || area.purpose !== 'crop'))
     return t('planting.validation.chooseMethod');
@@ -82,7 +84,7 @@ function validateAreaUse(area: PlanArea, t: Translator): string | null {
   return area.densityUnit === 'g_m2' ? null : t('planting.validation.broadcastUnit');
 }
 
-/** The mulch of one area. Layer identifiers are unique in the whole plan, so `layerIds` collects them. */
+// The mulch of one area. Layer identifiers are unique in the whole plan, so `layerIds` collects them.
 function validateAreaMulch(area: PlanArea, layerIds: Set<string>, bed: GardenDimensions, t: Translator): string | null {
   if (!Array.isArray(area.mulch) || area.mulch.length > MAX_MULCH_LAYERS) return t('planting.validation.layerLimit');
   if (!area.mulch.length) return null;
@@ -141,9 +143,10 @@ function validateSowing(area: BroadcastArea, t: Translator): string | null {
   return validPlantSnapshot(area.sowing.plant) ? null : t('planting.validation.broadcastCrop');
 }
 
-/** The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap. */
-/** What a plan check has accepted so far; it grows as each area passes. */
+// The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap.
+// What a plan check has accepted so far; it grows as each area passes.
 type Checked = { areas: PlanArea[]; layerIds: Set<string> };
+
 function validateArea(area: PlanArea, checked: Checked, bed: GardenDimensions, t: Translator): string | null {
   if (!area || typeof area !== 'object') return t('planting.validation.invalidArea');
   const holding = area.kind === 'rows' ? validateRow(area, t) : null;
@@ -159,7 +162,7 @@ function validateArea(area: PlanArea, checked: Checked, bed: GardenDimensions, t
   );
 }
 
-/** Everything about a plan that can be checked without laying out its rows. */
+// Everything about a plan that can be checked without laying out its rows.
 function validateAreaPlanFields(value: unknown, bed: GardenDimensions, t: Translator): string | null {
   const plan = value as BedAreaPlan;
   if (
@@ -189,6 +192,7 @@ function validateAreaPlanFields(value: unknown, bed: GardenDimensions, t: Transl
 export type CheckedAreaPlan =
   | { readonly error: string }
   | { readonly error: null; readonly rows: readonly PatternRowArea[]; readonly layouts: readonly PatternRowLayout[] };
+
 /** Checks a plan and lays out its rows: the one path that saving and drawing both take. */
 export function checkAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): CheckedAreaPlan {
   const invalid = validateAreaPlanFields(value, bed, t);

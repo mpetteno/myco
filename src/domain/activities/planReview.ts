@@ -1,7 +1,9 @@
-// What a review says has already happened to a plan, sorted the way the planner lists
-// it: scheduled, done, cancelled, then the rows still in the draft. Done work is listed
-// when it was recorded from this version of the draft; seedbed sowings and green manure
-// cuts are listed whatever the version, because later rows of the plan depend on them.
+/*
+ * What a review says has already happened to a plan, sorted the way the planner lists
+ * it: scheduled, done, cancelled, then the rows still in the draft. Done work is listed
+ * when it was recorded from this version of the draft; seedbed sowings and green manure
+ * cuts are listed whatever the version, because later rows of the plan depend on them.
+ */
 
 import type { ActivityReview, RelatedActivity } from './draftActivityPlan';
 import type { DraftSource } from './gardenTimeline';

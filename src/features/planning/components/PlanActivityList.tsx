@@ -8,7 +8,8 @@ import { Button } from '@/shared/ui/Button';
 import { PlanItemCard } from './cards/PlanItemCard';
 import { SowingCard } from './cards/SowingCard';
 import { TransplantCard } from './cards/TransplantCard';
-import { DraftActivityDisclosure, DraftActivityGroups } from './DraftActivityGroups';
+import { DraftActivityDisclosure } from './DraftActivityDisclosure';
+import { DraftActivityGroups } from './DraftActivityGroups';
 
 /** The activities of a plan draft by bed, each as its card. */
 export function PlanActivityList({ screen }: { screen: PlanDraftScreen }) {

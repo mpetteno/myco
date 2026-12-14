@@ -1,7 +1,8 @@
 import type { Bed, BedDetails } from '@/domain/layout/bed';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
+import { AdviceTabs } from '@/features/advice/components/AdviceTabs';
 import { BedSuggestions } from '@/features/advice/components/BedSuggestions';
-import { AdviceTabs, UpcomingWork } from '@/features/advice/components/GardenAdvice';
+import { UpcomingWork } from '@/features/advice/components/UpcomingWork';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { AreaFields } from '@/features/layout-editor/area/components/AreaFields';

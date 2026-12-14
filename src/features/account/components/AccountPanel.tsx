@@ -9,7 +9,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
-import { useAuthService } from './AuthServiceContext';
+import { useAuthService } from './AuthServiceProvider';
 import { useUserLanguage } from './UserLanguageProvider';
 
 type AccountPanelProps = { user: AppUser; beforeSignOut?: () => Promise<string | null> };

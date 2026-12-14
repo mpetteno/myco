@@ -8,16 +8,21 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',
   outsider = '33333333-3333-4333-8333-333333333333';
+
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
+
 const area = patternArea('single'),
   plant = area.pattern.plant;
+
 const scene = {
   name: 'Delete target',
   dimensions: { widthCm: 500, lengthCm: 500 },
   beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200, areaPlan: patternPlan(area) }],
   seedbed: { links: [], manual: [{ plant, seeds: 6 }] },
 };
+
 const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
+
 // Every table that holds rows of one garden.
 const owned = [
   'garden_members',
@@ -31,11 +36,14 @@ const owned = [
   'garden_notes',
   'garden_calendar_subscriptions',
 ];
+
 let db, garden, other;
 const asUser = (id) => actAs(db, id);
 const one = async (sql, args) => (await db.query(sql, args)).rows[0];
+
 const count = async (table, id = garden) =>
   Number((await one(`select count(*) from public.${table} where garden_id=$1`, [id])).count);
+
 const remove = (version = 1) => db.query('select public.delete_garden($1,$2)', [garden, version]);
 
 // Puts at least one row of the garden in every table it owns.
@@ -171,6 +179,7 @@ before(async () => {
   await fill(garden);
   await fill(other);
 });
+
 after(() => db.close());
 
 test('only the owner can delete; direct writes and anonymous calls remain blocked', async () => {

@@ -2,7 +2,7 @@ import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspe
 import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import { GardenPage } from '@/features/layout-editor/garden/components/GardenPage';
-import type { GardenSession } from '@/features/layout-editor/garden/components/GardenPage';
+import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

@@ -1,6 +1,8 @@
-// Companion advice for a bed plan: each pair of crops in its row areas, judged by the
-// catalogue's companion rules. Broadcast sowings take no part.
-// See docs/catalogues.md, "Using the catalogue".
+/*
+ * Companion advice for a bed plan: each pair of crops in its row areas, judged by the
+ * catalogue's companion rules. Broadcast sowings take no part.
+ * See docs/catalogues.md, "Using the catalogue".
+ */
 
 import { companionAdvice } from '@/domain/catalogue/catalogue';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
@@ -9,7 +11,7 @@ import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 
-/** The notes of every rule that applies to a pair of crops, joined, are cut at this length. */
+// The notes of every rule that applies to a pair of crops, joined, are cut at this length.
 const MAX_ADVICE_NOTES_LENGTH = 4000;
 
 export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdvice[] {

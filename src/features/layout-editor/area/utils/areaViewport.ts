@@ -1,12 +1,15 @@
-// The camera that centres one area of a bed in the canvas, at `zoom` times the scale at which
-// the area alone would fit. Positions are in pixels and the scale in pixels per cm; the view
-// turns a quarter when the area fits the canvas better that way.
+/*
+ * The camera that centres one area of a bed in the canvas, at `zoom` times the scale at which
+ * the area alone would fit. Positions are in pixels and the scale in pixels per cm; the view
+ * turns a quarter when the area fits the canvas better that way.
+ */
 
 import type { BedBounds } from '@/domain/layout/bed';
 import type { PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';
 import { getGardenViewport } from '@/features/layout-editor/garden/utils/gardenViewport';
 
 export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };
+
 export function getAreaViewport(
   area: BedBounds,
   sizePx: { width: number; height: number },

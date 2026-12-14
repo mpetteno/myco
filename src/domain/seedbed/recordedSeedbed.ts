@@ -1,6 +1,8 @@
-// The seedbed as recorded, and the lines of a sowing or transplant plan. The seedlings left on a
-// day are those sown minus those transplanted, lost or discarded up to that day, crop by crop.
-// See docs/history.md, "Seedbed".
+/*
+ * The seedbed as recorded, and the lines of a sowing or transplant plan. The seedlings left on a
+ * day are those sown minus those transplanted, lost or discarded up to that day, crop by crop.
+ * See docs/history.md, "Seedbed".
+ */
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
@@ -13,12 +15,14 @@ import type { SeedbedGroup, SeedbedLink, SeedbedPlant } from './seedbed';
 export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
 export type SeedbedAdjustment = 'loss' | 'discard';
 type AreaContribution = SeedbedGroup['sources'][number];
+
 export type SeedbedPlanLine = {
   readonly plant: SeedbedPlant;
   readonly planned: number;
   readonly buffer: number;
   readonly sources: readonly AreaContribution[];
 };
+
 export type SeedbedActual = {
   readonly actual: number;
   readonly lost: number;
@@ -26,6 +30,7 @@ export type SeedbedActual = {
   readonly positions?: readonly string[];
   readonly seedbedCount?: number;
 };
+
 export type SeedbedChange = {
   readonly plant: SeedbedPlant;
   readonly sown: number;
@@ -34,6 +39,7 @@ export type SeedbedChange = {
   readonly discarded: number;
   readonly area?: AreaContribution;
 };
+
 export type SeedbedEvent = {
   readonly id: string;
   readonly taskId: string;
@@ -47,6 +53,7 @@ export type SeedbedEvent = {
 
 export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
   type === 'seedbed_sowing' || type === 'transplant';
+
 export const isSeedbedOnlyActivity = (type: string): type is 'seedbed_discard' | 'seedbed_loss' | 'seedbed_sowing' =>
   type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
 

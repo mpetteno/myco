@@ -1,7 +1,9 @@
-// What the cards of the plan draft share: its rows, what the review and the seedbed say
-// about them, and the actions that change them. usePlanDraftController.ts builds the value on
-// every render; a card reads it with `usePlanner`, so nothing here is memoized or kept
-// between renders.
+/*
+ * What the cards of the plan draft share: its rows, what the review and the seedbed say
+ * about them, and the actions that change them. usePlanDraftController.ts builds the value on
+ * every render; a card reads it with `usePlanner`, so nothing here is memoized or kept
+ * between renders.
+ */
 
 import { createContext, useContext } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
@@ -24,7 +26,8 @@ import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
 import type { TransplantDay } from '@/features/planning/components/cards/TransplantDateCard';
-import type { useAmendmentHistory } from '@/features/planning/components/rows/PreparationAmendmentFields';
+
+import type { useAmendmentHistory } from './useAmendmentHistory';
 
 /** A transplant already on the calendar whose positions are being changed, before it is saved. */
 export type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };

@@ -1,6 +1,8 @@
-// Changes to the rows of a plan draft that stay in the browser until the plan is saved or
-// scheduled. A row of a hidden activity joins the edited rows on its first change, and a
-// change to a green manure cut is copied onto the sowing that plans it.
+/*
+ * Changes to the rows of a plan draft that stay in the browser until the plan is saved or
+ * scheduled. A row of a hidden activity joins the edited rows on its first change, and a
+ * change to a green manure cut is copied onto the sowing that plans it.
+ */
 
 import { draftRowKey, savedRow } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';

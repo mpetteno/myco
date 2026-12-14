@@ -1,5 +1,8 @@
-// Loads the garden workspace for the UI tests with stand-ins for every repository
-// and, unless a test asks for the real one, for the canvas.
+/*
+ * Loads the garden workspace for the UI tests with stand-ins for every repository
+ * and, unless a test asks for the real one, for the canvas.
+ */
+
 import { writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
@@ -10,6 +13,7 @@ const ground = join(directory, 'ground.mjs');
 const mulch = join(directory, 'mulch.mjs');
 const mixtures = join(directory, 'mixtures.mjs');
 const references = join(directory, 'references.mjs');
+
 writeFileSync(
   references,
   `export const saveReference = async () => { throw Error('Unexpected reference write'); };
@@ -19,11 +23,13 @@ export const loadReferenceData = async () => {
   return globalThis.__editorFixture.references ?? { plant_cultivars: [], plant_guidance: [], plant_depths: [], calendar_profiles: [], calendar_coverage: [], plant_calendar_entries: [], rotation_rules: [], mulch_categories: [], plant_types: [], plant_families: [], calendar_windows: [], isAdmin: false };
 };`,
 );
+
 writeFileSync(
   mixtures,
   `export const loadSeedMixtures = async () => globalThis.__editorFixture.seedMixtures ?? [];
 export const saveSeedMixture = async () => { throw Error('Seed mixture editing is outside this fixture'); };`,
 );
+
 const repository = join(directory, 'repository.mjs');
 const canvas = join(directory, 'canvas.mjs');
 const gardenCanvas = join(directory, 'garden-canvas.mjs');
@@ -31,17 +37,20 @@ const history = join(directory, 'history.mjs');
 const editing = join(directory, 'history-editing.mjs');
 const konva = join(directory, 'konva.mjs');
 const tasks = join(directory, 'tasks.mjs');
+
 writeFileSync(
   tasks,
   `export const taskError = e => e instanceof Error ? e : new Error('Task unavailable');
 export const loadWork=async()=>{const f=globalThis.__editorFixture;return {tasks:structuredClone(f.tasks??[]),events:structuredClone((f.historyEvents??[]).map(e=>({...e,deleted:false}))),planningAvailable:f.planningAvailable??false}};`,
 );
+
 writeFileSync(
   catalogue,
   `export const loadCatalogue = async () => globalThis.__editorFixture.catalogue;
   export const saveFamily = async () => { throw Error('Unexpected catalogue write'); };
   export const savePlant = saveFamily; export const saveRule = saveFamily;`,
 );
+
 writeFileSync(
   ground,
   `export const useGroundCatalogue = () => ({
@@ -50,12 +59,14 @@ writeFileSync(
 export const saveGroundCatalogue = async () => { throw Error('Unexpected product catalogue write'); };
 export const removePreparationRate = saveGroundCatalogue;`,
 );
+
 writeFileSync(
   mulch,
   `export const loadMulchCatalogue = async () => globalThis.__editorFixture.mulchCatalogue ?? { types: [], isAdmin: false };
   export const removeMulchType = async () => { throw Error('Unexpected mulch catalogue removal'); };
   export const saveMulchType = async () => { throw Error('Unexpected mulch catalogue write'); };`,
 );
+
 writeFileSync(
   repository,
   `export const listGardens = async () => structuredClone(globalThis.__page?.store?.gardens ?? []);
@@ -68,6 +79,7 @@ export const loadGarden = async (id) => {
   return structuredClone(fixture.currentGarden ?? { ...fixture.historyDocument,id,ownerId:'owner-a',version:1,updatedAt:'2026-11-16T12:00:00Z' });
 };`,
 );
+
 writeFileSync(
   canvas,
   `import { createElement } from 'react';
@@ -81,6 +93,7 @@ writeFileSync(
       tabIndex: keyboardEnabled ? 0 : undefined });
   };`,
 );
+
 writeFileSync(
   gardenCanvas,
   `import { createElement } from 'react';
@@ -88,6 +101,7 @@ writeFileSync(
   export const GardenCanvas = (props) => { globalThis.__gardenCanvas = props;
     return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelect(props.beds[0].id, { activate: true }) }, 'Select fixture bed'); };`,
 );
+
 writeFileSync(
   history,
   `export const loadSuggestionHistory = async () => {
@@ -102,6 +116,7 @@ writeFileSync(
     return structuredClone(globalThis.__editorFixture.historyEvents.find(event => event.id === id));
   };`,
 );
+
 writeFileSync(
   editing,
   `export const deleteHistoryEntry = async(gardenId,eventId,version,requestId) => {
@@ -124,6 +139,7 @@ export const saveHistoricalEvent = async (gardenId,draft,document,details,eventI
   fixture.historyEvents=[...(fixture.historyEvents??[]).filter(item=>item.id!==eventId),event];return event;
 };`,
 );
+
 writeFileSync(
   konva,
   `import { createElement } from 'react';
@@ -157,10 +173,11 @@ export const editorFixturePlugin = (realCanvas = false) => ({
   },
 });
 
-// React stays out of the bundle so the components and the test's renderer share one copy.
+/** React stays out of the bundle so the components and the test's renderer share one copy. */
 export const loadEditor = () =>
   loadModule('tests/support/editor-modules.ts', 'editor', {
     plugins: [editorFixturePlugin()],
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
+
 export const cleanupEditor = cleanupModules;

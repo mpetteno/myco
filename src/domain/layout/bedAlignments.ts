@@ -1,7 +1,9 @@
-// The lines along which a bed is aligned with the garden border or with another bed: an edge
-// on an edge, or a centre on a centre. Only exact alignments count. A vertical line is given
-// by its x and a horizontal one by its y, in cm from the garden's top-left corner.
-// See docs/planting.md, "Lay out the garden".
+/*
+ * The lines along which a bed is aligned with the garden border or with another bed: an edge
+ * on an edge, or a centre on a centre. Only exact alignments count. A vertical line is given
+ * by its x and a horizontal one by its y, in cm from the garden's top-left corner.
+ * See docs/planting.md, "Lay out the garden".
+ */
 
 import type { Bed } from './bed';
 import type { GardenDimensions } from './garden';

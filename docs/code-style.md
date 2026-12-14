@@ -12,7 +12,8 @@ new and changed code.
 | --- | --- |
 | `npm run format` | Rewrites every file into the one format (Oxfmt, `.oxfmtrc.json`). |
 | `npm run format:check` | Fails when a file is not in that format. Changes nothing. |
-| `npm run lint` | Runs Oxlint (`.oxlintrc.json`), including the rules that read types. |
+| `npm run lint` | Runs Oxlint (`.oxlintrc.json`), including the rules that read types and the project's own rules in `scripts/lint-react-budgets.mjs` and `scripts/lint-file-layout.mjs`. |
+| `npx oxlint --fix` | Fixes what a rule can fix by itself, such as the comment style and the blank lines of `file-layout`. |
 | `npm run lint:baseline` | Records the warning counts after a clean-up lowered them. |
 | `npm run test:architecture` | Runs the rules that are written as tests. |
 
@@ -71,8 +72,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   and `work`; `garden-workspace/components/screens`, `phone` and `header`;
   `layout-editor/bed/components/drawing` and `inspector`. `domain` and
   `shared` are not split this way. [`feature-folders.test.mjs`]
-- One component to a file, named like the file.
-  [lint, counted: `react/no-multi-comp`]
+- One exported component to a file, named like the file; see [React](#react).
+  [lint: `react-budgets/component-file`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
 - An import inside a folder is relative; one that leaves the folder starts at
@@ -82,6 +83,42 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 - Types are written with `type` and imported with `import type`. [lint]
 - A name says what the value is and carries its unit: `widthCm`,
   `GRID_SIZE_CM`. No abbreviations, except `t` for the translator.
+
+## Inside a file
+
+Every file reads top down in the same order, so the place of a thing says what
+it is.
+
+1. The header, for a logic file (see [Comments](#comments)).
+2. The imports, sorted by the formatter.
+3. Constants and types.
+4. The exports.
+5. The private helpers that the exports use, below them. Function
+   declarations make this work: they can be called before the line that
+   defines them. [lint, counted: `file-layout/file-order`]
+
+By kind of file:
+
+| File | Order |
+| --- | --- |
+| Component (`components/`) | constants, `type Props`, the component, private helpers |
+| Hook (`hooks/`) | the option and return types, the hook, private helpers |
+| Repository (`api/`) | constants and error-code tables, the types, one export for each backend call, the private functions that turn rows into values |
+| Logic (`utils/`, `src/domain`) | constants, the types, the exported functions, private helpers |
+| Types (`types/`) | the types only, grouped by what they describe |
+
+Inside a component or a hook, in this order: context and other hooks, state
+and refs, values worked out from them, effects, handlers, early returns, and
+last the markup or the value returned. The linter checks the order of the
+React hooks (state and refs, then `useMemo` and `useCallback`, then effects),
+and that no hook is called below an effect; the rest is checked in review.
+Moving a custom hook past an effect changes the order the effects run in, so
+such a move is tested. [lint, counted: `file-layout/hook-order`]
+
+A blank line stands around every top-level declaration that spans several
+lines, and before one that has a comment of its own. Declarations of one line
+may stay together under one comment. The formatter keeps blank lines but does
+not add them. [lint: `file-layout/blank-lines`, which fixes it]
 
 ## Functions and types
 
@@ -124,6 +161,13 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 
 ## React
 
+- A `.tsx` file exports one component, named like the file. A private
+  component of at most 30 lines may stay beside the one that uses it; a larger
+  one, or one another file uses, gets a file of its own. What two components
+  share goes to the folder of its kind: a type to `types`, a helper to
+  `utils`, a hook to `hooks`. A component's own props type, or the handle it
+  gives through a ref, stays in its file and is exported from there.
+  [lint: `react-budgets/component-file`]
 - A component takes at most eight props and holds at most six `useState`. Past
   that, group the props by what they are about, split the component or pass
   children, and move state that belongs together into a reducer or a named
@@ -212,14 +256,20 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 Names, types and units say what the code is, and these guides say how the app
 works. A comment carries only what neither can. [`documentation.test.mjs`]
 
-- Start every logic file with a header: `//` lines that say what the module
-  owns and its main rule, and `See docs/x.md, "Heading".` where a guide covers
-  it. Logic files are the `.ts` files of `src`, the Edge Functions and the
-  scripts. A component has no header.
+- Start every logic file with a header: one `/* … */` block that says what the
+  module owns and its main rule, and `See docs/x.md, "Heading".` where a guide
+  covers it. Logic files are the `.ts` files of `src`, the Edge Functions and
+  the scripts; a test or a test helper that has a header writes it the same
+  way. A component has no header. The header is a plain block, not `/** */`,
+  so an editor never takes it for the description of the first function, and
+  a blank line separates it from the code. [lint:
+  `file-layout/header-comment`, which fixes it]
 - Below the header, comment only what the name and the types cannot carry: a
   rule, a reason, a unit, a side effect, an error the caller must handle.
-- Write one `/** sentence */` on an export, so an editor shows it wherever the
-  export is used, and `//` inside a function. No `@param`, no `@returns`.
+- Write `/** one sentence */` only where an editor shows it on hover: on an
+  export, and on a member of a type, a class or an object (a prop, a field).
+  Every other comment is `//`, private helpers and constants included. No
+  `@param`, no `@returns`. [lint: `file-layout/doc-comment`, which fixes it]
 - In `src/shared/ui`, a prop whose effect its name does not show has such a
   sentence.
 - A file or a heading that a comment names must exist. A file that moves takes

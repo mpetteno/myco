@@ -71,6 +71,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   await click('Suggestions');
   assert.equal(currentArea().pattern.entries[1].plant.id, 'type-c', 'replacement survives reopening');
 });
+
 test('alternating-row replacement targets one repeated entry and keeps its target through reordering and cultivar replacement', async () => {
   const area = replacementArea('alternating');
   area.rowCount = 3;
@@ -97,6 +98,7 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
   assert.equal(updated.rowCount, 3);
   assert.equal(updated.rowSpacingCm, 40);
 });
+
 test('Suggestions explains blocked replacements without saving or changing a mixed pattern', async () => {
   const area = replacementArea(),
     options = replacementOptions();
@@ -111,6 +113,7 @@ test('Suggestions explains blocked replacements without saving or changing a mix
   assert.equal(globalThis.__editorFixture.saves.length, 0);
   assert.deepEqual(globalThis.__editorCanvas.plan, patternPlan(area));
 });
+
 test('stale component actions cannot replace a changed target, changed pattern, removed entry or converted area', async () => {
   const area = replacementArea('alternating');
   area.rowCount = 3;

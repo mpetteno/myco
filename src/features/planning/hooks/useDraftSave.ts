@@ -1,6 +1,8 @@
-// Saves what the plan of a draft changes in the draft itself: the plantings it removes and
-// the seedbed it changes. When the document stays the same only the rows are kept, in this
-// browser; otherwise the draft is saved and the rows are rebuilt from the new version.
+/*
+ * Saves what the plan of a draft changes in the draft itself: the plantings it removes and
+ * the seedbed it changes. When the document stays the same only the rows are kept, in this
+ * browser; otherwise the draft is saved and the rows are rebuilt from the new version.
+ */
 
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { documentOf, sameDocument } from '@/domain/activities/gardenTimeline';

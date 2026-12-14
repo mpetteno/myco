@@ -1,7 +1,9 @@
-// Resizing a bed by one of its eight handles: the dragged edge or corner goes to the 5 cm grid
-// and the opposite one stays. The areas are scaled with the bed, and the resize is refused when
-// they no longer fit, or when the bed would leave the garden or lie over something else.
-// See docs/planting.md, "Lay out the garden".
+/*
+ * Resizing a bed by one of its eight handles: the dragged edge or corner goes to the 5 cm grid
+ * and the opposite one stays. The areas are scaled with the bed, and the resize is refused when
+ * they no longer fit, or when the bed would leave the garden or lie over something else.
+ * See docs/planting.md, "Lay out the garden".
+ */
 
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
@@ -53,7 +55,7 @@ export function bedResizeError(
   return null;
 }
 
-/** Who hears why a resize was refused, and in which language. */
+// Who hears why a resize was refused, and in which language.
 type BlockedResize = { readonly t: Translator; readonly onBlocked: (message: string | null) => void };
 
 export function getResizedBed(

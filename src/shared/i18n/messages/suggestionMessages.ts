@@ -1,6 +1,8 @@
-// Messages of crop suggestions: the panel and the reasons the advice gives for or against a
-// crop. Each key has English and Italian; a third table holds the Italian of the reference
-// labels the advice panel shows, whose English is in referenceMessages.ts.
+/*
+ * Messages of crop suggestions: the panel and the reasons the advice gives for or against a
+ * crop. Each key has English and Italian; a third table holds the Italian of the reference
+ * labels the advice panel shows, whose English is in referenceMessages.ts.
+ */
 
 export const suggestionMessages = {
   'suggestions.title': 'Suggestions',

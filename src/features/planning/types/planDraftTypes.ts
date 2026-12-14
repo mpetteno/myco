@@ -1,6 +1,8 @@
-// What a plan draft is opened with, and the state its hooks share. Each hook behind
-// usePlanDraftController.ts owns one part of it; the types live here so that the hooks
-// can be put together without importing each other.
+/*
+ * What a plan draft is opened with, and the state its hooks share. Each hook behind
+ * usePlanDraftController.ts owns one part of it; the types live here so that the hooks
+ * can be put together without importing each other.
+ */
 
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -36,6 +38,7 @@ export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; tod
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
 export type Removal = { row: PlannerRow; removeCrops: boolean; positionsOnly?: boolean };
 export type ReviewContext = { source: DraftSource; review: ActivityReview; proposals: readonly Suggestion[] };
+
 /** What the rows are rebuilt from after the draft was saved. It is kept until that succeeds. */
 export type RefreshContext = {
   source: DraftSource;
@@ -43,6 +46,7 @@ export type RefreshContext = {
   removedKeys: ReadonlySet<string>;
   editedRows: readonly PlannerRow[];
 };
+
 /** The activity in the record dialog: a row of the plan, or an activity already on the calendar. */
 export type Recording = { row?: PlannerRow; task: PlannedTask };
 

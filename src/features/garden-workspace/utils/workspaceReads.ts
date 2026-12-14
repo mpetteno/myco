@@ -1,6 +1,8 @@
-// What the garden workspace inspects for a calendar entry, a task or a day, read again from
-// the backend so a task completed elsewhere shows as recorded. Also the screen and the bed
-// an inspection opens on.
+/*
+ * What the garden workspace inspects for a calendar entry, a task or a day, read again from
+ * the backend so a task completed elsewhere shows as recorded. Also the screen and the bed
+ * an inspection opens on.
+ */
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';

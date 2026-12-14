@@ -1,5 +1,7 @@
-// Messages of garden notes: the list and its filters, the note form, and the photo field and
-// camera that the catalogue forms use too. Each key has English and Italian.
+/*
+ * Messages of garden notes: the list and its filters, the note form, and the photo field and
+ * camera that the catalogue forms use too. Each key has English and Italian.
+ */
 
 export const noteMessages = {
   'notes.title': 'Notes',

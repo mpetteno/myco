@@ -1,6 +1,8 @@
-// The camera of a plan drawing: where the plan's origin falls on the canvas in pixels, the
-// scale in pixels per cm, and whether the view is turned a quarter. Zoom, fit and pan return a
-// changed copy and leave the camera given as it is. See docs/planting.md, "Lay out the garden".
+/*
+ * The camera of a plan drawing: where the plan's origin falls on the canvas in pixels, the
+ * scale in pixels per cm, and whether the view is turned a quarter. Zoom, fit and pan return a
+ * changed copy and leave the camera given as it is. See docs/planting.md, "Lay out the garden".
+ */
 
 import type { BedBounds } from '@/domain/layout/bed';
 

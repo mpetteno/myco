@@ -10,7 +10,7 @@ import { inspectionDocument } from '@/features/actual-state/utils/gardenInspecti
 import { phoneDate } from '@/features/garden-workspace/utils/phoneDate';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedActivityFields';
+import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';

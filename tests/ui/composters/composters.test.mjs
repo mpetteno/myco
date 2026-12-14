@@ -109,6 +109,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   await click('Next record');
   assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter removed/);
 });
+
 test('composter coverage uses actual bed sizes and the layout being viewed', async () => {
   const bin = { id: crypto.randomUUID(), name: 'Full bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
   const otherBin = { ...bin, id: crypto.randomUUID(), name: 'Second bin', xCm: 400 };
@@ -248,6 +249,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.match(coverage().textContent, /This layout has no beds/);
   assert.equal(depth(), null);
 });
+
 test('phone recap opens alphabetized composters directly and keeps notes scoped to the selected bin', async () => {
   const restore = emulatePhone();
   const bin = { id: 'orchard-bin', name: 'Orchard bin', shape: 'cube', sideCm: 60, xCm: 120, yCm: 0 };
@@ -310,6 +312,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     restore();
   }
 });
+
 test('phone Activities describe composter changes and skip position-only saves', async () => {
   const small = { ...garden, dimensions: { widthCm: 100, lengthCm: 100 } };
   const restore = emulatePhone();
@@ -346,6 +349,7 @@ test('phone Activities describe composter changes and skip position-only saves',
     restore();
   }
 });
+
 test('a past layout displays only the fill readings through the viewed day', async () => {
   const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
   const past = record('past-bin', '2026-01-03', { ...garden, composters: [bin] });

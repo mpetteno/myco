@@ -7,7 +7,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 
-import { useAuthService } from './AuthServiceContext';
+import { useAuthService } from './AuthServiceProvider';
 
 type LanguagePreference = {
   preference: InterfaceLanguage;
@@ -15,6 +15,7 @@ type LanguagePreference = {
   failed: boolean;
   change: (value: InterfaceLanguage) => Promise<void>;
 };
+
 const Context = createContext<LanguagePreference | null>(null);
 export const useUserLanguage = (): LanguagePreference | null => useContext(Context);
 

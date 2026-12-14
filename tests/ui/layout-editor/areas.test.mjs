@@ -41,6 +41,7 @@ test('each area has its own saved direction and row count, defaulting to the lon
   await type('planting-row-count', '');
   assert.ok(document.getElementById('planting-row-spacing'));
 });
+
 test('a row count can be entered even when the catalogue has no row-spacing recommendation', async () => {
   await openBed();
   globalThis.__editorFixture.catalogue.families[0].rowSpacingCm = null;
@@ -50,6 +51,7 @@ test('a row count can be entered even when the catalogue has no row-spacing reco
   assert.equal(saved.areas[0].rowCount, 2);
   assert.equal(saved.areas[0].pattern.plant.rowSpacingCm, null);
 });
+
 test('area resize commits balance borders, compress rows, reject cropping and keep warnings advisory', async () => {
   await openBed();
   await click('Add area');
@@ -63,6 +65,7 @@ test('area resize commits balance borders, compress rows, reject cropping and ke
 
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 80);
 });
+
 test('drag handles restore the last fitting geometry instead of letting rows lose their margins', async () => {
   const rectangle = { ...rows({ rowCount: 3 }), name: 'Area fixture' };
   const previews = [],
@@ -106,6 +109,7 @@ test('drag handles restore the last fitting geometry instead of letting rows los
   handle.onDragEnd({ target: node });
   assert.equal(commits[0].widthCm, 80);
 });
+
 test('area name and live size sit in a fixed-height information bar with a text warning', async () => {
   setRoot(createRoot(document.getElementById('root')));
   const area = rows({ widthCm: 80, rowCount: 3 });
@@ -122,6 +126,7 @@ test('area name and live size sit in a fixed-height information bar with a text 
   assert.match(document.body.textContent, /80 × 200 cm/);
   assert.match(document.body.textContent, /Some plant or row gaps are below saved recommendations/);
 });
+
 test('inline area focus keeps the bed page, editable panels and autosave history shared', async () => {
   await openBed();
   await click('Add area');
@@ -148,6 +153,7 @@ test('inline area focus keeps the bed page, editable panels and autosave history
   assert.equal(saved.mulch.length, 1);
   assert.equal(document.querySelector('dialog'), null);
 });
+
 test('expanding a focused area autosaves the changed neighbour in the same garden revision', async () => {
   await openBed();
   await click('Add area');
@@ -173,6 +179,7 @@ test('expanding a focused area autosaves the changed neighbour in the same garde
   await click('Edit bed');
   assert.deepEqual(globalThis.__editorCanvas.plan.areas, saved);
 });
+
 test('area fields reset independently, omit orientation sizes and automatic-count wording, and use a red removal button', async () => {
   await openBed();
   await click('Add area');
@@ -193,6 +200,7 @@ test('area fields reset independently, omit orientation sizes and automatic-coun
   assert.equal(document.getElementById('planting-plant-spacing').value, '30');
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].rowCount, 2);
 });
+
 test('areas cannot be created without a catalogue crop or seed mixture', async () => {
   await openBed();
   globalThis.__editorFixture.catalogue.plants = [];
@@ -202,6 +210,7 @@ test('areas cannot be created without a catalogue crop or seed mixture', async (
   assert.equal(globalThis.__editorFixture.saves.length, 0);
   assert.match(document.body.textContent, /Add a crop or seed mixture/);
 });
+
 test('adjacent areas retain all their plants without a cross-area spacing control or override warning', async () => {
   const first = rows({
     widthCm: 50,
@@ -219,6 +228,7 @@ test('adjacent areas retain all their plants without a cross-area spacing contro
   assert.ok(!document.body.textContent.includes('Spacing checks between different areas are overridden'));
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
+
 test('area settings contain fields and validation without explanatory paragraphs', async () => {
   await openBed();
   await click('Add area');
@@ -257,6 +267,7 @@ test('area settings contain fields and validation without explanatory paragraphs
   ])
     assert.ok(!controls().textContent.includes(text));
 });
+
 test('area deletion and confirmed clearing can restore complete planting and mulch snapshots', async () => {
   const groundWork = [{ id: 'bed-work', title: 'Prepare soil', notes: '', type: 'prepare_ground' }];
   const area = rows({ mulch: [{ id: 'mulch-layer', material: straw }] });
@@ -290,6 +301,7 @@ test('area deletion and confirmed clearing can restore complete planting and mul
   await click('Undo');
   assert.deepEqual(globalThis.__editorCanvas.plan, original);
 });
+
 test('undoing a zoomed area keeps the bed page usable', async () => {
   await openBed();
   await click('Add area');
@@ -300,6 +312,7 @@ test('undoing a zoomed area keeps the bed page usable', async () => {
   assert.equal(globalThis.__editorCanvas.plan.areas.length, 0);
   assert.equal(button('Undo').disabled, true);
 });
+
 test('numeric geometry rejects overflow and off-grid input and saves valid positions through the usual queue', async () => {
   await openBed();
   await click('Settings');
@@ -330,6 +343,7 @@ test('numeric geometry rejects overflow and off-grid input and saves valid posit
   await click('Undo');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].lengthCm, 200);
 });
+
 test('explicit area resize survives adjustments and ends on Done, deselection, undo and redo', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ id: 'resize-area' })) });
   assert.equal(globalThis.__editorCanvas.resizing, false);
@@ -361,6 +375,7 @@ test('explicit area resize survives adjustments and ends on Done, deselection, u
   await selectArea();
   assert.equal(globalThis.__editorCanvas.panning, false);
 });
+
 test('creating an area starts resizing; focused editor shares mode and visible redo', async () => {
   await openBed();
   await click('Add area');

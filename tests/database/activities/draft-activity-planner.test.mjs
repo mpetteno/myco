@@ -17,6 +17,7 @@ const today = '2026-03-10';
 const bed = { id: 'raised', name: 'Raised bed', xCm: 0, yCm: 0, widthCm: 250, lengthCm: 150 };
 const base = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed] };
 const layers = [{ id: 'straw-layer', material: { id: 'straw', name: 'Straw', version: 1, notes: '' } }];
+
 const cropArea = {
   ...patternArea('single'),
   id: 'tomatoes',
@@ -26,6 +27,7 @@ const cropArea = {
   lengthCm: 100,
   mulch: layers,
 };
+
 const neighbour = { ...cropArea, id: 'neighbour', xCm: 125, mulch: [] };
 const layout = (areas, extra) => ({ ...base, beds: [{ ...bed, areaPlan: patternPlan(...areas) }], ...extra });
 const one = async (sql, args) => (await db.query(sql, args)).rows[0];
@@ -35,6 +37,7 @@ const asAdmin = () => actAs(db, null);
 
 const save = (garden, document, draftId = id(), version = null) =>
   one('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [garden, draftId, version, id(), 'Plan', document]);
+
 const record = (draft, date) =>
   one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
     draft.garden_id,
@@ -47,6 +50,7 @@ const record = (draft, date) =>
     '',
     null,
   ]);
+
 async function createGarden(document = base) {
   const { id: garden } = await one(
     'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
@@ -55,6 +59,7 @@ async function createGarden(document = base) {
   await record(await save(garden, document), baselineDate);
   return garden;
 }
+
 async function recordComposters(garden, date, composters) {
   const latest = await one(
     `select id,version from public.garden_records
@@ -81,6 +86,7 @@ const review = async (draft) =>
       today,
     ])
   ).info;
+
 const schedule = async (draft, info, rows, request = id()) =>
   (
     await db.query('select * from public.schedule_garden_activities($1,$2,$3,$4,$5,$6,$7,$8)', [
@@ -94,6 +100,7 @@ const schedule = async (draft, info, rows, request = id()) =>
       rows,
     ])
   ).rows;
+
 const work = (activityType, plannedDate = plantingDate, scope = {}) => ({
   activityType,
   plannedDate,
@@ -101,7 +108,9 @@ const work = (activityType, plannedDate = plantingDate, scope = {}) => ({
   bedId: bed.id,
   ...scope,
 });
+
 const areaScope = { areaId: cropArea.id };
+
 const done = (task, date, request = id()) =>
   one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true)', [
     task.garden_id,
@@ -111,8 +120,10 @@ const done = (task, date, request = id()) =>
     date,
     'Finished',
   ]);
+
 const scene = async (task) =>
   (await one('select scene from public.garden_records where id=$1', [task.completion_record_id])).scene;
+
 const completeSeedbed = (task, date, actual, request = id()) =>
   one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
     task.garden_id,
@@ -123,6 +134,7 @@ const completeSeedbed = (task, date, actual, request = id()) =>
     '',
     [{ actual, lost: 0, discarded: 0 }],
   ]);
+
 const recordActivity = (draft, info, row, date, { actual = null, request = id(), notes = '', confirmed = true } = {}) =>
   one('select * from public.record_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [
     draft.garden_id,
@@ -188,6 +200,7 @@ before(async () => {
   await seedCatalogue(db);
   await user(owner);
 });
+
 after(() => db.close());
 
 test('closing a draft requires completed work and preserves the draft and activity records', async () => {
@@ -1490,12 +1503,15 @@ const greenArea = {
     },
   },
 };
+
 const cutRow = (profile = 'spring', sowingId) => ({
   ...work('mulch', '2026-03-08', areaScope),
   title: 'Cut green manure for mulch',
   greenManureCut: { profile, sowingId, nextCropDate: '2026-03-09' },
 });
+
 const greenSowingRow = { ...work('planting', plantingDate, areaScope), greenManureSowing: true };
+
 const unplan = (draft, task) =>
   db.query('select public.unplan_garden_activity($1,$2,$3,$4,$5)', [
     draft.garden_id,
@@ -1504,6 +1520,7 @@ const unplan = (draft, task) =>
     task.id,
     task.version,
   ]);
+
 const reviseGreenTask = (task, date, cancel = false) => revise(task, { date, cancel });
 
 test('a linked green manure cut records the current area as mulch once and preserves its other layers', async () => {

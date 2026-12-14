@@ -10,9 +10,12 @@ const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 const { act, createElement } = await import('react'),
   { createRoot } = await import('react-dom/client');
+
 const stub = join(directory, 'repository.mjs');
+
 writeFileSync(
   stub,
   `export const listGardens=async()=>globalThis.__gardens.listGate??structuredClone(globalThis.__gardens.documents);
@@ -20,8 +23,10 @@ export const loadGarden=async id=>{if(id===globalThis.__gardens.deniedId)throw {
 export const createGarden=async()=>{throw Error('Unexpected creation')};
 export const deleteGarden=async garden=>{globalThis.__gardens.deletions.push(garden);await globalThis.__gardens.remove?.();globalThis.__gardens.documents=globalThis.__gardens.documents.filter(g=>g.id!==garden.id)};`,
 );
+
 const entry = join(directory, 'entry.ts');
 writeFileSync(entry, `export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/hooks/useGardens.ts'))}`);
+
 const { useGardens } = await loadModule(entry, 'store', {
   plugins: [
     {
@@ -34,6 +39,7 @@ const { useGardens } = await loadModule(entry, 'store', {
   ],
   external: ['react', 'react/jsx-runtime'],
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();

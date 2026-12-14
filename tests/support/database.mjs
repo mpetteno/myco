@@ -1,11 +1,15 @@
-// Builds a test database the way a fresh environment is built: the platform
-// contract for plain PostgreSQL, then every migration in order. Every database
-// test starts here, so they all run against the schema that is deployed.
+/*
+ * Builds a test database the way a fresh environment is built: the platform
+ * contract for plain PostgreSQL, then every migration in order. Every database
+ * test starts here, so they all run against the schema that is deployed.
+ */
+
 import { readFile, readdir } from 'node:fs/promises';
 
 import { PGlite } from '@electric-sql/pglite';
 
 let sources;
+
 async function schemaSources() {
   const names = (await readdir('db/migrations')).filter((name) => name.endsWith('.sql')).sort();
   return Promise.all(

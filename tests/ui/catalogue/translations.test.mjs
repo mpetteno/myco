@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
+
 for (const key of [
   'window',
   'document',
@@ -17,30 +18,39 @@ for (const key of [
   'Event',
 ])
   globalThis[key] = dom.window[key];
+
 window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
+
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
 const { createRoot: createReactRoot } = await import('react-dom/client');
+
 const m = await loadModule('tests/ui/catalogue/translation-modules.ts', 'translation', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   supabaseClient: 'globalThis.__translationClient',
 });
+
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
 let root, fixture;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();
 });
+
 const family = { id: 'family-a', name: 'Apiaceae', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
+
 const crop = {
   id: 'crop-a',
   name: 'Carrot',
@@ -52,8 +62,10 @@ const crop = {
   borderDistanceCm: 15,
   scientificName: 'Daucus carota',
 };
+
 const catalogue = { families: [family], plants: [crop], cultivars: [], rules: [], isAdmin: true };
 const snapshot = m.snapshotPlant(crop, catalogue);
+
 const entry = {
   entity: 'plant_types',
   entry_id: crop.id,
@@ -62,6 +74,7 @@ const entry = {
   source: { name: 'Carrot', notes: 'Original note' },
   context: {},
 };
+
 function data(admin = true) {
   return {
     entries: [
@@ -108,6 +121,7 @@ function data(admin = true) {
     ],
   };
 }
+
 function setup(admin = true) {
   fixture = { data: data(admin), calls: [], reads: [], gate: null, error: null };
   globalThis.__translationClient = {
@@ -156,6 +170,7 @@ function setup(admin = true) {
     },
   };
 }
+
 function Probe() {
   const text = m.useCatalogueText(),
     nav = m.useWorkspaceNavigation();
@@ -166,6 +181,7 @@ function Probe() {
     h('button', { onClick: () => nav.navigate('gardens') }, 'Leave catalogue'),
   );
 }
+
 async function render(locale = 'it', extras = {}) {
   root ??= createRoot(document.getElementById('root'));
   await act(async () =>
@@ -202,15 +218,19 @@ async function render(locale = 'it', extras = {}) {
     ),
   );
 }
+
 const element = (id) => document.getElementById(id) ?? document.querySelector(`[id$="-${id}"]`);
 const visible = (selector) => [...document.querySelectorAll(selector)].filter((item) => !item.closest('[hidden]'));
+
 const button = (label) =>
   visible('button').find((item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label);
+
 async function click(label) {
   assert.ok(button(label), label);
   assert.equal(button(label).disabled, false);
   await act(async () => button(label).click());
 }
+
 async function choose(id, value) {
   await act(async () => {
     const input = element(id);
@@ -219,6 +239,7 @@ async function choose(id, value) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
+
 async function type(id, value) {
   await act(async () => {
     const input = element(id);
@@ -230,6 +251,7 @@ async function type(id, value) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
+
 const openName = () => click('Lingue per Nome');
 
 test('translated choices and saved references preserve canonical snapshots and distinguish historical renames from numeric revisions', async () => {

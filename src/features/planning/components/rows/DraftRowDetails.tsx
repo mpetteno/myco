@@ -6,7 +6,7 @@ import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedActivityFields';
+import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { plainInput } from '@/shared/ui/classNames';

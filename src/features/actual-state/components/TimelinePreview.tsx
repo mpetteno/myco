@@ -5,11 +5,11 @@ import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { inspectionDocument, inspectionKey } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedActivityFields';
+import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
+import { CompletedWork } from './CompletedWork';
 import { PlantOutcomeDetails } from './PlantOutcomeDetails';
 import { PreviewGarden } from './PreviewGarden';
 import { ReadOnlyBed } from './ReadOnlyBed';
@@ -142,27 +142,6 @@ export function TimelinePreview({
             </p>
           )}
       </CropColorContext>
-    </section>
-  );
-}
-
-export function CompletedWork({
-  task,
-  date,
-}: {
-  task: Extract<GardenInspection, { kind: 'work' }>['task'];
-  date: string;
-}) {
-  const { t } = useI18n();
-  return (
-    <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-      <h2 className="font-semibold">{task.title}</h2>
-      <p className="text-sm">
-        {t('timeline.recorded', { date })} · {task.bedName ?? t('timeline.whole')}
-        {task.areaNumber && ` · ${t('editor.areaNumber', { number: task.areaNumber })}`}
-      </p>
-      {task.completedNotes && <p className="text-sm break-words whitespace-pre-wrap">{task.completedNotes}</p>}
-      <TaskWorkPreview work={task} />
     </section>
   );
 }

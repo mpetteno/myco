@@ -1,6 +1,8 @@
-// Opens the dialog for what is selected in the garden workspace, and sends what the dialog
-// answers to the save it belongs to. Once saved, the dialog closes, a plan asked for
-// earlier opens in a new draft, and the work is loaded again.
+/*
+ * Opens the dialog for what is selected in the garden workspace, and sends what the dialog
+ * answers to the save it belongs to. Once saved, the dialog closes, a plan asked for
+ * earlier opens in a new draft, and the work is loaded again.
+ */
 
 import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { TaskDetails } from '@/domain/activities/workModel';

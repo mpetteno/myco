@@ -1,7 +1,9 @@
-// Records the composters of a garden as a dated record through save_garden_composters, and
-// reads and records their fill levels in garden_composter_readings. Each write names the record
-// on screen, and a fill level also the last reading seen, so the database refuses one made
-// against an older state. See docs/saved-gardens.md, "Composters".
+/*
+ * Records the composters of a garden as a dated record through save_garden_composters, and
+ * reads and records their fill levels in garden_composter_readings. Each write names the record
+ * on screen, and a fill level also the last reading seen, so the database refuses one made
+ * against an older state. See docs/saved-gardens.md, "Composters".
+ */
 
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';

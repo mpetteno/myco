@@ -8,14 +8,13 @@ import {
   estimateBedCoverage,
   COVERAGE_CAPACITY_FRACTION,
 } from '@/domain/layout/composter';
+import { createCompostQuantityFormatter } from '@/features/composters/utils/compostQuantity';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { FULL_PERCENT } from '@/shared/units/percent';
-
-import { createCompostQuantityFormatter } from './CompostQuantity';
 
 export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; beds: readonly Bed[] }) {
   const { t, locale } = useI18n();

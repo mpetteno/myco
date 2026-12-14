@@ -1,6 +1,8 @@
-// The loader gives built code a stand-in for the Supabase client. It must find
-// the client by the file an import leads to, so a module keeps its stand-in
-// wherever it is moved and however it writes the import.
+/*
+ * The loader gives built code a stand-in for the Supabase client. It must find
+ * the client by the file an import leads to, so a module keeps its stand-in
+ * wherever it is moved and however it writes the import.
+ */
 
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -11,6 +13,7 @@ import { cleanupModules, loadModule, moduleDirectory } from '../support/loader.m
 
 after(cleanupModules);
 const client = resolve('src/shared/supabase/client');
+
 function entry(name, specifier) {
   const folder = join(moduleDirectory, name);
   mkdirSync(folder, { recursive: true });

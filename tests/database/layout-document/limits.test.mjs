@@ -1,6 +1,8 @@
-// The limits the app checks before saving are the limits the database enforces. Each case
-// builds a value from the app's own constant: at the limit both sides accept it, and one
-// past the limit both refuse it. A limit changed on one side only fails here.
+/*
+ * The limits the app checks before saving are the limits the database enforces. Each case
+ * builds a value from the app's own constant: at the limit both sides accept it, and one
+ * past the limit both refuse it. A limit changed on one side only fails here.
+ */
 
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -14,9 +16,11 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/limits.ts', 'limits-db');
 let db;
+
 before(async () => {
   db = await createDatabase();
 });
+
 after(async () => {
   await db.close();
   cleanupModules();
@@ -30,29 +34,37 @@ const server = async (call, ...values) =>
       values.map((value) => JSON.stringify(value)),
     )
   ).rows[0].valid;
+
 const text = (length) => 'x'.repeat(length);
 const list = (length, item) => Array.from({ length }, (_, index) => item(index));
 
 // A wide bed, so that many areas stand side by side.
 const wideBed = { ...bed, widthCm: 2000 };
+
 const plans = {
   client: (areas) => !model.validateAreaPlan(areaPlan(...areas), wideBed),
   server: (areas) => server('valid_area_plans($1)', [{ ...wideBed, areaPlan: areaPlan(...areas) }]),
 };
+
 const sown = (values) => broadcast({ sowing: { kind: 'mixture', mixture: { ...mixture(), ...values } } });
+
 const groundWork = {
   client: (work) => model.validGroundWork(work, false),
   server: (work) => server('valid_ground_work($1, false)', work),
 };
+
 const dig = (values = {}) => ({ id: crypto.randomUUID(), type: 'prepare_ground', title: 'Dig', notes: '', ...values });
+
 const workItems = {
   client: (items) => !model.validateWork('', items),
   server: (items) => server('valid_work_items($1)', items),
 };
+
 const seedbed = {
   client: (value) => model.validDraftSeedbed(value),
   server: (value) => server('valid_draft_seedbed($1)', value),
 };
+
 const plant = { id: 'type-a', name: 'Type A', typeVersion: 1 };
 const link = (values) => ({ links: [{ bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a:', ...values }], manual: [] });
 

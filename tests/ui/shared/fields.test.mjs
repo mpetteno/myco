@@ -9,6 +9,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const { TextField } = await loadModule('src/shared/ui/TextField.tsx', 'fields', {
   external: ['react', 'react/jsx-runtime'],
 });
+
 const renderField = (props) => renderToStaticMarkup(createElement(TextField, props));
 after(cleanupModules);
 

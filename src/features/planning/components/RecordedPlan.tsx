@@ -5,7 +5,8 @@ import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import { planColumns } from '@/features/planning/utils/planColumns';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { DraftActivityDisclosure, DraftActivityGroups } from './DraftActivityGroups';
+import { DraftActivityDisclosure } from './DraftActivityDisclosure';
+import { DraftActivityGroups } from './DraftActivityGroups';
 import { DraftCalendar } from './DraftCalendar';
 
 type Props = { source: DraftSource; review: ActivityReview; today: string; showHeading: boolean };

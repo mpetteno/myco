@@ -1,0 +1,75 @@
+import { useMemo, useState } from 'react';
+
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { areaPlanFromBed } from '@/domain/layout/areaPlan';
+import type { Bed } from '@/domain/layout/bed';
+import type { GardenAdviceProps } from '@/features/advice/types/gardenAdvice';
+import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { SelectField } from '@/shared/ui/SelectField';
+
+import { AreaCropIdeas } from './AreaCropIdeas';
+
+export function BedCropIdeas({
+  bed,
+  areaChoice,
+  date,
+  location,
+  userId,
+  gardenId,
+  revision,
+  onOpenBed,
+}: {
+  bed: Bed;
+  areaChoice?: string;
+  date: string;
+  location: GardenDocument['location'];
+  userId: string;
+  gardenId: string;
+  revision: string;
+  onOpenBed: GardenAdviceProps['onOpenBed'];
+}) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  const [areaId, setAreaId] = useState(areaChoice ?? '');
+  const plan = useMemo(() => areaPlanFromBed(bed), [bed]);
+  const area = plan.areas.find((area) => area.id === areaId);
+  return (
+    <div className="space-y-3">
+      {!!plan.areas.length && (
+        <SelectField
+          id="advice-area"
+          label={t('workspace.area')}
+          value={area?.id ?? ''}
+          onChange={(event) => setAreaId(event.target.value)}
+        >
+          <option value="">{t('planning.chooseArea')}</option>
+          {plan.areas.map((item, index) => (
+            <option key={item.id} value={item.id}>
+              {t('editor.areaNumber', { number: index + 1 })} · {display.area(item, t)}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      {(area || !plan.areas.length) && (
+        <Button variant="secondary" onClick={() => onOpenBed(bed.id, area?.id, date)}>
+          {t(area ? 'planning.openBedAdvice' : 'planning.openBedToAdd')}
+        </Button>
+      )}
+      {area && (
+        <AreaCropIdeas
+          key={area.id}
+          bed={bed}
+          plan={plan}
+          area={area}
+          date={date}
+          location={location}
+          userId={userId}
+          gardenId={gardenId}
+          revision={revision}
+        />
+      )}
+    </div>
+  );
+}

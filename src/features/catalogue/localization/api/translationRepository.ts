@@ -1,7 +1,9 @@
-// Reads every translatable catalogue entry with its saved translations, and saves the
-// translations of one entry through save_catalogue_translations. The save names the loaded
-// version of the entry and of each translation, so a stale one is refused and nothing is
-// written. See docs/localization.md, "Supabase storage".
+/*
+ * Reads every translatable catalogue entry with its saved translations, and saves the
+ * translations of one entry through save_catalogue_translations. The save names the loaded
+ * version of the entry and of each translation, so a stale one is refused and nothing is
+ * written. See docs/localization.md, "Supabase storage".
+ */
 
 import type {
   CatalogueTranslation,

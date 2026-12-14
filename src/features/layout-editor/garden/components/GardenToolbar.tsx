@@ -10,7 +10,7 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 
 import type { GardenPanel } from './GardenPanels';
 import { GardenSettingsAction } from './GardenSettingsAction';
-import { GardenSummaryButton } from './GardenSummary';
+import { GardenSummaryButton } from './GardenSummaryButton';
 
 type GardenToolbarProps = {
   workflowAction?: ReactNode;

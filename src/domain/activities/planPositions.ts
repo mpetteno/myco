@@ -1,7 +1,9 @@
-// Which positions each transplant row of the plan can take. Rows of one crop in one area
-// share that area's positions: one that is planted, reserved by a scheduled transplant or
-// taken by another row is not offered again. A row without a batch of its own takes every
-// free position when it is the first such row of its crop and has a date, and none otherwise.
+/*
+ * Which positions each transplant row of the plan can take. Rows of one crop in one area
+ * share that area's positions: one that is planted, reserved by a scheduled transplant or
+ * taken by another row is not offered again. A row without a batch of its own takes every
+ * free position when it is the first such row of its crop and has a date, and none otherwise.
+ */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 

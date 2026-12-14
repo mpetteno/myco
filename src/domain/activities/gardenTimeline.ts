@@ -1,5 +1,7 @@
-// Named drafts and planned tasks as the timeline reads them, and the garden on a day: the last
-// record on or before it that is neither planned nor deleted. See docs/history.md.
+/*
+ * Named drafts and planned tasks as the timeline reads them, and the garden on a day: the last
+ * record on or before it that is neither planned nor deleted. See docs/history.md.
+ */
 
 import { isoDay } from '@/domain/calendar/days';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -22,16 +24,20 @@ export type GardenDraftSummary = {
   readonly createdBy?: string;
   readonly creatorLabel?: string;
 };
+
 export type GardenDraft = GardenDraftSummary & { readonly document: GardenDocument };
+
 export function formatDraftDate(createdAt: string, locale: string): string {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
 export type DraftSource = {
   readonly draftId?: string;
   readonly version: number;
   readonly title: string;
   readonly garden: SavedGarden;
 };
+
 export type PlannedTask = GardenTask & {
   readonly plannedSnapshot?: GardenDocument;
   readonly sourceDraftId?: string;
@@ -47,6 +53,7 @@ export type PlannedTask = GardenTask & {
   readonly completedTransplantSeedbedCount?: number;
   readonly sowingBatchId?: string;
 };
+
 /** A deep copy of what a draft or a record stores. The location stays out: it belongs to the garden. */
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name,
@@ -55,9 +62,11 @@ export const documentOf = ({ name, dimensions, beds, seedbed, composters }: Gard
   ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
   ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),
 });
+
 export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean =>
   JSON.stringify(documentOf({ ...a, composters: a.composters ?? [] })) ===
   JSON.stringify(documentOf({ ...b, composters: b.composters ?? [] }));
+
 export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
   events: readonly T[],
   date = dayKey(),
@@ -66,6 +75,7 @@ export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)
     .sort(compareEvents)
     .at(-1) ?? null;
+
 export function shiftDay(day: string, delta: number): string | null {
   const date = parseDay(day);
   if (!date) return null;
@@ -73,6 +83,7 @@ export function shiftDay(day: string, delta: number): string | null {
   const value = isoDay(date);
   return parseDay(value) ? value : null;
 }
+
 /** The same day number in another month, or that month's last day when it is shorter. */
 export function dayInMonth(day: string, month: string): string | null {
   const first = parseDay(`${month}-01`),

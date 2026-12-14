@@ -1,5 +1,7 @@
-// Weights in grams, as seed, product and harvest amounts are kept. A weight is written in whole
-// grams unless the caller allows decimals.
+/*
+ * Weights in grams, as seed, product and harvest amounts are kept. A weight is written in whole
+ * grams unless the caller allows decimals.
+ */
 
 export const GRAMS_PER_KG = 1000;
 

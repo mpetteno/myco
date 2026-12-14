@@ -1,7 +1,9 @@
-// When a draft activity should be done. Sowing, planting and transplanting take their days from
-// the regional calendar. Ground preparation is dated from the earliest transplant on the ground
-// it prepares, or from the earliest sowing in place when nothing is transplanted there.
-// See docs/suggestions.md, "Choosing an activity date".
+/*
+ * When a draft activity should be done. Sowing, planting and transplanting take their days from
+ * the regional calendar. Ground preparation is dated from the earliest transplant on the ground
+ * it prepares, or from the earliest sowing in place when nothing is transplanted there.
+ * See docs/suggestions.md, "Choosing an activity date".
+ */
 
 import { recommendActivityTiming, suggestedDay } from '@/domain/advice/activityTiming';
 import type {

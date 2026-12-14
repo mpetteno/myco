@@ -1,8 +1,10 @@
-// What the header of the garden workspace reads from the page: which screen is open,
-// what is selected on it, and the ways out of it. useWorkspaceController.ts builds the
-// value on every render, and GardenTimelinePage.tsx adds the markup it draws. The screens
-// under the page ask for a header with their own title and way back; WorkspacePageHeader.tsx
-// joins the two.
+/*
+ * What the header of the garden workspace reads from the page: which screen is open,
+ * what is selected on it, and the ways out of it. useWorkspaceController.ts builds the
+ * value on every render, and GardenTimelinePage.tsx adds the markup it draws. The screens
+ * under the page ask for a header with their own title and way back; WorkspacePageHeader.tsx
+ * joins the two.
+ */
 
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';

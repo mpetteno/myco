@@ -1,7 +1,9 @@
-// Reads, creates, renames, relocates and deletes gardens. The gardens row holds the name,
-// location, owner and starting size, never the layout, so a garden loaded here has no beds.
-// A change names the loaded version, and a stale version is reported as a conflict.
-// See docs/saved-gardens.md, "Garden identity and draft layouts".
+/*
+ * Reads, creates, renames, relocates and deletes gardens. The gardens row holds the name,
+ * location, owner and starting size, never the layout, so a garden loaded here has no beds.
+ * A change names the loaded version, and a stale version is reported as a conflict.
+ * See docs/saved-gardens.md, "Garden identity and draft layouts".
+ */
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -19,6 +21,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
+
 type Row = {
   id: string;
   owner_id: string;
@@ -29,6 +32,7 @@ type Row = {
   updated_at: string;
   location?: GardenLocation | null;
 };
+
 const summary = (row: Row): GardenSummary => ({
   id: row.id,
   ownerId: row.owner_id,

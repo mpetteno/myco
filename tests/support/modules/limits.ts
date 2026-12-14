@@ -7,6 +7,7 @@ export { MAX_GROUND_WORK_ROWS, validGroundWork } from '@/domain/layout/groundWor
 export { MAX_MULCH_LAYERS } from '@/domain/layout/mulchPlan';
 export { MAX_PREVIEW_PLANTS } from '@/domain/layout/plantingPlan';
 export { MAX_ROW_COMPONENTS } from '@/domain/layout/rowPattern';
+
 export {
   MAX_DESTINATION_SEEDS,
   MAX_MANUAL_SEEDS,

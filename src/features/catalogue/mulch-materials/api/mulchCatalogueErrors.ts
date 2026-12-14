@@ -1,5 +1,7 @@
-// The message for each code the database refuses a mulch-material request with. A failure with
-// any other code, or none, reads as a lost connection. See docs/database.md, "Error codes".
+/*
+ * The message for each code the database refuses a mulch-material request with. A failure with
+ * any other code, or none, reads as a lost connection. See docs/database.md, "Error codes".
+ */
 
 import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';

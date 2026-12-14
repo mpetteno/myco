@@ -8,12 +8,15 @@ import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.m
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222',
   outsider = '33333333-3333-4333-8333-333333333333';
+
 const firstId = crypto.randomUUID(),
   laterId = crypto.randomUUID(),
   bedRecordId = crypto.randomUUID();
+
 const newId = crypto.randomUUID(),
   newRequest = crypto.randomUUID(),
   correctionRequest = crypto.randomUUID();
+
 const other = { ...bed, id: 'bed-b', name: 'Bed B', xCm: 200 };
 const original = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed, other] };
 const corrected = { ...original, beds: [{ ...bed, name: 'Corrected first bed' }, other] };
@@ -22,6 +25,7 @@ let db, gardenId, laterBefore, bedBefore;
 const asUser = (id) => actAs(db, id);
 const one = async (sql, args) => (await db.query(sql, args)).rows[0];
 const record = (id) => one('select * from public.garden_records where id=$1', [id]);
+
 const createGarden = async (name) =>
   (
     await one(
@@ -29,6 +33,7 @@ const createGarden = async (name) =>
       [owner, name, location],
     )
   ).id;
+
 const saveDraft = (garden, document, current) =>
   one('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
     garden,
@@ -38,6 +43,7 @@ const saveDraft = (garden, document, current) =>
     'Plan',
     document,
   ]);
+
 const recordDraft = (draft, id, date, title, bedId = null) =>
   one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
     draft.garden_id,
@@ -50,6 +56,7 @@ const recordDraft = (draft, id, date, title, bedId = null) =>
     '',
     bedId,
   ]);
+
 const save = (
   id,
   version,
@@ -73,8 +80,10 @@ const save = (
     kind,
     bedId,
   ]);
+
 const remove = (id, version, request = crypto.randomUUID(), garden = gardenId) =>
   db.query('select public.delete_garden_record($1,$2,$3,$4)', [garden, id, version, request]);
+
 const gardenVersion = async () => (await one('select version from public.gardens where id=$1', [gardenId])).version;
 
 before(async () => {
@@ -103,6 +112,7 @@ before(async () => {
   laterBefore = await record(laterId);
   bedBefore = await record(bedRecordId);
 });
+
 after(() => db.close());
 
 test('a bed record keeps the other beds as they were recorded, not as the draft proposes them', async () => {

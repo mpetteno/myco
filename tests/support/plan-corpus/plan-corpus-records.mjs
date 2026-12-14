@@ -1,5 +1,7 @@
-// Reads and writes the recorded results of the plan corpus. Each record file
-// holds one case per line, so a changed result shows as one changed line.
+/*
+ * Reads and writes the recorded results of the plan corpus. Each record file
+ * holds one case per line, so a changed result shows as one changed line.
+ */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 

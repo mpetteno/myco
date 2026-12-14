@@ -1,15 +1,8 @@
-import type { ReactNode } from 'react';
-
-import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { Bed } from '@/domain/layout/bed';
-import { BedInspectorPanel } from '@/features/layout-editor/bed/components/inspector/BedInspectorPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
-import { GardenRecap } from './GardenRecap';
-
-const buttonId = 'garden-recap-button';
+export const GARDEN_SUMMARY_BUTTON_ID = 'garden-recap-button';
 
 export function GardenSummaryButton({
   bedSelected,
@@ -23,7 +16,7 @@ export function GardenSummaryButton({
   disabled?: boolean;
 }) {
   const { t } = useI18n();
-  const id = useScopedId(buttonId);
+  const id = useScopedId(GARDEN_SUMMARY_BUTTON_ID);
   const panelId = useScopedId('bed-inspector');
   const label = t(bedSelected ? 'editor.bedSummary' : 'editor.summary');
   return (
@@ -59,34 +52,5 @@ export function GardenSummaryButton({
         label
       )}
     </Button>
-  );
-}
-
-export function GardenSummaryPanel({
-  garden,
-  bed,
-  onClose,
-  afterCrops,
-}: {
-  garden: GardenDocument;
-  bed?: Bed;
-  onClose: () => void;
-  afterCrops?: ReactNode;
-}) {
-  const { t } = useI18n();
-  return (
-    <BedInspectorPanel
-      title={bed ? t('editor.namedSummary', { name: bed.name }) : t('editor.gardenSummary')}
-      open
-      phoneFull
-      focusTarget={buttonId}
-      onClose={onClose}
-    >
-      <GardenRecap
-        scope={bed ? 'bed' : 'garden'}
-        afterCrops={afterCrops}
-        garden={bed ? { ...garden, name: bed.name, dimensions: bed, beds: [bed] } : garden}
-      />
-    </BedInspectorPanel>
   );
 }

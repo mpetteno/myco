@@ -88,6 +88,7 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   await click('Plan draft');
   assert.match(visible('[data-draft-seedbed]')[0].textContent, /0 seeds to sow/);
 });
+
 test('removing the only activity in focused Plan can save and leave', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
@@ -112,6 +113,7 @@ test('removing the only activity in focused Plan can save and leave', async (t) 
     ),
   );
 });
+
 test('saved sowing removals survive a reload and apply only to their draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -140,6 +142,7 @@ test('saved sowing removals survive a reload and apply only to their draft', asy
   assert.ok(activityRow('Seedbed sowing'));
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
 });
+
 test('a dated transplant can be scheduled separately after saving its sowing removal', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
@@ -173,6 +176,7 @@ test('a dated transplant can be scheduled separately after saving its sowing rem
   );
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
 });
+
 test('removing a bed move saves the original position and retains other draft edits', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const originalBed = { ...garden.beds[0], areaPlan: patternPlan(area) };
@@ -221,6 +225,7 @@ test('removing a bed move saves the original position and retains other draft ed
   assert.equal(planDay(planRows()[0], '2026-11-25').getAttribute('aria-pressed'), 'true');
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions|Layout work/);
 });
+
 test('removing an add-bed activity deletes the new bed, its planned areas, and seedbed links', async () => {
   const row = patternArea('single', { lengthCm: 100 });
   const newBed = { ...garden.beds[0], id: 'new-bed', name: 'New bed', xCm: 150, areaPlan: patternPlan(row) };
@@ -261,6 +266,7 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
   assert.equal(planCards('').length, 0);
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
 });
+
 test('removing planting and mulch activities restores only those editor objects', async () => {
   const original = patternArea('single', { lengthCm: 100, mulch: [mulchArea().layers[0]] });
   const edited = {
@@ -324,6 +330,7 @@ test('removing planting and mulch activities restores only those editor objects'
   assert.deepEqual(f().drafts[0].document.beds[0].areaPlan.areas, [original]);
   assert.equal(planRows().length, 0);
 });
+
 test('removing a manual activity with no editor object preserves the selected bed', async () => {
   await open();
   await editDraft();
@@ -337,6 +344,7 @@ test('removing a manual activity with no editor object preserves the selected be
   assert.equal(f().planWrites, undefined);
   assert.deepEqual(f().drafts[0].document.beds, garden.beds);
 });
+
 test('save and leave saves a removal and keeps an edited, unscheduled transplant in Plan', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
@@ -365,6 +373,7 @@ test('save and leave saves a removal and keeps an edited, unscheduled transplant
   await click('Back to draft');
   assert.equal(document.querySelector('dialog[open]'), null);
 });
+
 test('save and leave keeps draft dates and manual activities without scheduling either', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -397,6 +406,7 @@ test('save and leave keeps draft dates and manual activities without scheduling 
   await click('Back to draft');
   assert.equal(document.querySelector('dialog[open]'), null);
 });
+
 test('staged sowing removal can be undone or discarded, and save and leave clears the crop in the draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -453,6 +463,7 @@ test('staged sowing removal can be undone or discarded, and save and leave clear
     ['Mulch · Area 1'],
   );
 });
+
 test('saving a shared sowing removal preserves other cultivars, mulch, and unaffected activity edits', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -525,6 +536,7 @@ test('saving a shared sowing removal preserves other cultivars, mulch, and unaff
     'Cover the paths first.',
   );
 });
+
 test('removing a manually added extras-only sowing clears the extra seeds and keeps the bed', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -543,6 +555,7 @@ test('removing a manually added extras-only sowing clears the extra seeds and ke
   assert.deepEqual(f().drafts[0].document.beds, beds);
   assert.equal(planRows().length, 0);
 });
+
 test('a stale draft leaves the removal staged and preserves the newer draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
@@ -559,6 +572,7 @@ test('a stale draft leaves the removal staged and preserves the newer draft', as
   assert.equal(button('Schedule activities').disabled, true);
   assert.equal(f().planWrites, undefined);
 });
+
 test('a removal that produces invalid planting geometry keeps the existing draft intact', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -583,6 +597,7 @@ test('a removal that produces invalid planting geometry keeps the existing draft
   assert.deepEqual(f().drafts[0], initial);
   assert.match(currentForm().textContent, /Pending sowing removals/);
 });
+
 test('retrying a failed review after saving a crop removal reads the updated draft without writing it again', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();

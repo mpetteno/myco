@@ -1,13 +1,16 @@
-// The catalogue file an administrator exports and imports: its shape, the check a chosen file
-// passes before it is sent, and its name. Production is the source: the file is exported there
-// and imported into local or dev, where the database replaces the catalogue and keeps
-// production's ids. The format number is 2 here and in the database, and both refuse any other.
-// See docs/catalogues.md, "Source of truth and transfer".
+/*
+ * The catalogue file an administrator exports and imports: its shape, the check a chosen file
+ * passes before it is sent, and its name. Production is the source: the file is exported there
+ * and imported into local or dev, where the database replaces the catalogue and keeps
+ * production's ids. The format number is 2 here and in the database, and both refuse any other.
+ * See docs/catalogues.md, "Source of truth and transfer".
+ */
 
 import { isoDay } from '@/domain/calendar/days';
 import { storageError } from '@/shared/errors/gardenErrors';
 
 export type CatalogueRow = Record<string, unknown>;
+
 export type CatalogueExport = {
   readonly format: 'myco-catalogue';
   readonly formatVersion: 2;
@@ -16,12 +19,14 @@ export type CatalogueExport = {
   readonly schemaVersion: string | null;
   readonly tables: Record<string, readonly CatalogueRow[]>;
 };
+
 export type CatalogueFileSummary = {
   readonly exportedAt: string;
   readonly schemaVersion: string | null;
   readonly tables: number;
   readonly rows: number;
 };
+
 export type CatalogueImportResult = {
   readonly tables: Record<string, number>;
   readonly ignoredColumns: Record<string, readonly string[]>;

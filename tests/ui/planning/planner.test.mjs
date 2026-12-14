@@ -69,6 +69,7 @@ test('failed planning keeps reviewed fields and blocks duplicate submissions whi
   assert.equal(f().tasks[0].title, 'Reviewed plan');
   assert.equal(selectedPage(), 'drafts');
 });
+
 test('identical reviewed activities receive separate IDs', async () => {
   await open();
   await editDraft();
@@ -77,6 +78,7 @@ test('identical reviewed activities receive separate IDs', async () => {
   assert.equal(f().tasks.length, 2);
   assert.notEqual(f().tasks[0].id, f().tasks[1].id);
 });
+
 test('draft review schedules area planting and mulch on independently chosen dates', async () => {
   const crop = patternArea('single');
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(crop) };
@@ -129,6 +131,7 @@ test('draft review schedules area planting and mulch on independently chosen dat
   await change(visible('aside input[type=date]')[0], '2027-04-04');
   assert.match(agenda()[0].textContent, /Mulch/);
 });
+
 test('Plan shows saved titles as written and the place of a preparation separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const area = patternArea('single', { lengthCm: 100 });
@@ -198,6 +201,7 @@ test('Plan shows saved titles as written and the place of a preparation separate
   );
   assert.equal(document.querySelector('#scheduled-task h4').textContent, 'Mulch · Area 1');
 });
+
 test('both calendars show scheduled titles as saved and the location separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -241,6 +245,7 @@ test('both calendars show scheduled titles as saved and the location separately'
   );
   assert.match(articles[0].closest('li').textContent, /Garden · Herbs · Area 1/);
 });
+
 test('Plan groups work by bed, puts transplants first and shows remaining and total activities', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -340,6 +345,7 @@ test('Plan groups work by bed, puts transplants first and shows remaining and to
   assert.equal(document.activeElement, moved);
   assert.equal(planDay(moved, '2026-03-20').getAttribute('aria-pressed'), 'true');
 });
+
 test('the draft calendar keeps readable activity labels, compact counts and full agenda titles', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
@@ -363,6 +369,7 @@ test('the draft calendar keeps readable activity labels, compact counts and full
   await act(async () => rowButton(agenda, 'Seedbed sowing · Type A').click());
   assert.equal(document.activeElement, planCard(sowing).querySelector(':scope > summary'));
 });
+
 test('the phone planner lists activities above bed groups and schedules one with other rows undated', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const restore = emulatePhone();
@@ -412,6 +419,7 @@ test('the phone planner lists activities above bed groups and schedules one with
     restore();
   }
 });
+
 test('Record done confirms seedbed quantities and keeps the planner open through a failed write and retry', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());
@@ -446,6 +454,7 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   assert.match(currentForm().querySelector('[data-draft-activity-list] summary').textContent, /1 of 2 to plan/);
   assert.match(draftCalendar().textContent, /Seedbed sowing · Type ACompleted/);
 });
+
 test('the draft calendar can reveal the outdoor activity from a focused sowing without setting its date', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -476,6 +485,7 @@ test('the draft calendar can reveal the outdoor activity from a focused sowing w
   assert.equal(planDay(activityRow('Seedbed sowing'), '2026-03-20').getAttribute('aria-pressed'), 'true');
   assert.equal(f().planWrites, undefined);
 });
+
 for (const recorded of [false, true]) {
   test(`Plan shows Italian activity labels and colors by bed in the ${recorded ? 'recorded' : 'editable'} draft`, async (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
@@ -544,6 +554,7 @@ for (const recorded of [false, true]) {
     }
   });
 }
+
 test('Unplan returns one activity to the editable draft and leaves the matching transplant scheduled', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -605,6 +616,7 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
   assert.deepEqual(destinations(replacement.seedbedPlan), destinations(original.seedbedPlan));
   assert.deepEqual(f().tasks[0], partner);
 });
+
 test('a returned manual activity keeps its editable type and checklist after a lost response and reload', async () => {
   const fixture = transplantReadinessFixture();
   fixture.activityProposals = [];
@@ -657,6 +669,7 @@ test('a returned manual activity keeps its editable type and checklist after a l
   assert.equal(returned.querySelector('textarea').value, 'Water in the morning');
   assert.equal(f().planWrites, undefined);
 });
+
 test('recording the whole draft makes that Plan version read-only without scheduling draft edits', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
@@ -709,6 +722,7 @@ test('recording the whole draft makes that Plan version read-only without schedu
   await click('Plan draft');
   assert.ok(button('Unplan · Water seedlings'));
 });
+
 test('green manure profiles suggest seasonal cutting checks and keep chosen dates when scheduling the linked work', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const firstCrop = patternArea('single').pattern.plant;

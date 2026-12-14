@@ -5,15 +5,19 @@ import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.m
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { gardenWithSeedbedChanges } = await loadModule('src/domain/activities/plannerSeedbed.ts', 'plan-seedbed');
+
 const { sowingCardsByItem, transplantCardsByItem } = await loadModule(
   'src/domain/activities/planCards.ts',
   'plan-cards',
 );
+
 const { areaHasTransplantWork, transplantCardPositions, transplantPositionPlans } = await loadModule(
   'src/domain/activities/planPositions.ts',
   'plan-positions',
 );
+
 const { transplantArea } = await loadModule('src/domain/activities/transplantPositions.ts', 'transplant-positions');
+
 const {
   outdoorPlantings,
   seedbedSowings,
@@ -22,6 +26,7 @@ const {
   transplantOptionsIn,
   transplantSupplyPlans,
 } = await loadModule('src/domain/activities/planTransplants.ts', 'plan-transplants');
+
 after(cleanupModules);
 
 const link = (details = {}) => ({ bedId: 'bed', areaId: 'rows', cropKey: 'leek', ...details });
@@ -78,6 +83,7 @@ test('a transplant added by hand takes its link over: managed by the plan, for t
 });
 
 const leek = { id: 'leek', name: 'Leek' };
+
 const sowing = (id, plants, kind = 'draft') => ({
   id,
   kind,
@@ -142,6 +148,7 @@ const area = patternArea('single');
 const cropKey = area.pattern.plant.id;
 const layout = { id: 'garden', beds: [{ ...bed, areaPlan: patternPlan(area) }] };
 const empty = { id: 'garden', beds: [{ ...bed }] };
+
 const transplant = (id, details = {}) => ({
   id,
   activityType: 'transplant',
@@ -153,6 +160,7 @@ const transplant = (id, details = {}) => ({
   plannedDate: '',
   ...details,
 });
+
 const review = (details = {}) => ({ base: empty, related: [], transplantReservations: [], ...details });
 
 test('the first dated row of a crop takes every free position, and positions taken are not offered twice', () => {
@@ -259,12 +267,14 @@ test('an area has transplant work once one is scheduled or done there, or a draf
 });
 
 const chard = { id: 'chard', name: 'Chard' };
+
 const supply = (plant, bedId = 'bed', areaId = 'rows', count = 6) => ({
   plant,
   planned: count,
   buffer: 0,
   sources: [{ bedId, areaId, count }],
 });
+
 const planRow = (id, details) => ({ id, bedId: 'bed', title: id, notes: '', plannedDate: '', ...details });
 
 test('the transplant options of a bed or of one area', () => {

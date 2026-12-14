@@ -1,6 +1,8 @@
-// Delete or Backspace removes the selected bed. It listens on the window, so the caller must
-// disable it while another screen or panel owns the keyboard. A repeated key, a key with a
-// modifier and a key typed into a text field are ignored.
+/*
+ * Delete or Backspace removes the selected bed. It listens on the window, so the caller must
+ * disable it while another screen or panel owns the keyboard. A repeated key, a key with a
+ * modifier and a key typed into a text field are ignored.
+ */
 
 import { useEffect } from 'react';
 

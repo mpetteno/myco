@@ -1,7 +1,9 @@
-// The garden document while it is laid out, with its Undo history. Every change to the size,
-// beds, bed plans, seedbed and composters is checked against the latest document, and only a
-// document that really changed goes to onChange, the caller's save. A refused change returns
-// its reason; a refused drag changes nothing. See docs/planting.md, "Lay out the garden".
+/*
+ * The garden document while it is laid out, with its Undo history. Every change to the size,
+ * beds, bed plans, seedbed and composters is checked against the latest document, and only a
+ * document that really changed goes to onChange, the caller's save. A refused change returns
+ * its reason; a refused drag changes nothing. See docs/planting.md, "Lay out the garden".
+ */
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';

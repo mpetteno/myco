@@ -1,7 +1,9 @@
-// Compares the client's verdict on every plan of the corpus with the
-// database's. They are meant to agree; the plans on which they do not are
-// recorded in plan-corpus.database.json, and that list must not change
-// unnoticed. Record again with UPDATE_PLAN_CORPUS=1.
+/*
+ * Compares the client's verdict on every plan of the corpus with the
+ * database's. They are meant to agree; the plans on which they do not are
+ * recorded in plan-corpus.database.json, and that list must not change
+ * unnoticed. Record again with UPDATE_PLAN_CORPUS=1.
+ */
 
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -13,9 +15,11 @@ import { planCorpus } from '../../support/plan-corpus/plan-corpus.mjs';
 
 const model = await loadModule('tests/support/plan-corpus/plan-corpus-modules.ts', 'plan-corpus-database');
 let db;
+
 before(async () => {
   db = await createDatabase();
 });
+
 after(async () => {
   await db.close();
   cleanupModules();

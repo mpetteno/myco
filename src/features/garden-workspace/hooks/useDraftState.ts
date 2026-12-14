@@ -1,6 +1,8 @@
-// The drafts of the garden workspace: the list, the draft open in the editor, the recorded
-// layout being corrected, and the dialogs that act on them. A draft and a correction are
-// also kept in refs, because a request that ends later needs them as they are now.
+/*
+ * The drafts of the garden workspace: the list, the draft open in the editor, the recorded
+ * layout being corrected, and the dialogs that act on them. A draft and a correction are
+ * also kept in refs, because a request that ends later needs them as they are now.
+ */
 
 import { useEffect, useRef, useState } from 'react';
 

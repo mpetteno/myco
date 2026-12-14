@@ -1,10 +1,12 @@
-// The database refuses a request with a code and the app shows a message for it.
-// The codes are named once, in src/shared/supabase/errorCodes.ts, and each
-// repository maps the names to messages in one table. This test reads
-// db/migrations and src and names what breaks that: a custom code (P4xxx) the
-// database raises without a name or a message, a name no migration raises, and
-// a code written as a literal anywhere else.
-// See docs/database.md, "Error codes".
+/*
+ * The database refuses a request with a code and the app shows a message for it.
+ * The codes are named once, in src/shared/supabase/errorCodes.ts, and each
+ * repository maps the names to messages in one table. This test reads
+ * db/migrations and src and names what breaks that: a custom code (P4xxx) the
+ * database raises without a name or a message, a name no migration raises, and
+ * a code written as a literal anywhere else.
+ * See docs/database.md, "Error codes".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

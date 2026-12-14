@@ -1,7 +1,9 @@
-// Reads a garden's named drafts and activities, and calls the database functions that save,
-// review, schedule, revise, unplan, complete and record them. Tables are only read here: every
-// write is a function that checks the caller and what the person last saw, and whose refusal
-// code timelineError turns into the app's error. See docs/database.md, "Functions the app calls".
+/*
+ * Reads a garden's named drafts and activities, and calls the database functions that save,
+ * review, schedule, revise, unplan, complete and record them. Tables are only read here: every
+ * write is a function that checks the caller and what the person last saw, and whose refusal
+ * code timelineError turns into the app's error. See docs/database.md, "Functions the app calls".
+ */
 
 import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
 import type { GardenDraft, GardenDraftSummary, DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -24,6 +26,7 @@ import type { Mutable } from '@/shared/types/mutable';
 import { parseHistorySnapshot } from './historyRepository';
 
 type Row = Record<string, unknown>;
+
 const timelineMessages: CodeMessages = {
   [errorCodes.activityPrerequisite]: 'timeline.activityPrerequisite',
   [errorCodes.activityGeometry]: 'timeline.activityGeometry',
@@ -59,6 +62,7 @@ export function timelineError(problem: unknown): GardenStorageError {
   if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
   return storageErrorForCode(problem, timelineMessages) ?? storageError('timeline.connection');
 }
+
 const summary = (row: Row): GardenDraftSummary => ({
   id: String(row.id),
   gardenId: String(row.garden_id),
@@ -69,11 +73,15 @@ const summary = (row: Row): GardenDraftSummary => ({
   createdBy: typeof row.created_by === 'string' ? row.created_by : undefined,
   closedAt: typeof row.closed_at === 'string' ? row.closed_at : undefined,
 });
+
 const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_by,closed_at';
+
 // Everything a planned or completed activity needs to be opened, revised or completed.
 const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,planned_snapshot,activity_changes,source_draft_id,source_draft_version,seedbed_plan,sowing_batch_id,green_manure_sowing,green_manure_cut,ground_work,actual_product_amount,completed_transplant_positions,completed_transplant_seedbed_count';
+
 const draft = (row: Row): GardenDraft => ({ ...summary(row), document: row.document as GardenDocument });
+
 const task = (row: Row): PlannedTask => ({
   ...taskFromRow(row),
   plannedSnapshot: (row.planned_snapshot ?? undefined) as GardenDocument | undefined,
@@ -114,6 +122,7 @@ export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]
   );
   return rows.map((row) => ({ ...row, creatorLabel: row.createdBy ? labels.get(row.createdBy) : undefined }));
 }
+
 export async function loadDraft(id: string): Promise<GardenDraft> {
   const { data, error } = await getSupabaseClient()
     .from('garden_drafts')
@@ -123,6 +132,7 @@ export async function loadDraft(id: string): Promise<GardenDraft> {
   if (error || !data) throw timelineError(error ?? { code: errorCodes.notAllowed });
   return draft(data);
 }
+
 export async function saveDraft(
   gardenId: string,
   id: string,
@@ -146,6 +156,7 @@ export async function saveDraft(
   if (error) throw timelineError(error);
   return draft(data as Row);
 }
+
 export async function removeDraft(current: GardenDraftSummary): Promise<void> {
   const { error } = await getSupabaseClient().rpc('delete_garden_draft', {
     p_garden_id: current.gardenId,
@@ -154,6 +165,7 @@ export async function removeDraft(current: GardenDraftSummary): Promise<void> {
   });
   if (error) throw timelineError(error);
 }
+
 /** Closing leaves the draft's version alone, so a change elsewhere is detected by `updatedAt`. */
 export async function setDraftClosed(current: GardenDraftSummary, closed: boolean): Promise<GardenDraftSummary> {
   const { data, error } = await getSupabaseClient()
@@ -167,6 +179,7 @@ export async function setDraftClosed(current: GardenDraftSummary, closed: boolea
   if (error) throw timelineError(error);
   return summary(data as Row);
 }
+
 export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   const client = getSupabaseClient();
   const { data, error } = await client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle();
@@ -183,6 +196,7 @@ export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   }
   return selected;
 }
+
 export async function loadTimelineWork(
   ids: readonly string[],
 ): Promise<{ events: readonly WorkEvent[]; tasks: readonly PlannedTask[] }> {
@@ -244,6 +258,7 @@ export async function recordPlantOutcome(
   if (error) throw timelineError(error);
   return parseHistorySnapshot(data);
 }
+
 export async function revisePlan(
   current: PlannedTask,
   details: TaskDetails,
@@ -267,6 +282,7 @@ export async function revisePlan(
   if (error) throw timelineError(error);
   return task(data as Row);
 }
+
 export async function reviseTransplantBatch(
   current: PlannedTask,
   batch: TransplantBatch,
@@ -286,6 +302,7 @@ export async function reviseTransplantBatch(
   if (error) throw timelineError(error);
   return task(data as Row);
 }
+
 export async function completePlan(
   current: PlannedTask,
   details: GardenEventDetails,
@@ -310,6 +327,7 @@ export async function completePlan(
   if (error) throw timelineError(error);
   return task(data as Row);
 }
+
 export async function recordDraft(
   source: DraftSource,
   details: GardenEventDetails,

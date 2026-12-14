@@ -9,6 +9,7 @@ import { CatalogueEntries } from '@/features/catalogue/components/CatalogueEntri
 import type { CatalogueSection, CatalogueSelection } from '@/features/catalogue/components/CatalogueEntries';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -20,7 +21,6 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { CompanionRuleForm } from './CompanionRuleForm';
 import { PlantDetailNavigator } from './PlantDetailNavigator';
-import type { PlantDetailTarget } from './PlantDetailNavigator';
 import { PlantEntryForm } from './PlantEntryForm';
 
 export function PlantCataloguePanel({

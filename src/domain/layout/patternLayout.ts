@@ -1,6 +1,8 @@
-// How the rows of an area are laid out: where the rows fall across the area and where each
-// crop's plants fall along a row. Plants are counted here, before any point is built, so a
-// plan that does not fit or holds too many plants is refused cheaply. See docs/areas.md.
+/*
+ * How the rows of an area are laid out: where the rows fall across the area and where each
+ * crop's plants fall along a row. Plants are counted here, before any point is built, so a
+ * plan that does not fit or holds too many plants is refused cheaply. See docs/areas.md.
+ */
 
 import type { Translator } from '@/shared/i18n/i18n';
 
@@ -24,9 +26,11 @@ export type Band = {
   readonly intervalStart: number;
   readonly intervalEnd: number;
 };
-/** A stretch along a row, in cm on the bed. */
+
+// A stretch along a row, in cm on the bed.
 type Stretch = { readonly start: number; readonly end: number };
-/** Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included. */
+
+// Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included.
 function band(entry: RowComponent, planted: Stretch, row: Stretch): Band {
   const step = ceilToGridCm(entry.plantSpacingCm),
     count = Math.max(0, Math.floor((planted.end - planted.start) / step) + 1);
@@ -50,6 +54,7 @@ export type PatternRowLayout = RowLayout & {
   /** How many plants the rows hold across all crops. */
   readonly candidates: number;
 };
+
 /** The rows of one area and the plants each crop would have along them. */
 export function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayout {
   const entries = patternComponents(area.pattern),

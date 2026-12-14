@@ -1,7 +1,9 @@
-// Tells a component, while it renders, that something it depends on is no longer what it
-// was in its last render, so it can put its own state back in step before anything is shown.
-// It stands in for an effect that only sets state, which shows one render with the old state
-// first. Pass props, state or plain values: a value built anew in every render always differs.
+/*
+ * Tells a component, while it renders, that something it depends on is no longer what it
+ * was in its last render, so it can put its own state back in step before anything is shown.
+ * It stands in for an effect that only sets state, which shows one render with the old state
+ * first. Pass props, state or plain values: a value built anew in every render always differs.
+ */
 
 import { useState } from 'react';
 

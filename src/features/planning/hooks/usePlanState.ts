@@ -1,6 +1,8 @@
-// The state of a plan draft besides its rows: how its requests stand, what waits before the
-// plan can go on, and what its cards show. Each hook holds one of the three; nothing here
-// reads the rows.
+/*
+ * The state of a plan draft besides its rows: how its requests stand, what waits before the
+ * plan can go on, and what its cards show. Each hook holds one of the three; nothing here
+ * reads the rows.
+ */
 
 import { useId, useRef, useState } from 'react';
 

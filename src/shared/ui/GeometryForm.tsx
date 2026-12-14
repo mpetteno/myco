@@ -11,6 +11,7 @@ import { Hint } from './Hint';
 import { NumberField } from './NumberField';
 
 type Geometry = { xCm: number; yCm: number; widthCm: number; lengthCm: number };
+
 type Props = {
   id: string;
   value: Geometry;

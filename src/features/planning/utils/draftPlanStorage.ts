@@ -1,7 +1,9 @@
-// The unscheduled planner rows of a draft, kept in this browser's local storage under the
-// account, garden and draft. Stored text is not trusted: a row that fails the shape check is
-// dropped when read. Nothing here reaches the database or another device.
-// See docs/activities.md, "Schedule a draft".
+/*
+ * The unscheduled planner rows of a draft, kept in this browser's local storage under the
+ * account, garden and draft. Stored text is not trusted: a row that fails the shape check is
+ * dropped when read. Nothing here reaches the database or another device.
+ * See docs/activities.md, "Schedule a draft".
+ */
 
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { isGreenManureProfile } from '@/domain/activities/greenManurePlan';

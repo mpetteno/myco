@@ -13,19 +13,24 @@ globalThis.document = dom.window.document;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
+
 const file = await buildModule('tests/ui/shared/theme-modules.ts', 'theme', {
   external: ['react', 'react/jsx-runtime'],
 });
+
 let root,
   version = 0;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();
 });
+
 const fresh = () => import(`${pathToFileURL(file).href}?instance=${version++}`);
 
 function matchMedia(dark) {
@@ -44,6 +49,7 @@ function matchMedia(dark) {
     await act(async () => listeners.forEach((listener) => listener()));
   };
 }
+
 async function render(module) {
   function CanvasTheme() {
     const dark = module.useDarkMode();
@@ -58,11 +64,13 @@ async function render(module) {
     root.render(createElement('div', null, createElement(module.ThemeToggle), createElement(CanvasTheme))),
   );
 }
+
 const click = async (label) => {
   const button = document.querySelector(`button[aria-label="${label}"]`);
   assert.ok(button);
   await act(async () => button.click());
 };
+
 function expectTheme(theme) {
   assert.equal(document.documentElement.dataset.theme, theme);
   assert.equal(document.documentElement.style.colorScheme, theme);

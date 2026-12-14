@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const repo = await loadModule('tests/support/modules/reference.ts', 'reference-repository');
 after(cleanupModules);
+
 function fixture(handler) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://reference-test.supabase.co', 'fixture', {
@@ -21,6 +22,7 @@ function fixture(handler) {
   });
   return requests;
 }
+
 test('reference reads remain available to non-admins and role checks are scoped to the signed-in user', async () => {
   const requests = fixture(() => ({ data: [] }));
   const data = await repo.loadReferenceData('reader');
@@ -31,6 +33,7 @@ test('reference reads remain available to non-admins and role checks are scoped 
     'eq.reader',
   );
 });
+
 test('reference guidance loads all pages with a stable order', async () => {
   const requests = fixture(({ url }) => ({
     data: url.pathname.endsWith('calendar_windows')
@@ -46,6 +49,7 @@ test('reference guidance loads all pages with a stable order', async () => {
   assert.equal(pages[1].url.searchParams.get('offset'), '200');
   assert.equal(pages[0].url.searchParams.get('order'), 'created_at.asc,id.asc');
 });
+
 test('ordinary entry edits condition on revision and calendar edits send all windows atomically', async () => {
   const requests = fixture(() => ({ data: { id: 'saved' } }));
   await repo.saveReference('plant_cultivars', { name: 'Crimson Sweet' }, { id: 'cultivar', version: 3 });
@@ -74,6 +78,7 @@ test('ordinary entry edits condition on revision and calendar edits send all win
   fixture(() => ({ data: { code: '40001' }, status: 409 }));
   await assert.rejects(repo.saveReference('plant_calendar_entries', {}), /changed/);
 });
+
 test('cultivar removal passes the selected ID and revision and explains dependency and permission errors', async () => {
   const requests = fixture(() => ({ data: null }));
   await repo.removeCultivar({ id: 'datterini', version: 4 });

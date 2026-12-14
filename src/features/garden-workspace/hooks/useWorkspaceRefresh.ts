@@ -1,6 +1,8 @@
-// Loads what the garden workspace shows: the drafts, the tasks and records, the seedbed
-// events and the garden as last recorded. A refresh started later wins, and the draft that
-// was open when the tab was left opens again once the list loads.
+/*
+ * Loads what the garden workspace shows: the drafts, the tasks and records, the seedbed
+ * events and the garden as last recorded. A refresh started later wins, and the draft that
+ * was open when the tab was left opens again once the list loads.
+ */
 
 import { useEffect, useRef } from 'react';
 

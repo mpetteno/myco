@@ -1,6 +1,8 @@
-// Changes to transplants already on the calendar: their positions, edited in the card and
-// saved together, and the sowing that grows their seedlings. The task is loaded again first,
-// and a task that changed elsewhere is refused.
+/*
+ * Changes to transplants already on the calendar: their positions, edited in the card and
+ * saved together, and the sowing that grows their seedlings. The task is loaded again first,
+ * and a task that changed elsewhere is refused.
+ */
 
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { homeGrownCount } from '@/domain/activities/transplantPositions';
@@ -18,7 +20,7 @@ export type ScheduledEdits = Pick<
   'beginScheduledEdit' | 'clearScheduledEdit' | 'saveScheduledEdit' | 'linkSowing'
 >;
 
-/** What changes the rows, for a sowing linked to a transplant that is not scheduled yet. */
+// What changes the rows, for a sowing linked to a transplant that is not scheduled yet.
 type RowChanges = Pick<Planner, 'changeRow' | 'showNewSowing'>;
 
 /** Edits scheduled transplants. */

@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { monthName } from '@/domain/catalogue/calendarMonths';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
+
 export function MonthField(props: Omit<ComponentProps<typeof SelectField>, 'children'>) {
   const { locale } = useI18n();
   return (

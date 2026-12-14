@@ -1,7 +1,9 @@
-// How constants are written: a single number has a name in capitals, with its unit
-// (`GRID_SIZE_CM`), and lives in the module of the thing it describes, so there is no
-// general `constants.ts`. Bare numbers in the domain are refused by the linter
-// (`no-magic-numbers` in .oxlintrc.json); this test covers what the linter does not.
+/*
+ * How constants are written: a single number has a name in capitals, with its unit
+ * (`GRID_SIZE_CM`), and lives in the module of the thing it describes, so there is no
+ * general `constants.ts`. Bare numbers in the domain are refused by the linter
+ * (`no-magic-numbers` in .oxlintrc.json); this test covers what the linter does not.
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

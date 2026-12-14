@@ -1,6 +1,8 @@
-// Reads the seed mixtures with their components, in the order saved, and saves a mixture with
-// its components in one call to save_seed_mixture, naming the loaded version. A component's
-// share is a percentage of the seed weight. See docs/catalogues.md, "Seed mixtures".
+/*
+ * Reads the seed mixtures with their components, in the order saved, and saves a mixture with
+ * its components in one call to save_seed_mixture, naming the loaded version. A component's
+ * share is a percentage of the seed weight. See docs/catalogues.md, "Seed mixtures".
+ */
 
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
@@ -30,6 +32,7 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
       })),
   }));
 }
+
 export async function saveSeedMixture(details: SeedMixtureDetails, current?: SeedMixture): Promise<string> {
   const problem = validateSeedMixture(details);
   if (problem) throw new GardenStorageError(problem);

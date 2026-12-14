@@ -1,6 +1,6 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { usePageBackAction, usePageBackLabel } from '@/shared/navigation/PageBackNavigation';
-import { useGuardedBack } from '@/shared/navigation/WorkspaceNavigation';
+import { usePageBackAction, usePageBackLabel } from '@/shared/navigation/pageBackContext';
+import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 import { BackButton } from '@/shared/ui/BackButton';
 
 export function CatalogueBack({

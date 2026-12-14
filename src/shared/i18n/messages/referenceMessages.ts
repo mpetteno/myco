@@ -1,5 +1,7 @@
-// English labels and option names of the reference catalogue, the regions of a garden's location
-// among them. Their Italian is in catalogueMessages.ts, suggestionMessages.ts and uiMessages.ts.
+/*
+ * English labels and option names of the reference catalogue, the regions of a garden's location
+ * among them. Their Italian is in catalogueMessages.ts, suggestionMessages.ts and uiMessages.ts.
+ */
 
 export const referenceMessages = {
   'catalogue.label.rotation_interval_years': 'Rotation interval (years)',

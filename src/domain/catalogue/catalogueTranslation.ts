@@ -1,7 +1,9 @@
-// Catalogue text in the reader's language: which entries and fields can be translated, the same
-// list as the database's, and the text shown for a saved reference. A translation is used only
-// when it comes from the same source text or revision; otherwise the saved text stays.
-// See docs/localization.md, "Frontend display and saved plans".
+/*
+ * Catalogue text in the reader's language: which entries and fields can be translated, the same
+ * list as the database's, and the text shown for a saved reference. A translation is used only
+ * when it comes from the same source text or revision; otherwise the saved text stays.
+ * See docs/localization.md, "Frontend display and saved plans".
+ */
 
 import type { PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -27,10 +29,12 @@ export const catalogueEntities = [
   'products',
   'product_categories',
 ] as const;
+
 export type CatalogueEntity = (typeof catalogueEntities)[number];
 export const contentLanguages = ['en', 'it'] as const;
 export type ContentLanguage = (typeof contentLanguages)[number];
 export type TranslatedFields = Record<string, string | null>;
+
 export type CatalogueTranslation = {
   readonly entity: CatalogueEntity;
   readonly entry_id: string;
@@ -40,6 +44,7 @@ export type CatalogueTranslation = {
   readonly source_fields?: TranslatedFields;
   readonly fields: TranslatedFields;
 };
+
 export type TranslationEntry = {
   readonly entity: CatalogueEntity;
   readonly entry_id: string;
@@ -48,14 +53,17 @@ export type TranslationEntry = {
   readonly label: string;
   readonly context: Record<string, string | null>;
 };
+
 export type TranslationData = {
   readonly entries: readonly TranslationEntry[];
   readonly translations: readonly CatalogueTranslation[];
   readonly isAdmin: boolean;
 };
+
 export const emptyTranslations: TranslationData = { entries: [], translations: [], isAdmin: false };
 
 type NamedEntry = { readonly id: string; readonly name: string; readonly version?: number };
+
 /** Catalogue names in one language. Each falls back to the saved text when no translation applies to it. */
 export type CatalogueText = {
   readonly field: (
@@ -75,6 +83,7 @@ export type CatalogueText = {
   readonly area: (value: PlanArea, t?: Translator) => string;
   readonly productCategory: (entry: NamedEntry) => string;
 };
+
 /**
  * The caller supplies the captured source revision for saved references. Never replace
  * their identity, geometry, recommendations, names or notes in the underlying object.
@@ -194,6 +203,7 @@ export const translatableCatalogueFields: Record<CatalogueEntity, readonly strin
   products: ['name', 'notes'],
   product_categories: ['name'],
 };
+
 export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
   return (
     Object.hasOwn(translatableCatalogueFields, entity) &&

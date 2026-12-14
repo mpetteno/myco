@@ -11,6 +11,7 @@ import { bed } from '../../support/fixtures/planting.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 
 const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
+
 for (const key of [
   'window',
   'document',
@@ -22,46 +23,57 @@ for (const key of [
   'KeyboardEvent',
 ])
   globalThis[key] = dom.window[key];
+
 window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
+
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import('react');
 const { createRoot: createReactRoot } = await import('react-dom/client');
 const { GardenPage, WorkspaceShell } = await loadEditor();
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
 let root;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
   window.getSelection().removeAllRanges();
 });
+
 after(() => {
   dom.window.close();
   cleanupEditor();
 });
+
 const openSelectedArea = () =>
   act(async () => globalThis.__editorCanvas.onSelect(globalThis.__editorCanvas.plan.areas[0].id));
+
 const selectedArea = () =>
   globalThis.__editorCanvas.plan.areas.find((area) => area.id === globalThis.__editorCanvas.selectedId);
+
 const button = (label) =>
   [...document.querySelectorAll('button')].find(
     (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
   );
+
 async function click(label) {
   const target = button(label);
   assert.ok(target, `Missing ${label}`);
   assert.equal(target.disabled, false);
   await act(async () => target.click());
 }
+
 async function key(value, modifiers = { ctrlKey: true }, target = window) {
   const event = new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true, ...modifiers });
   await act(async () => target.dispatchEvent(event));
   return event;
 }
+
 async function open(beds = [bed], options = {}) {
   const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds };
   globalThis.__editorFixture = {
@@ -106,6 +118,7 @@ async function open(beds = [bed], options = {}) {
   );
   await click('Select fixture bed');
 }
+
 const source = () =>
   rows({
     lengthCm: 80,

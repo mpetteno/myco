@@ -1,6 +1,8 @@
-// What a plan draft derives on every render from its rows and the review: the rows with the
-// seedbed changes projected on them, the cards they group into, and the transplants and
-// sowings they plan with their timings. Nothing is stored here.
+/*
+ * What a plan draft derives on every render from its rows and the review: the rows with the
+ * seedbed changes projected on them, the cards they group into, and the transplants and
+ * sowings they plan with their timings. Nothing is stored here.
+ */
 
 import { useMemo } from 'react';
 
@@ -30,7 +32,6 @@ import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { useGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
-import { useAmendmentHistory } from '@/features/planning/components/rows/PreparationAmendmentFields';
 import type {
   PlanCards,
   PlanInputs,
@@ -42,6 +43,8 @@ import type {
 } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+
+import { useAmendmentHistory } from './useAmendmentHistory';
 
 type PlanState = PlanInputs & PlanRows & PlanStatus & PlanProgress & PlanCards;
 

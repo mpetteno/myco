@@ -7,7 +7,7 @@ import { validComposterShape } from '@/domain/layout/composter';
 import type { Composter, ComposterDetails, ComposterShape } from '@/domain/layout/composter';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
@@ -15,7 +15,7 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
-import { Capacity } from './ComposterCapacity';
+import { ComposterCapacity } from './ComposterCapacity';
 import { ComposterCoverage } from './ComposterCoverage';
 
 export function ComposterForm({
@@ -147,7 +147,7 @@ export function ComposterForm({
             />
           </>
         )}
-        {validShape && <Capacity shape={shape} />}
+        {validShape && <ComposterCapacity shape={shape} />}
       </form>
       <ComposterCoverage shape={validShape ? shape : undefined} beds={beds} />
       {onRemove && (

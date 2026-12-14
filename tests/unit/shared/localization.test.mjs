@@ -6,7 +6,9 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const module = await loadModule('tests/unit/shared/localization-modules.ts', 'i18n', {
   external: ['react', 'react/jsx-runtime'],
 });
+
 after(cleanupModules);
+
 // Fixture translations exercise the extension API alongside shipped suggestion messages.
 const messages = {
   ...module.catalogues,
@@ -17,6 +19,7 @@ const messages = {
     'validation.eventTitle': 'Inserisci un titolo.',
   },
 };
+
 test('regional languages resolve to registered catalogues and unsupported or invalid locales fall back to English', () => {
   assert.equal(module.createI18n('it-IT', messages).locale, 'it');
   assert.equal(module.createI18n('IT', messages).t('workspace.newDraft'), messages.it['workspace.newDraft']);

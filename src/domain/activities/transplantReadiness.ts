@@ -1,7 +1,9 @@
-// Which sowing supplies a transplant, and the dates that follow: seedlings are ready between the
-// shortest and the longest growing time the catalogue gives, in days from sowing. One sowing for
-// the same crop and destination is linked by itself; several ask the person to choose.
-// See docs/suggestions.md, "Transplants from the seedbed".
+/*
+ * Which sowing supplies a transplant, and the dates that follow: seedlings are ready between the
+ * shortest and the longest growing time the catalogue gives, in days from sowing. One sowing for
+ * the same crop and destination is linked by itself; several ask the person to choose.
+ * See docs/suggestions.md, "Transplants from the seedbed".
+ */
 
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
 import { isoDay, LAST_DAY, MAX_YEAR } from '@/domain/calendar/days';
@@ -13,6 +15,7 @@ import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 type Destination = SeedbedPlanLine['sources'][number];
+
 export type PlannedSowing = {
   readonly id: string;
   readonly date: string;
@@ -20,12 +23,15 @@ export type PlannedSowing = {
   readonly lines: readonly SeedbedPlanLine[];
   readonly batchId?: string;
 };
+
 /** Why no sowing window can be worked out for a transplant, with the message for each reason. */
 export const sowingWindowIssueMessages = {
   missingRange: 'planning.sowingWindow.missingRange',
   outsideCalendar: 'planning.sowingWindow.outsideCalendar',
 } as const satisfies Record<string, TranslationKey>;
+
 export type SowingWindowIssue = keyof typeof sowingWindowIssueMessages;
+
 /** Why a transplant cannot be linked to a sowing yet, with the message for each reason. */
 export const transplantBatchIssueMessages = {
   chooseBatch: 'planning.transplantBatch.chooseBatch',
@@ -33,6 +39,7 @@ export const transplantBatchIssueMessages = {
   missingRange: 'planning.transplantBatch.missingRange',
   outsideCalendar: 'planning.transplantBatch.outsideCalendar',
 } as const satisfies Record<string, TranslationKey>;
+
 export type TransplantBatchIssue = keyof typeof transplantBatchIssueMessages;
 
 export type SowingWindow = {
@@ -41,7 +48,9 @@ export type SowingWindow = {
   readonly window?: DateRange;
   readonly issue?: SowingWindowIssue;
 };
+
 type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { readonly destinations: readonly Destination[] };
+
 /** One crop of a transplant at one destination: the sowings that can supply it, and the one chosen. */
 export type TransplantSupply = {
   readonly key: string;

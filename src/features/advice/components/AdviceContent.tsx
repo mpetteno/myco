@@ -5,8 +5,12 @@ import type { PlanArea } from '@/domain/layout/areaPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Disclosure } from '@/shared/ui/Disclosure';
 
-import type { WindowContext } from './CropAdvice';
-import { AdviceReasons, CropName, CropWindows, CropCare, CropChoices } from './CropAdvice';
+import { AdviceReasons } from './AdviceReasons';
+import { CropCare } from './CropCare';
+import { CropChoices } from './CropChoices';
+import { CropName } from './CropName';
+import type { WindowContext } from './CropWindows';
+import { CropWindows } from './CropWindows';
 import { isGroundNotice, GroundRotationHistory } from './GroundRotationHistory';
 
 export function AdviceContent({

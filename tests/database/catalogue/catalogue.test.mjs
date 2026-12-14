@@ -7,6 +7,7 @@ const admin = '11111111-1111-4111-8111-111111111111';
 const reader = '22222222-2222-4222-8222-222222222222';
 let db, familyA, familyB, plantA, plantB, ruleId;
 const asUser = (id) => actAs(db, id);
+
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [admin]);
@@ -28,7 +29,9 @@ before(async () => {
   ).rows[0].id;
   ruleId = (await insertRule(['plant', plantA], ['family', familyB])).rows[0].id;
 });
+
 after(() => db.close());
+
 async function insertRule(first, second, relationship = 'companion') {
   const [a, b] = [`${first[0]}:${first[1]}`, `${second[0]}:${second[1]}`].sort();
   const parts = [a.split(':'), b.split(':')];
@@ -43,6 +46,7 @@ async function insertRule(first, second, relationship = 'companion') {
     ],
   );
 }
+
 const denied = (promise) => assert.rejects(promise, (error) => error.code === '42501');
 
 test('all signed-in users can read the global catalogue but cannot promote themselves or change it', async () => {

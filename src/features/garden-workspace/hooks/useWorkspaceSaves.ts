@@ -1,6 +1,8 @@
-// What the screens of the garden workspace save without a dialog of their own: a seedbed
-// adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
-// record saved while its day is still inspected is shown at once.
+/*
+ * What the screens of the garden workspace save without a dialog of their own: a seedbed
+ * adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
+ * record saved while its day is still inspected is shown at once.
+ */
 
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -12,9 +14,9 @@ import { saveActualComposters } from '@/features/composters/api/composterReposit
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { ComposterChange } from '@/features/composters/utils/composterActivity';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
-import type { GardenSession } from '@/features/layout-editor/garden/components/GardenPage';
+import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
-import type { SaveSeedbedAdjustment } from '@/features/seedbed/components/RecordedSeedbedView';
+import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

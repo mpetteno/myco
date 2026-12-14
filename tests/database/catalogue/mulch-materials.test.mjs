@@ -8,6 +8,7 @@ const admin = '11111111-1111-4111-8111-111111111111';
 const reader = '22222222-2222-4222-8222-222222222222';
 let db, mulchId, organic, starterCount;
 const asUser = (id) => actAs(db, id);
+
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -22,6 +23,7 @@ before(async () => {
     )
   ).rows[0].id;
 });
+
 after(() => db.close());
 const denied = (promise) => assert.rejects(promise, (error) => error.code === '42501');
 

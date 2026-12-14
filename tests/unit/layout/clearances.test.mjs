@@ -7,6 +7,7 @@ import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/unit/layout/planting-modules.ts', 'clearances');
 const areas = await loadModule('tests/support/modules/areas.ts', 'clearance-areas');
 after(cleanupModules);
+
 // A row of one crop; the number of rows is automatic unless given.
 const row = (values = {}) => rows({ rowCount: null, ...values });
 const preview = (area) => model.previewPlanting(areaPlan(area), { ...bed, widthCm: 300, lengthCm: 400 });

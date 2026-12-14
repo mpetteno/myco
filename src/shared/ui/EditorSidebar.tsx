@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 import { subduedText } from './classNames';
 import { useScopedId } from './FieldScope';

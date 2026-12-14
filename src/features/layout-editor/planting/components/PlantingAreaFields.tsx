@@ -13,7 +13,7 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { CropCultivarFields } from './CropCultivarFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
 
-/** The crop, plant spacing and clearances of a row of one crop. */
+// The crop, plant spacing and clearances of a row of one crop.
 type PlantingAreaFieldsProps = {
   area: PatternRowArea;
   crop: SingleCrop;

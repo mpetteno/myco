@@ -40,6 +40,7 @@ test('Edit bed opens a dedicated non-modal screen and its controls keep the draw
   await click('Back to garden');
   assert.ok(button('Select fixture bed'));
 });
+
 test('valid bed edits autosave by default, while incomplete fields protect navigation and reload', async () => {
   await openBed();
   await click('Add area');
@@ -62,6 +63,7 @@ test('valid bed edits autosave by default, while incomplete fields protect navig
   await click('Edit bed');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].pattern.plantSpacingCm, 30);
 });
+
 test('returning from the bed editor waits for its pending automatic save', async () => {
   await openBed();
   let complete;
@@ -77,6 +79,7 @@ test('returning from the bed editor waits for its pending automatic save', async
   await act(async () => complete());
   assert.ok(button('Select fixture bed'));
 });
+
 test('failed automatic saves keep the editor and its latest data available for retry', async () => {
   await openBed();
   globalThis.__editorFixture.save = async () => {
@@ -93,6 +96,7 @@ test('failed automatic saves keep the editor and its latest data available for r
   await click('Back to garden');
   assert.ok(button('Edit bed'));
 });
+
 test('garden Delete and Backspace shortcuts stay inactive while editing a bed', async () => {
   await openBed();
   await act(async () => {
@@ -102,6 +106,7 @@ test('garden Delete and Backspace shortcuts stay inactive while editing a bed', 
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
   assert.equal(globalThis.__editorFixture.saves.length, 0);
 });
+
 test('bed name and size save atomically with resized areas and reject insufficient plant space', async () => {
   await openBed();
   await click('Settings');
@@ -121,6 +126,7 @@ test('bed name and size save atomically with resized areas and reject insufficie
   assert.match(document.body.textContent, /more space/);
   assert.equal(globalThis.__editorFixture.saves.length, count);
 });
+
 test('refreshing planting references preserves the draft without offering catalogue management', async () => {
   await openBed();
   await click('Add area');
@@ -133,6 +139,7 @@ test('refreshing planting references preserves the draft without offering catalo
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
 });
+
 test('bed grid repeats every 5 cm and remains transparent above planting-area fills in both themes', async () => {
   const prototype = window.HTMLCanvasElement.prototype;
   const original = prototype.getContext,
@@ -179,6 +186,7 @@ test('bed grid repeats every 5 cm and remains transparent above planting-area fi
     globalThis.DOMMatrix = previousMatrix;
   }
 });
+
 test('desktop double-click opens any selected area in the shared editor', async () => {
   await openBed();
   await click('Back to garden');
@@ -196,6 +204,7 @@ test('desktop double-click opens any selected area in the shared editor', async 
   assert.equal(globalThis.__editorCanvas.cameraCommand.targetId, id);
   assert.equal(globalThis.__editorCanvas.plan.areas[0].kind, 'broadcast');
 });
+
 test('the Konva bed surface opens on double-click and allows explicit read-only navigation without dragging', async () => {
   setRoot(createRoot(document.getElementById('root')));
   let opened = 0;
@@ -226,6 +235,7 @@ test('the Konva bed surface opens on double-click and allows explicit read-only 
   await act(async () => globalThis.__shapeGroup.onDblClick());
   assert.equal(opened, 2);
 });
+
 test('switching palette preserves selected areas and incomplete edits without saving a garden change', async () => {
   await openBed();
   await click('Add area');
@@ -245,6 +255,7 @@ test('switching palette preserves selected areas and incomplete edits without sa
   assert.equal(document.getElementById('planting-plant-spacing').value, '');
   assert.match(document.body.textContent, /Check planting area dimensions and spacing/);
 });
+
 test('a bed opens without a selected area and clicking an area replaces the active controls', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { selectArea: false });
   assert.equal(button('Areas'), undefined);
@@ -282,6 +293,7 @@ test('a bed opens without a selected area and clicking an area replaces the acti
   await click('Edit bed');
   assert.equal(globalThis.__editorCanvas.selectedId, null);
 });
+
 test('bed More uses the name and dimensions only in its dialog title', async () => {
   await openBed();
   await click('Back to garden');

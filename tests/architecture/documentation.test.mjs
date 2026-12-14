@@ -1,14 +1,17 @@
-// Comments are few, so each one has to be true. Four things are checked.
-//
-// - A logic file starts with a header: `//` lines that say what the module owns and
-//   its main rule. Logic files are the `.ts` files of `src`, the Edge Functions and
-//   the scripts. A component (`.tsx`) has no header: its name and props say what it is.
-// - A comment on an export is written `/** sentence */`, which an editor shows wherever
-//   the export is used. `//` is for a reason inside a function.
-// - A file that a comment names exists, and so does a heading of the docs that it quotes:
-//   `See docs/areas.md, "Row patterns".` A file that moves takes its mentions with it.
-// - Code kept only for compatibility says when it goes, `@deprecated reason. Remove
-//   when condition.`, and docs/follow-ups.md names its file.
+/*
+ * Comments are few, so each one has to be true. Four things are checked.
+ *
+ * - A logic file starts with a header: one plain block comment that says what the module
+ *   owns and its main rule. Logic files are the `.ts` files of `src`, the Edge Functions
+ *   and the scripts. A component (`.tsx`) has no header: its name and props say what it is.
+ * - A comment on an export is a doc comment, which an editor shows wherever the export is
+ *   used. A line comment is for everything that hover does not show.
+ *   scripts/lint-file-layout.mjs checks the same in every file, and fixes it.
+ * - A file that a comment names exists, and so does a heading of the docs that it quotes:
+ *   `See docs/areas.md, "Row patterns".` A file that moves takes its mentions with it.
+ * - Code kept only for compatibility says when it goes, `@deprecated reason. Remove
+ *   when condition.`, and docs/follow-ups.md names its file.
+ */
 
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -33,22 +36,23 @@ const logicFiles = () => [
   ...sources('supabase/functions', /\.ts$/),
   ...sources('scripts', /\.(?:mjs|js|ts)$/),
 ];
+
 const commentedFiles = () =>
   ['src', 'tests', 'scripts', 'supabase/functions']
     .flatMap((directory) => sources(directory, /\.(?:tsx?|mjs|js)$/))
     .filter((path) => path !== self);
 
-/** A line that instructs a tool. It is not a comment for the reader and stays as it is. */
+// A line that instructs a tool. It is not a comment for the reader and stays as it is.
 const directive = /^\/\/ ?(?:oxlint-|eslint-|@ts-|deno-)/;
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
-/** Logic files that do not start with a `//` header. An instruction to a tool is not a header. */
+/** Logic files that do not start with a plain block comment as header. A doc comment or an instruction to a tool is not one. */
 export function missingHeaders(paths = logicFiles(), read = readSource) {
   return paths.filter((path) => {
     const first = read(path)
       .replace(/^#!.*\n/, '')
       .split('\n', 1)[0];
-    return !/^\/\/ \S/.test(first) || directive.test(first);
+    return !/^\/\*(?!\*)/.test(first) || /^\/\* ?(?:oxlint-|eslint-)/.test(first);
   });
 }
 
@@ -64,12 +68,12 @@ export function lineCommentsOnExports(paths = sources('src', /\.tsx?$/), read = 
   });
 }
 
-/** The headings of a Markdown file, without their `#` marks. */
+// The headings of a Markdown file, without their `#` marks.
 function headings(markdown) {
   return markdown.split('\n').flatMap((line) => /^#{1,6} +(.+?)\s*$/.exec(line)?.[1] ?? []);
 }
 
-/** A file of the repository as a comment names it. A path under `src` may leave `src/` out. */
+// A file of the repository as a comment names it. A path under `src` may leave `src/` out.
 const namedPath = /(?<![\w@./-])(?:src|tests|scripts|supabase|db|docs|features|domain|shared|app)\/[\w./-]*\w\.[a-z]+/g;
 
 /** Files and doc headings named in comments that do not exist, as `path:line what is wrong`. */
@@ -98,7 +102,7 @@ export function brokenReferences(
   });
 }
 
-/** The rest of the comment that holds `index`: to the end of the block, or of the run of `//` lines. */
+// The rest of the comment that holds `index`: to the end of the block, or of the run of `//` lines.
 function restOfComment(text, index) {
   const opened = text.lastIndexOf('/*', index);
   if (opened >= 0 && text.indexOf('*/', opened) > index) return text.slice(index, text.indexOf('*/', opened));
@@ -131,7 +135,7 @@ test('a logic file starts with a header', () => {
   assert.deepEqual(
     missingHeaders(),
     [],
-    'Start the file with `//` lines: what the module owns, its main rule, and `See docs/x.md` where a doc covers it.',
+    'Start the file with a /* … */ block: what the module owns, its main rule, and `See docs/x.md` where a doc covers it.',
   );
 });
 
@@ -157,20 +161,27 @@ test('compatibility code says when it can be removed', () => {
 
 test('the checks catch a missing header, a line comment on an export, a dead reference and an open-ended deprecation', () => {
   const files = {
-    'src/domain/layout/bed.ts': '// A bed: a rectangle of the garden, in cm.\nexport type Bed = { id: string };\n',
+    'src/domain/layout/bed.ts': '/* A bed: a rectangle of the garden, in cm. */\n\nexport type Bed = { id: string };\n',
+    'src/domain/layout/plot.ts':
+      '// A plot, with the header written as line comments.\n\nexport type Plot = { id: string };\n',
     'src/domain/layout/garden.ts': "import type { Bed } from './bed';\n// A garden.\n",
     'src/shared/supabase/client.ts': '// oxlint-disable-next-line no-console\nconsole.log(1);\n',
     'src/shared/units/area.ts': '/** Square centimetres in a square metre. */\nexport const CM2_PER_M2 = 10_000;\n',
-    'scripts/db/migrate.mjs': '#!/usr/bin/env node\n// Applies the migrations in order.\n',
+    'scripts/db/migrate.mjs': '#!/usr/bin/env node\n/*\n * Applies the migrations in order.\n */\n',
   };
   assert.deepEqual(
     missingHeaders(Object.keys(files), (path) => files[path]),
-    ['src/domain/layout/garden.ts', 'src/shared/supabase/client.ts', 'src/shared/units/area.ts'],
+    [
+      'src/domain/layout/plot.ts',
+      'src/domain/layout/garden.ts',
+      'src/shared/supabase/client.ts',
+      'src/shared/units/area.ts',
+    ],
   );
 
   const commented = {
     'src/domain/layout/bed.ts': [
-      '// A bed: a rectangle of the garden, in cm.',
+      '/* A bed: a rectangle of the garden, in cm. */',
       'export type Bed = { id: string };',
       '',
       '// The smallest bed that can hold a row.',

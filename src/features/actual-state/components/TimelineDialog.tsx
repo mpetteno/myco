@@ -21,16 +21,17 @@ import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenM
 import { GroundWorkPreview } from '@/features/planning/components/work/GroundWorkPreview';
 import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
-import { SeedbedCompletionFields, SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedActivityFields';
-import type { ActualFields } from '@/features/seedbed/components/SeedbedActivityFields';
+import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCompletionFields';
+import type { ActualFields } from '@/features/seedbed/components/SeedbedCompletionFields';
+import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { plainInput } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
-import { Select } from '@/shared/ui/SelectField';
+import { Select } from '@/shared/ui/Select';
 import { Sheet } from '@/shared/ui/Sheet';
 
 export type TimelineAction =

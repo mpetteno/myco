@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { usePageBackAction } from '@/shared/navigation/PageBackNavigation';
+import { usePageBackAction } from '@/shared/navigation/pageBackContext';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { mutedText } from '@/shared/ui/classNames';

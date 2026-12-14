@@ -14,20 +14,23 @@ const { createRoot } = await import('react-dom/client');
 const { useChanged } = await loadModule('src/shared/hooks/useChanged.ts', 'changed', { external: ['react'] });
 
 let root;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();
 });
+
 async function render(element) {
   root ??= createRoot(document.getElementById('root'));
   await act(async () => root.render(element));
 }
 
-/** A note that belongs to its owner: it is emptied when the owner changes. `shown` lists what reached the page. */
+// A note that belongs to its owner: it is emptied when the owner changes. `shown` lists what reached the page.
 function Note({ owner, shown }) {
   const [text, setText] = useState('');
   if (useChanged([owner])) setText('');

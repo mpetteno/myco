@@ -5,7 +5,7 @@ import { TimelineSelectionActions } from '@/features/actual-state/components/Tim
 import { PhoneFullSelection } from '@/features/garden-workspace/components/phone/PhoneFullSelection';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { PageHeader } from '@/shared/ui/PageHeader';

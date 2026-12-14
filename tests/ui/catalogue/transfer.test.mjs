@@ -5,29 +5,37 @@ import { JSDOM } from 'jsdom';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
+
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event'])
   globalThis[key] = dom.window[key];
+
 window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
+
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
+
 const m = await loadModule('tests/ui/catalogue/transfer-modules.ts', 'transfer', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   supabaseClient: 'globalThis.__transferClient',
 });
+
 const { createObjectURL, revokeObjectURL } = URL;
 let root, fixture;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
   URL.createObjectURL = createObjectURL;
   URL.revokeObjectURL = revokeObjectURL;
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();
@@ -46,6 +54,7 @@ const catalogue = {
     plant_types: [{ id: 'crop-a', name: 'Tomato', family_id: 'family-a' }],
   },
 };
+
 function setup({ enabled = true, results = {} } = {}) {
   fixture = { calls: [], downloads: [], imported: 0 };
   globalThis.__transferClient = {
@@ -63,6 +72,7 @@ function setup({ enabled = true, results = {} } = {}) {
     },
   };
 }
+
 async function render(locale = 'en') {
   root ??= createRoot(document.getElementById('root'));
   await act(async () =>
@@ -79,14 +89,17 @@ async function render(locale = 'en') {
     ),
   );
 }
+
 const buttons = () => [...document.querySelectorAll('button')];
 const button = (label) => buttons().find((item) => item.textContent.trim() === label);
+
 async function click(label) {
   const target = button(label);
   assert.ok(target, label);
   assert.equal(target.disabled, false, label);
   await act(async () => target.click());
 }
+
 async function upload(text) {
   const input = document.querySelector('input[type=file]');
   assert.ok(input, 'file input');
@@ -96,6 +109,7 @@ async function upload(text) {
   });
   await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
 }
+
 const text = (selector) => document.querySelector(selector)?.textContent ?? '';
 const rpcNames = () => fixture.calls.map((call) => call.name);
 

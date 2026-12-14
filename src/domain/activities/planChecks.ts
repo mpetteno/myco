@@ -1,6 +1,8 @@
-// What stands between a row of the plan and the calendar: the form in which it is sent,
-// the reason it cannot be scheduled or recorded yet, and whether the plan has changes
-// that are not saved. A reason is a translation key; the planner shows it on the row.
+/*
+ * What stands between a row of the plan and the calendar: the form in which it is sent,
+ * the reason it cannot be scheduled or recorded yet, and whether the plan has changes
+ * that are not saved. A reason is a translation key; the planner shows it on the row.
+ */
 
 import { parseDay } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType, validActual } from '@/domain/seedbed/recordedSeedbed';
@@ -69,7 +71,7 @@ function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined
     return 'timeline.invalidTransplantPositions';
 }
 
-/** Why a green manure cut cannot go ahead: its sowing is not scheduled with it, not done yet, or dated after it. */
+// Why a green manure cut cannot go ahead: its sowing is not scheduled with it, not done yet, or dated after it.
 function cutProblem(row: PlannerRow, check: RowCheck): TranslationKey | undefined {
   const cut = row.greenManureCut;
   if (!cut) return;

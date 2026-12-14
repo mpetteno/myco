@@ -17,12 +17,15 @@ const rejected = (promise, code) => assert.rejects(promise, (error) => error.cod
 const asUser = (db, id) => actAs(db, id);
 const asOwner = (db) => actAs(db);
 const exportCatalogue = async (db) => (await row(db, 'select public.export_catalogue() as data')).data;
+
 const importCatalogue = async (db, data) =>
   (await row(db, 'select public.import_catalogue($1) as result', [data])).result;
+
 const enableImport = (db, enabled = true) =>
   db.query("update myco_meta.settings set value = $1 where key = 'catalogue_import_enabled'", [
     JSON.stringify(enabled),
   ]);
+
 // What a browser download and upload does to the export.
 const throughFile = (data) => JSON.parse(JSON.stringify(data));
 
@@ -133,6 +136,7 @@ before(async () => {
     )
   ).id;
 });
+
 after(async () => {
   await source.close();
   await target.close();

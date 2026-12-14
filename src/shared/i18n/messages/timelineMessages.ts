@@ -1,6 +1,8 @@
-// Messages of planned and recorded work: the draft calendar, scheduling, completing and
-// correcting an activity, transplant positions, seedbed sowing dates and the harvest calendar.
-// Each key has English and Italian.
+/*
+ * Messages of planned and recorded work: the draft calendar, scheduling, completing and
+ * correcting an activity, transplant positions, seedbed sowing dates and the harvest calendar.
+ * Each key has English and Italian.
+ */
 
 export const timelineMessages = {
   'timeline.draftCalendar': 'Draft calendar',
@@ -214,6 +216,7 @@ export const timelineMessages = {
   'harvest.noCoverage': 'Regional harvest guidance is unavailable for {gardens}.',
   'harvest.loadFailed': 'Some harvest guidance could not be loaded. Refresh the calendar to try again.',
 } as const;
+
 export const italianTimelineMessages: Record<keyof typeof timelineMessages, string> = {
   'timeline.draftCalendar': 'Calendario della bozza',
   'timeline.calendarCountOne': '{date}, {count} attività',

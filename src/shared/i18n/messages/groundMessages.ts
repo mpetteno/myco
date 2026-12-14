@@ -1,6 +1,8 @@
-// Messages about preparing the ground: suggested amendments and product applications in
-// planning, and the products and preparation rates of the catalogue. Each key has English and
-// Italian.
+/*
+ * Messages about preparing the ground: suggested amendments and product applications in
+ * planning, and the products and preparation rates of the catalogue. Each key has English and
+ * Italian.
+ */
 
 export const groundMessages = {
   'amendment.title': 'Soil amendments',

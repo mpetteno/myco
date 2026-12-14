@@ -1,6 +1,8 @@
-// Puts the hooks of the garden workspace together: its state, the steps its actions are
-// made of, the actions and what each screen shows. GardenTimelinePage.tsx draws the result,
-// and the headers read part of it through workspacePageContext.ts.
+/*
+ * Puts the hooks of the garden workspace together: its state, the steps its actions are
+ * made of, the actions and what each screen shows. GardenTimelinePage.tsx draws the result,
+ * and the headers read part of it through workspacePageContext.ts.
+ */
 
 import { dayKey } from '@/domain/records/gardenHistory';
 import type { GardenSettingsOptions } from '@/features/garden-workspace/components/header/GardenSettingsPanel';

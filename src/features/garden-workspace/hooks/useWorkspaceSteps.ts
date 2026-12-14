@@ -1,10 +1,12 @@
-// The steps every action of the garden workspace is made of. A move to another screen asks
-// first when a form has unsaved changes (the leave prompt of WorkspaceNavigation.tsx), and
-// an action on the drafts saves the open draft first.
+/*
+ * The steps every action of the garden workspace is made of. A move to another screen asks
+ * first when a form has unsaved changes (the leave prompt of WorkspaceNavigation.tsx), and
+ * an action on the drafts saves the open draft first.
+ */
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
 export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {

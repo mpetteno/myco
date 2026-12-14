@@ -1,7 +1,9 @@
-// Uploads and downloads the photos of notes and catalogue entries in Supabase Storage. The path
-// names the bucket: 'catalogue/…' is in catalogue-images, any other path in garden-note-images,
-// as in the database and the cleanup-photos function. The caller stages the path in the database
-// first, so a retry after a lost answer does not upload twice. See docs/database.md, "Photos".
+/*
+ * Uploads and downloads the photos of notes and catalogue entries in Supabase Storage. The path
+ * names the bucket: 'catalogue/…' is in catalogue-images, any other path in garden-note-images,
+ * as in the database and the cleanup-photos function. The caller stages the path in the database
+ * first, so a retry after a lost answer does not upload twice. See docs/database.md, "Photos".
+ */
 
 import { getSupabaseClient } from '@/shared/supabase/client';
 

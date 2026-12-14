@@ -1,7 +1,9 @@
-// What is in harvest season: the crops and living mulch of the recorded garden whose regional
-// calendar has a harvest month open. A day uses the last record on or before it, a future day
-// the last record as of today, and a garden without a regional calendar matches nothing.
-// See docs/activities.md, "Preparation, maintenance and harvest".
+/*
+ * What is in harvest season: the crops and living mulch of the recorded garden whose regional
+ * calendar has a harvest month open. A day uses the last record on or before it, a future day
+ * the last record as of today, and a garden without a regional calendar matches nothing.
+ * See docs/activities.md, "Preparation, maintenance and harvest".
+ */
 
 import type { WorkEvent } from '@/domain/activities/workModel';
 import { areaPlants } from '@/domain/advice/groundHistory';
@@ -21,7 +23,9 @@ import { monthOf } from './days';
 type HarvestSource =
   | { readonly role: 'crop'; readonly plant: PlantSnapshot }
   | { readonly role: 'mulch'; readonly material: MulchType };
+
 export type HarvestBed = { readonly gardenId: string; readonly id: string; readonly name: string };
+
 export type HarvestMatch = HarvestSource & {
   readonly key: string;
   readonly gardenId: string;

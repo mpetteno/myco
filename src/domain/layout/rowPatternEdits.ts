@@ -1,7 +1,9 @@
-// Edits to the rows of a plan: changing the kind of pattern, adding, removing and moving its
-// entries, splitting an area in two. Each returns a new value. Only a split is checked: the
-// others may leave a blank entry or a row spacing of 0, which a plan cannot be saved with.
-// See docs/mixed-crop-planting.md, "Controls and draft behavior".
+/*
+ * Edits to the rows of a plan: changing the kind of pattern, adding, removing and moving its
+ * entries, splitting an area in two. Each returns a new value. Only a split is checked: the
+ * others may leave a blank entry or a row spacing of 0, which a plan cannot be saved with.
+ * See docs/mixed-crop-planting.md, "Controls and draft behavior".
+ */
 
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -26,9 +28,11 @@ const blank = (first: RowComponent): RowComponent => ({
   },
   plantSpacingCm: 0,
 });
+
 export function replaceArea(plan: BedAreaPlan, next: PlanArea): BedAreaPlan {
   return { ...plan, areas: plan.areas.map((area) => (area.id === next.id ? next : area)) };
 }
+
 export function changeRowPattern(
   plan: BedAreaPlan,
   areaId: string,
@@ -55,14 +59,17 @@ export function changeRowPattern(
     ...(old.kind === 'single' && kind !== 'single' ? { rowSpacingCm: 0 } : {}),
   });
 }
+
 export function addRowComponent({ pattern }: PatternRowArea): RowPattern {
   if (pattern.kind === 'single' || pattern.entries.length >= MAX_ROW_COMPONENTS) return pattern;
   return { ...pattern, entries: [...pattern.entries, blank(pattern.entries[0])] };
 }
+
 export function removeRowComponent({ pattern }: PatternRowArea, index: number): RowPattern {
   if (pattern.kind === 'single' || pattern.entries.length <= 2) return pattern;
   return { ...pattern, entries: pattern.entries.filter((_, i) => i !== index) };
 }
+
 export function reorderRowComponent(pattern: RowPattern, index: number, step: number): RowPattern {
   if (pattern.kind === 'single') return pattern;
   const entries = [...pattern.entries],
@@ -71,6 +78,7 @@ export function reorderRowComponent(pattern: RowPattern, index: number, step: nu
   [entries[index], entries[target]] = [entries[target], entries[index]];
   return { ...pattern, entries };
 }
+
 export function splitPlanArea(
   plan: BedAreaPlan,
   id: string,

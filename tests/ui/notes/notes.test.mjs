@@ -84,6 +84,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await click('Delete note');
   assert.equal(dialog.querySelectorAll('article').length, 0);
 });
+
 test('garden Notes retains the draft and retries the same image after an upload error', async () => {
   const uploads = [];
   await open({
@@ -116,6 +117,7 @@ test('garden Notes retains the draft and retries the same image after an upload 
   assert.match(f().noteWrites[0].note.imagePath, /^garden-a\//);
   assert.match(document.querySelector('[data-notes-page]').textContent, /First tomato/);
 });
+
 test('garden Notes stays in the top bar when reviewing the calendar or working in a draft', async () => {
   await open();
   const topBarNotes = () =>
@@ -133,6 +135,7 @@ test('garden Notes stays in the top bar when reviewing the calendar or working i
   await click('Notes');
   assert.equal(f().noteQueries.at(-1).target, undefined);
 });
+
 test('Notes preselects the map selection and the selected recorded seedbed crop', async () => {
   const area = patternArea('single');
   const plant = area.pattern.plant;
@@ -183,6 +186,7 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   assert.match(document.querySelector('[data-notes-page]').textContent, /General seedbed note/);
   assert.match(document.querySelector('[data-notes-page]').textContent, /Crop observation/);
 });
+
 test('the Notes page keeps the garden selection and offers only areas belonging to the chosen bed', async () => {
   const firstArea = patternArea('single', { id: 'first-area' });
   const secondArea = patternArea('single', { id: 'second-area' });
@@ -221,6 +225,7 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   await click('Back to garden');
   assert.equal(canvas().selectedId, firstBed.id);
 });
+
 test('the left sidebar opens Add note immediately for the selected item', async () => {
   const area = patternArea('single');
   const plant = area.pattern.plant;
@@ -289,6 +294,7 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   assert.equal(f().noteWrites.at(-1).note.target.id, plant.id);
   assert.match(document.querySelector('[data-notes-page]').textContent, /Seedlings look healthy/);
 });
+
 test('a garden without a recorded layout can start a Whole garden note from the sidebar', async () => {
   await open({ historyEvents: [] });
   const control = visible('[data-canvas-sidebar="garden"] button[aria-label="Add note"]')[0];

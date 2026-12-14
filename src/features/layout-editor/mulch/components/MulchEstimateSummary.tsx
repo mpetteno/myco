@@ -1,23 +1,12 @@
-import { estimateMulchLayer, formatMulchEstimate, totalMulchEstimates } from '@/domain/layout/mulchEstimate';
-import type { MulchArea, MulchLayer } from '@/domain/layout/mulchPlan';
+import { formatMulchEstimate, totalMulchEstimates } from '@/domain/layout/mulchEstimate';
+import type { MulchArea } from '@/domain/layout/mulchPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, recapBox } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 
-export function MulchLayerAmount({
-  area,
-  layer,
-}: {
-  area: Pick<MulchArea, 'widthCm' | 'lengthCm'>;
-  layer: MulchLayer;
-}) {
-  const { t, locale } = useI18n();
-  const estimate = estimateMulchLayer(area, layer);
-  if (!estimate) return null;
-  return <> · {formatMulchEstimate(estimate, locale) || t('mulch.depthNeeded')}</>;
-}
+import { MulchLayerAmount } from './MulchLayerAmount';
 
 export function MulchEstimateSummary({
   areas,

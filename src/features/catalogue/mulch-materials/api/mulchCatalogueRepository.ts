@@ -1,7 +1,9 @@
-// Reads the mulch catalogue and saves or removes a material in mulch_types. Living mulch is
-// chosen as a plant: its choices are built from the plants that allow it, a stored living row is
-// never offered, and no living entry is saved or removed here.
-// See docs/mulch.md, "Categories and living mulch".
+/*
+ * Reads the mulch catalogue and saves or removes a material in mulch_types. Living mulch is
+ * chosen as a plant: its choices are built from the plants that allow it, a stored living row is
+ * never offered, and no living entry is saved or removed here.
+ * See docs/mulch.md, "Categories and living mulch".
+ */
 
 import { livingMulchTypes, isLivingMulch, validateMulchDetails } from '@/domain/catalogue/mulchCatalogue';
 import type {
@@ -20,6 +22,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 
 const columns = 'id,name,notes,version,category_id,plant_type_id,cultivar_id,estimate_mode,default_depth_cm,role';
+
 type MulchRow = {
   id: string;
   name: string;
@@ -32,6 +35,7 @@ type MulchRow = {
   default_depth_cm?: number | null;
   role?: MulchRole | null;
 };
+
 const fromRow = (row: MulchRow): MulchType => ({
   id: row.id,
   name: row.name,

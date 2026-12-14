@@ -1,5 +1,7 @@
-// The title the planner gives an activity: its name, crop and area joined by " · " and cut to
-// the length a title may have. Laying out and preparing ground both count as preparation.
+/*
+ * The title the planner gives an activity: its name, crop and area joined by " · " and cut to
+ * the length a title may have. Laying out and preparing ground both count as preparation.
+ */
 
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 

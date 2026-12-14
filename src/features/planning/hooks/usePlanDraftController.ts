@@ -1,14 +1,16 @@
-// Puts the hooks of a plan draft together: its state, what is derived from it, and the
-// actions on it. The planner value the cards read (plannerContext.ts) and the screen of
-// ReviewSchedule.tsx are both taken from the result. The plan cannot be left with
-// unsaved changes without the leave prompt.
+/*
+ * Puts the hooks of a plan draft together: its state, what is derived from it, and the
+ * actions on it. The planner value the cards read (plannerContext.ts) and the screen of
+ * ReviewSchedule.tsx are both taken from the result. The plan cannot be left with
+ * unsaved changes without the leave prompt.
+ */
 
 import type { RefObject } from 'react';
 
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
 import type { Plan, RefreshContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import type { Planner } from './plannerContext';
 import { useCalendarRows } from './useCalendarRows';

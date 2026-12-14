@@ -1,7 +1,9 @@
-// What grew where: the crops of the recorded gardens as rectangles of ground, in cm from the
-// garden's corner, with the days each one is seen. Ground is followed by position, never by bed
-// or area id, so history holds when a bed is moved, split or replaced. Surfaces are in cm².
-// See docs/suggestions.md, "What history establishes".
+/*
+ * What grew where: the crops of the recorded gardens as rectangles of ground, in cm from the
+ * garden's corner, with the days each one is seen. Ground is followed by position, never by bed
+ * or area id, so history holds when a bed is moved, split or replaced. Surfaces are in cm².
+ * See docs/suggestions.md, "What history establishes".
+ */
 
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
@@ -34,6 +36,7 @@ export function areaPlants(area: PlanArea): PlantSnapshot[] {
         : area.sowing.mixture.components.map((c) => c.plant)
       : [];
 }
+
 export function intersection(a: BedBounds, b: BedBounds): BedBounds | null {
   const xCm = Math.max(a.xCm, b.xCm),
     yCm = Math.max(a.yCm, b.yCm);
@@ -41,6 +44,7 @@ export function intersection(a: BedBounds, b: BedBounds): BedBounds | null {
   const lengthCm = Math.min(a.yCm + a.lengthCm, b.yCm + b.lengthCm) - yCm;
   return widthCm > 0 && lengthCm > 0 ? { xCm, yCm, widthCm, lengthCm } : null;
 }
+
 export function subtract(a: BedBounds, b: BedBounds): BedBounds[] {
   const hit = intersection(a, b);
   if (!hit) return [a];
@@ -56,6 +60,7 @@ export function subtract(a: BedBounds, b: BedBounds): BedBounds[] {
     },
   ].filter((r) => r.widthCm > 0 && r.lengthCm > 0);
 }
+
 export const groundArea = (bounds: BedBounds): number => bounds.widthCm * bounds.lengthCm;
 
 /**

@@ -51,6 +51,7 @@ test('corrections use explicit editor mode, preserve normal draft Undo, and chan
   await click('Undo');
   assert.equal(canvas().beds[0].xCm, 0);
 });
+
 test('cancelling a local correction discards only that correction and restores the unchanged named draft', async () => {
   await open();
   const before = structuredClone(f().historyEvents);
@@ -67,6 +68,7 @@ test('cancelling a local correction discards only that correction and restores t
   await editDraft();
   assert.equal(canvas().beds[0].xCm, 50);
 });
+
 test('a conflicted correction keeps local edits until an explicit reload and never overwrites a newer record', async () => {
   await open();
   await inspectAction('Correct record');

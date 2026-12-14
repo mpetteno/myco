@@ -1,7 +1,9 @@
-// The recap and checklist of an activity: their limits, which the database refuses too, and the
-// text generated for them from a saved garden in one language. The result is plain text: it
-// stays as written when the language or the garden changes.
-// See docs/activities.md, "Work instructions and completion".
+/*
+ * The recap and checklist of an activity: their limits, which the database refuses too, and the
+ * text generated for them from a saved garden in one language. The result is plain text: it
+ * stays as written when the language or the garden changes.
+ * See docs/activities.md, "Work instructions and completion".
+ */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
@@ -31,6 +33,7 @@ export type TaskWork = { readonly workRecap: string; readonly workItems: readonl
 export const MAX_WORK_ITEMS = 100;
 export const MAX_WORK_ITEM_LENGTH = 500;
 export const MAX_WORK_RECAP_LENGTH = 4000;
+
 export function validateWork(recap: unknown, items: unknown, t: Translator = english): string | null {
   if (typeof recap !== 'string' || recap.length > MAX_WORK_RECAP_LENGTH) return t('work.recapLength');
   if (!Array.isArray(items) || items.length > MAX_WORK_ITEMS) return t('work.itemLimit');
@@ -54,6 +57,7 @@ export function validateWork(recap: unknown, items: unknown, t: Translator = eng
   }
   return null;
 }
+
 const bounded = (value: string, length: number) => (value.length > length ? value.slice(0, length - 1) + '…' : value);
 
 type WorkLanguage = {

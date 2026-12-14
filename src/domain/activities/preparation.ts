@@ -1,7 +1,9 @@
-// Amounts and dates for preparing ground and for watering. A dose per square metre is the most
-// specific rate the catalogue has (variety, crop, product, category), crops sharing an area get
-// one amount only when their rates agree, and preparation falls 10 to 15 days before planting.
-// See docs/activities.md, "Preparation, maintenance and harvest".
+/*
+ * Amounts and dates for preparing ground and for watering. A dose per square metre is the most
+ * specific rate the catalogue has (variety, crop, product, category), crops sharing an area get
+ * one amount only when their rates agree, and preparation falls 10 to 15 days before planting.
+ * See docs/activities.md, "Preparation, maintenance and harvest".
+ */
 
 import type { DateRange } from '@/domain/advice/activityTiming';
 import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
@@ -25,10 +27,11 @@ import type { Mutable } from '@/shared/types/mutable';
 import { shiftDay } from './gardenTimeline';
 import type { WorkItem } from './taskWork';
 
-/** The ground is prepared ten to fifteen days before planting. */
+// The ground is prepared ten to fifteen days before planting.
 const PREPARATION_SHORTEST_LEAD_DAYS = 10;
 const PREPARATION_LATEST_LEAD_DAYS = 15;
-/** How many rounding steps apart two doses may be and still count as the same after a unit change. */
+
+// How many rounding steps apart two doses may be and still count as the same after a unit change.
 const DOSE_ROUNDING_STEPS = 4;
 
 export type PreparationSelection = {
@@ -136,6 +139,7 @@ export type CropIrrigation = {
   readonly reduceBeforeHarvest: boolean;
   readonly stopBeforeHarvest: boolean;
 };
+
 /** The watering of an area: one line per crop, and one amount for the area when the crops agree. */
 export type AreaIrrigation = {
   readonly crops: readonly CropIrrigation[];
@@ -144,6 +148,7 @@ export type AreaIrrigation = {
   /** Litres for the whole area at the shared rate. */
   readonly total: number | undefined;
 };
+
 export function irrigationForArea(
   plants: readonly PlantSnapshot[],
   references: ReferenceData,

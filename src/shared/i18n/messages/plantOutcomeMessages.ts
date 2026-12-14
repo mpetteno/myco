@@ -1,5 +1,7 @@
-// Messages for recording pickings, harvests and dead plants, and for the plant statistics. Each
-// key has English and Italian.
+/*
+ * Messages for recording pickings, harvests and dead plants, and for the plant statistics. Each
+ * key has English and Italian.
+ */
 
 export const plantOutcomeMessages = {
   'plants.markHarvested': 'Mark harvested',

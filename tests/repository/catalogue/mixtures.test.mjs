@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const repo = await loadModule('tests/repository/catalogue/mixture-modules.ts', 'mixture-repository');
 after(cleanupModules);
+
 function fixture(handler) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://mixture-test.supabase.co', 'fixture', {
@@ -21,11 +22,13 @@ function fixture(handler) {
   });
   return requests;
 }
+
 const details = {
   name: ' Cover mix ',
   notes: ' Notes ',
   components: [{ plantTypeId: 'crop', cultivarId: null, percentage: 100 }],
 };
+
 test('mixtures load crop/cultivar components in composition order and save atomically with the parent revision', async () => {
   fixture(({ url }) => ({
     data: url.pathname.endsWith('seed_mixtures')
@@ -46,6 +49,7 @@ test('mixtures load crop/cultivar components in composition order and save atomi
     p_components: [{ plant_type_id: 'crop', cultivar_id: null, weight_percent: 100 }],
   });
 });
+
 test('invalid totals make no request; conflicts, revoked permissions and missing data surface to the form', async () => {
   const requests = fixture(() => ({ data: null }));
   await assert.rejects(

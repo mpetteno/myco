@@ -1,7 +1,9 @@
-// The estimate of a mulch layer over its whole area: bulk material in litres from a depth in
-// cm, sheet material in m², each with kilograms when a weight is known (kg/m³ for bulk, kg/m²
-// for sheet). A living mulch has none. Starter weights are found by the material's name.
-// See docs/mulch.md, "Quantity estimates".
+/*
+ * The estimate of a mulch layer over its whole area: bulk material in litres from a depth in
+ * cm, sheet material in m², each with kilograms when a weight is known (kg/m³ for bulk, kg/m²
+ * for sheet). A living mulch has none. Starter weights are found by the material's name.
+ * See docs/mulch.md, "Quantity estimates".
+ */
 
 import type { MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { isLivingMulch, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
@@ -33,6 +35,7 @@ const bulkDensities = new Map<string, number>([
   ['bark', 205],
   ['compost', compostWeightReference.kilogramsPerSquareMetre / (compostWeightReference.depthCm / CM_PER_M)],
 ]);
+
 const sheetWeights = new Map([
   ['cartone', 0.5],
   ['cardboard', 0.5],

@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 const Context = createContext('');
+
 /**
  * Puts `prefix` before the id of every field inside it. A screen that is kept while
  * hidden must not shadow the labels of the active one.
@@ -9,7 +10,9 @@ export function FieldScope({ prefix, children }: { prefix: string; children: Rea
   const parent = useContext(Context);
   return <Context value={parent + prefix}>{children}</Context>;
 }
+
 export const useFieldPrefix = (): string => useContext(Context);
+
 /** `id` with the prefixes of the scopes around it. An id that already has them is left as it is. */
 export function useScopedId(id: string): string {
   const prefix = useFieldPrefix();

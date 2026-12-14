@@ -55,6 +55,7 @@ test('Garden inspects and completes the chosen planned snapshot while retaining 
   assert.equal(canvas().beds[0].xCm, 125);
   assert.equal(f().saves.length, 0);
 });
+
 test('inspection bed and area canvases remain read-only and cannot save or expose editor actions', async () => {
   const doc = {
     ...garden,
@@ -70,6 +71,7 @@ test('inspection bed and area canvases remain read-only and cannot save or expos
   assert.equal(button('Add area'), undefined);
   assert.equal(button('Undo'), undefined);
 });
+
 test('recorded bed opens area details from the canvas in the shared inspector', async () => {
   const plant = {
     id: 'lettuce',
@@ -147,6 +149,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   assert.equal(button('Open drafts'), undefined);
   assert.equal(f().draftWrites, undefined);
 });
+
 test('Actual state area details replace Calendar and keep the recorded or planned version on screen', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const layout = (rowSpacingCm) => ({

@@ -1,7 +1,9 @@
-// The garden as one document (name, size, beds with their plans, seedbed, composters), stored
-// whole by a draft or a record, and the garden's own row beside it. Sizes and positions are cm on
-// the 5 cm grid, beds stay inside the garden and apart, and the database checks the same.
-// See docs/saved-gardens.md, "Garden identity and draft layouts".
+/*
+ * The garden as one document (name, size, beds with their plans, seedbed, composters), stored
+ * whole by a draft or a record, and the garden's own row beside it. Sizes and positions are cm on
+ * the 5 cm grid, beds stay inside the garden and apart, and the database checks the same.
+ * See docs/saved-gardens.md, "Garden identity and draft layouts".
+ */
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
@@ -26,6 +28,7 @@ export type GardenDocument = {
   readonly seedbed?: DraftSeedbed;
   readonly composters?: readonly Composter[];
 };
+
 export type GardenSummary = {
   readonly id: string;
   readonly ownerId: string;
@@ -35,6 +38,7 @@ export type GardenSummary = {
   readonly updatedAt: string;
   readonly location?: GardenLocation;
 };
+
 export type SavedGarden = GardenSummary & GardenDocument;
 
 export function validateGarden(document: GardenDocument, t: Translator = english): string | null {

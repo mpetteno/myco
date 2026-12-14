@@ -1,7 +1,9 @@
-// The distances shown for a row area, in cm: from each edge to its plants, between its rows
-// and, in an in-row pattern, between neighbouring plants. Each warns when it is smaller than
-// the edge's clearance or the crops' recommended spacing. Rows that cannot be drawn have none.
-// See docs/planting.md, "Placement and overrides".
+/*
+ * The distances shown for a row area, in cm: from each edge to its plants, between its rows
+ * and, in an in-row pattern, between neighbouring plants. Each warns when it is smaller than
+ * the edge's clearance or the crops' recommended spacing. Rows that cannot be drawn have none.
+ * See docs/planting.md, "Placement and overrides".
+ */
 
 import { rowAreas, rowClearances } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
@@ -16,6 +18,7 @@ import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
 type PointCm = { readonly xCm: number; readonly yCm: number };
+
 export type AreaMeasurement = {
   readonly id: string;
   readonly kind: 'border' | 'row-gap' | 'plant-gap' | 'area-gap';
@@ -165,7 +168,7 @@ export function actualClearances(
   );
 }
 
-/** With more gaps than this, only the first, the last, the smallest and the largest are shown. */
+// With more gaps than this, only the first, the last, the smallest and the largest are shown.
 const MAX_GAPS_SHOWN = 4;
 
 export function visibleAreaMeasurements(all: readonly AreaMeasurement[]): readonly AreaMeasurement[] {

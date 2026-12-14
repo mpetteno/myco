@@ -1,7 +1,9 @@
-// Activities as the calendar lists them: the types and statuses the database accepts, and the
-// one list that joins planned tasks with recorded events. A task and the record that completed
-// it make one entry. Overdue is never stored: it is a planned task whose day has passed.
-// See docs/activities.md.
+/*
+ * Activities as the calendar lists them: the types and statuses the database accepts, and the
+ * one list that joins planned tasks with recorded events. A task and the record that completed
+ * it make one entry. Overdue is never stored: it is a planned task whose day has passed.
+ * See docs/activities.md.
+ */
 
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
@@ -17,6 +19,7 @@ import type { WorkItem } from './taskWork';
 
 export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'other'] as const;
 export const plannedActivityTypes = [...layoutActivityTypes, 'seedbed_sowing', 'transplant'] as const;
+
 export const activityTypes = [
   'layout',
   ...plannedActivityTypes,
@@ -25,7 +28,9 @@ export const activityTypes = [
   'prepare_ground',
   'apply_product',
 ] as const;
+
 export type ActivityType = (typeof activityTypes)[number];
+
 /** The message that names each activity type. */
 export const activityTypeLabels = {
   layout: 'timeline.layout',
@@ -45,11 +50,13 @@ export const activityTypeLabels = {
 /** What a planned activity can be; a calendar entry is also overdue once its date has passed. */
 export const taskStatuses = ['planned', 'completed', 'cancelled'] as const;
 export type TaskStatus = (typeof taskStatuses)[number];
+
 /** The statuses a calendar subscription can include. */
 export const calendarStatuses = ['planned', 'completed'] as const;
 export type CalendarStatus = (typeof calendarStatuses)[number];
 export const workStatuses = ['planned', 'overdue', 'completed', 'cancelled'] as const;
 export type WorkStatus = (typeof workStatuses)[number];
+
 /** The message that names each status. */
 export const workStatusLabels = {
   planned: 'calendar.statusPlanned',
@@ -57,6 +64,7 @@ export const workStatusLabels = {
   completed: 'timeline.completed',
   cancelled: 'timeline.cancelled',
 } as const satisfies Record<WorkStatus, TranslationKey>;
+
 export type TaskDetails = {
   readonly gardenId: string;
   readonly bedId: string;
@@ -67,6 +75,7 @@ export type TaskDetails = {
   readonly workRecap?: string;
   readonly workItems?: readonly WorkItem[];
 };
+
 export type GardenTask = TaskDetails & {
   readonly id: string;
   readonly order: number;
@@ -84,7 +93,9 @@ export type GardenTask = TaskDetails & {
   readonly seedbedPlan?: readonly SeedbedPlanLine[];
   readonly greenManureSowing?: boolean;
 };
+
 export type WorkEvent = GardenEvent & { readonly bedName?: string; readonly deleted: boolean };
+
 export type WorkEntry = {
   readonly id: string;
   readonly gardenId: string;
@@ -111,6 +122,7 @@ export function validateTask(details: TaskDetails, t: Translator = english): str
     return validateWork(details.workRecap ?? '', details.workItems ?? [], t);
   return null;
 }
+
 export const isWorkOnlyCompletion = (task: GardenTask): boolean =>
   !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
@@ -170,6 +182,7 @@ export function combineWork(tasks: readonly GardenTask[], events: readonly WorkE
       a.id.localeCompare(b.id),
   );
 }
+
 export type WorkFilters = {
   readonly gardenIds: readonly string[];
   readonly bed: string;
@@ -179,6 +192,7 @@ export type WorkFilters = {
   readonly day: string;
   readonly allDates: boolean;
 };
+
 /** With no status chosen, cancelled work is left out. */
 export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters): WorkEntry[] {
   return entries.filter(

@@ -2,7 +2,7 @@ import type { SowingCardGroup } from '@/domain/activities/planCards';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedLinkKey, seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityGroups';
+import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';

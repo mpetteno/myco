@@ -6,36 +6,47 @@ import { JSDOM } from 'jsdom';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
+
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'HTMLSelectElement', 'Event'])
   globalThis[key] = dom.window[key];
+
 window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
+
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 const { act, createElement: h, useEffect } = await import('react'),
   { createRoot: createReactRoot } = await import('react-dom/client');
+
 const m = await loadModule('tests/ui/account/user-language-modules.ts', 'language', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   supabaseClient: 'globalThis.__languageFixture.client',
 });
+
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
 let root, fixture, renderUser;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();
 });
+
 const user = (id = 'gardener', language = 'en') => ({
   id,
   email: `${id}@example.test`,
   user_metadata: { ui_language: language, display_name: 'Existing name' },
 });
+
 function setup(current = user()) {
   fixture = { user: structuredClone(current), updates: [], mounts: 0, signouts: 0 };
   fixture.client = {
@@ -59,6 +70,7 @@ function setup(current = user()) {
   };
   globalThis.__languageFixture = fixture;
 }
+
 function Editor() {
   const { t } = m.useI18n(),
     edits = m.useUndoState({ text: 'Initial' });
@@ -77,6 +89,7 @@ function Editor() {
     h('button', { onClick: edits.undo, disabled: !edits.canUndo }, 'Undo fixture'),
   );
 }
+
 async function render(current = fixture.user, menu = false) {
   root ??= createRoot(document.getElementById('root'));
   renderUser = (account = current) => {
@@ -96,14 +109,17 @@ async function render(current = fixture.user, menu = false) {
   };
   await act(async () => renderUser());
 }
+
 const button = (label) =>
   [...document.querySelectorAll('button')].find(
     (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
   );
+
 async function click(label) {
   assert.ok(button(label), label);
   await act(async () => button(label).click());
 }
+
 async function change(id, value) {
   await act(async () => {
     const field = document.getElementById(id);
@@ -137,6 +153,7 @@ test('Account offers English, Italian and browser language and saves a per-user 
   assert.equal(document.getElementById('account-interface-language').value, 'it');
   assert.equal(fixture.updates.length, 1);
 });
+
 test('the selector is reachable from the main-header Menu and Account in both languages', async () => {
   setup();
   await render(fixture.user, true);
@@ -152,6 +169,7 @@ test('the selector is reachable from the main-header Menu and Account in both la
   await click('Account');
   assert.equal(document.getElementById('account-interface-language').value, 'it');
 });
+
 test('pending language writes block duplicates and sign-out; failure retains the current language and allows retry', async () => {
   setup();
   await render();
@@ -178,6 +196,7 @@ test('pending language writes block duplicates and sign-out; failure retains the
   assert.equal(fixture.updates.length, 2);
   assert.doesNotMatch(document.body.textContent, /Could not save your language/);
 });
+
 test('browser defaults and account metadata updates stay isolated by user', async () => {
   for (const value of [undefined, null, 'de', 'IT', '<script>'])
     assert.equal(m.parseInterfaceLanguage(value), 'system');
@@ -195,6 +214,7 @@ test('browser defaults and account metadata updates stay isolated by user', asyn
   assert.equal(document.getElementById('account-interface-language').value, 'en');
   assert.equal(fixture.updates.length, 0);
 });
+
 test('language persistence rejects signed-out or switched users and unsupported values before updating metadata', async () => {
   setup();
   await assert.rejects(m.supabaseAuth.updateLanguage('other', 'it'), /account changed/);

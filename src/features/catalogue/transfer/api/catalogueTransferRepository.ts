@@ -1,7 +1,9 @@
-// Exports the whole catalogue as one JSON document and imports one, replacing the catalogue,
-// through export_catalogue and import_catalogue. The database allows the import only to an
-// administrator and only where the environment enables it.
-// See docs/catalogues.md, "Source of truth and transfer".
+/*
+ * Exports the whole catalogue as one JSON document and imports one, replacing the catalogue,
+ * through export_catalogue and import_catalogue. The database allows the import only to an
+ * administrator and only where the environment enables it.
+ * See docs/catalogues.md, "Source of truth and transfer".
+ */
 
 import type { CatalogueExport, CatalogueImportResult } from '@/domain/catalogue/catalogueTransfer';
 import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
@@ -32,5 +34,6 @@ async function call<T>(name: string, args?: object): Promise<T> {
 
 export const exportCatalogue = (): Promise<CatalogueExport> => call<CatalogueExport>('export_catalogue');
 export const catalogueImportEnabled = (): Promise<boolean> => call<boolean>('catalogue_import_enabled');
+
 export const importCatalogue = (data: CatalogueExport): Promise<CatalogueImportResult> =>
   call<CatalogueImportResult>('import_catalogue', { p_data: data });

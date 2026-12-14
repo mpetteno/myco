@@ -1,8 +1,10 @@
-// The message catalogs hold one message per key, in English and in Italian, and
-// every message is used. This test reads the catalogs and src and names: a key
-// no code names, a key missing in one language, a key defined twice, and a key
-// built from a template string, which would hide its use from this test.
-// See docs/localization.md, "Fixed frontend messages".
+/*
+ * The message catalogs hold one message per key, in English and in Italian, and
+ * every message is used. This test reads the catalogs and src and names: a key
+ * no code names, a key missing in one language, a key defined twice, and a key
+ * built from a template string, which would hide its use from this test.
+ * See docs/localization.md, "Fixed frontend messages".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -11,6 +13,7 @@ import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
 const isCatalog = (path) => path.startsWith('src/shared/i18n/messages/') || path === 'src/shared/i18n/en.ts';
+
 // An exported object of messages; the Italian ones are named italian….
 const block = /^export const (\w+)[^=]*= \{\n([\s\S]*?)\n\}/gm;
 const keyLine = /^\s{2}'([^']+)':/gm;

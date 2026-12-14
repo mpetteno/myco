@@ -44,6 +44,7 @@ test('Italian editor controls preserve unsaved bed fields, names and saved crop 
   assert.ok(button('Aggiungi proda') || button('Modifica proda'));
   assert.ok(document.querySelector('nav[aria-label="Vista dell’orto"]'));
 });
+
 test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored values through saves and Undo/Redo', async () => {
   const original = patternPlan(patternArea('in-row'));
   await openBed({ ...bed, areaPlan: original }, { locale: 'it-IT' });
@@ -87,6 +88,7 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
   assert.match(document.body.textContent, /Voce dello schema non valida/);
   assert.equal(globalThis.__editorFixture.saves.length, savedCount);
 });
+
 test('Italian planting controls include single crops, broadcast quantities, clearances and destructive confirmations', async () => {
   await openBed({ ...bed, areaPlan: patternPlan(patternArea('single')) }, { locale: 'it' });
   await selectArea();
@@ -103,6 +105,7 @@ test('Italian planting controls include single crops, broadcast quantities, clea
   await click('Mantieni le aree');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].kind, 'broadcast');
 });
+
 test('garden save failures display the active language without changing or retrying the queued document', async () => {
   await openBed(bed, { locale: 'it' });
   globalThis.__editorFixture.save = async () => {
@@ -116,6 +119,7 @@ test('garden save failures display the active language without changing or retry
   assert.match(document.body.textContent, /You do not have permission to access this garden/);
   assert.deepEqual(globalThis.__editorFixture.saves, saved);
 });
+
 test('Italian garden action dialogs translate permissions and preserve user names literally', async () => {
   setRoot(createRoot(document.getElementById('root')));
   const name = 'My garden <$&>';
@@ -141,6 +145,7 @@ test('Italian garden action dialogs translate permissions and preserve user name
   assert.match(document.querySelector('dialog [role="alert"]').textContent, /Non hai il permesso/);
   assert.ok(button('Mantieni orto'));
 });
+
 test('catalogue language updates change mixed crop labels without autosaving or rewriting saved snapshots', async () => {
   const original = patternPlan(patternArea('in-row'));
   const translations = original.areas[0].pattern.entries.map((entry, index) => ({

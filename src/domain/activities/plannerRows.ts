@@ -1,8 +1,10 @@
-// The rows of the plan screen before they are scheduled: a proposal the gardener has
-// touched, or an activity added by hand. A row keeps the proposal it answers, so it is
-// found again when the draft changes. What the browser keeps of a row leaves the proposal
-// out, because the next review supplies it again, and names it by its activity key.
-// See docs/activities.md, "Schedule a draft".
+/*
+ * The rows of the plan screen before they are scheduled: a proposal the gardener has
+ * touched, or an activity added by hand. A row keeps the proposal it answers, so it is
+ * found again when the draft changes. What the browser keeps of a row leaves the proposal
+ * out, because the next review supplies it again, and names it by its activity key.
+ * See docs/activities.md, "Schedule a draft".
+ */
 
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';

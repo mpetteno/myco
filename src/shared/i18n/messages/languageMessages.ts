@@ -1,5 +1,7 @@
-// Messages of the Account panel, the app menu and the dialog that edits the languages of a
-// catalogue entry. Each key has English and Italian.
+/*
+ * Messages of the Account panel, the app menu and the dialog that edits the languages of a
+ * catalogue entry. Each key has English and Italian.
+ */
 
 export const languageMessages = {
   'language.setting': 'Interface language',
@@ -25,6 +27,7 @@ export const languageMessages = {
   'language.dialogHelp':
     'Edit the English and Italian text for this entry. Both languages are saved together; the original entry stays unchanged.',
 } as const;
+
 export const italianLanguageMessages: Record<keyof typeof languageMessages, string> = {
   'language.setting': 'Lingua dell’interfaccia',
   'language.system': 'Usa la lingua del browser',

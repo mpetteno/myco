@@ -8,6 +8,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 const repository = await loadModule('tests/support/modules/mulch.ts', 'mulch-repository');
 after(cleanupModules);
 const row = { id: 'mulch-a', name: 'Straw', notes: 'Dry material', version: 1 };
+
 function fixture(handler) {
   const requests = [];
   globalThis.__mycoAuthClient = createClient('https://mulch-test.supabase.co', 'sb_publishable_fixture', {

@@ -1,8 +1,10 @@
-// A set of values is a list of string literals with its type derived from it:
-// `export const noteCategories = [...] as const`. This test names the two other
-// ways of writing one, which the code does not use: an enum, and a class that
-// only holds static members. See docs/localization.md, "A value names its
-// message through a table".
+/*
+ * A set of values is a list of string literals with its type derived from it:
+ * `export const noteCategories = [...] as const`. This test names the two other
+ * ways of writing one, which the code does not use: an enum, and a class that
+ * only holds static members. See docs/localization.md, "A value names its
+ * message through a table".
+ */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

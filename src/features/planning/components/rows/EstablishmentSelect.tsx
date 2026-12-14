@@ -1,7 +1,7 @@
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Select } from '@/shared/ui/SelectField';
+import { Select } from '@/shared/ui/Select';
 
 type Props = {
   scope: Suggestion;

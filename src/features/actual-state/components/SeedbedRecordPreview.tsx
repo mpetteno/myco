@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
-import { SeedbedEventDetails } from '@/features/seedbed/components/RecordedSeedbedView';
+import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventDetails';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function SeedbedRecordPreview({

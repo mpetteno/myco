@@ -4,6 +4,7 @@ import { after, test } from 'node:test';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/reference.ts', 'reference-model');
 after(cleanupModules);
+
 const crop = {
   id: 'watermelon',
   name: 'Watermelon',
@@ -15,6 +16,7 @@ const crop = {
   livingMulchEnabled: true,
   version: 3,
 };
+
 const cultivar = {
   id: 'crimson',
   name: 'Crimson Sweet',
@@ -26,6 +28,7 @@ const cultivar = {
   livingMulchEnabled: null,
   version: 2,
 };
+
 const catalogue = {
   families: [{ id: crop.familyId, name: 'Cucurbitaceae', version: 1 }],
   plants: [crop],
@@ -33,6 +36,7 @@ const catalogue = {
   rules: [],
   isAdmin: false,
 };
+
 test('cultivars inherit independently and snapshots retain crop identity, cultivar identity and effective spacing', () => {
   assert.deepEqual(model.effectiveCultivar(crop, cultivar), { ...crop, plantSpacingCm: 120 });
   assert.equal(model.effectiveCultivar(crop, { ...cultivar, livingMulchEnabled: false }).livingMulchEnabled, false);
@@ -49,6 +53,7 @@ test('cultivars inherit independently and snapshots retain crop identity, cultiv
   assert.equal(snapshot.plantSpacingCm, 120);
   assert.equal(snapshot.cultivarName, 'Crimson Sweet');
 });
+
 test('care overrides preserve explicit false and missing activity overrides inherit while empty overrides suppress', () => {
   const data = {
     plant_guidance: [
@@ -94,6 +99,7 @@ test('care overrides preserve explicit false and missing activity overrides inhe
     ['base', 'sow'],
   );
 });
+
 test('living mulch eligibility follows crop and cultivar without preventing saved layers from being displayed', () => {
   const categories = [{ id: 'living', code: 'living' }];
   const material = { categoryId: 'living', plantTypeId: crop.id, cultivarId: cultivar.id };
@@ -108,6 +114,7 @@ test('living mulch eligibility follows crop and cultivar without preventing save
   assert.equal(model.materialAvailable({ ...material, cultivarId: 'missing' }, categories, catalogue), false);
   assert.equal(model.materialAvailable({ categoryId: null }, categories, catalogue), true);
 });
+
 test('manual region locations allow an optional trimmed city and retain legacy coordinate validation', () => {
   const location = {
     enteredLocation: 'Milano',

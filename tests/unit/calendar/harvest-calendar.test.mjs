@@ -11,12 +11,14 @@ const { harvestMatches, harvestSnapshotsByDay } = await loadModule(
   'tests/support/modules/work-calendar.ts',
   'harvest-calendar-model',
 );
+
 after(cleanupModules);
 
 const garden = { id: 'garden', name: 'Garden', location: { countryCode: 'IT', regionCode: 'IT-25' } };
 const date = '2026-12-10';
 const early = { ...snapshot, cultivarId: 'early', cultivarName: 'Early', cultivarVersion: 1 };
 const late = { ...snapshot, cultivarId: 'late', cultivarName: 'Late', cultivarVersion: 1 };
+
 const entry = (id, cultivar_id = null, plant_type_id = snapshot.id) => ({
   id,
   plant_type_id,
@@ -25,7 +27,9 @@ const entry = (id, cultivar_id = null, plant_type_id = snapshot.id) => ({
   activity: 'harvest',
   planting_method: 'seed',
 });
+
 const window = (calendar_entry_id, start_month, end_month) => ({ calendar_entry_id, start_month, end_month });
+
 const references = {
   calendar_profiles: [{ id: 'regional' }],
   calendar_coverage: [{ country_code: 'IT', region_code: 'IT-25', calendar_profile_id: 'regional' }],

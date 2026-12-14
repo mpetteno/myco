@@ -1,5 +1,7 @@
-// Surfaces: computed in cm², shown in m². From 1 m² up a surface is written as a whole number,
-// below that with two significant digits, and never rounded up to 1 m².
+/*
+ * Surfaces: computed in cm², shown in m². From 1 m² up a surface is written as a whole number,
+ * below that with two significant digits, and never rounded up to 1 m².
+ */
 
 export const CM2_PER_M2 = 10_000;
 

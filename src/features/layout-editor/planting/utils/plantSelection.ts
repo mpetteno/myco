@@ -1,6 +1,8 @@
-// Which plant of an area a pointer is on: the pointer, in canvas pixels, is turned back into
-// bed cm through the camera, and the nearest position within 22 pixels wins. Only positions
-// that carry an id can be picked.
+/*
+ * Which plant of an area a pointer is on: the pointer, in canvas pixels, is turned back into
+ * bed cm through the camera, and the nearest position within 22 pixels wins. Only positions
+ * that carry an id can be picked.
+ */
 
 import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import type { CanvasPoint, PlanCamera } from '@/features/layout-editor/camera/utils/planCamera';

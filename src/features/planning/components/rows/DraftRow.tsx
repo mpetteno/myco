@@ -24,7 +24,7 @@ import { DraftRowScope } from './DraftRowScope';
 import { DraftRowSeedCounts } from './DraftRowSeedCounts';
 import { EstablishmentSelect } from './EstablishmentSelect';
 import { GreenManureSowing } from './GreenManureSowing';
-import { PreparationAmendments } from './PreparationAmendmentFields';
+import { PreparationAmendments } from './PreparationAmendments';
 
 type Props = {
   row: PlannerRow;

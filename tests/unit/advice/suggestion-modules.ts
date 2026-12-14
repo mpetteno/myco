@@ -7,6 +7,7 @@ export { summarizeSeedbed, setSeedbedLink, setManualSowing } from '@/domain/seed
 export * from '@/domain/advice/activityTiming';
 export * from '@/domain/advice/moonCalendar';
 export { seedbedGrowingDays } from '@/domain/catalogue/referenceModel';
+
 export {
   combineReadiness,
   sowingWindowsForTransplant,

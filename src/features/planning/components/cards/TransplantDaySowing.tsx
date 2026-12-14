@@ -12,7 +12,7 @@ import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { detailCard, subduedText, warningText } from '@/shared/ui/classNames';
-import { Select } from '@/shared/ui/SelectField';
+import { Select } from '@/shared/ui/Select';
 
 import type { TransplantDay } from './TransplantDateCard';
 

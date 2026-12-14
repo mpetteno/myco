@@ -5,16 +5,19 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { committedGroupStatus, draftRowKey, editableSavedRows, itemStatus, manualDraftRows, savedRow, storedProposal } =
   await loadModule('src/domain/activities/plannerRows.ts', 'planner-rows');
+
 const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'planner-rows-keys');
 after(cleanupModules);
 
 const leek = { id: 'leek', name: 'Leek' };
+
 const line = (plant, bedId = 'bed', areaId = 'rows') => ({
   plant,
   planned: 6,
   buffer: 0,
   sources: [{ bedId, areaId, count: 6 }],
 });
+
 const row = (details) => ({
   id: 'row',
   activityType: 'other',
@@ -24,6 +27,7 @@ const row = (details) => ({
   plannedDate: '',
   ...details,
 });
+
 const review = (related = []) => ({ related });
 const source = (beds) => ({ garden: { beds } });
 

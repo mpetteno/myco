@@ -1,5 +1,7 @@
-// The app reaches auth only through AuthPort, so any implementation can stand in
-// for Supabase. These tests drive the real screens with a fake one.
+/*
+ * The app reaches auth only through AuthPort, so any implementation can stand in
+ * for Supabase. These tests drive the real screens with a fake one.
+ */
 
 import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
@@ -9,27 +11,34 @@ import { JSDOM } from 'jsdom';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost:5173/' });
+
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event'])
   globalThis[key] = dom.window[key];
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
 const { createRoot: createReactRoot } = await import('react-dom/client');
+
 const m = await loadModule('tests/ui/account/auth-port-modules.ts', 'auth-port', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   supabaseClient: '(() => {throw new Error("The Supabase client must not be used");})()',
 });
+
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
 let root;
+
 afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
 });
+
 after(() => {
   dom.window.close();
   cleanupModules();
 });
 
 const account = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
+
 function fakeAuth({ confirmation = false, mustChangePassword = false, changeError } = {}) {
   let current = { ...account, mustChangePassword };
   const calls = [],
@@ -71,6 +80,7 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
     },
   };
 }
+
 function Probe() {
   const auth = m.useAuthSession();
   if (auth.loading) return h('p', null, 'loading');
@@ -79,17 +89,21 @@ function Probe() {
     ? h('div', null, h('p', { id: 'who' }, auth.session.user.email), h(m.AccountPanel, { user: auth.session.user }))
     : h(m.AuthScreen);
 }
+
 async function render(fake) {
   root ??= createRoot(document.getElementById('root'));
   await act(async () =>
     root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe)))),
   );
 }
+
 const button = (label) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === label);
+
 async function click(label) {
   assert.ok(button(label), label);
   await act(async () => button(label).click());
 }
+
 async function type(id, value) {
   await act(async () => {
     const input = document.getElementById(id);
@@ -98,6 +112,7 @@ async function type(id, value) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
+
 async function submit() {
   await act(async () =>
     document.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),

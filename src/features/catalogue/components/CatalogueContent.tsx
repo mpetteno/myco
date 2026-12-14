@@ -10,15 +10,17 @@ import { SeedMixturePanel } from '@/features/catalogue/seed-mixtures/components/
 import { CatalogueTransferPanel } from '@/features/catalogue/transfer/components/CatalogueTransferPanel';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { usePageBackRegistry, PageBackScope } from '@/shared/navigation/PageBackNavigation';
-import { WorkspaceNav, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
+import { PageBackScope } from '@/shared/navigation/PageBackScope';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { Select } from '@/shared/ui/SelectField';
+import { Select } from '@/shared/ui/Select';
 
 const groups = [
   {

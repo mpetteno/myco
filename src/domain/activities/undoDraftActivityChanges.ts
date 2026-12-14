@@ -1,7 +1,9 @@
-// Undoes the draft changes behind an activity: each returns to its value in the recorded garden,
-// so a bed the draft added is deleted and a moved one goes back. Seedbed links of the beds
-// touched are dropped when their crop is no longer in a row area.
-// See docs/suggestions.md, "Transplants from the seedbed".
+/*
+ * Undoes the draft changes behind an activity: each returns to its value in the recorded garden,
+ * so a bed the draft added is deleted and a moved one goes back. Seedbed links of the beds
+ * touched are dropped when their crop is no longer in a row area.
+ * See docs/suggestions.md, "Transplants from the seedbed".
+ */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';

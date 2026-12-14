@@ -11,8 +11,9 @@ import { readDestination, writeDestination } from '@/features/gardens/utils/work
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNavigation, WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
-import type { Destination } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import type { Destination } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { FieldScope } from '@/shared/ui/FieldScope';

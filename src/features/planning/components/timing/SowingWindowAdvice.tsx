@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/Button';
 import { warningText } from '@/shared/ui/classNames';
 
 type Shortcut = { id: string; kind: 'add' | 'open'; suggestedDay?: string; onUse: () => void };
+
 export type SowingWindowPreview = Omit<SowingWindow, 'transplantDate'> & {
   transplantDate?: string;
   suggestedDay?: string;

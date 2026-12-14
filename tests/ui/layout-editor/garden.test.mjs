@@ -52,6 +52,7 @@ test('Edit garden groups sharing, rename and size while More no longer contains 
   await click('Update garden');
   assert.equal(globalThis.__editorFixture.saves.at(-1).dimensions.widthCm, 600);
 });
+
 test('garden deletion undo preserves a complete bed and queues restoration behind a pending delete save', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [{ id: 'layer-a', material: straw }] })) });
   await click('Back to garden');
@@ -72,6 +73,7 @@ test('garden deletion undo preserves a complete bed and queues restoration behin
   assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0], original);
   assert.equal(button('Undo').disabled, true, 'undo stays in the header without changing layout when exhausted');
 });
+
 test('selecting a garden bed swaps the sidebar tools and keeps inspection in the footer', async () => {
   await openBed();
   await click('Back to garden');
@@ -109,6 +111,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps inspection in the
   assert.equal(footer.firstElementChild, row);
   assert.ok(button('Summary'));
 });
+
 test('bed selection needs explicit Resize and a newly created bed starts resizing', async () => {
   await openBed();
   await click('Back to garden');
@@ -138,6 +141,7 @@ test('bed selection needs explicit Resize and a newly created bed starts resizin
   assert.equal(globalThis.__gardenCanvas.resizing, false);
   assert.equal(globalThis.__gardenCanvas.beds.length, 2);
 });
+
 test('garden saves stay quiet and errors clear after a successful retry', async () => {
   await openBed();
   await click('Back to garden');
@@ -173,6 +177,7 @@ test('garden saves stay quiet and errors clear after a successful retry', async 
   assert.ok(!document.body.textContent.includes('Saved'));
   assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].xCm, 75);
 });
+
 test('garden resizing updates all areas atomically, preserves minimum rows and restores complete snapshots with Undo/Redo', async () => {
   const original = {
     ...bed,
@@ -204,6 +209,7 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   assert.deepEqual(globalThis.__gardenCanvas.beds[0], resized);
   assert.equal(globalThis.__editorFixture.historyEvents?.length ?? 0, 0);
 });
+
 test('garden and bed actions stay separate and general Help/Account live in the top-right Menu', async () => {
   await openBed();
   await click('Back to garden');
@@ -254,6 +260,7 @@ test('garden and bed actions stay separate and general Help/Account live in the 
   assert.equal(globalThis.__gardenCanvas.beds.length, 2);
   assert.match(document.querySelector('[role="status"]').textContent, /Added/);
 });
+
 test('global Account checks protect an invalid bed draft and wait for the garden save queue', async () => {
   await openBed();
   await act(async () => root.unmount());
@@ -312,6 +319,7 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   await act(async () => finish());
   assert.equal(await checking, null);
 });
+
 test('garden deletion confirms the named garden, supports cancellation, blocks duplicate requests and retains failures', async () => {
   let calls = 0,
     finish;
@@ -347,6 +355,7 @@ test('garden deletion confirms the named garden, supports cancellation, blocks d
   assert.equal(calls, 2);
   await act(async () => finish.resolve());
 });
+
 test('garden deletion waits for saves and passes the latest revision; shared editors cannot delete', async () => {
   let finish, deleted;
   await openBed(bed, {
@@ -406,6 +415,7 @@ test('garden deletion waits for saves and passes the latest revision; shared edi
   await click('More');
   assert.equal(button('Delete garden'), undefined);
 });
+
 test('garden navigation controls focus the selection without writes and switch Pan and Resize modes exclusively', async () => {
   await openBed();
   await click('Back to garden');

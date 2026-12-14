@@ -1,7 +1,9 @@
-// The crops in harvest season for the month or day a calendar shows. For each day it takes the
-// record in force (the latest up to that day, never later than today), loads its scene and the
-// reference catalogue, and matches crops to the regional windows in the browser: nothing is
-// saved. See docs/activities.md, "Preparation, maintenance and harvest".
+/*
+ * The crops in harvest season for the month or day a calendar shows. For each day it takes the
+ * record in force (the latest up to that day, never later than today), loads its scene and the
+ * reference catalogue, and matches crops to the regional windows in the browser: nothing is
+ * saved. See docs/activities.md, "Preparation, maintenance and harvest".
+ */
 
 import { useEffect, useMemo, useState } from 'react';
 
@@ -39,7 +41,9 @@ type HarvestCache = {
   references?: Promise<ReferenceData>;
   snapshots: Map<string, Promise<GardenEventSnapshot>>;
 };
+
 type SnapshotDays = ReturnType<typeof harvestSnapshotsByDay>;
+
 type Loaded = {
   cache: HarvestCache;
   requested: SnapshotDays;
@@ -61,6 +65,7 @@ export type HarvestCalendar = {
   uncovered: readonly GardenSummary[];
   failed: boolean;
 };
+
 export function useHarvestCalendar({
   userId,
   visible,

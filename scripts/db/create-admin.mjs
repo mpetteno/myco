@@ -1,13 +1,16 @@
-// Creates (or updates) a confirmed catalogue administrator in the LOCAL stack.
-//
-//   npm run db:admin                                  uses .env.development.local
-//   npm run db:admin -- --email you@example.test --password 'long-password'
-//
-// Email and password come from the flags, else MYCO_ADMIN_EMAIL and
-// MYCO_ADMIN_PASSWORD (set them in .env.development.local; they are not VITE_
-// variables, so they never reach the browser), else local defaults. With the
-// default password the app asks for a new one at first sign-in.
-// It refuses to run against anything but the local Supabase stack.
+/*
+ * Creates (or updates) a confirmed catalogue administrator in the LOCAL stack.
+ *
+ *   npm run db:admin                                  uses .env.development.local
+ *   npm run db:admin -- --email you@example.test --password 'long-password'
+ *
+ * Email and password come from the flags, else MYCO_ADMIN_EMAIL and
+ * MYCO_ADMIN_PASSWORD (set them in .env.development.local; they are not VITE_
+ * variables, so they never reach the browser), else local defaults. With the
+ * default password the app asks for a new one at first sign-in.
+ * It refuses to run against anything but the local Supabase stack.
+ */
+
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
@@ -20,9 +23,11 @@ const flag = (name) => {
   const index = process.argv.indexOf(`--${name}`);
   return index > 0 ? process.argv[index + 1] : undefined;
 };
+
 const email = (flag('email') ?? process.env.MYCO_ADMIN_EMAIL ?? 'admin@myco.local').trim().toLowerCase();
 const chosen = flag('password') ?? process.env.MYCO_ADMIN_PASSWORD;
 const password = chosen ?? 'myco-local-admin';
+
 // The built-in default is public, so the app makes the account replace it at
 // first sign-in. A password you configured is used as is.
 const mustChangePassword = chosen === undefined;
@@ -31,12 +36,15 @@ function fail(message) {
   console.error(`create-admin: ${message}`);
   process.exit(1);
 }
+
 if (!/^[^@\s]+@[^@\s]+$/.test(email)) fail(`"${email}" is not an email address.`);
 if (password.length < 8) fail('The password needs at least 8 characters.');
+
 if (process.env.MYCO_DATABASE_URL)
   fail('MYCO_DATABASE_URL is set. This script only seeds the local stack; unset it first.');
 
 let status;
+
 try {
   status = Object.fromEntries(
     execFileSync('npx', ['supabase', 'status', '-o', 'env'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
@@ -48,6 +56,7 @@ try {
 } catch {
   fail('The local stack is not running. Start it with npm run db:start.');
 }
+
 const local = (url) => ['127.0.0.1', 'localhost'].includes(new URL(url).hostname);
 if (!status.API_URL || !status.DB_URL || !status.SERVICE_ROLE_KEY) fail('Could not read the local stack status.');
 if (!local(status.API_URL) || !local(status.DB_URL)) fail('The stack is not local. Refusing to create an account.');
@@ -67,6 +76,7 @@ const admin = async (path, init = {}) => {
 
 const db = new pg.Client({ connectionString: status.DB_URL });
 await db.connect();
+
 try {
   const existing = (await db.query('select id from auth.users where lower(email) = $1', [email])).rows[0];
   const attributes = { password, email_confirm: true, user_metadata: { must_change_password: mustChangePassword } };

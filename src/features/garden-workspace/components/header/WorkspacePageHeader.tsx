@@ -5,7 +5,7 @@ import type { NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { useWorkspacePage } from '@/features/garden-workspace/hooks/workspacePageContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { PageHeader } from '@/shared/ui/PageHeader';
 

@@ -1,5 +1,8 @@
-// A day as the phone screens write it: the medium date of the person's language, or the text
-// itself when it is not a day.
+/*
+ * A day as the phone screens write it: the medium date of the person's language, or the text
+ * itself when it is not a day.
+ */
+
 import { parseDay } from '@/domain/records/gardenHistory';
 
 export function phoneDate(day: string, locale: string): string {

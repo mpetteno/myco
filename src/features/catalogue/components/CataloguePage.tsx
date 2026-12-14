@@ -1,4 +1,5 @@
-import { WorkspaceNavigation, useWorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 import { CatalogueContent } from './CatalogueContent';
 import type { CatalogueContentProps } from './CatalogueContent';

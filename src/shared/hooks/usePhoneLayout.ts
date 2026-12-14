@@ -1,6 +1,8 @@
-// Whether the screen is a phone's: at most 639 px wide, or a touch screen in landscape at most
-// 1023 px wide and 500 px high. Follows the media query as the window changes.
-// src/app/styles.css writes the same query for its phone rules: change the two together.
+/*
+ * Whether the screen is a phone's: at most 639 px wide, or a touch screen in landscape at most
+ * 1023 px wide and 500 px high. Follows the media query as the window changes.
+ * src/app/styles.css writes the same query for its phone rules: change the two together.
+ */
 
 import { useEffect, useState } from 'react';
 
