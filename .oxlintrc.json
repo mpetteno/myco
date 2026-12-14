@@ -45,7 +45,7 @@
     "import/no-cycle": "warn",
     "typescript/no-base-to-string": "warn",
     "typescript/restrict-template-expressions": "warn",
-    "typescript/switch-exhaustiveness-check": ["warn", { "considerDefaultExhaustiveForUnions": true }]
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }]
   },
   "overrides": [
     {

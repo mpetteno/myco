@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react';
 
-import { formatDraftDate } from '@/domain/activities/gardenTimeline';
-import type { NoteTarget } from '@/domain/notes/noteModel';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { useWorkspacePage } from '@/features/garden-workspace/hooks/workspacePageContext';
+import type { EditorHeaderContext } from '@/features/garden-workspace/types/workspaceHeader';
+import {
+  headerBack,
+  headerNoteScope,
+  headerSubtitle,
+  phoneBackLabel,
+} from '@/features/garden-workspace/utils/workspaceHeaderText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-import type { EditorHeaderContext } from './WorkspaceHeader';
 import { WorkspaceHeader } from './WorkspaceHeader';
 
 type Props = {
@@ -22,15 +25,14 @@ type Props = {
 /** The header of the garden workspace for whichever screen is open, with the workspace's error under it on a phone. */
 export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props) {
   const { t, locale } = useI18n();
+  const workspace = useWorkspacePage();
   const {
     user,
     phone,
     page,
     gardenView,
     metadata,
-    inspection,
     phoneInspection,
-    phoneBedEdit,
     draft,
     correction,
     acting,
@@ -41,18 +43,16 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
     workError,
     feedback,
     planPrompt,
-    request,
     chooseGardens,
     openCalendarFromMenu,
     changePage,
     changeGardenView,
-    backFromPhoneDraft,
     beginPlan,
     openDraftPicker,
     openDraftActions,
     closePhoneInspection,
     openNotes,
-  } = useWorkspacePage();
+  } = workspace;
   if (phone && phoneInspection && page === 'inspect') {
     const returnToRecap = !context.back || context.bedId === phoneInspection.bedId;
     return (
@@ -83,80 +83,49 @@ export function WorkspacePageHeader({ context = {}, draftPicker = false }: Props
   }
   const choosingDraft = page === 'drafts' && !correction && (chooserOpen || !draft);
   const showDraftControls = page === 'drafts' && !correction && !!draft && !draftPicker;
-  const activeGardenDraft = page === 'drafts' && !correction && !choosingDraft && !context.back ? draft : undefined;
-  const subtitle = activeGardenDraft
-    ? t('workspace.draftHeader', {
-        name: activeGardenDraft.title,
-        date: formatDraftDate(activeGardenDraft.createdAt, locale),
-      })
-    : correction
-      ? t('workspace.correcting', { date: correction.event.date })
-      : page === 'drafts'
-        ? choosingDraft
-          ? phoneBedEdit?.name
-          : draft && context.title
-            ? `${metadata.name} · ${draft.title}`
-            : metadata.name
-        : inspection.kind === 'planned'
-          ? `${t('timeline.planned', { date: inspection.date })} · ${inspection.task.title}`
-          : t(inspection.date === dayKey() ? 'workspace.current' : 'workspace.past', { date: inspection.date });
+  const subtitle = headerSubtitle(workspace, context, { choosingDraft }, { t, locale });
   const title =
     context.title ??
     correction?.event.title ??
     (page === 'drafts' && !choosingDraft ? draft?.title : undefined) ??
     metadata.name;
   const subtitleParts = correction ? [subtitle, context.subtitle] : [context.subtitle, subtitle];
-  const back = context.back;
-  const noteScope: NoteTarget | undefined =
-    gardenView === 'seedbed' ? { kind: 'seedbed' } : context.bedId ? context.noteTarget : undefined;
+  const noteScope = headerNoteScope(workspace, context);
   const noteTarget = context.noteTarget ?? noteScope;
   return (
     <>
       <WorkspaceHeader
-        phone={phone}
-        draftPicker={draftPicker}
-        correction={!!correction}
-        bed={!!context.back}
-        title={title}
-        subtitle={subtitleParts.filter(Boolean).join(' · ') || undefined}
-        status={context.status}
-        focusKey={context.focusKey}
-        backLabel={
-          context.backLabel ??
-          (phone && page === 'drafts'
-            ? t(acting ? 'workspace.backDraft' : phoneBedEdit ? 'phone.backToBedRecap' : 'phone.backToRecap')
-            : undefined)
-        }
-        page={page}
-        onPage={(next) => {
-          if (next !== page)
-            changePage(next, context.bedId && context.title ? { id: context.bedId, name: context.title } : undefined);
+        heading={{
+          title,
+          subtitle: subtitleParts.filter(Boolean).join(' · ') || undefined,
+          status: context.status,
+          focusKey: context.focusKey,
+          backLabel: context.backLabel ?? phoneBackLabel(workspace, t),
         }}
-        view={gardenView}
-        onView={changeGardenView}
-        viewBusy={page === 'inspect' && reading}
-        onName={page === 'inspect' ? chooseGardens : undefined}
-        onBack={
-          back
-            ? () => {
-                if (page === 'inspect') back();
-                else request(back);
-              }
-            : phone && page === 'drafts'
-              ? backFromPhoneDraft
-              : chooseGardens
-        }
-        onPlan={page === 'drafts' && !correction ? () => beginPlan(context.bedId) : undefined}
-        planDisabled={!draft || !!chooserOpen || acting}
-        onDraftActions={showDraftControls ? openDraftActions : undefined}
-        onChooseDraft={showDraftControls ? () => openDraftPicker(context.bedId) : undefined}
-        onNotes={correction ? undefined : () => openNotes({ target: noteScope, defaultTarget: noteTarget })}
-        notesDisabled={!workLoaded || workError || reading || acting}
-        actions={context.actions}
+        mode={{ phone, draftPicker, correction: !!correction, bed: !!context.back }}
+        navigation={{
+          page,
+          onPage: (next) => {
+            if (next !== page)
+              changePage(next, context.bedId && context.title ? { id: context.bedId, name: context.title } : undefined);
+          },
+          view: gardenView,
+          onView: changeGardenView,
+          viewBusy: page === 'inspect' && reading,
+          onName: page === 'inspect' ? chooseGardens : undefined,
+          onBack: headerBack(workspace, context.back),
+        }}
+        tools={{
+          onPlan: page === 'drafts' && !correction ? () => beginPlan(context.bedId) : undefined,
+          planDisabled: !draft || !!chooserOpen || acting,
+          onDraftActions: showDraftControls ? openDraftActions : undefined,
+          onChooseDraft: showDraftControls ? () => openDraftPicker(context.bedId) : undefined,
+          onNotes: correction ? undefined : () => openNotes({ target: noteScope, defaultTarget: noteTarget }),
+          notesDisabled: !workLoaded || workError || reading || acting,
+          actions: context.actions,
+        }}
+        menu={{ user, onChooseGardens: chooseGardens, onOpenCalendar: openCalendarFromMenu }}
         busy={busy || context.disabled}
-        user={user}
-        onChooseGardens={chooseGardens}
-        onOpenCalendar={openCalendarFromMenu}
       />
       {phone && feedback}
       {phone && page === 'drafts' && planPrompt}

@@ -4,8 +4,7 @@
  * and the headers read part of it through workspacePageContext.ts.
  */
 
-import { dayKey } from '@/domain/records/gardenHistory';
-import type { GardenSettingsOptions } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
+import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -141,7 +140,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     changePage: moves.changePage,
     changeGardenView: inspectionMoves.changeGardenView,
     backFromPhoneDraft: moves.backFromPhoneDraft,
-    beginPlan: (bedId) => choice.beginDraft('plan', dayKey(), bedId),
+    beginPlan: (bedId) => choice.beginDraft('plan', { bedId }),
     openDraftPicker: (bedId) => {
       ws.setPickerBed(bedId);
       ws.setBedDraftError(undefined);

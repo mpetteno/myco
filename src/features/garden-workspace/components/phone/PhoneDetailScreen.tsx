@@ -1,0 +1,99 @@
+import type { ReactNode } from 'react';
+
+import type { PhoneNavigation } from '@/features/garden-workspace/hooks/usePhoneNavigation';
+import type {
+  PhoneActions,
+  PhonePlace,
+  PhoneStatus,
+  PhoneWork,
+} from '@/features/garden-workspace/types/phoneWorkspace';
+import { detailSubject } from '@/features/garden-workspace/utils/phoneDetail';
+import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
+import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { AppUser } from '@/shared/account/appUser';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { PageHeader } from '@/shared/ui/PageHeader';
+
+import { PhoneBedDetail } from './PhoneBedDetail';
+import { PhoneEntryDetail } from './PhoneEntryDetail';
+
+type Props = {
+  nav: PhoneNavigation;
+  user: AppUser;
+  place: PhonePlace;
+  status: PhoneStatus;
+  work: PhoneWork;
+  actions: PhoneActions;
+  savedNotice: ReactNode;
+  onMap: (view: GardenWorkspaceView, bedId?: string) => void;
+};
+
+export function PhoneDetailScreen({ nav, user, place, status, work, actions, savedNotice, onMap }: Props) {
+  const { t } = useI18n();
+  const { bed, entry } = detailSubject(nav.detail, place.garden, work.entries);
+  const { recordPending } = status;
+  return (
+    <div
+      hidden={!!nav.noteView}
+      inert={!!nav.noteView}
+      className={`${nav.noteView ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]`}
+    >
+      <PageHeader
+        title={bed?.name ?? entry?.title ?? t('phone.activities')}
+        headingRef={nav.refs.detailHeading}
+        back={{
+          label: t(nav.tab === 'activities' ? 'phone.backToActivities' : 'phone.backToRecap'),
+          onClick: nav.closeDetail,
+          disabled: recordPending,
+        }}
+        actions={
+          <>
+            <ThemeToggle />
+            <WorkspaceNav
+              user={user}
+              phoneMenu
+              onChooseGardens={actions.onChooseGarden}
+              onOpenCalendar={actions.onCalendar}
+              disabled={recordPending}
+            />
+          </>
+        }
+      />
+      <div ref={nav.refs.detailScroll} className={`${phoneScrollClass} pb-[max(1rem,env(safe-area-inset-bottom))]`}>
+        <div className="phone-content space-y-6">
+          {savedNotice}
+          {bed && (
+            <PhoneBedDetail
+              bed={bed}
+              garden={place.garden}
+              plantStatistics={work.plantStatistics}
+              onNotes={nav.openNotes}
+              onEditBed={() => {
+                nav.returnFocusTo();
+                actions.onEditBed({ id: bed.id, name: bed.name });
+              }}
+              onMap={() => onMap('layout', bed.id)}
+            />
+          )}
+          {!bed && entry && (
+            <PhoneEntryDetail
+              entry={entry}
+              targets={place.targets}
+              work={work}
+              recordPending={recordPending}
+              onRecord={actions.onRecord}
+              onNotes={nav.openNotes}
+            />
+          )}
+          {!bed && !entry && (
+            <p role="status" className="text-sm">
+              {t('workspace.noState')}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

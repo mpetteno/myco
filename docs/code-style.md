@@ -155,7 +155,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A promise is awaited or handled. An `async` handler on a JSX attribute
   (`onClick`, `onSubmit`) is fine. [lint]
 - A `switch` over a set of values handles every value.
-  [lint, counted: `typescript/switch-exhaustiveness-check`]
+  [lint: `typescript/switch-exhaustiveness-check`]
 - An empty `catch` holds a comment that says why nothing needs doing.
   [lint: `no-empty`]
 

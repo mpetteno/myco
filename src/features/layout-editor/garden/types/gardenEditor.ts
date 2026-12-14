@@ -8,7 +8,7 @@ import type { Composter } from '@/domain/layout/composter';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/components/header/WorkspaceHeader';
+import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
 import type { GardenCanvasState } from '@/features/layout-editor/garden/hooks/useGardenCanvasState';

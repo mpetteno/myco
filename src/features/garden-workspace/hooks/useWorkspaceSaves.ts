@@ -52,13 +52,7 @@ export function useWorkspaceSaves(
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
     if (ws.isBusy()) throw storageError('timeline.conflict', { conflict: true });
-    const title = t(
-      outcome.kind === 'dead'
-        ? 'plants.deathRecord'
-        : outcome.kind === 'picked'
-          ? 'plants.picked'
-          : 'plants.harvestRecord',
-    );
+    const title = t(outcomeTitleKey(outcome.kind));
     const selection = {
       ...outcome,
       notes: outcome.notes.trim(),
@@ -152,4 +146,12 @@ export function useWorkspaceSaves(
   }
 
   return { saveSeedbedAdjustment, savePlantOutcome, saveComposters, draftSave, draftSaved };
+}
+
+// The title of a plant outcome record: a death, a picking, or a harvest.
+function outcomeTitleKey(
+  kind: PlantOutcomeInput['kind'],
+): 'plants.deathRecord' | 'plants.picked' | 'plants.harvestRecord' {
+  if (kind === 'dead') return 'plants.deathRecord';
+  return kind === 'picked' ? 'plants.picked' : 'plants.harvestRecord';
 }

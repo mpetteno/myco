@@ -15,6 +15,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 
+type LoadState = 'removed' | 'reading' | 'failed' | 'ready';
+
 export function PhoneActivityDetail({
   entry,
   load,
@@ -65,12 +67,7 @@ export function PhoneActivityDetail({
   const canPreview = !!inspection && (inspection.kind === 'seedbed' || !!inspectionDocument(inspection));
   const notes = work?.notes || entry.notes;
   const completedNotes = work?.status === 'completed' ? work.completedNotes || entry.notes : undefined;
-  const status: WorkStatus =
-    task?.status === 'cancelled' || task?.status === 'completed'
-      ? task.status
-      : entry.status === 'completed' || entry.status === 'overdue'
-        ? entry.status
-        : 'planned';
+  const status = detailStatus(task?.status, entry.status);
   return (
     <div className="space-y-5">
       <div className="space-y-2">
@@ -113,29 +110,13 @@ export function PhoneActivityDetail({
           <p className="text-sm break-words whitespace-pre-wrap">{completedNotes}</p>
         </section>
       )}
-      {entry.historyRemoved ? (
-        <p className="text-sm">{t('workspace.historyRemoved')}</p>
-      ) : !loaded && detail?.entry !== entry ? (
-        <p role="status" className="text-sm">
-          {t('workspace.readingVersion')}
-        </p>
-      ) : !inspection ? (
-        <div className="space-y-2">
-          <p role="alert" className="text-sm">
-            {t('phone.loadActivityFailed')}
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              setDetail(undefined);
-              setRetry((value) => value + 1);
-            }}
-          >
-            {t('translation.retry')}
-          </Button>
-        </div>
-      ) : null}
+      <DetailLoadState
+        state={loadState({ removed: !!entry.historyRemoved, reading: !loaded && detail?.entry !== entry, inspection })}
+        onRetry={() => {
+          setDetail(undefined);
+          setRetry((value) => value + 1);
+        }}
+      />
       {canRecord && (
         <Button disabled={recordPending} onClick={() => onRecord(inspection)}>
           {t('timeline.done')}
@@ -153,6 +134,50 @@ export function PhoneActivityDetail({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// What a task row shows: the loaded task when it is closed, else the calendar entry when it is late or done.
+function detailStatus(taskStatus: WorkStatus | undefined, entryStatus: WorkStatus): WorkStatus {
+  if (taskStatus === 'cancelled' || taskStatus === 'completed') return taskStatus;
+  if (entryStatus === 'completed' || entryStatus === 'overdue') return entryStatus;
+  return 'planned';
+}
+
+function loadState({
+  removed,
+  reading,
+  inspection,
+}: {
+  removed: boolean;
+  reading: boolean;
+  inspection: GardenInspection | undefined;
+}): LoadState {
+  if (removed) return 'removed';
+  if (reading) return 'reading';
+  return inspection ? 'ready' : 'failed';
+}
+
+// The line under the instructions while the activity's garden state is read, or when it cannot be.
+function DetailLoadState({ state, onRetry }: { state: LoadState; onRetry: () => void }) {
+  const { t } = useI18n();
+  if (state === 'removed') return <p className="text-sm">{t('workspace.historyRemoved')}</p>;
+  if (state === 'reading')
+    return (
+      <p role="status" className="text-sm">
+        {t('workspace.readingVersion')}
+      </p>
+    );
+  if (state === 'ready') return null;
+  return (
+    <div className="space-y-2">
+      <p role="alert" className="text-sm">
+        {t('phone.loadActivityFailed')}
+      </p>
+      <Button type="button" variant="secondary" onClick={onRetry}>
+        {t('translation.retry')}
+      </Button>
     </div>
   );
 }

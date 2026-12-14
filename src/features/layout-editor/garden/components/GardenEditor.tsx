@@ -1,5 +1,5 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/components/header/WorkspaceHeader';
+import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import { GardenSaveFeedback } from '@/features/gardens/components/GardenSaveFeedback';
 import { useGardenEditor } from '@/features/layout-editor/garden/hooks/useGardenEditor';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/components/header/WorkspaceHeader';
+import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';

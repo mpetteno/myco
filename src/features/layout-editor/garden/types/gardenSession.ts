@@ -6,8 +6,8 @@ import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocumen
 import type { HistoryEditorOptions } from '@/features/actual-state/types/historyDraft';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { GardenSettingsOptions } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/components/header/WorkspaceHeader';
+import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
+import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 
 export type GardenSession = HistoryEditorOptions & {
   correctingRecordedLayout?: boolean;

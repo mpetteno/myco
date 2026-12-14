@@ -1,5 +1,4 @@
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
 import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
@@ -49,7 +48,7 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
       reviewRevision: JSON.stringify(
         tasks.filter((task) => task.sourceDraftId === draft.id).map((task) => [task.id, task.status, task.version]),
       ),
-      onPlanActivity: (key) => screen.beginDraft('plan', dayKey(), undefined, undefined, undefined, undefined, key),
+      onPlanActivity: (key) => screen.beginDraft('plan', { activityFocus: key }),
     },
   };
   return (

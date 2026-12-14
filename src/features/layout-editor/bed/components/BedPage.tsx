@@ -10,7 +10,7 @@ import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/components/header/WorkspaceHeader';
+import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';

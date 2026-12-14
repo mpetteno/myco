@@ -66,12 +66,13 @@ export function viewForInspection(inspection: GardenInspection): GardenWorkspace
 
 /** The bed an inspection is about, when it is about one area or one plant outcome. */
 export function areaActivityBed(inspection: GardenInspection): BedFocus | undefined {
-  const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
-  const bedId =
-    inspection.kind === 'recorded' && inspection.event.plantOutcome
-      ? inspection.event.bedId
-      : task?.areaId
-        ? task.bedId
-        : undefined;
+  const bedId = inspectedBedId(inspection);
   return bedId ? inspectionDocument(inspection)?.beds.find((bed) => bed.id === bedId) : undefined;
+}
+
+// A plant outcome names its bed; otherwise a task about one area does.
+function inspectedBedId(inspection: GardenInspection): string | undefined {
+  if (inspection.kind === 'recorded' && inspection.event.plantOutcome) return inspection.event.bedId;
+  const task = inspection.kind === 'planned' || inspection.kind === 'recorded' ? inspection.task : undefined;
+  return task?.areaId ? task.bedId : undefined;
 }

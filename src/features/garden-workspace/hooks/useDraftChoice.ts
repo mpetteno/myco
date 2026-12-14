@@ -18,15 +18,15 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 
-type BeginDraftArguments = [
-  kind: TimelineAction,
-  date?: string,
-  bedId?: string,
-  title?: string,
-  surface?: WorkspaceAction['surface'],
-  manualDate?: string,
-  activityFocus?: string,
-];
+/** Where a dialog on the open draft starts: its day (today by default), bed, title and focus. */
+export type DraftStart = {
+  readonly date?: string;
+  readonly bedId?: string;
+  readonly title?: string;
+  readonly surface?: WorkspaceAction['surface'];
+  readonly manualDate?: string;
+  readonly activityFocus?: string;
+};
 
 export type DraftChoice = {
   /** Opens the plan asked for before a draft was chosen, in `value`. */
@@ -36,7 +36,7 @@ export type DraftChoice = {
   /** Starts a new draft from an inspection, the open draft (`duplicate`) or the garden as recorded. */
   beginCopy: (selection?: GardenInspection, options?: { duplicate?: boolean }) => void;
   /** Opens a dialog on the open draft, once it is saved. */
-  beginDraft: (...args: BeginDraftArguments) => void;
+  beginDraft: (kind: TimelineAction, start?: DraftStart) => void;
 };
 
 /** Chooses and starts drafts. */
@@ -77,7 +77,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
       }
       setChooserOpen(false);
       if (requestedPlan) {
-        beginDraft('plan', requestedPlan.date, undefined, requestedPlan.title, undefined, requestedPlan.date);
+        beginDraft('plan', { date: requestedPlan.date, title: requestedPlan.title, manualDate: requestedPlan.date });
         setRequestedPlan(undefined);
       }
       return;
@@ -132,11 +132,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
 
   function beginCopy(selection?: GardenInspection, { duplicate = false }: { duplicate?: boolean } = {}) {
     guarded(async () => {
-      const document = selection
-        ? inspectionDocument(selection)
-        : duplicate
-          ? editor.current?.getCurrent()
-          : await initialDocument();
+      const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
       if (!document) throw new Error(t('workspace.noState'));
       if (phoneBedEdit && pickerBed() === phoneBedEdit.id && !document.beds.some((bed) => bed.id === phoneBedEdit.id)) {
         setBedDraftError(t('phone.recordedMissingBed', { name: phoneBedEdit.name }));
@@ -155,14 +151,14 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
     });
   }
 
+  // The inspected layout, or else the open draft.
+  function shownDocument(selection: GardenInspection | undefined) {
+    return selection ? inspectionDocument(selection) : editor.current?.getCurrent();
+  }
+
   function beginDraft(
     kind: TimelineAction,
-    date = dayKey(),
-    bedId?: string,
-    title?: string,
-    surface?: WorkspaceAction['surface'],
-    manualDate?: string,
-    activityFocus?: string,
+    { date = dayKey(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
   ) {
     guarded(async () => {
       const current = editor.current?.getCurrent();

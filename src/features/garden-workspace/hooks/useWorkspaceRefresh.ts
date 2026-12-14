@@ -4,10 +4,10 @@
  * was open when the tab was left opens again once the list loads.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { loadTimelineWork } from '@/features/actual-state/api/activityRepository';
 import { listDrafts, loadDraft } from '@/features/actual-state/api/draftRepository';
@@ -40,11 +40,14 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   const refreshGeneration = useRef(0);
   const draftListGeneration = useRef(0);
 
+  // The first load of a garden runs with that render's workspace; only the garden starts it.
+  const loadGarden = useEffectEvent(() => void refresh({ initial: true }));
   useEffect(() => {
-    void refresh({ initial: true });
+    loadGarden();
+    // The counters are refs that live as long as the workspace: bumping them drops late answers.
+    const counters = [refreshGeneration, draftListGeneration];
     return () => {
-      refreshGeneration.current++;
-      draftListGeneration.current++;
+      for (const counter of counters) counter.current++;
     };
   }, [props.garden.id]);
 
@@ -54,16 +57,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     try {
       const summaries = await listDrafts(metadata.id);
       if (!isAlive() || id !== draftListGeneration.current) return;
-      const remembered = summaries.find((value) => value.id === ws.restoreDraftId && !value.closedAt);
-      let restored: GardenDraft | undefined;
-      if (remembered) {
-        try {
-          const value = await loadDraft(remembered.id);
-          if (value.gardenId === metadata.id && !value.closedAt) restored = value;
-        } catch {
-          // The picker remains available when the remembered draft cannot be opened.
-        }
-      }
+      const restored = await rememberedDraft(summaries, { draftId: ws.restoreDraftId, gardenId: metadata.id });
       if (!isAlive() || id !== draftListGeneration.current) return;
       ws.setDrafts(summaries);
       if (restored) ws.adoptDraft(restored);
@@ -115,24 +109,32 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   }
 
   const currentEvent = latestRecorded(events);
+  // Read once when a load of the recorded garden starts; only the values listed below start one.
+  const actualContext = useEffectEvent(() => ({
+    eventId: currentEvent?.id,
+    ws,
+    fail,
+    onCurrentState: props.onCurrentState,
+  }));
   useEffect(() => {
     if (!workLoaded || workError) return;
     let cancelled = false;
-    const actual = currentEvent ? loadGardenEvent(metadata.id, currentEvent.id) : Promise.resolve(undefined);
+    const { eventId, ws: workspace, fail: report, onCurrentState } = actualContext();
+    const actual = eventId ? loadGardenEvent(metadata.id, eventId) : Promise.resolve(undefined);
     void actual
       .then((event) => {
         if (cancelled) return;
         const document = event?.document ?? { dimensions: metadata.dimensions, beds: [] };
         const recorded = { ...metadata, ...document, name: metadata.name };
-        ws.setActualGarden(recorded);
-        ws.setActualRecord(event);
-        ws.setActualReadError(false);
-        props.onCurrentState?.(recorded);
+        workspace.setActualGarden(recorded);
+        workspace.setActualRecord(event);
+        workspace.setActualReadError(false);
+        onCurrentState?.(recorded);
       })
       .catch((problem) => {
         if (cancelled) return;
-        ws.setActualReadError(true);
-        if (!phone) fail(problem);
+        workspace.setActualReadError(true);
+        if (!phone) report(problem);
       });
     return () => {
       cancelled = true;
@@ -154,4 +156,20 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   }
 
   return { refresh, refreshDraftList, refreshPhone };
+}
+
+// The draft that was open when the tab was left, when it is still open and in this garden.
+async function rememberedDraft(
+  summaries: readonly GardenDraftSummary[],
+  { draftId, gardenId }: { draftId: string | undefined; gardenId: string },
+): Promise<GardenDraft | undefined> {
+  const remembered = summaries.find((value) => value.id === draftId && !value.closedAt);
+  if (!remembered) return undefined;
+  try {
+    const value = await loadDraft(remembered.id);
+    if (value.gardenId === gardenId && !value.closedAt) return value;
+  } catch {
+    // The picker remains available when the remembered draft cannot be opened.
+  }
+  return undefined;
 }

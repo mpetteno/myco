@@ -81,6 +81,9 @@ export function useActionSubmit(ws: Workspace, { drafts, records, choice, correc
       case 'remove':
         await drafts.remove(input);
         break;
+      case 'plan':
+        // Planning opens the planner, not a dialog, so there is nothing to save here.
+        break;
     }
     for (const prefix of ['', 'draft:', 'event:']) ws.forgetToken(prefix + requestKey);
     if (action.surface === 'full') ws.setFullRevision((value) => value + 1);

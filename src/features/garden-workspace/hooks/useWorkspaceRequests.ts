@@ -41,10 +41,12 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   const tokens = useRef(new Map<string, string>());
 
   useEffect(() => {
-    alive.current = true;
+    // Both refs live as long as the workspace; the cleanup marks it gone and drops late answers.
+    const [living, requests] = [alive, generation];
+    living.current = true;
     return () => {
-      alive.current = false;
-      generation.current++;
+      living.current = false;
+      requests.current++;
     };
   }, [gardenId]);
 

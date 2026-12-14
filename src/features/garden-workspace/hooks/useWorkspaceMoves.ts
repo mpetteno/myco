@@ -139,7 +139,7 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
         ws.page === 'drafts' && ws.gardenView === 'layout'
           ? (editor.current?.getEditingBedId?.() ?? undefined)
           : undefined;
-      choice.beginDraft('plan', date, bedId, title, 'full', date);
+      choice.beginDraft('plan', { date, bedId, title, surface: 'full', manualDate: date });
     } else {
       ws.setRequestedPlan({ date, title });
       setPickerBed(undefined);
