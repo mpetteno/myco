@@ -21,8 +21,8 @@ const sequencePhrases = {
   mirrored: 'work.sequence.mirrored',
 } as const satisfies Record<InRowSequence, TranslationKey>;
 
-export type WorkItem = { id: string; text: string; done: boolean };
-export type TaskWork = { workRecap: string; workItems: WorkItem[] };
+export type WorkItem = { readonly id: string; readonly text: string; readonly done: boolean };
+export type TaskWork = { readonly workRecap: string; readonly workItems: readonly WorkItem[] };
 export const MAX_WORK_ITEMS = 100;
 export const MAX_WORK_ITEM_LENGTH = 500;
 export const MAX_WORK_RECAP_LENGTH = 4000;
@@ -52,9 +52,9 @@ export function validateWork(recap: unknown, items: unknown, t: Translator = eng
 const bounded = (value: string, length: number) => (value.length > length ? value.slice(0, length - 1) + '…' : value);
 
 type WorkLanguage = {
-  t: Translator;
-  locale: string;
-  display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;
+  readonly t: Translator;
+  readonly locale: string;
+  readonly display?: Pick<CatalogueText, 'plant' | 'seed' | 'material'>;
 };
 
 export function generateTaskWork(

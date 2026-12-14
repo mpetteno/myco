@@ -44,7 +44,7 @@ function NotesFeed({
   locationsUnavailable,
 }: {
   gardenId: string;
-  targets: NoteTarget[];
+  targets: readonly NoteTarget[];
   target?: NoteTarget;
   kind: NoteTargetKind | '';
   category: CategoryFilter;
@@ -54,7 +54,7 @@ function NotesFeed({
   locationsUnavailable?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [items, setItems] = useState<Note[]>([]);
+  const [items, setItems] = useState<readonly Note[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<TranslationKey>();
   const [request, setRequest] = useState<{ before?: Note } | null>({});
@@ -187,7 +187,7 @@ export function GardenNotes({
 }: {
   gardenId: string;
   gardenName: string;
-  targets: NoteTarget[];
+  targets: readonly NoteTarget[];
   target?: NoteTarget;
   defaultTarget?: NoteTarget;
   startInForm?: boolean;

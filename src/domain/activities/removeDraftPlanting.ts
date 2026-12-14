@@ -29,7 +29,11 @@ function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>): PlanA
   return { ...area, pattern: next };
 }
 
-type Removal = { activityType: SeedbedPlanType; seedbedPlan: SeedbedPlanLine[]; removeCrops?: boolean };
+type Removal = {
+  readonly activityType: SeedbedPlanType;
+  readonly seedbedPlan: readonly SeedbedPlanLine[];
+  readonly removeCrops?: boolean;
+};
 
 export function removeDraftPlanting(
   document: GardenDocument,

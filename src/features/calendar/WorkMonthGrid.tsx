@@ -28,7 +28,7 @@ export function WorkMonthGrid({
 }: {
   month: string;
   day: string;
-  entries: WorkEntry[];
+  entries: readonly WorkEntry[];
   recordNavigation?: { previous?: () => void; next?: () => void };
   decorateDay?: (day: string) => {
     label: string;

@@ -64,7 +64,7 @@ type Props = {
   onCalendar: () => void;
   onCloseCalendar: () => void;
   calendarReviewing: boolean;
-  seedbedEvents?: SeedbedEvent[];
+  seedbedEvents?: readonly SeedbedEvent[];
   seedbedError: boolean;
   onRefreshSeedbed: () => void;
   onSaveSeedbedAdjustment: SaveSeedbedAdjustment;
@@ -73,7 +73,7 @@ type Props = {
   plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
   onReloadPlants?: () => void;
   garden: Pick<GardenDocument, 'name' | 'dimensions'>;
-  onSaveComposters?: (composters: Composter[], change: ComposterChange) => Promise<string | null>;
+  onSaveComposters?: (composters: readonly Composter[], change: ComposterChange) => Promise<string | null>;
   onRefreshComposters?: () => Promise<void>;
   onNotes?: OpenItemNotes;
   onComposterNotes?: ComponentProps<typeof PhoneNoteActions>['onOpen'];

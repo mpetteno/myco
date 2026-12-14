@@ -12,8 +12,8 @@ export type PatternReplacementIssue =
   | 'suggestions.patternChangesLayout'
   | 'suggestions.alreadySelected';
 export type PatternReplacement =
-  | { plan: BedAreaPlan; preview: PatternPreview; issue?: never }
-  | { issue: PatternReplacementIssue; plan?: never; preview?: never };
+  | { readonly plan: BedAreaPlan; readonly preview: PatternPreview; readonly issue?: never }
+  | { readonly issue: PatternReplacementIssue; readonly plan?: never; readonly preview?: never };
 
 /** Replace one snapshot, retaining all chosen distances, IDs, lengths and other content. */
 export function replacePatternCrop(
@@ -34,7 +34,7 @@ export function replacePatternCrop(
     return { issue: 'suggestions.componentMissing' };
   if (before.error) return { issue: 'suggestions.patternIncomplete' };
   const current = area.pattern.entries.find((entry) => entry.id === componentId)!;
-  const keys = Object.keys({ ...current.plant, ...plant }) as (keyof PlantSnapshot)[];
+  const keys = Object.keys({ ...current.plant, ...plant }) as readonly (keyof PlantSnapshot)[];
   if (keys.every((key) => current.plant[key] === plant[key])) return { issue: 'suggestions.alreadySelected' };
   const pattern = area.pattern;
   const replace = <T extends RowComponent>(entry: T): T => (entry.id === componentId ? { ...entry, plant } : entry);

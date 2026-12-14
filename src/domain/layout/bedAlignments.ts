@@ -2,11 +2,11 @@ import type { Bed } from './bed';
 import type { GardenDimensions } from './garden';
 
 export type BedAlignment = {
-  axis: 'vertical' | 'horizontal';
-  positionCm: number;
+  readonly axis: 'vertical' | 'horizontal';
+  readonly positionCm: number;
 };
 
-export function getBedAlignments(bed: Bed, garden: GardenDimensions, beds: Bed[]): BedAlignment[] {
+export function getBedAlignments(bed: Bed, garden: GardenDimensions, beds: readonly Bed[]): BedAlignment[] {
   const alignments: BedAlignment[] = [];
   const references = [
     { id: 'garden-border', xCm: 0, yCm: 0, ...garden },

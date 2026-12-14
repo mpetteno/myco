@@ -21,7 +21,7 @@ export function visibleMulchLayer(area: MulchArea, preview: MulchLayerPreview): 
 export function paintMulch(
   context: CanvasRenderingContext2D,
   plan: BedMulchPlan,
-  points: PlantPoint[],
+  points: readonly PlantPoint[],
   preview: MulchLayerPreview,
 ): void {
   for (const area of plan.areas) {
@@ -44,7 +44,7 @@ export function paintMulch(
 
 export function createMulchSurface(
   plan: BedMulchPlan,
-  points: PlantPoint[],
+  points: readonly PlantPoint[],
   bed: GardenDimensions,
   pixelsPerCm: number,
   preview: MulchLayerPreview,

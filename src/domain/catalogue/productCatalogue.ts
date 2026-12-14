@@ -1,6 +1,6 @@
 export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
 export type ProductUnit = (typeof productUnits)[number];
-type RateFields = { rate_amount?: number | null; rate_unit?: ProductUnit | null };
+type RateFields = { readonly rate_amount?: number | null; readonly rate_unit?: ProductUnit | null };
 export const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
 export type AmendmentKind = (typeof amendmentKinds)[number];
 /** The message that names the reference material each kind's starter rate is for. */
@@ -11,29 +11,29 @@ export const amendmentReferenceLabels = {
   soil_amendment: 'amendment.reference.soil_amendment',
 } as const satisfies Record<AmendmentKind, TranslationKey>;
 export type ProductCategory = RateFields & {
-  id: string;
-  name: string;
-  version: number;
-  preparation_kind?: AmendmentKind | null;
+  readonly id: string;
+  readonly name: string;
+  readonly version: number;
+  readonly preparation_kind?: AmendmentKind | null;
 };
 export type Product = RateFields & {
-  id: string;
-  name: string;
-  category_id: string;
-  notes: string;
-  photo_path?: string | null;
-  archived: boolean;
-  version: number;
+  readonly id: string;
+  readonly name: string;
+  readonly category_id: string;
+  readonly notes: string;
+  readonly photo_path?: string | null;
+  readonly archived: boolean;
+  readonly version: number;
 };
 export type PreparationRate = {
-  id: string;
-  version: number;
-  plant_type_id: string;
-  cultivar_id: string | null;
-  category_id: string | null;
-  product_id: string | null;
-  rate_amount: number;
-  rate_unit: ProductUnit;
+  readonly id: string;
+  readonly version: number;
+  readonly plant_type_id: string;
+  readonly cultivar_id: string | null;
+  readonly category_id: string | null;
+  readonly product_id: string | null;
+  readonly rate_amount: number;
+  readonly rate_unit: ProductUnit;
 };
 
 export const validAmount = (value: number): boolean =>
@@ -42,9 +42,9 @@ export function formatAmount(amount: number, unit: ProductUnit, locale: string):
   return `${amount.toLocaleString(locale, { maximumSignificantDigits: 8 })} ${unit}`;
 }
 export type GroundCatalogue = {
-  products: Product[];
-  categories: ProductCategory[];
-  rates: PreparationRate[];
-  isAdmin: boolean;
+  readonly products: readonly Product[];
+  readonly categories: readonly ProductCategory[];
+  readonly rates: readonly PreparationRate[];
+  readonly isAdmin: boolean;
 };
 import type { TranslationKey } from '@/shared/i18n/i18n';

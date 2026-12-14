@@ -10,7 +10,7 @@ export function BedAreaScopeField({
   onSelect,
 }: {
   id: string;
-  areas: PlanArea[];
+  areas: readonly PlanArea[];
   selectedId?: string;
   onSelect: (id: string | null) => void;
 }) {

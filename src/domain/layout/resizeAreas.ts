@@ -5,12 +5,12 @@ import { bedsOverlap } from './bed';
 import { canResizeBed } from './bedResize';
 import type { GardenDimensions } from './garden';
 
-type Area = BedBounds & { id: string };
+type Area = BedBounds & { readonly id: string };
 
 // An expanding edge takes space from neighbours on that side. Their opposite
 // edges stay fixed; shrinking never moves an unrelated area or creates a gap.
 export function resizeAreas<T extends Area>(
-  areas: T[],
+  areas: readonly T[],
   id: string,
   bounds: BedBounds,
   bed: GardenDimensions,

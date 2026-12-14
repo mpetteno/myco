@@ -15,61 +15,66 @@ import { plantedPositions, positionsForCrop, transplantArea } from './transplant
 import type { TransplantBatch } from './transplantPositions';
 import type { ActivityType, TaskDetails } from './workModel';
 
-export type Scope = { bedId?: string; areaId?: string };
+export type Scope = { readonly bedId?: string; readonly areaId?: string };
 export type ActivityChange = {
-  facet: string;
-  bed: string | null;
-  area: string | null;
-  before: unknown;
-  after: unknown;
-  cropKey?: string;
-  transplantBatch?: TransplantBatch;
+  readonly facet: string;
+  readonly bed: string | null;
+  readonly area: string | null;
+  readonly before: unknown;
+  readonly after: unknown;
+  readonly cropKey?: string;
+  readonly transplantBatch?: TransplantBatch;
 };
 export type Suggestion = Scope & {
-  type: ActivityType;
-  changes?: ActivityChange[];
-  seedbedPlan?: SeedbedPlanLine[];
-  transplantCropKey?: string;
-  transplantBatch?: TransplantBatch;
-  sowingBatchId?: string;
-  ground?: GroundWork;
-  groundWork?: FrozenGroundWork;
-  preparationAreaChanges?: boolean;
-  preparationFor?: string;
+  readonly type: ActivityType;
+  readonly changes?: readonly ActivityChange[];
+  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly transplantCropKey?: string;
+  readonly transplantBatch?: TransplantBatch;
+  readonly sowingBatchId?: string;
+  readonly ground?: GroundWork;
+  readonly groundWork?: FrozenGroundWork;
+  readonly preparationAreaChanges?: boolean;
+  readonly preparationFor?: string;
 };
 
 export type RelatedActivity = Suggestion & {
-  id: string;
-  title: string;
-  date: string;
-  status: string;
-  sourceVersion: number;
-  completedDate?: string;
-  greenManureCut?: GreenManureCut;
-  completedTransplantPositions?: string[];
-  completedTransplantSeedbedCount?: number;
+  readonly id: string;
+  readonly title: string;
+  readonly date: string;
+  readonly status: string;
+  readonly sourceVersion: number;
+  readonly completedDate?: string;
+  readonly greenManureCut?: GreenManureCut;
+  readonly completedTransplantPositions?: readonly string[];
+  readonly completedTransplantSeedbedCount?: number;
 };
 export type ActivityReview = {
-  base: GardenDocument;
-  baseId: string | null;
-  baseVersion: number;
-  proposals: Suggestion[];
-  related: RelatedActivity[];
-  recorded?: boolean;
-  transplantReservations: (Scope & { id: string; changes?: ActivityChange[] })[];
+  readonly base: GardenDocument;
+  readonly baseId: string | null;
+  readonly baseVersion: number;
+  readonly proposals: readonly Suggestion[];
+  readonly related: readonly RelatedActivity[];
+  readonly recorded?: boolean;
+  readonly transplantReservations: readonly (Scope & {
+    readonly id: string;
+    readonly changes?: readonly ActivityChange[];
+  })[];
 };
 export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
-  areaId?: string;
-  seedbedPlan?: SeedbedPlanLine[];
-  sowingBatchId?: string;
-  transplantCropKey?: string;
-  transplantBatch?: TransplantBatch;
-  greenManureCut?: GreenManureCutInput;
-  greenManureSowing?: boolean;
-  groundWorkId?: string;
-  anchorChoice?: string;
-  anchorDate?: string;
-  preparation?: { tillOnly: true } | { productId: string; amount: string; unit: ProductUnit };
+  readonly areaId?: string;
+  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly sowingBatchId?: string;
+  readonly transplantCropKey?: string;
+  readonly transplantBatch?: TransplantBatch;
+  readonly greenManureCut?: GreenManureCutInput;
+  readonly greenManureSowing?: boolean;
+  readonly groundWorkId?: string;
+  readonly anchorChoice?: string;
+  readonly anchorDate?: string;
+  readonly preparation?:
+    | { readonly tillOnly: true }
+    | { readonly productId: string; readonly amount: string; readonly unit: ProductUnit };
 };
 
 export function orderSeedbedBeforeTransplants<T>(
@@ -170,7 +175,7 @@ const workKey = (change: ActivityChange) =>
   JSON.stringify([change.facet === 'prepare-area' ? 'area' : change.facet, change.bed, change.area, change.cropKey]);
 // A buffered sowing still covers the same transplant target if the catalogue rate later changes.
 /* oxlint-disable typescript/require-array-sort-compare -- the order only has to be stable, so the default string order is enough */
-const seedbedKey = (lines: SeedbedPlanLine[]) =>
+const seedbedKey = (lines: readonly SeedbedPlanLine[]) =>
   JSON.stringify(
     lines
       .map((line) => [
@@ -206,7 +211,7 @@ export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion
     groundWorkId(proposal) !== groundWorkId(scheduled)
   )
     return false;
-  const crop = (lines: SeedbedPlanLine[] | undefined) =>
+  const crop = (lines: readonly SeedbedPlanLine[] | undefined) =>
     lines?.length === 1 ? plantSelectionKey(lines[0].plant) : undefined;
   if (proposal.type === 'transplant' && (proposal.transplantCropKey || scheduled.transplantCropKey)) {
     return (
@@ -218,7 +223,11 @@ export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion
   return !!crop(proposal.seedbedPlan) && crop(proposal.seedbedPlan) === crop(scheduled.seedbedPlan);
 }
 
-function coversSowingAfterUnlink(proposed: SeedbedPlanLine[], saved: SeedbedPlanLine[], links: ReadonlySet<string>) {
+function coversSowingAfterUnlink(
+  proposed: readonly SeedbedPlanLine[],
+  saved: readonly SeedbedPlanLine[],
+  links: ReadonlySet<string>,
+) {
   return proposed.every(({ plant, sources, buffer }) => {
     const cropKey = plantSelectionKey(plant);
     return saved.some(
@@ -242,7 +251,7 @@ export function positionReservations(
   review: ActivityReview,
   scope: Scope,
   exceptId?: string,
-): { positions: string[]; legacy: boolean } {
+): { positions: readonly string[]; legacy: boolean } {
   const changes = review.transplantReservations.flatMap((row) =>
     row.id === exceptId
       ? []
@@ -266,7 +275,8 @@ export function activitySuggestions(garden: SavedGarden, review: ActivityReview)
     );
     if (!seedbedPlan.length) return [row];
     const change = row.changes.find((change) => change.facet === 'crop');
-    const pending = (change?.before as { pendingTransplantCropKeys?: string[] } | null)?.pendingTransplantCropKeys;
+    const pending = (change?.before as { pendingTransplantCropKeys?: readonly string[] } | null)
+      ?.pendingTransplantCropKeys;
     const pattern = (change?.after as { pattern?: RowPattern } | null)?.pattern;
     const mixed = pattern && new Set(patternComponents(pattern).map(({ plant }) => plantSelectionKey(plant))).size > 1;
     const layout = transplantArea(garden, row);
@@ -319,7 +329,8 @@ export function activitySuggestions(garden: SavedGarden, review: ActivityReview)
   const partiallyPlanted = new Map(
     review.proposals.flatMap((proposal) =>
       (proposal.changes ?? []).flatMap((change) => {
-        const pending = (change.before as { pendingTransplantCropKeys?: string[] } | null)?.pendingTransplantCropKeys;
+        const pending = (change.before as { pendingTransplantCropKeys?: readonly string[] } | null)
+          ?.pendingTransplantCropKeys;
         return change.facet === 'crop' && pending
           ? [[JSON.stringify([change.bed, change.area]), new Set(pending)] as const]
           : [];

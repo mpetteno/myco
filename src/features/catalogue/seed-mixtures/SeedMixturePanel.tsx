@@ -39,7 +39,7 @@ export function SeedMixturePanel({
   const display = useCatalogueText();
   const [removing, setRemoving] = useState<SeedMixture>();
   const [message, setMessage] = useState('');
-  const [data, setData] = useState<{ catalogue: Catalogue; mixtures: SeedMixture[] }>();
+  const [data, setData] = useState<{ catalogue: Catalogue; mixtures: readonly SeedMixture[] }>();
   const [editing, setEditing] = useState<{ current?: SeedMixture }>();
   const [error, setError] = useState(''),
     [search, setSearch] = useState(''),
@@ -190,7 +190,7 @@ function SeedMixtureForm({
   const display = useCatalogueText();
   const [name, setName] = useState(current?.name ?? ''),
     [notes, setNotes] = useState(current?.notes ?? '');
-  const [components, setComponents] = useState<SeedMixtureComponent[]>(() =>
+  const [components, setComponents] = useState<readonly SeedMixtureComponent[]>(() =>
     current
       ? structuredClone(current.components)
       : [{ plantTypeId: catalogue.plants[0]?.id ?? '', cultivarId: null, percentage: 100 }],

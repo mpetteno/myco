@@ -48,7 +48,7 @@ export function bedResizeError(
 }
 
 /** Who hears why a resize was refused, and in which language. */
-type BlockedResize = { t: Translator; onBlocked: (message: string | null) => void };
+type BlockedResize = { readonly t: Translator; readonly onBlocked: (message: string | null) => void };
 
 export function getResizedBed(
   original: Bed,

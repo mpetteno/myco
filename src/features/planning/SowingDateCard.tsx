@@ -37,7 +37,7 @@ export function SowingDateCard({
   children,
 }: {
   today: string;
-  dates: SowingDate[];
+  dates: readonly SowingDate[];
   active: SowingDate | undefined;
   timing?: ActivityTiming;
   disabled: boolean;

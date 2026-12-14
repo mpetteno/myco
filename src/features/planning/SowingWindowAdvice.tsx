@@ -12,7 +12,7 @@ export type SowingWindowPreview = Omit<SowingWindow, 'transplantDate'> & {
   transplantDate?: string;
   suggestedDay?: string;
   noSuggestedDay?: 'noOverlap' | 'calendar';
-  actions?: Shortcut[];
+  actions?: readonly Shortcut[];
 };
 
 export function SowingWindowAdvice({
@@ -20,7 +20,7 @@ export function SowingWindowAdvice({
   showTransplantDate = false,
   disabled = false,
 }: {
-  windows: SowingWindowPreview[];
+  windows: readonly SowingWindowPreview[];
   showTransplantDate?: boolean;
   disabled?: boolean;
 }) {

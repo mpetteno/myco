@@ -29,8 +29,8 @@ const emptyFilters = { status: '', activity: '', bed: '' };
 
 type Props = {
   inspection: GardenInspection;
-  entries: WorkEntry[];
-  events: WorkEvent[];
+  entries: readonly WorkEntry[];
+  events: readonly WorkEvent[];
   garden: GardenSummary;
   userId: string;
   visible: boolean;

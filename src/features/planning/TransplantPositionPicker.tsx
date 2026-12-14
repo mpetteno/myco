@@ -25,7 +25,7 @@ const marks = {
 } as const;
 const PAGE_SIZE = 180;
 
-function axisSize(coordinates: number[], length: number, minimum: number) {
+function axisSize(coordinates: readonly number[], length: number, minimum: number) {
   const distinct = [...new Set(coordinates)].sort((a, b) => a - b);
   const gap = distinct
     .slice(1)
@@ -44,13 +44,16 @@ export function TransplantPositionPicker({
   recording = false,
   heading,
 }: {
-  layout: { area: BedBounds; points: Pick<PatternPoint, 'positionId' | 'plant' | 'xCm' | 'yCm' | 'rowIndex'>[] };
-  selected: string[];
-  selectable?: string[];
-  scheduled?: string[];
-  assigned?: string[];
-  planted?: string[];
-  onChange?: (positions: string[]) => void;
+  layout: {
+    area: BedBounds;
+    points: readonly Pick<PatternPoint, 'positionId' | 'plant' | 'xCm' | 'yCm' | 'rowIndex'>[];
+  };
+  selected: readonly string[];
+  selectable?: readonly string[];
+  scheduled?: readonly string[];
+  assigned?: readonly string[];
+  planted?: readonly string[];
+  onChange?: (positions: readonly string[]) => void;
   recording?: boolean;
   heading?: string;
 }) {

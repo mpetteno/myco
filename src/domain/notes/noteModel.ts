@@ -27,9 +27,9 @@ export const noteTargetKindLabels = {
   seedbed_crop: 'notes.seedbed_crop',
 } as const satisfies Record<NoteTargetKind, TranslationKey>;
 export type NoteTarget =
-  | { kind: 'garden' | 'seedbed' }
-  | { kind: 'bed' | 'composter' | 'seedbed_crop'; id: string; label: string }
-  | { kind: 'area'; id: string; bedId: string; label: string };
+  | { readonly kind: 'garden' | 'seedbed' }
+  | { readonly kind: 'bed' | 'composter' | 'seedbed_crop'; readonly id: string; readonly label: string }
+  | { readonly kind: 'area'; readonly id: string; readonly bedId: string; readonly label: string };
 export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
 export const wholeGarden: NoteTarget = { kind: 'garden' };
 export const MAX_NOTE_LENGTH = 5000;
@@ -37,14 +37,14 @@ export const MAX_NOTE_LENGTH = 5000;
 export const MAX_NOTE_TARGET_LABEL_LENGTH = 300;
 
 export type Note = {
-  id: string;
-  revision: number;
-  target: NoteTarget;
-  date: string;
-  createdAt: string;
-  body: string;
-  category: NoteCategory | null;
-  imagePath: string | null;
+  readonly id: string;
+  readonly revision: number;
+  readonly target: NoteTarget;
+  readonly date: string;
+  readonly createdAt: string;
+  readonly body: string;
+  readonly category: NoteCategory | null;
+  readonly imagePath: string | null;
 };
 
 export function targetKey(target: NoteTarget): string {
@@ -56,7 +56,7 @@ export function noteTargets(
   document: Pick<GardenDocument, 'beds' | 'composters'>,
   areaName: (area: PlanArea) => string,
   seedbed: {
-    events: SeedbedEvent[];
+    events: readonly SeedbedEvent[];
     today: string;
     plantName: (plant: SeedbedPlant) => string;
   },

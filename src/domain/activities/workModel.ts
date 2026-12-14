@@ -52,47 +52,47 @@ export const workStatusLabels = {
   cancelled: 'timeline.cancelled',
 } as const satisfies Record<WorkStatus, TranslationKey>;
 export type TaskDetails = {
-  gardenId: string;
-  bedId: string;
-  activityType: ActivityType;
-  plannedDate: string;
-  title: string;
-  notes: string;
-  workRecap?: string;
-  workItems?: WorkItem[];
+  readonly gardenId: string;
+  readonly bedId: string;
+  readonly activityType: ActivityType;
+  readonly plannedDate: string;
+  readonly title: string;
+  readonly notes: string;
+  readonly workRecap?: string;
+  readonly workItems?: readonly WorkItem[];
 };
 export type GardenTask = TaskDetails & {
-  id: string;
-  order: number;
-  version: number;
-  bedName?: string;
-  areaId?: string;
-  areaNumber?: number;
-  draftActivity?: boolean;
-  recordsLayout?: boolean;
-  status: TaskStatus;
-  completedDate?: string;
-  completedNotes?: string;
-  completionEventId?: string;
-  greenManureCut?: GreenManureCut;
-  seedbedPlan?: SeedbedPlanLine[];
-  greenManureSowing?: boolean;
+  readonly id: string;
+  readonly order: number;
+  readonly version: number;
+  readonly bedName?: string;
+  readonly areaId?: string;
+  readonly areaNumber?: number;
+  readonly draftActivity?: boolean;
+  readonly recordsLayout?: boolean;
+  readonly status: TaskStatus;
+  readonly completedDate?: string;
+  readonly completedNotes?: string;
+  readonly completionEventId?: string;
+  readonly greenManureCut?: GreenManureCut;
+  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly greenManureSowing?: boolean;
 };
-export type WorkEvent = GardenEvent & { bedName?: string; deleted: boolean };
+export type WorkEvent = GardenEvent & { readonly bedName?: string; readonly deleted: boolean };
 export type WorkEntry = {
-  id: string;
-  gardenId: string;
-  bedId?: string;
-  bedName?: string;
-  title: string;
-  notes: string;
-  date: string;
-  status: WorkStatus;
-  activityType: ActivityType;
-  task?: GardenTask;
-  event?: WorkEvent;
-  historyRemoved?: boolean;
-  plannedDate?: string;
+  readonly id: string;
+  readonly gardenId: string;
+  readonly bedId?: string;
+  readonly bedName?: string;
+  readonly title: string;
+  readonly notes: string;
+  readonly date: string;
+  readonly status: WorkStatus;
+  readonly activityType: ActivityType;
+  readonly task?: GardenTask;
+  readonly event?: WorkEvent;
+  readonly historyRemoved?: boolean;
+  readonly plannedDate?: string;
 };
 
 export function validateTask(details: TaskDetails, t: Translator = english): string | null {
@@ -108,7 +108,7 @@ export function validateTask(details: TaskDetails, t: Translator = english): str
 export const isWorkOnlyCompletion = (task: GardenTask): boolean =>
   !!task.draftActivity && !task.recordsLayout && !isSeedbedOnlyActivity(task.activityType);
 
-export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = dayKey()): WorkEntry[] {
+export function combineWork(tasks: readonly GardenTask[], events: readonly WorkEvent[], today = dayKey()): WorkEntry[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const linked = new Set(tasks.map((task) => task.completionEventId).filter(Boolean));
   const result: WorkEntry[] = tasks.map((task) => {
@@ -165,15 +165,15 @@ export function combineWork(tasks: GardenTask[], events: WorkEvent[], today = da
   );
 }
 export type WorkFilters = {
-  gardenIds: string[];
-  bed: string;
-  status: string;
-  activity: string;
-  month: string;
-  day: string;
-  allDates: boolean;
+  readonly gardenIds: readonly string[];
+  readonly bed: string;
+  readonly status: string;
+  readonly activity: string;
+  readonly month: string;
+  readonly day: string;
+  readonly allDates: boolean;
 };
-export function filterWork(entries: WorkEntry[], filters: WorkFilters): WorkEntry[] {
+export function filterWork(entries: readonly WorkEntry[], filters: WorkFilters): WorkEntry[] {
   return entries.filter(
     (entry) =>
       filters.gardenIds.includes(entry.gardenId) &&

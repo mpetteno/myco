@@ -9,20 +9,26 @@ import { savedMulchPlan } from '@/domain/layout/areaPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { Mutable } from '@/shared/types/mutable';
 
 import { monthOf } from './days';
 
-type HarvestSource = { role: 'crop'; plant: PlantSnapshot } | { role: 'mulch'; material: MulchType };
-export type HarvestBed = { gardenId: string; id: string; name: string };
+type HarvestSource =
+  | { readonly role: 'crop'; readonly plant: PlantSnapshot }
+  | { readonly role: 'mulch'; readonly material: MulchType };
+export type HarvestBed = { readonly gardenId: string; readonly id: string; readonly name: string };
 export type HarvestMatch = HarvestSource & {
-  key: string;
-  gardenId: string;
-  gardenName: string;
-  snapshotDate: string;
-  beds: HarvestBed[];
+  readonly key: string;
+  readonly gardenId: string;
+  readonly gardenName: string;
+  readonly snapshotDate: string;
+  readonly beds: readonly HarvestBed[];
 };
 
-export function harvestMatchesInMonth(byDay: ReadonlyMap<string, HarvestMatch[]>, month: string): HarvestMatch[] {
+export function harvestMatchesInMonth(
+  byDay: ReadonlyMap<string, readonly HarvestMatch[]>,
+  month: string,
+): HarvestMatch[] {
   const grouped = new Map<string, { match: HarvestMatch; beds: Map<string, HarvestBed> }>();
   for (const [day, matches] of byDay) {
     if (monthOf(day) !== month) continue;
@@ -36,11 +42,11 @@ export function harvestMatchesInMonth(byDay: ReadonlyMap<string, HarvestMatch[]>
 }
 
 export function harvestSnapshotsByDay(
-  gardenIds: string[],
-  events: WorkEvent[],
-  days: string[],
+  gardenIds: readonly string[],
+  events: readonly WorkEvent[],
+  days: readonly string[],
   today: string,
-): Map<string, WorkEvent[]> {
+): Map<string, readonly WorkEvent[]> {
   const byDay = new Map(days.map((day) => [day, [] as WorkEvent[]]));
   for (const id of gardenIds) {
     const history = events
@@ -67,7 +73,7 @@ export function harvestMatches(
   const livingCategories = new Set(
     references.mulch_categories.filter((category) => category.code === 'living').map((category) => category.id),
   );
-  const matches = new Map<string, HarvestMatch>();
+  const matches = new Map<string, Mutable<HarvestMatch>>();
   const outsideSeason = new Set<string>();
   function add(source: HarvestSource, cropId: string, cultivarId: string | undefined, bed: HarvestBed) {
     const key = JSON.stringify([garden.id, source.role, cropId, cultivarId]);

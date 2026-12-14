@@ -53,7 +53,7 @@ export async function loadTranslations(userId: string): Promise<TranslationData>
 
 export async function saveEntryTranslations(
   entry: TranslationEntry,
-  changes: { locale: ContentLanguage; current?: CatalogueTranslation; fields: TranslatedFields }[],
+  changes: readonly { locale: ContentLanguage; current?: CatalogueTranslation; fields: TranslatedFields }[],
 ): Promise<CatalogueTranslation[]> {
   const { data, error } = await getSupabaseClient().rpc('save_catalogue_translations', {
     p_entity: entry.entity,

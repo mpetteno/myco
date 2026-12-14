@@ -74,7 +74,7 @@ export async function listNotes(
     .order('id', { ascending: false })
     .limit(PAGE_SIZE + 1);
   if (error) throw error;
-  return { notes: (data as NoteRow[]).slice(0, PAGE_SIZE).map(fromRow), hasMore: data.length > PAGE_SIZE };
+  return { notes: (data as readonly NoteRow[]).slice(0, PAGE_SIZE).map(fromRow), hasMore: data.length > PAGE_SIZE };
 }
 
 export function stageNoteImage(gardenId: string, imageId: string, file: File): Promise<string> {

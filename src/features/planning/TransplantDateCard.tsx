@@ -29,13 +29,13 @@ type Props = {
   today: string;
   day: string;
   onDay: (day: string) => void;
-  dates: TransplantDay[];
+  dates: readonly TransplantDay[];
   timing?: ActivityTiming;
   layout: TransplantArea;
-  available: string[];
-  assigned: string[];
-  scheduled: string[];
-  planted: string[];
+  available: readonly string[];
+  assigned: readonly string[];
+  scheduled: readonly string[];
+  planted: readonly string[];
   activeDraft?: TransplantDay;
   editing?: { id: string; batch: TransplantBatch };
   defaultHomeGrown: boolean;
@@ -156,7 +156,7 @@ export function TransplantDateCard({
   const homeGrown = homeGrownCount(batch);
   const availableSet = new Set(available);
   const valid = batch.positions.length > 0 && batch.positions.every((position) => availableSet.has(position));
-  function updateBatch(positions: string[], count: number) {
+  function updateBatch(positions: readonly string[], count: number) {
     const next = {
       ...batch,
       positions,

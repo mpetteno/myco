@@ -7,17 +7,21 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { Catalogue } from './catalogue';
 
-export type SeedMixtureComponent = { plantTypeId: string; cultivarId: string | null; percentage: number };
+export type SeedMixtureComponent = {
+  readonly plantTypeId: string;
+  readonly cultivarId: string | null;
+  readonly percentage: number;
+};
 export type SeedMixture = {
-  id: string;
-  name: string;
-  notes: string;
-  version: number;
-  components: SeedMixtureComponent[];
+  readonly id: string;
+  readonly name: string;
+  readonly notes: string;
+  readonly version: number;
+  readonly components: readonly SeedMixtureComponent[];
 };
 export type SeedMixtureDetails = Omit<SeedMixture, 'id' | 'version'>;
 export type SeedMixtureSnapshot = Omit<SeedMixture, 'components'> & {
-  components: { plant: PlantSnapshot; percentage: number }[];
+  readonly components: readonly { readonly plant: PlantSnapshot; readonly percentage: number }[];
 };
 export const MAX_MIXTURE_COMPONENTS = 50;
 /** How far from the whole the shares of a mixture may add up, to allow for rounding. */

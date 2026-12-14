@@ -9,17 +9,23 @@ import { plantSelectionKey, plantLabel } from './plantingPlan';
 
 /** The totals a garden's recap shows. */
 export type GardenRecapTotals = {
-  occupiedAreaCm2: number;
-  totalPlants: number;
+  readonly occupiedAreaCm2: number;
+  readonly totalPlants: number;
   /** Names of the beds whose plan is not valid. */
-  invalidBeds: string[];
-  sowings: { id: string; bedName: string; name: string; quantity: number; greenManure: boolean }[];
-  mulchAreas: MulchArea[];
-  plants: { id: string; name: string; plants: number }[];
+  readonly invalidBeds: readonly string[];
+  readonly sowings: readonly {
+    readonly id: string;
+    readonly bedName: string;
+    readonly name: string;
+    readonly quantity: number;
+    readonly greenManure: boolean;
+  }[];
+  readonly mulchAreas: readonly MulchArea[];
+  readonly plants: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
 };
 
 export function getGardenRecap(
-  beds: Bed[],
+  beds: readonly Bed[],
   labels: {
     plant: (plant: PlantSnapshot) => string;
     seed: (selection: SeedSelection) => string;

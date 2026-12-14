@@ -27,37 +27,47 @@ export const contentLanguages = ['en', 'it'] as const;
 export type ContentLanguage = (typeof contentLanguages)[number];
 export type TranslatedFields = Record<string, string | null>;
 export type CatalogueTranslation = {
-  entity: CatalogueEntity;
-  entry_id: string;
-  locale: ContentLanguage;
-  source_version: number;
-  version: number;
-  source_fields?: TranslatedFields;
-  fields: TranslatedFields;
+  readonly entity: CatalogueEntity;
+  readonly entry_id: string;
+  readonly locale: ContentLanguage;
+  readonly source_version: number;
+  readonly version: number;
+  readonly source_fields?: TranslatedFields;
+  readonly fields: TranslatedFields;
 };
 export type TranslationEntry = {
-  entity: CatalogueEntity;
-  entry_id: string;
-  source_version: number;
-  source: TranslatedFields;
-  label: string;
-  context: Record<string, string | null>;
+  readonly entity: CatalogueEntity;
+  readonly entry_id: string;
+  readonly source_version: number;
+  readonly source: TranslatedFields;
+  readonly label: string;
+  readonly context: Record<string, string | null>;
 };
-export type TranslationData = { entries: TranslationEntry[]; translations: CatalogueTranslation[]; isAdmin: boolean };
+export type TranslationData = {
+  readonly entries: readonly TranslationEntry[];
+  readonly translations: readonly CatalogueTranslation[];
+  readonly isAdmin: boolean;
+};
 export const emptyTranslations: TranslationData = { entries: [], translations: [], isAdmin: false };
 
-type NamedEntry = { id: string; name: string; version?: number };
+type NamedEntry = { readonly id: string; readonly name: string; readonly version?: number };
 /** Catalogue names in one language. Each falls back to the saved text when no translation applies to it. */
 export type CatalogueText = {
-  field: (entity: CatalogueEntity, id: string, key: string, fallback: string, sourceVersion?: number) => string;
-  name: (entity: CatalogueEntity, entry: NamedEntry) => string;
-  plant: (
+  readonly field: (
+    entity: CatalogueEntity,
+    id: string,
+    key: string,
+    fallback: string,
+    sourceVersion?: number,
+  ) => string;
+  readonly name: (entity: CatalogueEntity, entry: NamedEntry) => string;
+  readonly plant: (
     saved: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>,
   ) => string;
-  material: (saved: MulchType, captured?: boolean) => string;
-  seed: (selection: SeedSelection) => string;
-  area: (value: PlanArea, t?: Translator) => string;
-  productCategory: (entry: NamedEntry) => string;
+  readonly material: (saved: MulchType, captured?: boolean) => string;
+  readonly seed: (selection: SeedSelection) => string;
+  readonly area: (value: PlanArea, t?: Translator) => string;
+  readonly productCategory: (entry: NamedEntry) => string;
 };
 // The caller supplies the captured source revision for saved references. Never replace
 // their identity, geometry, recommendations, names or notes in the underlying object.

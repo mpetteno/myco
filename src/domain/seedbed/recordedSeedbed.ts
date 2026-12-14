@@ -9,31 +9,36 @@ import type { SeedbedGroup, SeedbedLink, SeedbedPlant } from './seedbed';
 export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
 export type SeedbedAdjustment = 'loss' | 'discard';
 type AreaContribution = SeedbedGroup['sources'][number];
-export type SeedbedPlanLine = { plant: SeedbedPlant; planned: number; buffer: number; sources: AreaContribution[] };
+export type SeedbedPlanLine = {
+  readonly plant: SeedbedPlant;
+  readonly planned: number;
+  readonly buffer: number;
+  readonly sources: readonly AreaContribution[];
+};
 export type SeedbedActual = {
-  actual: number;
-  lost: number;
-  discarded: number;
-  positions?: string[];
-  seedbedCount?: number;
+  readonly actual: number;
+  readonly lost: number;
+  readonly discarded: number;
+  readonly positions?: readonly string[];
+  readonly seedbedCount?: number;
 };
 export type SeedbedChange = {
-  plant: SeedbedPlant;
-  sown: number;
-  transplanted: number;
-  lost: number;
-  discarded: number;
-  area?: AreaContribution;
+  readonly plant: SeedbedPlant;
+  readonly sown: number;
+  readonly transplanted: number;
+  readonly lost: number;
+  readonly discarded: number;
+  readonly area?: AreaContribution;
 };
 export type SeedbedEvent = {
-  id: string;
-  taskId: string;
-  layoutEventId?: string;
-  order: number;
-  date: string;
-  notes: string;
-  kind: SeedbedPlanType | SeedbedAdjustment;
-  changes: SeedbedChange[];
+  readonly id: string;
+  readonly taskId: string;
+  readonly layoutEventId?: string;
+  readonly order: number;
+  readonly date: string;
+  readonly notes: string;
+  readonly kind: SeedbedPlanType | SeedbedAdjustment;
+  readonly changes: readonly SeedbedChange[];
 };
 
 export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
@@ -41,7 +46,7 @@ export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
 export const isSeedbedOnlyActivity = (type: string): type is 'seedbed_discard' | 'seedbed_loss' | 'seedbed_sowing' =>
   type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
 
-function transplantLines(groups: SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
+function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
   return groups.flatMap(({ plant, sources }) =>
     sources
       .filter((source) => !bedId || source.bedId === bedId)
@@ -49,7 +54,7 @@ function transplantLines(groups: SeedbedGroup[], bedId = ''): SeedbedPlanLine[] 
   );
 }
 
-export function transplantCandidates(beds: Bed[]): SeedbedPlanLine[] {
+export function transplantCandidates(beds: readonly Bed[]): SeedbedPlanLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
 }
 
@@ -64,7 +69,7 @@ export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, b
 }
 
 export function bufferedSowingPlan(
-  lines: SeedbedPlanLine[],
+  lines: readonly SeedbedPlanLine[],
   links: ReadonlyMap<string, SeedbedLink>,
   references: ReferenceData | null,
 ): SeedbedPlanLine[] {
@@ -75,7 +80,7 @@ export function bufferedSowingPlan(
 }
 
 export function remainingInSeedbed(
-  events: SeedbedEvent[],
+  events: readonly SeedbedEvent[],
   date: string,
 ): { key: string; plant: SeedbedPlant; count: number }[] {
   const groups = new Map<string, { key: string; plant: SeedbedPlant; count: number }>();

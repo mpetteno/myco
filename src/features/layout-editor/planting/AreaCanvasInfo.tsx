@@ -13,7 +13,7 @@ export function AreaCanvasInfo({
 }: {
   area?: PatternRowArea;
   index: number;
-  measurements: AreaMeasurement[];
+  measurements: readonly AreaMeasurement[];
   label?: string;
 }) {
   const { t } = useI18n();

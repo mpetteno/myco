@@ -33,14 +33,14 @@ export const regionLabels = {
   'IT-62': 'catalogue.option.IT-62',
 } as const satisfies Record<RegionCode, TranslationKey>;
 export type GardenLocation = {
-  displayName: string;
-  countryCode: string;
-  regionCode: string;
-  city?: string;
+  readonly displayName: string;
+  readonly countryCode: string;
+  readonly regionCode: string;
+  readonly city?: string;
   // Retain existing resolved locations and allow exact geocoding in the future.
-  enteredLocation?: string;
-  latitude?: number;
-  longitude?: number;
+  readonly enteredLocation?: string;
+  readonly latitude?: number;
+  readonly longitude?: number;
 };
 /** The full name of a place, as it is shown. */
 const MAX_PLACE_LENGTH = 1000;

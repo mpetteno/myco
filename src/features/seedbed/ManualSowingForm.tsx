@@ -15,7 +15,7 @@ import { NumberField } from '@/shared/ui/NumberField';
 type Props = {
   userId: string;
   group?: SeedbedGroup;
-  groups: SeedbedGroup[];
+  groups: readonly SeedbedGroup[];
   disabled: boolean;
   onCancel: () => void;
   onSave: (plant: SeedbedPlant, count: number) => void;

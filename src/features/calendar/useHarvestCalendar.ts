@@ -39,20 +39,20 @@ type Loaded = {
   requested: SnapshotDays;
   references?: ReferenceData;
   snapshots: Map<string, GardenEventSnapshot>;
-  uncovered: GardenSummary[];
+  uncovered: readonly GardenSummary[];
   failed: boolean;
 };
 
 /** The harvests expected in the month or on the day shown. */
 export type HarvestCalendar = {
-  matches: HarvestMatch[];
+  matches: readonly HarvestMatch[];
   counts: Map<string, number>;
   beds: Map<string, HarvestBed>;
   /** The month the matches cover; undefined when they are those of one day. */
   month: string | undefined;
   future: boolean;
   /** Gardens without a location, or in a region that has no planting calendar. */
-  uncovered: GardenSummary[];
+  uncovered: readonly GardenSummary[];
   failed: boolean;
 };
 export function useHarvestCalendar({
@@ -68,8 +68,8 @@ export function useHarvestCalendar({
 }: {
   userId?: string;
   visible: boolean;
-  gardens: GardenSummary[];
-  events: WorkEvent[];
+  gardens: readonly GardenSummary[];
+  events: readonly WorkEvent[];
   month: string;
   day: string;
   today: string;
@@ -144,7 +144,7 @@ export function useHarvestCalendar({
 
   const current = visible && loaded?.cache === cache && loaded.requested === requested ? loaded : undefined;
   const { byDay, counts, beds } = useMemo(() => {
-    const byDay = new Map<string, HarvestMatch[]>();
+    const byDay = new Map<string, readonly HarvestMatch[]>();
     const counts = new Map<string, number>();
     const beds = new Map<string, HarvestBed>();
     for (const snapshot of current?.snapshots.values() ?? []) {
@@ -155,7 +155,7 @@ export function useHarvestCalendar({
     if (!current?.references) return { byDay, counts, beds };
 
     const byId = new Map(gardens.map((garden) => [garden.id, garden]));
-    const bySnapshotMonth = new Map<string, HarvestMatch[]>();
+    const bySnapshotMonth = new Map<string, readonly HarvestMatch[]>();
     for (const [date, events] of requested) {
       const month = monthNumberOf(date);
       const daily: HarvestMatch[] = [];

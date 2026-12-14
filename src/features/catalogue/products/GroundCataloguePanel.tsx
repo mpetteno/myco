@@ -53,7 +53,7 @@ export function GroundCataloguePanel({ userId, section }: { userId: string; sect
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<ProductCategory>();
   const [message, setMessage] = useState('');
-  const [detail, setDetail] = useState<{ current?: Entry; sequence: string[]; key: string }>();
+  const [detail, setDetail] = useState<{ current?: Entry; sequence: readonly string[]; key: string }>();
   const container = useRef<HTMLDivElement>(null);
   const detailScroll = useDetailScroll(!detail && !!result.data);
   useEffect(() => {

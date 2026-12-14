@@ -10,7 +10,7 @@ import type { Action, Filters, Subscription } from './calendarSyncRepository';
 
 const defaults: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };
 
-function toggle<T>(values: T[], item: T) {
+function toggle<T>(values: readonly T[], item: T) {
   return values.includes(item) ? values.filter((value) => value !== item) : [...values, item];
 }
 

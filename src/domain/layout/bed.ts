@@ -1,25 +1,25 @@
 import type { BedAreaPlan } from './areaPlan';
 import type { GardenDimensions } from './garden';
 
-export type BedPlans = { areaPlan?: BedAreaPlan };
+export type BedPlans = { readonly areaPlan?: BedAreaPlan };
 
 export type BedDetails = GardenDimensions & {
-  name: string;
+  readonly name: string;
 };
 
 export type BedBounds = GardenDimensions & {
-  xCm: number;
-  yCm: number;
+  readonly xCm: number;
+  readonly yCm: number;
 };
 
 export type Bed = BedDetails &
   BedBounds &
   BedPlans & {
-    id: string;
+    readonly id: string;
   };
 export type BedCopy = BedDetails & BedPlans;
 
-export type LayoutFootprint = BedBounds & { id: string };
+export type LayoutFootprint = BedBounds & { readonly id: string };
 
 export function isInsideGarden(bed: BedBounds, garden: GardenDimensions): boolean {
   return (

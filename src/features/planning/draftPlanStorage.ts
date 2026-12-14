@@ -11,7 +11,7 @@ export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'
   id: string;
   activityKey?: string;
   greenManureDraft?: GreenManureDraft;
-  sowingPlan?: SeedbedPlanLine[];
+  sowingPlan?: readonly SeedbedPlanLine[];
 };
 
 function storageKey(userId: string, gardenId: string, draftId?: string) {
@@ -54,7 +54,7 @@ function isPlanRow(value: unknown): value is SavedPlanRow {
             Number.isSafeInteger(line.buffer) &&
             Array.isArray(line.sources) &&
             line.sources.every(
-              (source) =>
+              (source: SeedbedPlanLine['sources'][number]) =>
                 typeof source?.bedId === 'string' &&
                 typeof source.areaId === 'string' &&
                 Number.isSafeInteger(source.count),
@@ -112,7 +112,7 @@ export function readDraftPlan(userId: string, source: DraftSource): SavedPlanRow
   }
 }
 
-export function writeDraftPlan(userId: string, source: DraftSource, rows: SavedPlanRow[]): void {
+export function writeDraftPlan(userId: string, source: DraftSource, rows: readonly SavedPlanRow[]): void {
   const key = storageKey(userId, source.garden.id, source.draftId);
   if (rows.length) window.localStorage.setItem(key, JSON.stringify(rows));
   else window.localStorage.removeItem(key);

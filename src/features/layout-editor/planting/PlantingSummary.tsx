@@ -27,7 +27,7 @@ export function PlantingSummary({
 }: {
   plan: BedAreaPlan;
   preview: PlantingPreview;
-  advice: PlantingAdvice[];
+  advice: readonly PlantingAdvice[];
   bed: GardenDimensions;
 }) {
   const { t, locale } = useI18n();

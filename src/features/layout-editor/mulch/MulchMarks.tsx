@@ -18,7 +18,7 @@ export function MulchMarks({
   bounds,
 }: {
   plan?: BedMulchPlan;
-  points: PlantPoint[];
+  points: readonly PlantPoint[];
   bed: GardenDimensions;
   pixelsPerCm: number;
   preview?: MulchLayerPreview;

@@ -4,8 +4,8 @@ import type { GardenDimensions } from './garden';
 import { snapToGridCm } from './garden';
 
 export type BedPosition = {
-  xCm: number;
-  yCm: number;
+  readonly xCm: number;
+  readonly yCm: number;
 };
 
 export function getBedMovePosition(

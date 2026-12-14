@@ -6,7 +6,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 
 type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };
 export type FillReading = { id: string; order: number; percent: FillLevel; recordedAt: string };
-export type FillPage = { readings: FillReading[]; hasMore: boolean };
+export type FillPage = { readings: readonly FillReading[]; hasMore: boolean };
 export type RecordedLayout = { id: string; version: number };
 const PAGE_SIZE = 20;
 
@@ -22,7 +22,7 @@ export async function saveActualComposters(
   layout: RecordedLayout | null,
   eventId: string,
   { date, title, notes }: GardenEventDetails,
-  composters: Composter[],
+  composters: readonly Composter[],
 ): Promise<GardenEventSnapshot> {
   const { data, error } = await getSupabaseClient()
     .rpc('save_garden_composters', {
@@ -66,7 +66,10 @@ export async function loadFillReadings(
   if (before !== undefined) query = query.lt('reading_order', before);
   const { data, error } = await query;
   if (error) throw error;
-  return { readings: (data as ReadingRow[]).slice(0, PAGE_SIZE).map(readingFromRow), hasMore: data.length > PAGE_SIZE };
+  return {
+    readings: (data as readonly ReadingRow[]).slice(0, PAGE_SIZE).map(readingFromRow),
+    hasMore: data.length > PAGE_SIZE,
+  };
 }
 
 export async function recordFillReading(

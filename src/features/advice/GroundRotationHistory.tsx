@@ -26,7 +26,7 @@ export function GroundRotationHistory({
   cover,
   onEditMulch,
 }: {
-  notices: SuggestionReason[];
+  notices: readonly SuggestionReason[];
   cover: boolean;
   onEditMulch?: () => void;
 }) {

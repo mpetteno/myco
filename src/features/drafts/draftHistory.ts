@@ -21,14 +21,14 @@ export type DraftHistoryScope =
 /** What is recorded on the ground: the latest recorded layout, the crops growing now and those before them. */
 export type RecordedGround = {
   latest: GardenEventSnapshot | null;
-  current: GroundObservation[];
-  previous: GroundObservation[];
+  current: readonly GroundObservation[];
+  previous: readonly GroundObservation[];
 };
 /** The recorded ground of a garden; `ground` is undefined while it loads and when loading failed. */
 export type DraftHistory = { ground: RecordedGround | undefined; error: boolean; retry: () => void };
 export function useDraftHistory(gardenId: string, revision: string, enabled: boolean, today: string): DraftHistory {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; snapshots?: GardenEventSnapshot[] }>();
+  const [result, setResult] = useState<{ key: string; snapshots?: readonly GardenEventSnapshot[] }>();
   const key = JSON.stringify([gardenId, revision, attempt]);
   useEffect(() => {
     if (!enabled) return;
@@ -64,7 +64,7 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
   return { ground, error: result?.key === key && !ground, retry: () => setAttempt((value) => value + 1) };
 }
 
-function cropsByLastObservation(observations: GroundObservation[]) {
+function cropsByLastObservation(observations: readonly GroundObservation[]) {
   const crops = new Map<string, GroundObservation>();
   for (const observation of [...observations].sort(
     (a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order,
@@ -78,11 +78,15 @@ function cropsByLastObservation(observations: GroundObservation[]) {
 /** What is recorded on a piece of ground: whether a bed is there, its crops now and before, and its mulch. */
 export type GroundSummary = {
   recorded: boolean;
-  current: GroundObservation[];
-  previous: GroundObservation[];
-  mulch: (MulchArea & { bedId: string })[];
+  current: readonly GroundObservation[];
+  previous: readonly GroundObservation[];
+  mulch: readonly (MulchArea & { bedId: string })[];
 };
-export function describeGround(ground: RecordedGround, bounds: BedBounds[], includePrevious: boolean): GroundSummary {
+export function describeGround(
+  ground: RecordedGround,
+  bounds: readonly BedBounds[],
+  includePrevious: boolean,
+): GroundSummary {
   const beds = ground.latest?.document.beds ?? [];
   const overlaps = (area: BedBounds) => bounds.some((target) => intersection(area, target));
   const mulch = beds.flatMap((bed) =>
@@ -104,7 +108,7 @@ export function describeGround(ground: RecordedGround, bounds: BedBounds[], incl
 export function draftBedAreas(
   bed: Bed,
   plan = areaPlanFromBed(bed),
-): { areas: { area: PlanArea; bounds: PlanArea }[]; remainder: BedBounds[] } {
+): { areas: readonly { area: PlanArea; bounds: PlanArea }[]; remainder: readonly BedBounds[] } {
   let remainder: BedBounds[] = [bed];
   const areas = plan.areas.map((area) => {
     const bounds = { ...area, xCm: area.xCm + bed.xCm, yCm: area.yCm + bed.yCm };
@@ -114,7 +118,12 @@ export function draftBedAreas(
   return { areas, remainder };
 }
 
-export function completedDraftWork(entries: WorkEntry[], today: string, bedId?: string, areaId?: string): WorkEntry[] {
+export function completedDraftWork(
+  entries: readonly WorkEntry[],
+  today: string,
+  bedId?: string,
+  areaId?: string,
+): WorkEntry[] {
   return entries
     .filter(
       (entry) =>

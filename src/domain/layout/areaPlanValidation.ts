@@ -142,6 +142,7 @@ function validateSowing(area: BroadcastArea, t: Translator): string | null {
 }
 
 /** The areas already checked and the mulch layers they hold: what a later area must not repeat or overlap. */
+/** What a plan check has accepted so far; it grows as each area passes. */
 type Checked = { areas: PlanArea[]; layerIds: Set<string> };
 function validateArea(area: PlanArea, checked: Checked, bed: GardenDimensions, t: Translator): string | null {
   if (!area || typeof area !== 'object') return t('planting.validation.invalidArea');
@@ -185,7 +186,9 @@ function validateAreaPlanFields(value: unknown, bed: GardenDimensions, t: Transl
 }
 
 /** A plan that can be saved, with its row areas and how each is laid out. */
-export type CheckedAreaPlan = { error: string } | { error: null; rows: PatternRowArea[]; layouts: PatternRowLayout[] };
+export type CheckedAreaPlan =
+  | { readonly error: string }
+  | { readonly error: null; readonly rows: readonly PatternRowArea[]; readonly layouts: readonly PatternRowLayout[] };
 /** Checks a plan and lays out its rows: the one path that saving and drawing both take. */
 export function checkAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): CheckedAreaPlan {
   const invalid = validateAreaPlanFields(value, bed, t);

@@ -7,7 +7,7 @@ import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type BedAlignmentGuidesProps = {
   bed: Bed;
-  beds: Bed[];
+  beds: readonly Bed[];
   garden: GardenDimensions;
   pixelsPerCm: number;
   dark: boolean;

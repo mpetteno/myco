@@ -102,7 +102,7 @@ export function CropName({ candidate }: { candidate: PlantingSuggestion }) {
   return name(candidate);
 }
 
-export function AdviceReasons({ items }: { items: SuggestionReason[] }) {
+export function AdviceReasons({ items }: { items: readonly SuggestionReason[] }) {
   const { reason } = useAdviceText();
   if (!items.length) return null;
   return (
@@ -166,7 +166,7 @@ export function CropChoices({
   disabled,
   ...windowContext
 }: WindowContext & {
-  candidates: PlantingSuggestion[];
+  candidates: readonly PlantingSuggestion[];
   mixed?: boolean;
   apply?: (candidate: PlantingSuggestion) => void;
   disabled?: boolean;
@@ -314,7 +314,7 @@ function CropCareDetails({ plant, guidance, reasons }: CareReference) {
   );
 }
 
-export function CropCare({ care }: { care: CareReference[] }) {
+export function CropCare({ care }: { care: readonly CareReference[] }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const entries = care.filter(

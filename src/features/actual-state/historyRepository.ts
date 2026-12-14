@@ -107,7 +107,7 @@ export async function loadSuggestionHistory(gardenId: string): Promise<GardenEve
       .order('record_order')
       .limit(READ_PAGE_SIZE);
     if (error) throw historyError(error);
-    const page = data as unknown as RecordRow[];
+    const page = data as unknown as readonly RecordRow[];
     rows.push(...page);
     if (page.length < READ_PAGE_SIZE) break;
     cursor = page.at(-1)!.record_order;

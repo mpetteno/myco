@@ -22,13 +22,17 @@ export const greenManureCutHelp = {
   spring: 'greenManure.cutHelp.spring',
 } as const satisfies Record<GreenManureProfile, TranslationKey>;
 export type GreenManureDraft = {
-  profile: GreenManureProfile;
-  cutDate: string;
-  nextCropDate?: string;
-  cutDetails?: Partial<TaskWork> & { title: string; notes: string };
+  readonly profile: GreenManureProfile;
+  readonly cutDate: string;
+  readonly nextCropDate?: string;
+  readonly cutDetails?: Partial<TaskWork> & { readonly title: string; readonly notes: string };
 };
-export type GreenManureCutInput = { profile: GreenManureProfile; sowingId?: string; nextCropDate?: string };
-export type GreenManureCut = GreenManureCutInput & { sowingId: string };
+export type GreenManureCutInput = {
+  readonly profile: GreenManureProfile;
+  readonly sowingId?: string;
+  readonly nextCropDate?: string;
+};
+export type GreenManureCut = GreenManureCutInput & { readonly sowingId: string };
 
 export const greenManureMonths: Record<GreenManureProfile, readonly number[]> = {
   // oxlint-disable-next-line no-magic-numbers -- months of the year: September to November
@@ -50,7 +54,7 @@ export function greenManureCutWork(profile: GreenManureProfile, t: Translator): 
 }
 
 /** An area sown with a green manure mixture, with that mixture at hand. */
-export type GreenManureArea = BroadcastArea & { mixture: SeedMixtureSnapshot };
+export type GreenManureArea = BroadcastArea & { readonly mixture: SeedMixtureSnapshot };
 export function greenManureArea(garden: GardenDocument, activity: Suggestion): GreenManureArea | undefined {
   if (
     activity.type !== 'planting' ||

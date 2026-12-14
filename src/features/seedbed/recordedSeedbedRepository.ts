@@ -29,7 +29,7 @@ export async function loadRecordedSeedbed(gardenId: string): Promise<SeedbedEven
       .order('event_order')
       .limit(READ_PAGE_SIZE);
     if (error) throw timelineError(error);
-    const rows = data as SeedbedEventRow[];
+    const rows = data as readonly SeedbedEventRow[];
     for (const row of rows) {
       events.push({
         id: row.id,

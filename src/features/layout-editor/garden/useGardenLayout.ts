@@ -52,7 +52,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
   function commit(next: GardenDocument) {
     if (edits.setValue(next)) onChange(next);
   }
-  function setBeds(beds: Bed[]) {
+  function setBeds(beds: readonly Bed[]) {
     commit({ ...snapshot.current, beds });
   }
   function updateSeedbed(update: (seedbed: DraftSeedbed) => DraftSeedbed) {

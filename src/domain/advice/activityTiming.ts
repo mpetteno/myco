@@ -9,6 +9,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { parseDay } from '@/domain/records/gardenHistory';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import type { Mutable } from '@/shared/types/mutable';
 
 import { moonDirectionAtNoon } from './moonCalendar';
 import type { MoonDirection } from './moonCalendar';
@@ -24,20 +25,20 @@ export type TimingPlant = Pick<
   PlantSnapshot,
   'id' | 'cultivarId' | 'name' | 'cultivarName' | 'typeVersion' | 'cultivarVersion'
 >;
-export type DateRange = { start: string; end: string };
-export type ReadinessConstraint = { windows: readonly DateRange[]; pending: boolean };
+export type DateRange = { readonly start: string; readonly end: string };
+export type ReadinessConstraint = { readonly windows: readonly DateRange[]; readonly pending: boolean };
 type RegionalTiming = {
-  status: 'known' | 'unknown' | 'unavailable';
-  windows: DateRange[];
+  readonly status: 'known' | 'unknown' | 'unavailable';
+  readonly windows: readonly DateRange[];
 };
 export type ActivityTiming = {
-  regional?: DateRange;
-  recommended: DateRange[];
-  suggestedDay?: string;
-  crops: (RegionalTiming & { plant: TimingPlant })[];
-  issue?: 'incompleteWindow' | 'noSharedWindow' | 'noReadinessOverlap';
-  lunar?: 'preferred' | 'conflict' | 'noMatch' | 'unavailable';
-  preference?: MoonDirection;
+  readonly regional?: DateRange;
+  readonly recommended: readonly DateRange[];
+  readonly suggestedDay?: string;
+  readonly crops: readonly (RegionalTiming & { readonly plant: TimingPlant })[];
+  readonly issue?: 'incompleteWindow' | 'noSharedWindow' | 'noReadinessOverlap';
+  readonly lunar?: 'preferred' | 'conflict' | 'noMatch' | 'unavailable';
+  readonly preference?: MoonDirection;
 };
 
 const includesDay = (range: DateRange, day: string) => day >= range.start && day <= range.end;
@@ -75,7 +76,7 @@ function monthlySegments(from: string) {
   return segments;
 }
 
-function appendRange(ranges: DateRange[], range: DateRange) {
+function appendRange(ranges: Mutable<DateRange>[], range: DateRange) {
   const last = ranges.at(-1);
   if (last && Date.parse(range.start) - Date.parse(last.end) === MILLIS_PER_DAY) last.end = range.end;
   else ranges.push({ ...range });

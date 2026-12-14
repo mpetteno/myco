@@ -8,6 +8,7 @@ import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeomet
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { Mutable } from '@/shared/types/mutable';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 export type SeedbedPlant = Pick<
@@ -15,33 +16,42 @@ export type SeedbedPlant = Pick<
   'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
 >;
 export type SeedbedLink = {
-  bedId: string;
-  areaId: string;
-  cropKey: string;
-  transplantOnly?: true;
-  sowingManagedInPlanner?: true;
-  sowCount?: number;
-  sowTarget?: number;
+  readonly bedId: string;
+  readonly areaId: string;
+  readonly cropKey: string;
+  readonly transplantOnly?: true;
+  readonly sowingManagedInPlanner?: true;
+  readonly sowCount?: number;
+  readonly sowTarget?: number;
 };
-export type ManualSowing = { plant: SeedbedPlant; seeds: number };
+export type ManualSowing = { readonly plant: SeedbedPlant; readonly seeds: number };
 export const establishmentMethods = ['direct', 'seedbed', 'transplant'] as const;
 export type EstablishmentMethod = (typeof establishmentMethods)[number];
-type Establishment = { bedId: string; areaId: string; cropKeys: string[]; method: EstablishmentMethod };
-export type DraftSeedbed = { links: SeedbedLink[]; manual: ManualSowing[]; establishment?: Establishment[] };
+type Establishment = {
+  readonly bedId: string;
+  readonly areaId: string;
+  readonly cropKeys: readonly string[];
+  readonly method: EstablishmentMethod;
+};
+export type DraftSeedbed = {
+  readonly links: readonly SeedbedLink[];
+  readonly manual: readonly ManualSowing[];
+  readonly establishment?: readonly Establishment[];
+};
 type Contribution = {
-  bedId: string;
-  bedName: string;
-  areaId: string;
-  areaNumber: number;
-  count: number;
-  transplantTarget?: number;
+  readonly bedId: string;
+  readonly bedName: string;
+  readonly areaId: string;
+  readonly areaNumber: number;
+  readonly count: number;
+  readonly transplantTarget?: number;
 };
 export type SeedbedGroup = {
-  key: string;
-  plant: SeedbedPlant;
-  linked: number;
-  manual: number;
-  sources: Contribution[];
+  readonly key: string;
+  readonly plant: SeedbedPlant;
+  readonly linked: number;
+  readonly manual: number;
+  readonly sources: readonly Contribution[];
 };
 
 export const emptySeedbed: DraftSeedbed = { links: [], manual: [] };
@@ -64,7 +74,7 @@ export function seedbedRecommendation(
 
 export function bufferedSowingSources(
   plant: SeedbedPlant,
-  sources: Contribution[],
+  sources: readonly Contribution[],
   links: ReadonlyMap<string, SeedbedLink>,
   references: ReferenceData | null,
 ): Contribution[] {
@@ -144,11 +154,11 @@ export function seedbedAreaCrops(
 }
 
 export function summarizeSeedbed(
-  beds: Bed[],
+  beds: readonly Bed[],
   seedbed: DraftSeedbed = emptySeedbed,
   scope: 'sowing' | 'linked' | 'all' = 'sowing',
 ): SeedbedGroup[] {
-  const groups = new Map<string, SeedbedGroup>();
+  const groups = new Map<string, Mutable<SeedbedGroup>>();
   for (const { plant, seeds } of seedbed.manual) {
     const key = plantSelectionKey(plant);
     groups.set(key, { key, plant, manual: seeds, linked: 0, sources: [] });

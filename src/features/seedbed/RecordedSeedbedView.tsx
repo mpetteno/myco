@@ -67,7 +67,7 @@ export function RecordedSeedbed({
   noteActions,
 }: {
   day: string;
-  events?: SeedbedEvent[];
+  events?: readonly SeedbedEvent[];
   selectedTaskId?: string;
   error?: string;
   disabled: boolean;
@@ -177,7 +177,7 @@ function AdjustmentForm({
   onClose,
   onSave,
 }: {
-  events: SeedbedEvent[];
+  events: readonly SeedbedEvent[];
   initialDay: string;
   onClose: () => void;
   onSave: SaveSeedbedAdjustment;

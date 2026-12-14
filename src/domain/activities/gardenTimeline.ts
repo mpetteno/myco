@@ -9,35 +9,40 @@ import type { TransplantBatch } from './transplantPositions';
 import type { GardenTask } from './workModel';
 
 export type GardenDraftSummary = {
-  id: string;
-  gardenId: string;
-  title: string;
-  version: number;
-  createdAt: string;
-  updatedAt: string;
-  closedAt?: string;
-  createdBy?: string;
-  creatorLabel?: string;
+  readonly id: string;
+  readonly gardenId: string;
+  readonly title: string;
+  readonly version: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly closedAt?: string;
+  readonly createdBy?: string;
+  readonly creatorLabel?: string;
 };
-export type GardenDraft = GardenDraftSummary & { document: GardenDocument };
+export type GardenDraft = GardenDraftSummary & { readonly document: GardenDocument };
 export function formatDraftDate(createdAt: string, locale: string): string {
   return new Date(createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
-export type DraftSource = { draftId?: string; version: number; title: string; garden: SavedGarden };
+export type DraftSource = {
+  readonly draftId?: string;
+  readonly version: number;
+  readonly title: string;
+  readonly garden: SavedGarden;
+};
 export type PlannedTask = GardenTask & {
-  plannedSnapshot?: GardenDocument;
-  sourceDraftId?: string;
-  plannedSourceVersion?: number;
-  greenManureSownOn?: string;
-  activityChanges?: ActivityChange[];
-  groundWork?: FrozenGroundWork;
-  actualProductAmount?: number;
-  groundAnchorChanged?: boolean;
-  transplantBatch?: TransplantBatch;
-  completedTransplantPositions?: string[];
-  completedTransplantCount?: number;
-  completedTransplantSeedbedCount?: number;
-  sowingBatchId?: string;
+  readonly plannedSnapshot?: GardenDocument;
+  readonly sourceDraftId?: string;
+  readonly plannedSourceVersion?: number;
+  readonly greenManureSownOn?: string;
+  readonly activityChanges?: readonly ActivityChange[];
+  readonly groundWork?: FrozenGroundWork;
+  readonly actualProductAmount?: number;
+  readonly groundAnchorChanged?: boolean;
+  readonly transplantBatch?: TransplantBatch;
+  readonly completedTransplantPositions?: readonly string[];
+  readonly completedTransplantCount?: number;
+  readonly completedTransplantSeedbedCount?: number;
+  readonly sowingBatchId?: string;
 };
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name,
@@ -49,7 +54,10 @@ export const documentOf = ({ name, dimensions, beds, seedbed, composters }: Gard
 export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean =>
   JSON.stringify(documentOf({ ...a, composters: a.composters ?? [] })) ===
   JSON.stringify(documentOf({ ...b, composters: b.composters ?? [] }));
-export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(events: T[], date = dayKey()): T | null =>
+export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
+  events: readonly T[],
+  date = dayKey(),
+): T | null =>
   [...events]
     .filter((event) => !event.deleted && event.status !== 'planned' && event.date <= date)
     .sort(compareEvents)

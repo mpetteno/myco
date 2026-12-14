@@ -12,26 +12,30 @@ import type { PlantSnapshot, PlantPoint } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
 export type PlantRowGuide = {
-  areaIndex: number;
-  x1Cm: number;
-  y1Cm: number;
-  x2Cm: number;
-  y2Cm: number;
-  warning?: boolean;
-  colorKey?: string;
-  cropColorIndex?: number;
+  readonly areaIndex: number;
+  readonly x1Cm: number;
+  readonly y1Cm: number;
+  readonly x2Cm: number;
+  readonly y2Cm: number;
+  readonly warning?: boolean;
+  readonly colorKey?: string;
+  readonly cropColorIndex?: number;
 };
 /** The plants of a plan's rows. `counts`, and `areaIndex` on points and guides, follow `rowAreas(plan)`. */
 export type PlantingPreview = {
-  points: PlantPoint[];
-  rowGuides: PlantRowGuide[];
-  counts: {
-    plants: number;
-    rows: number;
-    components?: { componentId: string; plant: PlantSnapshot; plants: number }[];
+  readonly points: readonly PlantPoint[];
+  readonly rowGuides: readonly PlantRowGuide[];
+  readonly counts: readonly {
+    readonly plants: number;
+    readonly rows: number;
+    readonly components?: readonly {
+      readonly componentId: string;
+      readonly plant: PlantSnapshot;
+      readonly plants: number;
+    }[];
   }[];
-  error: string | null;
-  patterns?: PatternPreview;
+  readonly error: string | null;
+  readonly patterns?: PatternPreview;
 };
 
 /** Lays out the rows of a plan. Only the rows are looked at, so a problem in
@@ -93,7 +97,7 @@ export function areaPlantCounts(
   area: PatternRowArea,
   preview: PlantingPreview,
   index: number,
-): { componentId: string; plant: PlantSnapshot; plants: number }[] {
+): readonly { componentId: string; plant: PlantSnapshot; plants: number }[] {
   if (area.occupiedPlantPositions?.length === 0) return [];
   return (
     preview.counts[index]?.components ?? [

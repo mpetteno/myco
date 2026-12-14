@@ -17,7 +17,7 @@ export function usePlanCamera(
   element: RefObject<HTMLDivElement | null>,
   stage: RefObject<Konva.Stage | null>,
   dimensions: GardenDimensions | null,
-  targets: (BedBounds & { id: string })[],
+  targets: readonly (BedBounds & { id: string })[],
   size: CanvasSize,
   command: CameraCommand | undefined,
   panning: boolean,

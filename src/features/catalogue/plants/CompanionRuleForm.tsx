@@ -24,9 +24,9 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
 type CompanionRuleFormProps = {
-  families: PlantFamily[];
-  plants: PlantType[];
-  cultivars?: PlantCultivar[];
+  families: readonly PlantFamily[];
+  plants: readonly PlantType[];
+  cultivars?: readonly PlantCultivar[];
   fixedTarget?: CompanionTarget;
   current?: CompanionRule;
   onSave: (details: RuleDetails) => Promise<void>;

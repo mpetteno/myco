@@ -16,16 +16,16 @@ import type { RowComponent } from './rowPattern';
 
 /** The plants of one crop along a row, and the stretch of the row that crop takes. */
 export type Band = {
-  entry: RowComponent;
-  start: number;
-  end: number;
-  step: number;
-  count: number;
-  intervalStart: number;
-  intervalEnd: number;
+  readonly entry: RowComponent;
+  readonly start: number;
+  readonly end: number;
+  readonly step: number;
+  readonly count: number;
+  readonly intervalStart: number;
+  readonly intervalEnd: number;
 };
 /** A stretch along a row, in cm on the bed. */
-type Stretch = { start: number; end: number };
+type Stretch = { readonly start: number; readonly end: number };
 /** Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included. */
 function band(entry: RowComponent, planted: Stretch, row: Stretch): Band {
   const step = ceilToGridCm(entry.plantSpacingCm),
@@ -44,11 +44,11 @@ function band(entry: RowComponent, planted: Stretch, row: Stretch): Band {
 
 /** The rows of an area with the stretch each crop takes along them. */
 export type PatternRowLayout = RowLayout & {
-  bands: Band[];
+  readonly bands: readonly Band[];
   /** The band every crop shares when crops alternate along a row; null for the other patterns. */
-  inRowBand: Band | null;
+  readonly inRowBand: Band | null;
   /** How many plants the rows hold across all crops. */
-  candidates: number;
+  readonly candidates: number;
 };
 /** The rows of one area and the plants each crop would have along them. */
 export function layoutPatternRows(area: PatternRowArea, t: Translator): PatternRowLayout {
@@ -94,9 +94,9 @@ export function layoutPatternRows(area: PatternRowArea, t: Translator): PatternR
 /** Lays out every row area of a plan, in order. The error says why the rows cannot be planted:
  * one does not fit, there are too many rows or plants, or no plant fits at all. */
 export function layoutRowAreas(
-  areas: PatternRowArea[],
+  areas: readonly PatternRowArea[],
   t: Translator,
-): { layouts: PatternRowLayout[]; error: string | null } {
+): { layouts: readonly PatternRowLayout[]; error: string | null } {
   const layouts = areas.map((area) => layoutPatternRows(area, t));
   const fail = (error: string) => ({ layouts: [], error });
   let candidates = 0;

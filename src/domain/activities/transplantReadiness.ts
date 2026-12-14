@@ -8,7 +8,13 @@ import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 type Destination = SeedbedPlanLine['sources'][number];
-export type PlannedSowing = { id: string; date: string; title: string; lines: SeedbedPlanLine[]; batchId?: string };
+export type PlannedSowing = {
+  readonly id: string;
+  readonly date: string;
+  readonly title: string;
+  readonly lines: readonly SeedbedPlanLine[];
+  readonly batchId?: string;
+};
 /** Why no sowing window can be worked out for a transplant, with the message for each reason. */
 export const sowingWindowIssueMessages = {
   missingRange: 'planning.sowingWindow.missingRange',
@@ -25,21 +31,21 @@ export const transplantBatchIssueMessages = {
 export type TransplantBatchIssue = keyof typeof transplantBatchIssueMessages;
 
 export type SowingWindow = {
-  plant: SeedbedPlanLine['plant'];
-  transplantDate: string;
-  window?: DateRange;
-  issue?: SowingWindowIssue;
+  readonly plant: SeedbedPlanLine['plant'];
+  readonly transplantDate: string;
+  readonly window?: DateRange;
+  readonly issue?: SowingWindowIssue;
 };
-type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { destinations: Destination[] };
+type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { readonly destinations: readonly Destination[] };
 type TransplantBatch = {
-  key: string;
-  plant: SeedbedPlanLine['plant'];
-  destination: Destination | undefined;
-  options: SowingOption[];
-  selected?: SowingOption;
-  requiresSelection: boolean;
-  window?: DateRange;
-  issue?: TransplantBatchIssue;
+  readonly key: string;
+  readonly plant: SeedbedPlanLine['plant'];
+  readonly destination: Destination | undefined;
+  readonly options: readonly SowingOption[];
+  readonly selected?: SowingOption;
+  readonly requiresSelection: boolean;
+  readonly window?: DateRange;
+  readonly issue?: TransplantBatchIssue;
 };
 
 const sameDestination = (a: Destination, b: Destination) => a.bedId === b.bedId && a.areaId === b.areaId;
@@ -56,7 +62,7 @@ function offsetDate(day: string, days: number) {
   return isoDay(date);
 }
 
-function sowingOptions(sowings: PlannedSowing[], cropKey: string, destination: Destination | undefined) {
+function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, destination: Destination | undefined) {
   const linked: SowingOption[] = [];
   const unassigned: SowingOption[] = [];
   for (const { id, date, title, lines } of sowings) {
@@ -72,8 +78,8 @@ function sowingOptions(sowings: PlannedSowing[], cropKey: string, destination: D
 }
 
 export function transplantBatches(
-  lines: SeedbedPlanLine[],
-  sowings: PlannedSowing[],
+  lines: readonly SeedbedPlanLine[],
+  sowings: readonly PlannedSowing[],
   references: ReferenceData | null,
   selections: Record<string, string>,
   referencesLoaded: boolean,
@@ -116,7 +122,7 @@ export function transplantBatches(
 
 export function sowingWindowsForTransplant(
   transplantDate: string,
-  lines: SeedbedPlanLine[],
+  lines: readonly SeedbedPlanLine[],
   references: ReferenceData | null,
 ): SowingWindow[] {
   if (!parseDay(transplantDate)) return [];
@@ -137,6 +143,6 @@ export function combineReadiness(items: readonly { window?: DateRange }[]): Read
   return { windows, pending: windows.length !== items.length };
 }
 
-export function transplantReadiness(batches: TransplantBatch[]): ReadinessConstraint | undefined {
+export function transplantReadiness(batches: readonly TransplantBatch[]): ReadinessConstraint | undefined {
   return combineReadiness(batches.filter((batch) => batch.selected || batch.requiresSelection));
 }

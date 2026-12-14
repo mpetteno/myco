@@ -29,9 +29,9 @@ type Props = {
   scope: DraftHistoryScope;
   today: string;
   layouts: DraftHistory;
-  entries?: WorkEntry[];
+  entries?: readonly WorkEntry[];
   workError: boolean;
-  seedbedEvents?: SeedbedEvent[];
+  seedbedEvents?: readonly SeedbedEvent[];
   seedbedError: boolean;
   refreshing: boolean;
   onRefresh: () => void;
@@ -135,7 +135,15 @@ function GroundDetails({
   );
 }
 
-function RecentRecords<T>({ items, empty, render }: { items: T[]; empty: string; render: (item: T) => ReactNode }) {
+function RecentRecords<T>({
+  items,
+  empty,
+  render,
+}: {
+  items: readonly T[];
+  empty: string;
+  render: (item: T) => ReactNode;
+}) {
   const { t } = useI18n();
   const [limit, setLimit] = useState(RECORDS_PER_STEP);
   return items.length ? (

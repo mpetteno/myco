@@ -32,11 +32,11 @@ export function DraftActivityGroups<T extends { id: string }>({
   cropFor,
   render,
 }: {
-  items: T[];
+  items: readonly T[];
   activityFor: (item: T) => Suggestion;
   garden: GardenDocument;
   base: GardenDocument;
-  countItems?: T[];
+  countItems?: readonly T[];
   statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   initiallyOpenBed?: string | null;
   cropFor: (item: T) => string | undefined;

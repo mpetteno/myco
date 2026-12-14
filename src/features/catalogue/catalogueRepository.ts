@@ -95,9 +95,9 @@ export async function loadCatalogue(userId: string): Promise<Catalogue> {
   ]);
   for (const result of results) if (result.error) throw catalogueError(result.error);
   return {
-    families: (results[0].data as FamilyRow[]).map(family),
-    plants: (results[1].data as PlantRow[]).map(plant),
-    rules: (results[2].data as RuleRow[]).map(rule),
+    families: (results[0].data as readonly FamilyRow[]).map(family),
+    plants: (results[1].data as readonly PlantRow[]).map(plant),
+    rules: (results[2].data as readonly RuleRow[]).map(rule),
     cultivars: (results[3].data ?? []).map((row: Record<string, unknown>) => ({
       id: row.id as string,
       name: row.name as string,

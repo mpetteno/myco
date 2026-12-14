@@ -29,12 +29,12 @@ import { taskError } from './taskRepository';
 import { useCalendarToday, useHarvestCalendar } from './useHarvestCalendar';
 import { WorkMonthGrid } from './WorkMonthGrid';
 
-type CalendarFilters = { scope: string; selected: string[]; bed: string; status: string; activity: string };
+type CalendarFilters = { scope: string; selected: readonly string[]; bed: string; status: string; activity: string };
 
-type Data = { tasks: GardenTask[]; events: WorkEvent[]; loaded?: boolean };
+type Data = { tasks: readonly GardenTask[]; events: readonly WorkEvent[]; loaded?: boolean };
 export type TimelineWorkCalendar = {
   revision: number;
-  load: (gardenIds: string[]) => Promise<Data>;
+  load: (gardenIds: readonly string[]) => Promise<Data>;
   initialDay?: string;
   onEntry: (entry: WorkEntry) => Promise<void>;
   onPlan: (day: string, title?: string) => void;
@@ -59,8 +59,8 @@ export function WorkCalendar({
   const phone = usePhoneLayout();
   const statusLabel = (status: WorkEntry['status']) => t(workStatusLabels[status]);
   const [scope, setScope] = useState('current'),
-    [selected, setSelected] = useState<string[]>([garden.id]);
-  const [gardens, setGardens] = useState<GardenSummary[]>([garden]);
+    [selected, setSelected] = useState<readonly string[]>([garden.id]);
+  const [gardens, setGardens] = useState<readonly GardenSummary[]>([garden]);
   const [bed, setBed] = useState(''),
     [status, setStatus] = useState(''),
     [activity, setActivity] = useState('');

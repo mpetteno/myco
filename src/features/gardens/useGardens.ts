@@ -10,7 +10,7 @@ import { readActiveGarden, writeActiveGarden } from './workspaceSession';
 
 /** The gardens a person can open, the one open now, and what can be done with them. */
 export type GardenList = {
-  gardens: GardenSummary[];
+  gardens: readonly GardenSummary[];
   active: SavedGarden | null;
   loading: boolean;
   error: string;
@@ -25,7 +25,7 @@ export type GardenList = {
 
 export function useGardens(ownerId: string): GardenList {
   const { t } = useI18n();
-  const [gardens, setGardens] = useState<GardenSummary[]>([]);
+  const [gardens, setGardens] = useState<readonly GardenSummary[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<GardenStorageError>();

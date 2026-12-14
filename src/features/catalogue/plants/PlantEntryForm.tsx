@@ -30,7 +30,7 @@ import { SpacingFields } from './SpacingFields';
 
 type PlantEntryFormProps = {
   kind: 'family' | 'plant';
-  families: PlantFamily[];
+  families: readonly PlantFamily[];
   current?: PlantFamily | PlantType;
   onSave: (details: PlantDetails | FamilyDetails) => Promise<void>;
   cancelLabel?: string;

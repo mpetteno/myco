@@ -9,43 +9,49 @@ import type { Bed, BedBounds } from './bed';
 export { formatAmount, productUnits, validAmount } from '@/domain/catalogue/productCatalogue';
 export type { PreparationRate, Product, ProductCategory, ProductUnit } from '@/domain/catalogue/productCatalogue';
 
-export type Dose = { amount: number; unit: ProductUnit; basis: 'fixed' | 'area' };
-export type PreparationApplication = { productId: string; dose: Dose };
-export type BedPreparationInput = { id: string; application: PreparationApplication | null };
+export type Dose = { readonly amount: number; readonly unit: ProductUnit; readonly basis: 'fixed' | 'area' };
+export type PreparationApplication = { readonly productId: string; readonly dose: Dose };
+export type BedPreparationInput = { readonly id: string; readonly application: PreparationApplication | null };
 
 export type WorkReason = {
-  key: string;
-  ruleId?: string;
-  evidenceIds: string[];
-  signature: string;
-  stage: 'before' | 'at' | 'after';
-  minDays?: number;
-  maxDays?: number;
-  sourceUrl?: string;
+  readonly key: string;
+  readonly ruleId?: string;
+  readonly evidenceIds: readonly string[];
+  readonly signature: string;
+  readonly stage: 'before' | 'at' | 'after';
+  readonly minDays?: number;
+  readonly maxDays?: number;
+  readonly sourceUrl?: string;
 };
-type WorkBase = { id: string; title: string; notes: string; reason?: WorkReason; reviewedBounds?: BedBounds };
+type WorkBase = {
+  readonly id: string;
+  readonly title: string;
+  readonly notes: string;
+  readonly reason?: WorkReason;
+  readonly reviewedBounds?: BedBounds;
+};
 export type ProductApplication = WorkBase & {
-  type: 'apply_product';
-  productId: string;
-  dose: Dose;
-  preparation?: string;
+  readonly type: 'apply_product';
+  readonly productId: string;
+  readonly dose: Dose;
+  readonly preparation?: string;
 };
 export type GroundPreparation = WorkBase & {
-  type: 'prepare_ground';
-  preparationFor?: string;
-  application?: PreparationApplication;
-  phase?: 'bed_preparation';
+  readonly type: 'prepare_ground';
+  readonly preparationFor?: string;
+  readonly application?: PreparationApplication;
+  readonly phase?: 'bed_preparation';
 };
 export type GroundWork = ProductApplication | GroundPreparation;
-export type GroundWorkScope = { bedId: string; areaId?: string; work: GroundWork };
-export type WorkAnchor = { taskId?: string; date: string };
+export type GroundWorkScope = { readonly bedId: string; readonly areaId?: string; readonly work: GroundWork };
+export type WorkAnchor = { readonly taskId?: string; readonly date: string };
 export type FrozenGroundWork = {
-  work: GroundWork;
-  bounds: BedBounds;
-  product?: Product;
-  total?: number;
-  anchor?: WorkAnchor;
-  planting?: unknown;
+  readonly work: GroundWork;
+  readonly bounds: BedBounds;
+  readonly product?: Product;
+  readonly total?: number;
+  readonly anchor?: WorkAnchor;
+  readonly planting?: unknown;
 };
 
 export function groundApplication(work?: GroundWork): PreparationApplication | undefined {
@@ -69,7 +75,7 @@ export const MAX_GROUND_WORK_ROWS = 100;
 /** Grams in a kilogram and millilitres in a litre. */
 const SMALL_UNITS_PER_LARGE = 1000;
 
-export function validGroundWork(rows: GroundWork[] | undefined, area: boolean): boolean {
+export function validGroundWork(rows: readonly GroundWork[] | undefined, area: boolean): boolean {
   if (rows === undefined) return true;
   if (!Array.isArray(rows) || rows.length > MAX_GROUND_WORK_ROWS) return false;
   const ids = new Set<string>();
@@ -119,7 +125,7 @@ export function convertAmount(amount: number, from: ProductUnit, to: ProductUnit
 }
 
 export function productTotals(
-  rows: { productId: string; name: string; amount: number; unit: ProductUnit }[],
+  rows: readonly { productId: string; name: string; amount: number; unit: ProductUnit }[],
 ): { name: string; amount: number; unit: ProductUnit }[] {
   const sums = new Map<string, { name: string; amount: number; unit: ProductUnit }>();
   for (const { productId, name, amount, unit } of rows) {
@@ -139,7 +145,7 @@ export function productTotals(
   );
 }
 
-export function cloneGroundWork(rows: GroundWork[] | undefined): GroundWork[] | undefined {
+export function cloneGroundWork(rows: readonly GroundWork[] | undefined): GroundWork[] | undefined {
   if (!rows) return undefined;
   const ids = new Map(rows.map((row) => [row.id, crypto.randomUUID()]));
   return rows.map((row) => ({
@@ -149,7 +155,7 @@ export function cloneGroundWork(rows: GroundWork[] | undefined): GroundWork[] | 
   }));
 }
 
-export function draftGroundWork(beds: Bed[]): GroundWorkScope[] {
+export function draftGroundWork(beds: readonly Bed[]): GroundWorkScope[] {
   return beds.flatMap((bed) => [
     ...(bed.areaPlan?.groundWork ?? []).map((work) => ({ bedId: bed.id, work })),
     ...(bed.areaPlan?.areas ?? []).flatMap((area) =>
@@ -158,7 +164,7 @@ export function draftGroundWork(beds: Bed[]): GroundWorkScope[] {
   ]);
 }
 
-export function cloneDraftGroundWork(beds: Bed[]): Bed[] {
+export function cloneDraftGroundWork(beds: readonly Bed[]): Bed[] {
   return beds.map((bed) =>
     !bed.areaPlan
       ? bed
@@ -175,12 +181,16 @@ export function cloneDraftGroundWork(beds: Bed[]): Bed[] {
   );
 }
 
-export function replaceGroundWork(plan: BedAreaPlan, areaId: string | undefined, rows: GroundWork[]): BedAreaPlan {
+export function replaceGroundWork(
+  plan: BedAreaPlan,
+  areaId: string | undefined,
+  rows: readonly GroundWork[],
+): BedAreaPlan {
   return areaId
     ? { ...plan, areas: plan.areas.map((area) => (area.id === areaId ? { ...area, groundWork: rows } : area)) }
     : { ...plan, groundWork: rows };
 }
 
-export function groundWorkRows(plan: BedAreaPlan, area?: PlanArea): GroundWork[] {
+export function groundWorkRows(plan: BedAreaPlan, area?: PlanArea): readonly GroundWork[] {
   return (area ? area.groundWork : plan.groundWork) ?? [];
 }

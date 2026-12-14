@@ -4,7 +4,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTra
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { NumberField } from '@/shared/ui/NumberField';
 
-export function SeedbedPlanPreview({ lines, type }: { lines: SeedbedPlanLine[]; type: SeedbedPlanType }) {
+export function SeedbedPlanPreview({ lines, type }: { lines: readonly SeedbedPlanLine[]; type: SeedbedPlanType }) {
   const { t } = useI18n();
   const display = useCatalogueText();
   if (!lines.length)
@@ -49,9 +49,9 @@ export function SeedbedCompletionFields({
   onChange,
   positions = false,
 }: {
-  lines: SeedbedPlanLine[];
+  lines: readonly SeedbedPlanLine[];
   type: SeedbedPlanType;
-  fields: ActualFields[];
+  fields: readonly ActualFields[];
   onChange: (index: number, field: keyof ActualFields, value: string) => void;
   positions?: boolean;
 }) {

@@ -7,20 +7,27 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { SeedbedEvent, SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { Mutable } from '@/shared/types/mutable';
 
 import type { GardenEvent } from './gardenHistory';
 
 export type PlantOutcomeKind = 'picked' | 'harvested' | 'dead';
-export type PlantOutcomeGroupInput = { cropKey: string; positions: string[]; weightGrams: number | null };
-export type PlantOutcomeInput = {
-  areaId: string;
-  kind: PlantOutcomeKind;
-  occurredOn: string;
-  notes: string;
-  groups: PlantOutcomeGroupInput[];
+export type PlantOutcomeGroupInput = {
+  readonly cropKey: string;
+  readonly positions: readonly string[];
+  readonly weightGrams: number | null;
 };
-type PlantOutcomeGroup = { plant: SeedbedPlant; count: number; weightGrams: number | null };
-export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurredOn'> & { groups: PlantOutcomeGroup[] };
+export type PlantOutcomeInput = {
+  readonly areaId: string;
+  readonly kind: PlantOutcomeKind;
+  readonly occurredOn: string;
+  readonly notes: string;
+  readonly groups: readonly PlantOutcomeGroupInput[];
+};
+type PlantOutcomeGroup = { readonly plant: SeedbedPlant; readonly count: number; readonly weightGrams: number | null };
+export type PlantOutcome = Pick<PlantOutcomeInput, 'areaId' | 'kind' | 'occurredOn'> & {
+  readonly groups: readonly PlantOutcomeGroup[];
+};
 export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
 
 export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutcome | undefined {
@@ -35,8 +42,8 @@ export const MAX_HARVEST_GRAMS = 1_000_000_000;
 
 /** A row area whose plants can be given an outcome, with the position of each plant. */
 export type OutcomeLayout = {
-  area: PatternRowArea;
-  points: (PlantPoint & { positionId: string; plant: PlantSnapshot })[];
+  readonly area: PatternRowArea;
+  readonly points: readonly (PlantPoint & { readonly positionId: string; readonly plant: PlantSnapshot })[];
 };
 export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefined {
   const rows = rowAreas(bed.areaPlan);
@@ -54,25 +61,26 @@ export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefin
 }
 
 type LifecycleTotals = {
-  sown: number;
-  transplanted: number;
-  harvested: number;
-  dead: number;
-  picked: number;
-  weightGrams: number | null;
+  readonly sown: number;
+  readonly transplanted: number;
+  readonly harvested: number;
+  readonly dead: number;
+  readonly picked: number;
+  readonly weightGrams: number | null;
 };
 type TransplantRecord = {
-  id: string;
-  activityType: string;
-  status: string;
-  completionEventId?: string;
-  completedTransplantCount?: number;
-  seedbedPlan?: SeedbedPlanLine[];
-  bedId?: string;
-  areaId?: string;
+  readonly id: string;
+  readonly activityType: string;
+  readonly status: string;
+  readonly completionEventId?: string;
+  readonly completedTransplantCount?: number;
+  readonly seedbedPlan?: readonly SeedbedPlanLine[];
+  readonly bedId?: string;
+  readonly areaId?: string;
 };
-type CropTotals = LifecycleTotals & { plant: SeedbedPlant };
-type Totals = { totals: LifecycleTotals; crops: Map<string, CropTotals> };
+type CropTotals = LifecycleTotals & { readonly plant: SeedbedPlant };
+/** The counts of one garden, bed or area while the records are added up. */
+type Totals = { totals: Mutable<LifecycleTotals>; crops: Map<string, Mutable<CropTotals>> };
 const emptyTotals = (): LifecycleTotals => ({
   sown: 0,
   transplanted: 0,
@@ -85,16 +93,16 @@ const bucket = (): Totals => ({ totals: emptyTotals(), crops: new Map() });
 const areaKey = (bedId: string, areaId: string) => JSON.stringify([bedId, areaId]);
 
 /** Plant counts for one bed or area. */
-export type ScopedPlantStatistics = { totals: LifecycleTotals; crops: CropTotals[] };
+export type ScopedPlantStatistics = { readonly totals: LifecycleTotals; readonly crops: readonly CropTotals[] };
 /** Plant counts for the whole garden, and for any bed or area of it. */
 export type LifecycleStatistics = ScopedPlantStatistics & {
-  forScope: (bedId: string, areaId?: string) => ScopedPlantStatistics;
+  readonly forScope: (bedId: string, areaId?: string) => ScopedPlantStatistics;
 };
 export function lifecycleStatistics(
   day: string,
-  events: (GardenEvent & { deleted?: boolean })[],
-  seedbedEvents: SeedbedEvent[],
-  tasks: TransplantRecord[],
+  events: readonly (GardenEvent & { deleted?: boolean })[],
+  seedbedEvents: readonly SeedbedEvent[],
+  tasks: readonly TransplantRecord[],
 ): LifecycleStatistics {
   const garden = bucket();
   const beds = new Map<string, Totals>();

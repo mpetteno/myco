@@ -76,7 +76,7 @@ export function ActivityReadiness({
 }: {
   review: ActivityReview;
   row: Suggestion;
-  events?: SeedbedEvent[];
+  events?: readonly SeedbedEvent[];
   today: string;
   outdoor?: boolean;
 }) {

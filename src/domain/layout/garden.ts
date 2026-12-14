@@ -1,8 +1,8 @@
 export const GRID_SIZE_CM = 5;
 
 export type GardenDimensions = {
-  widthCm: number;
-  lengthCm: number;
+  readonly widthCm: number;
+  readonly lengthCm: number;
 };
 
 export function snapToGridCm(valueCm: number): number {

@@ -6,7 +6,7 @@ import { GRID_SIZE_CM } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
 import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 
-export type RowComponent = { id: string; plant: PlantSnapshot; plantSpacingCm: number };
+export type RowComponent = { readonly id: string; readonly plant: PlantSnapshot; readonly plantSpacingCm: number };
 export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
 export type InRowSequence = (typeof IN_ROW_SEQUENCES)[number];
 /** The message that names each way of repeating a group of crops along a row. */
@@ -16,12 +16,12 @@ export const inRowSequenceLabels = {
   mirrored: 'editor.mirrored',
 } as const satisfies Record<InRowSequence, TranslationKey>;
 export type RowPattern =
-  | { kind: 'single'; plant: PlantSnapshot; plantSpacingCm: number }
-  | { kind: 'alternating'; entries: RowComponent[] }
-  | { kind: 'in-row'; sequence: InRowSequence; entries: RowComponent[] };
+  | { readonly kind: 'single'; readonly plant: PlantSnapshot; readonly plantSpacingCm: number }
+  | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
+  | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
 
 export const MAX_ROW_COMPONENTS = 8;
-export const patternComponents = (pattern: RowPattern): RowComponent[] =>
+export const patternComponents = (pattern: RowPattern): readonly RowComponent[] =>
   pattern.kind === 'single'
     ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }]
     : pattern.entries;
@@ -32,8 +32,8 @@ export const validPlantPositionId = (value: unknown): value is string =>
 
 export function plantedPatternComponents(
   pattern: RowPattern,
-  pending?: string[],
-  positions?: string[],
+  pending?: readonly string[],
+  positions?: readonly string[],
 ): RowComponent[] {
   const occupied = positions && new Set(positions.map((position) => Number(position.split(':')[1])));
   return patternComponents(pattern).filter(

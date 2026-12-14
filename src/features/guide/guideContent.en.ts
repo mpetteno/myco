@@ -1,4 +1,4 @@
-export type GuideTopic = { title: string; summary: string; details: string[]; keywords: string };
+export type GuideTopic = { title: string; summary: string; details: readonly string[]; keywords: string };
 
 export const englishGuide = {
   intro: {

@@ -15,6 +15,7 @@ import type {
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { Translator } from '@/shared/i18n/i18n';
+import type { Mutable } from '@/shared/types/mutable';
 
 import { shiftDay } from './gardenTimeline';
 import type { WorkItem } from './taskWork';
@@ -25,9 +26,14 @@ const PREPARATION_LATEST_LEAD_DAYS = 15;
 /** How many rounding steps apart two doses may be and still count as the same after a unit change. */
 const DOSE_ROUNDING_STEPS = 4;
 
-export type PreparationSelection = { tillOnly?: boolean; productId?: string; amount?: string; unit?: ProductUnit };
+export type PreparationSelection = {
+  readonly tillOnly?: boolean;
+  readonly productId?: string;
+  readonly amount?: string;
+  readonly unit?: ProductUnit;
+};
 
-export const uniqueCrops = (plants: PlantSnapshot[]): PlantSnapshot[] => [
+export const uniqueCrops = (plants: readonly PlantSnapshot[]): PlantSnapshot[] => [
   ...new Map(plants.filter((plant) => plant.id).map((plant) => [plantSelectionKey(plant), plant])).values(),
 ];
 
@@ -40,7 +46,7 @@ export function preparationRate(
   plant: PlantSnapshot,
   product: Product,
   category: ProductCategory | undefined,
-  rates: PreparationRate[],
+  rates: readonly PreparationRate[],
 ): Dose | undefined {
   const matching = rates.filter(
     (rate) =>
@@ -61,7 +67,7 @@ export function preparationRate(
     : undefined;
 }
 
-export function sharedPreparationRate(doses: (Dose | undefined)[]): Dose | undefined {
+export function sharedPreparationRate(doses: readonly (Dose | undefined)[]): Dose | undefined {
   const first = doses[0];
   return first &&
     doses.every(
@@ -76,7 +82,7 @@ export function sharedPreparationRate(doses: (Dose | undefined)[]): Dose | undef
 }
 
 export function productRates(
-  plants: PlantSnapshot[],
+  plants: readonly PlantSnapshot[],
   catalogue: GroundCatalogue | undefined,
   productId?: string,
 ): { plant: PlantSnapshot; dose: Dose | undefined }[] {
@@ -88,7 +94,7 @@ export function productRates(
 }
 
 export function preparationDose(
-  plants: PlantSnapshot[],
+  plants: readonly PlantSnapshot[],
   catalogue: GroundCatalogue | undefined,
   selection?: PreparationSelection,
 ): PreparationApplication | undefined {
@@ -101,7 +107,7 @@ export function preparationDose(
 }
 
 export function preferredPreparationCategory(
-  plants: PlantSnapshot[],
+  plants: readonly PlantSnapshot[],
   references: ReferenceData | null,
 ): string | undefined {
   if (!references || !plants.length) return undefined;
@@ -115,25 +121,25 @@ export function preferredPreparationCategory(
 
 /** The water one crop of an area wants at each watering, from the reference data. */
 export type CropIrrigation = {
-  plant: PlantSnapshot;
+  readonly plant: PlantSnapshot;
   /** Litres per square metre; undefined when the reference data gives no usable amount. */
-  rate: number | undefined;
-  notes: string;
+  readonly rate: number | undefined;
+  readonly notes: string;
   /** The guidance entry the notes come from. */
-  notesSourceId: string | undefined;
-  reduceBeforeHarvest: boolean;
-  stopBeforeHarvest: boolean;
+  readonly notesSourceId: string | undefined;
+  readonly reduceBeforeHarvest: boolean;
+  readonly stopBeforeHarvest: boolean;
 };
 /** The watering of an area: one line per crop, and one amount for the area when the crops agree. */
 export type AreaIrrigation = {
-  crops: CropIrrigation[];
+  readonly crops: readonly CropIrrigation[];
   /** The rate every crop shares, in litres per square metre; undefined when they differ. */
-  sharedRate: number | undefined;
+  readonly sharedRate: number | undefined;
   /** Litres for the whole area at the shared rate. */
-  total: number | undefined;
+  readonly total: number | undefined;
 };
 export function irrigationForArea(
-  plants: PlantSnapshot[],
+  plants: readonly PlantSnapshot[],
   references: ReferenceData,
   bounds: BedBounds,
 ): AreaIrrigation {
@@ -166,7 +172,7 @@ export function irrigationForArea(
 }
 
 export function preparationWindows(planting: readonly DateRange[], today?: string): DateRange[] {
-  const windows: DateRange[] = [];
+  const windows: Mutable<DateRange>[] = [];
   for (const range of planting) {
     const earliest = shiftDay(range.start, -PREPARATION_LATEST_LEAD_DAYS),
       end = shiftDay(range.end, -PREPARATION_SHORTEST_LEAD_DAYS);

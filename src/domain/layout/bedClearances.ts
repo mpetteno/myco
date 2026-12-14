@@ -2,18 +2,18 @@ import type { Bed } from './bed';
 import type { GardenDimensions } from './garden';
 import type { ClearanceSide } from './plantClearances';
 
-type PointCm = { xCm: number; yCm: number };
+type PointCm = { readonly xCm: number; readonly yCm: number };
 
 export type BedClearance = {
-  side: ClearanceSide;
-  kind: 'border' | 'bed';
-  target: string;
-  distanceCm: number;
-  start: PointCm;
-  end: PointCm;
+  readonly side: ClearanceSide;
+  readonly kind: 'border' | 'bed';
+  readonly target: string;
+  readonly distanceCm: number;
+  readonly start: PointCm;
+  readonly end: PointCm;
 };
 
-export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: Bed[]): BedClearance[] {
+export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: readonly Bed[]): BedClearance[] {
   const rightCm = bed.xCm + bed.widthCm;
   const bottomCm = bed.yCm + bed.lengthCm;
   const midX = bed.xCm + bed.widthCm / 2;

@@ -12,7 +12,7 @@ export function NoteLocationField({
   onChange,
 }: {
   id: string;
-  targets: NoteTarget[];
+  targets: readonly NoteTarget[];
   value?: NoteTarget;
   disabled?: boolean;
   allowAll?: boolean;

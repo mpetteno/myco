@@ -14,21 +14,21 @@ import type { Translator } from '@/shared/i18n/i18n';
 import type { GardenLocation } from './gardenLocation';
 
 export type GardenDocument = {
-  name: string;
-  dimensions: GardenDimensions;
-  beds: Bed[];
-  location?: GardenLocation;
-  seedbed?: DraftSeedbed;
-  composters?: Composter[];
+  readonly name: string;
+  readonly dimensions: GardenDimensions;
+  readonly beds: readonly Bed[];
+  readonly location?: GardenLocation;
+  readonly seedbed?: DraftSeedbed;
+  readonly composters?: readonly Composter[];
 };
 export type GardenSummary = {
-  id: string;
-  ownerId: string;
-  name: string;
-  dimensions: GardenDimensions;
-  version: number;
-  updatedAt: string;
-  location?: GardenLocation;
+  readonly id: string;
+  readonly ownerId: string;
+  readonly name: string;
+  readonly dimensions: GardenDimensions;
+  readonly version: number;
+  readonly updatedAt: string;
+  readonly location?: GardenLocation;
 };
 export type SavedGarden = GardenSummary & GardenDocument;
 

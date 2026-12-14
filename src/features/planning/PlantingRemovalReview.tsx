@@ -9,7 +9,7 @@ type Removal = {
   id: string;
   title: string;
   activityType: string;
-  seedbedPlan?: SeedbedPlanLine[];
+  seedbedPlan?: readonly SeedbedPlanLine[];
   suggestion?: Suggestion;
   removeCrops: boolean;
 };
@@ -22,7 +22,7 @@ export function PlantingRemovalReview({
   onSave,
 }: {
   id: string;
-  removals: Removal[];
+  removals: readonly Removal[];
   pending: boolean;
   onUndo: (id: string) => void;
   onSave: () => void;

@@ -7,7 +7,7 @@ import type { GardenDimensions } from './garden';
 import type { ClearanceSide } from './plantClearances';
 import { previewPlanting } from './plantingGeometry';
 
-type Rectangle = BedBounds & { id: string };
+type Rectangle = BedBounds & { readonly id: string };
 type Extents = Record<ClearanceSide, number>;
 const axes = {
   left: { axis: 'xCm', size: 'widthCm', perp: 'yCm', perpSize: 'lengthCm', near: true, opposite: 'right' },

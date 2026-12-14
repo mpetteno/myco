@@ -10,15 +10,15 @@ import { MAX_PREVIEW_PLANTS } from './plantingPlan';
 import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
-type PointCm = { xCm: number; yCm: number };
+type PointCm = { readonly xCm: number; readonly yCm: number };
 export type AreaMeasurement = {
-  id: string;
-  kind: 'border' | 'row-gap' | 'plant-gap' | 'area-gap';
-  distanceCm: number;
-  recommendedCm: number | null;
-  warning: boolean;
-  start: PointCm;
-  end: PointCm;
+  readonly id: string;
+  readonly kind: 'border' | 'row-gap' | 'plant-gap' | 'area-gap';
+  readonly distanceCm: number;
+  readonly recommendedCm: number | null;
+  readonly warning: boolean;
+  readonly start: PointCm;
+  readonly end: PointCm;
 };
 
 /** The distances of one row area as the plan lays it out: borders, row gaps and plant gaps. */
@@ -87,8 +87,8 @@ export function getAreaMeasurements(plan: BedAreaPlan, area: PatternRowArea, bed
     alongWidth ? margins.right : margins.bottom,
   );
   const entries = patternComponents(area.pattern);
-  const recommended = (values: (number | null)[]) =>
-    values.some((value) => value === null) ? null : Math.max(...(values as number[]));
+  const recommended = (values: readonly (number | null)[]) =>
+    values.some((value) => value === null) ? null : Math.max(...(values as readonly number[]));
   for (let row = 1; row < across.length; row++) {
     const adjacent =
       area.pattern.kind === 'alternating'
@@ -148,7 +148,7 @@ export function layoutClearances(area: RowLayoutArea): Partial<Record<ClearanceS
 }
 
 export function actualClearances(
-  measurements: AreaMeasurement[],
+  measurements: readonly AreaMeasurement[],
   area: { rowDirection: RowDirection },
 ): Record<string, number | undefined> {
   const sides = area.rowDirection === 'width' ? ['top', 'bottom', 'left', 'right'] : ['left', 'right', 'top', 'bottom'];
@@ -163,7 +163,7 @@ export function actualClearances(
 /** With more gaps than this, only the first, the last, the smallest and the largest are shown. */
 const MAX_GAPS_SHOWN = 4;
 
-export function visibleAreaMeasurements(all: AreaMeasurement[]): AreaMeasurement[] {
+export function visibleAreaMeasurements(all: readonly AreaMeasurement[]): readonly AreaMeasurement[] {
   const borders = all.filter((item) => item.kind === 'border' || item.kind === 'area-gap'),
     gaps = all.filter((item) => item.kind !== 'border' && item.kind !== 'area-gap');
   if (gaps.length <= MAX_GAPS_SHOWN) return all;

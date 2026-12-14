@@ -10,24 +10,29 @@ const SHORT_CROP_NAME_LENGTH = 47;
 const SHORT_VARIETY_NAME_LENGTH = 48;
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
-export type MulchEstimateSettings = { estimateMode?: MulchEstimateMode; defaultDepthCm?: number };
+export type MulchEstimateSettings = { readonly estimateMode?: MulchEstimateMode; readonly defaultDepthCm?: number };
 // The role marks the one material the app itself places: the cuttings a green manure leaves behind.
 export type MulchRole = 'green_manure_cuttings';
 export type MulchType = MulchEstimateSettings & {
-  id: string;
-  name: string;
-  notes: string;
-  version: number;
-  categoryId?: string | null;
-  categoryCode?: string;
-  plantTypeId?: string | null;
-  cultivarId?: string | null;
-  role?: MulchRole;
-  available?: boolean;
+  readonly id: string;
+  readonly name: string;
+  readonly notes: string;
+  readonly version: number;
+  readonly categoryId?: string | null;
+  readonly categoryCode?: string;
+  readonly plantTypeId?: string | null;
+  readonly cultivarId?: string | null;
+  readonly role?: MulchRole;
+  readonly available?: boolean;
 };
 export type MulchDetails = MulchEstimateSettings &
   Pick<MulchType, 'name' | 'notes' | 'categoryId' | 'plantTypeId' | 'cultivarId'>;
-export type MulchCatalogue = { types: MulchType[]; categories?: MulchCategory[]; plants?: Catalogue; isAdmin: boolean };
+export type MulchCatalogue = {
+  readonly types: readonly MulchType[];
+  readonly categories?: readonly MulchCategory[];
+  readonly plants?: Catalogue;
+  readonly isAdmin: boolean;
+};
 
 export function validMulchMeasurement(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
@@ -48,13 +53,17 @@ export function validateMulchDetails(details: MulchDetails, t: Translator = engl
 }
 
 export type MulchCategory = {
-  id: string;
-  code: 'organic' | 'synthetic' | 'living';
-  name: string;
-  notes: string;
-  version: number;
+  readonly id: string;
+  readonly code: 'organic' | 'synthetic' | 'living';
+  readonly name: string;
+  readonly notes: string;
+  readonly version: number;
 };
-export function materialAvailable(material: MulchType, categories: MulchCategory[], plants: Catalogue): boolean {
+export function materialAvailable(
+  material: MulchType,
+  categories: readonly MulchCategory[],
+  plants: Catalogue,
+): boolean {
   if (categories.find((category) => category.id === material.categoryId)?.code !== 'living') return true;
   const crop = plants.plants.find((item) => item.id === material.plantTypeId);
   const cultivar = material.cultivarId
@@ -68,7 +77,7 @@ export function snapshotMulchMaterial(material: MulchType): MulchType {
   return structuredClone(snapshot);
 }
 
-export function livingMulchTypes(plants: Catalogue, categories: MulchCategory[]): MulchType[] {
+export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCategory[]): MulchType[] {
   const category = categories.find((item) => item.code === 'living');
   if (!category) return [];
   const base = { notes: '', categoryId: category.id, categoryCode: 'living', available: true };
@@ -103,7 +112,7 @@ export function livingMulchTypes(plants: Catalogue, categories: MulchCategory[])
   });
   return [...crops, ...cultivars].sort((a, b) => a.name.localeCompare(b.name));
 }
-export function isLivingMulch(material: MulchType, categories: MulchCategory[] = []): boolean {
+export function isLivingMulch(material: MulchType, categories: readonly MulchCategory[] = []): boolean {
   return (
     material.categoryCode === 'living' ||
     material.id.startsWith('living:') ||

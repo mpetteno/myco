@@ -21,7 +21,13 @@ export function phoneDate(day: string, locale: string): string {
   return date ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date) : day;
 }
 
-export function PhoneActivityList({ entries, onOpen }: { entries: WorkEntry[]; onOpen: (entry: WorkEntry) => void }) {
+export function PhoneActivityList({
+  entries,
+  onOpen,
+}: {
+  entries: readonly WorkEntry[];
+  onOpen: (entry: WorkEntry) => void;
+}) {
   const { t, locale } = useI18n();
   return (
     <ul className="space-y-2">
@@ -57,7 +63,7 @@ export function PhoneAgenda({
   onFilter,
   onOpen,
 }: {
-  entries: WorkEntry[];
+  entries: readonly WorkEntry[];
   today: string;
   completed: boolean;
   onFilter: (completed: boolean) => void;
@@ -113,7 +119,7 @@ export function PhoneActivityDetail({
   loaded?: GardenInspection;
   onRecord: (inspection: GardenInspection) => void;
   recordPending: boolean;
-  seedbedEvents?: SeedbedEvent[];
+  seedbedEvents?: readonly SeedbedEvent[];
 }) {
   const { t, locale } = useI18n();
   const [detail, setDetail] = useState<{ entry: WorkEntry; value?: GardenInspection }>();

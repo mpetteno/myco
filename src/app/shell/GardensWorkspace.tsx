@@ -37,7 +37,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
   const [catalogueVisited, setCatalogueVisited] = useState(catalogueOpen);
-  const [trail, setTrail] = useState<{ destination: Destination; picking: boolean }[]>([]);
+  const [trail, setTrail] = useState<readonly { destination: Destination; picking: boolean }[]>([]);
   const previous = trail.at(-1);
   const backLabel =
     previous?.destination === 'calendar'

@@ -65,7 +65,7 @@ function CatalogueContent({ userId, onBack, backLabel }: Props) {
   const phone = usePhoneLayout();
   const navigation = useWorkspaceNavigation()!;
   const [section, setSection] = useState<Section>('families');
-  const [visited, setVisited] = useState<Section[]>(['families']);
+  const [visited, setVisited] = useState<readonly Section[]>(['families']);
   const [admin, setAdmin] = useState(false);
   const { back: detailBack, register: registerBack } = usePageBackRegistry();
   const scroller = useRef<HTMLDivElement>(null);

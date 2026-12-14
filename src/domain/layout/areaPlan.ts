@@ -26,38 +26,40 @@ export const AREA_PLAN_FORMAT = 6;
 export const MAX_SOWING_DENSITY = 1_000_000;
 export type AreaKind = 'rows' | 'broadcast';
 export type AreaPurpose = 'crop' | 'green_manure';
-export type SeedSelection = { kind: 'crop'; plant: PlantSnapshot } | { kind: 'mixture'; mixture: SeedMixtureSnapshot };
+export type SeedSelection =
+  | { readonly kind: 'crop'; readonly plant: PlantSnapshot }
+  | { readonly kind: 'mixture'; readonly mixture: SeedMixtureSnapshot };
 type AreaBase = BedBounds & {
-  id: string;
-  name: string;
-  purpose: AreaPurpose;
-  mulch: MulchLayer[];
-  groundWork?: GroundWork[];
+  readonly id: string;
+  readonly name: string;
+  readonly purpose: AreaPurpose;
+  readonly mulch: readonly MulchLayer[];
+  readonly groundWork?: readonly GroundWork[];
 };
 export type PatternRowArea = AreaBase & {
-  kind: 'rows';
-  rowDirection: RowDirection;
-  rowCount: number | null;
-  rowSpacingCm: number;
-  pattern: RowPattern;
-  clearancesCm?: PlantClearances;
-  pendingTransplantCropKeys?: string[];
-  occupiedPlantPositions?: string[];
+  readonly kind: 'rows';
+  readonly rowDirection: RowDirection;
+  readonly rowCount: number | null;
+  readonly rowSpacingCm: number;
+  readonly pattern: RowPattern;
+  readonly clearancesCm?: PlantClearances;
+  readonly pendingTransplantCropKeys?: readonly string[];
+  readonly occupiedPlantPositions?: readonly string[];
 };
 export type BroadcastArea = AreaBase & {
-  kind: 'broadcast';
-  sowing: SeedSelection;
-  density: number;
-  densityUnit: 'g_m2';
+  readonly kind: 'broadcast';
+  readonly sowing: SeedSelection;
+  readonly density: number;
+  readonly densityUnit: 'g_m2';
 };
 // Left where a draft removed the planting; the editor cannot create this kind.
-export type UnplantedArea = AreaBase & { kind: 'unplanted'; prepared: true };
+export type UnplantedArea = AreaBase & { readonly kind: 'unplanted'; readonly prepared: true };
 export type PlanArea = PatternRowArea | BroadcastArea | UnplantedArea;
 export type BedAreaPlan = {
-  version: typeof AREA_PLAN_FORMAT;
-  respectAreaSpacing: false;
-  areas: PlanArea[];
-  groundWork?: GroundWork[];
+  readonly version: typeof AREA_PLAN_FORMAT;
+  readonly respectAreaSpacing: false;
+  readonly areas: readonly PlanArea[];
+  readonly groundWork?: readonly GroundWork[];
 };
 export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 // Display names always follow the most specific saved planting selection.
@@ -101,7 +103,7 @@ export const rowClearances = (area: PatternRowArea): ClearanceArea => ({
   clearancesCm: area.clearancesCm,
   minimumClearanceCm: patternMinimum(area),
 });
-export type SingleCrop = Extract<RowPattern, { kind: 'single' }>;
+export type SingleCrop = Extract<RowPattern, { readonly kind: 'single' }>;
 /** How a row of one crop is laid out, from its own settings alone. */
 export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayoutArea => ({
   ...area,
@@ -143,7 +145,10 @@ export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions): 
     )
   );
 }
-export function sowingQuantity(area: BroadcastArea): { total: number; components: { name: string; grams: number }[] } {
+export function sowingQuantity(area: BroadcastArea): {
+  total: number;
+  components: readonly { name: string; grams: number }[];
+} {
   const total = (area.density * area.widthCm * area.lengthCm) / CM2_PER_M2;
   return {
     total,
@@ -156,16 +161,19 @@ export function sowingQuantity(area: BroadcastArea): { total: number; components
         : [],
   };
 }
+function withNewComponentIds(area: PlanArea): PlanArea {
+  if (area.kind !== 'rows' || area.pattern.kind === 'single') return area;
+  const entries = area.pattern.entries.map((entry) => ({ ...entry, id: crypto.randomUUID() }));
+  return { ...area, pattern: { ...area.pattern, entries } };
+}
 export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
   const copy = structuredClone(plan);
-  copy.areas = copy.areas.map((area) => {
-    if (area.kind === 'rows' && area.pattern.kind !== 'single')
-      for (const entry of area.pattern.entries) entry.id = crypto.randomUUID();
-    return {
-      ...area,
+  return {
+    ...copy,
+    areas: copy.areas.map((area) => ({
+      ...withNewComponentIds(area),
       id: crypto.randomUUID(),
       mulch: area.mulch.map((layer) => ({ ...layer, id: crypto.randomUUID() })),
-    };
-  });
-  return copy;
+    })),
+  };
 }

@@ -10,7 +10,7 @@ type Props = {
   table: RelationshipTable;
   draft: CropDraft;
   initial: CropDraft;
-  targets: { value: string; label: string; familyId?: string }[];
+  targets: readonly { value: string; label: string; familyId?: string }[];
   rotationFamilyId?: string;
   editable: boolean;
   pending: boolean;

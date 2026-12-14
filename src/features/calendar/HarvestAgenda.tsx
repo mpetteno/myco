@@ -1,3 +1,4 @@
+import type { HarvestMatch } from '@/domain/calendar/harvestModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -16,7 +17,7 @@ export function HarvestAgenda({ harvest, showGarden = false }: { harvest: Harves
     timeZone: 'UTC',
   });
   const month = harvest.month && parseDay(`${harvest.month}-01`);
-  const byGarden = new Map<string, typeof harvest.matches>();
+  const byGarden = new Map<string, HarvestMatch[]>();
   for (const match of harvest.matches) {
     const daily = byGarden.get(match.gardenId) ?? [];
     daily.push(match);

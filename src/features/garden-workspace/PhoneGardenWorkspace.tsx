@@ -41,10 +41,10 @@ type Props = {
   recapError: boolean;
   workLoaded: boolean;
   workError: boolean;
-  entries: WorkEntry[];
-  seedbedEvents?: SeedbedEvent[];
+  entries: readonly WorkEntry[];
+  seedbedEvents?: readonly SeedbedEvent[];
   plantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
-  targets: NoteTarget[];
+  targets: readonly NoteTarget[];
   externalNoteRevision: number;
   locationsUnavailable: boolean;
   today: string;
@@ -417,7 +417,7 @@ export function PhoneGardenWorkspace({
           className="shrink-0 border-t border-stone-200 bg-white px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] dark:border-stone-800 dark:bg-stone-900"
         >
           <div className="mx-auto grid max-w-xl grid-cols-3 gap-1">
-            {(Object.keys(tabLabels) as Tab[]).map((item) => (
+            {(Object.keys(tabLabels) as readonly Tab[]).map((item) => (
               <button
                 key={item}
                 type="button"

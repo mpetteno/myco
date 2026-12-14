@@ -22,7 +22,7 @@ export type PlantDetailTarget = ({ kind: 'family' | 'crop' } | { kind: 'cultivar
 type Props = {
   userId: string;
   initial: PlantDetailTarget;
-  siblings: PlantDetailTarget[];
+  siblings: readonly PlantDetailTarget[];
   catalogue?: Catalogue;
   onBack: () => void;
   onEditingChange?: (editing: boolean) => void;
@@ -91,7 +91,7 @@ function PlantDetailContent({
   }, []);
   useEffect(reveal, [target.kind, target.id, reveal]);
 
-  function open(next: PlantDetailTarget, sequence: PlantDetailTarget[], data: Catalogue) {
+  function open(next: PlantDetailTarget, sequence: readonly PlantDetailTarget[], data: Catalogue) {
     const action = () => {
       setTarget(next);
       setSiblings(sequence);

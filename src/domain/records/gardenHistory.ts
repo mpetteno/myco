@@ -8,23 +8,23 @@ import type { PlantOutcome } from './plantOutcomes';
 
 /** What a record changed. */
 export type RecordKind = 'layout' | 'bed' | 'planting' | 'mulch';
-export type GardenEventDetails = { date: string; title: string; notes: string };
+export type GardenEventDetails = { readonly date: string; readonly title: string; readonly notes: string };
 export type GardenEvent = GardenEventDetails & {
-  id: string;
-  gardenId: string;
-  order: number;
-  recordedAt: string;
-  actorId: string | null;
-  eventVersion?: number;
-  updatedAt?: string;
-  kind?: RecordKind;
-  status?: 'planned' | 'completed';
-  bedId?: string;
-  plannedDate?: string;
-  layoutOnly?: boolean;
-  plantOutcome?: PlantOutcome;
+  readonly id: string;
+  readonly gardenId: string;
+  readonly order: number;
+  readonly recordedAt: string;
+  readonly actorId: string | null;
+  readonly eventVersion?: number;
+  readonly updatedAt?: string;
+  readonly kind?: RecordKind;
+  readonly status?: 'planned' | 'completed';
+  readonly bedId?: string;
+  readonly plannedDate?: string;
+  readonly layoutOnly?: boolean;
+  readonly plantOutcome?: PlantOutcome;
 };
-export type GardenEventSnapshot = GardenEvent & { document: GardenDocument };
+export type GardenEventSnapshot = GardenEvent & { readonly document: GardenDocument };
 
 export function dayKey(date = new Date()): string {
   return `${yearText(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

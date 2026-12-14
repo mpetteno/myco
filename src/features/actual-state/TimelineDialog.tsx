@@ -71,7 +71,7 @@ export function TimelineDialog({
     details: TaskDetails,
     event: GardenEventDetails,
     target?: PlannedTask,
-    actual?: SeedbedActual[],
+    actual?: readonly SeedbedActual[],
     actualProductAmount?: number,
   ) => Promise<void>;
 }) {
@@ -112,7 +112,7 @@ export function TimelineDialog({
   const [actualHomeGrown, setActualHomeGrown] = useState(String(plannedHomeGrown));
   const [sourcesConfirmed, setSourcesConfirmed] = useState(false);
   const homeGrown = actualHomeGrown === '' ? NaN : Number(actualHomeGrown);
-  const [actualFields, setActualFields] = useState<ActualFields[]>(() =>
+  const [actualFields, setActualFields] = useState<readonly ActualFields[]>(() =>
     (task?.seedbedPlan ?? []).map((line) => ({ actual: String(line.planned), lost: '', discarded: '' })),
   );
   const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
@@ -172,7 +172,7 @@ export function TimelineDialog({
       return false;
     }
     const selectedPositions = new Set(positions);
-    const actual: SeedbedActual[] | undefined = transplant
+    const actual: readonly SeedbedActual[] | undefined = transplant
       ? [
           {
             positions: transplant.positions.filter((position) => selectedPositions.has(position)),

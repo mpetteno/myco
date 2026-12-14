@@ -12,7 +12,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { GardenCreateForm } from './GardenCreateForm';
 
 type GardensPickerProps = {
-  gardens: GardenSummary[];
+  gardens: readonly GardenSummary[];
   currentId?: string;
   onChoose: (id: string) => Promise<void>;
   onCreate: (document: GardenDocument) => Promise<void>;

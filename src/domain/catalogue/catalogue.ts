@@ -2,8 +2,13 @@ import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
-export type CatalogueRecord = { id: string; name: string; notes: string; version: number };
-export type Spacing = { plantSpacingCm: number | null; rowSpacingCm: number | null };
+export type CatalogueRecord = {
+  readonly id: string;
+  readonly name: string;
+  readonly notes: string;
+  readonly version: number;
+};
+export type Spacing = { readonly plantSpacingCm: number | null; readonly rowSpacingCm: number | null };
 export type PlantFamily = CatalogueRecord & Spacing;
 export const moonPreferences = ['any', 'waxing', 'waning'] as const;
 export type MoonPreference = (typeof moonPreferences)[number];
@@ -15,29 +20,29 @@ export const moonPreferenceLabels = {
 } as const satisfies Record<MoonPreference, TranslationKey>;
 export type PlantType = CatalogueRecord &
   Spacing & {
-    familyId: string;
-    borderDistanceCm: number;
-    scientificName?: string;
-    livingMulchEnabled?: boolean;
-    moonPreference?: MoonPreference;
+    readonly familyId: string;
+    readonly borderDistanceCm: number;
+    readonly scientificName?: string;
+    readonly livingMulchEnabled?: boolean;
+    readonly moonPreference?: MoonPreference;
   };
 export const DEFAULT_BORDER_DISTANCE_CM = 15;
 export const MAX_SCIENTIFIC_NAME_LENGTH = 200;
-export type CompanionTarget = { kind: 'family' | 'plant' | 'cultivar'; id: string };
+export type CompanionTarget = { readonly kind: 'family' | 'plant' | 'cultivar'; readonly id: string };
 export type CompanionRule = {
-  id: string;
-  first: CompanionTarget;
-  second: CompanionTarget;
-  relationship: 'companion' | 'caution';
-  notes: string;
-  version: number;
+  readonly id: string;
+  readonly first: CompanionTarget;
+  readonly second: CompanionTarget;
+  readonly relationship: 'companion' | 'caution';
+  readonly notes: string;
+  readonly version: number;
 };
 export type Catalogue = {
-  families: PlantFamily[];
-  plants: PlantType[];
-  rules: CompanionRule[];
-  cultivars?: PlantCultivar[];
-  isAdmin: boolean;
+  readonly families: readonly PlantFamily[];
+  readonly plants: readonly PlantType[];
+  readonly rules: readonly CompanionRule[];
+  readonly cultivars?: readonly PlantCultivar[];
+  readonly isAdmin: boolean;
 };
 export type FamilyDetails = Omit<PlantFamily, 'id' | 'version'>;
 export type PlantDetails = Omit<PlantType, 'id' | 'version'>;
@@ -74,7 +79,7 @@ export function validatePlantDetails(details: PlantDetails, t: Translator = engl
     validateBorderDistanceCm(details.borderDistanceCm, t)
   );
 }
-export function effectiveSpacing(plant: PlantType, families: PlantFamily[]): Spacing {
+export function effectiveSpacing(plant: PlantType, families: readonly PlantFamily[]): Spacing {
   const family = families.find((item) => item.id === plant.familyId);
   return {
     plantSpacingCm: plant.plantSpacingCm ?? family?.plantSpacingCm ?? null,
@@ -94,11 +99,11 @@ export function recommendedPairSpacing(first: Spacing, second: Spacing): Spacing
 /** How two crops stand as neighbours; unknown when no rule names the pair. */
 export type CompanionVerdict = CompanionRule['relationship'] | 'unknown';
 /** The verdict for two neighbouring crops and the rules it rests on. */
-export type CompanionAdvice = { relationship: CompanionVerdict; rules: CompanionRule[] };
+export type CompanionAdvice = { readonly relationship: CompanionVerdict; readonly rules: readonly CompanionRule[] };
 export function companionAdvice(
   first: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string },
   second: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string },
-  rules: CompanionRule[],
+  rules: readonly CompanionRule[],
 ): CompanionAdvice {
   const matches = (target: CompanionTarget, plant: Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string }) =>
     target.kind === 'cultivar'
@@ -129,10 +134,10 @@ export function companionAdvice(
 
 export type PlantCultivar = CatalogueRecord &
   Spacing & {
-    plantTypeId: string;
-    borderDistanceCm: number | null;
-    livingMulchEnabled: boolean | null;
-    moonPreference?: MoonPreference | null;
+    readonly plantTypeId: string;
+    readonly borderDistanceCm: number | null;
+    readonly livingMulchEnabled: boolean | null;
+    readonly moonPreference?: MoonPreference | null;
   };
 export function effectiveCultivar(crop: PlantType, cultivar?: PlantCultivar): PlantType {
   if (!cultivar) return crop;

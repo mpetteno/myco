@@ -42,8 +42,8 @@ export type DraftCalendarEntry = {
   id: string;
   date?: string;
   title: string;
-  scopes: string[];
-  beds: string[];
+  scopes: readonly string[];
+  beds: readonly string[];
   activity: CalendarActivity;
   status: keyof typeof statusLabels;
   activityId?: string;
@@ -54,7 +54,7 @@ export function DraftCalendar({
   today,
   onActivity = focusDraftActivity,
 }: {
-  entries: DraftCalendarEntry[];
+  entries: readonly DraftCalendarEntry[];
   today: string;
   onActivity?: (id: string) => void;
 }) {
@@ -106,7 +106,7 @@ export function DraftCalendar({
     );
   }
 
-  function agendaList(items: DraftCalendarEntry[]) {
+  function agendaList(items: readonly DraftCalendarEntry[]) {
     return (
       <ul className="space-y-2">
         {items.map((entry) => (

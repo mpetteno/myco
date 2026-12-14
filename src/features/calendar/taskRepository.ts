@@ -22,7 +22,7 @@ export function taskFromRow(row: Row): GardenTask {
     ...(row.activity_changes != null
       ? {
           draftActivity: true,
-          recordsLayout: (row.activity_changes as unknown[]).length > 0 || !!row.green_manure_cut,
+          recordsLayout: (row.activity_changes as readonly unknown[]).length > 0 || !!row.green_manure_cut,
           areaId: optional(row.area_id),
           areaNumber: row.area_number == null ? undefined : Number(row.area_number),
         }
@@ -61,7 +61,9 @@ export function taskError(problem: unknown): GardenStorageError {
   return storageError('calendar.connection');
 }
 // Activities are the planned and completed work; records are the dated states of the garden.
-export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask[]; events: WorkEvent[] }> {
+export async function loadWork(
+  gardenIds: readonly string[],
+): Promise<{ tasks: readonly GardenTask[]; events: readonly WorkEvent[] }> {
   if (!gardenIds.length) return { tasks: [], events: [] };
   const client = getSupabaseClient();
   const access = await client.from('gardens').select('id').in('id', gardenIds);
@@ -79,7 +81,7 @@ export async function loadWork(gardenIds: string[]): Promise<{ tasks: GardenTask
         .order(order)
         .limit(READ_PAGE_SIZE);
       if (error) throw taskError(error);
-      const rows = data as unknown as Row[];
+      const rows = data as unknown as readonly Row[];
       result.push(...rows);
       if (rows.length < READ_PAGE_SIZE) return result;
       cursor = Number(rows.at(-1)![order]);

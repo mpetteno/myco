@@ -28,8 +28,8 @@ const noComposters: Composter[] = [];
 
 type GardenCanvasProps = {
   dimensions: GardenDimensions | null;
-  beds: Bed[];
-  composters?: Composter[];
+  beds: readonly Bed[];
+  composters?: readonly Composter[];
   onMoveComposter?: (id: string, position: BedPosition) => void;
   onMoveBed: (bedId: string, position: BedPosition) => void;
   onResizeBed: (bedId: string, bounds: BedBounds) => void;

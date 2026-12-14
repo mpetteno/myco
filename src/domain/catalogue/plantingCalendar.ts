@@ -21,8 +21,8 @@ export function regionalCalendar(
 export type PlantingSeason = 'now' | 'outside' | 'unavailable' | 'unknown';
 /** The calendar entries of a crop for some kinds of work, and those open in the month asked about. */
 export type PlantingWindow = {
-  readonly entries: PlantCalendarEntry[];
-  readonly active: PlantCalendarEntry[];
+  readonly entries: readonly PlantCalendarEntry[];
+  readonly active: readonly PlantCalendarEntry[];
   readonly season: PlantingSeason;
 };
 export function plantingWindow(

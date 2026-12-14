@@ -60,7 +60,7 @@ export type AreaPlanDraft = {
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   catalogue: Catalogue | null;
-  mixtures: SeedMixture[];
+  mixtures: readonly SeedMixture[];
   loading: boolean;
   error: string;
   setError: Dispatch<SetStateAction<string>>;
@@ -82,7 +82,7 @@ export type AreaPlanDraft = {
 export type BedEditor = {
   bed: Bed;
   userId: string;
-  setGroundWork: (areaId: string | undefined, work: GroundWork[]) => void;
+  setGroundWork: (areaId: string | undefined, work: readonly GroundWork[]) => void;
   draft: AreaPlanDraft;
   resizing: boolean;
   setResizing: (active: boolean) => void;
@@ -92,10 +92,10 @@ export type BedEditor = {
   suggestionLocation: GardenLocation | undefined;
   applySuggestion: (suggestion: PlantingSuggestion) => void;
   applyAreaSuggestion: (suggestion: PlantingSuggestion, areaId?: string, componentId?: string | null) => void;
-  rows: PatternRowArea[];
+  rows: readonly PatternRowArea[];
   preview: PlantingPreview;
   cropColors: CropColorMap;
-  advice: PlantingAdvice[];
+  advice: readonly PlantingAdvice[];
   validation: string | null;
   dirty: boolean;
   leaving: boolean;
@@ -135,7 +135,7 @@ export function useBedEditor({
   beforeLeaving: () => Promise<string | null>;
   onBack: () => void;
   suggestionContext?: SuggestionContext;
-  gardenBeds?: Bed[];
+  gardenBeds?: readonly Bed[];
   initialAreaId?: string;
 }): BedEditor {
   const { t } = useI18n();
@@ -154,7 +154,7 @@ export function useBedEditor({
   }
   const resizing = !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId);
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
-  const [mixtures, setMixtures] = useState<SeedMixture[]>([]);
+  const [mixtures, setMixtures] = useState<readonly SeedMixture[]>([]);
   const [mulchCatalogue, setMulchCatalogue] = useState<MulchCatalogue | null>(null);
   const [loading, setLoading] = useState(true),
     [attempt, setAttempt] = useState(0),
@@ -629,7 +629,7 @@ export function useBedEditor({
   function discardDraft() {
     resetFromBed(bed);
   }
-  function setGroundWork(areaId: string | undefined, work: GroundWork[]) {
+  function setGroundWork(areaId: string | undefined, work: readonly GroundWork[]) {
     const groundWork = work.length ? work : undefined;
     setPlan((current) =>
       areaId

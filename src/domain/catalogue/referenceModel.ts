@@ -30,74 +30,78 @@ export const referenceTables = [
   'mulch_categories',
 ] as const;
 export type ReferenceTable = (typeof referenceTables)[number];
-export type ReferenceRow = { id: string; version: number; [key: string]: unknown };
-export type GuidanceOwner = { plant_type_id: string; cultivar_id: string | null };
+export type ReferenceRow = { readonly id: string; readonly version: number; readonly [key: string]: unknown };
+export type GuidanceOwner = { readonly plant_type_id: string; readonly cultivar_id: string | null };
 export type CareGuidance = ReferenceRow &
   GuidanceOwner & {
-    sun_requirement: SunRequirement | null;
-    tolerates_shade: boolean | null;
-    rotation_years: number | null;
-    organic_feed_level: FeedLevel | null;
-    feed_in_planting_hole: boolean | null;
-    monthly_feed: boolean | null;
-    reduce_water_before_harvest: boolean | null;
-    stop_water_before_harvest: boolean | null;
-    watering_notes: string | null;
-    seedbed_transplant_min_days?: number | null;
-    seedbed_transplant_max_days?: number | null;
-    seedbed_survival_percent?: number | null;
+    readonly sun_requirement: SunRequirement | null;
+    readonly tolerates_shade: boolean | null;
+    readonly rotation_years: number | null;
+    readonly organic_feed_level: FeedLevel | null;
+    readonly feed_in_planting_hole: boolean | null;
+    readonly monthly_feed: boolean | null;
+    readonly reduce_water_before_harvest: boolean | null;
+    readonly stop_water_before_harvest: boolean | null;
+    readonly watering_notes: string | null;
+    readonly seedbed_transplant_min_days?: number | null;
+    readonly seedbed_transplant_max_days?: number | null;
+    readonly seedbed_survival_percent?: number | null;
   };
 export type PlantDepth = ReferenceRow &
-  GuidanceOwner & { planting_method: PlantingMethod; depth_cm: number; notes: string };
-export type CalendarProfile = ReferenceRow & { name: string; code: string; notes: string };
+  GuidanceOwner & { readonly planting_method: PlantingMethod; readonly depth_cm: number; readonly notes: string };
+export type CalendarProfile = ReferenceRow & { readonly name: string; readonly code: string; readonly notes: string };
 export type CalendarCoverage = ReferenceRow & {
-  calendar_profile_id: string;
-  country_code: string;
-  region_code: string;
+  readonly calendar_profile_id: string;
+  readonly country_code: string;
+  readonly region_code: string;
 };
 export type PlantCalendarEntry = ReferenceRow &
   GuidanceOwner & {
-    calendar_profile_id: string;
-    activity: CalendarActivity;
-    planting_method: PlantingMethod;
-    notes: string;
+    readonly calendar_profile_id: string;
+    readonly activity: CalendarActivity;
+    readonly planting_method: PlantingMethod;
+    readonly notes: string;
   };
-export type CalendarWindow = ReferenceRow & { calendar_entry_id: string; start_month: number; end_month: number };
+export type CalendarWindow = ReferenceRow & {
+  readonly calendar_entry_id: string;
+  readonly start_month: number;
+  readonly end_month: number;
+};
 export type RotationRule = ReferenceRow & {
-  current_family_id: string | null;
-  current_plant_type_id: string | null;
-  previous_family_id: string | null;
-  previous_plant_type_id: string | null;
-  current_cultivar_id?: string | null;
-  previous_cultivar_id?: string | null;
-  relationship: RotationRelationship;
-  notes: string;
+  readonly current_family_id: string | null;
+  readonly current_plant_type_id: string | null;
+  readonly previous_family_id: string | null;
+  readonly previous_plant_type_id: string | null;
+  readonly current_cultivar_id?: string | null;
+  readonly previous_cultivar_id?: string | null;
+  readonly relationship: RotationRelationship;
+  readonly notes: string;
 };
 export type ReferenceData = {
-  plant_cultivars: ReferenceRow[];
-  plant_guidance: CareGuidance[];
-  plant_depths: PlantDepth[];
-  calendar_profiles: CalendarProfile[];
-  calendar_coverage: CalendarCoverage[];
-  plant_calendar_entries: PlantCalendarEntry[];
-  rotation_rules: RotationRule[];
-  mulch_categories: ReferenceRow[];
-  plant_types: ReferenceRow[];
-  plant_families: ReferenceRow[];
-  calendar_windows: CalendarWindow[];
-  isAdmin: boolean;
+  readonly plant_cultivars: readonly ReferenceRow[];
+  readonly plant_guidance: readonly CareGuidance[];
+  readonly plant_depths: readonly PlantDepth[];
+  readonly calendar_profiles: readonly CalendarProfile[];
+  readonly calendar_coverage: readonly CalendarCoverage[];
+  readonly plant_calendar_entries: readonly PlantCalendarEntry[];
+  readonly rotation_rules: readonly RotationRule[];
+  readonly mulch_categories: readonly ReferenceRow[];
+  readonly plant_types: readonly ReferenceRow[];
+  readonly plant_families: readonly ReferenceRow[];
+  readonly calendar_windows: readonly CalendarWindow[];
+  readonly isAdmin: boolean;
 };
 export type Field = {
-  key: string;
+  readonly key: string;
   /** The message that names the field. */
-  label: TranslationKey;
-  type?: 'number' | 'boolean' | 'text' | 'choice';
-  required?: boolean;
-  reference?: 'plant_types' | 'plant_cultivars' | 'calendar_profiles';
-  choices?: readonly string[];
-  min?: number;
-  max?: number;
-  step?: number;
+  readonly label: TranslationKey;
+  readonly type?: 'number' | 'boolean' | 'text' | 'choice';
+  readonly required?: boolean;
+  readonly reference?: 'plant_types' | 'plant_cultivars' | 'calendar_profiles';
+  readonly choices?: readonly string[];
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
 };
 const crop: Field = { key: 'plant_type_id', label: 'catalogue.label.crop', required: true, reference: 'plant_types' };
 const cultivar: Field = { key: 'cultivar_id', label: 'catalogue.label.cultivar', reference: 'plant_cultivars' };
@@ -123,7 +127,7 @@ const method: Field = {
   choices: plantingMethods,
   required: true,
 };
-export const referenceSections: Record<ReferenceTable, { label: TranslationKey; fields: Field[] }> = {
+export const referenceSections: Record<ReferenceTable, { label: TranslationKey; fields: readonly Field[] }> = {
   plant_cultivars: {
     label: 'catalogue.label.cultivars',
     fields: [

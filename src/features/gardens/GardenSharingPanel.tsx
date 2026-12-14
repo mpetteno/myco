@@ -17,7 +17,7 @@ type GardenSharingPanelProps = { gardenId: string; isOwner: boolean };
 
 export function GardenSharingPanel({ gardenId, isOwner }: GardenSharingPanelProps) {
   const { t } = useI18n();
-  const [members, setMembers] = useState<GardenMember[]>([]);
+  const [members, setMembers] = useState<readonly GardenMember[]>([]);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);

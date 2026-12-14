@@ -29,43 +29,52 @@ import type { GroundObservation } from './groundHistory';
 import { areaPlants, groundArea, intersection, precedingCrops, subtract } from './groundHistory';
 
 export type SuggestionReason = {
-  code: keyof typeof suggestionMessages;
-  values?: Record<string, string | number>;
-  sourceIds?: string[];
-  caution?: boolean;
-  plant?: PlantSnapshot;
-  family?: PlantSnapshot;
+  readonly code: keyof typeof suggestionMessages;
+  readonly values?: Record<string, string | number>;
+  readonly sourceIds?: readonly string[];
+  readonly caution?: boolean;
+  readonly plant?: PlantSnapshot;
+  readonly family?: PlantSnapshot;
 };
 export type PlantingSuggestion = {
-  id: string;
-  category: 'planting' | 'green_manure';
-  label: string;
-  plants: PlantSnapshot[];
-  areaId: string;
-  reasons: SuggestionReason[];
-  season: PlantingSeason;
-  action?: { selectionKey: string; purpose: AreaPurpose; componentId?: string; planKey?: string };
+  readonly id: string;
+  readonly category: 'planting' | 'green_manure';
+  readonly label: string;
+  readonly plants: readonly PlantSnapshot[];
+  readonly areaId: string;
+  readonly reasons: readonly SuggestionReason[];
+  readonly season: PlantingSeason;
+  readonly action?: {
+    readonly selectionKey: string;
+    readonly purpose: AreaPurpose;
+    readonly componentId?: string;
+    readonly planKey?: string;
+  };
 };
 /** Whether the regional calendar says a crop can go in now. */
-export type CareReference = { plant: PlantSnapshot; guidance: Record<string, unknown>; reasons: SuggestionReason[] };
+export type CareReference = {
+  readonly plant: PlantSnapshot;
+  readonly guidance: Record<string, unknown>;
+  readonly reasons: readonly SuggestionReason[];
+};
 export type SuggestionInput = {
-  bed: Bed;
-  plan: BedAreaPlan;
-  selectedId: string | null;
-  componentId?: string | null;
-  date: string;
-  location?: GardenLocation;
-  catalogue: Catalogue;
-  references: ReferenceData | null;
-  mixtures: SeedMixture[];
-  history: GroundObservation[] | null;
+  readonly bed: Bed;
+  readonly plan: BedAreaPlan;
+  readonly selectedId: string | null;
+  readonly componentId?: string | null;
+  readonly date: string;
+  readonly location?: GardenLocation;
+  readonly catalogue: Catalogue;
+  readonly references: ReferenceData | null;
+  readonly mixtures: readonly SeedMixture[];
+  readonly history: readonly GroundObservation[] | null;
 };
 export type SuggestionResult = {
-  candidates: PlantingSuggestion[];
-  current: PlantingSuggestion | null;
-  care: CareReference[];
-  notices: SuggestionReason[];
-  cover: boolean;
+  readonly candidates: readonly PlantingSuggestion[];
+  readonly current: PlantingSuggestion | null;
+  readonly care: readonly CareReference[];
+  readonly notices: readonly SuggestionReason[];
+  readonly cover: boolean;
 };
 
 export function suggest(input: SuggestionInput): SuggestionResult {
@@ -127,7 +136,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
         sourceIds: [observation.eventId],
       });
   }
-  const neighboringGround = target.reduce<BedBounds[]>(
+  const neighboringGround = target.reduce<readonly BedBounds[]>(
     (parts, region) => parts.flatMap((part) => subtract(part, region)),
     [bed],
   );
@@ -137,7 +146,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
     )
     .map((observation) => observation.plant);
 
-  function evaluate(plants: PlantSnapshot[], mixture = false) {
+  function evaluate(plants: readonly PlantSnapshot[], mixture = false) {
     const reasons: SuggestionReason[] = [];
     const seasons: PlantingSuggestion['season'][] = [];
     for (const plant of plants) {
@@ -350,7 +359,7 @@ export function suggest(input: SuggestionInput): SuggestionResult {
         });
       }
     for (const mixture of mixed ? [] : input.mixtures) {
-      let plants: PlantSnapshot[];
+      let plants: readonly PlantSnapshot[];
       try {
         plants = snapshotSeedMixture(mixture, catalogue).components.map((c) => c.plant);
       } catch {

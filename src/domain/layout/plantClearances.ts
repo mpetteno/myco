@@ -15,7 +15,7 @@ export const clearanceSideLabels = {
 export type PlantClearances = Partial<Record<ClearanceSide, number>>;
 
 /** What the clearances of a row depend on: its own values and the smallest distance its crops allow. */
-export type ClearanceArea = { clearancesCm?: PlantClearances; minimumClearanceCm: number };
+export type ClearanceArea = { readonly clearancesCm?: PlantClearances; readonly minimumClearanceCm: number };
 export function effectiveClearances(area: ClearanceArea): Record<ClearanceSide, number> {
   const minimum = area.minimumClearanceCm;
   return Object.fromEntries(clearanceSides.map((side) => [side, area.clearancesCm?.[side] ?? minimum])) as Record<

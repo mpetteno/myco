@@ -13,9 +13,18 @@ import { mulchEstimateSettings } from './mulchEstimate';
 export const PLANT_CLEARANCE_RADIUS_CM = 5;
 export const MAX_MULCH_LAYERS = 8;
 // weightPerUnit is kg/m³ for bulk mulch and kg/m² for sheet mulch.
-export type MulchLayer = { id: string; material: MulchType; depthCm?: number; weightPerUnit?: number };
-export type MulchArea = BedBounds & { id: string; name: string; layers: MulchLayer[] };
-export type BedMulchPlan = { version: 1; areas: MulchArea[] };
+export type MulchLayer = {
+  readonly id: string;
+  readonly material: MulchType;
+  readonly depthCm?: number;
+  readonly weightPerUnit?: number;
+};
+export type MulchArea = BedBounds & {
+  readonly id: string;
+  readonly name: string;
+  readonly layers: readonly MulchLayer[];
+};
+export type BedMulchPlan = { readonly version: 1; readonly areas: readonly MulchArea[] };
 
 const mulchAreasFit = (plan: BedMulchPlan | undefined, size: GardenDimensions) =>
   !plan ||

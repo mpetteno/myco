@@ -9,14 +9,14 @@ import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
 export type TransplantSource = 'seedbed' | 'external';
 export type TransplantBatch = {
-  cropKey: string;
-  source: TransplantSource;
-  positions: string[];
-  seedbedCount?: number;
-  sowingBatchId?: string;
+  readonly cropKey: string;
+  readonly source: TransplantSource;
+  readonly positions: readonly string[];
+  readonly seedbedCount?: number;
+  readonly sowingBatchId?: string;
 };
-export type TransplantScope = { bedId?: string; areaId?: string };
-export type TransplantArea = { area: PatternRowArea; points: PatternPoint[] };
+export type TransplantScope = { readonly bedId?: string; readonly areaId?: string };
+export type TransplantArea = { readonly area: PatternRowArea; readonly points: readonly PatternPoint[] };
 
 export function isTransplantBatch(value: unknown): value is TransplantBatch {
   if (!value || typeof value !== 'object') return false;
@@ -59,11 +59,11 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
   if (!preview.error) return { area: saved, points: preview.points };
 }
 
-export function positionsForCrop(points: PatternPoint[], cropKey: string): string[] {
+export function positionsForCrop(points: readonly PatternPoint[], cropKey: string): string[] {
   return points.filter((point) => plantSelectionKey(point.plant) === cropKey).map((point) => point.positionId);
 }
 
-export function plantedPositions(target: TransplantArea, current?: TransplantArea): string[] {
+export function plantedPositions(target: TransplantArea, current?: TransplantArea): readonly string[] {
   if (
     !current ||
     current.area.widthCm !== target.area.widthCm ||
@@ -102,7 +102,7 @@ export function defaultTransplantSource(
 }
 
 export function transplantBatchLines(
-  lines: SeedbedPlanLine[] | undefined,
+  lines: readonly SeedbedPlanLine[] | undefined,
   batch: TransplantBatch,
 ): SeedbedPlanLine[] | undefined {
   return lines

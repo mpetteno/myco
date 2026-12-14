@@ -6,7 +6,7 @@ const ANY_YEAR = 2024;
 /** The most windows one calendar entry keeps. */
 export const MAX_MONTH_WINDOWS = 24;
 
-export type MonthWindow = { start_month: number; end_month: number };
+export type MonthWindow = { readonly start_month: number; readonly end_month: number };
 export const monthInWindow = (month: number, start: number, end: number): boolean =>
   start <= end ? month >= start && month <= end : month >= start || month <= end;
 export function normalizeWindows(windows: readonly MonthWindow[]): MonthWindow[] {

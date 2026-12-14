@@ -15,7 +15,7 @@ type CatalogueEntriesProps = {
   section: CatalogueSection;
   search: string;
   onRemove?: (entry: CatalogueSelection) => void;
-  onOpen?: (entry: CatalogueSelection, siblings: CatalogueSelection[]) => void;
+  onOpen?: (entry: CatalogueSelection, siblings: readonly CatalogueSelection[]) => void;
   onEdit: (entry: CatalogueSelection) => void;
   onGuidance?: (entry: PlantType) => void;
 };
@@ -74,7 +74,7 @@ export function CatalogueEntries({
     const item = data.plants.find((row) => row.id === target.id);
     return `${item ? cropName(item) : t('catalogue.unknownPlant')} (${t('catalogue.label.crop')})`;
   };
-  let cards: ReactNode[];
+  let cards: readonly ReactNode[];
   if (section === 'families') {
     const matches = data.families
       .filter((item) =>

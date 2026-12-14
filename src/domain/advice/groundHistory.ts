@@ -6,14 +6,15 @@ import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { compareEvents } from '@/domain/records/gardenHistory';
+import type { Mutable } from '@/shared/types/mutable';
 
 export type GroundObservation = BedBounds & {
-  plant: PlantSnapshot;
-  since: string;
-  lastDate: string;
-  endedAt?: string;
-  eventId: string;
-  order: number;
+  readonly plant: PlantSnapshot;
+  readonly since: string;
+  readonly lastDate: string;
+  readonly endedAt?: string;
+  readonly eventId: string;
+  readonly order: number;
 };
 
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
@@ -55,11 +56,11 @@ export const groundArea = (bounds: BedBounds): number => bounds.widthCm * bounds
 // Identity is crop + physical rectangle, never a bed or area ID. Checkpoints
 // extend observations; they are not sowing events. Absence supplies an upper
 // bound on removal, not a harvest date.
-export function groundHistory(events: GardenEventSnapshot[], date: string): GroundObservation[] {
+export function groundHistory(events: readonly GardenEventSnapshot[], date: string): GroundObservation[] {
   const result: GroundObservation[] = [];
-  let active = new Map<string, GroundObservation>();
+  let active = new Map<string, Mutable<GroundObservation>>();
   for (const event of [...events].filter((e) => e.status !== 'planned' && e.date <= date).sort(compareEvents)) {
-    const next = new Map<string, GroundObservation>();
+    const next = new Map<string, Mutable<GroundObservation>>();
     for (const bed of event.document.beds) {
       const plan = areaPlanFromBed(bed);
       const regions = previewAreaPlan(plan, bed).regions;
@@ -109,9 +110,9 @@ export function groundHistory(events: GardenEventSnapshot[], date: string): Grou
 // Pick the most recently observed crops independently on each portion of ground.
 // Components observed together share precedence and must all remain represented.
 export function precedingCrops(
-  observations: GroundObservation[],
+  observations: readonly GroundObservation[],
   target: BedBounds,
-): { crops: { observation: GroundObservation; overlap: number }[]; unknownArea: number } {
+): { crops: readonly { observation: GroundObservation; overlap: number }[]; unknownArea: number } {
   const ordered = [...observations].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.order - a.order);
   let uncovered = [target];
   const result: { observation: GroundObservation; overlap: number }[] = [];

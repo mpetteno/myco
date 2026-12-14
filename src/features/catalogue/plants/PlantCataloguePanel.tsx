@@ -42,7 +42,7 @@ export function PlantCataloguePanel({
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<{ current?: CatalogueSelection } | null>(null);
-  const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: PlantDetailTarget[] }>();
+  const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [guidanceEditing, setGuidanceEditing] = useState(false);
   const [message, setMessage] = useState('');
   const detailScroll = useDetailScroll(!detail && !editing && !loading);
@@ -105,7 +105,7 @@ export function PlantCataloguePanel({
   function saved(key: 'families' | 'plants' | 'rules', entry: CatalogueSelection) {
     setData((current) => {
       if (!current) return current;
-      const entries = current[key] as CatalogueSelection[];
+      const entries = current[key] as readonly CatalogueSelection[];
       const next = entries.some((item) => item.id === entry.id)
         ? entries.map((item) => (item.id === entry.id ? entry : item))
         : [...entries, entry];

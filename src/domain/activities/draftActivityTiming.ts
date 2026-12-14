@@ -65,7 +65,7 @@ export function windowTiming(window: DateRange, preferred = suggestedDay(window)
 
 export function preparationTiming(
   row: Suggestion,
-  outdoor: { activity: Suggestion; date: string }[],
+  outdoor: readonly { activity: Suggestion; date: string }[],
   today: string,
 ): ActivityTiming | undefined {
   if (!isPreparationActivity(row.type)) return undefined;
@@ -145,7 +145,7 @@ export function needsGroundPreparation(review: ActivityReview, row: Suggestion):
 
 export function seedbedShortages(
   row: Suggestion,
-  events: SeedbedEvent[] | undefined,
+  events: readonly SeedbedEvent[] | undefined,
   today: string,
 ): { plant: TimingPlant; needed: number; available: number }[] {
   if (row.type !== 'transplant' || !events || !row.seedbedPlan?.length) return [];

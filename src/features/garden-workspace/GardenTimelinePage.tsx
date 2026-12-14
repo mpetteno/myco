@@ -131,7 +131,7 @@ async function readTask(task: PlannedTask): Promise<GardenInspection> {
   return { kind: 'planned', date: latest.plannedDate, task: latest };
 }
 
-async function readDate(gardenId: string, date: string, events: WorkEvent[]): Promise<GardenInspection> {
+async function readDate(gardenId: string, date: string, events: readonly WorkEvent[]): Promise<GardenInspection> {
   const latest = latestRecorded(events, date);
   return latest
     ? { kind: 'recorded', date, event: await loadGardenEvent(gardenId, latest.id) }
@@ -204,10 +204,10 @@ export function GardenTimelinePage(props: Props) {
   const [activityReturn, setActivityReturn] = useState<{ date: string; view: GardenWorkspaceView; bed?: BedFocus }>();
   const inspectionRef = useRef(inspection);
   inspectionRef.current = inspection;
-  const [drafts, setDrafts] = useState<GardenDraftSummary[]>([]);
-  const [tasks, setTasks] = useState<PlannedTask[]>([]);
-  const [events, setEvents] = useState<WorkEvent[]>([]);
-  const [seedbedEvents, setSeedbedEvents] = useState<SeedbedEvent[]>();
+  const [drafts, setDrafts] = useState<readonly GardenDraftSummary[]>([]);
+  const [tasks, setTasks] = useState<readonly PlannedTask[]>([]);
+  const [events, setEvents] = useState<readonly WorkEvent[]>([]);
+  const [seedbedEvents, setSeedbedEvents] = useState<readonly SeedbedEvent[]>();
   const [seedbedError, setSeedbedError] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [draftListError, setDraftListError] = useState('');
@@ -919,7 +919,7 @@ export function GardenTimelinePage(props: Props) {
     details: TaskDetails,
     event: GardenEventDetails,
     target?: PlannedTask,
-    actual?: SeedbedActual[],
+    actual?: readonly SeedbedActual[],
     actualProductAmount?: number,
   ) {
     if (!action) return;
@@ -1118,7 +1118,7 @@ export function GardenTimelinePage(props: Props) {
     if (failure) throw failure;
   }
 
-  async function saveComposters(composters: Composter[], change: ComposterChange): Promise<string | null> {
+  async function saveComposters(composters: readonly Composter[], change: ComposterChange): Promise<string | null> {
     const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
     const layout = recorded ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : null;
     const date = inspection.date;

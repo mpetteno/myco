@@ -38,9 +38,9 @@ export function useAmendmentHistory(
   gardenId: string,
   revision: string,
   enabled: boolean,
-): { events: GardenEventSnapshot[] | undefined; loading: boolean; error: boolean; retry: () => void } {
+): { events: readonly GardenEventSnapshot[] | undefined; loading: boolean; error: boolean; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ key: string; events?: GardenEventSnapshot[] }>();
+  const [state, setState] = useState<{ key: string; events?: readonly GardenEventSnapshot[] }>();
   const key = JSON.stringify([gardenId, revision, attempt]);
   useEffect(() => {
     if (!enabled) return;
@@ -76,8 +76,8 @@ type Props = {
   catalogue: ReturnType<typeof useGroundCatalogue>;
   reference: ReturnType<typeof usePlanningReferences>;
   history: ReturnType<typeof useAmendmentHistory>;
-  items: WorkItem[];
-  onChange: (items: WorkItem[]) => void;
+  items: readonly WorkItem[];
+  onChange: (items: readonly WorkItem[]) => void;
 };
 
 const field =
@@ -110,7 +110,8 @@ export function PreparationAmendments({
   const finding = !!categories.length && (!reference.loaded || history.loading);
   const advice =
     catalogue.data && !finding ? amendmentAdvice(targets, catalogue.data, reference.references, recorded) : undefined;
-  const names = (plants: Parameters<typeof display.plant>[0][]) => [...new Set(plants.map(display.plant))].join(', ');
+  const names = (plants: readonly Parameters<typeof display.plant>[0][]) =>
+    [...new Set(plants.map(display.plant))].join(', ');
   const prior = advice ? names(priorAmendmentCrops(recorded, advice.target)) : '';
   const references = reference.references;
   const plantingHole = references
@@ -216,11 +217,11 @@ function AmendmentEntry({
   onChange,
 }: {
   advice?: AmendmentAdvice;
-  categories: ProductCategory[];
-  targets: AmendmentTarget[];
+  categories: readonly ProductCategory[];
+  targets: readonly AmendmentTarget[];
   location: (target: AmendmentTarget) => string;
-  items: WorkItem[];
-  onChange: (items: WorkItem[]) => void;
+  items: readonly WorkItem[];
+  onChange: (items: readonly WorkItem[]) => void;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();

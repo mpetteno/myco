@@ -12,7 +12,7 @@ import { BedResizeHandles } from './BedResizeHandles';
 import { BedShape } from './BedShape';
 
 type BedDrawingProps = {
-  beds: Bed[];
+  beds: readonly Bed[];
   garden: GardenDimensions;
   pixelsPerCm: number;
   dark: boolean;

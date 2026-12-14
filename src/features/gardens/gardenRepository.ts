@@ -50,7 +50,7 @@ export async function listGardens(): Promise<GardenSummary[]> {
     .select(columns)
     .order('updated_at', { ascending: false });
   if (error) throw gardenStorageError(error);
-  return (data as Row[]).map(summary);
+  return (data as readonly Row[]).map(summary);
 }
 
 export async function loadGarden(id: string): Promise<SavedGarden> {

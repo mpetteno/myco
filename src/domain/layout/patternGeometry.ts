@@ -3,6 +3,7 @@
 
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
+import type { Mutable } from '@/shared/types/mutable';
 
 import { checkAreaPlan } from './areaPlanValidation';
 import type { BedBounds } from './bed';
@@ -17,50 +18,58 @@ import { inRowComponentIndex, patternComponents, plantPositionId } from './rowPa
 const HALF_CELL_CM = GRID_SIZE_CM / 2;
 
 export type PatternPoint = {
-  xCm: number;
-  yCm: number;
-  areaId: string;
-  rowIndex: number;
-  componentId: string;
-  plant: PlantSnapshot;
-  positionId: string;
+  readonly xCm: number;
+  readonly yCm: number;
+  readonly areaId: string;
+  readonly rowIndex: number;
+  readonly componentId: string;
+  readonly plant: PlantSnapshot;
+  readonly positionId: string;
 };
 export type PatternGuide = {
-  areaId: string;
-  rowIndex: number;
-  componentId: string;
-  x1Cm: number;
-  y1Cm: number;
-  x2Cm: number;
-  y2Cm: number;
+  readonly areaId: string;
+  readonly rowIndex: number;
+  readonly componentId: string;
+  readonly x1Cm: number;
+  readonly y1Cm: number;
+  readonly x2Cm: number;
+  readonly y2Cm: number;
 };
 export type PatternWarning = {
-  areaId: string;
-  rowIndex: number;
-  componentIds: string[];
-  kind: 'row-spacing' | 'plant-spacing' | 'transition-spacing';
-  actualCm: number;
-  recommendedCm: number;
+  readonly areaId: string;
+  readonly rowIndex: number;
+  readonly componentIds: readonly string[];
+  readonly kind: 'row-spacing' | 'plant-spacing' | 'transition-spacing';
+  readonly actualCm: number;
+  readonly recommendedCm: number;
 };
-export type PatternRegion = BedBounds & { areaId: string; componentId: string; plant: PlantSnapshot };
+export type PatternRegion = BedBounds & {
+  readonly areaId: string;
+  readonly componentId: string;
+  readonly plant: PlantSnapshot;
+};
 export type PatternPreview = {
-  points: PatternPoint[];
-  rowGuides: PatternGuide[];
-  regions: PatternRegion[];
-  warnings: PatternWarning[];
-  counts: {
-    areaId: string;
-    plants: number;
-    rows: number;
-    components: { componentId: string; plant: PlantSnapshot; plants: number }[];
+  readonly points: readonly PatternPoint[];
+  readonly rowGuides: readonly PatternGuide[];
+  readonly regions: readonly PatternRegion[];
+  readonly warnings: readonly PatternWarning[];
+  readonly counts: readonly {
+    readonly areaId: string;
+    readonly plants: number;
+    readonly rows: number;
+    readonly components: readonly {
+      readonly componentId: string;
+      readonly plant: PlantSnapshot;
+      readonly plants: number;
+    }[];
   }[];
-  error: string | null;
+  readonly error: string | null;
 };
 
 /** Draws the rows of a plan. A plan that cannot be saved has no plants, only the reason. */
 export function previewAreaPlan(value: unknown, bed: GardenDimensions, t: Translator = english): PatternPreview {
   const checked = checkAreaPlan(value, bed, t);
-  const result: PatternPreview = {
+  const result: Mutable<PatternPreview> = {
     points: [],
     rowGuides: [],
     regions: [],
@@ -97,13 +106,13 @@ export function previewAreaPlan(value: unknown, bed: GardenDimensions, t: Transl
     const warn = (
       kind: PatternWarning['kind'],
       actualCm: number,
-      references: (number | null)[],
+      references: readonly (number | null)[],
       rowIndex: number,
-      ids: string[],
+      ids: readonly string[],
     ) => {
       // A missing member makes the pair's recommendation unknown.
       if (references.some((reference) => reference === null)) return;
-      const recommendedCm = Math.max(...(references as number[]));
+      const recommendedCm = Math.max(...(references as readonly number[]));
       if (actualCm < recommendedCm)
         result.warnings.push({ areaId: area.id, rowIndex, componentIds: ids, kind, actualCm, recommendedCm });
     };

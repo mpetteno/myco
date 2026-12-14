@@ -43,7 +43,7 @@ export type GardenAdviceSession = {
   draftId: string;
   title: string;
   reviewRevision: string;
-  seedbedEvents?: SeedbedEvent[];
+  seedbedEvents?: readonly SeedbedEvent[];
   onPlanActivity: (key: string) => void;
 };
 
@@ -372,11 +372,13 @@ function AreaCropIdeas({
   const display = useCatalogueText();
   const [componentId, setComponentId] = useState<string>();
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ catalogue: Catalogue | null; mixtures: SeedMixture[]; error: boolean }>({
-    catalogue: null,
-    mixtures: [],
-    error: false,
-  });
+  const [state, setState] = useState<{ catalogue: Catalogue | null; mixtures: readonly SeedMixture[]; error: boolean }>(
+    {
+      catalogue: null,
+      mixtures: [],
+      error: false,
+    },
+  );
   const pattern = area.kind === 'rows' ? area.pattern : undefined;
   const mixed = pattern && pattern.kind !== 'single' ? pattern : undefined;
   const component = mixed?.entries.find((entry) => entry.id === componentId) ?? mixed?.entries[0];

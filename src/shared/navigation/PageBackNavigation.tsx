@@ -27,7 +27,7 @@ export function PageBackLabel({ label, children }: { label: string; children: Re
 }
 
 export function usePageBackRegistry(): { back: PageBackAction | undefined; register: Register } {
-  const [actions, setActions] = useState<{ action: PageBackAction; priority: number }[]>([]);
+  const [actions, setActions] = useState<readonly { action: PageBackAction; priority: number }[]>([]);
   const register = useCallback<Register>((action, priority = 0) => {
     const entry = { action, priority };
     setActions((current) => [...current, entry]);

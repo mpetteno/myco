@@ -18,7 +18,7 @@ function restoreCrop(area: PlanArea, previous?: PlanArea): PlanArea {
   return { ...common, ...crop };
 }
 
-function restoreAreas(bed: Bed, previous: Bed | undefined, changes: ActivityChange[]): Bed {
+function restoreAreas(bed: Bed, previous: Bed | undefined, changes: readonly ActivityChange[]): Bed {
   const plan = areaPlanFromBed(bed);
   const areas = new Map<string, PlanArea>(plan.areas.map((area) => [area.id, area]));
   const baseAreas = new Map(previous ? areaPlanFromBed(previous).areas.map((area) => [area.id, area]) : []);
@@ -42,12 +42,12 @@ function restoreAreas(bed: Bed, previous: Bed | undefined, changes: ActivityChan
 export function undoDraftActivityChanges(
   document: GardenDocument,
   base: GardenDocument,
-  changes: ActivityChange[],
+  changes: readonly ActivityChange[],
 ): GardenDocument {
   if (!changes.length) return document;
   const beds = new Map(document.beds.map((bed) => [bed.id, bed]));
   const baseBeds = new Map(base.beds.map((bed) => [bed.id, bed]));
-  const byBed = new Map<string, ActivityChange[]>();
+  const byBed = new Map<string, readonly ActivityChange[]>();
   const checkSeedbedLinks = new Set<string>();
   for (const change of changes) {
     if (change.bed) byBed.set(change.bed, [...(byBed.get(change.bed) ?? []), change]);

@@ -6,7 +6,7 @@ import type { GardenDimensions } from '@/domain/layout/garden';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type AreaRowDistanceGuidesProps = {
-  measurements: AreaMeasurement[];
+  measurements: readonly AreaMeasurement[];
   bed: GardenDimensions;
   pixelsPerCm: number;
   dark: boolean;

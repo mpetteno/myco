@@ -34,7 +34,7 @@ export function NoteForm({
   gardenId: string;
   note?: Note;
   initialTarget: NoteTarget;
-  targets: NoteTarget[];
+  targets: readonly NoteTarget[];
   pending: boolean;
   onPending: (pending: boolean) => void;
   onDirty: () => void;

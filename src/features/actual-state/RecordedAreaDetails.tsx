@@ -25,7 +25,7 @@ export function RecordedAreaDetails({
 }: {
   area: PlanArea;
   counts?: PlantingPreview['counts'][number];
-  transplants?: SeedbedChange[];
+  transplants?: readonly SeedbedChange[];
   showName?: boolean;
 }) {
   const { t, locale } = useI18n();

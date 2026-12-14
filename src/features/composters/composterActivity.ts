@@ -52,7 +52,8 @@ export function describeComposterChange(
     if (bin.shape === previous.shape) {
       after.forEach(([field, value], index) => fieldChange(field, before[index][1], value));
     } else {
-      const describe = (values: [string, string][]) => values.map(([field, value]) => `${field} ${value}`).join(', ');
+      const describe = (values: readonly [string, string][]) =>
+        values.map(([field, value]) => `${field} ${value}`).join(', ');
       fieldChange(t('composter.activity.dimensions'), describe(before), describe(after));
     }
   }

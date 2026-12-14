@@ -6,17 +6,22 @@ import { storageError } from '@/shared/errors/gardenErrors';
 // the database function replaces the catalogue and keeps production's IDs.
 export type CatalogueRow = Record<string, unknown>;
 export type CatalogueExport = {
-  format: 'myco-catalogue';
-  formatVersion: 2;
-  exportedAt: string;
-  schemaVersion: string | null;
-  tables: Record<string, CatalogueRow[]>;
+  readonly format: 'myco-catalogue';
+  readonly formatVersion: 2;
+  readonly exportedAt: string;
+  readonly schemaVersion: string | null;
+  readonly tables: Record<string, readonly CatalogueRow[]>;
 };
-export type CatalogueFileSummary = { exportedAt: string; schemaVersion: string | null; tables: number; rows: number };
+export type CatalogueFileSummary = {
+  readonly exportedAt: string;
+  readonly schemaVersion: string | null;
+  readonly tables: number;
+  readonly rows: number;
+};
 export type CatalogueImportResult = {
-  tables: Record<string, number>;
-  ignoredColumns: Record<string, string[]>;
-  missingTables: string[];
+  readonly tables: Record<string, number>;
+  readonly ignoredColumns: Record<string, readonly string[]>;
+  readonly missingTables: readonly string[];
 };
 
 export function parseCatalogueFile(text: string): CatalogueExport {

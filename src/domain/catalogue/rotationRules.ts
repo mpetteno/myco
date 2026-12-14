@@ -15,14 +15,18 @@ export const automaticFamilyPredecessor = (familyId: string | undefined): string
 /** What the rotation rules say about growing one crop after another. */
 export type RotationAdvice = {
   /** The most specific rules that match the two crops. */
-  readonly rules: RotationRule[];
+  readonly rules: readonly RotationRule[];
   readonly relationship: RotationRelationship | 'unknown';
   /** True when no rule matches and both crops belong to the same family, which is a crop to avoid. */
   readonly automatic: boolean;
 };
 // Explicit rules always take precedence over the calculated family fallback.
 // Preserve the existing specificity weights and caution-first tie breaking.
-export function rotationAdvice(current: RotationPlant, previous: RotationPlant, rules: RotationRule[]): RotationAdvice {
+export function rotationAdvice(
+  current: RotationPlant,
+  previous: RotationPlant,
+  rules: readonly RotationRule[],
+): RotationAdvice {
   const matches = (rule: RotationRule, prefix: RuleSide, plant: RotationPlant) =>
     rule[`${prefix}_cultivar_id`]
       ? rule[`${prefix}_cultivar_id`] === plant.cultivarId

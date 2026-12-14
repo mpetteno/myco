@@ -1,5 +1,6 @@
 import type { MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { isLivingMulch, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
+import type { Mutable } from '@/shared/types/mutable';
 import { CM2_PER_M2, formatSquareMetres } from '@/shared/units/area';
 import { CM3_PER_LITRE, LITRES_PER_M3 } from '@/shared/units/volume';
 
@@ -7,9 +8,9 @@ import type { BedBounds } from './bed';
 import { compostWeightReference } from './composter';
 import type { MulchArea, MulchLayer } from './mulchPlan';
 
-type Settings = { estimateMode: MulchEstimateMode; defaultDepthCm?: number };
+type Settings = { readonly estimateMode: MulchEstimateMode; readonly defaultDepthCm?: number };
 type Unit = 'L' | 'm²';
-type Estimate = { unit: Unit; quantity: number | null; weightKg: number | null };
+type Estimate = { readonly unit: Unit; readonly quantity: number | null; readonly weightKg: number | null };
 
 const CM_PER_M = 100;
 
@@ -79,7 +80,7 @@ export function totalMulchEstimates(
 ): (Estimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number })[] {
   const totals = new Map<
     string,
-    Estimate & { key: string; material: MulchType; missingDepth: number; missingWeight: number }
+    Mutable<Estimate> & { key: string; material: MulchType; missingDepth: number; missingWeight: number }
   >();
   for (const area of areas) {
     for (const layer of area.layers) {

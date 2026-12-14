@@ -6,7 +6,7 @@ import type { GardenDimensions } from './garden';
 /** A new area that cannot have the whole bed or half of it is tried at this size. */
 const PREFERRED_AREA_SIZE_CM = 100;
 
-export function freeArea(size: GardenDimensions, areas: BedBounds[]): BedBounds | null {
+export function freeArea(size: GardenDimensions, areas: readonly BedBounds[]): BedBounds | null {
   const widths = [
     ...new Set([
       size.widthCm,

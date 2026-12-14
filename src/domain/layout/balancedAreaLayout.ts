@@ -10,29 +10,29 @@ import type { RowDirection } from './plantingPlan';
 /** What laying out the rows of an area depends on. */
 export type RowLayoutArea = BedBounds &
   ClearanceArea & {
-    rowDirection: RowDirection;
+    readonly rowDirection: RowDirection;
     /** How many rows to place, or null to place as many as the row spacing allows. */
-    rowCount: number | null;
-    rowSpacingCm: number;
-    plantSpacingCm: number;
+    readonly rowCount: number | null;
+    readonly rowSpacingCm: number;
+    readonly plantSpacingCm: number;
     /** Named in the message when the rows do not fit. */
-    cropName: string;
+    readonly cropName: string;
   };
 
 /** Where the rows of an area lie and how far apart its plants stand, in cm on the bed. */
 export type RowLayout = {
   /** Whether the rows run along the width of the bed. */
-  alongWidth: boolean;
-  alongStart: number;
-  alongEnd: number;
+  readonly alongWidth: boolean;
+  readonly alongStart: number;
+  readonly alongEnd: number;
   /** Plants along one row. */
-  columns: number;
-  rows: number;
-  rowPosition: (index: number) => number;
-  plantStep: number;
-  rowStep: number;
+  readonly columns: number;
+  readonly rows: number;
+  readonly rowPosition: (index: number) => number;
+  readonly plantStep: number;
+  readonly rowStep: number;
   /** Why the rows do not fit, in the reader's language; null when they do. */
-  error: string | null;
+  readonly error: string | null;
 };
 
 export function balancedAreaLayout(area: RowLayoutArea, t: Translator = english): RowLayout {

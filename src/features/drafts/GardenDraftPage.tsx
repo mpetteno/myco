@@ -12,7 +12,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 
 type PickerProps = {
   userId: string;
-  drafts: GardenDraftSummary[];
+  drafts: readonly GardenDraftSummary[];
   selectedId?: string;
   busy: boolean;
   loaded: boolean;

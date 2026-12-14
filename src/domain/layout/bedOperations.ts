@@ -7,7 +7,7 @@ import type { GardenDimensions } from './garden';
 export function getPastedBed(
   copied: BedCopy,
   garden: GardenDimensions,
-  beds: Bed[],
+  beds: readonly Bed[],
   id: string,
   obstacles: readonly LayoutFootprint[] = beds,
 ): Bed | null {

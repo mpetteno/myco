@@ -56,8 +56,8 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
   if (admin.error) throw mulchCatalogueError(admin.error);
   if (categoryResult.error) throw mulchCatalogueError(categoryResult.error);
   const plants = await loadCatalogue(userId);
-  const categories = (categoryResult.data ?? []) as MulchCategory[];
-  const stored = (types.data as MulchRow[]).map(fromRow).map((type) => ({
+  const categories = (categoryResult.data ?? []) as readonly MulchCategory[];
+  const stored = (types.data as readonly MulchRow[]).map(fromRow).map((type) => ({
     ...type,
     categoryCode: categories.find((item) => item.id === type.categoryId)?.code,
     // Living mulch is chosen as a plant: a stored living row is never an independent choice.

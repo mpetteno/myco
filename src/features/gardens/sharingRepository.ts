@@ -18,7 +18,7 @@ function sharingError(problem: unknown): GardenStorageError {
 export async function listGardenMembers(gardenId: string): Promise<GardenMember[]> {
   const { data, error } = await getSupabaseClient().rpc('list_garden_members', { p_garden_id: gardenId });
   if (error) throw sharingError(error);
-  return (data as { user_id: string; email: string }[]).map((member) => ({
+  return (data as readonly { user_id: string; email: string }[]).map((member) => ({
     userId: member.user_id,
     email: member.email,
   }));

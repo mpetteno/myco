@@ -96,7 +96,7 @@ export function ReadOnlyBed({
   const index = rows.findIndex((item) => item.id === area?.id);
   const [selectingPlants, setSelectingPlants] = useState(false);
   const [plantArea, setPlantArea] = useState<string>();
-  const [positions, setPositions] = useState<string[]>([]);
+  const [positions, setPositions] = useState<readonly string[]>([]);
   const [selectedCropKey, setSelectedCropKey] = useState('');
   const [positionList, setPositionList] = useState(false);
   const [kind, setKind] = useState<PlantOutcomeKind>();
@@ -314,7 +314,7 @@ export function ReadOnlyBed({
       )}
       {!!plantArea && (
         <div className="grid gap-1 border-t border-stone-200 pt-2 dark:border-stone-800">
-          {(Object.keys(outcomeActionLabels) as PlantOutcomeKind[]).map((action) => (
+          {(Object.keys(outcomeActionLabels) as readonly PlantOutcomeKind[]).map((action) => (
             <Button
               key={action}
               type="button"
@@ -540,7 +540,7 @@ export function TimelinePreview({
 }: {
   inspection: GardenInspection;
   bedId?: string;
-  seedbedEvents?: SeedbedEvent[];
+  seedbedEvents?: readonly SeedbedEvent[];
 }) {
   const { t } = useI18n();
   const document = inspectionDocument(inspection);
@@ -671,10 +671,10 @@ function SeedbedRecordPreview({
 }: {
   gardenId: string;
   taskId: string;
-  events?: SeedbedEvent[];
+  events?: readonly SeedbedEvent[];
 }) {
   const { t } = useI18n();
-  const [loaded, setLoaded] = useState<SeedbedEvent[] | null>();
+  const [loaded, setLoaded] = useState<readonly SeedbedEvent[] | null>();
   const event = (events ?? loaded)?.find((item) => item.taskId === taskId);
   useEffect(() => {
     if (events) return;

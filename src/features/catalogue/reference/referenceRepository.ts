@@ -23,7 +23,7 @@ export async function loadReferenceData(userId: string): Promise<ReferenceData> 
           .order('id')
           .range(offset, offset + READ_PAGE_SIZE - 1);
         if (error) throw catalogueError(error);
-        rows.push(...(data as ReferenceRow[]));
+        rows.push(...(data as readonly ReferenceRow[]));
         if (data.length < READ_PAGE_SIZE) return rows;
       }
     }),
@@ -39,7 +39,7 @@ export async function saveReference(
   table: ReferenceTable,
   payload: Record<string, unknown>,
   current?: ReferenceRow,
-  windows?: { start_month: number; end_month: number }[],
+  windows?: readonly { start_month: number; end_month: number }[],
 ): Promise<ReferenceRow> {
   if (!referenceTables.includes(table)) throw storageError('translation.errorFields');
   const client = getSupabaseClient();

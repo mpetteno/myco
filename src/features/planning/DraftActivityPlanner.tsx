@@ -132,7 +132,7 @@ type Props = {
   source: DraftSource;
   userId: string;
   activityFocus?: string;
-  seedbedEvents?: SeedbedEvent[];
+  seedbedEvents?: readonly SeedbedEvent[];
   bedId?: string;
   manualTitle?: string;
   manualDate?: string;
@@ -140,7 +140,7 @@ type Props = {
   onClose: () => void;
   onDraftChanged: (draft: GardenDraft) => void;
   onUnplanned: (id: string) => void;
-  onSaved: (tasks: PlannedTask[], close: boolean) => void;
+  onSaved: (tasks: readonly PlannedTask[], close: boolean) => void;
 };
 
 type Row = ScheduleRow & {
@@ -158,12 +158,12 @@ type ScheduledTransplantEdit = { task: PlannedTask; batch: TransplantBatch };
 type Removal = { row: Row; removeCrops: boolean; positionsOnly?: boolean };
 // Either a sowing count override (`countOnly`) or the seedbed link of a transplant added by hand.
 type SeedbedChange = { link: SeedbedLink; countOnly?: true; manualTransplantId?: string };
-type ReviewContext = { source: DraftSource; review: ActivityReview; proposals: Suggestion[] };
+type ReviewContext = { source: DraftSource; review: ActivityReview; proposals: readonly Suggestion[] };
 type RefreshContext = {
   source: DraftSource;
   keepSowings: boolean;
   removedKeys: ReadonlySet<string>;
-  editedRows: Row[];
+  editedRows: readonly Row[];
 };
 const rowActivity = (row: Row): Suggestion =>
   row.suggestion ?? {
@@ -186,7 +186,7 @@ const reservationForTask = (task: PlannedTask) => {
   return { id, bedId, areaId, changes };
 };
 function transplantSupplyLines(
-  lines: SeedbedPlanLine[] | undefined,
+  lines: readonly SeedbedPlanLine[] | undefined,
   batch: TransplantBatch,
   count = homeGrownCount(batch),
 ) {
@@ -198,7 +198,7 @@ function transplantSupplyLines(
 }
 const itemActivity = (item: PlanItem) => (item.kind === 'draft' ? rowActivity(item.row) : item.row);
 const itemStatus = (item: PlanItem) => (item.kind === 'draft' ? 'remaining' : item.kind);
-function committedGroupStatus(items: Pick<PlanItem, 'kind'>[]) {
+function committedGroupStatus(items: readonly Pick<PlanItem, 'kind'>[]) {
   if (items.some((item) => item.kind === 'scheduled')) return 'scheduled';
   if (items.some((item) => item.kind === 'completed')) return 'completed';
   // Transplant drafts without available positions already count as planned.
@@ -279,7 +279,7 @@ function companionCrop(activity: Suggestion) {
     (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].plant) : undefined)
   );
 }
-function sowingDestinations(lines: SeedbedPlanLine[]) {
+function sowingDestinations(lines: readonly SeedbedPlanLine[]) {
   return lines.flatMap(({ plant, sources }) =>
     sources.map((source) => ({
       plant,
@@ -297,7 +297,7 @@ function savedRow({ suggestion, seedbedPlan: _seedbed, ...row }: Row): SavedPlan
 }
 const draftRowKey = (row: SavedPlanRow) => (row.activityKey ? `activity:${row.activityKey}` : `manual:${row.id}`);
 
-function editableSavedRows(saved: SavedPlanRow[], review: ActivityReview) {
+function editableSavedRows(saved: readonly SavedPlanRow[], review: ActivityReview) {
   const scheduled = new Set(review.related.filter((row) => row.status === 'planned').map((row) => row.id));
   const editable = saved.flatMap((row) => {
     if (scheduled.has(row.id)) return [];
@@ -309,8 +309,8 @@ function editableSavedRows(saved: SavedPlanRow[], review: ActivityReview) {
   return editable.filter((row) => !row.greenManureCut?.sowingId || !pairedSowings.has(row.greenManureCut.sowingId));
 }
 
-function manualDraftRows(saved: SavedPlanRow[], nextSource: DraftSource): Row[] {
-  return saved.flatMap((row) => {
+function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: DraftSource): Row[] {
+  return saved.flatMap((row): Row[] => {
     if (row.activityKey) return [];
     if (
       row.bedId &&
@@ -359,7 +359,7 @@ function scopedRowSeedbed(
     : lines;
 }
 
-function storedProposal(cached: SavedPlanRow[], proposal: Suggestion) {
+function storedProposal(cached: readonly SavedPlanRow[], proposal: Suggestion) {
   const exact = cached.find((row) => row.activityKey === activityKey(proposal));
   if (exact || !proposal.transplantCropKey) return exact;
   const grouped = cached.find((row) => {
@@ -372,7 +372,7 @@ function storedProposal(cached: SavedPlanRow[], proposal: Suggestion) {
     )
       return false;
     try {
-      const lines = JSON.parse(row.activityKey)[4] as SeedbedPlanLine[] | undefined;
+      const lines = JSON.parse(row.activityKey)[4] as readonly SeedbedPlanLine[] | undefined;
       return Array.isArray(lines) && lines.some(({ plant }) => plantSelectionKey(plant) === proposal.transplantCropKey);
     } catch {
       return false;
@@ -565,7 +565,7 @@ function ReviewSchedule({
   const reference = usePlanningReferences(userId);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [stagedRemovals, setStagedRemovals] = useState<Removal[]>([]);
+  const [stagedRemovals, setStagedRemovals] = useState<readonly Removal[]>([]);
   const [refreshContext, setRefreshContext] = useState<RefreshContext>();
   const [saved, setSaved] = useState(false);
   const [unplannedTitle, setUnplannedTitle] = useState('');
@@ -1367,7 +1367,12 @@ function ReviewSchedule({
     setError('');
   }
 
-  function persistPlan(nextSource: DraftSource, nextRows: Row[], focus?: string, removedKeys?: ReadonlySet<string>) {
+  function persistPlan(
+    nextSource: DraftSource,
+    nextRows: readonly Row[],
+    focus?: string,
+    removedKeys?: ReadonlySet<string>,
+  ) {
     const entries = nextRows.map(savedRow);
     const replaced = new Set(entries.map(draftRowKey));
     const otherRows = focus
@@ -1393,7 +1398,7 @@ function ReviewSchedule({
       const crop = keepSowings && sowingCrop(proposal);
       return crop ? JSON.stringify(['seedbed_sowing', crop]) : activityKey(proposal);
     };
-    const bySuggestion = (items: Row[]) =>
+    const bySuggestion = (items: readonly Row[]) =>
       new Map(items.flatMap((row) => (row.suggestion ? [[reviewKey(row.suggestion), row] as const] : [])));
     const previousRows = bySuggestion(editedRows);
     const previousDefaults = bySuggestion(initialRows);
@@ -1683,7 +1688,7 @@ function ReviewSchedule({
     return request.current.id;
   }
 
-  function adoptTasks(selected: Row[], tasks: PlannedTask[], close: boolean) {
+  function adoptTasks(selected: readonly Row[], tasks: readonly PlannedTask[], close: boolean) {
     const committed = new Map(selected.map((row, index) => [row.id, tasks[index]]));
     const updated = tasks.map(relatedActivity);
     const updatedIds = new Set(updated.map((task) => task.id));
@@ -1755,7 +1760,7 @@ function ReviewSchedule({
     onSaved(tasks, close && stored);
   }
 
-  function missingPositionRows(current: Row[], next: ReviewContext) {
+  function missingPositionRows(current: readonly Row[], next: ReviewContext) {
     const active = new Set(current.flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])));
     return next.proposals
       .filter(
@@ -1767,7 +1772,7 @@ function ReviewSchedule({
       .map((proposal) => newRow(proposal, true, next));
   }
 
-  async function schedule(selected: Row[], close = false) {
+  async function schedule(selected: readonly Row[], close = false) {
     if (saving.current || disabled || needsDraftSave || !selected.length) return;
     const batchIds = new Set(selected.map((row) => row.id));
     for (const row of orderDraftActivities(selected, rowActivity)) {
@@ -1815,7 +1820,7 @@ function ReviewSchedule({
           return sameScope.length === 1 ? [[key, sameScope[0]] as const] : [];
         }),
       );
-      const reviewedRows = (current: Row[]) =>
+      const reviewedRows = (current: readonly Row[]) =>
         current.flatMap((row) => {
           if (!row.suggestion) return [row];
           const suggestion = reviewedProposals.get(activityKey(row.suggestion));
@@ -1836,7 +1841,7 @@ function ReviewSchedule({
               ),
             ),
         );
-      const merge = (current: Row[]) => {
+      const merge = (current: readonly Row[]) => {
         const rows = activityFocus ? reviewedRows(current) : [...reviewedRows(current), ...added];
         return [...rows, ...missingPositionRows(rows, next)];
       };
@@ -1899,7 +1904,11 @@ function ReviewSchedule({
     }
   }
 
-  async function completeActivity(details: GardenEventDetails, actual?: SeedbedActual[], actualProductAmount?: number) {
+  async function completeActivity(
+    details: GardenEventDetails,
+    actual?: readonly SeedbedActual[],
+    actualProductAmount?: number,
+  ) {
     if (!recording || saving.current || needsDraftSave) return;
     const { row, task } = recording;
     if (row) {

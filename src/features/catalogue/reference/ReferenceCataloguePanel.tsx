@@ -39,7 +39,7 @@ export function ReferenceCataloguePanel({
   const [selectedSection, setSection] = useState<ReferenceTable>(initialSection);
   const section = controlledSection ?? selectedSection;
   const [editing, setEditing] = useState<{ current?: ReferenceRow }>();
-  const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: PlantDetailTarget[] }>();
+  const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [guidanceEditing, setGuidanceEditing] = useState(false);
   const [removing, setRemoving] = useState<ReferenceRow>();
   const [message, setMessage] = useState('');

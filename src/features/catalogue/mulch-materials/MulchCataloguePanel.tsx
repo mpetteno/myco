@@ -39,8 +39,13 @@ export function MulchCataloguePanel({
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<{ current?: MulchType; sequence?: string[]; formKey: string } | null>(null);
-  const [plantDetail, setPlantDetail] = useState<{ target: PlantDetailTarget; siblings: PlantDetailTarget[] }>();
+  const [editing, setEditing] = useState<{ current?: MulchType; sequence?: readonly string[]; formKey: string } | null>(
+    null,
+  );
+  const [plantDetail, setPlantDetail] = useState<{
+    target: PlantDetailTarget;
+    siblings: readonly PlantDetailTarget[];
+  }>();
   const [plantEditing, setPlantEditing] = useState(false);
   const [removing, setRemoving] = useState<MulchType | null>(null);
   const [message, setMessage] = useState('');

@@ -18,7 +18,7 @@ export async function loadGroundCatalogue(userId: string): Promise<GroundCatalog
         .order('id')
         .range(offset, offset + READ_PAGE_SIZE - 1);
       if (error) throw error;
-      result.push(...(data as T[]));
+      result.push(...(data as readonly T[]));
       if (data.length < READ_PAGE_SIZE) return result;
     }
   }

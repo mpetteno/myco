@@ -26,10 +26,10 @@ export function PlantingMarks({
   selection,
 }: {
   dark: boolean;
-  points: PlantPoint[];
+  points: readonly PlantPoint[];
   pixelsPerCm: number;
   showRows?: boolean;
-  rowGuides?: PlantRowGuide[];
+  rowGuides?: readonly PlantRowGuide[];
   selection?: { areaIndex: number; positions: ReadonlySet<string> };
 }) {
   return (
@@ -47,7 +47,7 @@ export function PlantingMarks({
           }
           context.lineWidth = 1 / pixelsPerCm;
           context.setLineDash([3 / pixelsPerCm, 3 / pixelsPerCm]);
-          const guides: PlantRowGuide[] =
+          const guides: readonly PlantRowGuide[] =
             rowGuides ??
             [...rows.values()].map(({ first, last }) => ({
               areaIndex: first.areaIndex,

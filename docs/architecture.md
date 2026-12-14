@@ -135,6 +135,13 @@ is already provider-free.
   table of data states why its entries are exempt. A layout number used once in
   a component may stay inline. Limits the database also enforces are listed in
   [Limits](database.md#limits).
+- Treat domain data as read-only and change it by building a new value, so the
+  screen, the Undo history and a pending save can hold the same garden safely.
+  Every field of an exported type in `src/domain` is `readonly` and every list
+  is a `readonly` array (`tests/architecture/read-only.test.mjs`); the compiler
+  then refuses a write anywhere in the app. A function that only reads a list
+  takes it as `readonly Type[]`. A function that fills a value in step by step
+  holds its own working copy as `Mutable<Type>` from `shared/types/mutable.ts`.
 - Write the return type of every exported function and hook, so what a caller
   gets is read from the first line and a change to it shows in review. Give a
   return type that does not fit on that line a name beside the function

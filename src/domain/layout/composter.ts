@@ -11,15 +11,15 @@ import { GRID_SIZE_CM, snapToGridCm } from './garden';
 import type { GardenDimensions } from './garden';
 
 export type ComposterShape =
-  | { shape: 'cube'; sideCm: number }
-  | { shape: 'cylinder'; radiusCm: number; heightCm: number };
+  | { readonly shape: 'cube'; readonly sideCm: number }
+  | { readonly shape: 'cylinder'; readonly radiusCm: number; readonly heightCm: number };
 /** The message that names each shape. */
 export const composterShapeLabels = {
   cube: 'composter.cube',
   cylinder: 'composter.cylinder',
 } as const satisfies Record<ComposterShape['shape'], TranslationKey>;
-export type ComposterDetails = ComposterShape & { name: string };
-export type Composter = ComposterDetails & BedPosition & { id: string };
+export type ComposterDetails = ComposterShape & { readonly name: string };
+export type Composter = ComposterDetails & BedPosition & { readonly id: string };
 // oxlint-disable-next-line no-magic-numbers -- the list is the definition: how full a composter can be recorded, in percent
 export const fillLevels = [0, 20, 40, 60, 80, 100] as const;
 export type FillLevel = (typeof fillLevels)[number];
@@ -92,7 +92,7 @@ export function saveComposterInLayout(
   id: string,
   editing: boolean,
   t: Translator,
-): { composters: Composter[]; error?: never } | { error: string; composters?: never } {
+): { composters: readonly Composter[]; error?: never } | { error: string; composters?: never } {
   const name = details.name.trim();
   if (!name || name.length > MAX_NAME_LENGTH || !validComposterShape(details)) return { error: t('composter.invalid') };
   const occupied = [...beds, ...composters.map(composterBounds)];
@@ -117,11 +117,15 @@ export function capacityLitres(shape: ComposterShape): number {
 /** How far the compost of one composter goes over the beds, smallest bed first. */
 export type BedCoverage = {
   /** The beds reached, each with the litres it needs and the fraction of it that gets covered. */
-  rows: { bed: Bed; litres: number; fraction: number }[];
-  totalRequiredLitres: number;
-  remainingLitres: number;
+  readonly rows: readonly { readonly bed: Bed; readonly litres: number; readonly fraction: number }[];
+  readonly totalRequiredLitres: number;
+  readonly remainingLitres: number;
   /** What would cover the smallest bed when the compost falls short: a thinner layer, or more compost. */
-  firstBedOptions: { bedName: string; maxDepthCm: number; additionalLitres: number } | null;
+  readonly firstBedOptions: {
+    readonly bedName: string;
+    readonly maxDepthCm: number;
+    readonly additionalLitres: number;
+  } | null;
 };
 export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[], depthCm: number): BedCoverage | null {
   if (!Number.isFinite(depthCm) || depthCm <= 0) return null;
@@ -165,7 +169,7 @@ export function estimateBedCoverage(shape: ComposterShape, beds: readonly Bed[],
 }
 
 export function validateComposters(
-  composters: Composter[] | undefined,
+  composters: readonly Composter[] | undefined,
   beds: readonly LayoutFootprint[],
   t: Translator = english,
 ): string | null {

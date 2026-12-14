@@ -47,7 +47,7 @@ export function useBedSuggestions(
     key: string;
     loading: boolean;
     references: ReferenceData | null;
-    events: GardenEventSnapshot[] | null;
+    events: readonly GardenEventSnapshot[] | null;
     referenceError: boolean;
     historyError: boolean;
   } | null>(null);
