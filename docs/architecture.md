@@ -227,7 +227,8 @@ What the tests share lives in `tests/support/`:
 - `database.mjs` builds a database from the Supabase stand-in
   (`supabase-stand-in.sql`) and every migration.
 - `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
-  more than one area.
+  more than one area. `fixtures/activities.mjs` holds the database call helpers
+  the activities and records tests share.
 - `modules/` lists the app modules that tests of more than one category load
   together.
 - `plan-corpus/` holds the plan corpus and its recorded results; see

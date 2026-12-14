@@ -221,6 +221,20 @@ schema did.
   when the tests were two large files. A build shared between test files
   would win that back, and has to be keyed on every source file and on
   `package-lock.json`, or a test runs code that is no longer there.
+- **Each database test file builds its own database.**
+  `tests/support/database.mjs` starts PGlite and runs the platform contract
+  and every migration for each of the 26 files in `tests/database/`, and 22 of
+  them then seed the catalogue: about 0.7 s, and 1.5 s of processor time, a
+  file before its first test. Phase 16b measured it with two files at a time
+  (`node --test --test-concurrency=2 "tests/database/**/*.test.mjs"`, median
+  of eight runs on a busy machine): 12.4 s before, 12.5 s once the four
+  records tests moved to `records/direct-records.test.mjs`, 13.1 s (6% more)
+  with the planned three files and about 14% more with five. So
+  `activities/draft-activity-planner.test.mjs` keeps 24 tests and 1,354
+  lines. Building the migrated, seeded database once and opening a copy in
+  each file (PGlite `dumpDataDir` and `loadDataDir`, keyed on `db/platform`,
+  `db/migrations` and the seed) would let it split into draft work, seedbed
+  and transplants, crop scheduling and green manure.
 - **The workspace menu and the sheet import each other.**
   `shared/navigation/WorkspaceNav.tsx` opens the menu in a `Sheet`, and
   `shared/ui/Sheet.tsx` shows the menu in its header: the two
