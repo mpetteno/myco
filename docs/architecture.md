@@ -9,27 +9,32 @@ each kind.
 
 ## Follow the code
 
-Paths below are relative to the repository root.
+The code is laid out like the app. Each area of the app has a folder in
+`src/features` with its screens, hooks and repositories, and the rules about
+what it saves are in `src/domain`. Paths below are from `src/`. How code is
+written, and what checks it, is in [Code style](code-style.md).
 
-| Area | Start with | Follow the data |
-| --- | --- | --- |
-| Startup and account | `src/main.tsx`, `src/app/App.tsx` | `features/account` gates the workspace. `shared/supabase/client.ts` creates the authenticated client. |
-| Garden selection and navigation | `app/shell/GardensWorkspace.tsx`, `features/gardens/useGardens.ts` | The workspace holds the active garden and navigation trail. `shared/navigation` provides the menu and contextual Back behavior. |
-| Garden workspace | `features/garden-workspace/GardenTimelinePage.tsx` | The page switches between Actual state and Drafts and owns their shared state. `WorkspaceHeader.tsx` is the header of every garden screen. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. |
-| Actual state | `features/actual-state/GardenInspectionPage.tsx` | It displays recorded or frozen snapshots. `historyRepository.ts` reads and corrects records, and `timelineRepository.ts` calls the draft and activity RPCs. |
-| Drafts | `features/drafts/GardenDraftPage.tsx` | It manages the picker and the editable layout of a named draft. |
-| Layout editing | `features/layout-editor/garden/GardenPage.tsx`, `features/layout-editor/bed/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `domain/layout` holds the geometry and model rules of beds, areas, planting and mulch. `layout-editor/camera` holds view transforms. |
-| Work planning | `features/planning/DraftActivityPlanner.tsx` | The planner reads the review of a draft; `ReviewSchedule.tsx` holds the state of its plan; its cards (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`, `DraftRow.tsx` and their parts) read it through `plannerContext.ts`. `domain/activities/draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows; `plannerRows.ts`, `planCards.ts`, `planPositions.ts` and `planTransplants.ts` derive what the cards show. `domain/activities/preparationAmendments.ts` derives preparation suggestions. `features/calendar` builds the full work and harvest views from `domain/calendar`. |
-| Plant outcomes | `features/actual-state/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `domain/records/plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome` validates the current scene and records the outcome. |
-| Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx`, `features/advice` | `domain/seedbed` links destinations and records quantities. `domain/advice` computes contextual advice using catalogue, location, date and history. |
-| Catalogue | `features/catalogue/CataloguePage.tsx` | One folder for each part: `plants`, `reference`, `seed-mixtures`, `mulch-materials`, `products` and `transfer`; their types and rules are in `domain/catalogue`. `localization` and `photos` layer on translated content and photos. |
-| Observations | `features/notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | Notes and fill readings use their own repositories. `shared/photos` handles browser image preparation and display. |
-| UI conventions | `src/app/styles.css`, `src/shared/ui` | Shared controls and panels, keyboard utilities, English/Italian interface strings, theme and canvas palettes. The in-app Help content lives in `features/guide`. |
+| Area of the app | Screens start at | Rules and saved data | Backend access |
+| --- | --- | --- | --- |
+| Startup and account | `main.tsx`, `app/App.tsx`. `features/account/AuthShell.tsx` gates the workspace and `useAuthSession.ts` follows the session. | `shared/account/appUser.ts` | `features/account/authRepository.ts`, behind `authPort.ts` |
+| Gardens and navigation | `app/shell/GardensWorkspace.tsx` holds the open garden and the navigation trail. `features/gardens/useGardens.ts`, `GardensPicker.tsx`. `shared/navigation` provides the menu and contextual Back. | `domain/gardens` | `features/gardens/gardenRepository.ts`, `sharingRepository.ts`. `GardenSaveQueue.ts` sends the saves of a garden one at a time. |
+| Garden workspace | `features/garden-workspace/GardenTimelinePage.tsx` switches between Actual state and Drafts and holds what they share. `WorkspaceHeader.tsx` is the header of every garden screen. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. | | The page calls the repositories of the areas below. |
+| Actual state | `features/actual-state/GardenInspectionPage.tsx` displays recorded or frozen snapshots. `TimelinePreview.tsx`, `GardenCalendar.tsx`, `PlantOutcomeActions.tsx`. | `domain/records`: `plantOutcomes.ts` resolves occupied positions and adds up dated statistics. | `features/actual-state/historyRepository.ts` reads records, `historyEditingRepository.ts` corrects them, `timelineRepository.ts` reads drafts and activities and calls the functions that change them. |
+| Drafts | `features/drafts/GardenDraftPage.tsx` manages the picker and the editable layout of a named draft. `DraftHistoryPanel.tsx`. | `domain/gardens/gardenDocument.ts` | `features/actual-state/timelineRepository.ts` |
+| Layout editor | `features/layout-editor/garden/GardenPage.tsx` with `useGardenLayout.ts`, and `features/layout-editor/bed/BedPage.tsx` with `useBedEditor.ts`. `area`, `planting` and `mulch` hold the panels of a selected area, and `camera` the view transforms. | `domain/layout`: geometry in cm and the rules of beds, areas, planting and mulch. | The save that the page above passes in. |
+| Work planning | `features/planning/DraftActivityPlanner.tsx` reads the review of a draft, and `ReviewSchedule.tsx` holds the state of its plan. Its cards (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`, `DraftRow.tsx` and their parts) read it through `plannerContext.ts`. `draftPlanStorage.ts` keeps the unscheduled rows in the browser. | `domain/activities`: `draftActivityPlan.ts` builds the unscheduled rows from the review; `plannerRows.ts`, `planCards.ts`, `planPositions.ts` and `planTransplants.ts` derive what the cards show; `preparationAmendments.ts` derives preparation suggestions. | `features/actual-state/timelineRepository.ts` |
+| Seedbed | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx` | `domain/seedbed` links destinations and records quantities. | `features/seedbed/recordedSeedbedRepository.ts` |
+| Calendar | `features/calendar/CalendarPage.tsx`, `WorkCalendar.tsx`, `HarvestAgenda.tsx`, `CalendarSync.tsx` | `domain/calendar` | `features/calendar/taskRepository.ts`, `calendarSyncRepository.ts`; the feed is `supabase/functions/calendar-sync`. |
+| Advice | `features/advice/BedSuggestions.tsx`, `GardenAdvice.tsx`, `useBedSuggestions.ts` | `domain/advice` computes advice in the browser from the catalogue, the location, the date and recorded history. | The repositories of the catalogue and of Actual state. |
+| Notes and composters | `features/notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | `domain/notes`, `domain/layout/composter.ts` | `features/notes/noteRepository.ts`, `features/composters/composterRepository.ts`. `shared/photos` prepares, uploads and shows photos. |
+| Catalogue | `features/catalogue/CataloguePage.tsx`, with one folder for each part: `plants`, `reference`, `seed-mixtures`, `mulch-materials`, `products`, `transfer`, `localization` and `photos`. | `domain/catalogue` | A repository in the folder of each part. |
+| Help | `features/guide/GuidePage.tsx` and its content, one file for each language. | | |
+| Shared interface | `app/styles.css`; `shared/ui` for controls and panels, `shared/i18n` for English and Italian text, `shared/theme` for themes and canvas colours, `shared/keyboard` for shortcuts. | | `shared/supabase/client.ts` creates the signed-in client. |
 
-Paths in the table that start with `app`, `features`, `domain` or `shared` are under `src/`. Navigation is React
-state within the workspace. It keeps draft editors mounted while inspecting
-actual state or visiting other workspace screens. Hidden or inactive editors
-must release shortcut handling and avoid competing for focus or field IDs.
+Navigation is React state within the workspace. It keeps draft editors mounted
+while inspecting actual state or visiting other workspace screens. Hidden or
+inactive editors must release shortcut handling and avoid competing for focus
+or field IDs.
 
 ### Layers
 
@@ -129,69 +134,11 @@ is already provider-free.
   copy and save. Update client and PostgreSQL validation together when changing a
   saved format. Saved layouts use `areaPlan` version 6 only, so a format change
   must keep stored drafts and records valid.
-- Give a number with a meaning one name, with its unit, in the module of what it
-  describes: the grid is `GRID_SIZE_CM` in `domain/layout/garden.ts`, beside the
-  helpers that round to it, and day text is handled in `domain/calendar/days.ts`.
-  In `src/domain` the linter refuses any other number than 0, 1, -1 and 2; a
-  table of data states why its entries are exempt. A layout number used once in
-  a component may stay inline. Limits the database also enforces are listed in
-  [Limits](database.md#limits).
-- Treat domain data as read-only and change it by building a new value, so the
-  screen, the Undo history and a pending save can hold the same garden safely.
-  Every field of an exported type in `src/domain` is `readonly` and every list
-  is a `readonly` array (`tests/architecture/read-only.test.mjs`); the compiler
-  then refuses a write anywhere in the app. A function that only reads a list
-  takes it as `readonly Type[]`. A function that fills a value in step by step
-  holds its own working copy as `Mutable<Type>` from `shared/types/mutable.ts`.
-- Do not read or write `ref.current` while a component renders: React may
-  render without committing, and what is on screen would not follow the
-  ref. What the screen shows is state. A callback that outlives its render
-  (a listener, a registered action, a cleanup) reads the latest value
-  through `useLatest` (`shared/hooks/useLatest.ts`), which writes the ref
-  in a layout effect. The linter refuses the rest (`react/refs`); it says
-  nothing about a component it cannot analyse, so
-  `tests/architecture/render-refs.test.mjs` checks the writes on its own.
-- Give every item of a drawn list a key that belongs to the item: its id,
-  or its text through `keyedByText` (`shared/ui/listKeys.ts`) when it has
-  none. The position in the list is not a key. One exception is written
-  where it applies: rows that are edited in place, have no identity and
-  whose fields are all controlled keep their position, so the focus stays
-  on the same control when a row is removed. The linter refuses the rest
-  (`react/no-array-index-key`).
-- Do not use an effect to make state follow a prop or other state: the
-  screen would show one render with the old state first. Work the value
-  out while rendering when that is possible. When state has to be put
-  back because something else changed (a form that follows the saved
-  size, a selection that belongs to one bed), ask `useChanged`
-  (`shared/hooks/useChanged.ts`) while rendering and set the component's
-  own state in answer; React applies it before anything is shown. An
-  effect is for what lies outside React: the page, a listener, storage,
-  the network. The linter counts the effects that set state as they start
-  (`react/set-state-in-effect`), and the count may only go down.
-- Name a flag where it is passed. A call with several arguments does not pass a
-  bare `true` or `false`: the function takes an options object
-  (`refresh({ inspectCurrentLayout: true })`), or there are two functions with
-  two names. A flag passed alone (`setOpen(true)`) and the value of a setter
-  that names its target (`onSetClosed(draft, true)`) are already named by the
-  function (`tests/architecture/named-flags.test.mjs`).
-- Write the return type of every exported function and hook, so what a caller
-  gets is read from the first line and a change to it shows in review. Give a
-  return type that does not fit on that line a name beside the function
-  (`RowLayout`, `BedEditor`) and use that name elsewhere, not
-  `ReturnType<typeof …>`. Components are exempt. The linter checks logic
-  files; `tests/architecture/return-types.test.mjs` checks hooks and helpers
-  that share a file with a component.
-- Start every logic file with a header: `//` lines that say what the module
-  owns and its main rule, and `See docs/x.md` where a doc covers it. Logic
-  files are the `.ts` files of `src`, the Edge Functions and the scripts. A
-  component has no header. Below the header, comment only what the name and
-  the types cannot carry: a rule, a reason, a unit, a side effect, an error
-  the caller must handle. Write one `/** sentence */` on an export and `//`
-  inside a function. In `src/shared/ui`, a prop whose effect its name does
-  not show has such a sentence. Mark code kept only for compatibility
-  `@deprecated reason. Remove when condition.` and name its file in
-  [Follow-ups](follow-ups.md)
-  (`tests/architecture/documentation.test.mjs`).
+- Write code by the rules in [Code style](code-style.md): named numbers with
+  their unit, read-only domain data, no ref read or written while rendering,
+  keys that belong to the item, no effect that only copies state, named flags,
+  written return types and a header on every logic file. Each names the lint
+  rule or the architecture test that holds it.
 - Keep catalogues separate from garden ownership. Owners and added editors can
   work in a shared garden. Owners control membership and deletion. Catalogue
   writes require separate administrator rights. Preserve RLS and RPC checks
@@ -215,6 +162,7 @@ is already provider-free.
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
 `npm run format` applies the one code format; the pre-commit hook and format on save do the same.
+What lint and the architecture tests hold, and how a lint count is lowered, is in [Code style](code-style.md#the-checks).
 
 Tests are grouped by what they need to run, then by app area:
 
