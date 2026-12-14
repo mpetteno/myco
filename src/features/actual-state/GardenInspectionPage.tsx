@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { transplantArea, transplantSourceCounts } from '@/domain/activities/transplantPositions';
@@ -33,6 +33,7 @@ import { TransplantPositionPicker } from '@/features/planning/TransplantPosition
 import { RecordedSeedbed } from '@/features/seedbed/RecordedSeedbedView';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/RecordedSeedbedView';
 import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -141,10 +142,10 @@ export function GardenInspectionPage({
   const bedKey = `${key}:${areaId ?? ''}:${bedFocus?.id ?? ''}`;
   const [bedTool, setBedTool] = useState<{ key: string; tool: BedTool; open: boolean }>();
   const activeBedTool = bedTool?.key === bedKey ? bedTool : undefined;
-  useEffect(() => {
+  if (useChanged([bedKey])) {
     setBedTool(undefined);
     setNoteArea(undefined);
-  }, [bedKey]);
+  }
   const tool = activeBedTool?.tool ?? (reviewingOutcome ? 'area' : 'summary');
   const controlsOpen = activeBedTool?.open ?? (reviewingOutcome ? true : undefined);
   const wide = useWideLayout();
@@ -167,14 +168,14 @@ export function GardenInspectionPage({
     () => (transplantPlan && document && task ? transplantArea(document, task) : undefined),
     [transplantPlan, document, task],
   );
-  useEffect(() => {
+  if (useChanged([key, view, inspection, document, directComposterId])) {
     setSeedbedCrop(undefined);
     setSelected(directComposterId ?? null);
     setPanning(false);
     setCommand(undefined);
     setPanel(directComposterId ? 'composter' : undefined);
     setRemoveError(null);
-  }, [key, view, inspection, document, directComposterId]);
+  }
   const colors = useGardenCropColors(document?.beds ?? []);
   const bed = document?.beds.find((value) => value.id === bedFocus?.id);
   const selectedBed = document?.beds.find((value) => value.id === selected);

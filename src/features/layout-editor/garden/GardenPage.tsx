@@ -26,6 +26,7 @@ import type { CameraCommand } from '@/features/layout-editor/camera/planCamera';
 import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/CropColorContext';
 import type { AppUser } from '@/shared/account/appUser';
 import { GardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
@@ -153,9 +154,7 @@ function GardenEditor({
   const [resizeError, setResizeError] = useState<string | null>(null);
   const [panel, setPanel] = useState<GardenPanel | null>(null);
   const [settingsPending, setSettingsPending] = useState(false);
-  useEffect(() => {
-    setResizeError(null);
-  }, [resizingBedId, selectedBedId]);
+  if (useChanged([resizingBedId, selectedBedId])) setResizeError(null);
   function selectBed(id: string | null) {
     if (id !== selectedBedId) setResizingBedId(null);
     if (
@@ -237,9 +236,8 @@ function GardenEditor({
   }
   useWorkspaceBeforeSignOut(beforeSignOut);
 
-  useEffect(() => {
-    if (!active || (navigation && navigation.destination !== 'gardens')) setResizingBedId(null);
-  }, [active, navigation?.destination]);
+  const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
+  if (useChanged([active, navigation?.destination]) && elsewhere) setResizingBedId(null);
   useEffect(() => {
     if (active && !editingBed) onEditorContextChange?.('garden');
   }, [active, editingBed, onEditorContextChange]);
@@ -288,10 +286,9 @@ function GardenEditor({
     showBed(id);
   }
 
-  useEffect(() => {
-    if (!bedToOpen || scopeBed) return;
+  if (useChanged([bedToOpen]) && bedToOpen && !scopeBed) {
     if (bedToOpen.id !== editingBedId && layout.beds.some((bed) => bed.id === bedToOpen.id)) showBed(bedToOpen.id);
-  }, [bedToOpen]);
+  }
 
   function openPanel(next: GardenPanel) {
     setHistoryOpen(false);

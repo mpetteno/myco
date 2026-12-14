@@ -158,6 +158,16 @@ is already provider-free.
   whose fields are all controlled keep their position, so the focus stays
   on the same control when a row is removed. The linter refuses the rest
   (`react/no-array-index-key`).
+- Do not use an effect to make state follow a prop or other state: the
+  screen would show one render with the old state first. Work the value
+  out while rendering when that is possible. When state has to be put
+  back because something else changed (a form that follows the saved
+  size, a selection that belongs to one bed), ask `useChanged`
+  (`shared/hooks/useChanged.ts`) while rendering and set the component's
+  own state in answer; React applies it before anything is shown. An
+  effect is for what lies outside React: the page, a listener, storage,
+  the network. The linter counts the effects that set state as they start
+  (`react/set-state-in-effect`), and the count may only go down.
 - Name a flag where it is passed. A call with several arguments does not pass a
   bare `true` or `false`: the function takes an options object
   (`refresh({ inspectCurrentLayout: true })`), or there are two functions with

@@ -54,11 +54,11 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
             )
           : t('catalogue.backToGardens');
 
+  // The calendar needs an open garden. Once the gardens have loaded without one, the request is dropped.
+  if (calendarUnavailable && !store.loading && !store.error) setDestination('gardens');
   useLayoutEffect(() => {
-    if (calendarUnavailable && (store.loading || store.error)) return;
-    if (calendarUnavailable) setDestination('gardens');
-    writeDestination(user.id, destination);
-  }, [user.id, destination, calendarUnavailable, store.loading, store.error]);
+    if (!calendarUnavailable) writeDestination(user.id, destination);
+  }, [user.id, destination, calendarUnavailable]);
 
   function navigate(next: Destination) {
     if (next === destination) return;

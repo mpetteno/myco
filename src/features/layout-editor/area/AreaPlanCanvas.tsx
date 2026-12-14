@@ -1,5 +1,5 @@
 import type Konva from 'konva';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Layer, Rect, Stage } from 'react-konva';
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
@@ -22,6 +22,7 @@ import { useGardenCropColors } from '@/features/layout-editor/planting/CropColor
 import { PlantingMarks } from '@/features/layout-editor/planting/PlantingMarks';
 import { plantAtPointer } from '@/features/layout-editor/planting/plantSelection';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/plantSelection';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { useElementSize } from '@/shared/hooks/useElementSize';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -79,9 +80,7 @@ export function AreaPlanCanvas({
   const focalArea = plan.areas.find((area) => area.id === focus?.id);
   const view = focalArea ? getAreaViewport(focalArea, sizePx, focusZoom) : camera.view;
   const [transient, setTransient] = useState<Bed | null>(null);
-  useEffect(() => {
-    if (camera.gesturing) setTransient(null);
-  }, [camera.gesturing]);
+  if (useChanged([camera.gesturing]) && camera.gesturing) setTransient(null);
   const beds = useMemo(() => rectangles(plan, t, display), [plan, t, display]);
   const visible = useMemo(() => (focus ? beds.filter((area) => area.id === focus.id) : beds), [beds, focus?.id]);
   const keyboardEnabled = !focus && (!readOnly || keyboardSelection);

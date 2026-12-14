@@ -27,6 +27,7 @@ import { TransplantPositionPicker } from '@/features/planning/TransplantPosition
 import { loadRecordedSeedbed } from '@/features/seedbed/recordedSeedbedRepository';
 import { SeedbedEventDetails } from '@/features/seedbed/RecordedSeedbedView';
 import { SeedbedPlanPreview } from '@/features/seedbed/SeedbedActivityFields';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
@@ -119,14 +120,12 @@ export function ReadOnlyBed({
   const mode = selectingPlants && !!onPlantOutcome;
   const hasPlants = !!preview?.points.length;
 
-  useEffect(() => {
+  if (useChanged([layoutKey])) {
     setPositions([]);
     setPositionList(false);
     setKind(undefined);
-  }, [layoutKey]);
-  useEffect(() => {
-    if (plantArea && !plantLayout?.points.length) setPlantArea(undefined);
-  }, [plantArea, plantLayout]);
+  }
+  if (plantArea && !plantLayout?.points.length) setPlantArea(undefined);
 
   function changePlantArea(id?: string) {
     setPlantArea(id);

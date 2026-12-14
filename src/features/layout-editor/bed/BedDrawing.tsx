@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { Bed, BedBounds, LayoutFootprint } from '@/domain/layout/bed';
 import type { BedPosition } from '@/domain/layout/bedMovement';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { useChanged } from '@/shared/hooks/useChanged';
 
 import { BedAlignmentGuides } from './BedAlignmentGuides';
 import { BedDistanceGuides } from './BedDistanceGuides';
@@ -68,14 +69,16 @@ export function BedDrawing({
   const [movingId, setMovingId] = useState<string | null>(null);
   const [movePreview, setMovePreview] = useState<Bed | null>(null);
 
-  useEffect(() => {
+  const bedsChanged = useChanged([beds]);
+  const selectionChanged = useChanged([selectedBedId]);
+  if (bedsChanged) {
     setPreview(null);
     setMovePreview(null);
-  }, [beds]);
-  useEffect(() => {
+  }
+  if (selectionChanged) {
     setPreview((current) => (current?.id === selectedBedId ? current : null));
     setMovePreview((current) => (current?.id === selectedBedId ? current : null));
-  }, [selectedBedId]);
+  }
 
   const resized = preview && resizePreview?.(preview);
   const shownBeds = beds.map(

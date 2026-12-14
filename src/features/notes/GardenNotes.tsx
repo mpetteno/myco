@@ -10,6 +10,7 @@ import {
 } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
 import { parseDay } from '@/domain/records/gardenHistory';
+import { useChanged } from '@/shared/hooks/useChanged';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { WorkspaceNav, useWorkspaceBeforeSignOut } from '@/shared/navigation/WorkspaceNavigation';
@@ -58,7 +59,6 @@ function NotesFeed({
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<TranslationKey>();
   const [request, setRequest] = useState<{ before?: Note } | null>({});
-  const previousRevision = useRef(revision);
   const itemCount = useRef(0);
   const loading = request !== null;
   useEffect(() => {
@@ -95,12 +95,10 @@ function NotesFeed({
       active = false;
     };
   }, [gardenId, target, kind, category, request]);
-  useEffect(() => {
-    if (previousRevision.current === revision) return;
-    previousRevision.current = revision;
+  if (useChanged([revision])) {
     setError(undefined);
     setRequest({});
-  }, [revision]);
+  }
 
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));

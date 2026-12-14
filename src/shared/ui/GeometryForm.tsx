@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { Button } from './Button';
@@ -31,14 +32,14 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
   );
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  useEffect(() => {
+  if (useChanged([value.xCm, value.yCm, value.widthCm, value.lengthCm])) {
     setFields({
       xCm: String(value.xCm),
       yCm: String(value.yCm),
       widthCm: String(value.widthCm),
       lengthCm: String(value.lengthCm),
     });
-  }, [value.xCm, value.yCm, value.widthCm, value.lengthCm]);
+  }
   const keys = size ? (['xCm', 'yCm', 'widthCm', 'lengthCm'] as const) : (['xCm', 'yCm'] as const);
   const labels = {
     xCm: t(container === 'garden' ? 'editor.fromGardenLeft' : 'editor.fromBedLeft'),

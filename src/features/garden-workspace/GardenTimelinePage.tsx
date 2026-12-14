@@ -63,6 +63,7 @@ import { clearDraftPlan } from '@/features/planning/draftPlanStorage';
 import { loadRecordedSeedbed, recordSeedbedAdjustment } from '@/features/seedbed/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/RecordedSeedbedView';
 import { storageErrorText, storageError } from '@/shared/errors/gardenErrors';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
@@ -186,9 +187,7 @@ export function GardenTimelinePage(props: Props) {
   const phone = usePhoneLayout();
   const [initialView] = useState(() => readGardenView(props.user.id, props.garden.id));
   const [phoneVisited, setPhoneVisited] = useState(phone);
-  useEffect(() => {
-    if (phone) setPhoneVisited(true);
-  }, [phone]);
+  if (phone && !phoneVisited) setPhoneVisited(true);
   const [phoneInspection, setPhoneInspection] = useState<{ bedId?: string; composterId?: string } | undefined>(() =>
     phone && initialView?.phoneMap ? {} : undefined,
   );
@@ -645,14 +644,14 @@ export function GardenTimelinePage(props: Props) {
       setFullSelection({ garden, value, entry });
   }
 
-  useEffect(() => {
-    if (fullOpen) {
-      setFullVisit(true);
-      return;
-    }
+  if (fullOpen && !fullVisit) setFullVisit(true);
+  if (useChanged([fullOpen]) && !fullOpen) {
     setAction((current) => (current?.surface === 'full' ? undefined : current));
-    fullGeneration.current++;
     setFullSelection(undefined);
+  }
+  useEffect(() => {
+    // An entry still being read must not be selected in a calendar that has been closed.
+    if (!fullOpen) fullGeneration.current++;
   }, [fullOpen]);
 
   function planFromFull(date: string, title?: string) {

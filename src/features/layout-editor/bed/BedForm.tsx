@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { Bed, BedDetails } from '@/domain/layout/bed';
 import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -27,12 +28,11 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const [length, setLength] = useState(bed ? String(bed.lengthCm) : '');
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!bed) return;
+  if (useChanged([bed?.widthCm, bed?.lengthCm]) && bed) {
     setWidth(String(bed.widthCm));
     setLength(String(bed.lengthCm));
     setError('');
-  }, [bed?.widthCm, bed?.lengthCm]);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

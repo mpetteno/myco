@@ -487,6 +487,21 @@ test('reload reopens Catalogue and Back returns to the garden', async () => {
   assert.equal(document.querySelector('[data-testid="garden"]').closest('[hidden]'), null);
 });
 
+test('a remembered Calendar gives way to the gardens once they have loaded without an open garden', async () => {
+  const remembered = () => window.sessionStorage.getItem('myco:workspace:admin:destination');
+  window.sessionStorage.setItem('myco:workspace:admin:destination', 'calendar');
+  const data = withStore(null);
+  data.store.loading = true;
+  await open(GardensWorkspace, { user: { id: 'admin' } }, data);
+  assert.equal(remembered(), 'calendar');
+
+  data.store = { ...data.store, loading: false };
+  await act(async () => root.render(createElement(GardensWorkspace, { user: { id: 'admin' } })));
+
+  assert.ok(button('Create a garden'));
+  assert.equal(remembered(), 'gardens');
+});
+
 test('Help is available without a garden and its search and index find and focus topics', async () => {
   await open(GardensWorkspace, { user: { id: 'admin' } }, withStore(null));
   const menu = button('App menu');

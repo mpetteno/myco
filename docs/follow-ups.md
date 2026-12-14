@@ -181,6 +181,25 @@ schema did.
   `domain/activities/preparationAmendments.ts` recognises a product category
   without a kind, and compost and green manure cuttings among the mulches,
   by name. A renamed entry stops matching without a message.
+- **Twenty effects set state as they start.** Nineteen begin a read and
+  first raise a loading flag or clear the last error: the four catalogue
+  panels, `CropGuidancePanel.tsx`, `GrowingCalendar.tsx`,
+  `CatalogueLanguageDialog.tsx`, `CatalogueTranslationsProvider.tsx`,
+  `GardenSharingPanel.tsx`, `GardensPicker.tsx`, `useGardens.ts`,
+  `useAuthSession.ts`, `CalendarSync.tsx`, `WorkCalendar.tsx`,
+  `usePlanningReferences.ts`, `useBedSuggestions.ts`, `SeedbedAdvice.tsx`,
+  `ManualSowingForm.tsx` and `layout-editor/bed/useBedEditor.ts`, which
+  also saves the plan from an effect and records the answer. Each shows
+  one render with the previous result before the flag is up. One shared
+  hook that keeps a result together with the request it answers would
+  make "loading" something worked out while rendering and end the
+  pattern. `react/set-state-in-effect` counts them until then.
+- **The linter is silent in the workspace page for refs.**
+  `react/refs` reports nothing in
+  `garden-workspace/GardenTimelinePage.tsx` while its `header` function is
+  passed as a prop. `tests/architecture/render-refs.test.mjs` covers ref
+  writes there; reads during render are not covered until the page is
+  split and `header` is a component.
 - **Numbers written twice.** `8` in `layout-editor/bed/useBedEditor.ts`
   beside `MAX_MULCH_LAYERS`; the specificity weights 0, 1 and 3 twice in
   `catalogue/plants/cropEditor.ts`; the phone media query in

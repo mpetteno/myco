@@ -14,6 +14,7 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { loadSuggestionHistory } from '@/features/actual-state/historyRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/referenceRepository';
+import { useChanged } from '@/shared/hooks/useChanged';
 
 export type SuggestionContext = {
   gardenId: string;
@@ -79,9 +80,7 @@ export function useBedSuggestions(
       window.removeEventListener('focus', focus);
     };
   }, [enabled]);
-  useEffect(() => {
-    setOverride(context?.initialDate ?? null);
-  }, [gardenId, context?.initialDate]);
+  if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   useEffect(() => {
     if (!enabled || !gardenId) return;
     let alive = true;

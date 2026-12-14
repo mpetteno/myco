@@ -11,6 +11,7 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/CatalogueTranslationsProvider';
 import { CropGuidancePanel } from '@/features/catalogue/plants/CropGuidancePanel';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PageBackLabel, usePageBackAction } from '@/shared/navigation/PageBackNavigation';
 import { useGuardedBack } from '@/shared/navigation/WorkspaceNavigation';
@@ -54,9 +55,7 @@ export function GrowingCalendar({
   const scroll = useRef(0);
   const list = useRef<HTMLDivElement>(null);
   const contextLocation = location ?? garden?.location;
-  useEffect(() => {
-    setProfileId('');
-  }, [contextLocation?.countryCode, contextLocation?.regionCode]);
+  if (useChanged([contextLocation?.countryCode, contextLocation?.regionCode])) setProfileId('');
   useEffect(() => {
     let alive = true;
     setError('');

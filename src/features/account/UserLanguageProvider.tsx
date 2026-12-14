@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { AppUser } from '@/shared/account/appUser';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import type { InterfaceLanguage } from '@/shared/i18n/userLanguage';
 
@@ -43,10 +44,10 @@ export function UserLanguageProvider({
       alive.current = false;
     };
   }, []);
-  useEffect(() => {
+  if (useChanged([user.id, stored])) {
     setPreference(stored);
     setFailed(false);
-  }, [user.id, stored]);
+  }
   useEffect(() => {
     const update = () => setBrowserLanguage(navigator.language);
     window.addEventListener('languagechange', update);
