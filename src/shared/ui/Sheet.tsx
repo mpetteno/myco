@@ -55,8 +55,11 @@ export function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  // Read when the sheet closes, so the focus goes where the last render asked.
   const returnTarget = useRef(returnFocusId);
-  returnTarget.current = returnFocusId;
+  useLayoutEffect(() => {
+    returnTarget.current = returnFocusId;
+  });
   const titleId = useId();
   const viewport = useVisualViewport();
   const phone = usePhoneLayout();

@@ -27,10 +27,21 @@ export type UndoState<T> = {
  * normal validation/save path; it never changes the server version.
  */
 export function useUndoState<T>(initial: T): UndoState<T> {
-  const [value, render] = useState(initial);
+  const [shown, setShown] = useState({ value: initial, canUndo: false, canRedo: false });
   const current = useRef(initial);
   const past = useRef<T[]>([]),
     future = useRef<T[]>([]);
+
+  /** Renders the value with what the history now allows. The same value and history render nothing. */
+  function render(value: T) {
+    const canUndo = past.current.length > 0,
+      canRedo = future.current.length > 0;
+    setShown((previous) =>
+      Object.is(previous.value, value) && previous.canUndo === canUndo && previous.canRedo === canRedo
+        ? previous
+        : { value, canUndo, canRedo },
+    );
+  }
 
   function setValue(update: SetStateAction<T>) {
     const next = typeof update === 'function' ? (update as (previous: T) => T)(current.current) : update;
@@ -63,14 +74,5 @@ export function useUndoState<T>(initial: T): UndoState<T> {
     current.current = next;
     render(next);
   }
-  return {
-    value,
-    current,
-    setValue,
-    undo,
-    redo,
-    reset,
-    canUndo: past.current.length > 0,
-    canRedo: future.current.length > 0,
-  };
+  return { ...shown, current, setValue, undo, redo, reset };
 }

@@ -10,6 +10,7 @@
   "rules": {
     // Guardrails: none of these has a violation, so each is an error.
     "react/rules-of-hooks": "error",
+    "react/refs": "error",
     "react/no-unstable-nested-components": "error",
     "typescript/no-explicit-any": "error",
     // An async handler on a JSX attribute (onClick, onSubmit) is the React norm.
@@ -35,7 +36,6 @@
     // Correctness rules that still have violations. Each becomes an error when its count reaches zero.
     "react/exhaustive-deps": "warn",
     "react/set-state-in-effect": "warn",
-    "react/refs": "warn",
     "react/immutability": "warn",
     "react/preserve-manual-memoization": "warn",
     "react/no-array-index-key": "warn",

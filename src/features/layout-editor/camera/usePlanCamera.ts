@@ -4,7 +4,7 @@
 // `suppressClickUntil`. See docs/areas.md, "Editor".
 
 import type Konva from 'konva';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import type { BedBounds } from '@/domain/layout/bed';
@@ -38,8 +38,12 @@ export function usePlanCamera(
   const view = camera
     ? panCamera(camera.view, { x: (size.width - camera.size.width) / 2, y: (size.height - camera.size.height) / 2 })
     : fit;
+  // What the gestures read between renders. `update` moves the view here at once, so a second
+  // event that arrives before the next render starts from where the first one ended.
   const current = useRef({ view, fit, size, targets });
-  current.current = { view, fit, size, targets };
+  useLayoutEffect(() => {
+    current.current = { view, fit, size, targets };
+  });
   function update(next: PlanCamera | null) {
     current.current.view = next;
     setCamera(next ? { view: next, size: current.current.size } : null);

@@ -1,5 +1,7 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+
+import { useLatest } from '@/shared/hooks/useLatest';
 
 export type PageBackAction = { label: string; onClick: () => void; disabled?: boolean };
 type Register = (action: PageBackAction, priority?: number) => () => void;
@@ -43,11 +45,10 @@ export function usePageBackRegistry(): { back: PageBackAction | undefined; regis
 /** Nested details take over the page's Back action while they are visible. */
 export function usePageBackAction({ label, onClick, disabled = false }: PageBackAction, priority = 0): boolean {
   const register = useContext(Context)?.register;
-  const callback = useRef(onClick);
-  callback.current = onClick;
+  const callback = useLatest(onClick);
   useLayoutEffect(
     () => register?.({ label, disabled, onClick: () => callback.current() }, priority),
-    [register, label, disabled, priority],
+    [register, callback, label, disabled, priority],
   );
   return !!register;
 }

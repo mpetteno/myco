@@ -143,6 +143,12 @@ is already provider-free.
   then refuses a write anywhere in the app. A function that only reads a list
   takes it as `readonly Type[]`. A function that fills a value in step by step
   holds its own working copy as `Mutable<Type>` from `shared/types/mutable.ts`.
+- Do not read or write `ref.current` while a component renders: React may
+  render without committing, and what is on screen would not follow the
+  ref. What the screen shows is state. A callback that outlives its render
+  (a listener, a registered action, a cleanup) reads the latest value
+  through `useLatest` (`shared/hooks/useLatest.ts`), which writes the ref
+  in a layout effect. The linter refuses the rest (`react/refs`).
 - Name a flag where it is passed. A call with several arguments does not pass a
   bare `true` or `false`: the function takes an options object
   (`refresh({ inspectCurrentLayout: true })`), or there are two functions with

@@ -9,7 +9,6 @@
   "react(no-array-index-key)": 15,
   "react(no-multi-comp)": 63,
   "react(preserve-manual-memoization)": 1,
-  "react(refs)": 21,
   "react(set-state-in-effect)": 39,
   "react-budgets(max-props)": 39,
   "react-budgets(max-use-state)": 31,

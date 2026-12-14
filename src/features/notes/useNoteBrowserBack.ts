@@ -2,13 +2,14 @@
 // entry and, when Back removes it, calls onBack. If onBack answers false the entry is put back
 // and the screen stays. While `dirty` it also warns before the page unloads.
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+
+import { useLatest } from '@/shared/hooks/useLatest';
 
 let nextEntry = 0;
 
 export function useNoteBrowserBack(open: boolean, dirty: boolean, onBack: () => boolean): void {
-  const back = useRef(onBack);
-  back.current = onBack;
+  const back = useLatest(onBack);
 
   useEffect(() => {
     if (!open) return;
@@ -25,7 +26,7 @@ export function useNoteBrowserBack(open: boolean, dirty: boolean, onBack: () => 
       window.removeEventListener('popstate', pop);
       if (window.history.state?.mycoNote === noteEntry) window.history.back();
     };
-  }, [open]);
+  }, [open, back]);
 
   useEffect(() => {
     if (!open || !dirty) return;

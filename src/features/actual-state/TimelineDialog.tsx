@@ -88,7 +88,7 @@ export function TimelineDialog({
       ? { workRecap: task.workRecap ?? '', workItems: structuredClone(task.workItems ?? []) }
       : generateTaskWork(garden, bedId, 'planting', undefined, { t, locale, display })),
   }));
-  const initialDetails = useRef(details);
+  const [initialDetails] = useState(details);
   const [confirmed, setConfirmed] = useState(false),
     [pending, setPending] = useState(false),
     [error, setError] = useState('');
@@ -218,7 +218,7 @@ export function TimelineDialog({
     }
   }
   const dirty =
-    JSON.stringify(details) !== JSON.stringify(initialDetails.current) ||
+    JSON.stringify(details) !== JSON.stringify(initialDetails) ||
     confirmed ||
     !!productAmount ||
     positions.length !== (transplant?.positions.length ?? 0) ||

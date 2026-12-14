@@ -1,7 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
 
 import type { AppUser } from '@/shared/account/appUser';
+import { useLatest } from '@/shared/hooks/useLatest';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -9,24 +19,20 @@ import { Button } from '@/shared/ui/Button';
 import type { SheetPanel } from '@/shared/ui/Sheet';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { createLeaveGuards } from './leaveGuards';
+import type { LeaveGuard } from './leaveGuards';
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import { WorkspaceHelp, useWorkspaceHelp } from './WorkspaceHelp';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
-type Guard = {
-  save: () => Promise<boolean>;
-  discard: () => void;
-  pending: boolean;
-  saveUnavailable?: string;
-  help?: string;
-};
+const subscribeToNothing = () => () => {};
 type Navigation = {
   destination: Destination;
   calendarAvailable: boolean;
   navigate: (destination: Destination, leaveScreen?: () => void) => void;
   request: (action: () => void) => void;
-  register: (guard: Guard) => () => void;
+  register: (guard: LeaveGuard) => () => void;
   suspended: boolean;
   user?: AppUser;
   registerBeforeSignOut: (callback: () => Promise<string | null>) => () => void;
@@ -49,8 +55,7 @@ export function WorkspaceNavigation({
   calendarAvailable?: boolean;
 }) {
   const { t } = useI18n();
-  const guard = useRef<Guard | null>(null);
-  const guards = useRef<Guard[]>([]);
+  const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
   useLayoutEffect(() => {
     if (previous.current === destination) return;
@@ -65,14 +70,6 @@ export function WorkspaceNavigation({
   const [intent, setIntent] = useState<{ action: () => void }>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const register = useCallback((next: Guard) => {
-    guards.current.push(next);
-    guard.current = next;
-    return () => {
-      guards.current = guards.current.filter((item) => item !== next);
-      guard.current = guards.current.at(-1) ?? null;
-    };
-  }, []);
   const signOutChecks = useRef<(() => Promise<string | null>)[]>([]);
   const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
     signOutChecks.current.push(callback);
@@ -81,29 +78,36 @@ export function WorkspaceNavigation({
     };
   }, []);
   async function beforeSignOut() {
-    if (guard.current) return t('translation.signoutDraft');
+    if (guards.active()) return t('translation.signoutDraft');
     for (const check of signOutChecks.current.slice().reverse()) {
       const problem = await check();
       if (problem) return problem;
     }
     return null;
   }
-  const request = useCallback((action: () => void) => {
-    if (guard.current && !applyingIntent.current) {
-      setError('');
-      setIntent({ action });
-    } else action();
-  }, []);
+  const request = useCallback(
+    (action: () => void) => {
+      if (guards.active() && !applyingIntent.current) {
+        setError('');
+        setIntent({ action });
+      } else action();
+    },
+    [guards],
+  );
+  // The prompt follows the guard while it is open. The rest of the time a form registers
+  // without the workspace rendering again.
+  const guard = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.active);
   async function leave({ save }: { save: boolean }) {
-    if (!intent || saving || guard.current?.pending || (save && guard.current?.saveUnavailable)) return;
+    const guard = guards.active();
+    if (!intent || saving || guard?.pending || (save && guard?.saveUnavailable)) return;
     setSaving(true);
     setError('');
     try {
-      if (save && guard.current && !(await guard.current.save())) {
+      if (save && guard && !(await guard.save())) {
         setError(t('translation.leaveFailed'));
         return;
       }
-      if (!save) guard.current?.discard();
+      if (!save) guard?.discard();
       const action = intent.action;
       setIntent(undefined);
       applyingIntent.current = true;
@@ -129,7 +133,7 @@ export function WorkspaceNavigation({
             onNavigate(next);
           }),
         request,
-        register,
+        register: guards.register,
         suspended: !!intent,
         user,
         registerBeforeSignOut,
@@ -140,19 +144,15 @@ export function WorkspaceNavigation({
       {intent && (
         <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={() => setIntent(undefined)}>
           <div className="space-y-3">
-            <p>{guard.current?.saveUnavailable ?? guard.current?.help ?? t('translation.leaveHelp')}</p>
+            <p>{guard?.saveUnavailable ?? guard?.help ?? t('translation.leaveHelp')}</p>
             {error && <p role="alert">{error}</p>}
             <Button
-              disabled={saving || guard.current?.pending || !!guard.current?.saveUnavailable}
+              disabled={saving || guard?.pending || !!guard?.saveUnavailable}
               onClick={() => void leave({ save: true })}
             >
               {t('translation.saveLeave')}
             </Button>
-            <Button
-              variant="danger"
-              disabled={saving || guard.current?.pending}
-              onClick={() => void leave({ save: false })}
-            >
+            <Button variant="danger" disabled={saving || guard?.pending} onClick={() => void leave({ save: false })}>
               {t('translation.discardLeave')}
             </Button>
             <Button variant="secondary" disabled={saving} onClick={() => setIntent(undefined)}>
@@ -348,12 +348,10 @@ export function WorkspaceNav({
 
 export function useWorkspaceBeforeSignOut(check: () => Promise<string | null>): void {
   const register = useWorkspaceNavigation()?.registerBeforeSignOut;
-  const latest = useRef(check);
-  latest.current = check;
-  useLayoutEffect(() => register?.(() => latest.current()), [register]);
+  const latest = useLatest(check);
+  useLayoutEffect(() => register?.(() => latest.current()), [register, latest]);
 }
 
-// Register the actual form save operation, so navigation shares validation and error handling.
 /** What a form tells the leave guard, so that leaving with changes asks to save, discard or stay. */
 type FormLeave = {
   dirty: boolean;
@@ -368,6 +366,7 @@ type FormLeave = {
   /** Shown in the leave prompt in place of the general explanation. */
   help?: string;
 };
+/** Registers the form's own save, so that leaving shares its validation and its error handling. */
 export function useFormLeave({
   dirty,
   pending = false,
@@ -379,10 +378,7 @@ export function useFormLeave({
 }: FormLeave): RefObject<HTMLFormElement | null> {
   const navigation = useWorkspaceNavigation();
   const form = useRef<HTMLFormElement>(null);
-  const latest = useRef({ submit, discard, pending });
-  useLayoutEffect(() => {
-    latest.current = { submit, discard, pending };
-  });
+  const latest = useLatest({ submit, discard, pending });
   const register = navigation?.register;
   useLayoutEffect(() => {
     if (!register || !dirty) return;
@@ -396,7 +392,7 @@ export function useFormLeave({
         return (await latest.current.submit({ preventDefault() {} } as FormEvent<HTMLFormElement>)) === true;
       },
     });
-  }, [register, dirty, pending, saveUnavailable, validateForm, help]);
+  }, [register, latest, dirty, pending, saveUnavailable, validateForm, help]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();

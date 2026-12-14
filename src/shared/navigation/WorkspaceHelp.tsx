@@ -15,7 +15,7 @@ export const useWorkspaceHelp = (): HelpControls | null => useContext(Context);
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
   const HelpPage = useContext(WorkspacePanelsScope)?.Help;
   const [open, setOpen] = useState(false);
-  const sourceScreen = useRef<ScreenNavigation | null>(null);
+  const [sourceScreen, setSourceScreen] = useState<ScreenNavigation | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const workspace = useRef<HTMLDivElement>(null);
 
@@ -34,7 +34,7 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
   }, [open]);
 
   function openFrom(menu: HTMLButtonElement, screen: ScreenNavigation | null = null) {
-    sourceScreen.current = screen;
+    setSourceScreen(screen);
     trigger.current = menu;
     setOpen(true);
   }
@@ -47,7 +47,7 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
         {children}
       </div>
       {open && (
-        <ScreenNavigationScope value={sourceScreen.current}>
+        <ScreenNavigationScope value={sourceScreen}>
           <HelpPage onBack={() => setOpen(false)} />
         </ScreenNavigationScope>
       )}
