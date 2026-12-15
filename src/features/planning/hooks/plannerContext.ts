@@ -51,6 +51,8 @@ export type Planner = {
   disabled: boolean;
   pending: boolean;
   hasRemovals: boolean;
+  /** Whether no activity may be unplanned now, from any card: while disabled or a removal waits. */
+  unplanDisabled: boolean;
   /** Removals or seedbed changes wait to be saved; until then nothing goes on the calendar. */
   needsDraftSave: boolean;
 

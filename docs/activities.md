@@ -50,6 +50,8 @@ Already scheduled work appears in Plan when reopened. **Unplan** takes an
 activity off the calendar and returns it to the editable list with its previous
 date, title, notes, and checklist saved in this browser. The draft's layout and
 seedbed edits stay in place, and linked work remains scheduled independently.
+Unplan works on every card while seedbed changes are unsaved, and waits while a
+removal from the draft is unsaved.
 Select **Schedule activities** when you're ready to put the activity back on the
 calendar. Recording the whole draft makes that draft version read-only in Plan.
 Editing the layout creates a new draft version that you can plan again.

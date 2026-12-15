@@ -49,7 +49,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
   } = plan;
 
   async function unplan(scheduled: RelatedActivity) {
-    if (isSaving() || plan.disabled || plan.hasRemovals || !source.draftId) return;
+    if (isSaving() || plan.unplanDisabled || !source.draftId) return;
     setPending(true);
     setError('');
     plan.setUnplannedTitle('');

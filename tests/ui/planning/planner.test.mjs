@@ -1063,37 +1063,33 @@ test('a failed planting-method save leaves no focus behind for the next save', a
   assert.ok(!planRows().includes(document.activeElement), 'focus does not jump to a plan row');
 });
 
-test(
-  'Unplan follows one rule on a transplant card and on any other card',
-  { todo: 'red: unsaved seedbed changes block only the transplant’s Unplan (Stage 2)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-    const fixture = transplantReadinessFixture();
-    const { bed, area } = fixture;
-    fixture.activityProposals.push({
-      type: 'layout',
-      bedId: bed.id,
-      areaId: area.id,
-      changes: [{ facet: 'area', bed: bed.id, area: area.id, before: null, after: area }],
-    });
-    await open(fixture);
-    await editDraft();
-    await click('Plan draft');
-    const transplant = () => planCards('Transplant')[0];
-    await assignTransplant(transplant(), '2026-05-05');
-    await act(async () => rowButton(transplant(), 'Schedule').click());
-    const layout = activityRow('Layout work');
-    await choosePlanDate(layout, '2026-04-19');
-    await act(async () => rowButton(layout, 'Schedule').click());
-    const unplans = () =>
-      [rowButton(transplant(), 'Unplan'), button('Unplan · Layout work')].map((item) => item.disabled);
-    assert.deepEqual(unplans(), [false, false]);
-    const sowing = planCards('Seedbed sowing')[0];
-    if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
-    await change(field('Seeds for Herbs · Area 1'), '12');
-    assert.ok(button('Save draft changes'), 'a seedbed change waits to be saved');
-    assert.deepEqual(unplans(), [false, false], 'seedbed changes leave both to unplan');
-    await act(async () => rowButton(sowing, 'Remove from schedule').click());
-    assert.deepEqual(unplans(), [true, true], 'a staged removal holds both');
-  },
-);
+test('Unplan follows one rule on a transplant card and on any other card', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const fixture = transplantReadinessFixture();
+  const { bed, area } = fixture;
+  fixture.activityProposals.push({
+    type: 'layout',
+    bedId: bed.id,
+    areaId: area.id,
+    changes: [{ facet: 'area', bed: bed.id, area: area.id, before: null, after: area }],
+  });
+  await open(fixture);
+  await editDraft();
+  await click('Plan draft');
+  const transplant = () => planCards('Transplant')[0];
+  await assignTransplant(transplant(), '2026-05-05');
+  await act(async () => rowButton(transplant(), 'Schedule').click());
+  const layout = activityRow('Layout work');
+  await choosePlanDate(layout, '2026-04-19');
+  await act(async () => rowButton(layout, 'Schedule').click());
+  const unplans = () =>
+    [rowButton(transplant(), 'Unplan'), button('Unplan · Layout work')].map((item) => item.disabled);
+  assert.deepEqual(unplans(), [false, false]);
+  const sowing = planCards('Seedbed sowing')[0];
+  if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
+  await change(field('Seeds for Herbs · Area 1'), '12');
+  assert.ok(button('Save draft changes'), 'a seedbed change waits to be saved');
+  assert.deepEqual(unplans(), [false, false], 'seedbed changes leave both to unplan');
+  await act(async () => rowButton(sowing, 'Remove from schedule').click());
+  assert.deepEqual(unplans(), [true, true], 'a staged removal holds both');
+});

@@ -121,12 +121,15 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
     amendmentScopes.size > 0,
   );
   const { cancelledCuts, planItems } = listedPlan(review, source.version, work, allRows);
+  const disabled = plan.pending || !!plan.refreshContext || plan.reviewRefreshNeeded;
 
   return {
     reference,
     hasRemovals,
     needsDraftSave: hasRemovals || plan.seedbedEdited,
-    disabled: plan.pending || !!plan.refreshContext || plan.reviewRefreshNeeded,
+    disabled,
+    // Seedbed changes do not stop an unplan; a staged removal does.
+    unplanDisabled: disabled || hasRemovals,
     staleFocus: !!activityFocus && !plan.focusedProposals.length,
     related,
     relatedById,

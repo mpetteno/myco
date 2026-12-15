@@ -158,6 +158,7 @@ export type PlanRowsView = Pick<
   | 'hasRemovals'
   | 'needsDraftSave'
   | 'disabled'
+  | 'unplanDisabled'
   | 'related'
   | 'relatedById'
   | 'completed'

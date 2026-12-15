@@ -52,8 +52,8 @@ export function TransplantOccurrence({ entry, editing, commitDisabled, actions, 
             type="button"
             width="auto"
             variant="secondary"
-            disabled={commitDisabled}
-            onClick={() => actions.onUnplan(entry.id)}
+            disabled={!actions.onUnplan}
+            onClick={() => actions.onUnplan?.(entry.id)}
           >
             {t('timeline.unplanActivity')}
           </Button>
