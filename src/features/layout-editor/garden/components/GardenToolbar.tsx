@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import type { GardenDimensions } from '@/domain/layout/garden';
 import { gardenAdviceButton, gardenAdvicePanel } from '@/features/advice/components/GardenAdvice';
 import { DraftHistoryButton } from '@/features/drafts/components/DraftHistoryButton';
 import type { GardenPanel } from '@/features/layout-editor/garden/types/gardenPanel';
@@ -14,7 +13,6 @@ import { GardenSummaryButton } from './GardenSummaryButton';
 
 type GardenToolbarProps = {
   workflow: { primary?: ReactNode; secondary?: ReactNode };
-  dimensions: GardenDimensions | null;
   hasSelection: boolean;
   onOpen: (panel: GardenPanel) => void;
   open: {
@@ -33,15 +31,7 @@ type GardenToolbarProps = {
   disabled?: boolean;
 };
 
-export function GardenToolbar({
-  workflow,
-  dimensions,
-  hasSelection,
-  onOpen,
-  open,
-  tools,
-  disabled = false,
-}: GardenToolbarProps) {
+export function GardenToolbar({ workflow, hasSelection, onOpen, open, tools, disabled = false }: GardenToolbarProps) {
   const { history: historyOpen = false, summary: summaryOpen = false } = open;
   const { advice: adviceOpen = false, settings: settingsOpen = false } = open;
   const { advice = false, showMore = true, onHistory, onGardenSettings, onEditSelection } = tools;
@@ -49,7 +39,6 @@ export function GardenToolbar({
   const { t } = useI18n();
   const adviceButtonId = useScopedId(gardenAdviceButton);
   const advicePanelId = useScopedId(gardenAdvicePanel);
-  const hasGarden = !!dimensions;
   return (
     <footer inert={disabled} className={bottomBar}>
       <div className="mx-auto max-w-7xl space-y-2">
@@ -73,7 +62,6 @@ export function GardenToolbar({
           <div className="min-w-0 flex-1">
             <GardenSummaryButton
               bedSelected={hasSelection}
-              disabled={!hasGarden}
               open={summaryOpen}
               onToggle={() => onOpen(hasSelection ? 'bed-recap' : 'recap')}
             />

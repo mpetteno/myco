@@ -13,7 +13,6 @@ import type { PlannedTask } from './gardenTimeline';
 import { positionCropKey, savedRow } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';
-import { homeGrownCount } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 import { validateTask } from './workModel';
 
@@ -37,14 +36,9 @@ export function scheduleRowOf(
   positionPlan: PositionPlan | undefined,
   batchIds: ReadonlySet<string> = new Set(),
 ): ScheduleRow {
-  const { id: _id, suggestion: _suggestion, greenManureDraft, cutParentId, ...details } = row;
+  const { id: _id, suggestion: _suggestion, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
   if (positionPlan) {
-    const batch = positionPlan.batch;
-    return {
-      ...details,
-      transplantCropKey: batch.cropKey,
-      transplantBatch: { ...batch, seedbedCount: homeGrownCount(batch) },
-    };
+    return { ...details, transplantBatch: positionPlan.batch };
   }
   if (greenManureDraft) return { ...details, greenManureSowing: true };
   if (cutParentId && batchIds.has(cutParentId) && details.greenManureCut) {
@@ -87,7 +81,7 @@ export function transplantEditsPending(
   return edits.some(
     ({ task, batch }) =>
       !samePositions(task.transplantBatch?.positions, batch.positions) ||
-      (!!task.transplantBatch && homeGrownCount(task.transplantBatch) !== homeGrownCount(batch)),
+      (!!task.transplantBatch && task.transplantBatch.seedbedCount !== batch.seedbedCount),
   );
 }
 
@@ -105,7 +99,10 @@ function sowingProblem(row: PlannerRow, referencesLoaded: boolean): TranslationK
 }
 
 function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined): TranslationKey | undefined {
-  if (!positionPlan) return;
+  if (!positionPlan)
+    return row.activityType === 'transplant' && row.areaId && positionCropKey(row)
+      ? 'planning.fixTransplantArea'
+      : undefined;
   const available = new Set(positionPlan.available);
   if (
     !positionPlan.batch.positions.length ||

@@ -179,12 +179,7 @@ export function PhoneGardenWorkspace({ display, user, place, status, work, actio
         />
       )}
       {settingsOpen && visible && (
-        <GardenSettingsPanel
-          phone
-          settings={place.settings}
-          onClose={() => setSettingsOpen(false)}
-          onPendingChange={() => {}}
-        />
+        <GardenSettingsPanel phone settings={place.settings} onClose={() => setSettingsOpen(false)} />
       )}
     </section>
   );

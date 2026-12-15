@@ -20,8 +20,7 @@ create table public.garden_drafts (
   last_request_actor uuid references auth.users(id) on delete set null,
   last_request_hash text not null,
   constraint garden_drafts_document_check check (private.valid_scene(document)),
-  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed') or private.valid_draft_seedbed(document->'seedbed')),
-  constraint garden_drafts_valid_ground_work check (private.valid_draft_ground_work(document))
+  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed') or private.valid_draft_seedbed(document->'seedbed'))
 );
 create index garden_drafts_garden_idx on public.garden_drafts(garden_id, created_at, id);
 
@@ -62,29 +61,17 @@ begin
         where b->>'id' = bed->>'id' and known->>'id' = layer->>'id' and known->'material' = layer->'material'
       ) then continue; end if;
       material := layer->'material'; eligible := null;
-      if material->>'id' like 'living:%' then
-        -- A crop used directly as living mulch.
-        if material->>'id' = 'living:crop:' || (material->>'plantTypeId') and material->>'cultivarId' is null then
-          select p.living_mulch_enabled into eligible from public.plant_types p where p.id::text = material->>'plantTypeId';
-        elsif material->>'id' = 'living:cultivar:' || (material->>'cultivarId') then
-          select coalesce(c.living_mulch_enabled, p.living_mulch_enabled) into eligible
-          from public.plant_cultivars c join public.plant_types p on p.id = c.plant_type_id
-          where c.id::text = material->>'cultivarId' and p.id::text = material->>'plantTypeId';
-        end if;
-        if eligible is distinct from true then
-          raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';
-        end if;
-      else
-        -- A catalogue material of the living category.
-        select coalesce(c.living_mulch_enabled, p.living_mulch_enabled, false) into eligible
-        from public.mulch_types m
-        join public.mulch_categories category on category.id = m.category_id and category.code = 'living'
-        join public.plant_types p on p.id = m.plant_type_id
-        left join public.plant_cultivars c on c.id = m.cultivar_id
-        where m.id::text = material->>'id';
-        if eligible is false then
-          raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';
-        end if;
+      -- Only a crop or cultivar used as living mulch can stop being eligible.
+      if coalesce(material->>'id', '') not like 'living:%' then continue; end if;
+      if material->>'id' = 'living:crop:' || (material->>'plantTypeId') and material->>'cultivarId' is null then
+        select p.living_mulch_enabled into eligible from public.plant_types p where p.id::text = material->>'plantTypeId';
+      elsif material->>'id' = 'living:cultivar:' || (material->>'cultivarId') then
+        select coalesce(c.living_mulch_enabled, p.living_mulch_enabled) into eligible
+        from public.plant_cultivars c join public.plant_types p on p.id = c.plant_type_id
+        where c.id::text = material->>'cultivarId' and p.id::text = material->>'plantTypeId';
+      end if;
+      if eligible is distinct from true then
+        raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';
       end if;
     end loop;
   end loop;
@@ -216,7 +203,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The scene a draft describes, for planning and recording: without its
--- seedbed, ground work and composters. Checks that the draft is open and that
+-- seedbed and composters. Checks that the draft is open and that
 -- the caller saw its current version.
 create function private.draft_scene(garden public.gardens, p_draft_id uuid, p_version bigint) returns jsonb
 language plpgsql set search_path = '' as $$
@@ -230,7 +217,7 @@ begin
   if not found then raise exception 'Draft unavailable' using errcode = '42501'; end if;
   if draft.closed_at is not null then raise exception 'Reopen this draft before using it' using errcode = 'P4524'; end if;
   if draft.version <> p_version then raise exception 'Draft changed; review again' using errcode = '40001'; end if;
-  return private.strip_ground_work(draft.document - array['seedbed', 'composters']);
+  return draft.document - array['seedbed', 'composters'];
 end;
 $$;
 

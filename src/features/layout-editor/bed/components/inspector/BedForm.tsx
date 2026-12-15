@@ -16,7 +16,7 @@ import { TextField } from '@/shared/ui/TextField';
 
 type BedFormProps = {
   bed?: Bed;
-  onSave: (details: BedDetails, wasSnapped: boolean) => string | null;
+  onSave: (details: BedDetails) => string | null;
   showHeading?: boolean;
 };
 
@@ -45,10 +45,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       setError(t('editor.bedInvalid'));
       return false;
     }
-    const problem = onSave(
-      { name: name.trim(), widthCm, lengthCm },
-      widthCm !== Number(width) || lengthCm !== Number(length),
-    );
+    const problem = onSave({ name: name.trim(), widthCm, lengthCm });
     setError(problem ?? '');
     if (problem) return false;
     setName(bed ? name.trim() : '');

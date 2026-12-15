@@ -38,37 +38,23 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
   const { setPending, setError, setRows, setInitialRows, setStagedRemovals, setSaved } = plan;
 
   async function savePlan(seedbedOverride?: DraftSeedbed, focus?: RefreshContext['focus']) {
-    if (!plan.reference.loaded && stagedRemovals.some(({ row }) => row.activityType === 'transplant')) {
-      setError(t('seedbed.loadingSurvival'));
-      return false;
-    }
     if (isSaving() || plan.refreshContext || plan.reviewRefreshNeeded || !source.draftId) return false;
     setSaving(true);
     setPending(true);
     setError('');
     try {
-      const removals = stagedRemovals.flatMap(({ row, removeCrops, positionsOnly }) =>
+      const removals = stagedRemovals.flatMap(({ row, positionsOnly }) =>
         !positionsOnly && isSeedbedPlanType(row.activityType) && row.seedbedPlan?.length
-          ? [{ activityType: row.activityType, seedbedPlan: row.seedbedPlan, removeCrops }]
+          ? [{ activityType: row.activityType, seedbedPlan: row.seedbedPlan }]
           : [],
       );
       const keepSowings =
         !!seedbedOverride || seedbedEdited || removals.some((row) => row.activityType === 'transplant');
-      const savedSowings = keepSowings
-        ? review.related.flatMap((row) =>
-            row.type === 'seedbed_sowing' &&
-            (row.status === 'planned' || (row.status === 'completed' && row.sourceVersion === source.version))
-              ? (row.seedbedPlan ?? [])
-              : [],
-          )
-        : [];
       const current = documentOf(source.garden);
       // The removals are checked against the seedbed being saved, the edited one, or the recorded garden.
       const edited = seedbedOverride ? { ...garden, seedbed: seedbedOverride } : garden;
       const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
-      const planting = removals.length
-        ? removeDraftPlanting(preview, removals, { savedSowings, references: plan.reference.references })
-        : preview;
+      const planting = removals.length ? removeDraftPlanting(preview, removals) : preview;
       const edits = stagedRemovals.flatMap(({ row }) =>
         isSeedbedPlanType(row.activityType) ? [] : (row.suggestion?.changes ?? []),
       );

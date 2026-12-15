@@ -74,7 +74,6 @@ const composters = [
   ['a cylinder with no height', [{ ...cylinder, heightCm: 0 }], false],
   ['a cylinder with a fractional height', [{ ...cylinder, heightCm: 1.5 }], false],
   ['an unknown shape', [{ ...cube, shape: 'sphere' }], false],
-  ['a composter with an area plan', [{ ...cube, areaPlan: { version: 6, areas: [] } }], false],
 ];
 
 test('the app and the database accept the same composters', async () => {

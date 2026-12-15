@@ -14,14 +14,7 @@ export const translationMessages = {
   'translation.saveFailed': 'Your changes could not be saved. Stay to review them or try again.',
   'translation.signoutDraft': 'Save or discard your current form changes before signing out.',
   'translation.searchMixtures': 'Search seed mixtures',
-  'translation.rule': 'Guidance',
-  'translation.bothTargets': 'Choose both crops, cultivars or families.',
-  'translation.target': 'Crop, cultivar or family',
   'translation.reason': 'Reason or notes (optional)',
-  'translation.caution': 'Caution / warning',
-  'translation.ruleHelp':
-    'Applies in both directions. Cultivar rules take priority over crop rules, and crop rules over family rules. Guidance can be overridden while planning.',
-  'translation.saveRule': 'Save rule',
   'translation.view': 'View',
   'translation.spacing': 'Recommended spacing',
   'translation.familySpacingHelp': 'Leave a distance empty to use its family default. Planning will allow exceptions.',
@@ -46,8 +39,6 @@ export const translationMessages = {
   'translation.invalid': 'Check the language, fields and text lengths.',
   'translation.unavailable': 'Catalogue translations are not available yet.',
   'translation.connection': 'Could not load or save catalogue translations. Check your connection and try again.',
-  'translation.families': 'Families',
-  'translation.cultivars': 'Cultivars',
   'translation.calendars': 'Calendar profiles',
   'translation.care': 'Care guidance',
   'translation.editHint':
@@ -61,8 +52,6 @@ export const translationMessages = {
   'translation.addCrop': 'Add crop',
   'translation.sessionPreview': 'In this session: {value}',
   'translation.sessionPreviewEmpty': 'This field is blank in this session’s language.',
-  'translation.editRule': 'Edit companion rule',
-  'translation.addRule': 'Add companion rule',
   'translation.viewCrop': 'View crop',
   'translation.viewFamily': 'View plant family',
   'translation.addPlantFamily': 'Add plant family',
@@ -109,7 +98,6 @@ export const translationMessages = {
   'translation.errorConnection': 'Could not reach the plant catalogue. Check your connection and try again.',
   'translation.errorStaleOrAccess':
     'This entry changed or your administrator access was removed. Refresh before editing again.',
-  'translation.errorRule': 'Choose two families or plant types, a relationship, and notes within 2000 characters.',
 } as const;
 
 export const italianCatalogueMessages = {
@@ -123,14 +111,7 @@ export const italianCatalogueMessages = {
   'translation.saveFailed': 'Impossibile salvare le modifiche. Resta per controllarle o riprova.',
   'translation.signoutDraft': 'Salva o scarta le modifiche al modulo prima di uscire dall’account.',
   'translation.searchMixtures': 'Cerca miscugli di semi',
-  'translation.rule': 'Indicazioni',
-  'translation.bothTargets': 'Scegli entrambe le colture, varietà o famiglie.',
-  'translation.target': 'Coltura, varietà o famiglia',
   'translation.reason': 'Motivo o note (facoltative)',
-  'translation.caution': 'Attenzione / avvertenza',
-  'translation.ruleHelp':
-    'Si applica in entrambe le direzioni. Le regole delle varietà hanno precedenza su quelle delle colture, che hanno precedenza su quelle delle famiglie. Il piano consente eccezioni alle indicazioni.',
-  'translation.saveRule': 'Salva regola',
   'translation.view': 'Visualizza',
   'translation.spacing': 'Distanze consigliate',
   'translation.familySpacingHelp':
@@ -158,8 +139,6 @@ export const italianCatalogueMessages = {
   'translation.unavailable': 'Le traduzioni del catalogo non sono ancora disponibili.',
   'translation.connection':
     'Impossibile caricare o salvare le traduzioni del catalogo. Controlla la connessione e riprova.',
-  'translation.families': 'Famiglie',
-  'translation.cultivars': 'Varietà',
   'translation.calendars': 'Profili del calendario',
   'translation.care': 'Indicazioni di cura',
   'translation.editHint':
@@ -173,8 +152,6 @@ export const italianCatalogueMessages = {
   'translation.addCrop': 'Aggiungi coltura',
   'translation.sessionPreview': 'In questa sessione: {value}',
   'translation.sessionPreviewEmpty': 'Questo campo è vuoto nella lingua della sessione.',
-  'translation.editRule': 'Modifica regola di consociazione',
-  'translation.addRule': 'Aggiungi regola di consociazione',
   'translation.viewCrop': 'Visualizza coltura',
   'translation.viewFamily': 'Visualizza famiglia botanica',
   'translation.addPlantFamily': 'Aggiungi famiglia botanica',
@@ -224,7 +201,6 @@ export const italianCatalogueMessages = {
     'Impossibile raggiungere il catalogo delle piante. Controlla la connessione e riprova.',
   'translation.errorStaleOrAccess':
     'Questa voce è cambiata o il tuo accesso da amministratore è stato rimosso. Aggiorna prima di modificarla di nuovo.',
-  'translation.errorRule': 'Scegli due famiglie o colture, una relazione e note di al massimo 2.000 caratteri.',
   'catalogue.accessAdmin': 'Condiviso tra tutti gli orti. Puoi aggiungere, modificare e rimuovere le voci.',
   'catalogue.accessReader': 'Condiviso tra tutti gli orti. Gli amministratori del catalogo gestiscono queste voci.',
   'catalogue.viewPlant': 'Visualizza pianta',
@@ -257,7 +233,6 @@ export const italianCatalogueMessages = {
   'catalogue.noRelatedCrops': 'Nessuna coltura ancora presente in questa famiglia.',
   'catalogue.noRelatedCultivars': 'Nessuna varietà ancora presente per questa coltura.',
   'catalogue.entryUnavailable': 'Questa voce non è più disponibile. Torna al catalogo e aggiorna.',
-  'catalogue.companionSuggestion': 'Consociazione suggerita',
   'catalogue.unsavedOverride': 'Personalizzazione non salvata',
   'catalogue.suggestedCompanions': 'Suggerimenti',
   'catalogue.favourablePredecessors': 'Favorevole dopo',
@@ -282,7 +257,6 @@ export const italianCatalogueMessages = {
   'catalogue.rotationException': 'Eccezione alla regola automatica della famiglia',
   'catalogue.automaticRotationHint':
     'La stessa famiglia viene evitata automaticamente. Le regole esplicite hanno la precedenza; restano validi gli intervalli di rotazione.',
-  'catalogue.companionTarget': 'Coltura, varietà o famiglia da consociare',
   'catalogue.addCalendarActivity': 'Aggiungi attività al calendario',
   'catalogue.willRemove': 'Verrà rimosso al salvataggio.',
   'catalogue.undo': 'Annulla',
@@ -311,7 +285,6 @@ export const italianCatalogueMessages = {
   'catalogue.scientificName': 'Nome scientifico (facoltativo)',
   'catalogue.livingEligible': 'Utilizzabile come pacciamatura viva',
   'catalogue.loadingReference': 'Caricamento delle indicazioni di riferimento…',
-  'catalogue.section': 'Sezione di riferimento',
   'catalogue.inheritance':
     'Le varietà ereditano le indicazioni della coltura. I campi vuoti usano le raccomandazioni della coltura; le indicazioni mancanti sono sconosciute.',
   'catalogue.search': 'Cerca indicazioni di riferimento',

@@ -63,8 +63,7 @@ async function administratorEdits(db) {
     "insert into public.plant_depths(plant_type_id, cultivar_id, planting_method, depth_cm, notes) values ($1, null, 'seed', 0.5, ''), ($2, null, 'bulb', 5, 'Tip upwards')",
     [tomato, garlic],
   );
-  await db.as(admin);
-  await db.query('select public.save_calendar_entry(null, null, $1, $2)', [
+  await db.query('select private.save_calendar_entry(null, null, $1, $2)', [
     {
       plant_type_id: tomato,
       cultivar_id: cultivar,
@@ -78,7 +77,6 @@ async function administratorEdits(db) {
       { start_month: 11, end_month: 1 },
     ]),
   ]);
-  await db.as();
   // Rules store each pair once, in key order.
   const [first, second] = [tomato, garlic].sort();
   await db.query(

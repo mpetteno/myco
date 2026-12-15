@@ -75,26 +75,6 @@ test('writes trimmed family and plant details and protects updates with the load
   assert.ok(!('version' in requests[2].body));
 });
 
-test('canonicalizes companion pairs and writes suggestions and warnings without hard restrictions', async () => {
-  const { requests } = fakeSupabase(() => ({ data: ruleRow }));
-  await repository.saveRule({
-    first: { kind: 'plant', id: plantRow.id },
-    second: { kind: 'family', id: familyRow.id },
-    relationship: 'caution',
-    notes: ' Optional warning ',
-  });
-  assert.deepEqual(requests[0].body, {
-    family_a_id: familyRow.id,
-    plant_type_a_id: null,
-    family_b_id: null,
-    plant_type_b_id: plantRow.id,
-    cultivar_a_id: null,
-    cultivar_b_id: null,
-    relationship: 'caution',
-    notes: 'Optional warning',
-  });
-});
-
 test('validates before writes and reports permission, duplicate and stale-entry errors', async () => {
   const { requests } = fakeSupabase(() => ({ data: { code: '42501' }, status: 403 }));
   await assert.rejects(repository.saveFamily({ ...details, plantSpacingCm: -1 }), /positive distance/);
@@ -112,22 +92,6 @@ test('validates before writes and reports permission, duplicate and stale-entry 
     repository.saveFamily(details, { id: familyRow.id, version: 1 }),
     /changed or your administrator access/,
   );
-});
-
-test('cultivar companion endpoints are canonicalized, persisted and loaded distinctly', async () => {
-  const row = { ...ruleRow, family_a_id: null, cultivar_a_id: 'variety', cultivar_b_id: null };
-  const { requests } = fakeSupabase(() => ({ data: row }));
-  const saved = await repository.saveRule({
-    first: { kind: 'plant', id: plantRow.id },
-    second: { kind: 'cultivar', id: 'variety' },
-    relationship: 'companion',
-    notes: '',
-  });
-  assert.equal(requests[0].body.cultivar_a_id, 'variety');
-  assert.equal(requests[0].body.plant_type_a_id, null);
-  assert.equal(requests[0].body.family_a_id, null);
-  assert.equal(requests[0].body.plant_type_b_id, plantRow.id);
-  assert.deepEqual(saved.first, { kind: 'cultivar', id: 'variety' });
 });
 
 test('the catalogue reads every row of a list past the 1,000 rows of one answer', async () => {

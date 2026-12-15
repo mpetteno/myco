@@ -51,20 +51,6 @@ export function canResizeBed(bed: Bed, garden: GardenDimensions, beds: readonly 
   return bedResizeError(bed, garden, beds) === null;
 }
 
-/** Why a resized bed cannot be placed, as the key of the message to show. */
-export function bedResizeError(
-  bed: Bed,
-  garden: GardenDimensions,
-  beds: readonly LayoutFootprint[],
-): TranslationKey | null {
-  const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm);
-  if (!onGrid || bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'editor.geometryInvalid';
-  if (!isInsideGarden(bed, garden)) return 'editor.bedOutside';
-  if (!areasFit(bed.areaPlan, bed)) return 'planting.validation.areaInside';
-  if (beds.some((other) => other.id !== bed.id && bedsOverlap(bed, other))) return 'editor.bedOverlap';
-  return null;
-}
-
 export function getResizedBed(
   original: Bed,
   handle: ResizeHandle,
@@ -104,4 +90,14 @@ function handleOffset(handle: ResizeHandle, [startSide, endSide]: readonly [stri
   if (handle.includes(startSide)) return 0;
   if (handle.includes(endSide)) return sizeCm;
   return sizeCm / 2;
+}
+
+// Why a resized bed cannot be placed, as the key of the message to show.
+function bedResizeError(bed: Bed, garden: GardenDimensions, beds: readonly LayoutFootprint[]): TranslationKey | null {
+  const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm);
+  if (!onGrid || bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'editor.geometryInvalid';
+  if (!isInsideGarden(bed, garden)) return 'editor.bedOutside';
+  if (!areasFit(bed.areaPlan, bed)) return 'planting.validation.areaInside';
+  if (beds.some((other) => other.id !== bed.id && bedsOverlap(bed, other))) return 'editor.bedOverlap';
+  return null;
 }

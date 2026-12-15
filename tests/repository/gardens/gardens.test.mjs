@@ -19,10 +19,8 @@ const row = {
 };
 
 const location = {
-  enteredLocation: 'Milano',
   displayName: 'Milano, Lombardia, Italia',
-  latitude: 45.46,
-  longitude: 9.19,
+  city: 'Milano',
   countryCode: 'IT',
   regionCode: 'IT-25',
 };

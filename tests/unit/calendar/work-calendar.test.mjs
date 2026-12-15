@@ -309,18 +309,23 @@ test('replacing one amendment suggestion preserves manual work and repeated appl
   });
 });
 
-test('amendment targets include pending and scheduled transplants without counting cleared crop positions', () => {
+test('amendment targets include a scheduled transplant once, without counting cleared crop positions', () => {
   const mixed = patternArea();
-  const [cleared, pending] = mixed.pattern.entries.map((entry) => entry.plant);
-  const area = { ...mixed, occupiedPlantPositions: [], pendingTransplantCropKeys: [pending.id] };
+  const [cleared] = mixed.pattern.entries.map((entry) => entry.plant);
+  const area = { ...mixed, occupiedPlantPositions: [] };
   const targetBed = { ...bed, areaPlan: patternPlan(area) };
   const scope = model.preparationAmendmentScope(
     { beds: [targetBed] },
-    { type: 'prepare_ground', bedId: bed.id, areaId: area.id },
+    {
+      type: 'layout',
+      bedId: bed.id,
+      areaId: area.id,
+      changes: [{ facet: 'prepare-area', bed: bed.id, area: area.id, before: area, after: area }],
+    },
   );
   const batch = {
     type: 'transplant',
-    transplantBatch: { source: 'external' },
+    transplantBatch: { source: 'external', seedbedCount: 0 },
     seedbedPlan: [
       {
         plant: cleared,
@@ -328,11 +333,8 @@ test('amendment targets include pending and scheduled transplants without counti
       },
     ],
   };
-  assert.deepEqual(model.amendmentTargets(scope, [])[0].crops, [{ plant: pending, transplant: true }]);
-  assert.deepEqual(model.amendmentTargets(scope, [batch, batch])[0].crops, [
-    { plant: pending, transplant: true },
-    { plant: cleared, transplant: true },
-  ]);
+  assert.deepEqual(model.amendmentTargets(scope, [])[0].crops, []);
+  assert.deepEqual(model.amendmentTargets(scope, [batch, batch])[0].crops, [{ plant: cleared, transplant: true }]);
 });
 
 test('Italian work uses saved catalogue translations, quantities and scope without changing the saved plan', () => {

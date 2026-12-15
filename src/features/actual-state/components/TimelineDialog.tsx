@@ -9,7 +9,6 @@ import { layoutActivityTypes } from '@/domain/activities/workModel';
 import type { TaskDetails } from '@/domain/activities/workModel';
 import { LAST_DAY } from '@/domain/calendar/days';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { groundApplication } from '@/domain/layout/groundWork';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { useDialogSave } from '@/features/actual-state/hooks/useDialogSave';
@@ -22,7 +21,6 @@ import { checkSubmission, transplantLossesShown } from '@/features/actual-state/
 import type { TransplantCheck } from '@/features/actual-state/utils/timelineSubmission';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
-import { GroundWorkPreview } from '@/features/planning/components/work/GroundWorkPreview';
 import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCompletionFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -33,7 +31,6 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 import { DialogButtons } from './DialogButtons';
 import { DoneConfirmation } from './DoneConfirmation';
-import { ProductAmountField } from './ProductAmountField';
 import { TimelineRecordFields } from './TimelineRecordFields';
 import { TimelineReviseFields } from './TimelineReviseFields';
 import { TransplantRecordFields } from './TransplantRecordFields';
@@ -60,11 +57,8 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
   const [details, setDetails] = useState<TaskDetails>(() => startDetails(garden, start, task, { t, locale, display }));
   const [initialDetails] = useState(details);
   const [confirmed, setConfirmed] = useState(false);
-  const [productAmount, setProductAmount] = useState('');
   const recordDraft = action === 'done' && !task;
   const cut = task?.greenManureCut;
-  const application =
-    action === 'done' && task?.groundWork?.product ? groundApplication(task.groundWork.work) : undefined;
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = task?.seedbedPlan ?? [];
   // Work done and corrections of records cannot be dated after today.
@@ -75,11 +69,7 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
   const transplanted = transplantCheck(transplant);
   const showSeedbedFields = action === 'done' && seedbedType && (!transplanted || transplantLossesShown(transplanted));
   const dirty =
-    JSON.stringify(details) !== JSON.stringify(initialDetails) ||
-    confirmed ||
-    !!productAmount ||
-    transplant.changed ||
-    quantities.changed;
+    JSON.stringify(details) !== JSON.stringify(initialDetails) || confirmed || transplant.changed || quantities.changed;
   const form = useFormLeave({ dirty: dirty || save.pending, pending: save.pending, submit, discard: onClose });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -95,7 +85,6 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
         transplant: transplanted,
         fields: quantities.fields,
         seedbedDone: action === 'done' && !!seedbedType,
-        productAmount: application ? productAmount : undefined,
       },
       t,
     );
@@ -104,8 +93,8 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
       focusFirstInvalid(form.current);
       return false;
     }
-    const { event: record, actual, actualProductAmount } = checked;
-    return save.send(() => onSubmit({ details, event: record, target: task, actual, actualProductAmount }));
+    const { event: record, actual } = checked;
+    return save.send(() => onSubmit({ details, event: record, target: task, actual }));
   }
 
   function regenerateWork() {
@@ -165,10 +154,6 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
             onChange={quantities.setField}
           />
         )}
-        {action === 'done' && task?.groundWork && <GroundWorkPreview task={task} />}
-        {application && (
-          <ProductAmountField unit={application.dose.unit} value={productAmount} onChange={setProductAmount} />
-        )}
         {action === 'done' && <DoneConfirmation checked={confirmed} cut={!!cut} onChange={setConfirmed} />}
       </fieldset>
       <DialogButtons
@@ -219,7 +204,6 @@ function transplantCheck(recording: TransplantRecording): TransplantCheck | unde
     batch: recording.batch,
     placed: !!recording.layout,
     positions: recording.positions,
-    sourceSplit: recording.sourceSplit,
     homeGrown: recording.homeGrown,
     plannedHomeGrown: recording.plannedHomeGrown,
     sourcesConfirmed: recording.sourcesConfirmed,

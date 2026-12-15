@@ -11,7 +11,7 @@ import { positionReservations } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, Scope } from './draftActivityPlan';
 import { positionCropKey, positionCropScopeKey, positionScopeKey } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
-import { defaultTransplantSource, plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
+import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
 import type { TransplantArea, TransplantBatch } from './transplantPositions';
 
 /** The batch a transplant row plants, and the positions still free for it. */
@@ -30,7 +30,7 @@ export type CardPositions = {
   readonly scheduled: readonly string[];
   /** Taken by the card's draft days other than the active one. */
   readonly assigned: readonly string[];
-  /** Free for the day being edited. None while a reservation without positions holds the area. */
+  /** Free for the day being edited. */
   readonly available: readonly string[];
   readonly counts: { readonly scheduled: number; readonly planted: number; readonly remaining: number };
 };
@@ -70,15 +70,14 @@ export function transplantPositionPlans(
       const occupiedByOtherRows = new Set(
         choices.filter((other) => other.id !== row.id).flatMap((other) => other.transplantBatch?.positions ?? []),
       );
-      const available = model.reserved.legacy
-        ? []
-        : positionsForCrop(model.layout.points, cropKey).filter(
-            (position) => !model.unavailable.has(position) && !occupiedByOtherRows.has(position),
-          );
+      const available = positionsForCrop(model.layout.points, cropKey).filter(
+        (position) => !model.unavailable.has(position) && !occupiedByOtherRows.has(position),
+      );
       const preferred = choices.find((other) => !other.transplantBatch);
       const batch = row.transplantBatch ?? {
         cropKey,
-        source: defaultTransplantSource(garden, row, cropKey),
+        source: 'external',
+        seedbedCount: 0,
         positions: preferred?.id === row.id && row.plannedDate ? available : [],
       };
       return [[row.id, { batch, available }] as const];
@@ -98,7 +97,7 @@ export function transplantCardPositions(
   const reserved = positionReservations(review, scope, editedTaskId);
   const assigned = drafts.flatMap((draft) => (draft.id !== activeDraftId ? draft.positions : []));
   const unavailable = new Set([...planted, ...reserved.positions, ...assigned, ...otherEdits]);
-  const available = reserved.legacy ? [] : targetPositions.filter((position) => !unavailable.has(position));
+  const available = targetPositions.filter((position) => !unavailable.has(position));
   const targetSet = new Set(targetPositions);
   const allReserved = positionReservations(review, scope).positions;
   const occupied = new Set([...planted, ...allReserved, ...drafts.flatMap((draft) => draft.positions)]);
@@ -129,14 +128,15 @@ export function areaHasTransplantWork(
   );
 }
 
-/** The rows that can go on the calendar as they are: any row without a position plan, a transplant once it has a date and positions. */
+/** The rows that can go on the calendar as they are: a transplant once it has a date and positions, any other row always. */
 export function rowsReadyToSchedule(
   rows: readonly PlannerRow[],
   plans: ReadonlyMap<string, PositionPlan>,
 ): PlannerRow[] {
   return rows.filter((row) => {
     const positionPlan = plans.get(row.id);
-    return !positionPlan || (!!row.plannedDate && positionPlan.batch.positions.length > 0);
+    if (!positionPlan) return row.activityType !== 'transplant';
+    return !!row.plannedDate && positionPlan.batch.positions.length > 0;
   });
 }
 

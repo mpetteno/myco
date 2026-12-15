@@ -4,13 +4,12 @@
  * See docs/history.md, "Seedbed".
  */
 
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 
-import { bufferedSowingSources, MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
-import type { SeedbedGroup, SeedbedLink, SeedbedPlant } from './seedbed';
+import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
+import type { SeedbedGroup, SeedbedPlant } from './seedbed';
 
 export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
 
@@ -65,23 +64,13 @@ export function transplantCandidates(beds: readonly Bed[]): SeedbedPlanLine[] {
 
 export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, bedId = ''): SeedbedPlanLine[] {
   if (type === 'transplant') return transplantLines(summarizeSeedbed(draft.beds, draft.seedbed, 'linked'), bedId);
-  return summarizeSeedbed(draft.beds, draft.seedbed).map((group) => ({
-    plant: seedbedPlant(group.plant),
-    planned: group.linked + group.manual,
-    buffer: group.manual,
-    sources: group.sources,
+  // Seeds sown for the garden are planned with their transplants, so a sowing of the draft is a manual one.
+  return (draft.seedbed?.manual ?? []).map(({ plant, seeds }) => ({
+    plant: seedbedPlant(plant),
+    planned: seeds,
+    buffer: seeds,
+    sources: [],
   }));
-}
-
-export function bufferedSowingPlan(
-  lines: readonly SeedbedPlanLine[],
-  links: ReadonlyMap<string, SeedbedLink>,
-  references: ReferenceData | null,
-): SeedbedPlanLine[] {
-  return lines.map((line) => {
-    const sources = bufferedSowingSources(line.plant, line.sources, links, references);
-    return { ...line, planned: line.buffer + sources.reduce((total, source) => total + source.count, 0), sources };
-  });
 }
 
 export function remainingInSeedbed(

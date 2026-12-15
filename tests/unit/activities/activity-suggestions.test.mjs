@@ -27,7 +27,7 @@ const garden = ({ areas = [leekArea], links = [], version = 4 } = {}) => ({
   seedbed: { links, manual: [] },
 });
 
-const link = { bedId: bed.id, areaId: 'rows-1', cropKey: 'leek' };
+const link = { bedId: bed.id, areaId: 'rows-1', cropKey: 'leek', transplantOnly: true };
 
 const planting = {
   type: 'planting',
@@ -52,8 +52,9 @@ test('a planting the seedbed does not feed is proposed as it is', () => {
   assert.deepEqual(activitySuggestions(garden(), review()), [planting]);
 });
 
-test('a planting fed by the seedbed becomes a transplant of its crop, with the sowing it needs', () => {
-  const [transplant, sowing] = activitySuggestions(garden({ links: [link] }), review());
+test('a planting fed by the seedbed becomes a transplant of its crop, and a manual sowing a sowing', () => {
+  const draft = { ...garden({ links: [link] }), seedbed: { links: [link], manual: [{ plant: leek, seeds: 5 }] } };
+  const [transplant, sowing, ...rest] = activitySuggestions(draft, review());
   assert.equal(transplant.type, 'transplant');
   assert.equal(transplant.transplantCropKey, 'leek');
   assert.deepEqual(
@@ -62,9 +63,10 @@ test('a planting fed by the seedbed becomes a transplant of its crop, with the s
   );
   assert.equal(sowing.type, 'seedbed_sowing');
   assert.deepEqual(
-    sowing.seedbedPlan[0].sources.map((source) => source.areaId),
-    ['rows-1'],
+    sowing.seedbedPlan.map((line) => [line.plant.id, line.planned, line.sources]),
+    [['leek', 5, []]],
   );
+  assert.deepEqual(rest, []);
 });
 
 test('a crop gets a transplant while a position is free, and none once scheduled transplants reserve them all', () => {
@@ -81,7 +83,7 @@ test('a crop gets a transplant while a position is free, and none once scheduled
         },
       ],
     });
-  assert.deepEqual(types(activitySuggestions(draft, reserving(positions.slice(1)))), ['transplant', 'seedbed_sowing']);
+  assert.deepEqual(types(activitySuggestions(draft, reserving(positions.slice(1)))), ['transplant']);
   assert.deepEqual(activitySuggestions(draft, reserving(positions)), []);
 });
 

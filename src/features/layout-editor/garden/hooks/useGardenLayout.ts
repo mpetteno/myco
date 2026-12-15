@@ -17,8 +17,6 @@ import { composterBounds, getComposterMovePosition, saveComposterInLayout } from
 import type { ComposterDetails } from '@/domain/layout/composter';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import { resizeBedContents } from '@/domain/layout/resizeBedContents';
-import { emptySeedbed } from '@/domain/seedbed/seedbed';
-import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import {
   movedBeds,
   obstacles,
@@ -46,7 +44,6 @@ export type GardenLayout = GardenDocument & {
   renameGarden: (name: string) => string | null;
   /** Saves a bed's plan; with a size, the bed takes it in the same change. */
   saveBedPlan: (bedId: string, plans: BedPlans, size?: GardenDimensions) => string | null;
-  updateSeedbed: (update: (seedbed: DraftSeedbed) => DraftSeedbed) => void;
   saveComposter: (details: ComposterDetails, id?: string, onCreated?: (id: string) => void) => string | null;
   moveComposter: (id: string, proposed: BedPosition) => void;
   deleteComposter: (id: string) => void;
@@ -63,11 +60,6 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
   }
   function setBeds(beds: readonly Bed[]) {
     commit({ ...snapshot.current, beds });
-  }
-  function updateSeedbed(update: (seedbed: DraftSeedbed) => DraftSeedbed) {
-    const previous = snapshot.current.seedbed ?? emptySeedbed;
-    const seedbed = update(previous);
-    if (seedbed !== previous) commit({ ...snapshot.current, seedbed });
   }
   function nextId() {
     return crypto.randomUUID();
@@ -203,7 +195,6 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     deleteBed,
     renameGarden,
     saveBedPlan,
-    updateSeedbed,
     saveComposter,
     moveComposter,
     deleteComposter,

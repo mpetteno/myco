@@ -25,6 +25,8 @@ export type MulchFields = {
 
 export type MulchTypeFormOptions = {
   readonly current: MulchType | undefined;
+  /** The category a new material starts in. */
+  readonly defaultCategoryId: string;
   readonly readOnly: boolean;
   readonly onSave: (details: MulchDetails) => Promise<void>;
   readonly onCancel: () => void;
@@ -41,9 +43,15 @@ export type MulchTypeFormState = {
 };
 
 /** The edited mulch material and its save. */
-export function useMulchTypeForm({ current, readOnly, onSave, onCancel }: MulchTypeFormOptions): MulchTypeFormState {
+export function useMulchTypeForm({
+  current,
+  defaultCategoryId,
+  readOnly,
+  onSave,
+  onCancel,
+}: MulchTypeFormOptions): MulchTypeFormState {
   const { t } = useI18n();
-  const [fields, setFields] = useState(() => initialFields(current));
+  const [fields, setFields] = useState(() => initialFields(current, defaultCategoryId));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -64,9 +72,7 @@ export function useMulchTypeForm({ current, readOnly, onSave, onCancel }: MulchT
     const details = {
       name,
       notes,
-      categoryId: categoryId || null,
-      plantTypeId: null,
-      cultivarId: null,
+      categoryId,
       estimateMode,
       defaultDepthCm,
     };
@@ -97,10 +103,10 @@ export function useMulchTypeForm({ current, readOnly, onSave, onCancel }: MulchT
   return { fields, change, pending, error, message, form, submit };
 }
 
-function initialFields(current: MulchType | undefined): MulchFields {
+function initialFields(current: MulchType | undefined, defaultCategoryId: string): MulchFields {
   const settings = current && mulchEstimateSettings(current);
   return {
-    categoryId: current?.categoryId ?? '',
+    categoryId: current?.categoryId ?? defaultCategoryId,
     name: current?.name ?? '',
     notes: current?.notes ?? '',
     estimateMode: settings?.estimateMode ?? 'bulk',

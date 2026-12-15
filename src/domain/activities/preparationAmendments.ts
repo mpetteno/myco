@@ -18,7 +18,6 @@ import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { patternComponents } from '@/domain/layout/rowPattern';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
@@ -88,7 +87,7 @@ export const hasAmendmentAdvice = (items: readonly WorkItem[]): boolean => items
 
 export function preparationAmendmentScope(garden: GardenDocument, activity: Suggestion): AmendmentScope | undefined {
   const bed = garden.beds.find((bed) => bed.id === activity.bedId);
-  if (!bed || (activity.type !== 'prepare_ground' && activity.type !== 'layout')) return;
+  if (!bed || activity.type !== 'layout') return;
   const changes = (activity.changes ?? []).filter((change) => change.bed === bed.id);
   const areasChanged = new Set(
     changes
@@ -99,9 +98,9 @@ export function preparationAmendmentScope(garden: GardenDocument, activity: Sugg
       .map((change) => change.area),
   );
   const newBed = changes.some((change) => change.facet === 'bed' && change.before == null && change.after != null);
-  if (activity.type === 'layout' && !newBed && !areasChanged.size) return;
+  if (!newBed && !areasChanged.size) return;
 
-  const wholeBed = !activity.areaId && (activity.type === 'prepare_ground' || newBed);
+  const wholeBed = !activity.areaId && newBed;
   const areas = areaPlanFromBed(bed)
     .areas.map((area, index) => ({ area, number: index + 1 }))
     .filter(({ area }) => (activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id)));
@@ -113,13 +112,7 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
     if (area.purpose === 'crop' && area.kind === 'rows') {
-      const plants = patternComponents(area.pattern).map((entry) => entry.plant);
       crops.push(...areaPlants(area).map((plant) => ({ plant, transplant: false })));
-      crops.push(
-        ...plants
-          .filter((plant) => area.pendingTransplantCropKeys?.includes(plantSelectionKey(plant)))
-          .map((plant) => ({ plant, transplant: true })),
-      );
       crops.push(...seedbedTransplants(transplants, bed.id, area.id));
     } else if (area.purpose === 'crop' && area.kind === 'broadcast' && area.sowing.kind === 'crop') {
       crops.push({ plant: area.sowing.plant, transplant: false });

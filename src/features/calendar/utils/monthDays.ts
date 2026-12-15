@@ -34,12 +34,6 @@ export function gridFocusDay(
   return minDay && minDay.startsWith(month) && preferred < minDay ? minDay : preferred;
 }
 
-/** A day's place in the tab order when the grid is keyboard navigable. */
-export function dayTabIndex(keyboard: boolean, focused: boolean): number | undefined {
-  if (!keyboard) return undefined;
-  return focused ? 0 : -1;
-}
-
 /** Moves focus to the neighbouring enabled day for an arrow, Home or End key. */
 export function moveDayFocus(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
   const offsets: Record<string, number> = {

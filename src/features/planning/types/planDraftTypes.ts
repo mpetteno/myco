@@ -36,7 +36,7 @@ export type PlanDraftProps = {
 export type ReviewScheduleProps = PlanDraftProps & { review: ActivityReview; today: string };
 
 /** A row taken out of the plan. It goes when the draft is saved, and comes back on undo. */
-export type Removal = { row: PlannerRow; removeCrops: boolean; positionsOnly?: boolean };
+export type Removal = { row: PlannerRow; positionsOnly?: boolean };
 export type ReviewContext = { source: DraftSource; review: ActivityReview; proposals: readonly Suggestion[] };
 
 /** What the rows are rebuilt from after the draft was saved. It is kept until that succeeds. */
@@ -146,8 +146,6 @@ export type PlanCards = Pick<
   Planner,
   'activeSowings' | 'setActiveSowings' | 'transplantDays' | 'setTransplantDays' | 'scheduledEdits' | 'setScheduledEdits'
 > & {
-  sowingSelections: Record<string, Record<string, string>>;
-  setSowingSelections: Setter<Record<string, Record<string, string>>>;
   initiallyOpenBed: string | null | undefined;
   removalReviewId: string;
 };
@@ -191,7 +189,6 @@ export type PlanTransplantView = Pick<
   | 'amendmentTransplants'
   | 'sowings'
   | 'editableSowings'
-  | 'usesDraftSeedbed'
   | 'transplantPlans'
   | 'windowsBySowing'
   | 'sowingDateForCut'

@@ -1,25 +1,24 @@
 /*
- * Saves the reference form: checks the seedbed limits of care guidance, stages a cultivar's new
- * photo, saves the row (a calendar entry with its windows) and keeps the saved row, so the next
- * save updates it at its new version.
+ * Saves the reference form: stages a cultivar's new photo, saves the row and keeps the saved row,
+ * so the next save updates it at its new version.
  */
 
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/referenceModel';
-import type { Field, ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveReference } from '@/features/catalogue/reference/api/referenceRepository';
 import type { ReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
 import { referencePayload } from '@/features/catalogue/reference/utils/referenceFormValues';
+import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { photoError } from '@/shared/photos/photoStorage';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 
 export type ReferenceSaveOptions = {
-  readonly table: ReferenceTable;
+  readonly table: SharedReferenceTable;
   readonly fields: readonly Field[];
   readonly draft: ReferenceDraft;
   readonly photo: PhotoDraft;
@@ -56,17 +55,12 @@ export function useReferenceSave({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || photo.blocked) return;
-    const invalid = seedbedProblem(table, draft.values);
-    if (invalid) {
-      setError(t(invalid));
-      return;
-    }
     setPending(true);
     setError('');
     try {
       const payload = referencePayload(fields, draft.values);
       if (table === 'plant_cultivars' && photo.dirty) payload.photo_path = await photo.resolve(stageCataloguePhoto);
-      const saved = await saveReference(table, payload, savedEntry, draft.windows);
+      const saved = await saveReference(table, payload, savedEntry);
       photo.change();
       setSavedEntry(saved);
       draft.markSaved();
@@ -81,14 +75,4 @@ export function useReferenceSave({
     }
   }
   return { pending, error, savedEntry, message, clearMessage: () => setMessage(''), submit };
-}
-
-function seedbedProblem(
-  table: ReferenceTable,
-  values: Record<string, string>,
-): 'planning.seedbedGrowingDaysInvalid' | 'planning.seedbedSurvivalInvalid' | undefined {
-  if (table !== 'plant_guidance') return undefined;
-  if (!validSeedbedGrowingDays(values)) return 'planning.seedbedGrowingDaysInvalid';
-  if (!validSeedbedSurvival(values)) return 'planning.seedbedSurvivalInvalid';
-  return undefined;
 }

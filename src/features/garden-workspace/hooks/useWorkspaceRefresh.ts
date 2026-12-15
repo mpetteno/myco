@@ -120,12 +120,11 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     eventId: currentEvent?.id,
     ws,
     fail,
-    onCurrentState: props.onCurrentState,
   }));
   useEffect(() => {
     if (!workLoaded || workError) return;
     let cancelled = false;
-    const { eventId, ws: workspace, fail: report, onCurrentState } = actualContext();
+    const { eventId, ws: workspace, fail: report } = actualContext();
     const actual = eventId ? loadGardenEvent(metadata.id, eventId) : Promise.resolve(undefined);
     void actual
       .then((event) => {
@@ -135,7 +134,6 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
         workspace.setActualGarden(recorded);
         workspace.setActualRecord(event);
         workspace.setActualReadError(false);
-        onCurrentState?.(recorded);
       })
       .catch((problem) => {
         if (cancelled) return;
@@ -145,16 +143,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     return () => {
       cancelled = true;
     };
-  }, [
-    currentEvent?.id,
-    currentEvent?.eventVersion,
-    metadata,
-    props.onCurrentState,
-    workLoaded,
-    workError,
-    actualAttempt,
-    phone,
-  ]);
+  }, [currentEvent?.id, currentEvent?.eventVersion, metadata, workLoaded, workError, actualAttempt, phone]);
 
   function refreshPhone() {
     void refresh();

@@ -98,11 +98,9 @@ export const en = {
   'location.chooseRegion': 'Choose a region',
   'location.city': 'City (optional)',
   'location.required': 'Choose a supported garden region.',
-  'location.failed': 'Could not save the garden location. Try again.',
   'location.save': 'Save location',
   'location.calendarFailed': 'Could not load calendar guidance. Try again.',
 
-  'catalogue.companionSuggestion': 'Companion suggestion',
   'catalogue.unsavedOverride': 'Unsaved override',
   'catalogue.suggestedCompanions': 'Suggestions',
   'catalogue.favourablePredecessors': 'Favourable after',
@@ -127,7 +125,6 @@ export const en = {
   'catalogue.rotationException': 'Exception to the automatic family rule',
   'catalogue.automaticRotationHint':
     'Own family is avoided automatically. Explicit rules take precedence; rotation intervals still apply.',
-  'catalogue.companionTarget': 'Companion crop, cultivar or family',
   'catalogue.addCalendarActivity': 'Add calendar activity',
   'catalogue.willRemove': 'Will be removed when you save.',
   'catalogue.undo': 'Undo',
@@ -156,7 +153,6 @@ export const en = {
   'catalogue.scientificName': 'Scientific name (optional)',
   'catalogue.livingEligible': 'Can be used as living mulch',
   'catalogue.loadingReference': 'Loading reference guidance…',
-  'catalogue.section': 'Reference section',
   'catalogue.inheritance':
     'Cultivars inherit crop guidance. Empty overrides use the crop recommendation; missing crop guidance is unknown.',
   'catalogue.search': 'Search reference guidance',

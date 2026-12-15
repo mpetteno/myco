@@ -36,8 +36,7 @@ export type FixtureEvent = Mutable<GardenEventSnapshot> & {
   sourceDraftVersion?: number;
 };
 
-/** An activity, with the crop key of a transplant scheduled from a mixed area. */
-export type FixtureTask = Mutable<PlannedTask> & { transplantCropKey?: string };
+export type FixtureTask = Mutable<PlannedTask>;
 
 /** A catalogue write: the table, or `crop_editor`, and what was sent. */
 export type FixtureWrite = { readonly table: string } & Record<string, unknown>;
@@ -128,7 +127,7 @@ export type StandInFixture = {
   fillWrites?: Record<string, unknown>[];
   fillSave?: Gate;
 
-  // The layout editor mounted on its own (tests/support/standalone-garden.tsx).
+  // The layout editor mounted by the test harness (tests/support/garden-page.tsx).
   /** Every garden document the editor saved. */
   saves?: GardenDocument[];
   /** Awaited after each editor save is logged. */

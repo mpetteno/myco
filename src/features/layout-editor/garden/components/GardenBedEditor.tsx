@@ -10,7 +10,6 @@ type Props = { editor: GardenEditorModel; bed: Bed; feedback: ReactNode };
 export function GardenBedEditor({ editor, bed, feedback }: Props) {
   const { session, persistence, layout, view, handlers, user, garden, active } = editor;
   const { advice, draftHistory } = session;
-  const { onOpenCalendar } = editor.actions;
   return (
     <BedPage
       key={bed.id}
@@ -52,8 +51,6 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
       frame={{
         feedback,
         renderHeader: editor.renderHeader,
-        user,
-        onOpenCalendar: onOpenCalendar ? () => void editor.leave.openCalendar() : undefined,
         onEditorContextChange: editor.actions.onEditorContextChange,
         onValidityChange: editor.onBedValidityChange,
       }}

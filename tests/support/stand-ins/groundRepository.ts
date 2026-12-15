@@ -6,7 +6,7 @@
 
 import type * as Real from '@/features/catalogue/products/api/groundRepository';
 
-import { catalogueWrite, clone, fixture, logTo, savedRevision, standsInFor } from './fixture';
+import { catalogueWrite, clone, fixture, savedRevision, standsInFor } from './fixture';
 
 export const loadGroundCatalogue: typeof Real.loadGroundCatalogue = async () => {
   const { groundCatalogue } = fixture();
@@ -34,8 +34,4 @@ export const saveGroundCatalogue: typeof Real.saveGroundCatalogue = async (table
   return saved as never;
 };
 
-export const removePreparationRate: typeof Real.removePreparationRate = async (rate) => {
-  logTo('removals', { kind: 'preparation_rate', current: rate });
-};
-
-standsInFor<typeof Real>({ loadGroundCatalogue, useGroundCatalogue, saveGroundCatalogue, removePreparationRate });
+standsInFor<typeof Real>({ loadGroundCatalogue, useGroundCatalogue, saveGroundCatalogue });

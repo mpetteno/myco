@@ -93,7 +93,6 @@ export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDat
   const [transplantDays, setTransplantDays] = useState<Record<string, string>>({});
   const [activeSowings, setActiveSowings] = useState<Record<string, string>>({});
   const [scheduledEdits, setScheduledEdits] = useState<Record<string, ScheduledTransplantEdit>>({});
-  const [sowingSelections, setSowingSelections] = useState<Record<string, Record<string, string>>>({});
   const [initiallyOpenBed] = useState(() => {
     const target = initiallyOpenRow({ initialRows, initialFocus, manualTitle, manualDate });
     return target ? draftActivityBed(rowActivity(target)) : undefined;
@@ -106,8 +105,6 @@ export function usePlanCards({ initialRows, initialFocus, manualTitle, manualDat
     setActiveSowings,
     scheduledEdits,
     setScheduledEdits,
-    sowingSelections,
-    setSowingSelections,
     initiallyOpenBed,
     removalReviewId,
   };

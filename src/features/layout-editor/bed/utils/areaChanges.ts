@@ -179,7 +179,6 @@ export function suggestionChange(
     widthCm: target.widthCm,
     lengthCm: target.lengthCm,
     mulch: target.mulch,
-    ...(target.groundWork ? { groundWork: target.groundWork } : {}),
   };
   if (action.purpose === 'green_manure') return manureArea(base, action.selectionKey, sources);
   const plant = plantSnapshot(sources.catalogue, action.selectionKey);

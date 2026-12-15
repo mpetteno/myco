@@ -1,28 +1,21 @@
 /*
  * Reads the plant catalogue (families, crops, cultivars, companion rules, and whether the caller
- * is an administrator) and saves a family, a crop or a companion rule straight to its table. An
+ * is an administrator) and saves a family or a crop straight to its table. An
  * update names the loaded version; no row back means the entry changed elsewhere or the caller
  * may no longer write. See docs/catalogues.md, "Database and administrators".
  */
 
-import {
-  DEFAULT_BORDER_DISTANCE_CM,
-  orderedTargets,
-  validateDetails,
-  validatePlantDetails,
-} from '@/domain/catalogue/catalogue';
+import { DEFAULT_BORDER_DISTANCE_CM, validateDetails, validatePlantDetails } from '@/domain/catalogue/catalogue';
 import type {
   Catalogue,
   FamilyDetails,
   PlantDetails,
-  RuleDetails,
   PlantFamily,
   PlantType,
   CompanionRule,
   CompanionTarget,
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
-import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { storageError, validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
@@ -132,36 +125,6 @@ export async function savePlant(details: PlantDetails, current?: PlantType): Pro
       },
       current,
     )) as PlantRow,
-  );
-}
-
-/** The two sides are saved in the order of their keys: the database refuses a pair stored the other way round. */
-export async function saveRule(details: RuleDetails, current?: CompanionRule): Promise<CompanionRule> {
-  if (
-    !details.first.id ||
-    !details.second.id ||
-    !['companion', 'caution'].includes(details.relationship) ||
-    details.notes.length > MAX_NOTES_LENGTH
-  ) {
-    throw storageError('translation.errorRule');
-  }
-  const [a, b] = orderedTargets(details.first, details.second);
-  return rule(
-    (await write(
-      'companion_rules',
-      ruleColumns,
-      {
-        family_a_id: a.kind === 'family' ? a.id : null,
-        plant_type_a_id: a.kind === 'plant' ? a.id : null,
-        family_b_id: b.kind === 'family' ? b.id : null,
-        plant_type_b_id: b.kind === 'plant' ? b.id : null,
-        cultivar_a_id: a.kind === 'cultivar' ? a.id : null,
-        cultivar_b_id: b.kind === 'cultivar' ? b.id : null,
-        relationship: details.relationship,
-        notes: details.notes.trim(),
-      },
-      current,
-    )) as RuleRow,
   );
 }
 

@@ -9,17 +9,12 @@ import { Button } from '@/shared/ui/Button';
 export type GardenPanelActions = {
   onDelete: () => void;
   onEditBed: (id: string) => void;
-  onLocation?: () => void;
-  onDeleteGarden?: () => Promise<void>;
-  onReload?: () => Promise<void>;
   onReloadVersion?: () => void;
 };
 
 type GardenActionsProps = {
   selected: Bed | undefined;
   clipboard: BedClipboard;
-  owner: boolean;
-  isolated: boolean;
   bedScope: string | undefined;
   /** Whether the garden changed elsewhere: the bed's actions wait for Reload, which stays offered. */
   locked: boolean;
@@ -27,19 +22,10 @@ type GardenActionsProps = {
   onPanelChange: (panel: GardenPanel | null) => void;
 };
 
-/** The More sheet: reload the version, then the selected bed's actions or the garden's settings and deletion. */
-export function GardenActions({
-  selected,
-  clipboard,
-  owner,
-  isolated,
-  bedScope,
-  locked,
-  actions,
-  onPanelChange,
-}: GardenActionsProps) {
+/** The More sheet: reload the version, then the selected bed's actions. */
+export function GardenActions({ selected, clipboard, bedScope, locked, actions, onPanelChange }: GardenActionsProps) {
   const { t } = useI18n();
-  const { onReloadVersion, onDeleteGarden } = actions;
+  const { onReloadVersion } = actions;
   const close = () => onPanelChange(null);
   return (
     <div className="space-y-5">
@@ -70,20 +56,6 @@ export function GardenActions({
         </section>
       )}
       {selected && !!bedScope && <p className="text-sm">{t('editor.bedCopyHistory')}</p>}
-      {!selected && (
-        <section aria-label={t('editor.gardenActions')} className="space-y-2">
-          {!bedScope && !isolated && (
-            <Button variant="secondary" onClick={() => onPanelChange('edit-garden')}>
-              {t('editor.gardenSettings')}
-            </Button>
-          )}
-          {!bedScope && owner && onDeleteGarden && (
-            <Button variant="danger" onClick={() => onPanelChange('delete')}>
-              {t('editor.deleteGarden')}
-            </Button>
-          )}
-        </section>
-      )}
     </div>
   );
 }

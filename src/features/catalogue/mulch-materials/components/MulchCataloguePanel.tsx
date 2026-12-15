@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
@@ -28,13 +28,7 @@ import { TextField } from '@/shared/ui/TextField';
 import { MulchGroupSection } from './MulchGroupSection';
 import { MulchTypeDetail } from './MulchTypeDetail';
 
-export function MulchCataloguePanel({
-  userId,
-  onEditingChange,
-}: {
-  userId: string;
-  onEditingChange?: (editing: boolean) => void;
-}) {
+export function MulchCataloguePanel({ userId }: { userId: string }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [search, setSearch] = useState('');
@@ -43,7 +37,6 @@ export function MulchCataloguePanel({
     target: PlantDetailTarget;
     siblings: readonly PlantDetailTarget[];
   }>();
-  const [plantEditing, setPlantEditing] = useState(false);
   const [removing, setRemoving] = useState<MulchType | null>(null);
   const [message, setMessage] = useState('');
   const { data, setData, loading, error, reload } = useMulchCatalogue(userId, () => {
@@ -54,10 +47,6 @@ export function MulchCataloguePanel({
   });
   const detailScroll = useDetailScroll(!editing && !plantDetail && !loading);
   const detailContainer = useDetailFocus(editing?.formKey);
-  useEffect(() => {
-    onEditingChange?.(!!editing || !!removing || plantEditing);
-    return () => onEditingChange?.(false);
-  }, [editing, removing, plantEditing, onEditingChange]);
   function backToList() {
     detailScroll.restore();
     setEditing(null);
@@ -98,7 +87,6 @@ export function MulchCataloguePanel({
         initial={plantDetail.target}
         siblings={plantDetail.siblings}
         catalogue={data.plants}
-        onEditingChange={setPlantEditing}
         onBack={() => {
           detailScroll.restore();
           setPlantDetail(undefined);
@@ -114,7 +102,7 @@ export function MulchCataloguePanel({
     );
   const query = search.trim().toLocaleLowerCase(locale);
   const matches = matchingMaterials({ data, query, display, locale });
-  const groups = mulchGroups(data, matches, { display, unclassifiedName: t('catalogue.unclassified') });
+  const groups = mulchGroups(data, matches, display);
   return (
     <div className="space-y-4">
       {data.isAdmin && removing && (

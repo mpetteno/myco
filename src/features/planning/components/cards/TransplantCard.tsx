@@ -2,7 +2,7 @@ import type { TransplantCardGroup } from '@/domain/activities/planCards';
 import { positionCropKey } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { areaHasTransplantWork, transplantCardPositions } from '@/domain/activities/planPositions';
-import { defaultTransplantSource, transplantArea } from '@/domain/activities/transplantPositions';
+import { transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { EstablishmentSelect } from '@/features/planning/components/rows/EstablishmentSelect';
@@ -11,6 +11,7 @@ import type { Planner } from '@/features/planning/hooks/plannerContext';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { warningText } from '@/shared/ui/classNames';
 
 import { PlanItemCard } from './PlanItemCard';
 import { TransplantDateCard } from './TransplantDateCard';
@@ -63,6 +64,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       .filter((item) => item.kind !== 'draft')
       .map((item) => (
         <DraftActivityDisclosure key={item.id} title={item.row.title}>
+          {cropKey && <p className={warningText}>{t('planning.fixTransplantArea')}</p>}
           <PlanItemCard item={item} />
         </DraftActivityDisclosure>
       ));
@@ -118,7 +120,6 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
           scheduled: positions.scheduled,
           planted: positions.planted,
           cropKey,
-          defaultHomeGrown: defaultTransplantSource(garden, scope, cropKey) === 'seedbed',
         }}
         selection={{
           activeDraft,

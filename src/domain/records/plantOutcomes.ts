@@ -94,12 +94,9 @@ export type LifecycleStatistics = ScopedPlantStatistics & {
   readonly forScope: (bedId: string, areaId?: string) => ScopedPlantStatistics;
 };
 
-export function plantOutcomeFromRecord(value: unknown, date: string): PlantOutcome | undefined {
-  if (!value) return;
-  const outcome = value as PlantOutcome | (Pick<PlantOutcome, 'areaId' | 'kind'> & PlantOutcomeGroup);
-  if ('groups' in outcome) return outcome;
-  const { areaId, kind, plant, count, weightGrams } = outcome;
-  return { areaId, kind, occurredOn: date, groups: [{ plant, count, weightGrams }] };
+/** A record's outcome as stored: `record_garden_plant_outcome` always writes its groups. */
+export function plantOutcomeFromRecord(value: unknown): PlantOutcome | undefined {
+  return value ? (value as PlantOutcome) : undefined;
 }
 
 export function outcomeLayout(bed: Bed, areaId: string): OutcomeLayout | undefined {

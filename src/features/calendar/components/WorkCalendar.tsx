@@ -23,7 +23,7 @@ import { WorkMonthGrid } from './WorkMonthGrid';
 
 type Props = {
   garden: SavedGarden;
-  userId?: string;
+  userId: string;
   visible: boolean;
   planRequest?: { title: string; revision: number };
   onOpenSync?: () => void;
@@ -34,7 +34,7 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenSync,
   const { t } = useI18n();
   const phone = usePhoneLayout();
   const range = useCalendarRange(timeline.initialDay);
-  const filters = useWorkFilters(garden.id, (status) => range.statusChanged(status, userId));
+  const filters = useWorkFilters(garden.id, (status) => range.statusChanged(status));
   const { scope, selected, bed, status, activity } = filters.current;
   const today = useCalendarToday(visible);
   const work = useWorkLoad({
@@ -142,13 +142,13 @@ export function WorkCalendar({ garden, userId, visible, planRequest, onOpenSync,
           day={day}
           entries={filterWork(entries, baseFilters)}
           navigation={{ onMonth: range.showMonth, onDay: range.showDay, onToday: () => range.showDay(today) }}
-          days={{ harvestCounts: userId ? harvest.counts : undefined }}
+          days={{ harvestCounts: harvest.counts }}
         />
         <WorkAgenda
           range={range}
           entries={filtered}
           status={{ loading, error: work.error, disabled: opening }}
-          harvest={userId ? harvest : undefined}
+          harvest={harvest}
           showGarden={scopedGardens.length > 1}
           gardenName={gardenName}
           onOpen={(entry) => void open(entry)}

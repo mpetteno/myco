@@ -13,7 +13,6 @@ import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 type Props = WorkspaceMenuOptions & {
   user?: AppUser;
-  beforeSignOut?: () => Promise<string | null>;
   calendarDisabled?: boolean;
   /** Screen actions that move into the menu on a narrow screen. */
   compactActions?: ReactNode;
@@ -22,7 +21,6 @@ type Props = WorkspaceMenuOptions & {
 
 export function WorkspaceNav({
   user: suppliedUser,
-  beforeSignOut,
   calendarDisabled,
   compactActions,
   disabled,
@@ -35,11 +33,8 @@ export function WorkspaceNav({
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const { navigation, help, goTo, chooseGardens, openCalendar, openHelp } = useWorkspaceMenuActions(
-    { ...options, phoneMenu },
-    menu,
-  );
-  const { onChooseGardens, onOpenCalendar, currentPanel } = options;
+  const { navigation, help, goTo, openCalendar, openHelp } = useWorkspaceMenuActions({ ...options, phoneMenu }, menu);
+  const { onOpenCalendar, currentPanel } = options;
   const user = suppliedUser ?? navigation?.user;
   if (!navigation && !user && !(phone && help)) return null;
   const menuLabel = t(phone ? 'phone.more' : 'workspace.menu');
@@ -84,11 +79,6 @@ export function WorkspaceNav({
                   {destination === 'gardens' ? t('workspace.gardens') : t('catalogue.title')}
                 </Button>
               ))}
-            {!navigation && onChooseGardens && (
-              <Button variant="secondary" onClick={choose(chooseGardens)}>
-                {t('workspace.yourGardens')}
-              </Button>
-            )}
             {(onOpenCalendar || navigation?.calendarAvailable) && (
               <Button
                 variant="secondary"
@@ -128,7 +118,7 @@ export function WorkspaceNav({
           onClose={() => setAccountOpen(false)}
           phone={{ full: true, currentPanel: 'account' }}
         >
-          <AccountPanel user={user} beforeSignOut={beforeSignOut ?? navigation?.beforeSignOut} />
+          <AccountPanel user={user} beforeSignOut={navigation?.beforeSignOut} />
         </Sheet>
       )}
     </>

@@ -40,7 +40,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     ...withSeedbed.document,
     beds: [bed],
     seedbed: {
-      links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id }],
+      links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id, transplantOnly: true }],
       manual: [{ plant, seeds: 4 }],
     },
   };
@@ -60,7 +60,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     if (type === 'seedbed_sowing') {
       await change(field('Title'), title);
       await choosePlanDate(planRows()[0], date);
-      assert.match(currentForm().textContent, /19 seeds to sow/);
+      assert.match(currentForm().textContent, /4 seeds to sow/);
     } else {
       await assignTransplant(planCards(title)[0], date);
       assert.match(planCards(title)[0].textContent, /12 selected/);
@@ -84,7 +84,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
   };
 
   await schedule('seedbed_sowing', 'Sow spring crops', '2026-03-01');
-  assert.match(visible('[aria-label="Planned quantities"]')[0].textContent, /19 seeds to sow/);
+  assert.match(visible('[aria-label="Planned quantities"]')[0].textContent, /4 seeds to sow/);
   await click('Back to day view');
   assert.equal(visible('[aria-label="Planned quantities"]').length, 0);
   assert.equal(stock(), null);

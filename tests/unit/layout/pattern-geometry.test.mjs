@@ -8,28 +8,6 @@ const model = await loadModule('tests/support/modules/patterns.ts', 'pattern-geo
 after(cleanupModules);
 const preview = (area, size = area) => model.previewAreaPlan(patternPlan(area), size);
 
-test('partially transplanted crops show only completed slots without shifting the pattern', () => {
-  for (const kind of ['alternating', 'in-row']) {
-    const area = patternArea(kind);
-    const full = preview(area);
-    const remaining = area.pattern.entries[1];
-    const partial = preview({ ...area, pendingTransplantCropKeys: [remaining.plant.id] });
-    assert.equal(partial.error, null);
-    assert.deepEqual(
-      partial.points,
-      full.points.filter((point) => point.componentId !== remaining.id),
-    );
-    assert.deepEqual(
-      partial.regions,
-      full.regions.filter((region) => region.componentId !== remaining.id),
-    );
-    assert.deepEqual(
-      partial.counts[0].components,
-      full.counts[0].components.filter((entry) => entry.componentId !== remaining.id),
-    );
-  }
-});
-
 test('confirmed positions retain their coordinates and only occupied rows count in recorded summaries', () => {
   for (const kind of ['single', 'alternating', 'in-row']) {
     const area = patternArea(kind);
@@ -156,7 +134,6 @@ test('malformed patterns, impossible fits and aggregate candidate limits fail wi
     (a) => (a.rowCount = 1),
     (a) => (a.rowCount = undefined),
     (a) => (a.rowSpacingCm = NaN),
-    (a) => (a.plant = {}),
     (a) => (a.clearancesCm = { left: 10 }),
     (a) => (a.widthCm = 25),
   ]) {

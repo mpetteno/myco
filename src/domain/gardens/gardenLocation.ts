@@ -46,19 +46,12 @@ export type GardenLocation = {
   readonly countryCode: string;
   readonly regionCode: string;
   readonly city?: string;
-  // Retain existing resolved locations and allow exact geocoding in the future.
-  readonly enteredLocation?: string;
-  readonly latitude?: number;
-  readonly longitude?: number;
 };
+
+const locationKeys: ReadonlySet<string> = new Set(['displayName', 'countryCode', 'regionCode', 'city']);
 
 // The full name of a place, as it is shown.
 const MAX_PLACE_LENGTH = 1000;
-
-/** What a person typed to find a place. */
-export const MAX_ENTERED_LOCATION_LENGTH = 500;
-const MAX_LATITUDE_DEGREES = 90;
-const MAX_LONGITUDE_DEGREES = 180;
 
 export function createRegionLocation(regionCode: string, city = ''): GardenLocation | undefined {
   const name = city.trim();
@@ -75,28 +68,13 @@ export function createRegionLocation(regionCode: string, city = ''): GardenLocat
 export function validGardenLocation(value: unknown): value is GardenLocation {
   if (!value || typeof value !== 'object') return false;
   const location = value as GardenLocation;
-  if (
-    typeof location.displayName !== 'string' ||
-    !location.displayName.trim() ||
-    location.displayName.length > MAX_PLACE_LENGTH ||
-    location.countryCode !== 'IT' ||
-    !supportedRegions.some((region) => region === location.regionCode) ||
-    (location.city !== undefined && (typeof location.city !== 'string' || location.city.length > MAX_NAME_LENGTH)) ||
-    (location.enteredLocation !== undefined &&
-      (typeof location.enteredLocation !== 'string' ||
-        !location.enteredLocation.trim() ||
-        location.enteredLocation.length > MAX_ENTERED_LOCATION_LENGTH))
-  )
-    return false;
-  if (location.latitude !== undefined || location.longitude !== undefined) {
-    return (
-      typeof location.latitude === 'number' &&
-      Number.isFinite(location.latitude) &&
-      Math.abs(location.latitude) <= MAX_LATITUDE_DEGREES &&
-      typeof location.longitude === 'number' &&
-      Number.isFinite(location.longitude) &&
-      Math.abs(location.longitude) <= MAX_LONGITUDE_DEGREES
-    );
-  }
-  return true;
+  return (
+    typeof location.displayName === 'string' &&
+    !!location.displayName.trim() &&
+    location.displayName.length <= MAX_PLACE_LENGTH &&
+    location.countryCode === 'IT' &&
+    supportedRegions.some((region) => region === location.regionCode) &&
+    (location.city === undefined || (typeof location.city === 'string' && location.city.length <= MAX_NAME_LENGTH)) &&
+    Object.keys(location).every((key) => locationKeys.has(key))
+  );
 }

@@ -47,6 +47,4 @@ export const saveFamily: typeof Real.saveFamily = async (details, current) => {
 
 export const savePlant: typeof Real.savePlant = (details, current) => save('plants', details, current);
 
-export const saveRule: typeof Real.saveRule = (details, current) => save('rules', details, current);
-
-standsInFor<typeof Real>({ isCatalogueAdmin, loadCatalogue, saveFamily, savePlant, saveRule });
+standsInFor<typeof Real>({ isCatalogueAdmin, loadCatalogue, saveFamily, savePlant });

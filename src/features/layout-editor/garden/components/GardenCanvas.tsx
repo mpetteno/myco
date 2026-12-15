@@ -20,7 +20,6 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useScopedId } from '@/shared/ui/FieldScope';
-import { Hint } from '@/shared/ui/Hint';
 
 import { GardenDimensionGuides } from './GardenDimensionGuides';
 import { GardenGrid } from './GardenGrid';
@@ -34,18 +33,17 @@ const noCamera = {};
 const noMode = {};
 
 type GardenCanvasProps = {
-  dimensions: GardenDimensions | null;
+  dimensions: GardenDimensions;
   beds: readonly Bed[];
   composters?: readonly Composter[];
   selection: { selectedId: string | null; onSelect: SelectObject };
   camera?: { command?: CameraCommand; panning?: boolean };
   handlers: {
-    onMoveBed: (bedId: string, position: BedPosition) => void;
-    onResizeBed: (bedId: string, bounds: BedBounds) => void;
+    onMoveBed?: (bedId: string, position: BedPosition) => void;
+    onResizeBed?: (bedId: string, bounds: BedBounds) => void;
     onResizeBlocked?: (message: string | null) => void;
     onMoveComposter?: (id: string, position: BedPosition) => void;
     onEditBed: (id: string) => void;
-    onSetup: () => void;
   };
   mode?: {
     readOnly?: boolean;
@@ -81,7 +79,7 @@ export function GardenCanvas({
 }: GardenCanvasProps) {
   const { selectedId, onSelect } = selection;
   const { command: cameraCommand, panning = false } = cameraInput;
-  const { onMoveBed, onResizeBed, onResizeBlocked, onMoveComposter, onEditBed, onSetup } = handlers;
+  const { onMoveBed, onResizeBed, onResizeBlocked, onMoveComposter, onEditBed } = handlers;
   const { readOnly = false, allowReadOnlyOpen = false, allowReadOnlyComposterMove = false } = mode;
   const { showDimensions = false, resizing = false, editableBedId } = mode;
   const { t } = useI18n();
@@ -93,7 +91,7 @@ export function GardenCanvas({
   const canvasId = useScopedId(gardenCanvasId);
   const bins = composters.map(composterBounds);
   const occupied = [...beds, ...bins];
-  const layoutBounds = dimensions && bins.length ? getLayoutBounds(dimensions, bins) : undefined;
+  const layoutBounds = bins.length ? getLayoutBounds(dimensions, bins) : undefined;
   const camera = usePlanCamera(
     { element: ref, stage },
     { dimensions, targets: occupied, size: sizePx, layoutBounds },
@@ -118,8 +116,8 @@ export function GardenCanvas({
         id={canvasId}
         ref={ref}
         data-editor-drawing
-        role={dimensions ? 'region' : undefined}
-        tabIndex={dimensions ? 0 : undefined}
+        role="region"
+        tabIndex={0}
         aria-label={[
           description,
           composters.length ? t('composter.canvasCount', { count: composters.length }) : '',
@@ -139,7 +137,7 @@ export function GardenCanvas({
         }
         className="h-full min-h-0 w-full overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950"
       >
-        {dimensions && view && (
+        {view && (
           <Stage
             ref={stage}
             width={sizePx.width}
@@ -185,10 +183,10 @@ export function GardenCanvas({
                   editableBedId,
                   resizeEnabled: resizing,
                   onMove: (id, position) => {
-                    if (!readOnly && !panning && !camera.blocked.current) onMoveBed(id, position);
+                    if (!readOnly && !panning && !camera.blocked.current) onMoveBed?.(id, position);
                   },
                   onResize: (id, bounds) => {
-                    if (!readOnly && !panning && !camera.blocked.current) onResizeBed(id, bounds);
+                    if (!readOnly && !panning && !camera.blocked.current) onResizeBed?.(id, bounds);
                   },
                   onResizeBlocked,
                 }}
@@ -212,30 +210,8 @@ export function GardenCanvas({
             </Layer>
           </Stage>
         )}
-        {!dimensions && <SetupPrompt onSetup={onSetup} />}
       </div>
     </CropColorContext>
-  );
-}
-
-function SetupPrompt({ onSetup }: { onSetup: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="flex h-full items-center justify-center">
-      <div className="max-w-xs space-y-2 p-6 text-center">
-        <p className="font-medium">{t('editor.startGarden')}</p>
-        <Hint size="sm" className="leading-relaxed">
-          {t('editor.gardenSizeHelp')}
-        </Hint>
-        <button
-          type="button"
-          onClick={onSetup}
-          className="mt-2 min-h-12 cursor-pointer rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-green-600 dark:bg-green-500 dark:text-green-950"
-        >
-          {t('editor.setGardenSize')}
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -247,13 +223,12 @@ function canvasDescription(
     selected,
     readOnly,
   }: {
-    dimensions: GardenDimensions | null;
+    dimensions: GardenDimensions;
     beds: readonly Bed[];
     selected: Bed | undefined;
     readOnly: boolean;
   },
 ): string {
-  if (!dimensions) return t('editor.gardenPreviewEmpty');
   return t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
     width: dimensions.widthCm,
     length: dimensions.lengthCm,

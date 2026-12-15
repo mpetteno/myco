@@ -41,8 +41,6 @@ export const errorCodes = {
   greenManureLayerLimit: 'P4517',
   greenManureCutUnavailable: 'P4518',
   greenManureCutBeforeSowing: 'P4519',
-  productUnavailable: 'P4520',
-  footprintChanged: 'P4521',
   recordDateInFuture: 'P4522',
   draftHasOpenActivities: 'P4523',
   draftClosed: 'P4524',

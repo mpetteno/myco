@@ -29,7 +29,7 @@ export type MulchLayerActions = {
 /** Changes the selected area's layers; an area takes at most eight. */
 export function useMulchLayers({ selected, mulchCatalogue, updateArea }: MulchLayerOptions): MulchLayerActions {
   function available(id: string) {
-    return mulchCatalogue?.types.find((item) => item.id === id && item.available !== false);
+    return mulchCatalogue?.types.find((item) => item.id === id);
   }
   function updateLayer(id: string, update: (layer: MulchLayer) => MulchLayer) {
     if (!selected) return;
@@ -37,7 +37,7 @@ export function useMulchLayers({ selected, mulchCatalogue, updateArea }: MulchLa
     if (mulch.some((layer, index) => layer !== selected.mulch[index])) updateArea(selected.id, { mulch });
   }
   function addLayer() {
-    const material = mulchCatalogue?.types.find((item) => item.available !== false);
+    const material = mulchCatalogue?.types[0];
     if (selected && material && selected.mulch.length < 8)
       updateArea(selected.id, {
         mulch: [...selected.mulch, { id: crypto.randomUUID(), material: snapshotMulchMaterial(material) }],

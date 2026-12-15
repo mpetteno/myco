@@ -139,16 +139,10 @@ test('rejects invalid names, dimensions and regions at the database boundary', a
     { ...location, regionCode: 'IT-88' },
     { ...location, countryCode: 'FR' },
     { ...location, displayName: ' ' },
-    { ...location, latitude: 45 },
-    { ...location, latitude: 95, longitude: 9 },
     { ...location, city: 'x'.repeat(101) },
   ])
     await rejectsWith(insert(owner, 'Invalid', place), '23514');
-  assert.equal(
-    (await insert(owner, 'With coordinates', { ...location, city: 'Milano', latitude: 45.46, longitude: 9.19 })).rows[0]
-      .version,
-    1,
-  );
+  assert.equal((await insert(owner, 'With a city', { ...location, city: 'Milano' })).rows[0].version, 1);
   await rejectsWith(db.query('update public.gardens set location=null where id=$1', [gardenId]), '23514');
   await rejectsWith(
     db.query('update public.gardens set location=$2 where id=$1', [gardenId, { ...location, regionCode: 'IT-88' }]),
@@ -159,6 +153,16 @@ test('rejects invalid names, dimensions and regions at the database boundary', a
     { ...location, regionCode: 'IT-21', displayName: 'Piemonte' },
   ]);
   assert.equal(moved.rows[0].location.regionCode, 'IT-21');
+});
+
+test('a location with a latitude is refused', async () => {
+  await db.as(owner);
+  for (const place of [
+    { ...location, latitude: 45.46, longitude: 9.19 },
+    { ...location, enteredLocation: 'Milano' },
+    { ...location, postcode: '20121' },
+  ])
+    await rejectsWith(insert(owner, 'Located', place), '23514');
 });
 
 test('rejects invalid layouts and overlapping beds wherever a layout is saved', async () => {

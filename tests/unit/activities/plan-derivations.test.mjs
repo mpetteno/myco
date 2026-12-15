@@ -34,52 +34,26 @@ const keyOf = ({ bedId, areaId, cropKey }) => JSON.stringify([bedId, areaId, cro
 const saved = (...links) => new Map(links.map((item) => [keyOf(item), item]));
 const garden = (...links) => ({ id: 'garden', beds: [], seedbed: { links, manual: [] } });
 
-test('without a change that applies, the garden is the same object', () => {
-  const draft = garden(link({ sowCount: 12 }));
-  const links = saved(...draft.seedbed.links);
-
-  assert.equal(gardenWithSeedbedChanges(draft, links, new Map()), draft);
-  const sameCount = new Map([[keyOf(link()), { countOnly: true, link: link({ sowCount: 12 }) }]]);
-  assert.equal(gardenWithSeedbedChanges(draft, links, sameCount), draft);
-  const unknownLink = new Map([
-    [keyOf(link({ cropKey: 'kale' })), { countOnly: true, link: link({ cropKey: 'kale' }) }],
-  ]);
-  assert.equal(gardenWithSeedbedChanges(draft, links, unknownLink), draft);
+test('without a change, the garden is the same object', () => {
+  const draft = garden(link({ transplantOnly: true }));
+  assert.equal(gardenWithSeedbedChanges(draft, saved(...draft.seedbed.links), new Map()), draft);
 });
 
-test('a count override replaces or clears the number of seeds of a saved link', () => {
-  const draft = garden(link({ sowCount: 12 }), link({ cropKey: 'chard' }));
-  const links = saved(...draft.seedbed.links);
-  const change = (sowCount) => new Map([[keyOf(link()), { countOnly: true, link: link({ sowCount }) }]]);
-
-  assert.deepEqual(gardenWithSeedbedChanges(draft, links, change(20)).seedbed.links, [
-    link({ sowCount: 20 }),
-    link({ cropKey: 'chard' }),
-  ]);
-  assert.deepEqual(gardenWithSeedbedChanges(draft, links, change(undefined)).seedbed.links, [
-    link(),
-    link({ cropKey: 'chard' }),
-  ]);
-});
-
-test('a transplant added by hand takes its link over: managed by the plan, for transplanting only', () => {
-  const draft = garden(link({ sowCount: 12, sowTarget: 10 }));
+test('a transplant added by hand adds its link, managed by the plan and for transplanting only', () => {
+  const draft = garden(link({ transplantOnly: true }));
   const links = saved(...draft.seedbed.links);
   const taken = { sowingManagedInPlanner: true, transplantOnly: true };
-
-  const existing = new Map([[keyOf(link()), { link: link(), manualTransplantId: 'row' }]]);
-  assert.deepEqual(gardenWithSeedbedChanges(draft, links, existing).seedbed.links, [link(taken)]);
 
   const added = new Map([
     [keyOf(link({ cropKey: 'kale' })), { link: link({ cropKey: 'kale' }), manualTransplantId: 'row' }],
   ]);
   assert.deepEqual(gardenWithSeedbedChanges(draft, links, added).seedbed.links, [
-    link({ sowCount: 12, sowTarget: 10 }),
+    link({ transplantOnly: true }),
     link({ cropKey: 'kale', ...taken }),
   ]);
 
-  const already = garden(link({ transplantOnly: true }));
-  assert.equal(gardenWithSeedbedChanges(already, saved(...already.seedbed.links), existing), already);
+  const existing = new Map([[keyOf(link()), { link: link(), manualTransplantId: 'row' }]]);
+  assert.equal(gardenWithSeedbedChanges(draft, links, existing), draft);
 });
 
 const leek = { id: 'leek', name: 'Leek' };
@@ -114,7 +88,7 @@ test('sowings of one crop share a card, and a sowing of several crops stands alo
 });
 
 test('transplants of one crop into one area share a card; a draft joins by its position plan', () => {
-  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1'] };
+  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1'], seedbedCount: 1 };
   const scheduled = {
     id: 'done',
     kind: 'scheduled',
@@ -177,7 +151,7 @@ test('the first dated row of a crop takes every free position, and positions tak
   assert.equal(plans.get('first').batch.cropKey, cropKey);
 
   const [taken, ...rest] = all;
-  const batch = { cropKey, source: 'external', positions: [taken] };
+  const batch = { cropKey, source: 'external', positions: [taken], seedbedCount: 0 };
   const split = transplantPositionPlans([transplant('first', { transplantBatch: batch }), rows[1]], layout, review());
   assert.deepEqual(split.get('first').batch, batch);
   assert.deepEqual(split.get('second').available, rest);
@@ -191,7 +165,11 @@ test('reserved positions are not free, an undated row takes none, and a row with
     bedId: bed.id,
     areaId: area.id,
     changes: [
-      { bed: bed.id, area: area.id, transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition] } },
+      {
+        bed: bed.id,
+        area: area.id,
+        transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition], seedbedCount: 1 },
+      },
     ],
   };
 
@@ -219,7 +197,11 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
     bedId: bed.id,
     areaId: area.id,
     changes: [
-      { bed: bed.id, area: area.id, transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition] } },
+      {
+        bed: bed.id,
+        area: area.id,
+        transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition], seedbedCount: 1 },
+      },
     ],
   };
   const reserved = review({ transplantReservations: [reservation] });
@@ -245,15 +227,12 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
   assert.deepEqual(editing.scheduled, []);
   assert.deepEqual(editing.available, all);
   assert.equal(editing.counts.scheduled, 1);
-
-  const wholeArea = review({ transplantReservations: [{ ...reservation, changes: [{ bed: bed.id, area: area.id }] }] });
-  assert.deepEqual(transplantCardPositions(target, cropKey, wholeArea, use()).available, []);
 });
 
 test('an area has transplant work once one is scheduled or done there, or a draft row has taken positions', () => {
   const scope = { bedId: bed.id, areaId: area.id };
   const scheduled = { id: 'task', type: 'transplant', bedId: bed.id, areaId: area.id };
-  const batch = { cropKey, source: 'seedbed', positions: ['position'] };
+  const batch = { cropKey, source: 'seedbed', positions: ['position'], seedbedCount: 1 };
 
   assert.equal(areaHasTransplantWork(scope, [], [transplant('row')]), false);
   assert.equal(areaHasTransplantWork(scope, [{ ...scheduled, type: 'planting' }], []), false);
@@ -287,7 +266,7 @@ test('the transplant options of a bed or of one area', () => {
 
 test('a transplant row is timed with its batch, and one added by hand with the options of its scope', () => {
   const options = [supply(leek), supply(chard)];
-  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1', 'p2'] };
+  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1', 'p2'], seedbedCount: 2 };
   const proposed = planRow('proposed', { activityType: 'transplant', areaId: 'rows', seedbedPlan: [supply(leek)] });
   const byHand = planRow('by-hand', { activityType: 'transplant', areaId: 'rows', transplantCropKey: 'chard' });
 
@@ -310,7 +289,7 @@ test('outdoor plantings are the transplants and direct sowings, and a batch with
     planRow('weeding', { activityType: 'other', plannedDate: '2026-04-12' }),
     planRow('direct', { activityType: 'planting', plannedDate: '2026-04-13' }),
   ];
-  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [] };
+  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [], seedbedCount: 0 };
   const activityOf = (row) => ({
     type: row.activityType,
     ...(row.id === 'empty' ? { transplantBatch: emptyBatch } : {}),
@@ -371,7 +350,7 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
       activity: {
         type: 'transplant',
         seedbedPlan: [supply(leek)],
-        transplantBatch: { cropKey: 'leek', source: 'external', positions: ['p1'] },
+        transplantBatch: { cropKey: 'leek', source: 'external', positions: ['p1'], seedbedCount: 0 },
       },
       date: '',
     },
@@ -379,7 +358,6 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
   ];
   const input = {
     options: [],
-    selections: {},
     visibleSowings: [sowingOf('visible', leek)],
     hiddenSowings: [sowingOf('hidden-leek', leek), sowingOf('hidden-chard', chard, '')],
     references: null,
@@ -394,8 +372,8 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
     ['visible'],
   );
   assert.deepEqual(
-    plans.get('chards').batches.map((batch) => [batch.selected.id, batch.issue]),
-    [['hidden-chard', 'undated']],
+    plans.get('chards').batches.map((batch) => [batch.selected.id, batch.window]),
+    [['hidden-chard', undefined]],
   );
   assert.deepEqual([...plans.get('leeks').plants.keys()], ['leek']);
 

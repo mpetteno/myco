@@ -30,11 +30,7 @@ export type ActivityRecording = {
    */
   refreshAfterRecording: (previous?: ReviewContext) => Promise<void>;
   /** Records the activity of the record dialog. A failure is thrown for the dialog to show. */
-  completeActivity: (
-    details: GardenEventDetails,
-    actual?: readonly SeedbedActual[],
-    actualProductAmount?: number,
-  ) => Promise<void>;
+  completeActivity: (details: GardenEventDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
 };
 
 /** Records activities as done, and follows the review. */
@@ -94,11 +90,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     }
   }
 
-  async function completeActivity(
-    details: GardenEventDetails,
-    actual?: readonly SeedbedActual[],
-    actualProductAmount?: number,
-  ) {
+  async function completeActivity(details: GardenEventDetails, actual?: readonly SeedbedActual[]) {
     const { recording } = plan;
     if (!recording || isSaving() || plan.needsDraftSave) return;
     const { row, task } = recording;
@@ -117,7 +109,6 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
       payload,
       details,
       actual,
-      actualProductAmount,
     ]);
     setSaving(true);
     setPending(true);
@@ -126,7 +117,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
       const completedTask = await plan.request(key, (id) =>
         payload
           ? recordDraftActivity({ source, today: dayKey(), review }, { row: payload, details, actual }, id)
-          : completePlan(task, details, id, { actual, actualProductAmount }),
+          : completePlan(task, details, id, { actual }),
       );
       const adopted = calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
       plan.setRecording(undefined);

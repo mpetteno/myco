@@ -2,8 +2,8 @@
 --
 -- Reviewing a draft compares it with the garden as recorded and proposes the
 -- work that leads from one to the other. Scheduling freezes a proposal into an
--- activity: its changes, the draft scene it aims at, and any seedbed quantities
--- or ground work. Completing an activity applies its changes to the garden and
+-- activity: its changes, the draft scene it aims at, and any seedbed
+-- quantities. Completing an activity applies its changes to the garden and
 -- writes a record (see the completion migration).
 --
 -- An activity is frozen once scheduled: only its date, title, notes and
@@ -17,7 +17,7 @@ create table public.garden_activities (
   activity_order bigint generated always as identity unique,
   activity_type text not null check (activity_type in (
     'layout', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing', 'transplant',
-    'seedbed_loss', 'seedbed_discard', 'apply_product', 'prepare_ground')),
+    'seedbed_loss', 'seedbed_discard')),
   status text not null default 'planned' check (status in ('planned', 'completed', 'cancelled')),
   version bigint not null default 1 check (version > 0),
 
@@ -46,15 +46,11 @@ create table public.garden_activities (
   -- A cut of green manure: { profile, sowingId, nextCropDate, material }.
   green_manure_cut jsonb,
   green_manure_sowing_id uuid references public.garden_activities(id) on delete set null,
-  -- { work, bounds, product?, total?, anchor?, planting? }
-  ground_work jsonb,
-  ground_work_id uuid generated always as ((ground_work#>>'{work,id}')::uuid) stored,
 
   -- Set at completion.
   completed_date date check (completed_date between date '0001-01-01' and date '9999-12-31'),
   completed_notes text,
   completion_record_id uuid unique references public.garden_records(id) on delete set null,
-  actual_product_amount numeric,
   completed_transplant_positions jsonb,
   completed_transplant_seedbed_count integer check (completed_transplant_seedbed_count >= 0),
 
@@ -79,29 +75,12 @@ create table public.garden_activities (
     and (seedbed_plan is null or (jsonb_typeof(seedbed_plan) = 'array' and planned_snapshot is not null))
     -- Losses and discards are recorded directly, never planned.
     and (activity_type not in ('seedbed_loss', 'seedbed_discard') or status = 'completed')),
-  constraint garden_activities_green_manure_cut check (green_manure_cut is not null or green_manure_sowing_id is null),
-  constraint garden_activities_ground_work check (
-    -- Product and preparation activities carry ground work; a bed preparation
-    -- that only changes areas carries changes instead.
-    ((ground_work is not null) = (activity_type in ('apply_product', 'prepare_ground'))
-      or (activity_type = 'prepare_ground' and bed_id is not null and area_id is null and ground_work is null
-        and activity_changes is not null and activity_changes <> '[]'::jsonb))
-    and (ground_work is null or (bed_id is not null
-      and ground_work#>>'{work,type}' is not distinct from activity_type
-      and (activity_changes = '[]'::jsonb or activity_type = 'prepare_ground')))
-    -- A product goes on one area, and the amount applied is known once done.
-    and (ground_work->'product' is null or area_id is not null)
-    and (activity_type <> 'apply_product' or (area_id is not null and ground_work->'product' is not null))
-    and ((actual_product_amount is not null) = (ground_work->'product' is not null and status = 'completed'))
-    and (actual_product_amount is null or (actual_product_amount > 0 and actual_product_amount <= 9007199254740991)))
+  constraint garden_activities_green_manure_cut check (green_manure_cut is not null or green_manure_sowing_id is null)
 );
 create index garden_activities_garden_idx on public.garden_activities(garden_id, activity_order);
--- A sowing of green manure has one cut, a piece of ground work one activity,
--- a sowing batch one sowing.
+-- A sowing of green manure has one cut, a sowing batch one sowing.
 create unique index garden_activities_green_manure_cut_idx on public.garden_activities(green_manure_sowing_id)
   where green_manure_sowing_id is not null and status in ('planned', 'completed');
-create unique index garden_activities_ground_work_idx on public.garden_activities(garden_id, ground_work_id)
-  where ground_work_id is not null and status in ('planned', 'completed');
 create unique index garden_activities_sowing_batch_idx on public.garden_activities(garden_id, sowing_batch_id)
   where sowing_batch_id is not null;
 
@@ -126,7 +105,7 @@ grant select on public.garden_activities to authenticated;
 create function private.check_transplant_date(activity public.garden_activities) returns void
 language plpgsql set search_path = '' as $$
 begin
-  if activity.status = 'planned' and activity.activity_changes#>'{0,transplantBatch,seedbedCount}' is not null
+  if activity.status = 'planned' and activity.activity_changes#>'{0,transplantBatch}' is not null
     and exists (select 1 from public.garden_activities other
       where other.garden_id = activity.garden_id and other.id <> activity.id and other.status = 'planned'
         and other.source_draft_id = activity.source_draft_id and other.planned_date = activity.planned_date
@@ -178,16 +157,15 @@ begin
   end if;
 
   -- What was scheduled stays as scheduled.
-  if new.ground_work is distinct from old.ground_work
-    or (old.activity_changes is not null and (
-      new.activity_type is distinct from old.activity_type or new.bed_id is distinct from old.bed_id
-      or new.area_id is distinct from old.area_id or new.planned_snapshot is distinct from old.planned_snapshot
-      or new.green_manure_cut is distinct from old.green_manure_cut
-      or new.green_manure_sowing is distinct from old.green_manure_sowing
-      or ((new.seedbed_plan is distinct from old.seedbed_plan or new.activity_changes is distinct from old.activity_changes)
-        and not coalesce(old.status = 'planned' and new.status = 'planned'
-          and old.activity_changes#>'{0,transplantBatch}' is not null
-          and new.activity_changes#>'{0,transplantBatch}' is not null, false)))) then
+  if old.activity_changes is not null and (
+    new.activity_type is distinct from old.activity_type or new.bed_id is distinct from old.bed_id
+    or new.area_id is distinct from old.area_id or new.planned_snapshot is distinct from old.planned_snapshot
+    or new.green_manure_cut is distinct from old.green_manure_cut
+    or new.green_manure_sowing is distinct from old.green_manure_sowing
+    or ((new.seedbed_plan is distinct from old.seedbed_plan or new.activity_changes is distinct from old.activity_changes)
+      and not coalesce(old.status = 'planned' and new.status = 'planned'
+        and old.activity_changes#>'{0,transplantBatch}' is not null
+        and new.activity_changes#>'{0,transplantBatch}' is not null, false))) then
     raise exception 'Review this activity in the draft planner' using errcode = '22023';
   end if;
   return new;
@@ -238,52 +216,6 @@ begin
 end;
 $$;
 
--- Proposals with a bed's area removals, crop-clearing resizes and one-for-one
--- replacements gathered into a single bed preparation. Areas that a planned
--- activity (`planned_changes`) already works on are left alone.
-create function private.bed_preparation_proposals(proposals jsonb, planned_changes jsonb) returns jsonb
-language sql immutable set search_path = '' as $$
-  with listed as (
-    select proposal, n, proposal->>'bedId' as bed, proposal->'changes' as changes
-    from jsonb_array_elements(proposals) with ordinality as p(proposal, n)
-  ), available as (
-    select * from listed p
-    where p.proposal->>'type'='layout' and p.bed is not null and not exists (
-      select 1 from jsonb_array_elements(planned_changes) pending
-      cross join lateral jsonb_array_elements(p.changes) proposed
-      where proposed->'bed'=pending->'bed' and proposed->'area'=pending->'area'
-        and (proposed->>'facet'=pending->>'facet' or
-          (proposed->>'facet' in ('area','prepare-area') and pending->>'facet' in ('area','prepare-area')))
-    )
-  ), layouts as (
-    select p.n,p.bed,p.proposal,c.change,c.m
-    from available p cross join lateral jsonb_array_elements(p.changes) with ordinality as c(change,m)
-  ), replacements as (
-    select bed,
-      count(*) filter (where change->>'facet'='area' and change->'after'='null'::jsonb) as removals,
-      count(*) filter (where change->>'facet'='area' and change->'before'='null'::jsonb) as additions,
-      bool_or(change->>'facet'='area' and change->'after'='null'::jsonb and jsonb_array_length(proposal->'changes')>1) as grouped_removal
-    from layouts group by bed
-  ), preparation_proposals as (
-    select distinct l.n
-    from layouts l join replacements r using (bed)
-    where l.change->>'facet'='prepare-area'
-      or (l.change->>'facet'='area' and l.change->'after'='null'::jsonb)
-      or (r.removals=1 and r.additions=1 and not r.grouped_removal
-        and l.change->>'facet'='area' and l.change->'before'='null'::jsonb)
-  ), bed_work as (
-    select bed,min(n) as n,jsonb_agg(change order by n,m) as changes
-    from layouts join preparation_proposals using (n) group by bed
-  )
-  select coalesce(jsonb_agg(proposal order by n),'[]'::jsonb)
-  from (
-    select n,proposal from listed where n not in (select n from preparation_proposals)
-    union all
-    select n,jsonb_build_object('type','prepare_ground','bedId',bed,'preparationAreaChanges',true,'changes',changes)
-    from bed_work
-  ) revised
-$$;
-
 -- The garden as recorded up to `p_today`, the work that leads from it to the
 -- draft, the draft's activities so far and the positions that planned
 -- transplants have reserved.
@@ -306,7 +238,7 @@ begin
       select jsonb_agg(jsonb_build_object('id', a.id, 'title', a.title, 'date', a.planned_date,
           'type', a.activity_type, 'bedId', a.bed_id, 'areaId', a.area_id, 'changes', a.activity_changes,
           'seedbedPlan', a.seedbed_plan, 'status', a.status, 'sourceVersion', a.source_draft_version,
-          'completedDate', a.completed_date, 'groundWork', a.ground_work,
+          'completedDate', a.completed_date,
           'greenManureCut', a.green_manure_cut - 'material')
         || jsonb_strip_nulls(jsonb_build_object('sowingBatchId', a.sowing_batch_id))
         || case when a.activity_changes#>'{0,transplantBatch}' is null then '{}'::jsonb else
@@ -316,9 +248,9 @@ begin
         order by shaping.plan desc, a.planned_date, a.activity_order)
       from public.garden_activities a
       cross join lateral (select a.status = 'planned'
-        or (a.status = 'completed' and (a.ground_work is not null or a.green_manure_cut is not null
+        or (a.status = 'completed' and (a.green_manure_cut is not null
           or a.green_manure_sowing or a.activity_type in ('seedbed_sowing', 'planting', 'transplant')))
-        or (a.status = 'cancelled' and (a.ground_work is not null or a.green_manure_cut is not null
+        or (a.status = 'cancelled' and (a.green_manure_cut is not null
           or a.activity_type in ('planting', 'transplant'))) as plan) shaping
       where a.garden_id = garden.id and a.source_draft_id = p_draft_id
         and (shaping.plan or a.source_draft_version = p_version)
@@ -336,30 +268,27 @@ $$;
 -- ---------------------------------------------------------------------------
 
 -- Turns the crop change of a transplant into a batch of positions:
--- { cropKey, positions, source | seedbedCount, sowingBatchId? }. With
--- `seedbedCount`, that many seedlings come from the seedbed and the rest from
--- elsewhere.
+-- { cropKey, positions, seedbedCount, sowingBatchId? }. `seedbedCount`
+-- seedlings come from the seedbed and the rest from elsewhere; the stored
+-- `source` follows from it.
 create function private.scope_transplant_batch(change jsonb, batch jsonb, base jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
   positions jsonb := batch->'positions';
   target_crop jsonb := private.position_crop(nullif(change->'after','null'));
-  source text := batch->>'source';
+  source text;
   home_grown numeric; sowing_id uuid; current_area jsonb; occupied jsonb; result jsonb;
 begin
-  if batch ? 'seedbedCount' then
-    if jsonb_typeof(batch->'seedbedCount') is distinct from 'number'
-      or jsonb_typeof(positions) is distinct from 'array' then
-      raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
-    end if;
-    home_grown := (batch->>'seedbedCount')::numeric;
-    if home_grown<>trunc(home_grown) or home_grown not between 0 and jsonb_array_length(positions) then
-      raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
-    end if;
-    source := case when home_grown>0 then 'seedbed' else 'external' end;
+  if jsonb_typeof(batch->'seedbedCount') is distinct from 'number'
+    or jsonb_typeof(positions) is distinct from 'array' then
+    raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
   end if;
-  if jsonb_typeof(positions) is distinct from 'array' or coalesce(source,'') not in ('seedbed','external')
-    or coalesce(batch->>'cropKey','')='' or target_crop->>'kind' is distinct from 'rows' then
+  home_grown := (batch->>'seedbedCount')::numeric;
+  if home_grown<>trunc(home_grown) or home_grown not between 0 and jsonb_array_length(positions) then
+    raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
+  end if;
+  source := case when home_grown>0 then 'seedbed' else 'external' end;
+  if coalesce(batch->>'cropKey','')='' or target_crop->>'kind' is distinct from 'rows' then
     raise exception 'Choose transplant positions and a seedling source' using errcode='P4525';
   end if;
   if jsonb_array_length(positions) not between 1 and 20000 then
@@ -384,10 +313,8 @@ begin
     raise exception 'Some transplant positions are already planted' using errcode='P4513';
   end if;
   result := change || jsonb_build_object('facet','transplant-positions','after',target_crop,'cropKey',batch->>'cropKey',
-    'transplantBatch',jsonb_build_object('cropKey',batch->>'cropKey','source',source,'positions',positions));
-  if batch ? 'seedbedCount' then
-    result := jsonb_set(result,'{transplantBatch,seedbedCount}',to_jsonb(home_grown::integer));
-  end if;
+    'transplantBatch',jsonb_build_object('cropKey',batch->>'cropKey','source',source,'positions',positions,
+      'seedbedCount',home_grown::integer));
   if batch ? 'sowingBatchId' then
     sowing_id := (batch->>'sowingBatchId')::uuid;
     if sowing_id is null then raise exception 'Choose a seedbed sowing' using errcode='P4502'; end if;
@@ -397,139 +324,10 @@ begin
 end;
 $$;
 
--- Marks the crop changes of a mixed area as the transplant of one of its
--- crops, so the others can follow on their own dates.
-create function private.scope_transplant_crop(changes jsonb, draft jsonb, crop text) returns jsonb
-language plpgsql immutable set search_path = '' as $$
-declare change jsonb; target_keys jsonb; all_keys jsonb; pending jsonb; result jsonb := '[]';
-begin
-  for change in select value from jsonb_array_elements(changes) loop
-    select coalesce(jsonb_agg(key order by key) filter (where draft#>'{seedbed,links}' @>
-        jsonb_build_array(jsonb_build_object('bedId',change->>'bed','areaId',change->>'area','cropKey',key))),'[]'),
-      coalesce(jsonb_agg(key order by key),'[]') into target_keys, all_keys from (
-      select distinct private.seedbed_crop_key(entry->'plant') as key
-      from jsonb_array_elements(case when change#>>'{after,pattern,kind}'='single'
-        then jsonb_build_array(change#>'{after,pattern}')
-        else coalesce(change#>'{after,pattern,entries}','[]') end) entry
-    ) crops;
-    -- The second crop can be added manually after the first one is recorded.
-    if jsonb_array_length(target_keys)=1 then target_keys := all_keys; end if;
-    pending := change#>'{before,pendingTransplantCropKeys}';
-    if pending is not null then
-      if (change->'before') - 'pendingTransplantCropKeys' is distinct from change->'after' then
-        raise exception 'The partially planted area changed' using errcode='P4510';
-      end if;
-      if not pending ? crop then
-        raise exception 'This crop has already been transplanted' using errcode='P4513';
-      end if;
-    end if;
-    if jsonb_array_length(target_keys)>1 or pending is not null then
-      change := change || jsonb_build_object('facet','transplant-crop','cropKey',crop,'cropKeys',target_keys);
-    end if;
-    result := result || jsonb_build_array(change);
-  end loop;
-  return result;
-end; $$;
-
--- The ground work an activity will carry: the draft's product application or
--- preparation, or a bed preparation advised for an upcoming planting, with its
--- footprint, the product as it is now and the total amount.
-create function private.frozen_ground_work(raw_draft jsonb, item jsonb, p_garden_id uuid, ids uuid[], p_draft_id uuid, base jsonb) returns jsonb
-language plpgsql set search_path = '' as $$
-declare bed jsonb; area jsonb; work jsonb; bounds jsonb; amount numeric; product public.products;
-  anchor jsonb; anchor_activity public.garden_activities; application jsonb; planting jsonb; normalized_area jsonb;
-  preparation jsonb := item->'bedPreparation';
-begin
-  bed := private.scene_bed(raw_draft,item->>'bedId');
-  if item->>'areaId' is not null then
-    select value into area from jsonb_array_elements(private.bed_areas(bed)) where value->>'id'=item->>'areaId';
-    if area is null then raise exception 'Choose a saved area' using errcode='22023'; end if;
-  end if;
-  if preparation is not null then
-    if item->>'activityType' is distinct from 'prepare_ground' or area is null or (preparation->>'id')::uuid is null
-      or not (preparation ? 'application') then raise exception 'Choose an area and review the preparation' using errcode='22023'; end if;
-    select value into normalized_area from jsonb_array_elements(private.bed_areas(bed)) where value->>'id'=item->>'areaId';
-    planting := private.area_crop(normalized_area-'groundWork');
-    if planting is null or not (
-      exists(select 1 from jsonb_array_elements(private.scene_changes(base,private.strip_ground_work(raw_draft),
-        'planting',item->>'bedId',item->>'areaId')) c where c->>'facet'='crop' and c->'after'=planting)
-      or exists(select 1 from public.garden_activities t cross join lateral jsonb_array_elements(t.activity_changes) c
-        where t.garden_id=p_garden_id and t.source_draft_id=p_draft_id and t.status='planned'
-          and t.activity_type in ('planting','transplant') and t.bed_id=item->>'bedId' and t.area_id=item->>'areaId'
-          and c->>'facet'='crop' and c->'after'=planting)
-    ) then raise exception 'Review the upcoming planting in this area' using errcode='40001'; end if;
-
-    if exists (select 1 from public.garden_activities t
-      where t.garden_id=p_garden_id and t.source_draft_id=p_draft_id and t.status in ('planned','completed')
-        and t.area_id=item->>'areaId' and t.bed_id=item->>'bedId' and t.ground_work->'planting'=planting
-        and not exists(select 1 from public.garden_activities p cross join lateral jsonb_array_elements(p.activity_changes) c
-          where p.garden_id=t.garden_id and p.source_draft_id=p_draft_id and p.bed_id=t.bed_id and p.area_id=t.area_id
-            and p.status='completed' and p.activity_type in ('planting','transplant')
-            and c->>'facet'='crop' and c->'after'=planting
-            and (p.id::text=t.ground_work#>>'{anchor,taskId}' or
-                 (t.ground_work#>>'{anchor,taskId}' is null and p.completed_date>=coalesce(t.completed_date,t.planned_date))))
-    ) then raise exception 'This area already has preparation for its planting' using errcode='P4513'; end if;
-
-    application := nullif(preparation->'application','null'::jsonb);
-    work := jsonb_build_object('id',preparation->>'id','type','prepare_ground','phase','bed_preparation',
-      'title',btrim(item->>'title'),'notes',btrim(coalesce(item->>'notes','')));
-    if application is not null then
-      if not private.valid_ground_work(jsonb_build_array(work||application||'{"type":"apply_product"}'),true) then
-        raise exception 'Check the preparation dose' using errcode='22023';
-      end if;
-      work := work||jsonb_build_object('application',jsonb_build_object('productId',application->'productId','dose',application->'dose'));
-    end if;
-  else
-    select value into work from jsonb_array_elements(case when area is null then bed#>'{areaPlan,groundWork}' else area->'groundWork' end)
-      where value->>'id'=item->>'groundWorkId';
-    if work is null or work->>'type' is distinct from item->>'activityType' then
-      raise exception 'Review the saved application or preparation' using errcode='40001';
-    end if;
-    if work->>'type'='apply_product' then application := work; end if;
-  end if;
-  bounds := private.ground_footprint(bed,area);
-  if application is not null then
-    if area->>'kind' not in ('rows','broadcast') then raise exception 'Choose an intended planting area' using errcode='22023'; end if;
-    select * into product from public.products where id=(application->>'productId')::uuid and not archived for share;
-    if product.id is null then raise exception 'Choose an active product' using errcode='P4520'; end if;
-    amount := (application#>>'{dose,amount}')::numeric;
-    if application#>>'{dose,basis}'='area' then
-      amount := amount*(bounds->>'widthCm')::numeric*(bounds->>'lengthCm')::numeric/10000;
-    end if;
-    if amount<=0 or amount>9007199254740991 then raise exception 'Check the application amount' using errcode='22023'; end if;
-  end if;
-  anchor := item->'groundAnchor';
-  if anchor is not null then
-    if coalesce((anchor->>'date')::date between date '0001-01-01' and date '9999-12-31',false) is not true then
-      raise exception 'Choose a valid planting date' using errcode='22023';
-    end if;
-    if anchor->>'taskId' is not null or anchor->>'batch'='true' then
-      select t.* into anchor_activity from public.garden_activities t where t.garden_id=p_garden_id
-        and t.activity_type in ('planting','transplant') and t.status in ('planned','completed')
-        and t.bed_id=item->>'bedId' and t.area_id is not distinct from item->>'areaId'
-        and (case when anchor->>'taskId' is not null then t.id=(anchor->>'taskId')::uuid
-          else t.id=any(ids) and t.planned_date=(anchor->>'date')::date end)
-        and exists (select 1 from jsonb_array_elements(t.activity_changes) c where c->>'facet'='crop' and c->'after'<>'null'::jsonb and (planting is null or c->'after'=planting))
-        order by t.activity_order desc limit 1;
-      if anchor_activity.id is null or (planting is not null and
-        coalesce(anchor_activity.completed_date,anchor_activity.planned_date) is distinct from (anchor->>'date')::date) then
-        raise exception 'Review the linked planting' using errcode='40001';
-      end if;
-      anchor := jsonb_build_object('taskId',anchor_activity.id,'date',coalesce(anchor_activity.completed_date,anchor_activity.planned_date));
-    else
-      anchor := jsonb_build_object('date',(anchor->>'date')::date);
-    end if;
-  end if;
-  return jsonb_strip_nulls(jsonb_build_object('work',work,'bounds',bounds,'product',
-    case when product.id is not null then to_jsonb(product)-'updated_at' end,'total',amount,'anchor',anchor))
-    || case when planting is null then '{}'::jsonb else jsonb_build_object('planting',planting) end;
-end; $$;
-
 -- Schedules the rows of a request and returns the new activity ids. Each row is
 -- { activityType, plannedDate, title, notes?, workRecap?, workItems?, bedId?,
 -- areaId? } plus what its type needs: seedbedPlan, sowingBatchId,
--- transplantBatch or transplantCropKey, greenManureSowing, greenManureCut,
--- groundWorkId, groundAnchor, bedPreparation.
+-- transplantBatch, greenManureSowing, greenManureCut.
 create function private.schedule_activities(
   garden public.gardens, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
   p_request_id uuid, p_rows jsonb
@@ -542,7 +340,7 @@ declare
   bed jsonb; item_area_number integer; item_bed text; item_area text; item_type text; planned date;
   ids uuid[] := '{}'; new_id uuid;
   cut jsonb; sowing public.garden_activities; material jsonb; target_area jsonb; next_crop_date date;
-  crop_key text; is_green_manure_sowing boolean; frozen_work jsonb; area_changes jsonb; preparation jsonb;
+  is_green_manure_sowing boolean;
 begin
   target := private.draft_scene(garden,p_draft_id,p_version);
   select document into raw_draft from public.garden_drafts where id=p_draft_id;
@@ -554,7 +352,7 @@ begin
   for item in select value from jsonb_array_elements(p_rows) loop
     item_type := item->>'activityType'; item_bed := nullif(item->>'bedId',''); item_area := nullif(item->>'areaId','');
     planned := (item->>'plannedDate')::date;
-    if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant','apply_product','prepare_ground')
+    if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
       or planned is null or planned not between date '0001-01-01' and date '9999-12-31'
       or coalesce(length(btrim(item->>'title')),0) not between 1 and 120
       or length(coalesce(item->>'notes',''))>2000 or length(coalesce(item->>'workRecap',''))>4000
@@ -573,41 +371,6 @@ begin
     ) areas limit 1;
     if (item_bed is not null and bed is null) or (item_area is not null and item_area_number is null) then
       raise exception 'Choose an existing activity scope' using errcode='22023';
-    end if;
-
-    -- Bed preparation that removes, resizes or replaces areas: the caller's
-    -- changes must be the ones a review proposes now.
-    area_changes := null;
-    frozen_work := null;
-    if item#>'{bedPreparation,areaChanges}' is not null then
-      if item_type<>'prepare_ground' or item_bed is null or
-        (item_area is null and (item#>'{bedPreparation,application}' is distinct from 'null'::jsonb or item ? 'groundAnchor')) then
-        raise exception 'Choose a bed preparation for the area changes' using errcode='22023';
-      end if;
-      preparation := coalesce(preparation,private.bed_preparation_proposals(private.draft_proposals(base,target),
-        (select coalesce(jsonb_agg(pending),'[]'::jsonb) from public.garden_activities t
-          cross join lateral jsonb_array_elements(t.activity_changes) pending
-          where t.garden_id=garden.id and t.source_draft_id=p_draft_id and t.status='planned')));
-      select p->'changes' into area_changes from jsonb_array_elements(preparation) p
-        where p->>'bedId'=item_bed and p->>'preparationAreaChanges'='true';
-      if area_changes is null or area_changes is distinct from item#>'{bedPreparation,areaChanges}' then
-        raise exception 'Review the bed area changes again' using errcode='40001';
-      end if;
-      if not private.changes_fit(base,area_changes) then
-        raise exception 'Review the affected layout changes together' using errcode='P4511';
-      end if;
-    end if;
-
-    if item_type in ('apply_product','prepare_ground') then
-      if area_changes is null or item_area is not null then
-        frozen_work := private.frozen_ground_work(raw_draft,item,garden.id,ids,p_draft_id,base);
-      end if;
-      if exists (select 1 from public.garden_activities t where t.garden_id=garden.id and t.status in ('planned','completed')
-        and t.ground_work_id=(frozen_work#>>'{work,id}')::uuid) then
-        raise exception 'This work already has a pending or completed activity' using errcode='P4513';
-      end if;
-    elsif item ? 'groundWorkId' or item ? 'groundAnchor' or item ? 'bedPreparation' then
-      raise exception 'Choose a product or preparation activity' using errcode='22023';
     end if;
 
     seedbed := item->'seedbedPlan';
@@ -659,7 +422,7 @@ begin
         'nextCropDate',next_crop_date,'material',material));
       changes := private.change('green-manure-cut',item_bed,item_area,null,null);
     else
-      changes := coalesce(area_changes,private.scene_changes(base,target,item_type,item_bed,item_area));
+      changes := private.scene_changes(base,target,item_type,item_bed,item_area);
     end if;
     if is_green_manure_sowing and (item_type<>'planting' or item_area is null or jsonb_array_length(changes)<>1
       or changes#>>'{0,after,purpose}' is distinct from 'green_manure'
@@ -691,7 +454,9 @@ begin
           cross join lateral jsonb_array_elements(line->'sources') source
           where source->>'bedId'=change->>'bed' and source->>'areaId'=change->>'area');
       end if;
-      crop_key := item->>'transplantCropKey';
+      if item_type='transplant' and batch is null then
+        raise exception 'Choose the transplant positions' using errcode='P4525';
+      end if;
       if batch is not null then
         if item_type<>'transplant' or item_area is null or jsonb_array_length(seedbed)<>1 or jsonb_array_length(changes)<>1
           or batch->>'cropKey' is distinct from private.seedbed_crop_key(seedbed#>'{0,plant}') then
@@ -700,23 +465,8 @@ begin
         changes := jsonb_build_array(private.scope_transplant_batch(changes->0,batch,base));
         batch_size := jsonb_array_length(batch->'positions');
         seedbed := jsonb_set(jsonb_set(seedbed,'{0,planned}',to_jsonb(batch_size)),'{0,sources,0,count}',to_jsonb(batch_size));
-      elsif crop_key is not null then
-        if item_type <> 'transplant' or item_area is null or jsonb_array_length(seedbed) <> 1
-          or crop_key is distinct from private.seedbed_crop_key(seedbed#>'{0,plant}') then
-          raise exception 'Choose one crop to transplant' using errcode='P4502';
-        end if;
-        changes := private.scope_transplant_crop(changes, raw_draft, crop_key);
-        if exists (
-          select 1 from jsonb_array_elements(changes) c
-          join public.garden_activities t on t.garden_id=garden.id and t.source_draft_id=p_draft_id
-            and t.status='completed' and t.activity_type='transplant'
-            and t.bed_id=c->>'bed' and t.area_id=c->>'area'
-          cross join lateral jsonb_array_elements(t.activity_changes) completed
-          where c->>'facet'='transplant-crop' and c->'before'=c->'after'
-            and completed->>'cropKey'=crop_key and completed->'after'=c->'after'
-        ) then raise exception 'This crop has already been transplanted' using errcode='P4513'; end if;
       end if;
-    elsif seedbed is not null or item ?| array['transplantCropKey','transplantBatch'] then
+    elsif seedbed is not null or item ? 'transplantBatch' then
       raise exception 'Choose a seedbed activity for seedling quantities' using errcode='22023';
     end if;
 
@@ -725,7 +475,7 @@ begin
       raise exception 'Schedule the affected layout changes together or review the draft geometry' using errcode='P4511';
     end if;
     if exists (select 1 from jsonb_array_elements(changes) c
-      where c->>'facet'='crop' and (c->'before') ?| array['pendingTransplantCropKeys','occupiedPlantPositions']
+      where c->>'facet'='crop' and (c->'before') ? 'occupiedPlantPositions'
         and private.position_crop(c->'before') = c->'after') then
       raise exception 'Finish transplanting the remaining crops separately' using errcode='P4510';
     end if;
@@ -737,12 +487,11 @@ begin
           cross join lateral jsonb_array_elements(t.activity_changes) pending
           where ((c->>'facet'=pending->>'facet' and
               case c->>'facet'
-                when 'transplant-crop' then c->>'cropKey'=pending->>'cropKey' or c->'after' is distinct from pending->'after'
                 when 'transplant-positions' then c->'after' is distinct from pending->'after' or c->'bounds' is distinct from pending->'bounds'
                   or exists (select 1 from jsonb_array_elements_text(c#>'{transplantBatch,positions}') p(id)
                     join jsonb_array_elements_text(pending#>'{transplantBatch,positions}') q(id) using (id))
                 else true end)
-            or (c->>'facet' in ('crop','transplant-crop','transplant-positions') and pending->>'facet' in ('crop','transplant-crop','transplant-positions')
+            or (c->>'facet' in ('crop','transplant-positions') and pending->>'facet' in ('crop','transplant-positions')
               and c->>'facet'<>pending->>'facet') or
             (c->>'facet' in ('area','prepare-area') and pending->>'facet' in ('area','prepare-area')))
             and c->'bed'=pending->'bed' and c->'area'=pending->'area'))
@@ -753,11 +502,11 @@ begin
     new_id := gen_random_uuid();
     insert into public.garden_activities (id,garden_id,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,
       work_recap,work_items,planned_snapshot,seedbed_plan,activity_changes,source_draft_id,source_draft_version,
-      green_manure_sowing,green_manure_cut,green_manure_sowing_id,ground_work,sowing_batch_id,
+      green_manure_sowing,green_manure_cut,green_manure_sowing_id,sowing_batch_id,
       created_by,last_request_id,last_request_actor)
     values(new_id,garden.id,item_bed,bed->>'name',item_area,item_area_number,item_type,planned,btrim(item->>'title'),btrim(coalesce(item->>'notes','')),
       btrim(coalesce(item->>'workRecap','')),coalesce(item->'workItems','[]'),target,seedbed,changes,p_draft_id,p_version,
-      is_green_manure_sowing,cut,sowing.id,frozen_work,sowing_batch,
+      is_green_manure_sowing,cut,sowing.id,sowing_batch,
       (select auth.uid()),p_request_id,(select auth.uid()));
     ids := array_append(ids,new_id);
   end loop;
@@ -880,7 +629,7 @@ begin
     cross join lateral jsonb_array_elements(other.activity_changes) reserved
     where other.garden_id=garden.id and other.status='planned' and other.id<>activity.id
       and reserved->>'bed'=activity.bed_id and reserved->>'area'=activity.area_id
-      and reserved->>'facet' in ('crop','transplant-crop','transplant-positions')
+      and reserved->>'facet' in ('crop','transplant-positions')
       and (reserved->>'facet'<>'transplant-positions' or reserved->'after' is distinct from change->'after'
         or reserved->'bounds' is distinct from change->'bounds'
         or exists (select 1 from jsonb_array_elements_text(reserved#>'{transplantBatch,positions}') p(id)

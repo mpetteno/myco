@@ -2,7 +2,7 @@ import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
 import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
-import { GardenPage } from '@/features/layout-editor/garden/components/GardenPage';
+import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 
 type Props = { screen: WorkspaceScreen; draft: GardenDraft };
@@ -29,11 +29,9 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
         />
       ),
     },
-    onValidityChange: () => {},
     busy: screen.busy,
     historyRevision: screen.historyRevision,
     save: screen.draftSave,
-    isolated: true,
     onSaveError: screen.onSaveError,
     bedToOpen: screen.bedToOpen,
     phoneBedOrigin: screen.phoneBedEdit?.id,
@@ -49,22 +47,18 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
     },
   };
   return (
-    <GardenPage
+    <GardenEditor
       key={`${draft.id}:${screen.editorRevision}`}
       garden={{ ...metadata, ...draft.document, version: draft.version }}
       session={session}
       active={screen.editorActive}
       user={props.user}
-      renderHeader={props.renderHeader}
       pickerOpen={props.pickerOpen || screen.editorHidden}
       actions={{
         onSaved: screen.draftSaved,
-        onChooseGardens: screen.chooseGardens,
         onReload: screen.reloadDraft,
         onDiscardChanges: props.onDiscardChanges,
         onEditorContextChange: screen.reportEditorContext,
-        onOpenCalendar: props.onOpenCalendar,
-        onDeleteGarden: props.onDeleteGarden,
       }}
     />
   );

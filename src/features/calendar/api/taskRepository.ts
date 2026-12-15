@@ -91,7 +91,7 @@ function eventFromRow(row: Row): WorkEvent {
     plannedDate: optional(row.planned_date),
     deleted: !!row.deleted_at,
     ...(row.layout_only === true ? { layoutOnly: true } : {}),
-    ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, String(row.record_date)) } : {}),
+    ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome) } : {}),
   };
 }
 

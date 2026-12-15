@@ -1,5 +1,4 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import { GardenSaveFeedback } from '@/features/gardens/components/GardenSaveFeedback';
 import { useGardenEditor } from '@/features/layout-editor/garden/hooks/useGardenEditor';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
@@ -18,23 +17,22 @@ import { GardenToolbar } from './GardenToolbar';
 export type GardenEditorProps = {
   session: GardenSession;
   active?: boolean;
-  renderHeader?: EditorHeaderRenderer;
   user: AppUser;
   garden: SavedGarden;
   pickerOpen: boolean;
   actions: GardenEditorActions;
 };
 
-export function GardenEditor({
-  session,
-  renderHeader = session.renderHeader,
-  active = true,
-  user,
-  garden,
-  pickerOpen,
-  actions,
-}: GardenEditorProps) {
-  const editor = useGardenEditor({ session, renderHeader, active, user, garden, pickerOpen, actions });
+export function GardenEditor({ session, active = true, user, garden, pickerOpen, actions }: GardenEditorProps) {
+  const editor = useGardenEditor({
+    session,
+    renderHeader: session.renderHeader,
+    active,
+    user,
+    garden,
+    pickerOpen,
+    actions,
+  });
   const { layout, persistence, view, handlers, flags, shownSelection } = editor;
   const feedback = (
     <GardenSaveFeedback
@@ -61,7 +59,6 @@ export function GardenEditor({
         toolbar={
           <GardenToolbar
             workflow={{ primary: session.primaryAction, secondary: session.secondaryAction }}
-            dimensions={layout.dimensions}
             hasSelection={!!shownSelection}
             onOpen={handlers.openPanel}
             open={{
@@ -92,25 +89,9 @@ export function GardenEditor({
             layout={layout}
             selectedBedId={view.selectedBedId}
             clipboard={editor.clipboard}
-            garden={{
-              user: editor.user,
-              gardenId: editor.garden.id,
-              ownerId: editor.garden.ownerId,
-              isolated: session.isolated,
-              bedScope: editor.scopeBed,
-              locked: editor.locked,
-            }}
+            garden={{ bedScope: editor.scopeBed, locked: editor.locked }}
             actions={{
               onReloadVersion: session.onReloadVersion,
-              onLocation: session.isolated
-                ? undefined
-                : () => {
-                    view.setPanel(null);
-                    editor.location.setOpen(true);
-                  },
-              onDeleteGarden:
-                editor.actions.onDeleteGarden && !session.isolated ? editor.leave.deleteCurrentGarden : undefined,
-              onReload: editor.actions.onReload,
               onEditBed: handlers.editBed,
               onDelete: () => {
                 if (view.selectedBedId) handlers.removeBed(view.selectedBedId);

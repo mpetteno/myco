@@ -50,7 +50,7 @@ export function gardenEditorScene(
       canEditComposters,
       addComposterOpen: panel === 'add-composter' && canEditComposters,
       bedActionsInSidebar,
-      showMore: !bedActionsInSidebar && (!!shownSelection || !session.isolated || !!session.onReloadVersion),
+      showMore: !bedActionsInSidebar && (!!shownSelection || !!session.onReloadVersion),
       summaryOpen: panel === 'recap' || !!bedRecap,
       settingsOpen: panel === 'settings',
       adviceOpen: !!session.advice && panel === 'advice',

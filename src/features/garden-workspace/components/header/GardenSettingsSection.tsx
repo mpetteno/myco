@@ -66,9 +66,8 @@ export function GardenSettingsSection({ section, settings, size, name, saving, o
         </div>
       )}
       {section === 'share' && garden && <GardenSharingPanel gardenId={garden.id} isOwner={isOwner} />}
-      {section === 'delete' && garden && settings.onDelete && (
+      {section === 'delete' && garden && settings && (
         <DeleteGardenDialog
-          inline
           name={garden.name}
           onPending={changePending}
           onCancel={onMenu}
@@ -77,7 +76,7 @@ export function GardenSettingsSection({ section, settings, size, name, saving, o
             closeIfOpen();
           }}
           onDelete={async () => {
-            await settings.onDelete?.(garden);
+            await settings.onDelete(garden);
             closeIfOpen();
           }}
         />

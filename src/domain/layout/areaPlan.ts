@@ -13,7 +13,6 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed, BedBounds } from './bed';
 import type { GardenDimensions } from './garden';
-import type { GroundWork } from './groundWork';
 import type { BedMulchPlan, MulchLayer } from './mulchPlan';
 import type { ClearanceArea, PlantClearances } from './plantClearances';
 import type { PlantSnapshot, RowDirection } from './plantingPlan';
@@ -42,7 +41,6 @@ type AreaBase = BedBounds & {
   readonly name: string;
   readonly purpose: AreaPurpose;
   readonly mulch: readonly MulchLayer[];
-  readonly groundWork?: readonly GroundWork[];
 };
 
 export type PatternRowArea = AreaBase & {
@@ -52,7 +50,6 @@ export type PatternRowArea = AreaBase & {
   readonly rowSpacingCm: number;
   readonly pattern: RowPattern;
   readonly clearancesCm?: PlantClearances;
-  readonly pendingTransplantCropKeys?: readonly string[];
   readonly occupiedPlantPositions?: readonly string[];
 };
 
@@ -72,7 +69,6 @@ export type BedAreaPlan = {
   readonly version: typeof AREA_PLAN_FORMAT;
   readonly respectAreaSpacing: false;
   readonly areas: readonly PlanArea[];
-  readonly groundWork?: readonly GroundWork[];
 };
 
 export type SingleCrop = Extract<RowPattern, { readonly kind: 'single' }>;
@@ -83,11 +79,9 @@ export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, re
 export function areaLabel(area: PlanArea, t: Translator = english): string {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
-    const names = plantedPatternComponents(
-      area.pattern,
-      area.pendingTransplantCropKeys,
-      area.occupiedPlantPositions,
-    ).map((entry) => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'));
+    const names = plantedPatternComponents(area.pattern, area.occupiedPlantPositions).map(
+      (entry) => entry.plant.cultivarName || entry.plant.name || t('editor.chooseCrop'),
+    );
     if (!names.length) return t('editor.unplanted');
     return area.pattern.kind === 'single'
       ? names[0]
@@ -113,13 +107,13 @@ export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
   return plan?.areas.filter((area): area is PatternRowArea => area.kind === 'rows') ?? [];
 }
 
-/** The plan with every row area laid out in full, whatever was planted, harvested or is still waiting. */
+/** The plan with every row area laid out in full, whatever was planted or harvested. */
 export function plannedLayout(plan: BedAreaPlan): BedAreaPlan {
   return {
     ...plan,
     areas: plan.areas.map((area) => {
       if (area.kind !== 'rows') return area;
-      const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...layout } = area;
+      const { occupiedPlantPositions: _occupied, ...layout } = area;
       return layout;
     }),
   };

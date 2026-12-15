@@ -117,13 +117,13 @@ test('readers browse cultivar guidance without management controls; admin errors
       },
     ],
   };
-  await open(ReferenceCataloguePanel, { userId: 'reader' }, data);
+  await open(ReferenceCataloguePanel, { userId: 'reader', section: 'plant_cultivars' }, data);
   assert.match(document.body.textContent, /Crimson Sweet/);
   assert.equal(button('Add entry'), undefined);
   assert.equal(button('Edit'), undefined);
   assert.equal(button('Remove'), undefined);
   await unmount();
-  await open(ReferenceCataloguePanel, { userId: 'admin' }, { ...data, isAdmin: true });
+  await open(ReferenceCataloguePanel, { userId: 'admin', section: 'plant_cultivars' }, { ...data, isAdmin: true });
   await click('Edit');
   await change('details-plant_spacing_cm', '130');
   globalThis.__fixture.saveError = '40001';
@@ -145,7 +145,7 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
     plant_cultivars: [{ id: 'datterini', name: 'Datterini', plant_type_id: 'tomato', version: 4, notes: '' }],
     calendar_profiles: [{ id: 'italy', name: 'Italy', code: 'italy', notes: '' }],
   };
-  await open(ReferenceCataloguePanel, { userId: 'admin' }, data);
+  await open(ReferenceCataloguePanel, { userId: 'admin', section: 'plant_cultivars' }, data);
   await click('Remove');
   assert.match(document.querySelector('dialog').textContent, /Remove Datterini\?/);
   await click('Cancel');
@@ -162,7 +162,8 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(button('Remove'), undefined);
   assert.match(document.body.textContent, /Catalogue entry removed/);
-  await change('reference-section', 'calendar_profiles');
+  await unmount();
+  await open(ReferenceCataloguePanel, { userId: 'admin', section: 'calendar_profiles' }, data);
   assert.ok(button('Edit'));
   assert.equal(button('Remove'), undefined);
 });
@@ -199,12 +200,10 @@ test('garden creation requires a region, retains an optional city and saves with
   assert.deepEqual(created[2].location, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' });
 });
 
-test('existing garden saves region-only metadata and preserves legacy coordinates until fields are edited', async () => {
+test('an existing garden keeps its location until its fields are edited', async () => {
   const location = {
-    enteredLocation: 'Milano',
     displayName: 'Milano, Lombardia',
-    latitude: 45.46,
-    longitude: 9.19,
+    city: 'Milano',
     countryCode: 'IT',
     regionCode: 'IT-25',
   };

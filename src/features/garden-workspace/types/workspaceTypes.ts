@@ -4,7 +4,7 @@
  * can be put together without importing each other.
  */
 
-import type { ComponentProps, Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 import type { GardenDraft, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
@@ -17,16 +17,21 @@ import type { TimelineAction } from '@/features/actual-state/types/timelineActio
 import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
-import type { GardenPage } from '@/features/layout-editor/garden/components/GardenPage';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
+import type { AppUser } from '@/shared/account/appUser';
 
-export type WorkspaceProps = Omit<ComponentProps<typeof GardenPage>, 'session' | 'actions'> &
-  GardenEditorActions & {
-    onCurrentState?: (garden: SavedGarden) => void;
-    /** The full calendar is the app's: whether it shows, and how to leave it. */
-    fullCalendar: { active: boolean; onBack: () => void; backLabel: string };
-    onOpenCalendar: () => void;
-  };
+export type WorkspaceProps = GardenEditorActions & {
+  user: AppUser;
+  garden: SavedGarden;
+  /** False while another screen covers the workspace. */
+  active?: boolean;
+  pickerOpen: boolean;
+  onChooseGardens: () => void;
+  onDeleteGarden: (current: SavedGarden) => Promise<void>;
+  /** The full calendar is the app's: whether it shows, and how to leave it. */
+  fullCalendar: { active: boolean; onBack: () => void; backLabel: string };
+  onOpenCalendar: () => void;
+};
 
 /** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */
 export type WorkspaceAction = {

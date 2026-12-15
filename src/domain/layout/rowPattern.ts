@@ -11,7 +11,7 @@ import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 import { GRID_SIZE_CM } from './garden';
 import type { PlantSnapshot } from './plantingPlan';
-import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
+import { validPlantSnapshot } from './plantingPlan';
 
 export type RowComponent = { readonly id: string; readonly plant: PlantSnapshot; readonly plantSpacingCm: number };
 
@@ -45,15 +45,9 @@ export const plantPositionId = (row: number, component: number, column: number):
 export const validPlantPositionId = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{1,5}:[0-7]:\d{1,5}$/.test(value);
 
-export function plantedPatternComponents(
-  pattern: RowPattern,
-  pending?: readonly string[],
-  positions?: readonly string[],
-): RowComponent[] {
+export function plantedPatternComponents(pattern: RowPattern, positions?: readonly string[]): RowComponent[] {
   const occupied = positions && new Set(positions.map((position) => Number(position.split(':')[1])));
-  return patternComponents(pattern).filter(
-    ({ plant }, index) => (!occupied || occupied.has(index)) && !pending?.includes(plantSelectionKey(plant)),
-  );
+  return patternComponents(pattern).filter((_, index) => !occupied || occupied.has(index));
 }
 
 export function inRowComponentIndex(sequence: InRowSequence, row: number, column: number, entries: number): number {

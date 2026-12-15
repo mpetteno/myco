@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import type { ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
+import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
@@ -11,6 +11,7 @@ import { useReferenceListState } from '@/features/catalogue/reference/hooks/useR
 import { referenceRowTitle, visibleReferenceRows } from '@/features/catalogue/reference/utils/referenceRows';
 import type { ReferenceListView } from '@/features/catalogue/reference/utils/referenceRows';
 import { showsInheritance } from '@/features/catalogue/reference/utils/referenceSections';
+import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -21,36 +22,21 @@ import { ReferenceEntryActions } from './ReferenceEntryActions';
 import { ReferenceForm } from './ReferenceForm';
 import { ReferenceLoadState } from './ReferenceLoadState';
 import { ReferenceRemovalDialog } from './ReferenceRemovalDialog';
-import { ReferenceSectionSelect } from './ReferenceSectionSelect';
 
 type Props = {
   userId: string;
-  /** A section the parent fixes; the section picker is then hidden. */
-  section?: ReferenceTable;
-  initialSection?: ReferenceTable;
-  onEditingChange?: (editing: boolean) => void;
+  section: SharedReferenceTable;
 };
 
-export function ReferenceCataloguePanel({
-  userId,
-  section: controlledSection,
-  initialSection = 'plant_cultivars',
-  onEditingChange,
-}: Props) {
+export function ReferenceCataloguePanel({ userId, section }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ current?: ReferenceRow }>();
   const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
-  const [guidanceEditing, setGuidanceEditing] = useState(false);
   const [removing, setRemoving] = useState<ReferenceRow>();
-  const list = useReferenceListState(controlledSection, initialSection);
-  const { section } = list;
+  const list = useReferenceListState();
   const { data, setData, error, reload } = useReferenceData(userId, () => setRemoving(undefined));
   const detailScroll = useDetailScroll(!guidance && !!data);
-  useEffect(() => {
-    onEditingChange?.(!!editing || !!removing || guidanceEditing);
-    return () => onEditingChange?.(false);
-  }, [editing, removing, guidanceEditing, onEditingChange]);
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('catalogue.refresh')} onRetry={reload} />;
   if (guidance)
     return (
@@ -58,7 +44,6 @@ export function ReferenceCataloguePanel({
         userId={userId}
         initial={guidance.target}
         siblings={guidance.siblings}
-        onEditingChange={setGuidanceEditing}
         onBack={() => {
           detailScroll.restore();
           setGuidance(undefined);
@@ -119,7 +104,6 @@ export function ReferenceCataloguePanel({
         />
       )}
       <CatalogueDescription isAdmin={data.isAdmin} />
-      {!controlledSection && <ReferenceSectionSelect section={section} onChange={list.chooseSection} />}
       {showsInheritance(section) && <p className="text-sm">{t('catalogue.inheritance')}</p>}
       <TextField
         id="reference-search"

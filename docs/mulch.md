@@ -99,15 +99,14 @@ administrators can edit. Saved layers retain their settings.
 Select **Use current catalogue settings** to adopt a different estimate type
 or default depth for a saved layer.
 
-On the garden or bed canvas, toggle mulch visibility to inspect the crop
-layout underneath. Use the bed or garden summary to review materials and
-estimated quantities for the displayed arrangement.
+Use the bed or garden summary to review materials and estimated quantities
+for the displayed arrangement.
 
 ## Categories and living mulch
 
-Materials belong to organic, synthetic or living categories. A material can
-stay unclassified until an administrator sets its category. Categories can be managed by selecting **Mulch categories** on the catalogue
-page. Only catalogue administrators can manage either materials or
+Materials belong to organic, synthetic or living categories. Every saved
+material has an organic or synthetic category. Categories can be managed by
+selecting **Mulch categories** on the catalogue page. Only catalogue administrators can manage either materials or
 categories; all signed-in users can browse and use eligible materials.
 
 Living materials are generated from the plant catalogue, with no Add/Edit/Remove controls here. They reference a crop and optionally its cultivar. A crop must have

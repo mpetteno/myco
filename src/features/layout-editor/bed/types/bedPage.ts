@@ -14,7 +14,6 @@ import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/wor
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
-import type { AppUser } from '@/shared/account/appUser';
 
 /** The advice session whose work the bed editor can plan, and whether a plan is being saved. */
 export type BedAdvicePlanning = AdviceDraft;
@@ -56,9 +55,7 @@ export type BedPageSession = {
 /** The frame around the editor: its header, messages, user, and what it reports to the workspace. */
 export type BedPageFrame = {
   feedback: ReactNode;
-  renderHeader?: EditorHeaderRenderer;
-  user?: AppUser;
-  onOpenCalendar?: () => void;
+  renderHeader: EditorHeaderRenderer;
   onEditorContextChange?: (context: EditorContext) => void;
   onValidityChange?: (valid: boolean) => void;
 };

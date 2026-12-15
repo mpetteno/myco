@@ -202,7 +202,6 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
       greenManureCut: task.greenManureCut,
       sourceVersion: task.plannedSourceVersion!,
       completedDate: task.completedDate,
-      transplantCropKey: task.transplantCropKey,
       transplantBatch: task.transplantBatch,
       sowingBatchId: task.sowingBatchId,
       completedTransplantPositions: task.completedTransplantPositions,
@@ -275,9 +274,7 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
                   cropKey: row.transplantBatch.cropKey,
                   transplantBatch: row.transplantBatch,
                 }
-              : row.transplantCropKey && change.facet === 'crop'
-                ? { ...change, facet: 'transplant-crop', cropKey: row.transplantCropKey }
-                : change,
+              : change,
           ),
         ),
     } as unknown as FixtureTask;

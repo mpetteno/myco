@@ -20,7 +20,8 @@ export type TransplantBatch = {
   readonly cropKey: string;
   readonly source: TransplantSource;
   readonly positions: readonly string[];
-  readonly seedbedCount?: number;
+  /** Seedlings from the seedbed; the rest come from elsewhere. */
+  readonly seedbedCount: number;
   readonly sowingBatchId?: string;
 };
 
@@ -38,16 +39,10 @@ export function isTransplantBatch(value: unknown): value is TransplantBatch {
     batch.positions.every(validPlantPositionId) &&
     new Set(batch.positions).size === batch.positions.length &&
     (batch.sowingBatchId === undefined || typeof batch.sowingBatchId === 'string') &&
-    (batch.seedbedCount === undefined ||
-      (Number.isSafeInteger(batch.seedbedCount) &&
-        batch.seedbedCount >= 0 &&
-        batch.seedbedCount <= batch.positions.length))
+    Number.isSafeInteger(batch.seedbedCount) &&
+    batch.seedbedCount >= 0 &&
+    batch.seedbedCount <= batch.positions.length
   );
-}
-
-/** Plants from the seedbed: the stated count, else all of a seedbed batch and none of a bought one. */
-export function homeGrownCount(batch: TransplantBatch): number {
-  return batch.seedbedCount ?? (batch.source === 'seedbed' ? batch.positions.length : 0);
 }
 
 export function transplantSourceCounts(
@@ -55,7 +50,7 @@ export function transplantSourceCounts(
   total = batch.positions.length,
   actualHomeGrown?: number,
 ): { home: number; purchased: number } {
-  const home = actualHomeGrown ?? Math.min(total, homeGrownCount(batch));
+  const home = actualHomeGrown ?? Math.min(total, batch.seedbedCount);
   return { home, purchased: total - home };
 }
 
@@ -65,7 +60,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
   if (!bed || !areaId) return;
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
   if (!saved || saved.kind !== 'rows') return;
-  const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = saved;
+  const { occupiedPlantPositions: _occupied, ...template } = saved;
   const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
   if (!preview.error) return { area: saved, points: preview.points };
 }
@@ -93,23 +88,7 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
     );
   });
   if (!matches) return [];
-  return (
-    current.area.occupiedPlantPositions ??
-    current.points
-      .filter((point) => !current.area.pendingTransplantCropKeys?.includes(plantSelectionKey(point.plant)))
-      .map((point) => point.positionId)
-  );
-}
-
-export function defaultTransplantSource(
-  garden: GardenDocument,
-  scope: TransplantScope,
-  cropKey: string,
-): TransplantSource {
-  const link = garden.seedbed?.links.find(
-    (link) => link.bedId === scope.bedId && link.areaId === scope.areaId && link.cropKey === cropKey,
-  );
-  return link && !link.transplantOnly ? 'seedbed' : 'external';
+  return current.area.occupiedPlantPositions ?? current.points.map((point) => point.positionId);
 }
 
 export function transplantBatchLines(

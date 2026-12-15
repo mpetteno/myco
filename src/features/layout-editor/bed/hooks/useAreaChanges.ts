@@ -9,7 +9,6 @@ import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
-import type { GroundWork } from '@/domain/layout/groundWork';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -51,7 +50,6 @@ export type AreaChanges = {
   readonly splitSelected: () => void;
   readonly removeSelected: () => void;
   readonly applySuggestion: (suggestion: PlantingSuggestion, areaId?: string, componentId?: string | null) => void;
-  readonly setGroundWork: (areaId: string | undefined, work: readonly GroundWork[]) => void;
 };
 
 /** Changes the areas through setPlan, so each change can be undone. */
@@ -139,13 +137,5 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
       setError('');
     },
     applySuggestion,
-    setGroundWork: (areaId: string | undefined, work: readonly GroundWork[]) => {
-      const groundWork = work.length ? work : undefined;
-      setPlan((current) =>
-        areaId
-          ? { ...current, areas: current.areas.map((area) => (area.id === areaId ? { ...area, groundWork } : area)) }
-          : { ...current, groundWork },
-      );
-    },
   };
 }

@@ -13,7 +13,6 @@ import { plantingActivity } from './draftActivityTiming';
 import { rowActivity, transplantSupplyLines } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';
-import { homeGrownCount } from './transplantPositions';
 import { sowingWindowsForTransplant, transplantBatches } from './transplantReadiness';
 import type { PlannedSowing, SowingWindow, TransplantSupply } from './transplantReadiness';
 
@@ -41,8 +40,6 @@ export type SowingWindows = {
 type TransplantSupplies = {
   /** Every crop of the garden that can be transplanted, one line for each destination. */
   readonly options: readonly SeedbedPlanLine[];
-  /** The sowing chosen by hand, by transplant id and then by supply key. */
-  readonly selections: Readonly<Record<string, Record<string, string>>>;
   readonly visibleSowings: readonly PlannedSowing[];
   readonly hiddenSowings: readonly PlannedSowing[];
   readonly references: ReferenceData | null;
@@ -136,14 +133,11 @@ export function seedbedSowings(rows: readonly PlannerRow[], committed: readonly 
 /** The plan of every transplant that takes plants from the seedbed, by its id. A hidden sowing supplies a crop only where no visible one is chosen or has to be. */
 export function transplantSupplyPlans(
   outdoor: readonly OutdoorPlanting[],
-  { options, selections: chosen, visibleSowings, hiddenSowings, references, loaded }: TransplantSupplies,
+  { options, visibleSowings, hiddenSowings, references, loaded }: TransplantSupplies,
 ): Map<string, TransplantPlan> {
   return new Map(
     outdoor.flatMap(({ id, activity, date }) => {
-      if (
-        activity.type !== 'transplant' ||
-        (activity.transplantBatch && homeGrownCount(activity.transplantBatch) === 0)
-      )
+      if (activity.type !== 'transplant' || (activity.transplantBatch && activity.transplantBatch.seedbedCount === 0))
         return [];
       const lines = activity.seedbedPlan?.length ? activity.seedbedPlan : transplantOptionsIn(options, activity);
       if (
@@ -154,7 +148,7 @@ export function transplantSupplyPlans(
         return [];
       const explicit = activity.transplantBatch;
       const linked = explicit ? explicit.sowingBatchId : undefined;
-      const choice = { selections: chosen[id] ?? {}, referencesLoaded: loaded, explicitBatchId: linked };
+      const choice = { referencesLoaded: loaded, explicitBatchId: linked };
       const currentBatches = explicit && !linked ? [] : transplantBatches(lines, visibleSowings, references, choice);
       const draftBatches = (
         explicit && !linked ? [] : transplantBatches(lines, hiddenSowings, references, choice)

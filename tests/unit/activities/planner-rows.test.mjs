@@ -54,7 +54,7 @@ test('a row added by hand is named by its own id, and a sowing batch keeps its l
 
 test('scheduled rows, emptied transplants and cuts carried by their sowing are not edited again', () => {
   const key = activityKey({ type: 'transplant', bedId: 'bed', areaId: 'rows', transplantCropKey: 'leek' });
-  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [] };
+  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [], seedbedCount: 0 };
   const saved = [
     row({ id: 'scheduled' }),
     row({ id: 'proposed', activityKey: key, transplantBatch: emptyBatch, plannedDate: '2026-04-01' }),
@@ -104,17 +104,6 @@ test('rows added by hand come back for the beds that still exist; proposals come
   assert.deepEqual(rows[1].seedbedPlan, [line(leek)]);
   assert.equal('sowingPlan' in rows[1], false);
   assert.equal('activityKey' in rows[0], false);
-});
-
-test('a transplant of one crop finds the row saved for its whole area, under an id of its own', () => {
-  const area = { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedPlan: [line(leek), line({ id: 'chard' })] };
-  const saved = [row({ id: 'area', activityType: 'transplant', areaId: 'rows', activityKey: activityKey(area) })];
-  const crop = (transplantCropKey) => ({ type: 'transplant', bedId: 'bed', areaId: 'rows', transplantCropKey });
-
-  assert.equal(storedProposal(saved, crop('leek')).id, 'area-leek');
-  assert.equal(storedProposal(saved, crop('kale')), undefined);
-  assert.equal(storedProposal(saved, { ...crop('leek'), areaId: 'other' }), undefined);
-  assert.equal(storedProposal([{ ...saved[0], activityKey: 'not a key' }], crop('leek')), undefined);
 });
 
 test('a group of plan items is scheduled before it is completed, and cancelled only when nothing else is left', () => {

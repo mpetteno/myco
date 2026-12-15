@@ -75,10 +75,7 @@ const setup = databaseCopies(async () => {
   );
   await db.query(
     "insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,'Original garden',300,300,$2)",
-    [
-      reader,
-      { countryCode: 'IT', regionCode: 'IT-25', enteredLocation: 'Lombardia', displayName: 'Lombardia, Italia' },
-    ],
+    [reader, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia, Italia' }],
   );
   beforeRows = await canonical();
   return { db, family, crop, guidance, sourceVersion, beforeRows };

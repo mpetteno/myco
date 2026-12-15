@@ -9,7 +9,7 @@ of growing windows. Resolve an unsaved entry before leaving its form.
 Opening the catalogue keeps the garden editor mounted and preserves its draft.
 
 There is one catalogue for the whole app. All signed-in users may browse and
-search its families, plant types and companion rules. Administrators may add and
+search its families and plant types. Administrators may add and
 edit entries. Garden ownership or editor access does not grant this role.
 A fresh database starts with an empty catalogue: migrations add no entries.
 Import production's catalogue ([Catalogue transfer](deployment.md#catalogue-transfer))
@@ -122,7 +122,8 @@ spacing inheritance, companion precedence and Supabase repository requests.
 Tests create no live users and populate no live catalogue data.
 
 For browser review, open the catalogue as an administrator, add two families and
-plant types, set defaults and overrides, and add a companion or caution rule.
+plant types, set defaults and overrides, and add a companion or caution rule in a
+crop's editor.
 Open it in an ordinary account to verify browsing without editing controls.
 
 ## Crops, cultivars and reference guidance
@@ -205,12 +206,13 @@ Calendar profiles own administrative-region coverage and crop/cultivar activity
 entries. Each activity/method entry owns zero or more month windows. Ranges may
 cross December and may be disjoint. A cultivar entry replaces its crop's matching
 activity/method entry; an explicitly empty entry means that activity does not
-apply. Missing entries mean unknown. The atomic `save_calendar_entry` RPC
-checks the entry revision and replaces its windows in one transaction. Direct
-window writes are denied even to catalogue administrators.
+apply. Missing entries mean unknown. Calendar entries are saved only through
+the crop editor's `save_crop` RPC, which checks each entry's revision and
+replaces its windows in the same transaction. Direct window writes are denied
+even to catalogue administrators.
 
 New gardens require a region from the dropdown, with an optional city name. The
-list contains the twelve supported central/northern Italian regions. **Edit garden → Garden location** updates
+list contains the twelve supported central/northern Italian regions. **Garden settings → Garden location** updates
 the location of a garden. **Calendar → Open full calendar → Seasonal guidance** automatically
 loads the garden's regional calendar and resolves crop/cultivar overrides. Users cannot
 manually select a calendar. Every garden has a location; the database requires one.
@@ -225,11 +227,9 @@ database import the catalogue or add a profile and its coverage first.
 
 Region selection saves `countryCode`, `regionCode` and a display name; an optional
 `city` is trimmed and included in the display name. It requires no external lookup,
-Edge Function or geocoding provider. Coordinates are not required. The database
-also accepts an optional latitude/longitude pair and an original
-entered-location label, which are reserved for future exact geocoding.
-Changing the region or city replaces that metadata with the manual selection so
-coordinates are not associated with a different location.
+Edge Function or geocoding provider. A location holds these four fields and
+nothing else: the app and the database refuse any other field, such as
+coordinates.
 
 ### Database relationships
 
@@ -343,10 +343,7 @@ This is recurring seasonal guidance rather than a dated work or harvest predicti
 
 Saving a calendar entry merges adjacent or overlapping windows, including
 December–January adjacency, while preserving every active month. Separate
-seasonal gaps remain separate. A note that only repeats the entry's month
-ranges in English is cleared; contextual notes remain. Both calendar save
-paths, the calendar form and the crop editor, use the same normalization,
-permissions and version checks. An entry with no windows still means that the
+seasonal gaps remain separate. Notes are kept as written. An entry with no windows still means that the
 activity does not apply; it is not converted to missing guidance.
 
 
@@ -362,7 +359,7 @@ activity does not apply; it is not converted to missing guidance.
 
 Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision. Readers have no removal controls. Each kind of entry has its own function: `remove_plant_family`, `remove_plant_type`, `remove_cultivar`, `remove_seed_mixture`, `remove_mulch_category`, `remove_mulch_type` and `remove_product_category`. Direct table deletes remain unavailable to clients.
 
-Families with crops or relationship references cannot be removed. Crops used by cultivars, seed mixtures or stored living materials must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
+Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
 
 Saved garden, activity and history snapshots remain unchanged. Removed seed mixtures remain visible as saved references in existing bed plans. Failed or stale requests keep the confirmation open with a recoverable error; duplicate submission and dismissal are blocked while pending.
 
@@ -389,8 +386,7 @@ inspect them without write controls. The original entry form stays mounted and
 keeps its unsaved fields. Save new or changed original text before translating it.
 Scientific names, codes, numeric fields and search inputs remain canonical.
 Supported editable fields show a translated preview beneath the original.
-Relationship options use translated labels where available. Companion rule
-search matches the displayed labels and notes as well as saved source text.
+Relationship options use translated labels where available.
 
 The interface language is chosen in **Menu → Account** and stored in the current
 user's Supabase Auth metadata. English, Italian and browser-language mode are
@@ -415,8 +411,9 @@ ground work and crop care. Products can carry notes, dose information and
 preparation guidance. Signed-in users can browse these references. Catalogue
 administrators can edit, archive and restore products, configure product
 categories, and manage translations and photos. Archived products remain
-visible on existing work that references them. Use a crop or cultivar's
-preparation rates to configure a category or product rate for that selection.
+visible on existing work that references them. A crop or cultivar's
+preparation rates arrive with a catalogue import; the app reads them and does
+not edit them.
 
 Products, their categories and preparation rates are stored in `products`,
 `product_categories` and `preparation_rates`. A category can carry a

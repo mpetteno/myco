@@ -12,11 +12,12 @@ import { storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
-type Tables = { products: Product; product_categories: ProductCategory; preparation_rates: PreparationRate };
+// The tables an administrator's client writes; preparation rates arrive only with a catalogue import.
+type Tables = { products: Product; product_categories: ProductCategory };
 
 export async function loadGroundCatalogue(userId: string): Promise<GroundCatalogue> {
   const client = getSupabaseClient();
-  async function rows<T>(table: keyof Tables, order: string) {
+  async function rows<T>(table: keyof Tables | 'preparation_rates', order: string) {
     const { data, error } = await readAll((from, to) =>
       client.from(table).select('*').order(order).order('id').range(from, to),
     );
@@ -83,16 +84,4 @@ export function useGroundCatalogue(
     loading: enabled && result?.key !== key,
     retry: () => setRevision((value) => value + 1),
   };
-}
-
-export async function removePreparationRate(rate: PreparationRate): Promise<void> {
-  const { data, error } = await getSupabaseClient()
-    .from('preparation_rates')
-    .delete()
-    .eq('id', rate.id)
-    .eq('version', rate.version)
-    .select('id')
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) throw storageError('ground.conflict', { conflict: true });
 }

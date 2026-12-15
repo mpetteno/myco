@@ -16,7 +16,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 export type SettingsSaveScope = {
   readonly settings: GardenSettingsOptions | undefined;
   readonly onClose: () => void;
-  readonly onPendingChange: (pending: boolean) => void;
+  readonly onPendingChange?: (pending: boolean) => void;
 };
 
 /** The state of a settings save and the ways to run one. */
@@ -44,7 +44,7 @@ export function useSettingsSave({ settings, onClose, onPendingChange }: Settings
 
   function changePending(value: boolean) {
     setPending(value);
-    onPendingChange(value);
+    onPendingChange?.(value);
   }
 
   async function save(action: () => Promise<SavedGarden>) {

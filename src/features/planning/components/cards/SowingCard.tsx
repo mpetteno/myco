@@ -1,6 +1,5 @@
 import type { SowingCardGroup } from '@/domain/activities/planCards';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { seedbedLinkKey, seedbedRecommendation } from '@/domain/seedbed/seedbed';
+import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
@@ -21,8 +20,6 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     reference,
     disabled,
     timingFor,
-    seedbedLinks,
-    transplantOptionsByLink,
     newDatedSowing,
     activeSowings,
     setActiveSowings,
@@ -57,14 +54,8 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
       setError(t('seedbed.loadingSurvival'));
       return;
     }
-    const cropKey = plantSelectionKey(line.plant);
     const sources = line.sources.map((source) => {
-      const key = seedbedLinkKey({ ...source, cropKey });
-      const target =
-        source.transplantTarget ??
-        (!item?.row.sowingBatchId
-          ? (seedbedLinks.get(key)?.sowTarget ?? transplantOptionsByLink.get(key)?.planned)
-          : undefined);
+      const target = source.transplantTarget;
       return target
         ? {
             ...source,

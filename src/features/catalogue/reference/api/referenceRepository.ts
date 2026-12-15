@@ -1,14 +1,14 @@
 /*
  * Reads the reference catalogue whole: cultivars, care guidance, depths, rotation rules, planting
- * calendars and mulch categories, with the crops and families they name. Saves one row to its
- * table, or a calendar entry with its month windows through save_calendar_entry.
- * See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ * calendars and mulch categories, with the crops and families they name. Saves one row of a table
+ * the shared reference editor edits. See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
 import { referenceTables } from '@/domain/catalogue/referenceModel';
-import type { ReferenceTable, ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceRow, ReferenceData } from '@/domain/catalogue/referenceModel';
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
+import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { storageError } from '@/shared/errors/gardenErrors';
 import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -37,24 +37,11 @@ export async function loadReferenceData(userId: string): Promise<ReferenceData> 
 }
 
 export async function saveReference(
-  table: ReferenceTable,
+  table: SharedReferenceTable,
   payload: Record<string, unknown>,
   current?: ReferenceRow,
-  windows?: readonly { start_month: number; end_month: number }[],
 ): Promise<ReferenceRow> {
-  if (!referenceTables.includes(table)) throw storageError('translation.errorFields');
-  const client = getSupabaseClient();
-  if (table === 'plant_calendar_entries') {
-    const { data, error } = await client.rpc('save_calendar_entry', {
-      p_entry_id: current?.id ?? null,
-      p_expected_version: current?.version ?? null,
-      p_details: payload,
-      p_windows: windows ?? [],
-    });
-    if (error) throw catalogueError(error);
-    return data as ReferenceRow;
-  }
-  const query = client.from(table);
+  const query = getSupabaseClient().from(table);
   const { data, error } = current
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
     : await query.insert(payload).select('*').single();

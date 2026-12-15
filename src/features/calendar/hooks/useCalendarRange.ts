@@ -19,7 +19,7 @@ export type CalendarRange = {
   readonly showWholeMonth: () => void;
   readonly showAllDates: () => void;
   /** Forgets the day when nobody is signed in, and opens all dates for overdue work. */
-  readonly statusChanged: (status: string, userId: string | undefined) => void;
+  readonly statusChanged: (status: string) => void;
 };
 
 /** Starts on the month of initialDay, or of today, with all dates in the agenda. */
@@ -41,9 +41,8 @@ export function useCalendarRange(initialDay: string | undefined): CalendarRange 
     setDay('');
     setAllDates(all);
   }
-  function statusChanged(status: string, userId: string | undefined) {
-    if (!userId) setDay('');
-    if ((!userId || !day) && status === 'overdue') setAllDates(true);
+  function statusChanged(status: string) {
+    if (!day && status === 'overdue') setAllDates(true);
   }
   return {
     month,

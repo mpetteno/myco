@@ -8,7 +8,6 @@ import { transplantReadiness } from '@/domain/activities/transplantReadiness';
 import { formatPlanningRange, isRecommendedDay } from '@/domain/advice/activityTiming';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { TransplantSowing } from '@/features/planning/components/cards/TransplantSowing';
 import { ActivityDateAdvice } from '@/features/planning/components/timing/ActivityDateAdvice';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';
@@ -16,6 +15,7 @@ import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenM
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import type { Planner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { warningText } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
 
 import { DraftRowActions } from './DraftRowActions';
@@ -56,6 +56,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
     windowsBySowing,
     scopedTransplantOptions,
     transplantTimingActivity,
+    positionPlans,
     changeRow,
   } = usePlanner();
   const activity = rowActivity(row);
@@ -91,7 +92,9 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
           <EstablishmentSelect scope={activity} method="direct" disabled={hasRemovals} />
         )}
       <RowLead row={row} overview={overview} sowingDateForCut={sowingDateForCut} />
-      <TransplantSowing id={row.id} />
+      {row.activityType === 'transplant' && row.areaId && !positionPlans.has(row.id) && (
+        <p className={warningText}>{t('planning.fixTransplantArea')}</p>
+      )}
       {!!sowingWindows.length && <SowingWindowAdvice windows={sowingWindows} showTransplantDate />}
       {greenArea && (
         <GreenManureSowing

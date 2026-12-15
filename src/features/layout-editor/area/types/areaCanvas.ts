@@ -1,11 +1,13 @@
 /*
  * The groups of settings a bed's area drawing takes: what is selected, what it reports, how the
- * camera moves, what may be edited, and the one area it can be zoomed onto.
+ * camera moves and what may be edited.
  */
 
 import type { BedBounds } from '@/domain/layout/bed';
-import type { AreaFocus } from '@/features/layout-editor/area/utils/areaViewport';
 import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
+
+/** An area opened from the drawing, and whether its planting or its mulch is meant. */
+export type AreaFocus = { kind: 'planting' | 'mulch'; id: string };
 
 /** Which area is selected, and who hears a new selection. */
 export type AreaCanvasSelection = {
@@ -31,10 +33,4 @@ export type AreaCanvasCamera = {
 export type AreaCanvasMode = {
   readonly readOnly?: boolean;
   readonly resizing?: boolean;
-};
-
-/** The one area the drawing is zoomed onto, the others hidden, and how much of the view it fills. */
-export type AreaCanvasFocus = {
-  readonly area: AreaFocus;
-  readonly zoom?: number;
 };

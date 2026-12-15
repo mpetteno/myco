@@ -33,33 +33,21 @@ test('reference guidance loads all pages with a stable order', async () => {
   assert.equal(pages[0].url.searchParams.get('order'), 'created_at.asc,id.asc');
 });
 
-test('ordinary entry edits condition on revision and calendar edits send all windows atomically', async () => {
+test('entry edits condition on revision and explain refusals', async () => {
   const { requests } = fakeSupabase(() => ({ data: { id: 'saved' } }));
   await repo.saveReference('plant_cultivars', { name: 'Crimson Sweet' }, { id: 'cultivar', version: 3 });
   assert.equal(requests[0].method, 'PATCH');
   assert.equal(requests[0].url.searchParams.get('version'), 'eq.3');
   assert.deepEqual(requests[0].body, { name: 'Crimson Sweet' });
-  const windows = [
-    { start_month: 2, end_month: 3 },
-    { start_month: 10, end_month: 1 },
-  ];
-  await repo.saveReference('plant_calendar_entries', { activity: 'harvest' }, { id: 'entry', version: 4 }, windows);
-  assert.equal(requests[1].url.pathname, '/rest/v1/rpc/save_calendar_entry');
-  assert.deepEqual(requests[1].body, {
-    p_entry_id: 'entry',
-    p_expected_version: 4,
-    p_details: { activity: 'harvest' },
-    p_windows: windows,
-  });
   fakeSupabase(() => ({ data: [] }));
   await assert.rejects(
-    repo.saveReference('plant_guidance', { monthly_feed: false }, { id: 'entry', version: 4 }),
+    repo.saveReference('mulch_categories', { name: 'Straw' }, { id: 'entry', version: 4 }),
     /changed|access/,
   );
   fakeSupabase(() => ({ data: { code: '42501' }, status: 403 }));
-  await assert.rejects(repo.saveReference('plant_depths', {}), /Only catalogue administrators/);
+  await assert.rejects(repo.saveReference('mulch_categories', {}), /Only catalogue administrators/);
   fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
-  await assert.rejects(repo.saveReference('plant_calendar_entries', {}), /changed/);
+  await assert.rejects(repo.saveReference('plant_cultivars', {}), /changed/);
 });
 
 test('cultivar removal passes the selected ID and revision and explains dependency and permission errors', async () => {

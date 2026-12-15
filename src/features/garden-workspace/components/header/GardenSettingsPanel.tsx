@@ -26,7 +26,7 @@ type Props = {
   settings?: GardenSettingsOptions;
   size?: SettingsSize;
   onClose: () => void;
-  onPendingChange: (pending: boolean) => void;
+  onPendingChange?: (pending: boolean) => void;
   phone?: boolean;
 };
 
@@ -60,7 +60,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
         <GardenSettingsMenu
           canResize={!!size}
           garden={garden}
-          canDelete={isOwner && !!settings.onDelete}
+          canDelete={isOwner}
           onSection={setSection}
           onRename={(current) => {
             setName(current.name);

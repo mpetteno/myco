@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { SeedbedGroup } from '@/domain/seedbed/seedbed';
+import type { ManualSowing } from '@/domain/seedbed/seedbed';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { useChanged } from '@/shared/hooks/useChanged';
 
@@ -17,7 +17,7 @@ export type SowingCatalogue = {
   readonly retry: () => void;
 };
 
-export function useSowingCatalogue(userId: string, group: SeedbedGroup | undefined): SowingCatalogue {
+export function useSowingCatalogue(userId: string, group: ManualSowing | undefined): SowingCatalogue {
   const [catalogue, setCatalogue] = useState<Catalogue | null>();
   const [attempt, setAttempt] = useState(0);
   // Another account or crop loads again: show the loading state from the first render for it.

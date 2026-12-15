@@ -8,7 +8,6 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { FrozenGroundWork, GroundWork, ProductUnit } from '@/domain/layout/groundWork';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
@@ -20,8 +19,19 @@ import type { ActivityType, TaskDetails } from './workModel';
 
 export type Scope = { readonly bedId?: string; readonly areaId?: string };
 
+/** What a change touches: the facets `private.scene_changes` and scheduling produce. */
+export type ChangeFacet =
+  | 'garden'
+  | 'bed'
+  | 'area'
+  | 'prepare-area'
+  | 'crop'
+  | 'mulch'
+  | 'transplant-positions'
+  | 'green-manure-cut';
+
 export type ActivityChange = {
-  readonly facet: string;
+  readonly facet: ChangeFacet;
   readonly bed: string | null;
   readonly area: string | null;
   readonly before: unknown;
@@ -37,10 +47,6 @@ export type Suggestion = Scope & {
   readonly transplantCropKey?: string;
   readonly transplantBatch?: TransplantBatch;
   readonly sowingBatchId?: string;
-  readonly ground?: GroundWork;
-  readonly groundWork?: FrozenGroundWork;
-  readonly preparationAreaChanges?: boolean;
-  readonly preparationFor?: string;
 };
 
 export type RelatedActivity = Suggestion & {
@@ -72,16 +78,9 @@ export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
   readonly areaId?: string;
   readonly seedbedPlan?: readonly SeedbedPlanLine[];
   readonly sowingBatchId?: string;
-  readonly transplantCropKey?: string;
   readonly transplantBatch?: TransplantBatch;
   readonly greenManureCut?: GreenManureCutInput;
   readonly greenManureSowing?: boolean;
-  readonly groundWorkId?: string;
-  readonly anchorChoice?: string;
-  readonly anchorDate?: string;
-  readonly preparation?:
-    | { readonly tillOnly: true }
-    | { readonly productId: string; readonly amount: string; readonly unit: ProductUnit };
 };
 
 const activityPhase: Record<ActivityType, number> = {
@@ -89,18 +88,13 @@ const activityPhase: Record<ActivityType, number> = {
   transplant: 0,
   seedbed_sowing: 1,
   layout: 2,
-  prepare_ground: 2,
   seedbed_loss: 3,
   seedbed_discard: 3,
   mulch: 4,
-  apply_product: 5,
   care: 5,
   harvest: 6,
   other: 7,
 };
-
-/** Where `activityKey` puts the seedbed lines of a proposal that has no transplant crop. */
-export const ACTIVITY_KEY_SEEDBED_PLAN_INDEX = 4;
 
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
@@ -185,23 +179,14 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
 /** Identifies a proposal across reviews. The planner saves its unscheduled rows in the browser under this key. */
 export function activityKey(row: Suggestion): string {
   if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);
-  const groundId = groundWorkId(row);
-  return JSON.stringify([
-    row.type,
-    row.bedId,
-    row.areaId,
-    row.changes,
-    row.seedbedPlan,
-    ...(groundId ? [groundId] : []),
-  ]);
+  return JSON.stringify([row.type, row.bedId, row.areaId, row.changes, row.seedbedPlan]);
 }
 
 export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion): boolean {
   if (
     proposal.type !== scheduled.type ||
     (proposal.bedId || '') !== (scheduled.bedId || '') ||
-    (proposal.areaId || '') !== (scheduled.areaId || '') ||
-    groundWorkId(proposal) !== groundWorkId(scheduled)
+    (proposal.areaId || '') !== (scheduled.areaId || '')
   )
     return false;
   const crop = (lines: readonly SeedbedPlanLine[] | undefined) =>
@@ -220,16 +205,13 @@ export function positionReservations(
   review: ActivityReview,
   scope: Scope,
   exceptId?: string,
-): { positions: readonly string[]; legacy: boolean } {
+): { positions: readonly string[] } {
   const changes = review.transplantReservations.flatMap((row) =>
     row.id === exceptId
       ? []
       : (row.changes ?? []).filter((change) => change.bed === scope.bedId && change.area === scope.areaId),
   );
-  return {
-    positions: changes.flatMap((change) => change.transplantBatch?.positions ?? []),
-    legacy: changes.some((change) => !change.transplantBatch),
-  };
+  return { positions: changes.flatMap((change) => change.transplantBatch?.positions ?? []) };
 }
 
 export function suggestionInstructions(
@@ -242,7 +224,6 @@ export function suggestionInstructions(
     return row.changes?.length
       ? row.changes
           .map((change) => {
-            if (change.facet === 'composters') return t('composter.layoutChange');
             const scope = scopeLabel(
               garden,
               base,
@@ -263,5 +244,3 @@ export function suggestionInstructions(
   }
   return undefined;
 }
-
-const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;

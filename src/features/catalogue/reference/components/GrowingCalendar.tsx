@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 
 import { monthName } from '@/domain/catalogue/calendarMonths';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { CropGuidancePanel } from '@/features/catalogue/plants/components/CropGuidancePanel';
 import { useCalendarFilters } from '@/features/catalogue/reference/hooks/useCalendarFilters';
@@ -29,14 +28,13 @@ import { ReferenceLoadState } from './ReferenceLoadState';
 
 type Props = {
   userId: string;
-  location?: GardenLocation;
-  /** The garden the calendar is shown for; its location is used when none is given. */
+  /** The garden the calendar is shown for; its location picks the calendar. */
   garden?: GardenDocument;
   /** Starts a plan with the given title; the plan buttons are hidden without it. */
   onPlan?: (title: string) => void;
 };
 
-export function GrowingCalendar({ userId, location, garden, onPlan }: Props) {
+export function GrowingCalendar({ userId, garden, onPlan }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [configuration, setConfiguration] = useState<CalendarSection>();
@@ -46,7 +44,7 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const { data, error, reload } = useCalendarReference(userId);
   const filters = useCalendarFilters();
-  const contextLocation = location ?? garden?.location;
+  const contextLocation = garden?.location;
   if (useChanged([contextLocation?.countryCode, contextLocation?.regionCode])) setProfileId('');
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('translation.retry')} onRetry={reload} />;
   const coverage = data.calendar_coverage.find(

@@ -67,7 +67,7 @@ export function PlantingSummary({
             )}
             <span className="min-w-0 break-words">
               {t('editor.areaNumber', { number: index + 1 })}:{' '}
-              {plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
+              {plantedPatternComponents(area.pattern, area.occupiedPlantPositions)
                 .map((entry) => display.plant(entry.plant))
                 .join(' → ')}{' '}
               ·{' '}

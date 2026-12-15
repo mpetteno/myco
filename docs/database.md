@@ -88,10 +88,8 @@ like after work was done on a date.
 | `garden_calendar_subscriptions` | The owner's calendar feed settings for a garden. |
 | view `garden_record_summaries` | Records without their scene, for lists and the calendar. |
 
-Two links on `garden_activities` are real columns so they can be indexed and
-enforced: `green_manure_sowing_id` ties a cut to the sowing it ends, and
-`ground_work_id` (generated from `ground_work`) ties an application to the work
-item it was scheduled from.
+One link on `garden_activities` is a real column so it can be indexed and
+enforced: `green_manure_sowing_id` ties a cut to the sowing it ends.
 
 ### Catalogue
 
@@ -131,13 +129,13 @@ Every one checks that the caller may act on the garden or the catalogue.
 | Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_fill`, `record_garden_seedbed_adjustment` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
 | Calendar feed | `manage_garden_calendar_subscription`, `read_garden_calendar_subscription` (service role) |
-| Catalogue | `save_crop`, `save_calendar_entry`, `save_seed_mixture`, `save_catalogue_translations`, `remove_cultivar`, `remove_plant_type`, `remove_plant_family`, `remove_seed_mixture`, `remove_mulch_type`, `remove_mulch_category`, `remove_product_category`, `stage_catalogue_photo` |
+| Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `remove_cultivar`, `remove_plant_type`, `remove_plant_family`, `remove_seed_mixture`, `remove_mulch_type`, `remove_mulch_category`, `remove_product_category`, `stage_catalogue_photo` |
 | Catalogue transfer | `export_catalogue`, `import_catalogue`, `catalogue_import_enabled` |
 | Photo cleanup | `claim_expired_photos`, `finish_photo_cleanup` (service role) |
 
 `complete_garden_activity` completes every kind of activity. `p_actual` carries
-what was actually done: seedbed counts for sowing and transplant activities, the
-amount applied for a product application, and nothing otherwise.
+what was actually done: seedbed counts for sowing and transplant activities, and
+nothing otherwise.
 
 ### Safe retries and conflicts
 
@@ -159,9 +157,8 @@ Drafts and records store the garden as one JSON document:
   seedbed: {...} }            // drafts only
 ```
 
-An area is `rows`, `broadcast` or `unplanted`, and carries its own mulch layers
-and, in a draft, its ground work. Crops, mixtures and mulch materials are saved
-as snapshots of the catalogue entry, so later catalogue edits do not rewrite
+An area is `rows`, `broadcast` or `unplanted`, and carries its own mulch layers.
+Crops, mixtures and mulch materials are saved as snapshots of the catalogue entry, so later catalogue edits do not rewrite
 history. [Unified areas](areas.md) and [mixed crop planting](mixed-crop-planting.md)
 describe the fields.
 
@@ -171,8 +168,8 @@ so no write can store an invalid one.
 
 A draft becomes history through **changes**. `private.scene_changes` compares
 two scenes and returns a list of changes, each with a facet (`garden`, `bed`,
-`area`, `prepare-area`, `crop`, `mulch`, `transplant-crop`,
-`transplant-positions`, `green-manure-cut`). Scheduling freezes the changes an
+`area`, `prepare-area`, `crop`, `mulch`, `transplant-positions`,
+`green-manure-cut`). Scheduling freezes the changes an
 activity will make; completing it applies them to the latest record with
 `private.apply_changes` and stores the result as a new record.
 
@@ -192,7 +189,6 @@ the app explains with a specific message.
 | `P4510`–`P4513` | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned |
 | `P4514` | This draft version has already been recorded |
 | `P4515`–`P4519` | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
-| `P4520`, `P4521` | Product archived or missing; the footprint an application was dosed for has changed |
 | `P4522` | A record date in the future |
 | `P4523`, `P4524` | Draft has open activities; draft is closed |
 | `P4525`, `P4526` | Transplant positions or counts invalid; a transplant is already scheduled for that date |
@@ -215,7 +211,7 @@ the same limit first, to explain it. The app declares each limit once:
 | Lengths shared by every record: names 100, titles 120, identifiers 128, notes 2000; the largest `integer` | `src/domain/fieldLimits.ts` |
 | Areas in a bed, sowing density, plan format number | `src/domain/layout/areaPlan.ts` |
 | Plants in a plan, rows in an area | `src/domain/layout/plantingPlan.ts` |
-| Crops in a row pattern; mulch layers; ground work rows | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
+| Crops in a row pattern; mulch layers; amendment doses | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
 | Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
 | Checklist items, their text, the recap | `src/domain/activities/taskWork.ts` |
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |

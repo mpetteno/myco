@@ -8,7 +8,6 @@ import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import type { TaskDetails } from '@/domain/activities/workModel';
 import { validateTask } from '@/domain/activities/workModel';
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
-import { validAmount } from '@/domain/layout/groundWork';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import { dayKey, validateEventDetails } from '@/domain/records/gardenHistory';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
@@ -23,7 +22,6 @@ export type TransplantCheck = {
   /** Whether the area of the transplant was found in the garden. */
   readonly placed: boolean;
   readonly positions: readonly string[];
-  readonly sourceSplit: boolean;
   readonly homeGrown: number;
   readonly plannedHomeGrown: number;
   readonly sourcesConfirmed: boolean;
@@ -42,8 +40,6 @@ export type SubmissionCheck = {
   readonly fields: readonly ActualFields[];
   /** Whether completed seedbed work is recorded with its quantities. */
   readonly seedbedDone: boolean;
-  /** The product amount typed, when a product application is recorded. */
-  readonly productAmount?: string;
 };
 
 /** The problem to show, or what to save. */
@@ -53,12 +49,11 @@ export type CheckedSubmission =
       readonly error: null;
       readonly event: GardenEventDetails;
       readonly actual?: readonly SeedbedActual[];
-      readonly actualProductAmount?: number;
     };
 
 /** Whether a transplant asks for seedbed losses and discards: only when home-grown plants are planned or entered. */
-export function transplantLossesShown({ plannedHomeGrown, sourceSplit, homeGrown }: TransplantCheck): boolean {
-  return plannedHomeGrown > 0 || (sourceSplit && homeGrown > 0);
+export function transplantLossesShown({ plannedHomeGrown, homeGrown }: TransplantCheck): boolean {
+  return plannedHomeGrown > 0 || homeGrown > 0;
 }
 
 /** Checks the dialog and builds the record and the amounts to save. */
@@ -69,9 +64,7 @@ export function checkSubmission(check: SubmissionCheck, t: Translator): CheckedS
   if (problem !== null) return { error: problem };
   const actual = recordedActual(check);
   if (actual && !validActuals(actual)) return { error: t('seedbed.checkQuantities') };
-  const actualProductAmount = check.productAmount === undefined ? undefined : Number(check.productAmount);
-  if (actualProductAmount !== undefined && !validAmount(actualProductAmount)) return { error: t('ground.invalid') };
-  return { error: null, event, actual, actualProductAmount };
+  return { error: null, event, actual };
 }
 
 function formProblem(
@@ -104,9 +97,8 @@ function fieldProblem(
 // A partial transplant whose plants came from both sources needs the home-grown count confirmed.
 function transplantProblem(transplant: TransplantCheck | undefined, t: Translator): string | null {
   if (!transplant) return null;
-  const { batch, placed, positions, sourceSplit, homeGrown, plannedHomeGrown, sourcesConfirmed } = transplant;
+  const { batch, placed, positions, homeGrown, plannedHomeGrown, sourcesConfirmed } = transplant;
   if (!placed || !positions.length) return t('timeline.invalidTransplantPositions');
-  if (!sourceSplit) return null;
   const unconfirmed =
     !sourcesConfirmed &&
     plannedHomeGrown > 0 &&
@@ -128,7 +120,7 @@ function recordedActual({ transplant, fields, seedbedDone }: SubmissionCheck): r
         actual: transplant.positions.length,
         lost: Number(losses?.lost ?? ''),
         discarded: Number(losses?.discarded ?? ''),
-        ...(transplant.sourceSplit ? { seedbedCount: transplant.homeGrown } : {}),
+        seedbedCount: transplant.homeGrown,
       },
     ];
   }

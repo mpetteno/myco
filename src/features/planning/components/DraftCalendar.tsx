@@ -30,8 +30,6 @@ const activityLabels = {
 } as const satisfies Record<CalendarActivity, TranslationKey>;
 
 const activityColors: Partial<Record<CalendarActivity, string>> = {
-  prepare_ground:
-    'border-amber-500 bg-amber-100 text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100',
   seedbed_sowing:
     'border-violet-500 bg-violet-100 text-violet-950 dark:border-violet-400 dark:bg-violet-950 dark:text-violet-100',
   direct_sowing: 'border-cyan-600 bg-cyan-100 text-cyan-950 dark:border-cyan-400 dark:bg-cyan-950 dark:text-cyan-100',

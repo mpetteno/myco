@@ -24,9 +24,8 @@ import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationC
 
 import { useGardenCanvasState } from './useGardenCanvasState';
 import { useGardenLayout } from './useGardenLayout';
-import { useGardenLeave } from './useGardenLeave';
+import { useGardenSignOutCheck } from './useGardenSignOutCheck';
 import { useGardenView } from './useGardenView';
-import { useLocationEditor } from './useLocationEditor';
 
 export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const { session, active, garden, pickerOpen, actions } = input;
@@ -41,7 +40,6 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const [adviceSelection, setAdviceSelection] = useState<CropIdeasSelection>();
   const [bedDraftValid, setBedDraftValid] = useState(true);
   const persistence = useGardenPersistence(garden, actions.onSaved, session.save);
-  const location = useLocationEditor(persistence);
   const layout = useGardenLayout(
     {
       name: garden.name,
@@ -66,26 +64,20 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const onBedValidityChange = useCallback(
     (valid: boolean) => {
       setBedDraftValid(valid);
-      onValidityChange(valid);
+      onValidityChange?.(valid);
     },
     [onValidityChange],
   );
-  const leave = useGardenLeave({ session, persistence, actions, setPanel: view.setPanel, editingBed, bedDraftValid });
+  useGardenSignOutCheck({ session, persistence, editingBed, bedDraftValid });
   // Whether the layout may change now: a garden changed elsewhere locks it until Reload (the camera
   // still moves), and leaving, a running workflow or a pending settings save hold it.
   const locked = !!persistence.status.conflict;
-  const canEdit = !locked && !leave.leaving && !session.busy && !settingsPending;
+  const canEdit = !locked && !session.busy && !settingsPending;
 
   const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
   if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
   const shortcutsEnabled =
-    active &&
-    !help?.open &&
-    !editingBed &&
-    canEdit &&
-    !location.open &&
-    (view.panel === null || flags.summaryOpen) &&
-    !pickerOpen;
+    active && !help?.open && !editingBed && canEdit && (view.panel === null || flags.summaryOpen) && !pickerOpen;
   const clipboard = useBedClipboard({
     selectedBed: editingBed ?? layout.beds.find((bed) => bed.id === view.selectedBedId),
     onPaste: layout.pasteBed,
@@ -144,8 +136,6 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     cropColors,
     view,
     canvas,
-    location,
-    leave,
     clipboard,
     areaClipboard,
     settingsPending,

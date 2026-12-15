@@ -118,16 +118,6 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     plan.setSeedbedChanges(new Map());
     setInitialRows(remainingBaseline);
     plan.setContext(next);
-    plan.setSowingSelections((current) =>
-      Object.fromEntries(
-        Object.entries(current).map(([id, selections]) => [
-          committed.get(id)?.id ?? id,
-          Object.fromEntries(
-            Object.entries(selections).map(([key, sowing]) => [key, committed.get(sowing)?.id ?? sowing]),
-          ),
-        ]),
-      ),
-    );
     plan.setInvalidRows(new Set());
     plan.setSaved(false);
     plan.setUnplannedTitle('');

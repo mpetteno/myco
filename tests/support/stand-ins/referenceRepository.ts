@@ -33,8 +33,8 @@ export const loadReferenceData: typeof Real.loadReferenceData = async () => {
   return clone(data.references ?? noReferences);
 };
 
-export const saveReference: typeof Real.saveReference = async (table, details, current, windows) => {
-  await catalogueWrite({ table, details, current, windows }, catalogueError);
+export const saveReference: typeof Real.saveReference = async (table, details, current) => {
+  await catalogueWrite({ table, details, current }, catalogueError);
   return { ...details, ...savedRevision(current, 'new-reference') };
 };
 

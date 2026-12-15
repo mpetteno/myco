@@ -95,17 +95,13 @@ Removing the activity for an existing bed move restores its recorded position.
 Removing the activity for a newly added bed deletes the bed. Changes to
 planting and mulch revert to the corresponding recorded values.
 
-Removing a sowing updates its draft seedbed quantities. The crop can still be
-transplanted using available seedlings.
+Removing a manual sowing takes its seeds out of the draft seedbed. The crop can
+still be transplanted using available seedlings. Plan lists the crops and the
+seeds to remove. Undo the removal or choose **Save draft changes** to update the
+draft seedbed. Review the refreshed activities before scheduling.
 
 Removing a transplant batch returns its positions to the pool you can schedule.
 To change the crops planned for the area, edit the draft layout.
-
-To edit the planting itself, open **Title, notes and instructions** on an
-unscheduled sowing and choose **Remove crops from draft**. Plan lists the crops,
-destinations, and any extra seeds included in the batch. Undo the removal or
-choose **Save draft changes** to update the draft garden and seedbed together.
-Review the refreshed activities before scheduling.
 
 Catalogue administrators can set the minimum and maximum number of days from
 sowing to transplanting. Cultivars inherit both values unless they specify their

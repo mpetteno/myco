@@ -61,6 +61,18 @@ const work = (activityType, plannedDate = plantingDate, scope = {}) => ({
 
 const areaScope = { areaId: cropArea.id };
 
+// The first `count` of the crop area's six positions, and a batch of them from the seedbed.
+const positionsOf = (count) => ['0:0:0', '0:0:1', '0:0:2', '1:0:0', '1:0:1', '1:0:2'].slice(0, count);
+
+const fromSeedbed = (plant, count) => ({
+  cropKey: plant.id,
+  source: 'seedbed',
+  positions: positionsOf(count),
+  seedbedCount: count,
+});
+
+const placed = (count) => [{ actual: count, positions: positionsOf(count), lost: 0, discarded: 0 }];
+
 const done = (task, date, request = id()) =>
   one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true)', [
     task.garden_id,
@@ -73,6 +85,17 @@ const done = (task, date, request = id()) =>
 
 const scene = async (task) =>
   (await one('select scene from public.garden_records where id=$1', [task.completion_record_id])).scene;
+
+const completeTransplant = (task, date, count) =>
+  one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+    task.garden_id,
+    task.id,
+    task.version,
+    id(),
+    date,
+    '',
+    placed(count),
+  ]);
 
 const completeSeedbed = (task, date, actual, request = id()) =>
   one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
@@ -571,23 +594,20 @@ test('direct seedbed recording rolls back missing stock and invalid quantities b
     },
   ];
   const sowing = work('seedbed_sowing', '', { bedId: '', seedbedPlan });
-  const transplant = work('transplant', '', { ...areaScope, seedbedPlan });
+  const transplant = work('transplant', '', { ...areaScope, seedbedPlan, transplantBatch: fromSeedbed(plant, 4) });
   const initial = await review(draft);
   const quantities = (actual) => [{ actual, lost: 0, discarded: 0 }];
   await rejectsWith(recordActivity(draft, initial, sowing, '2026-03-02', { actual: quantities(0) }), 'P4502');
-  await rejectsWith(recordActivity(draft, initial, transplant, plantingDate, { actual: quantities(4) }), 'P4501');
+  await rejectsWith(recordActivity(draft, initial, transplant, plantingDate, { actual: placed(4) }), 'P4501');
   assert.deepEqual((await review(draft)).related, []);
   assert.equal(await one('select id from public.garden_seedbed_events where garden_id=$1', [garden]), undefined);
   const sown = await recordActivity(draft, initial, sowing, '2026-03-02', { actual: quantities(4) });
   assert.equal(sown.completion_record_id, null);
   const next = await review(draft);
   const request = id();
-  const moved = await recordActivity(draft, next, transplant, plantingDate, { actual: quantities(3), request });
+  const moved = await recordActivity(draft, next, transplant, plantingDate, { actual: placed(3), request });
   assert.equal((await scene(moved)).beds[0].areaPlan.areas[0].kind, 'rows');
-  assert.deepEqual(
-    await recordActivity(draft, next, transplant, plantingDate, { actual: quantities(3), request }),
-    moved,
-  );
+  assert.deepEqual(await recordActivity(draft, next, transplant, plantingDate, { actual: placed(3), request }), moved);
   const ledger = await db.query(
     'select changes from public.garden_seedbed_events where garden_id=$1 order by event_date',
     [garden],
@@ -654,21 +674,50 @@ test('the seedbed ledger and scoped transplant advance together', async () => {
     work('transplant', plantingDate, {
       ...areaScope,
       seedbedPlan: [{ plant, planned: 4, buffer: 0, sources: [source] }],
+      transplantBatch: fromSeedbed(plant, 4),
     }),
   ]);
-  await rejectsWith(completeSeedbed(transplant, plantingDate, 4), 'P4501');
+  await rejectsWith(completeTransplant(transplant, plantingDate, 4), 'P4501');
   assert.equal(
     (await one('select status from public.garden_activities where id=$1', [transplant.id])).status,
     'planned',
   );
   assert.equal((await completeSeedbed(sow, '2026-03-02', 4)).completion_record_id, null);
-  const transplanted = await completeSeedbed(transplant, plantingDate, 3);
+  const transplanted = await completeTransplant(transplant, plantingDate, 3);
   const areas = (await scene(transplanted)).beds[0].areaPlan.areas;
   assert.equal(areas[0].kind, 'rows');
   assert.deepEqual(areas[0].mulch, []);
   assert.deepEqual(areas[1], neighbour);
   const event = await one('select changes from public.garden_seedbed_events where activity_id=$1', [transplant.id]);
   assert.equal(event.changes[0].transplanted, 3);
+});
+
+test('a transplant batch says how many seedlings come from the seedbed', async () => {
+  const { pattern, ...bounds } = cropArea;
+  const plant = pattern.plant;
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const destination = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 };
+  const seedbedPlan = [{ plant, planned: 2, buffer: 0, sources: [destination] }];
+  const draft = await save(
+    garden,
+    layout([cropArea, neighbour], {
+      seedbed: {
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+        manual: [],
+      },
+    }),
+  );
+  for (const source of ['seedbed', 'external'])
+    await rejectsWith(
+      schedule(draft, await review(draft), [
+        work('transplant', plantingDate, {
+          ...areaScope,
+          seedbedPlan,
+          transplantBatch: { cropKey: plant.id, positions: positionsOf(2), source },
+        }),
+      ]),
+      'P4525',
+    );
 });
 
 test('twenty transplant positions can be assigned and recorded over several visits', async () => {
@@ -690,7 +739,7 @@ test('twenty transplant positions can be assigned and recorded over several visi
     work('transplant', date, {
       ...areaScope,
       seedbedPlan,
-      transplantBatch: { cropKey: plant.id, positions, source },
+      transplantBatch: { cropKey: plant.id, positions, seedbedCount: source === 'seedbed' ? positions.length : 0 },
     });
   const actual = (positions) => [{ actual: positions.length, positions, lost: 0, discarded: 0 }];
   const complete = (task, date, positions, request = id()) =>
@@ -727,7 +776,7 @@ test('twenty transplant positions can be assigned and recorded over several visi
   );
   const completedSummary = (await review(draft)).related.find((row) => row.id === monday.id);
   assert.deepEqual(completedSummary.completedTransplantPositions, positions.slice(0, 6));
-  const [cancelled] = await schedule(draft, await review(draft), [batch(positions.slice(6, 8), mulchDate)]);
+  const [cancelled] = await schedule(draft, await review(draft), [batch(positions.slice(6, 8))]);
   await revise(cancelled, { cancel: true });
   assert.deepEqual(
     (await review(draft)).transplantReservations.map((row) => row.id),
@@ -956,7 +1005,7 @@ test('seedbed sowing can store a quantity above the transplant position limit', 
     garden,
     layout([cropArea, neighbour], {
       seedbed: {
-        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, sowCount: 25000 }],
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
         manual: [],
       },
     }),
@@ -1005,7 +1054,7 @@ test('seedbed position completion is atomic and different crops retain distinct 
     work('transplant', plantingDate, {
       ...areaScope,
       seedbedPlan: line(plant),
-      transplantBatch: { cropKey: plant.id, positions, source },
+      transplantBatch: { cropKey: plant.id, positions, seedbedCount: source === 'seedbed' ? positions.length : 0 },
     });
   const actual = (positions, lost = 0) => [{ actual: positions.length, positions, lost, discarded: 0 }];
   await rejectsWith(schedule(draft, await review(draft), [batch(a, ['1:1:0'], 'seedbed')]), 'P4525');
@@ -1060,108 +1109,30 @@ test('seedbed position completion is atomic and different crops retain distinct 
   );
 });
 
-test('crops in one area can be scheduled and recorded independently without planting the other crops early', async () => {
+test('a transplant without chosen positions cannot be scheduled or recorded', async () => {
   const { pattern: _pattern, ...bounds } = cropArea;
-  const prepared = { ...bounds, kind: 'unplanted', prepared: true };
-  const garden = await createGarden(layout([prepared, neighbour]));
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
   const mixed = { ...cropArea, pattern: patternArea('alternating').pattern };
   const plants = mixed.pattern.entries.map(({ plant }) => plant);
   const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 4 };
-  const draft = await save(
-    garden,
-    layout([mixed, neighbour], {
-      seedbed: {
-        links: plants.map(({ id }) => ({ bedId: bed.id, areaId: cropArea.id, cropKey: id })),
-        manual: [],
-      },
-    }),
-  );
+  const links = plants.map(({ id }) => ({ bedId: bed.id, areaId: cropArea.id, cropKey: id, transplantOnly: true }));
+  const draft = await save(garden, layout([mixed, neighbour], { seedbed: { links, manual: [] } }));
   const info = await review(draft);
   const lines = plants.map((plant) => ({ plant, planned: 4, buffer: 0, sources: [source] }));
-  const [a, b, sowA, sowB] = await schedule(draft, info, [
-    work('transplant', mulchDate, { ...areaScope, transplantCropKey: plants[0].id, seedbedPlan: [lines[0]] }),
-    work('transplant', plantingDate, { ...areaScope, transplantCropKey: plants[1].id, seedbedPlan: [lines[1]] }),
-    ...lines.map((line) => work('seedbed_sowing', '2026-03-02', { bedId: '', seedbedPlan: [line] })),
-  ]);
-  assert.deepEqual(
-    [a, b].map((task) => task.activity_changes[0].cropKey),
-    plants.map(({ id }) => id),
+  await rejectsWith(
+    schedule(draft, info, [work('transplant', plantingDate, { ...areaScope, seedbedPlan: lines })]),
+    'P4525',
   );
   await rejectsWith(
     schedule(draft, info, [
       work('transplant', plantingDate, { ...areaScope, transplantCropKey: plants[0].id, seedbedPlan: [lines[0]] }),
     ]),
-    'P4513',
+    'P4525',
   );
-  await completeSeedbed(sowA, '2026-03-02', 4);
-  await completeSeedbed(sowB, '2026-03-02', 4);
-  const first = await completeSeedbed(b, plantingDate, 3);
-  const partial = (await scene(first)).beds[0].areaPlan.areas[0];
-  assert.deepEqual(partial.pattern, mixed.pattern);
-  assert.deepEqual(partial.pendingTransplantCropKeys, [plants[0].id]);
-  assert.deepEqual(partial.mulch, mixed.mulch);
-  assert.equal((await one('select status from public.garden_activities where id=$1', [a.id])).status, 'planned');
   await rejectsWith(
-    schedule(draft, await review(draft), [
-      work('transplant', mulchDate, { ...areaScope, transplantCropKey: plants[1].id, seedbedPlan: [lines[1]] }),
-    ]),
-    'P4513',
+    recordActivity(draft, info, work('transplant', '', { ...areaScope, seedbedPlan: [lines[0]] }), plantingDate),
+    'P4525',
   );
-  const second = await completeSeedbed(a, mulchDate, 2);
-  const finalArea = (await scene(second)).beds[0].areaPlan.areas[0];
-  assert.deepEqual(finalArea, mixed);
-  await rejectsWith(
-    schedule(draft, await review(draft), [
-      work('transplant', mulchDate, { ...areaScope, transplantCropKey: plants[1].id, seedbedPlan: [lines[1]] }),
-    ]),
-    'P4513',
-  );
-  assert.deepEqual((await scene(first)).beds[0].areaPlan.areas[0], partial);
-  const ledger = await db.query(
-    "select changes from public.garden_seedbed_events where garden_id=$1 and kind='transplant' order by event_date",
-    [garden],
-  );
-  assert.deepEqual(
-    ledger.rows.map(({ changes: [change] }) => [change.plant.id, change.transplanted]),
-    [
-      [plants[1].id, 3],
-      [plants[0].id, 2],
-    ],
-  );
-});
-
-test('a second crop can be added after recording the first transplant directly', async () => {
-  const { pattern: _pattern, ...bounds } = cropArea;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
-  const mixed = { ...cropArea, pattern: patternArea('alternating').pattern };
-  const plants = mixed.pattern.entries.map(({ plant }) => plant);
-  const destination = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 4 };
-  const links = plants.map(({ id }) => ({ bedId: bed.id, areaId: cropArea.id, cropKey: id, transplantOnly: true }));
-  const target = (count) => layout([mixed, neighbour], { seedbed: { links: links.slice(0, count), manual: [] } });
-  const firstDraft = await save(garden, target(1));
-  const line = (plant) => [{ plant, planned: 4, buffer: 0, sources: [destination] }];
-  const quantities = [{ actual: 4, lost: 0, discarded: 0 }];
-  const complete = async (draft, plant, date) => {
-    await recordActivity(
-      draft,
-      await review(draft),
-      work('seedbed_sowing', '', { bedId: '', seedbedPlan: line(plant) }),
-      '2026-03-02',
-      { actual: quantities },
-    );
-    return recordActivity(
-      draft,
-      await review(draft),
-      work('transplant', '', { ...areaScope, transplantCropKey: plant.id, seedbedPlan: line(plant) }),
-      date,
-      { actual: quantities },
-    );
-  };
-  const first = await complete(firstDraft, plants[0], plantingDate);
-  assert.deepEqual((await scene(first)).beds[0].areaPlan.areas[0].pendingTransplantCropKeys, [plants[1].id]);
-  const next = await save(garden, target(2), firstDraft.id, firstDraft.version);
-  const second = await complete(next, plants[1], mulchDate);
-  assert.deepEqual((await scene(second)).beds[0].areaPlan.areas[0], mixed);
 });
 
 test('saving crop removal in a draft preserves scheduled work and the recorded seedbed ledger', async () => {
@@ -1185,6 +1156,7 @@ test('saving crop removal in a draft preserves scheduled work and the recorded s
     work('transplant', plantingDate, {
       ...areaScope,
       seedbedPlan: [{ plant, planned: 4, buffer: 0, sources: [source] }],
+      transplantBatch: fromSeedbed(plant, 4),
     }),
   ]);
   await completeSeedbed(sowing, '2026-03-02', 6);
@@ -1222,7 +1194,7 @@ test('cancelling scheduled sowing or transplanting leaves the other activity sch
   const info = await review(draft);
   const [sowing, transplant] = await schedule(draft, info, [
     sowingWork,
-    work('transplant', plantingDate, { ...areaScope, seedbedPlan: lines }),
+    work('transplant', plantingDate, { ...areaScope, seedbedPlan: lines, transplantBatch: fromSeedbed(plant, 4) }),
   ]);
   const cancel = (task) => revise(task, { notes: task.notes, cancel: true });
   const scheduledIds = async () =>
@@ -1251,7 +1223,11 @@ test('unplan releases just the matching draft activity and permits rescheduling 
   );
   const lines = [{ plant, planned: 4, buffer: 0, sources: [source] }];
   const sowingWork = work('seedbed_sowing', '2026-03-02', { bedId: '', seedbedPlan: lines });
-  const transplantWork = work('transplant', plantingDate, { ...areaScope, seedbedPlan: lines });
+  const transplantWork = work('transplant', plantingDate, {
+    ...areaScope,
+    seedbedPlan: lines,
+    transplantBatch: fromSeedbed(plant, 4),
+  });
   const [sowing, transplant] = await schedule(draft, await review(draft), [sowingWork, transplantWork]);
   const unplan = (task, draftVersion = draft.version, taskVersion = task.version, draftId = draft.id) =>
     db.query('select public.unplan_garden_activity($1,$2,$3,$4,$5)', [
@@ -1341,10 +1317,20 @@ test('a saved transplant-only link still accepts independent transplant work', a
     },
   ];
   const [transplant] = await schedule(updated, await review(updated), [
-    work('transplant', plantingDate, { ...areaScope, seedbedPlan: lines }),
+    work('transplant', plantingDate, { ...areaScope, seedbedPlan: lines, transplantBatch: fromSeedbed(plant, 4) }),
   ]);
   assert.deepEqual(transplant.seedbed_plan, lines);
   assert.equal(transplant.status, 'planned');
+});
+
+test('ground work saved in a draft cannot be scheduled: neither a ground preparation nor a product application', async () => {
+  const garden = await createGarden();
+  const dig = { id: id(), type: 'prepare_ground', title: 'Dig', notes: '' };
+  const document = { ...base, beds: [{ ...bed, areaPlan: { ...patternPlan(cropArea), groundWork: [dig] } }] };
+  const draft = await save(garden, document);
+  const info = await review(draft);
+  await rejectsWith(schedule(draft, info, [{ ...work('prepare_ground'), groundWorkId: dig.id }]), '22023');
+  await rejectsWith(schedule(draft, info, [work('apply_product', plantingDate, areaScope)]), '22023');
 });
 
 test('shared editors can schedule and reschedule; outsiders cannot inspect or save schedules', async () => {

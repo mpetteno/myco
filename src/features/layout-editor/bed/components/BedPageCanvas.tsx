@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
-import type { AreaFocus } from '@/features/layout-editor/area/utils/areaViewport';
+import type { AreaFocus } from '@/features/layout-editor/area/types/areaCanvas';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { CameraCommand } from '@/features/layout-editor/camera/utils/planCamera';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -28,12 +28,11 @@ type Props = {
   cultivarId?: string;
   name: string;
   onBack: () => void;
-  onEditingChange?: (editing: boolean) => void;
   navigation?: (catalogue: Catalogue) => ReactNode;
   onReady?: () => void;
 };
 
-export function CropEditor({ userId, cropId, cultivarId, name, onBack, onEditingChange, navigation, onReady }: Props) {
+export function CropEditor({ userId, cropId, cultivarId, name, onBack, navigation, onReady }: Props) {
   const { t } = useI18n();
   const load = useCropLoad({ userId, cropId, cultivarId });
   const photo = usePhotoDraft();
@@ -62,18 +61,6 @@ export function CropEditor({ userId, cropId, cultivarId, name, onBack, onEditing
       onReady?.();
     }
   }, [ready, cropId, cultivarId, onReady]);
-  useEffect(() => {
-    onEditingChange?.(dirty || save.pending);
-    return () => onEditingChange?.(false);
-  }, [dirty, save.pending, onEditingChange]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
   if (load.missing) return <CropLoading error={t('catalogue.entryUnavailable')} onBack={onBack} />;
   if (!scope) return <CropLoading error={load.error} onBack={onBack} onRetry={load.retry} />;
   const editor = { ...scope, pending: save.pending, locked: save.pending || save.needsRefresh };

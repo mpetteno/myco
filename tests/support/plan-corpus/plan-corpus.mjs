@@ -152,8 +152,6 @@ export function planCorpus() {
   each('single', 'pattern kind', ['sections', 'other', undefined, 1], (kind) =>
     patternPlan(withPattern('single', { kind })),
   );
-  add('single/crop fields on the row', patternPlan(single({ plant: { ...snapshot } })));
-  add('single/spacing on the row', patternPlan(single({ plantSpacingCm: 30 })));
   each('crop', 'value', [null, 'crop', 7, {}], (plant) => patternPlan(withPattern('single', { plant })));
   for (const field of ['id', 'name', 'familyId', 'familyName'])
     each('crop', field, ['', ' ', 'c'.repeat(128), 'c'.repeat(129), 7, undefined], (value) =>
@@ -259,7 +257,6 @@ export function planCorpus() {
       ),
     );
     add(`${kind}/extra field`, patternPlan(withPattern(kind, { plantSpacingCm: 30 })));
-    add(`${kind}/crop fields on the row`, patternPlan(patternArea(kind, { plant: { ...snapshot } })));
     each(kind, 'row count', [null, 1, 2, 3, 15, 16], (rowCount) => patternPlan(patternArea(kind, { rowCount })));
     each(kind, 'narrow area, width', [30, 35, 40, 50], (widthCm) =>
       patternPlan(patternArea(kind, { widthCm, rowCount: null })),
@@ -267,18 +264,11 @@ export function planCorpus() {
     each(kind, 'short area, length', [30, 35, 50, 70], (lengthCm) =>
       patternPlan(patternArea(kind, { lengthCm, rowCount: null })),
     );
-    each(
-      kind,
-      'waiting for transplant',
-      [[], ['crop-a'], ['crop-b'], ['crop-a', 'crop-b'], ['crop-z'], 'crop-a', [7]],
-      (keys) => patternPlan(patternArea(kind, { pendingTransplantCropKeys: keys })),
-    );
   }
   each('in-row', 'sequence', ['repeat', 'shifted', 'mirrored', 'other', undefined, 1], (sequence) =>
     patternPlan(withPattern('in-row', { sequence, entries: entries(3) }, { rowCount: 4, rowSpacingCm: 20 })),
   );
   add('alternating/sequence given', patternPlan(withPattern('alternating', { sequence: 'repeat' })));
-  add('single/waiting for transplant', patternPlan(single({ pendingTransplantCropKeys: ['type-a'] })));
   add('pattern/on a sown area', patternPlan(broadcast({ pattern: patternArea('single').pattern })));
   add('pattern/on an unplanted area', patternPlan(prepared({ pattern: patternArea('single').pattern })));
 
@@ -308,10 +298,6 @@ export function planCorpus() {
       patternPlan(
         patternArea(kind, { occupiedPlantPositions: Array.from({ length: 20001 }, (_, index) => `${index}:0:0`) }),
       ),
-    );
-    add(
-      `planted/${kind} one position, one crop waiting`,
-      patternPlan(patternArea(kind, { occupiedPlantPositions: ['0:0:0'], pendingTransplantCropKeys: ['crop-b'] })),
     );
   }
   add(
@@ -526,7 +512,6 @@ export function planCorpus() {
     'mix/rows with a gap between them',
     patternPlan(single({ widthCm: 40 }), patternArea('in-row', { id: 'area-b', xCm: 55, widthCm: 45 })),
   );
-  add('mix/plan ground work', { ...patternPlan(single()), groundWork: [] });
 
   // How many plants fit.
   const dense = (values) =>

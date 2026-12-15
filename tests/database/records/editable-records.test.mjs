@@ -254,7 +254,6 @@ test('invalid geometry, planting, dates and changes of record scope roll back at
     { ...original, dimensions: { widthCm: 0, lengthCm: 500 } },
     { ...original, beds: [bed, { ...other, xCm: 5 }] },
     { ...original, beds: [{ ...bed, areaPlan: { ...patternPlan(patternArea('single')), version: 5 } }] },
-    { ...original, beds: [{ ...bed, plantingPlan: { version: 5, respectAreaSpacing: true, areas: [], advice: [] } }] },
     { ...original, beds: [{ ...bed, areaPlan: patternPlan(patternArea('single', { widthCm: 105 })) }] },
   ]) {
     await rejectsWith(save(firstId, 2, crypto.randomUUID(), '2026-01-02', document), '22023');

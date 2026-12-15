@@ -9,10 +9,9 @@ import { activityKey, matchesActivityScope, scopeAreas, scopedSeedbed } from '@/
 import type { RelatedActivity, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { greenManureArea } from '@/domain/activities/greenManurePlan';
-import { draftRowKey, savedRow, sowingCrop, sowingDestinations } from '@/domain/activities/plannerRows';
+import { draftRowKey, savedRow, sowingCrop } from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { loadPlannedTask, unplanDraftActivity } from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
@@ -33,20 +32,7 @@ type Restoring = {
 /** Brings scheduled activities back into the plan. */
 export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) => Promise<void> } {
   const { t } = useI18n();
-  const {
-    userId,
-    source,
-    review,
-    context,
-    garden,
-    proposals,
-    rows,
-    newRow,
-    isSaving,
-    setSaving,
-    setPending,
-    setError,
-  } = plan;
+  const { userId, source, review, context, garden, proposals, rows, isSaving, setSaving, setPending, setError } = plan;
 
   async function unplan(scheduled: RelatedActivity) {
     if (isSaving() || plan.unplanDisabled || !source.draftId) return;
@@ -85,43 +71,12 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
           ? task
           : { bedId: bed?.id, areaId: bed && scopeAreas(bed).includes(task.areaId ?? '') ? task.areaId : undefined });
       const savedRows = readDraftPlan(userId, source);
-      const split =
-        task.activityType === 'transplant' && (task.seedbedPlan?.length ?? 0) > 1
-          ? sowingDestinations(task.seedbedPlan ?? []).flatMap(({ plant, source: destination }) => {
-              const cropKey = plantSelectionKey(plant);
-              const activity = {
-                type: 'transplant' as const,
-                bedId: destination.bedId,
-                areaId: destination.areaId,
-                transplantCropKey: cropKey,
-              };
-              const proposal = nextContext.proposals.find((candidate) => matchesActivityScope(candidate, activity));
-              if (proposal)
-                return [newRow({ ...proposal, transplantCropKey: cropKey }, { automatic: true }, nextContext)];
-              const seedbedPlan = scopedSeedbed(savedGarden, 'transplant', activity).filter(
-                (line) => plantSelectionKey(line.plant) === cropKey,
-              );
-              return seedbedPlan.length
-                ? [newRow({ ...activity, seedbedPlan }, { automatic: false }, nextContext)]
-                : [];
-            })
-          : [];
       const restoredCut =
         suggestion && greenManureArea(garden, suggestion)
           ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === task.id)
           : undefined;
       const restored = restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut });
-      const restoredRows = split.length
-        ? split.map((row, index) => ({
-            ...restored,
-            ...row,
-            id: index === 0 ? task.id : row.id,
-            plannedDate: restored.plannedDate,
-            notes: restored.notes,
-            workRecap: restored.workRecap,
-            workItems: restored.workItems,
-          }))
-        : [restored];
+      const restoredRows = [restored];
       const entries = restoredRows.map(savedRow);
       const crop = suggestion && sowingCrop(suggestion);
       const replaced = new Set(entries.map(draftRowKey));
@@ -177,12 +132,7 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
     activityType: task.activityType,
     bedId: scope.bedId ?? '',
     areaId: scope.areaId,
-    transplantCropKey:
-      suggestion?.transplantCropKey ??
-      scheduled.transplantCropKey ??
-      (task.activityType === 'transplant' && task.seedbedPlan?.length === 1 && task.areaId
-        ? plantSelectionKey(task.seedbedPlan[0].plant)
-        : undefined),
+    transplantCropKey: suggestion?.transplantCropKey ?? task.transplantBatch?.cropKey,
     transplantBatch: task.transplantBatch,
     sowingBatchId: task.sowingBatchId ?? (madeUpBatch ? task.id : undefined),
     seedbedPlan: isSeedbedPlanType(task.activityType)

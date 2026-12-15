@@ -68,8 +68,6 @@ export type FamilyDetails = Omit<PlantFamily, 'id' | 'version'>;
 
 export type PlantDetails = Omit<PlantType, 'id' | 'version'>;
 
-export type RuleDetails = Omit<CompanionRule, 'id' | 'version'>;
-
 /** How two crops stand as neighbours; unknown when no rule names the pair. */
 export type CompanionVerdict = CompanionRule['relationship'] | 'unknown';
 
@@ -129,15 +127,6 @@ export function effectiveSpacing(plant: PlantType, families: readonly PlantFamil
   return {
     plantSpacingCm: plant.plantSpacingCm ?? family?.plantSpacingCm ?? null,
     rowSpacingCm: plant.rowSpacingCm ?? family?.rowSpacingCm ?? null,
-  };
-}
-
-/** Reference recommendations stay separate from future plan-specific exceptions. */
-export function recommendedPairSpacing(first: Spacing, second: Spacing): Spacing {
-  const larger = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.max(a, b));
-  return {
-    plantSpacingCm: larger(first.plantSpacingCm, second.plantSpacingCm),
-    rowSpacingCm: larger(first.rowSpacingCm, second.rowSpacingCm),
   };
 }
 

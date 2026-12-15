@@ -12,7 +12,6 @@ type State = {
   data: TranslationData;
   loading: boolean;
   error?: GardenStorageError;
-  available: boolean;
   refresh: () => Promise<void>;
   saved: (translation: CatalogueTranslation) => void;
 };
@@ -20,7 +19,6 @@ type State = {
 const Context = createContext<State>({
   data: emptyTranslations,
   loading: false,
-  available: false,
   refresh: async () => {},
   saved: () => {},
 });
@@ -29,20 +27,17 @@ export function CatalogueTranslationsProvider({
   userId,
   children,
   initial,
-  loader = loadTranslations,
 }: {
   userId: string;
   children: ReactNode;
   initial?: TranslationData;
-  loader?: typeof loadTranslations;
 }) {
   const [data, setData] = useState(initial ?? emptyTranslations),
     [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<GardenStorageError>();
-  const [available, setAvailable] = useState(!!initial);
   const request = useRef(0);
-  // A new person or loader loads again, unless data was given at the start.
-  if (useChanged([userId, loader]) && !initial) startLoading();
+  // A new person loads again, unless data was given at the start.
+  if (useChanged([userId]) && !initial) startLoading();
   const load = useEffectEvent(() => {
     if (!initial) void fetchTranslations();
   });
@@ -52,7 +47,7 @@ export function CatalogueTranslationsProvider({
     return () => {
       requests.current++;
     };
-  }, [userId, loader]);
+  }, [userId]);
   function startLoading() {
     setLoading(true);
     setError(undefined);
@@ -65,11 +60,8 @@ export function CatalogueTranslationsProvider({
   async function fetchTranslations() {
     const generation = ++request.current;
     try {
-      const next = await loader(userId);
-      if (generation === request.current) {
-        setData(next);
-        setAvailable(true);
-      }
+      const next = await loadTranslations(userId);
+      if (generation === request.current) setData(next);
     } catch (problem) {
       if (generation === request.current) setError(translationError(problem));
     } finally {
@@ -92,7 +84,7 @@ export function CatalogueTranslationsProvider({
       ],
     }));
   }
-  return <Context value={{ data, loading, error, available, refresh, saved }}>{children}</Context>;
+  return <Context value={{ data, loading, error, refresh, saved }}>{children}</Context>;
 }
 
 export const useCatalogueTranslations = (): State => useContext(Context);

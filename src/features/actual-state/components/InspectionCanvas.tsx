@@ -42,9 +42,6 @@ export function InspectionCanvas({ view, document, controls }: Props) {
           handlers={{
             onMoveComposter: canMove ? view.composterActions.move : undefined,
             onEditBed: actions.inspectBed,
-            onMoveBed: () => {},
-            onResizeBed: () => {},
-            onSetup: () => {},
           }}
           mode={{ showDimensions: true, readOnly: true, allowReadOnlyOpen: true, allowReadOnlyComposterMove: true }}
         />

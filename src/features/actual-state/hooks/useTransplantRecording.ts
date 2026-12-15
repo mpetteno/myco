@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
-import { homeGrownCount, transplantArea } from '@/domain/activities/transplantPositions';
+import { transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantArea, TransplantBatch } from '@/domain/activities/transplantPositions';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 
@@ -15,7 +15,6 @@ export type TransplantRecording = {
   readonly layout?: TransplantArea;
   readonly positions: readonly string[];
   /** Whether the plan mixed home-grown and bought plants, so the split is asked for. */
-  readonly sourceSplit: boolean;
   readonly plannedHomeGrown: number;
   /** The home-grown count as typed. */
   readonly homeGrownText: string;
@@ -36,8 +35,7 @@ export function useTransplantRecording(
 ): TransplantRecording {
   const batch = recording ? task?.transplantBatch : undefined;
   const [positions, setPositions] = useState<readonly string[]>(() => batch?.positions ?? []);
-  const sourceSplit = batch?.seedbedCount !== undefined;
-  const plannedHomeGrown = batch ? homeGrownCount(batch) : 0;
+  const plannedHomeGrown = batch?.seedbedCount ?? 0;
   const [homeGrownText, setHomeGrownText] = useState(String(plannedHomeGrown));
   const [sourcesConfirmed, setSourcesConfirmed] = useState(false);
   const layout = useMemo(
@@ -49,7 +47,7 @@ export function useTransplantRecording(
   // Planting every position keeps the planned split; a partial one asks again unless one source was planned.
   function choosePositions(next: readonly string[]) {
     setPositions(next);
-    if (!batch || !sourceSplit) return;
+    if (!batch) return;
     if (next.length === batch.positions.length) setHomeGrownText(String(plannedHomeGrown));
     else if (plannedHomeGrown === 0 || plannedHomeGrown === batch.positions.length)
       setHomeGrownText(String(plannedHomeGrown ? next.length : 0));
@@ -66,7 +64,6 @@ export function useTransplantRecording(
     batch,
     layout,
     positions,
-    sourceSplit,
     plannedHomeGrown,
     homeGrownText,
     homeGrown,

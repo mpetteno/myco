@@ -11,16 +11,18 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 
-import { ACTIVITY_KEY_SEEDBED_PLAN_INDEX, activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
+import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
 import type { DraftSource, PlannedTask } from './gardenTimeline';
 import type { GreenManureDraft } from './greenManurePlan';
-import { homeGrownCount, transplantBatchLines } from './transplantPositions';
+import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 
 /** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
 export type PlannerRow = ScheduleRow & {
   readonly id: string;
+  /** The crop of a transplant row, which a mixed area needs before the row has positions. */
+  readonly transplantCropKey?: string;
   readonly suggestion?: Suggestion;
   readonly greenManureDraft?: GreenManureDraft;
   readonly cutParentId?: string;
@@ -29,6 +31,7 @@ export type PlannerRow = ScheduleRow & {
 /** What the browser keeps of a row. `sowingPlan` holds the seedbed lines of a sowing batch only. */
 export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
   readonly id: string;
+  readonly transplantCropKey?: string;
   readonly activityKey?: string;
   readonly greenManureDraft?: GreenManureDraft;
   readonly sowingPlan?: readonly SeedbedPlanLine[];
@@ -89,7 +92,7 @@ export function reservationForTask(task: PlannedTask): ActivityReview['transplan
 export function transplantSupplyLines(
   lines: readonly SeedbedPlanLine[] | undefined,
   batch: TransplantBatch,
-  count = homeGrownCount(batch),
+  count = batch.seedbedCount,
 ): SeedbedPlanLine[] | undefined {
   return transplantBatchLines(lines, batch)?.map((line) => ({
     ...line,
@@ -128,10 +131,7 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
     changes: task.activityChanges,
     seedbedPlan: task.seedbedPlan,
     greenManureCut: task.greenManureCut,
-    groundWork: task.groundWork,
-    transplantCropKey:
-      task.transplantBatch?.cropKey ??
-      task.activityChanges?.find((change) => change.facet === 'transplant-crop')?.cropKey,
+    transplantCropKey: task.transplantBatch?.cropKey,
     transplantBatch: task.transplantBatch,
     completedTransplantPositions: task.completedTransplantPositions,
     completedTransplantSeedbedCount: task.completedTransplantSeedbedCount,
@@ -247,27 +247,7 @@ export function scopedRowSeedbed(
     : lines;
 }
 
-/** The saved row of a proposal. A transplant of one crop also finds the row saved for the whole area, under an id of its own. */
+/** The saved row of a proposal. */
 export function storedProposal(cached: readonly SavedPlanRow[], proposal: Suggestion): SavedPlanRow | undefined {
-  const exact = cached.find((row) => row.activityKey === activityKey(proposal));
-  if (exact || !proposal.transplantCropKey) return exact;
-  const grouped = cached.find((row) => {
-    if (
-      row.activityType !== 'transplant' ||
-      row.bedId !== proposal.bedId ||
-      row.areaId !== proposal.areaId ||
-      !row.activityKey ||
-      row.transplantCropKey
-    )
-      return false;
-    try {
-      const lines = JSON.parse(row.activityKey)[ACTIVITY_KEY_SEEDBED_PLAN_INDEX] as
-        | readonly SeedbedPlanLine[]
-        | undefined;
-      return Array.isArray(lines) && lines.some(({ plant }) => plantSelectionKey(plant) === proposal.transplantCropKey);
-    } catch {
-      return false;
-    }
-  });
-  if (grouped) return { ...grouped, id: `${grouped.id}-${proposal.transplantCropKey}` };
+  return cached.find((row) => row.activityKey === activityKey(proposal));
 }

@@ -15,7 +15,7 @@ const { needsGroundPreparation, preparationTiming, seedbedShortages, seedbedTimi
 
 const { greenManureCutWindow } = await loadModule('src/domain/activities/greenManurePlan.ts', 'rules-green-manure');
 
-const { defaultTransplantSource, isTransplantBatch, transplantSourceCounts } = await loadModule(
+const { isTransplantBatch, transplantSourceCounts } = await loadModule(
   'src/domain/activities/transplantPositions.ts',
   'rules-transplant',
 );
@@ -35,8 +35,8 @@ test('two bed-level proposals of one kind match only in the same bed', () => {
   assert.equal(matchesActivityScope(care('bed-a'), care('bed-b')), false);
 });
 
-test('a transplant ten days away still offers today to prepare the ground, nine days away it does not', () => {
-  const prepare = { type: 'prepare_ground', bedId: 'bed-a' };
+test('a transplant ten days away still offers today to lay out its bed, nine days away it does not', () => {
+  const prepare = { type: 'layout', bedId: 'bed-a' };
   const transplantOn = (date) => [{ activity: { type: 'transplant', bedId: 'bed-a' }, date }];
   assert.deepEqual(preparationTiming(prepare, transplantOn('2026-04-11'), today).recommended, [
     { start: today, end: today },
@@ -105,31 +105,22 @@ test('a spring green manure is cut six to nine weeks after sowing', () => {
   assert.deepEqual(greenManureCutWindow('spring', '2026-04-01'), { start: '2026-05-13', end: '2026-06-03' });
 });
 
-test('a crop linked to the seedbed is transplanted from it, unless it is grown elsewhere', () => {
-  const garden = (links) => ({ seedbed: { links, manual: [] } });
-  const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'leek' };
-  const scope = { bedId: 'bed-a', areaId: 'area-a' };
-  assert.equal(defaultTransplantSource(garden([link]), scope, 'leek'), 'seedbed');
-  assert.equal(defaultTransplantSource(garden([{ ...link, transplantOnly: true }]), scope, 'leek'), 'external');
-  assert.equal(defaultTransplantSource(garden([]), scope, 'leek'), 'external');
-});
-
 test('a transplant batch may not repeat a position or take more seedlings than positions', () => {
   const batch = (values) => ({ cropKey: 'leek', source: 'seedbed', positions: ['0:0:0', '0:0:1'], ...values });
   assert.equal(isTransplantBatch(batch({ seedbedCount: 2 })), true);
-  assert.equal(isTransplantBatch(batch({ positions: ['0:0:0', '0:0:0'] })), false);
+  assert.equal(isTransplantBatch(batch({})), false, 'the seedbed count is required');
+  assert.equal(isTransplantBatch(batch({ positions: ['0:0:0', '0:0:0'], seedbedCount: 0 })), false);
   assert.equal(isTransplantBatch(batch({ seedbedCount: 3 })), false);
 });
 
 test('the plants of a transplant not grown in the seedbed are bought', () => {
   const batch = { cropKey: 'leek', source: 'seedbed', positions: ['0:0:0', '0:0:1', '0:0:2'], seedbedCount: 1 };
   assert.deepEqual(transplantSourceCounts(batch), { home: 1, purchased: 2 });
-  assert.deepEqual(transplantSourceCounts({ ...batch, seedbedCount: undefined, source: 'external' }), {
+  assert.deepEqual(transplantSourceCounts({ ...batch, seedbedCount: 0, source: 'external' }), {
     home: 0,
     purchased: 3,
   });
   assert.deepEqual(transplantSourceCounts(batch, 3, 3), { home: 3, purchased: 0 });
-  assert.deepEqual(transplantSourceCounts({ ...batch, seedbedCount: undefined }), { home: 3, purchased: 0 });
 });
 
 test('a garden with no composters is the same as one with an empty list of them', () => {

@@ -42,9 +42,9 @@ begin
   if p_action = 'save' then
     if coalesce(cardinality(p_statuses), 0) not between 1 and 2
       or not (p_statuses <@ array['planned', 'completed'])
-      or coalesce(cardinality(p_activity_types), 0) not between 1 and 12
+      or coalesce(cardinality(p_activity_types), 0) not between 1 and 10
       or not (p_activity_types <@ array['layout','planting','mulch','care','harvest','other',
-        'seedbed_sowing','transplant','seedbed_loss','seedbed_discard','prepare_ground','apply_product']) then
+        'seedbed_sowing','transplant','seedbed_loss','seedbed_discard']) then
       raise exception 'Choose valid calendar statuses and activity types' using errcode = '22023';
     end if;
     insert into public.garden_calendar_subscriptions (garden_id, owner_id, statuses, activity_types)

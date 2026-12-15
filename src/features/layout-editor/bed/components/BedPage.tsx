@@ -94,13 +94,8 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
           <BedEditorHeader
             bed={bed}
             count={preview.points.length}
-            frame={{
-              renderHeader: frame.renderHeader,
-              gardenName: getCurrent().name,
-              user: frame.user,
-              onOpenCalendar: frame.onOpenCalendar,
-            }}
-            save={{ dirty: editor.dirty, status, historyDraft }}
+            renderHeader={frame.renderHeader}
+            save={{ status }}
             navigation={{
               backLabel: backLabel(editingArea, session.returnToBedRecap, t),
               onBack: editingArea ? tools.backToBed : editor.back,

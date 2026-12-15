@@ -13,12 +13,11 @@ export type GardenSession = HistoryEditorOptions & {
   correctingRecordedLayout?: boolean;
   save: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
   onSaveError?: (message: string | null) => void;
-  renderHeader?: EditorHeaderRenderer;
+  renderHeader: EditorHeaderRenderer;
   primaryAction?: ReactNode;
   secondaryAction?: ReactNode;
   onReloadVersion?: () => void;
   settings?: GardenSettingsOptions;
-  isolated?: boolean;
   hasLocalChanges?: () => boolean;
   draftHistory?: {
     loadLayouts: () => void;

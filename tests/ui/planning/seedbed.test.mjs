@@ -1,76 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
-import {
-  canvasProps,
-  act,
-  change,
-  chooser,
-  click,
-  currentForm,
-  draft,
-  editDraft,
-  f,
-  field,
-  garden,
-  open,
-  submit,
-  visible,
-} from '../../support/ui/workspace.mjs';
-
-test('Plan draft manages the seedbed buffer and updates linked area counts', async () => {
-  const first = patternArea('single');
-  const second = patternArea('single', { id: 'area-b', yCm: 200, lengthCm: 140 });
-  const doc = { ...garden, beds: [{ ...garden.beds[0], lengthCm: 400, areaPlan: patternPlan(first, second) }] };
-  const saved = draft('draft-a', 'Spring', doc);
-  saved.document.seedbed = {
-    links: [first, second].map((area) => ({
-      bedId: doc.beds[0].id,
-      areaId: area.id,
-      cropKey: area.pattern.plant.id,
-    })),
-    manual: [],
-  };
-  await open({ drafts: [saved, draft('draft-b', 'Summer')] });
-  await editDraft();
-  await click('Select fixture bed');
-  await click('Edit bed');
-  await act(async () => canvasProps().selection.onSelect(first.id));
-  await click('Back to garden');
-  await click('Plan draft');
-  await click('Seedbed planning');
-
-  const tiles = () => visible('section[aria-label="Seedbed"] h2').map((heading) => heading.closest('li'));
-  assert.equal(tiles().length, 1);
-  assert.match(tiles()[0].textContent, /25 for garden areas/);
-  await click('Add buffer');
-  await change(field('Extra seeds'), '4');
-  await submit();
-  assert.match(tiles()[0].textContent, /29 seeds to sow/);
-  assert.match(tiles()[0].textContent, /25 for garden areas/);
-  assert.match(tiles()[0].textContent, /\+4 buffer/);
-  assert.match(tiles()[0].querySelector('details').textContent, /Herbs · Area 2 · 10 seeds/);
-
-  await click('Back to draft');
-  await click('Select fixture bed');
-  await click('Edit bed');
-  await act(async () => canvasProps().handlers.onBounds(second.id, { ...second, lengthCm: 200 }));
-  await click('Back to garden');
-  await click('Plan draft');
-  await click('Seedbed planning');
-  assert.match(tiles()[0].textContent, /30 for garden areas/);
-  assert.match(tiles()[0].textContent, /\+4 buffer/);
-  await click('Back to draft');
-  await click('Undo');
-  await click('Plan draft');
-  assert.match(tiles()[0].textContent, /25 for garden areas/);
-  await click('Back to draft');
-  await chooser();
-  await editDraft('draft-b');
-  await click('Plan draft');
-  assert.equal(tiles().length, 0);
-});
+import { act, change, click, currentForm, editDraft, f, open, submit } from '../../support/ui/workspace.mjs';
 
 test('manual-only seedbed sowings use Italian Plan draft controls and duplicate independently', async () => {
   const family = { id: 'family', name: 'Famiglia', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };

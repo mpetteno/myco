@@ -19,17 +19,16 @@ import {
   type,
   useWorkspaceNavigation,
   deselectBed,
-  openGardenSettings,
 } from '../../support/ui/layout-editor.mjs';
 
-test('Edit garden groups sharing, rename and size while More no longer contains those actions or the duplicate bed editor', async () => {
+test('More bed actions hold only the actions of the bed', async () => {
   await openBed();
   await click('Back to garden');
   await click('More bed actions');
   const more = document.querySelector('dialog');
   assert.ok(more);
   assert.ok(!more.textContent.includes('Edit and plan selected bed'));
-  for (const label of ['Share garden', 'Rename garden', 'Garden size'])
+  for (const label of ['Share garden', 'Rename garden', 'Garden size', 'Garden settings'])
     assert.ok(![...more.querySelectorAll('button')].some((item) => item.textContent === label));
   assert.ok(!more.textContent.includes('Plant catalogue'));
   assert.ok(!more.textContent.includes('Mulch catalogue'));
@@ -37,21 +36,6 @@ test('Edit garden groups sharing, rename and size while More no longer contains 
   assert.ok(more.textContent.includes('Copy bed'));
   assert.ok(!more.textContent.includes('Help'));
   assert.ok(!more.textContent.includes('Account'));
-  await click('Close');
-  await deselectBed();
-  await openGardenSettings();
-  const edit = document.querySelector('dialog');
-  for (const label of ['Share garden', 'Rename garden', 'Garden size'])
-    assert.ok([...edit.querySelectorAll('button')].some((item) => item.textContent === label));
-  await click('Rename garden');
-  await type('garden-name', 'Woodland garden');
-  await click('Save name');
-  assert.equal(globalThis.__fixture.saves.at(-1).name, 'Woodland garden');
-  await openGardenSettings();
-  await click('Garden size');
-  await type('garden-width', '600');
-  await click('Update garden');
-  assert.equal(globalThis.__fixture.saves.at(-1).dimensions.widthCm, 600);
 });
 
 test('garden deletion undo preserves a complete bed and queues restoration behind a pending delete save', async () => {
@@ -88,7 +72,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps inspection in the
   );
   assert.deepEqual(
     [...footer.querySelectorAll('button')].map((item) => item.textContent),
-    ['Summary', 'More'],
+    ['Summary'],
   );
   const row = footer.firstElementChild;
   assert.equal(button('Resize bed'), undefined);
@@ -147,7 +131,6 @@ test('bed selection needs explicit Resize and a newly created bed starts resizin
 test('garden saves stay quiet and errors clear after a successful retry', async () => {
   await openBed();
   await click('Back to garden');
-  const selector = document.querySelector('button[title="Choose garden"]');
   const status = () => [...document.querySelectorAll('[role="status"]')].find((item) => item.textContent === 'Saving…');
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
@@ -158,8 +141,6 @@ test('garden saves stay quiet and errors clear after a successful retry', async 
     });
   await act(async () => canvasProps('garden').handlers.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
   assert.equal(status(), undefined);
-  assert.ok(!selector.textContent.includes('Saving'));
-  assert.equal(document.querySelector('button[title="Choose garden"]'), selector);
   await act(async () => finish());
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
@@ -168,7 +149,6 @@ test('garden saves stay quiet and errors clear after a successful retry', async 
   const error = document.querySelector('[role="alert"]');
   assert.match(error.textContent, /current changes are not saved/);
   assert.equal(error.closest('header'), null);
-  assert.ok(!selector.textContent.includes('not saved'));
   assert.equal(status(), undefined);
   globalThis.__fixture.save = async () => {};
   await click('Retry save');
@@ -210,25 +190,17 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   assert.equal(globalThis.__fixture.historyEvents?.length ?? 0, 0);
 });
 
-test('garden and bed actions stay separate and general Help/Account live in the top-right Menu', async () => {
+test('garden and bed actions stay separate and Help and Account live in the app menu', async () => {
   await openBed();
   await click('Back to garden');
   await deselectBed();
   const toolbar = () => [...document.querySelectorAll('footer button')].map((b) => b.textContent);
-  assert.deepEqual(toolbar(), ['Summary', 'More']);
-  await click('More');
-  let dialog = document.querySelector('dialog');
-  assert.ok(button('Garden settings'));
+  assert.deepEqual(toolbar(), ['Summary']);
   assert.ok(button('Paste bed'));
-  assert.equal(dialog.contains(button('Paste bed')), false);
   assert.equal(button('Copy bed'), undefined);
-  assert.ok(!dialog.textContent.includes('Help'));
-  assert.ok(!dialog.textContent.includes('Account'));
-  await click('Close');
   await click('Select fixture bed');
   assert.deepEqual(toolbar(), ['Bed summary']);
   await click('More bed actions');
-  dialog = document.querySelector('dialog');
   assert.ok(button('Copy bed'));
   assert.ok(button('Delete bed'));
   assert.equal(button('Garden settings'), undefined);
@@ -290,7 +262,6 @@ test('global Account checks protect an invalid bed draft and wait for the garden
           pickerOpen: false,
           actions: {
             onSaved() {},
-            onChooseGardens() {},
             onReload: async () => {},
             onDiscardChanges() {},
           },
@@ -320,104 +291,6 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   assert.equal(finished, false);
   await act(async () => finish());
   assert.equal(await checking, null);
-});
-
-test('garden deletion confirms the named garden, supports cancellation, blocks duplicate requests and retains failures', async () => {
-  let calls = 0,
-    finish;
-  await openBed(bed, {
-    onDeleteGarden: async (current) => {
-      calls++;
-      assert.equal(current.id, 'garden-a');
-      await new Promise((resolve, reject) => {
-        finish = { resolve, reject };
-      });
-    },
-  });
-  await click('Back to garden');
-  await deselectBed();
-  await click('More');
-  await click('Delete garden');
-  assert.equal(calls, 0);
-  assert.match(document.querySelector('dialog h2').textContent, /Delete “Garden”/);
-  await click('Keep garden');
-  assert.equal(calls, 0);
-  await click('More');
-  await click('Delete garden');
-  await click('Delete garden');
-  assert.equal(calls, 1);
-  assert.equal(button('Close').disabled, true);
-  assert.equal(button('Keep garden').disabled, true);
-  await act(async () => button('Deleting…').click());
-  assert.equal(calls, 1);
-  await act(async () => finish.reject(Error('Network failed')));
-  assert.match(document.querySelector('[role="alert"]').textContent, /Check your connection/);
-  assert.equal(button('Close').disabled, false);
-  await click('Delete garden');
-  assert.equal(calls, 2);
-  await act(async () => finish.resolve());
-});
-
-test('garden deletion waits for saves and passes the latest revision; shared editors cannot delete', async () => {
-  let finish, deleted;
-  await openBed(bed, {
-    onDeleteGarden: async (current) => {
-      deleted = current;
-    },
-  });
-  await click('Back to garden');
-  await deselectBed();
-  globalThis.__fixture.save = () =>
-    new Promise((resolve) => {
-      finish = resolve;
-    });
-  await act(async () => canvasProps('garden').handlers.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
-  await click('More');
-  await click('Delete garden');
-  await click('Delete garden');
-  assert.equal(deleted, undefined);
-  await act(async () => finish());
-  assert.equal(deleted.version, 2);
-  assert.equal(deleted.beds[0].xCm, 50);
-  await click('Close');
-  await act(async () => root.unmount());
-  setRoot(null);
-  await openBed(bed, {
-    onDeleteGarden: async () => {
-      throw Error('unexpected');
-    },
-  });
-  // The owner identity comes from the garden document; render the actual page as a shared editor.
-  await act(async () => root.unmount());
-  setRoot(createRoot(document.getElementById('root')));
-  await act(async () =>
-    root.render(
-      createElement(GardenPage, {
-        user: { id: 'editor' },
-        garden: {
-          id: 'garden-a',
-          ownerId: 'owner-a',
-          name: 'Shared',
-          dimensions: { widthCm: 500, lengthCm: 500 },
-          beds: [bed],
-          version: 1,
-          updatedAt: '2026-01-01',
-        },
-        pickerOpen: false,
-        actions: {
-          onSaved() {},
-          onChooseGardens() {},
-          onReload: async () => {},
-          onDiscardChanges() {},
-          onDeleteGarden: async () => {
-            throw Error('unexpected');
-          },
-        },
-      }),
-    ),
-  );
-  await click('More');
-  assert.equal(button('Delete garden'), undefined);
 });
 
 test('garden navigation controls focus the selection without writes and switch Pan and Resize modes exclusively', async () => {

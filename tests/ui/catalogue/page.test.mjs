@@ -338,24 +338,25 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
   assert.match(document.body.textContent, /0 crops and varieties/);
 });
 
-test('calendar load failures allow retry and missing regional coverage remains explicit', async () => {
+test('calendar load failures allow retry; seedbed sowing shows only outside a garden; missing regional coverage remains explicit', async () => {
   const data = fixture();
   data.referenceLoadError = true;
-  await open(
-    GrowingCalendar,
-    { userId: 'admin', location: { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' } },
-    data,
-  );
+  await open(GrowingCalendar, { userId: 'admin' }, data);
   assert.ok(document.querySelector('[role="alert"]'));
   data.referenceLoadError = false;
   await click('Try again');
   assert.ok(document.querySelector('#growing-activity option[value="seedbed_sowing"]'));
-  assert.match(document.body.textContent, /No calendar covers this garden/);
-  assert.match(document.body.textContent, /not specific to your garden/);
   await click('Annual view');
   await click('Watermelon');
   assert.ok(document.getElementById('crop-calendar-heading'));
   assert.equal(document.getElementById('calendar-entry-window-0-start_month').tagName, 'SELECT');
+  await act(async () => root.unmount());
+  const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
+  const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
+  await open(GrowingCalendar, { userId: 'admin', garden }, data);
+  assert.equal(document.querySelector('#growing-activity option[value="seedbed_sowing"]'), null);
+  assert.match(document.body.textContent, /No calendar covers this garden/);
+  assert.match(document.body.textContent, /not specific to your garden/);
 });
 
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
@@ -610,7 +611,8 @@ test('a family added in Families is offered by Add crop when Crops is shown agai
 test('coverage added in Calendar settings covers the region after Back', async () => {
   const data = fixture();
   const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
-  await open(GrowingCalendar, { userId: 'admin', location }, data);
+  const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
+  await open(GrowingCalendar, { userId: 'admin', garden }, data);
   assert.match(document.body.textContent, /No calendar covers this garden/);
   await click('Regional coverage');
   // What the database shows once the administrator's coverage is saved.

@@ -5,20 +5,20 @@
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import type { Translator } from '@/shared/i18n/i18n';
 
+import type { SharedReferenceTable } from './referenceSections';
 import { referenceText } from './referenceText';
-import { isTargetField, targetEnd, targetEntity } from './rotationTargets';
 
 // Fields whose saved text may have a translation.
-const translatedKeys = ['name', 'notes', 'watering_notes'];
+const translatedKeys = ['name', 'notes'];
 
 /** What the list needs to word the rows of one section. */
 export type ReferenceListView = {
   readonly data: ReferenceData;
-  readonly section: ReferenceTable;
+  readonly section: SharedReferenceTable;
   readonly t: Translator;
   readonly display: CatalogueText;
   readonly locale: string;
@@ -29,7 +29,6 @@ export function referenceFieldValue(view: ReferenceListView, field: Field, row: 
   const { section, t, display } = view;
   const value = row[field.key];
   if (field.reference) return referencedName(view, field.reference, value);
-  if (isTargetField(field.key)) return targetName(view, field, row);
   if (value === null || value === undefined) return t('catalogue.label.inherit_or_unknown');
   if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
   if (field.choices) return referenceText(t, formText(value));
@@ -77,15 +76,5 @@ function referencedName(view: ReferenceListView, table: NonNullable<Field['refer
   const item = view.data[table].find((entry) => entry.id === id);
   return item
     ? view.display.field(table, { id: item.id }, 'name', String(item.name))
-    : view.t('catalogue.label.unknown');
-}
-
-function targetName(view: ReferenceListView, field: Field, row: ReferenceRow): string {
-  const end = targetEnd(field.key);
-  const entity = targetEntity(row, end);
-  const target = row[`${end}_cultivar_id`] ?? row[`${end}_family_id`] ?? row[`${end}_plant_type_id`];
-  const item = view.data[entity].find((entry) => entry.id === target);
-  return item
-    ? view.display.field(entity, { id: item.id, version: item.version }, 'name', String(item.name))
     : view.t('catalogue.label.unknown');
 }

@@ -1,7 +1,6 @@
 export * from '@/domain/records/gardenHistory';
 export * from '@/features/actual-state/api/historyErrors';
 export * from '@/features/actual-state/api/historyRepository';
-export * from '@/features/layout-editor/area/utils/areaViewport';
 
 export * from '@/features/actual-state/api/historyEditingRepository';
 

@@ -10,8 +10,8 @@ import { activityTypes } from '@/domain/activities/workModel';
 import { subscriptionRequest } from '@/features/calendar/api/calendarSyncRepository';
 import type { Action, Filters, Subscription } from '@/features/calendar/api/calendarSyncRepository';
 
-/** Planned work of every type, the filters of a feed that does not exist yet. */
-export const defaultFilters: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };
+// Planned work of every type, the filters of a feed that does not exist yet.
+const defaultFilters: Filters = { statuses: ['planned'], activityTypes: [...activityTypes] };
 
 /** The garden's feed, the filters being edited and the request in flight. */
 export type CalendarSubscription = {

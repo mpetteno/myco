@@ -7,18 +7,16 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
 
-let db, family, crop, otherCrop, cultivar, calendar, living, organic, material;
+let db, family, crop, otherCrop, cultivar, calendar, living, organic;
 
 const location = {
-  enteredLocation: 'Milano',
   displayName: 'Milano, Lombardia, Italia',
-  latitude: 45.46,
-  longitude: 9.19,
+  city: 'Milano',
   countryCode: 'IT',
   regionCode: 'IT-25',
 };
 
-// An administrator, two crops of one family, a cultivar and its living mulch; each test gets its own copy.
+// An administrator, two crops of one family, one of them living mulch, and a cultivar; each test gets its own copy.
 const setup = databaseCopies(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -42,18 +40,10 @@ const setup = databaseCopies(async () => {
   calendar = (await db.query('select id from public.calendar_profiles')).rows[0].id;
   living = (await db.query("select id from public.mulch_categories where code='living'")).rows[0].id;
   organic = (await db.query("select id from public.mulch_categories where code='organic'")).rows[0].id;
-  material = (
-    await db.query(
-      "insert into public.mulch_types(name,category_id,plant_type_id,cultivar_id) values('Living watermelon',$1,$2,$3) returning id",
-      [living, crop, cultivar],
-    )
-  ).rows[0].id;
-  return { db, family, crop, otherCrop, cultivar, calendar, living, organic, material };
+  return { db, family, crop, otherCrop, cultivar, calendar, living, organic };
 });
 
-beforeEach(
-  async () => ({ db, family, crop, otherCrop, cultivar, calendar, living, organic, material } = await setup()),
-);
+beforeEach(async () => ({ db, family, crop, otherCrop, cultivar, calendar, living, organic } = await setup()));
 
 afterEach(() => db.close());
 
@@ -69,7 +59,7 @@ test('new catalogue tables allow authenticated reading, restrict writes and meta
     'rotation_rules',
     'mulch_categories',
   ];
-  // Calendar entries and their windows are written only through save_calendar_entry.
+  // Calendar entries and their windows are written only through save_crop.
   const functionOnly = ['plant_calendar_entries', 'calendar_windows'];
   await db.as(reader);
   for (const table of tables) {
@@ -132,7 +122,7 @@ test('guidance ownership, nullable booleans, revisions and uniqueness are enforc
   );
 });
 
-test('calendar windows are saved atomically, support disjoint and wrapping ranges, and protect stale versions', async () => {
+test('calendar windows are saved atomically, support disjoint and wrapping ranges, protect stale versions and are reached only through save_crop', async () => {
   const details = {
     plant_type_id: crop,
     cultivar_id: null,
@@ -142,10 +132,12 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
     notes: '',
   };
   await db.as(reader);
-  await rejectsWith(db.query('select public.save_calendar_entry(null,null,$1,$2)', [details, []]), '42501');
+  await rejectsWith(db.query('select private.save_calendar_entry(null,null,$1,$2)', [details, []]), '42501');
   await db.as(admin);
+  await rejectsWith(db.query('select private.save_calendar_entry(null,null,$1,$2)', [details, []]), '42501');
+  await db.as();
   let entry = (
-    await db.query('select * from public.save_calendar_entry(null,null,$1,$2)', [
+    await db.query('select * from private.save_calendar_entry(null,null,$1,$2)', [
       details,
       JSON.stringify([
         { start_month: 2, end_month: 4 },
@@ -158,12 +150,14 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
       .rows,
     [{ start_month: 10, end_month: 4 }],
   );
+  await db.as(admin);
   await rejectsWith(
     db.query('insert into public.calendar_windows(calendar_entry_id,start_month,end_month) values($1,3,4)', [entry.id]),
     '42501',
   );
+  await db.as();
   await rejectsWith(
-    db.query('select public.save_calendar_entry($1,$2,$3,$4)', [
+    db.query('select private.save_calendar_entry($1,$2,$3,$4)', [
       entry.id,
       entry.version,
       details,
@@ -177,14 +171,14 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
     ),
     Number(entry.version),
   );
-  await db.query('select public.save_calendar_entry($1,$2,$3,$4)', [
+  await db.query('select private.save_calendar_entry($1,$2,$3,$4)', [
     entry.id,
     entry.version,
     details,
     JSON.stringify([]),
   ]);
   await rejectsWith(
-    db.query('select public.save_calendar_entry($1,$2,$3,$4)', [entry.id, entry.version, details, JSON.stringify([])]),
+    db.query('select private.save_calendar_entry($1,$2,$3,$4)', [entry.id, entry.version, details, JSON.stringify([])]),
     '40001',
   );
   assert.equal(
@@ -193,7 +187,7 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
   );
 });
 
-test('rotation rules preserve direction and living material references require eligibility and cultivar ownership', async () => {
+test('rotation rules preserve direction, and no stored material is living mulch', async () => {
   await db.as(admin);
   await db.query(
     "insert into public.rotation_rules(current_plant_type_id,previous_plant_type_id,relationship) values($1,$2,'avoid_after'),($2,$1,'favourable_after')",
@@ -201,26 +195,13 @@ test('rotation rules preserve direction and living material references require e
   );
   assert.equal((await db.query('select * from public.rotation_rules')).rows.length, 2);
   await rejectsWith(
-    db.query("insert into public.mulch_types(name,category_id,plant_type_id) values('Ineligible',$1,$2)", [
-      living,
-      otherCrop,
-    ]),
+    db.query("insert into public.mulch_types(name,category_id) values('Living cover',$1)", [living]),
     '23514',
   );
-  await rejectsWith(
-    db.query("insert into public.mulch_types(name,category_id,plant_type_id) values('Not living',$1,$2)", [
-      organic,
-      crop,
-    ]),
-    '23514',
-  );
-  await assert.rejects(
-    db.query(
-      "insert into public.mulch_types(name,category_id,plant_type_id,cultivar_id) values('Wrong owner',$1,$2,$3)",
-      [living, otherCrop, cultivar],
-    ),
-    (e) => ['23503', '23514'].includes(e.code),
-  );
+  const straw = (
+    await db.query("insert into public.mulch_types(name,category_id) values('Straw',$1) returning id", [organic])
+  ).rows[0].id;
+  await rejectsWith(db.query('update public.mulch_types set category_id=$1 where id=$2', [living, straw]), '23514');
 });
 
 test('gardens require a supported region, and revoked living-mulch eligibility preserves existing layers only', async () => {
@@ -273,7 +254,7 @@ test('gardens require a supported region, and revoked living-mulch eligibility p
                 {
                   id: layerId,
                   material: {
-                    id: material,
+                    id: `living:cultivar:${cultivar}`,
                     name: 'Living watermelon',
                     notes: '',
                     version: 1,
@@ -330,9 +311,7 @@ test('manual region and optional city work for owners and shared editors', async
     { ...region, regionCode: 'IT-82' },
     { ...region, city: 12 },
     { ...region, city: 'a'.repeat(101) },
-    { ...region, latitude: 45 },
-    { ...region, latitude: '45', longitude: 9 },
-    { ...region, latitude: 91, longitude: 9 },
+    { ...region, latitude: 45, longitude: 9 },
   ]) {
     await rejectsWith(db.query('update public.gardens set location=$1 where id=$2', [value, garden]), '23514');
   }
@@ -814,6 +793,5 @@ test('administrator revocation immediately blocks guidance RPCs without blocking
     0,
   );
   await rejectsWith(db.query('insert into public.plant_depths(plant_type_id,depth_cm) values($1,1)', [crop]), '42501');
-  await rejectsWith(db.query('select public.save_calendar_entry(null,null,$1,$2)', [{}, []]), '42501');
   assert.equal((await db.query('select id from public.plant_types')).rows.length, 2);
 });

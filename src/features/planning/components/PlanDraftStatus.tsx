@@ -14,9 +14,8 @@ export function PlanDraftStatus({ screen }: { screen: PlanDraftScreen }) {
       {hasRemovals && (
         <PlantingRemovalReview
           id={screen.removalReviewId}
-          removals={stagedRemovals.map(({ row, removeCrops, positionsOnly }) => ({
+          removals={stagedRemovals.map(({ row, positionsOnly }) => ({
             ...row,
-            removeCrops,
             seedbedPlan: positionsOnly ? undefined : row.seedbedPlan,
           }))}
           pending={pending}

@@ -68,7 +68,6 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
         </summary>
         <SeedbedPage
           draft={garden}
-          references={screen.reference.references}
           location={garden.location}
           userId={screen.userId}
           disabled={screen.disabled}
@@ -82,9 +81,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           task={recording.task}
           start={{ date: today, title: recording.task.title, notes: recording.task.notes }}
           onClose={() => screen.setRecording(undefined)}
-          onSubmit={({ event, actual, actualProductAmount }) =>
-            screen.completeActivity(event, actual, actualProductAmount)
-          }
+          onSubmit={({ event, actual }) => screen.completeActivity(event, actual)}
         />
       )}
     </PlannerContext>

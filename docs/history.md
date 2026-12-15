@@ -136,14 +136,13 @@ per seed. When the catalogue has a seedbed survival estimate, the planner can
 suggest sowing extra seeds to cover expected losses. Review the estimate and
 the actual seedlings available before transplanting.
 
-Use **Add manual sowing** to plan seeds for a crop without a destination. Extra
-seeds for a crop already linked to garden areas appear as a buffer in the same
-rectangle. Open **Garden areas** for the contributing counts or **Suggestions**
-for regional seedbed-sowing advice.
+Use **Add manual sowing** to plan seeds for a crop without a destination. Open
+**Suggestions** for regional seedbed-sowing advice. Seeds for a transplant are
+planned from its card, not here.
 
 Draft seedbed edits save the area links and manual sowing counts with the named
-draft and use the garden's sharing permissions. Linked sowings use the reviewed
-seed quantities. Regional sowing suggestions are calculated for the
+draft and use the garden's sharing permissions. An area link marks a crop as
+transplanted; the seeds for it are planned with the transplant. Regional sowing suggestions are calculated for the
 selected date. The Actual state balance is calculated from recorded events.
 Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you

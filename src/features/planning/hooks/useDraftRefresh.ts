@@ -18,11 +18,9 @@ import {
 } from '@/domain/activities/plannerRows';
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { dayKey } from '@/domain/records/gardenHistory';
-import { bufferedSowingPlan, isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
@@ -37,7 +35,6 @@ type ManualRows = {
   mergedTransplants: ReadonlySet<string>;
   keepSowings: boolean;
   activityFocus: string | undefined;
-  references: ReferenceData | null;
 };
 
 export type DraftRefresh = {
@@ -82,10 +79,8 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
         : { ...row, suggestion: proposal, seedbedPlan: proposal.seedbedPlan };
     }
     const newTransplantScopes = new Set(
-      [...seedbedChanges].flatMap(([key, { link, countOnly, manualTransplantId }]) =>
-        (countOnly || manualTransplantId) && !savedSeedbedLinks.has(key)
-          ? [JSON.stringify([link.bedId, link.areaId])]
-          : [],
+      [...seedbedChanges].flatMap(([key, { link }]) =>
+        savedSeedbedLinks.has(key) ? [] : [JSON.stringify([link.bedId, link.areaId])],
       ),
     );
     const mergedTransplants = new Set<string>();
@@ -123,7 +118,6 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
       mergedTransplants,
       keepSowings,
       activityFocus: plan.activityFocus,
-      references: plan.reference.references,
     });
     const manualSowingCrops = new Set(
       manualRows
@@ -185,7 +179,6 @@ function refreshedManualRows({ nextSource, cached, editedRows, mergedTransplants
     (use.activityFocus ? manualDraftRows(cached, nextSource) : []).map((row) => [row.id, row]),
   );
   for (const row of editedRows) if (!row.suggestion) manualInputs.set(row.id, row);
-  const nextLinks = new Map(nextSource.garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link]));
   return [...manualInputs.values()].flatMap((row) => {
     if (
       row.suggestion ||
@@ -196,13 +189,7 @@ function refreshedManualRows({ nextSource, cached, editedRows, mergedTransplants
       return [];
     if (!isSeedbedPlanType(row.activityType) || row.sowingBatchId) return [row];
     const seedbedPlan = scopedRowSeedbed(nextSource.garden, row.activityType, row);
-    const currentPlan =
-      row.activityType === 'seedbed_sowing' ? bufferedSowingPlan(seedbedPlan, nextLinks, use.references) : seedbedPlan;
-    if (
-      JSON.stringify(row.seedbedPlan) === JSON.stringify(seedbedPlan) ||
-      JSON.stringify(row.seedbedPlan) === JSON.stringify(currentPlan)
-    )
-      return [row];
+    if (JSON.stringify(row.seedbedPlan) === JSON.stringify(seedbedPlan)) return [row];
     if (keepSowings && row.activityType === 'seedbed_sowing') {
       const crops = new Set(row.seedbedPlan?.map((line) => plantSelectionKey(line.plant)));
       const lines = seedbedPlan.filter((line) => crops.has(plantSelectionKey(line.plant)));

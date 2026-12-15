@@ -276,10 +276,9 @@ test('area settings contain fields and validation without explanatory paragraphs
 });
 
 test('area deletion and confirmed clearing can restore complete planting and mulch snapshots', async () => {
-  const groundWork = [{ id: 'bed-work', title: 'Prepare soil', notes: '', type: 'prepare_ground' }];
   const area = rows({ mulch: [{ id: 'mulch-layer', material: straw }] });
   const otherBed = { ...bed, id: 'other-bed', xCm: 200, areaPlan: areaPlan(rows({ id: 'other-area' })) };
-  await openBed({ ...bed, areaPlan: { ...areaPlan(area), groundWork } }, { otherBeds: [otherBed] });
+  await openBed({ ...bed, areaPlan: areaPlan(area) }, { otherBeds: [otherBed] });
   const original = structuredClone(canvasProps().plan);
   await click('Remove selected area');
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
@@ -303,7 +302,6 @@ test('area deletion and confirmed clearing can restore complete planting and mul
   await confirmDeleteAllAreas();
   assert.equal(button('Delete all areas'), undefined);
   assert.equal(canvasProps().plan.areas.length, 0);
-  assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.groundWork, groundWork);
   assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[1].areaPlan, otherBed.areaPlan);
   await click('Undo');
   assert.deepEqual(canvasProps().plan, original);

@@ -277,6 +277,16 @@ export async function assignTransplant(card, date) {
   await act(async () => rowButton(card, 'Select all available').click());
 }
 
+/** Assigns every free position on `date`, grows `homeGrown` of them in the seedbed and plans their sowing. */
+export async function planTransplantSowing(card, date, homeGrown) {
+  await assignTransplant(card, date);
+  const input = [...card.querySelectorAll('label')]
+    .find((label) => label.textContent === 'Home-grown seedlings')
+    .querySelector('input');
+  await change(input, String(homeGrown));
+  await act(async () => rowButton(card, 'Plan sowing').click());
+}
+
 /** Submits the open form as a person does. The plan has no submit button: it schedules from its button. */
 export async function submit() {
   const form = currentForm();
@@ -307,8 +317,7 @@ export async function open(options = {}) {
 
 /**
  * Opens the garden's page without the app's shell, so a test can watch what the page reports
- * to it: `f().metadata` is the last garden saved and `options.onCurrentState` hears the garden as
- * it is now. The full calendar stays closed.
+ * to it: `f().metadata` is the last garden saved. The full calendar stays closed.
  */
 export async function openPageAlone(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
@@ -329,12 +338,12 @@ export async function openPageAlone(options = {}) {
               f().metadata = value;
             },
             onChooseGardens: () => {},
+            onDeleteGarden: async () => {},
             pickerOpen: false,
             fullCalendar: { active: false, onBack: () => {}, backLabel: 'Back' },
             onOpenCalendar: () => assert.fail('This page has no full calendar'),
             onReload: async () => {},
             onDiscardChanges: () => {},
-            onCurrentState: options.onCurrentState,
           }),
         ),
       ),
@@ -399,6 +408,12 @@ export function adviceReferences() {
   };
 }
 
+/** The fixture with seeds sown by hand for its crop: the planner proposes their sowing. */
+export function withManualSowing(fixture, seeds = 8) {
+  fixture.drafts[0].document.seedbed.manual.push({ plant: fixture.plant, seeds });
+  return fixture;
+}
+
 export function transplantReadinessFixture() {
   const area = patternArea('single', { lengthCm: 100 });
   const plant = area.pattern.plant;
@@ -409,7 +424,10 @@ export function transplantReadinessFixture() {
     location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
   };
   const saved = draft('draft-a', 'Spring', doc);
-  saved.document.seedbed = { links: [{ bedId: bed.id, areaId: area.id, cropKey: plant.id }], manual: [] };
+  saved.document.seedbed = {
+    links: [{ bedId: bed.id, areaId: area.id, cropKey: plant.id, transplantOnly: true }],
+    manual: [],
+  };
   const references = adviceReferences();
   references.plant_types[0].moon_preference = 'any';
   references.plant_guidance.push({
@@ -458,9 +476,9 @@ export function plantingProposalsFor({ garden: { beds } }) {
 export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
 
 // The fixture `open` starts from: one draft, one record and an empty catalogue, then the
-// options that are fixture keys. `garden`, `locale` and `onCurrentState` are the harness's own.
+// options that are fixture keys. `garden` and `locale` are the harness's own.
 function startingFixture(shown, options) {
-  const { garden: _garden, locale: _locale, onCurrentState: _onCurrentState, ...values } = options;
+  const { garden: _garden, locale: _locale, ...values } = options;
   return workspaceFixture({
     drafts: [draft()],
     tasks: [],

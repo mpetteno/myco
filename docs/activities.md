@@ -35,7 +35,9 @@ Open an activity card to see its dates and controls. For a row-area transplant,
 open the crop’s card, choose a day on its calendar, and select positions on the
 map. Enter the home-grown count and the app shows how many are purchased.
 Schedule the date or select another day in the same card. You can return later
-to schedule the remaining positions or edit a scheduled batch in place.
+to schedule the remaining positions or edit a scheduled batch in place. A
+transplant always goes in by positions: when the rows of its area cannot be laid
+out, Plan asks you to fix the area with **Edit bed** first.
 
 Each home-grown transplant date shows its own suggested sowing date. Use **Plan
 sowing** to add a batch in the crop’s **Seedbed sowing** card. Choose its date
@@ -161,17 +163,18 @@ text never rewrites canonical catalogue snapshots.
 
 ## Preparation, maintenance and harvest
 
-Bed and area plans can include ground preparation, planting removal and product
-applications. The planner distinguishes layout-changing work from product,
-care and harvest records. Date suggestions use the relevant planting or removal
-activity where a preparation or maintenance rule has a timing relationship.
-In Plan draft, one bed preparation date covers the whole bed. The preparation
-activity suggests a date 10–15 days before the earliest transplant batch
-with plants assigned, or before the earliest chosen direct-sowing date for a
-bed without transplants. Open the preparation activity to see the suggestion
-and choose the date to put on the draft calendar.
+The ground is prepared by the layout work that creates a bed or changes an
+area: a plan schedules no separate ground preparation or product application.
+Record those as care or other work. The planner distinguishes layout-changing
+work from care and harvest records. Date suggestions use the relevant planting
+or removal activity where a preparation or maintenance rule has a timing
+relationship. In Plan draft, layout work suggests a date 10–15 days before the
+earliest transplant batch with plants assigned in the areas it changes, or
+before the earliest chosen direct-sowing date when there is no transplant.
+Open the layout work to see the suggestion and choose the date to put on the
+draft calendar.
 
-Bed preparation can suggest one soil amendment using catalogue crop guidance,
+Layout work can suggest one soil amendment using catalogue crop guidance,
 the planned footprint and recorded history. Direct sowings and upcoming
 transplants are included, even before a transplant date is chosen. The
 planner can suggest an amendment for the full bed or a specific area and
@@ -180,8 +183,8 @@ quantity before adding the editable work item. You can also choose a
 category, optionally name a product, and enter an amount manually. These
 entries are saved in the activity checklist.
 
-Review the scope, product, dose and timing before scheduling. Preparation that
-changes the layout uses the frozen area change reviewed in Plan. The catalogue
+Review the scope, product, dose and timing before scheduling. Layout work uses
+the frozen area change reviewed in Plan. The catalogue
 provides [product and preparation references](catalogues.md#products-and-preparation).
 
 **In harvest season** in the full Work calendar uses the applicable recorded

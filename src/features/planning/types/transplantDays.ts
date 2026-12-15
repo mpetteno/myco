@@ -33,8 +33,6 @@ export type TransplantPositions = {
   scheduled: readonly string[];
   planted: readonly string[];
   cropKey: string;
-  /** New positions come from the seedbed unless the gardener says otherwise. */
-  defaultHomeGrown: boolean;
 };
 
 /** The draft of the chosen day, or the scheduled transplant being changed. */

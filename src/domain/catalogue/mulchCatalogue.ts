@@ -35,11 +35,10 @@ export type MulchType = MulchEstimateSettings & {
   readonly plantTypeId?: string | null;
   readonly cultivarId?: string | null;
   readonly role?: MulchRole;
-  readonly available?: boolean;
 };
 
-export type MulchDetails = MulchEstimateSettings &
-  Pick<MulchType, 'name' | 'notes' | 'categoryId' | 'plantTypeId' | 'cultivarId'>;
+/** A material an administrator saves: never living mulch, which is chosen as a plant. */
+export type MulchDetails = MulchEstimateSettings & Pick<MulchType, 'name' | 'notes'> & { readonly categoryId: string };
 
 export type MulchCatalogue = {
   readonly types: readonly MulchType[];
@@ -74,28 +73,14 @@ export function validateMulchDetails(details: MulchDetails, t: Translator = engl
   return null;
 }
 
-export function materialAvailable(
-  material: MulchType,
-  categories: readonly MulchCategory[],
-  plants: Catalogue,
-): boolean {
-  if (categories.find((category) => category.id === material.categoryId)?.code !== 'living') return true;
-  const crop = plants.plants.find((item) => item.id === material.plantTypeId);
-  const cultivar = material.cultivarId
-    ? plants.cultivars?.find((item) => item.id === material.cultivarId && item.plantTypeId === crop?.id)
-    : undefined;
-  return !!crop && (!material.cultivarId || !!cultivar) && !!effectiveCultivar(crop, cultivar).livingMulchEnabled;
-}
-
 export function snapshotMulchMaterial(material: MulchType): MulchType {
-  const { available: _availability, ...snapshot } = material;
-  return structuredClone(snapshot);
+  return structuredClone(material);
 }
 
 export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCategory[]): MulchType[] {
   const category = categories.find((item) => item.code === 'living');
   if (!category) return [];
-  const base = { notes: '', categoryId: category.id, categoryCode: 'living', available: true };
+  const base = { notes: '', categoryId: category.id, categoryCode: 'living' };
   const crops: MulchType[] = plants.plants
     .filter((crop) => crop.livingMulchEnabled)
     .map((crop) => ({
