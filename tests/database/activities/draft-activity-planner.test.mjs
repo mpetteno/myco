@@ -1295,6 +1295,20 @@ test('a saved transplant-only link still accepts independent transplant work', a
   assert.equal(transplant.status, 'planned');
 });
 
+test(
+  'ground work saved in a draft cannot be scheduled: neither a ground preparation nor a product application',
+  { todo: 'red: a ground preparation saved in the draft is scheduled (Stage 3)' },
+  async () => {
+    const garden = await createGarden();
+    const dig = { id: id(), type: 'prepare_ground', title: 'Dig', notes: '' };
+    const document = { ...base, beds: [{ ...bed, areaPlan: { ...patternPlan(cropArea), groundWork: [dig] } }] };
+    const draft = await save(garden, document);
+    const info = await review(draft);
+    await rejectsWith(schedule(draft, info, [{ ...work('prepare_ground'), groundWorkId: dig.id }]), '22023');
+    await rejectsWith(schedule(draft, info, [work('apply_product', plantingDate, areaScope)]), '22023');
+  },
+);
+
 test('shared editors can schedule and reschedule; outsiders cannot inspect or save schedules', async () => {
   const garden = await createGarden();
   const draft = await save(garden, base);
