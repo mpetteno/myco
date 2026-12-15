@@ -3,7 +3,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 
-/** The buttons under a plan draft. Scheduling submits the form; `onSeedbed` opens the seedbed planning. */
+/** The buttons under a plan draft. `onSeedbed` opens the seedbed planning. */
 export function PlanDraftActions({ screen, onSeedbed }: { screen: PlanDraftScreen; onSeedbed: () => void }) {
   const { t } = useI18n();
   const { disabled, hasRemovals, needsDraftSave } = screen;
@@ -22,8 +22,9 @@ export function PlanDraftActions({ screen, onSeedbed }: { screen: PlanDraftScree
         </Button>
       )}
       <Button
-        type="submit"
+        type="button"
         disabled={!screen.scheduleRows.length || disabled || needsDraftSave || screen.unsavedCalendarEdit}
+        onClick={() => void screen.schedule(screen.scheduleRows, { close: true })}
       >
         {t('timeline.activitySchedule')}
       </Button>

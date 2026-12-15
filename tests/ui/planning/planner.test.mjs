@@ -60,8 +60,9 @@ test('failed planning keeps reviewed fields and blocks duplicate submissions whi
       release = resolve;
     });
   await act(async () => {
-    currentForm().requestSubmit();
-    currentForm().requestSubmit();
+    // Both presses land before the screen draws the button disabled.
+    button('Schedule activities').click();
+    button('Schedule activities').click();
   });
   assert.equal(button('Schedule activities').disabled, true);
   await act(async () => release());
@@ -986,17 +987,13 @@ test('Cancel with an unsaved date asks before closing the plan', async () => {
   assert.ok(activityRow('Layout work'));
 });
 
-test(
-  'Enter in a plan field schedules nothing and keeps the plan open',
-  { todo: 'red: the plan form submits through Schedule activities (Stage 2)' },
-  async () => {
-    await open({ historyEvents: [] });
-    await editDraft();
-    await click('Plan draft');
-    await choosePlanDate(activityRow('Layout work'), day());
-    // A submit of the whole form, as Enter in one of its fields sends it.
-    await act(async () => currentForm().requestSubmit());
-    assert.equal((f().tasks ?? []).length, 0);
-    assert.ok(activityRow('Layout work'));
-  },
-);
+test('Enter in a plan field schedules nothing and keeps the plan open', async () => {
+  await open({ historyEvents: [] });
+  await editDraft();
+  await click('Plan draft');
+  await choosePlanDate(activityRow('Layout work'), day());
+  // A submit of the whole form, as Enter in one of its fields sends it.
+  await act(async () => currentForm().requestSubmit());
+  assert.equal((f().tasks ?? []).length, 0);
+  assert.ok(activityRow('Layout work'));
+});

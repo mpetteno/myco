@@ -277,9 +277,14 @@ export async function assignTransplant(card, date) {
   await act(async () => rowButton(card, 'Select all available').click());
 }
 
+/** Submits the open form as a person does. The plan has no submit button: it schedules from its button. */
 export async function submit() {
-  assert.ok(currentForm(), 'Missing form');
-  await act(async () => currentForm().requestSubmit());
+  const form = currentForm();
+  assert.ok(form, 'Missing form');
+  const schedule = form.querySelector('button[type="submit"]')
+    ? undefined
+    : [...form.querySelectorAll('button')].find((button) => button.textContent === 'Schedule activities');
+  await act(async () => (schedule ? schedule.click() : form.requestSubmit()));
 }
 
 export const selectedPage = () => visible('[data-garden-page]')[0].dataset.gardenPage;
