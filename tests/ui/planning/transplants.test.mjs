@@ -387,7 +387,8 @@ test('bed preparation for direct-sown crops follows a chosen sowing date', async
   assert.equal(rowButton(preparation, 'Use suggested date'), undefined);
 });
 
-test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
+// The planner of a draft whose layout work suggests one amendment, with that work's amendment section.
+async function amendmentPlanner(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const tomato = { ...fixture.plant, name: 'Tomato' };
@@ -433,6 +434,24 @@ test('one amendment for an undated transplant and manual products stay in the pr
     [...root.querySelectorAll('label')]
       .find((item) => item.textContent.startsWith(label))
       .querySelector('input,select');
+  return { preparation, amendments, labelField, nearby };
+}
+
+test(
+  'window focus keeps the amendment amount and unit typed in the planner',
+  { todo: 'red: window focus throws away what advice and the planner show (Stage 2)' },
+  async (t) => {
+    const { amendments, labelField } = await amendmentPlanner(t);
+    await change(labelField(amendments(), 'Total amount'), '900');
+    await change(labelField(amendments(), 'Unit'), 'kg');
+    await act(async () => window.dispatchEvent(new window.Event('focus')));
+    assert.equal(labelField(amendments(), 'Total amount').value, '900');
+    assert.equal(labelField(amendments(), 'Unit').value, 'kg');
+  },
+);
+
+test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
+  const { preparation, amendments, labelField, nearby } = await amendmentPlanner(t);
   assert.equal(amendments().querySelectorAll('h5').length, 1);
   assert.match(amendments().textContent, /Compost for Herbs · Area 1 · 1 m²/);
   assert.match(amendments().textContent, /feeding in the planting hole for Tomato/);

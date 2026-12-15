@@ -325,6 +325,34 @@ test('window focus refreshes suggestions, including corrected and deleted observ
   assert.equal(fixture.saves.length, 0);
 });
 
+test(
+  'window focus keeps the advice on screen and reads only the history again',
+  { todo: 'red: window focus throws away what advice and the planner show (Stage 2)' },
+  async () => {
+    const options = suggestionOptions();
+    options.references.plant_guidance = [{ id: 'care-a', plant_type_id: 'type-a', watering_notes: 'Water early.' }];
+    let referenceReads = 0;
+    options.referenceLoad = async () => {
+      referenceReads += 1;
+      return structuredClone(options.references);
+    };
+    await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
+    await click('Suggestions');
+    const care = () =>
+      [...document.querySelectorAll('#bed-inspector details')].find((item) =>
+        item.querySelector('summary').textContent.startsWith('Care guidance'),
+      );
+    await act(async () => care().querySelector('summary').click());
+    assert.equal(care().open, true);
+    const references = referenceReads,
+      history = globalThis.__fixture.suggestionReads;
+    await act(async () => window.dispatchEvent(new window.Event('focus')));
+    assert.equal(care()?.open, true, 'Care guidance stays open');
+    assert.equal(referenceReads, references, 'the reference catalogue is not read again');
+    assert.equal(globalThis.__fixture.suggestionReads, history + 1, 'the history is');
+  },
+);
+
 test('late suggestion responses after leaving the editor cannot replace the next garden state', async () => {
   let finish;
   await openBed(
