@@ -61,7 +61,6 @@ export function TestGardenPage(props: Omit<GardenEditorProps, 'session'>) {
   const [session] = useState<GardenSession>(() => ({
     bridge,
     renderHeader: plainHeader(props.user),
-    onValidityChange: () => {},
     save: async (current, document) => {
       const data = fixture();
       (data.saves ??= []).push(document);

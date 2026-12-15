@@ -106,7 +106,6 @@ export type BedEditor = {
   redo: () => void;
   back: () => void;
   discardAndBack: () => void;
-  discardDraft: () => void;
   /** Takes the bed resized from its settings as one Undo step; Undo and Redo restore the size too. */
   recordResize: (next: Bed) => void;
   removeAllAreas: () => void;
@@ -269,7 +268,6 @@ export function useBedEditor({
       leave.setConfirmLeave(false);
       void leave.returnToGarden();
     },
-    discardDraft,
     recordResize,
     removeAllAreas,
   };

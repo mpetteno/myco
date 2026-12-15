@@ -29,7 +29,6 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
         />
       ),
     },
-    onValidityChange: () => {},
     busy: screen.busy,
     historyRevision: screen.historyRevision,
     save: screen.draftSave,
@@ -54,7 +53,6 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
       session={session}
       active={screen.editorActive}
       user={props.user}
-      renderHeader={props.renderHeader}
       pickerOpen={props.pickerOpen || screen.editorHidden}
       actions={{
         onSaved: screen.draftSaved,

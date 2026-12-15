@@ -7,7 +7,7 @@ export type GardenSettingsOptions = {
   garden: SavedGarden;
   userId: string;
   onSaved: (garden: SavedGarden) => void;
-  onDelete?: (garden: SavedGarden) => Promise<void>;
+  onDelete: (garden: SavedGarden) => Promise<void>;
   onReload: () => Promise<void>;
 };
 

@@ -46,7 +46,7 @@ export function PreviewGarden({
             composters={document.composters}
             selection={{ selectedId: selected, onSelect: setSelected }}
             camera={{ command, panning }}
-            handlers={{ onEditBed: () => {}, onMoveBed: () => {}, onResizeBed: () => {}, onSetup: () => {} }}
+            handlers={{ onEditBed: () => {} }}
             mode={{ readOnly: true }}
           />
         </div>

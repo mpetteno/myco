@@ -108,7 +108,7 @@ test('Garden opens Today as read-only recorded state with no draft selector or e
   assert.equal(visible('#garden-draft-choice').length, 0);
   assert.equal(button('Undo'), undefined);
   assert.equal(button('Add bed'), undefined);
-  await move(100);
+  assert.equal(canvasProps('garden').handlers.onMoveBed, undefined);
   assert.equal(f().draftWrites, undefined);
   assert.equal(f().historyEvents[0].document.beds[0].xCm, 0);
   assert.equal(document.querySelector('aside input[type="date"]'), null);

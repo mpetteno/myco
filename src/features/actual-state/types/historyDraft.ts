@@ -29,5 +29,6 @@ export type HistoryDraftBridge = {
 export type HistoryEditorOptions = {
   bedId?: string;
   bridge: Ref<HistoryDraftBridge>;
-  onValidityChange: (valid: boolean) => void;
+  /** Hears whether an open bed's draft can be saved; only a correction needs it. */
+  onValidityChange?: (valid: boolean) => void;
 };

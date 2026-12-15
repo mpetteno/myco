@@ -64,7 +64,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const onBedValidityChange = useCallback(
     (valid: boolean) => {
       setBedDraftValid(valid);
-      onValidityChange(valid);
+      onValidityChange?.(valid);
     },
     [onValidityChange],
   );

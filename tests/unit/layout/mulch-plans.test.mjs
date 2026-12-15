@@ -41,12 +41,22 @@ test('malformed areas, layers, snapshots and oversized documents are rejected', 
   for (const value of invalid) assert.ok(model.validateMulchPlan(value, bed));
 });
 
-test('layer order defines the visible surface and previews stay temporary', () => {
-  const original = mulchPlan(),
-    area = original.areas[0];
-  assert.equal(model.visibleMulchLayer(area, null).material.name, 'Wood chips');
-  assert.equal(model.visibleMulchLayer(area, { areaId: area.id, layerId: 'layer-a' }).material.name, 'Straw');
-  assert.equal(area.layers.at(-1).material.name, 'Wood chips');
+test('the top layer gives an area its colour', () => {
+  const plan = mulchPlan(),
+    fills = [];
+  const context = {
+    set fillStyle(value) {
+      fills.push(value);
+    },
+    fillRect() {},
+    beginPath() {},
+    moveTo() {},
+    arc() {},
+    fill() {},
+  };
+  assert.equal(plan.areas[0].layers.at(-1).material.name, 'Wood chips');
+  model.paintMulch(context, plan, []);
+  assert.deepEqual(fills, [model.mulchColor(plan.areas[0].layers.at(-1).material.id)]);
 });
 
 test('mulch rendering punches a union of physical 5 cm circles after all area fills, including edge plants', () => {
@@ -79,7 +89,7 @@ test('mulch rendering punches a union of physical 5 cm circles after all area fi
     { xCm: 52, yCm: 20 },
     { xCm: -2, yCm: 30 },
   ];
-  model.paintMulch(context, draft, points, null);
+  model.paintMulch(context, draft, points);
   assert.deepEqual(order, ['area', 'area', 'path', 'clearance']);
   assert.ok(fills.every((fill) => fill.operation === 'source-over' && fill.color === model.mulchColor(chips.id)));
   assert.deepEqual(
@@ -113,7 +123,6 @@ test('a mulch surface is drawn at the screen resolution of the whole bed', () =>
     model.createMulchSurface(mulchPlan(), [], {
       bed: { widthCm: 10, lengthCm: 20 },
       pixelsPerCm: 30,
-      preview: null,
     });
     assert.equal(surface.width, 600);
     assert.equal(surface.height, 1200);

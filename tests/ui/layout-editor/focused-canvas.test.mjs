@@ -332,7 +332,6 @@ test('garden handles keep their preview across a drag and resize their areas and
           onResizeBed: (id, bounds) => commits.push(bounds),
           onResizeBlocked: (error) => blocked.push(error),
           onEditBed() {},
-          onSetup() {},
         },
         mode: { resizing: true },
       }),
@@ -384,7 +383,7 @@ test('garden canvas shows dimensions only for the selected bed in both editing a
   const props = {
     dimensions: { widthCm: 500, lengthCm: 500 },
     beds: [bed, other],
-    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
   };
   const render = (selectedId, readOnly) =>
     act(async () =>
@@ -421,7 +420,6 @@ test('garden canvas selects and moves composter footprints without bed handles i
       onMoveBed() {},
       onResizeBed() {},
       onEditBed: (id) => opened.push(id),
-      onSetup() {},
     },
   };
   const onSelect = (...selection) => selections.push(selection);
@@ -514,7 +512,7 @@ test('opening a composter sidebar shortens its label without shifting the label 
     beds: [bed],
     composters: [bin],
     selection: { selectedId: bin.id, onSelect() {} },
-    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
   };
   for (const { closedWidth, openWidth, height, rotation } of [
     { closedWidth: 1000, openWidth: 610, height: 600, rotation: 0 },
@@ -552,7 +550,7 @@ test('garden keyboard selection replaces the removed bed list and respects read-
   const props = {
     dimensions: { widthCm: 500, lengthCm: 500 },
     beds: [bed, other],
-    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed: (id) => opened.push(id), onSetup() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed: (id) => opened.push(id) },
   };
   const onSelect = (id) => selected.push(id);
   const render = ({ selectedId = null, ...mode }) =>
@@ -604,7 +602,7 @@ test('garden dimensions match the displayed axes and update with the layout', as
     dimensions: { widthCm: 900, lengthCm: 350 },
     beds: [],
     selection: { selectedId: null, onSelect() {} },
-    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
     mode: { showDimensions: true },
   };
   const render = (overrides) => act(async () => root.render(createElement(GardenCanvas, { ...props, ...overrides })));
@@ -617,9 +615,6 @@ test('garden dimensions match the displayed axes and update with the layout', as
   globalThis.__focusSize = { width: 320, height: 600 };
   await render({ dimensions: { widthCm: 900, lengthCm: 400 } });
   assert.deepEqual(labels(), ['400 cm', '900 cm']);
-
-  await render({ dimensions: null });
-  assert.deepEqual(labels(), []);
 });
 
 test('garden focus, zoom and fit retain the chosen bed, stable camera and model geometry in either rotation', async () => {
@@ -636,7 +631,6 @@ test('garden focus, zoom and fit retain the chosen bed, stable camera and model 
         onMoveBed: (...args) => writes.push(args),
         onResizeBed: (...args) => writes.push(args),
         onEditBed() {},
-        onSetup() {},
       },
     };
     const onSelect = (id) => writes.push(id);
@@ -694,7 +688,6 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
       onMoveBed: (...args) => writes.push(args),
       onResizeBed: (...args) => writes.push(args),
       onEditBed: (id) => writes.push(id),
-      onSetup() {},
     },
     mode: { resizing: true },
   };
@@ -822,7 +815,7 @@ test('a camera command is applied once: a canvas that mounts again, or comes bac
   globalThis.__focusSize = { width: 1000, height: 600 };
   const props = {
     dimensions: { widthCm: 1000, lengthCm: 500 },
-    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
     beds: [bed],
     selection: { selectedId: bed.id, onSelect() {} },
   };
@@ -853,7 +846,7 @@ test('Zoom in after Focus on a small bed in a large garden makes the plan larger
   const small = { ...bed, xCm: 1000, yCm: 1000, widthCm: 20, lengthCm: 20 };
   const props = {
     dimensions: { widthCm: 2000, lengthCm: 2000 },
-    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
     beds: [small],
     selection: { selectedId: small.id, onSelect() {} },
   };

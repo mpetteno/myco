@@ -338,6 +338,7 @@ export async function openPageAlone(options = {}) {
               f().metadata = value;
             },
             onChooseGardens: () => {},
+            onDeleteGarden: async () => {},
             pickerOpen: false,
             fullCalendar: { active: false, onBack: () => {}, backLabel: 'Back' },
             onOpenCalendar: () => assert.fail('This page has no full calendar'),

@@ -46,7 +46,6 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
       session={session}
       active={props.active !== false && screen.page === 'drafts' && !screen.editorHidden}
       user={props.user}
-      renderHeader={props.renderHeader}
       pickerOpen={props.pickerOpen || screen.editorHidden}
       actions={{
         onSaved: screen.correctionSaved,

@@ -94,8 +94,6 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
             },
             onResizeBlocked: canvas.setResizeError,
             onEditBed: handlers.editBed,
-            // The editor always has the garden's size, so it never asks to set it up.
-            onSetup: () => {},
           }}
           mode={{
             showDimensions: true,

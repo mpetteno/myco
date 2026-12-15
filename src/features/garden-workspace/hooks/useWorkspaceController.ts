@@ -110,13 +110,11 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
       ws.setMetadata(value);
       props.onSaved(value);
     },
-    onDelete: props.onDeleteGarden
-      ? async (value) => {
-          if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
-          await ws.flushDraft();
-          await props.onDeleteGarden!(value);
-        }
-      : undefined,
+    onDelete: async (value) => {
+      if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
+      await ws.flushDraft();
+      await props.onDeleteGarden(value);
+    },
     onReload: async () => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
       await ws.flushDraft();

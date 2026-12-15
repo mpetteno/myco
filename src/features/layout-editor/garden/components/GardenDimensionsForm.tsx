@@ -13,7 +13,7 @@ import { NumberField } from '@/shared/ui/NumberField';
 
 type GardenDimensionsFormProps = {
   onApply: (dimensions: GardenDimensions) => string | null;
-  dimensions: GardenDimensions | null;
+  dimensions: GardenDimensions;
   /** Called after a size is applied exactly as typed. A rounded size keeps the form open so its message is seen. */
   onApplied?: () => void;
 };
@@ -22,17 +22,17 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
   const { t } = useI18n();
   const helpId = useScopedId('dimension-help'),
     errorId = useScopedId('dimension-error');
-  const [width, setWidth] = useState(dimensions ? String(dimensions.widthCm) : '');
-  const [length, setLength] = useState(dimensions ? String(dimensions.lengthCm) : '');
+  const [width, setWidth] = useState(String(dimensions.widthCm));
+  const [length, setLength] = useState(String(dimensions.lengthCm));
   const [error, setError] = useState('');
   // What the last apply says, with the size it applied.
   const [applied, setApplied] = useState<{ text: string; size: string }>();
-  const size = dimensions ? `${dimensions.widthCm}×${dimensions.lengthCm}` : '';
+  const size = `${dimensions.widthCm}×${dimensions.lengthCm}`;
   // Undo, Redo or another editor can change the size while the form is open: show the size now in
   // force, and drop the message of a size no longer in force.
-  if (useChanged([dimensions?.widthCm, dimensions?.lengthCm])) {
-    setWidth(dimensions ? String(dimensions.widthCm) : '');
-    setLength(dimensions ? String(dimensions.lengthCm) : '');
+  if (useChanged([dimensions.widthCm, dimensions.lengthCm])) {
+    setWidth(String(dimensions.widthCm));
+    setLength(String(dimensions.lengthCm));
     setError('');
     if (applied && applied.size !== size) setApplied(undefined);
   }
