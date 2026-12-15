@@ -27,7 +27,9 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      # The database tests apply every migration to a fresh database first.
+      # How many cores the runner has, to choose how many test files run at once.
+      - run: nproc
+      # The migrations are applied once to a fresh database, and each database test file opens a copy.
       - run: npm test
       - run: npm run typecheck
       - run: npm run build

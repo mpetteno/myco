@@ -2,13 +2,19 @@
  * Builds a test database the way a fresh environment is built: the Supabase
  * stand-in (supabase-stand-in.sql), then every migration in order. Every
  * database test starts here, so they all run against the schema that is deployed.
+ *
+ * `npm test` builds that database once per run (global-setup.mjs) and each file
+ * opens a copy of it; a file run on its own builds it itself.
  */
 
 import { readFile, readdir } from 'node:fs/promises';
 
 import { PGlite } from '@electric-sql/pglite';
 
-let sources;
+/** The environment variable that names the dump global-setup.mjs wrote for this run. */
+export const MIGRATED_DATABASE_DUMP = 'MYCO_TEST_MIGRATED_DATABASE';
+
+let sources, dump;
 
 async function schemaSources() {
   const names = (await readdir('db/migrations')).filter((name) => name.endsWith('.sql')).sort();
@@ -26,9 +32,9 @@ async function schemaSources() {
  * through the same role and claim PostgREST sets.
  */
 export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {}) {
-  const db = new PGlite();
-  sources ??= schemaSources();
-  for (const sql of await sources) await db.exec(sql);
+  const path = process.env[MIGRATED_DATABASE_DUMP];
+  if (path) dump ??= readFile(path).then((bytes) => new Blob([bytes]));
+  const db = path ? await PGlite.create({ loadDataDir: await dump }) : await migratedDatabase();
   const accounts = [
     [users, new Date()],
     [unconfirmedUsers, null],
@@ -38,6 +44,14 @@ export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {})
       await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)', [id, email, confirmedAt]);
     }
   }
+  return db;
+}
+
+/** A new database with the Supabase stand-in and every migration applied. */
+export async function migratedDatabase() {
+  const db = new PGlite();
+  sources ??= schemaSources();
+  for (const sql of await sources) await db.exec(sql);
   return db;
 }
 

@@ -241,7 +241,7 @@ Tests are grouped by what they need to run, then by app area:
 
 | Folder | Holds | Run alone with |
 | --- | --- | --- |
-| `tests/unit/` | pure functions, nothing but Node | `npm run test:unit` |
+| `tests/unit/` | pure functions, nothing but Node | `npm run test:unit` (all files in one process) |
 | `tests/ui/` | React components and hooks in jsdom, repositories replaced by stand-ins | `npm run test:ui` |
 | `tests/repository/` | repositories against a Supabase client with mocked HTTP | `npm run test:repository` |
 | `tests/database/` | migrations, row security and RPCs in PGlite, one folder per migration | `npm run test:database` |
@@ -276,7 +276,11 @@ What the tests share lives in `tests/support/`:
   `catalogue.mjs` builds `catalogue-page-modules.ts`. A helper only one test
   file uses stays in that file.
 - `database.mjs` builds a database from the Supabase stand-in
-  (`supabase-stand-in.sql`) and every migration.
+  (`supabase-stand-in.sql`) and every migration. `npm test` builds it once
+  per run (`global-setup.mjs`, through Node's `--test-global-setup`) and
+  each file opens a copy; a file run on its own builds it itself.
+  `databaseCopies` does the same inside one file: it builds a prepared
+  database once and gives each test its own copy.
 - `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
   more than one test file. `fixtures/activities.mjs` holds the database call helpers
   the activities and records tests share.
