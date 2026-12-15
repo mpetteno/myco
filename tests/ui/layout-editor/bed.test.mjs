@@ -343,24 +343,20 @@ test('a resize from the bed settings is one Undo step, and the area added before
   assert.equal(canvasProps().plan.areas[0].widthCm, 95);
 });
 
-test(
-  'a resize that changes no area adds no Undo step, and a later Undo keeps the new size',
-  { todo: 'red: the size stays linked to the plan from before the resize (Stage 2)' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan() });
-    await click('Settings');
-    await type('bed-width', '95');
-    await click('Save bed');
-    const saved = () => globalThis.__fixture.saves.at(-1).beds[0];
-    assert.equal(saved().widthCm, 95);
-    assert.equal(button('Undo').disabled, true, 'an empty plan has nothing to undo');
-    await click('Add area');
-    assert.equal(canvasProps().plan.areas.length, 1);
-    await click('Undo');
-    assert.equal(canvasProps().plan.areas.length, 0);
-    assert.equal(saved().widthCm, 95, 'Undo of the area keeps the new size');
-  },
-);
+test('a resize that changes no area adds no Undo step, and a later Undo keeps the new size', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan() });
+  await click('Settings');
+  await type('bed-width', '95');
+  await click('Save bed');
+  const saved = () => globalThis.__fixture.saves.at(-1).beds[0];
+  assert.equal(saved().widthCm, 95);
+  assert.equal(button('Undo').disabled, true, 'an empty plan has nothing to undo');
+  await click('Add area');
+  assert.equal(canvasProps().plan.areas.length, 1);
+  await click('Undo');
+  assert.equal(canvasProps().plan.areas.length, 0);
+  assert.equal(saved().widthCm, 95, 'Undo of the area keeps the new size');
+});
 
 test('with a save conflict, every bed edit waits for Reload while the camera still moves', async () => {
   await openBed();

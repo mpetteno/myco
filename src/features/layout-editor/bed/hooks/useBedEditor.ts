@@ -279,16 +279,17 @@ export function useBedEditor({
 }
 
 // A resize from the settings as one step of the plan history. The bed size of the plans on either
-// side of a resize is kept; any other plan has the size of the bed. Across a resize, Undo and Redo
-// save the plan with its bed size in one change, and return why that failed, or null.
+// side of a resize is kept; any other plan has the size of the bed. A resize that changes no area
+// adds no step, and the plan shown takes the new size. Across a resize, Undo and Redo save the plan
+// with its bed size in one change, and return why that failed, or null.
 function useResizeSteps({ bed, edits, onSavePlan, markSaved }: ResizeStepOptions) {
   const [sizes] = useState(() => new WeakMap<BedAreaPlan, GardenDimensions>());
   return {
     record(next: Bed) {
       const value = areaPlanFromBed(next);
-      sizes.set(edits.current.current, { widthCm: bed.widthCm, lengthCm: bed.lengthCm });
-      sizes.set(value, { widthCm: next.widthCm, lengthCm: next.lengthCm });
-      edits.setValue(value);
+      const previous = edits.current.current;
+      if (edits.setValue(value)) sizes.set(previous, { widthCm: bed.widthCm, lengthCm: bed.lengthCm });
+      sizes.set(edits.current.current, { widthCm: next.widthCm, lengthCm: next.lengthCm });
       markSaved(value);
     },
     restore(next: BedAreaPlan): string | null {
