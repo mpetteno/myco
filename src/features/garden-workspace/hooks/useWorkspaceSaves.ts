@@ -126,7 +126,7 @@ export function useWorkspaceSaves(
 
   const draftSave: GardenSession['save'] = async (current, document) => {
     const selected = ws.selectedDraft();
-    if (!selected) throw new Error(t('workspace.noDrafts'));
+    if (!selected) throw storageError('workspace.noDrafts');
     const snapshot = documentOf(document);
     const key = JSON.stringify(['save', selected.id, current.version, snapshot]);
     const value = await saveDraft(

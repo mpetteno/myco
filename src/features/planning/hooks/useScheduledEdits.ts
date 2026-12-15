@@ -10,7 +10,7 @@ import { loadPlannedTask, reviseTransplantBatch } from '@/features/actual-state/
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { Planner } from './plannerContext';
@@ -51,7 +51,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         task.sourceDraftId !== source.draftId ||
         !task.transplantBatch
       ) {
-        throw new Error(t('timeline.plannedActivityChanged'));
+        throw storageError('timeline.plannedActivityChanged');
       }
       const batch = { ...task.transplantBatch, seedbedCount: homeGrownCount(task.transplantBatch) };
       setScheduledEdits((current) => ({ ...current, [id]: { task, batch } }));
@@ -102,7 +102,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         task.sourceDraftId !== source.draftId ||
         !task.transplantBatch
       ) {
-        throw new Error(t('timeline.plannedActivityChanged'));
+        throw storageError('timeline.plannedActivityChanged');
       }
       const batch = {
         ...task.transplantBatch,

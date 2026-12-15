@@ -7,8 +7,8 @@
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useActionSubmit } from './useActionSubmit';
 import type { ActionSubmit } from './useActionSubmit';
@@ -60,7 +60,6 @@ export type WorkspaceScreen = Workspace &
 
 /** The workspace of one garden. */
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
-  const { t } = useI18n();
   const phone = usePhoneLayout();
   const view = useWorkspaceView(props.user.id, props.garden.id);
   const actual = useActualState(props.garden);
@@ -113,13 +112,13 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     },
     onDelete: props.onDeleteGarden
       ? async (value) => {
-          if (ws.correctionRef.current && ws.correctionUnsaved()) throw new Error(t('timeline.discardHelp'));
+          if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
           await ws.flushDraft();
           await props.onDeleteGarden!(value);
         }
       : undefined,
     onReload: async () => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw new Error(t('timeline.discardHelp'));
+      if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
       await ws.flushDraft();
       await props.onReload();
     },

@@ -11,6 +11,8 @@ import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
 import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
+import { GardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -99,8 +101,8 @@ export function useSeedMixtureForm({
         setRefresh(undefined);
         setMessage(t('translation.catalogueSaved'));
         return true;
-      } catch {
-        setError(t('translation.savedRefreshFailed'));
+      } catch (problem) {
+        setError(reloadFailure(problem, t));
       }
     } catch (failure) {
       setError(catalogueErrorMessage(failure, t));
@@ -116,8 +118,8 @@ export function useSeedMixtureForm({
       setRefresh(undefined);
       setError('');
       setMessage(t('translation.catalogueSaved'));
-    } catch {
-      setError(t('translation.savedRefreshFailed'));
+    } catch (problem) {
+      setError(reloadFailure(problem, t));
     } finally {
       setPending(false);
     }
@@ -128,4 +130,11 @@ export function useSeedMixtureForm({
 // What the form compares to tell whether it has unsaved changes.
 function fieldsKey({ name, notes, components }: SeedMixtureDetails): string {
   return JSON.stringify([name, notes, components]);
+}
+
+// Why the saved mixture could not be shown again: gone since the save, or the reload failed.
+function reloadFailure(problem: unknown, t: Translator): string {
+  return problem instanceof GardenStorageError && problem.translationKey === 'catalogue.mixtureUnavailable'
+    ? storageErrorText(problem, t)
+    : t('translation.savedRefreshFailed');
 }

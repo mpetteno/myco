@@ -67,7 +67,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
       const edited = seedbedOverride ? { ...garden, seedbed: seedbedOverride } : garden;
       const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
       const planting = removals.length
-        ? removeDraftPlanting(preview, removals, { savedSowings, references: plan.reference.references }, t)
+        ? removeDraftPlanting(preview, removals, { savedSowings, references: plan.reference.references })
         : preview;
       const edits = stagedRemovals.flatMap(({ row }) =>
         isSeedbedPlanType(row.activityType) ? [] : (row.suggestion?.changes ?? []),

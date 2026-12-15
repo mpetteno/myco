@@ -1,7 +1,7 @@
 /*
  * Takes planned sowings and transplants out of a draft's beds and seedbed. A sowing removed on
- * its own leaves the crop in place, to be transplanted from elsewhere. Throws, with a translated
- * message, when the draft no longer holds what is being removed.
+ * its own leaves the crop in place, to be transplanted from elsewhere. Throws an error with a
+ * message key when the draft no longer holds what is being removed.
  * See docs/suggestions.md, "Transplants from the seedbed".
  */
 
@@ -17,7 +17,7 @@ import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey, seedbedRecommendation, MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedLink, SeedbedPlant } from '@/domain/seedbed/seedbed';
-import type { Translator } from '@/shared/i18n/i18n';
+import { storageError } from '@/shared/errors/gardenErrors';
 
 type Removal = {
   readonly activityType: SeedbedPlanType;
@@ -33,7 +33,6 @@ export type RemovalContext = {
 
 // What a removal reads, and what it collects as it goes through the removed lines.
 type Removing = {
-  readonly t: Translator;
   readonly references: ReferenceData | null;
   readonly links: ReadonlyMap<string, SeedbedLink>;
   readonly manual: ReadonlyMap<string, ManualSowing>;
@@ -52,12 +51,10 @@ export function removeDraftPlanting(
   document: GardenDocument,
   removals: readonly Removal[],
   { savedSowings, references }: RemovalContext,
-  t: Translator,
 ): GardenDocument {
   const seedbed = document.seedbed;
-  if (!seedbed) throw new Error(t('timeline.sowingRemovalChanged'));
+  if (!seedbed) throw storageError('timeline.sowingRemovalChanged');
   const removing: Removing = {
-    t,
     references,
     links: new Map(seedbed.links.map((link) => [seedbedLinkKey(link), link])),
     manual: new Map(seedbed.manual.map((entry) => [plantSelectionKey(entry.plant), entry])),
@@ -99,7 +96,7 @@ function sourceLinks(lines: readonly SeedbedPlanLine[]): string[] {
 function removeLine(removing: Removing, removal: Removal, { plant, buffer, sources }: SeedbedPlanLine): void {
   const cropKey = plantSelectionKey(plant);
   if (removal.activityType === 'seedbed_sowing' && buffer > 0) {
-    if (removing.manual.get(cropKey)?.seeds !== buffer) throw new Error(removing.t('timeline.sowingRemovalChanged'));
+    if (removing.manual.get(cropKey)?.seeds !== buffer) throw storageError('timeline.sowingRemovalChanged');
     removing.removedManual.add(cropKey);
   }
   for (const source of sources) removeSource(removing, removal, { plant, cropKey, source });
@@ -115,7 +112,7 @@ function removeSource(
   const { bedId, areaId, count } = source;
   const link = seedbedLinkKey({ bedId, areaId, cropKey });
   const previous = removing.links.get(link);
-  if (!previous) throw new Error(removing.t('timeline.sowingRemovalChanged'));
+  if (!previous) throw storageError('timeline.sowingRemovalChanged');
   if (activityType === 'seedbed_sowing' && !removeCrops) {
     removing.transplantOnly.add(link);
     return;
@@ -136,13 +133,13 @@ function removeSource(
   removing.destinations.set(bedId, areas);
 }
 
-function manualAfterRemoval({ manual: before, removedManual, unassigned, t }: Removing): Map<string, ManualSowing> {
+function manualAfterRemoval({ manual: before, removedManual, unassigned }: Removing): Map<string, ManualSowing> {
   const manual = new Map(before);
   for (const key of removedManual) manual.delete(key);
   for (const [key, moved] of unassigned) {
     const previous = manual.get(key);
     const seeds = (previous?.seeds ?? 0) + moved.seeds;
-    if (seeds > MAX_MANUAL_SEEDS) throw new Error(t('seedbed.checkQuantities'));
+    if (seeds > MAX_MANUAL_SEEDS) throw storageError('seedbed.checkQuantities');
     manual.set(key, { plant: previous?.plant ?? moved.plant, seeds });
   }
   return manual;
@@ -150,32 +147,32 @@ function manualAfterRemoval({ manual: before, removedManual, unassigned, t }: Re
 
 // Every destination must still hold its crop, or the draft changed since the work was planned.
 function bedsAfterRemoval(document: GardenDocument, removing: Removing): Bed[] {
-  const { destinations, t } = removing;
+  const { destinations } = removing;
   const beds = document.beds.map((bed) => {
     const targets = destinations.get(bed.id);
     if (!targets) return bed;
     const plan = bed.areaPlan ?? areaPlanFromBed(bed);
     const areas = plan.areas.flatMap((area) => areaAfterRemoval(removing, bed, targets, area));
-    if (targets.size) throw new Error(t('timeline.sowingRemovalChanged'));
+    if (targets.size) throw storageError('timeline.sowingRemovalChanged');
     destinations.delete(bed.id);
     return { ...bed, areaPlan: { ...plan, areas } };
   });
-  if (destinations.size) throw new Error(t('timeline.sowingRemovalChanged'));
+  if (destinations.size) throw storageError('timeline.sowingRemovalChanged');
   return beds;
 }
 
 // An area left empty by a removed transplant is deleted, unless it is mulched.
 function areaAfterRemoval(
-  { t, eligibleToDelete }: Removing,
+  { eligibleToDelete }: Removing,
   bed: Bed,
   targets: Map<string, Set<string>>,
   area: PlanArea,
 ): PlanArea[] {
   const crops = targets.get(area.id);
   if (!crops) return [area];
-  if (area.kind !== 'rows') throw new Error(t('timeline.sowingRemovalChanged'));
+  if (area.kind !== 'rows') throw storageError('timeline.sowingRemovalChanged');
   const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.plant)));
-  if ([...crops].some((crop) => !present.has(crop))) throw new Error(t('timeline.sowingRemovalChanged'));
+  if ([...crops].some((crop) => !present.has(crop))) throw storageError('timeline.sowingRemovalChanged');
   targets.delete(area.id);
   const next = removeFromArea(area, crops, bed);
   return next.kind === 'unplanted' && !next.mulch.length && eligibleToDelete.has(JSON.stringify([bed.id, area.id]))

@@ -13,7 +13,7 @@ import { dayKey } from '@/domain/records/gardenHistory';
 import { loadPlannedTask, scheduleDraftActivities } from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { Planner } from './plannerContext';
@@ -102,7 +102,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     try {
       const task = await loadPlannedTask(scheduled.id);
       if (task.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
-        throw new Error(t('timeline.plannedActivityChanged'));
+        throw storageError('timeline.plannedActivityChanged');
       }
       plan.setRecording({ task: { ...task, title: scheduled.title, groundWork: scheduled.groundWork } });
     } catch (problem) {

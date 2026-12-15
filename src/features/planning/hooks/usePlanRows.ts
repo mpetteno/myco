@@ -32,6 +32,7 @@ import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import type { PlanRows, ReviewContext, ReviewScheduleProps } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Opening = {
@@ -134,7 +135,7 @@ export function usePlanRows({
     try {
       writeDraftPlan(userId, nextSource, [...otherRows, ...entries]);
     } catch {
-      throw new Error(t('timeline.draftPlanStorageFailed'));
+      throw storageError('timeline.draftPlanStorageFailed');
     }
   }
 

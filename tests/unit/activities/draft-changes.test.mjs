@@ -69,28 +69,20 @@ test('a sowing removed on its own keeps its crop in place, to be transplanted fr
   assert.deepEqual(removed.seedbed.links, [link('rows-1', { sowCount: 6, transplantOnly: true })]);
 });
 
-test(
-  'removing a sowing whose spare seeds were changed elsewhere is refused',
-  { todo: 'red: the refusal is translated text without a key (Stage 2)' },
-  () => {
-    const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [{ plant: leek, seeds: 3 }] });
-    const sowing = {
-      activityType: 'seedbed_sowing',
-      seedbedPlan: [{ plant: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
-    };
-    assert.throws(() => removeDraftPlanting(document, [sowing], context), changed);
-  },
-);
+test('removing a sowing whose spare seeds were changed elsewhere is refused', () => {
+  const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [{ plant: leek, seeds: 3 }] });
+  const sowing = {
+    activityType: 'seedbed_sowing',
+    seedbedPlan: [{ plant: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
+  };
+  assert.throws(() => removeDraftPlanting(document, [sowing], context), changed);
+});
 
-test(
-  'removing a transplant whose area no longer holds the crop is refused',
-  { todo: 'red: the refusal is translated text without a key (Stage 2)' },
-  () => {
-    const other = patternArea('single', { id: 'rows-1' });
-    const document = garden([other], { links: [link('rows-1', { sowCount: 6 })], manual: [] });
-    assert.throws(() => removeDraftPlanting(document, [transplant(source('rows-1', 6))], context), changed);
-  },
-);
+test('removing a transplant whose area no longer holds the crop is refused', () => {
+  const other = patternArea('single', { id: 'rows-1' });
+  const document = garden([other], { links: [link('rows-1', { sowCount: 6 })], manual: [] });
+  assert.throws(() => removeDraftPlanting(document, [transplant(source('rows-1', 6))], context), changed);
+});
 
 test('removing one crop of a mixed row drops its waiting mark and the positions the new row does not have', () => {
   const crop = component('b').plant;

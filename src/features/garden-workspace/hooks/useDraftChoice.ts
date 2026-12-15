@@ -14,6 +14,7 @@ import type { TimelineAction } from '@/features/actual-state/types/timelineActio
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
@@ -91,7 +92,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
         setDrafts((previous) =>
           previous.map((item) => (item.id === value.id ? { ...value, creatorLabel: item.creatorLabel } : item)),
         );
-        throw new Error(t('workspace.draftReopenRequired'));
+        throw storageError('workspace.draftReopenRequired');
       }
       if (
         phoneBedEdit &&
@@ -139,7 +140,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   ) {
     guarded(async () => {
       const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
-      if (!document) throw new Error(t('workspace.noState'));
+      if (!document) throw storageError('workspace.noState');
       if (phoneBedEdit && pickerBed() === phoneBedEdit.id && !document.beds.some((bed) => bed.id === phoneBedEdit.id)) {
         setBedDraftError(t('phone.recordedMissingBed', { name: phoneBedEdit.name }));
         return;

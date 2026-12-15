@@ -16,6 +16,7 @@ import {
   reviewDraftActivities,
 } from '@/features/actual-state/api/activityRepository';
 import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { CalendarRows } from './useCalendarRows';
@@ -99,7 +100,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     const { row, task } = recording;
     if (row) {
       const problem = calendar.invalidActivity({ ...row, plannedDate: details.date }, new Set(), { record: true });
-      if (problem) throw new Error(t(problem));
+      if (problem) throw storageError(problem);
     }
     const payload = row && calendar.rowPayload(row);
     const key = JSON.stringify([

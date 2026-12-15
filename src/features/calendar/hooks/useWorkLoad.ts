@@ -11,8 +11,7 @@ import { taskError } from '@/features/calendar/api/taskErrors';
 import type { TimelineWorkCalendar, WorkData } from '@/features/calendar/types/workCalendar';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
 import { listGardens } from '@/features/gardens/api/gardenRepository';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
-import type { Translator } from '@/shared/i18n/i18n';
+import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { usePlanRequest } from './usePlanRequest';
@@ -73,11 +72,7 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
     };
     void (async () => {
       try {
-        const { available, data: result } = await loadWork(
-          { gardenId: garden.id, scope, selectedKey },
-          current,
-          translate,
-        );
+        const { available, data: result } = await loadWork({ gardenId: garden.id, scope, selectedKey }, current);
         settle(() => {
           setGardens(available);
           setData({ ...result, loaded: true });
@@ -102,7 +97,6 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
 async function loadWork(
   { gardenId, scope, selectedKey }: { gardenId: string; scope: string; selectedKey: string },
   timeline: TimelineWorkCalendar,
-  t: Translator,
 ): Promise<LoadResult> {
   const available = await listGardens();
   const chosen = scopeGardenIds(scope, {
@@ -110,6 +104,6 @@ async function loadWork(
     selected: selectedKey.split(',').filter(Boolean),
     current: gardenId,
   });
-  if (chosen.some((id) => !available.some((item) => item.id === id))) throw Error(t('calendar.selectionStale'));
+  if (chosen.some((id) => !available.some((item) => item.id === id))) throw storageError('calendar.selectionStale');
   return { available, data: await timeline.load(chosen) };
 }
