@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { use, useState, useRef, useEffect } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
@@ -8,6 +8,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
+import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
@@ -28,6 +29,7 @@ export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContent
   const navigation = useWorkspaceNavigation()!;
   const [section, setSection] = useState<CatalogueSectionId>('families');
   const [visited, setVisited] = useState<readonly CatalogueSectionId[]>(['families']);
+  const screenShown = use(ScreenShownScope);
   const [admin, setAdmin] = useState(false);
   const { back: detailBack, register: registerBack } = usePageBackRegistry();
   const scroller = useRef<HTMLDivElement>(null);
@@ -127,7 +129,10 @@ export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContent
             <FieldScope key={item} prefix={item !== section ? `hidden-${item}-` : ''}>
               <PageBackScope enabled={item === section} register={registerBack}>
                 <section hidden={item !== section} inert={item !== section} aria-label={t(sectionLabel(item))}>
-                  <CatalogueSectionPanel userId={userId} section={item} onImported={() => setVisited(['transfer'])} />
+                  {/* A visited section stays mounted; shown again, it loads its data again. */}
+                  <ScreenShownScope value={screenShown && item === section}>
+                    <CatalogueSectionPanel userId={userId} section={item} onImported={() => setVisited(['transfer'])} />
+                  </ScreenShownScope>
                 </section>
               </PageBackScope>
             </FieldScope>

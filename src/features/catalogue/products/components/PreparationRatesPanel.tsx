@@ -21,7 +21,7 @@ export function PreparationRatesPanel({
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [open, setOpen] = useState(false);
-  const catalogue = useGroundCatalogue(userId, open);
+  const catalogue = useGroundCatalogue(userId, { enabled: open });
   const [editing, setEditing] = useState<PreparationRate | 'new'>();
   const data = catalogue.data;
   const rows =

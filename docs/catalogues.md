@@ -318,7 +318,9 @@ the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
 selection and controls. Contextual Back returns to the origin; changing gardens
 continues to use the existing save checks. Catalogue section searches and list
-positions are retained when browsing details or switching sections. Failed saves
+positions are retained when browsing details or switching sections. A section
+shown again loads its entries again without leaving what is open, so an entry
+saved in another section is offered there. Failed saves
 keep all form values and prevent the requested navigation.
 
 Headers use the same 72 px height, title size, alignment and chevron Back control

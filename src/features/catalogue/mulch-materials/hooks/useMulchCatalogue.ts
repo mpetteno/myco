@@ -1,6 +1,7 @@
 /*
  * Loads the mulch catalogue for one person and loads it again on request. A reload, or another
  * person, shows the loading state again and calls onReset so the screen drops what it had open.
+ * Shown again after another section, it loads quietly and keeps what is open.
  * See docs/mulch.md.
  */
 
@@ -11,6 +12,7 @@ import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { useReloadWhenShown } from '@/shared/hooks/useReloadWhenShown';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type MulchCatalogueLoad = {
@@ -27,6 +29,7 @@ export function useMulchCatalogue(userId: string, onReset: () => void): MulchCat
   const [data, setData] = useState<MulchCatalogue | null>(null);
   const [status, setStatus] = useState({ loading: true, error: '' });
   const [request, setRequest] = useState({ userId, attempt: 0 });
+  useReloadWhenShown(() => loadMulchCatalogue(userId), setData);
   // Another person starts over, as a reload does.
   if (request.userId !== userId) {
     setRequest({ userId, attempt: request.attempt });

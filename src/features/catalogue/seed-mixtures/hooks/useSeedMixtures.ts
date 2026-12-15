@@ -1,6 +1,7 @@
 /*
  * Loads the plant catalogue and the seed mixtures together for one person, and loads them again
  * on request. A reload, or another person, shows the loading state again and calls onReset.
+ * Shown again after another section, they load quietly and keep what is open.
  * See docs/catalogues.md, "Seed mixtures".
  */
 
@@ -12,6 +13,7 @@ import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
+import { useReloadWhenShown } from '@/shared/hooks/useReloadWhenShown';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type SeedMixtureData = { readonly catalogue: Catalogue; readonly mixtures: readonly SeedMixture[] };
@@ -31,6 +33,10 @@ export function useSeedMixtures(userId: string, onReset: () => void): SeedMixtur
   const [data, setData] = useState<SeedMixtureData>();
   const [error, setError] = useState('');
   const [request, setRequest] = useState({ userId, attempt: 0 });
+  useReloadWhenShown(
+    () => Promise.all([loadCatalogue(userId), loadSeedMixtures()]),
+    ([catalogue, mixtures]) => setData({ catalogue, mixtures }),
+  );
   // Another person starts over, as a reload does.
   if (request.userId !== userId) {
     setRequest({ userId, attempt: request.attempt });

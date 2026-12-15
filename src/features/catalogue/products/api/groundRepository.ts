@@ -49,8 +49,7 @@ export async function saveGroundCatalogue<T extends keyof Tables>(
 
 export function useGroundCatalogue(
   userId: string,
-  enabled = true,
-  refresh = 0,
+  { enabled = true, refresh = 0 }: { readonly enabled?: boolean; readonly refresh?: number } = {},
 ): { data: GroundCatalogue | undefined; error: boolean; loading: boolean; retry: () => void } {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ userId: string; key: string; data?: GroundCatalogue; error?: true }>();

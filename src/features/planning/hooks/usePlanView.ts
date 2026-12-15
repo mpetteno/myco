@@ -114,7 +114,7 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
       return scope ? [[row.id, scope] as const] : [];
     }),
   );
-  const amendmentCatalogue = useGroundCatalogue(userId, amendmentScopes.size > 0);
+  const amendmentCatalogue = useGroundCatalogue(userId, { enabled: amendmentScopes.size > 0 });
   const amendmentHistory = useAmendmentHistory(
     garden.id,
     `${review.baseId}:${review.baseVersion}`,
