@@ -41,3 +41,18 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
   assert.equal(field('Lost').value, '2');
   assert.equal(f().seedbedEvents.length, 1);
 });
+
+test('a seedbed loss refuses a day after today', { todo: 'red: a future date is accepted (Stage 2)' }, async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T12:00:00Z') });
+  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await switchPage('inspect');
+  await switchView('seedbed');
+  await click('Record loss or discard');
+  assert.equal(field('Date').max, '2026-03-10');
+  await change(field('Date'), '2026-03-11');
+  await change(field('Crop'), plant.id);
+  await change(field('Lost'), '2');
+  await submit();
+  assert.equal(f().seedbedEvents.length, 1);
+  assert.match(currentForm().textContent, /today or an earlier date/);
+});

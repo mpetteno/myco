@@ -14,9 +14,11 @@ import {
   day,
   documentOf,
   f,
+  field,
   garden,
   open,
   record,
+  submit,
   visible,
 } from '../../support/ui/workspace.mjs';
 
@@ -358,3 +360,38 @@ test('garden calendar distinguishes an empty activity history from an available 
   assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Garden layout/);
   assert.match(visible('aside[aria-label="Calendar"]')[0].textContent, /No completed activities yet/);
 });
+
+test(
+  'Record done from the calendar refuses a day after today',
+  { todo: 'red: a future date is accepted (Stage 2)' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
+    const task = {
+      id: 'plan',
+      gardenId: garden.id,
+      bedId: '',
+      activityType: 'care',
+      plannedDate: '2026-02-05',
+      title: 'Water the garden',
+      notes: '',
+      version: 1,
+      order: 1,
+      status: 'planned',
+      plannedSnapshot: documentOf(garden),
+    };
+    await open({ historyEvents: [record('first', '2026-01-02')], tasks: [task] });
+    await calendar();
+    await act(async () => agenda()[0].click());
+    await click('Record done');
+    assert.equal(field('Date').max, '2026-02-05');
+    await change(field('Date'), '2026-02-06');
+    await act(async () => field('I confirm').click());
+    await submit();
+    assert.equal(f().tasks[0].status, 'planned');
+    const alert = visible('[role="alert"]')
+      .map((item) => item.textContent)
+      .join(' ');
+    assert.match(alert, /today or an earlier date/);
+    assert.doesNotMatch(alert, /this draft/);
+  },
+);

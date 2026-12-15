@@ -11,6 +11,7 @@ import {
   day,
   editDraft,
   f,
+  field,
   inspectAction,
   move,
   open,
@@ -139,4 +140,23 @@ test('while a correction reloads, Delete keeps the selected bed', async () => {
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
   );
   assert.equal(canvasProps('garden').beds.length, 1);
+});
+
+test('a correction refuses a day after today', { todo: 'red: a future date is accepted (Stage 2)' }, async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
+  await open({ historyEvents: [record('early', '2026-01-02')] });
+  const before = structuredClone(f().historyEvents);
+  await inspectAction('Correct record');
+  await move(125);
+  await click('Save correction');
+  assert.equal(field('Date').max, '2026-02-05');
+  await change(field('Date'), '2026-02-06');
+  await submit();
+  assert.deepEqual(f().historyEvents, before);
+  assert.match(
+    visible('[role="alert"]')
+      .map((item) => item.textContent)
+      .join(' '),
+    /today or an earlier date/,
+  );
 });
