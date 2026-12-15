@@ -3,6 +3,7 @@ export { GardenGrid } from '@/features/layout-editor/garden/components/GardenGri
 export { BedResizeHandles } from '@/features/layout-editor/bed/components/drawing/BedResizeHandles';
 export { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
 
+export { BedForm } from '@/features/layout-editor/bed/components/inspector/BedForm';
 export { BedShape } from '@/features/layout-editor/bed/components/drawing/BedShape';
 export { PlantEntryForm } from '@/features/catalogue/plants/components/PlantEntryForm';
 

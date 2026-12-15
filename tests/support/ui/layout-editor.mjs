@@ -30,6 +30,7 @@ export const {
   BedResizeHandles,
   AreaCanvasInfo,
   BedShape,
+  BedForm,
   PlantEntryForm,
   WorkspaceNavigation,
   useWorkspaceNavigation,

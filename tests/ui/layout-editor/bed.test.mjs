@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
   canvasProps,
+  BedForm,
   BedShape,
   GardenGrid,
   act,
@@ -358,3 +359,18 @@ test('with a save conflict, every bed edit waits for Reload while the camera sti
   assert.equal(canvasProps().camera.command.action, 'zoom-in');
   assert.equal(globalThis.__fixture.saves.length, saved, 'nothing more is sent');
 });
+
+test(
+  'the bed form follows a bed read again, name included, and its name stops at 100 characters',
+  { todo: 'red: the bed form keeps an old name after a reload (Stage 2)' },
+  async () => {
+    setRoot(createRoot(document.getElementById('root')));
+    const show = (shown) => act(async () => root.render(createElement(BedForm, { bed: shown, onSave: () => null })));
+    await show(bed);
+    const name = document.getElementById('bed-name');
+    await show({ ...bed, name: 'Renamed elsewhere', widthCm: bed.widthCm + 10 });
+    assert.equal(name.value, 'Renamed elsewhere');
+    assert.equal(document.getElementById('bed-width').value, String(bed.widthCm + 10));
+    assert.equal(name.maxLength, 100);
+  },
+);
