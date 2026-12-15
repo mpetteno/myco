@@ -212,7 +212,7 @@ replaces its windows in the same transaction. Direct window writes are denied
 even to catalogue administrators.
 
 New gardens require a region from the dropdown, with an optional city name. The
-list contains the twelve supported central/northern Italian regions. **Edit garden → Garden location** updates
+list contains the twelve supported central/northern Italian regions. **Garden settings → Garden location** updates
 the location of a garden. **Calendar → Open full calendar → Seasonal guidance** automatically
 loads the garden's regional calendar and resolves crop/cultivar overrides. Users cannot
 manually select a calendar. Every garden has a location; the database requires one.
