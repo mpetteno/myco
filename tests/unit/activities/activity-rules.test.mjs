@@ -35,8 +35,8 @@ test('two bed-level proposals of one kind match only in the same bed', () => {
   assert.equal(matchesActivityScope(care('bed-a'), care('bed-b')), false);
 });
 
-test('a transplant ten days away still offers today to prepare the ground, nine days away it does not', () => {
-  const prepare = { type: 'prepare_ground', bedId: 'bed-a' };
+test('a transplant ten days away still offers today to lay out its bed, nine days away it does not', () => {
+  const prepare = { type: 'layout', bedId: 'bed-a' };
   const transplantOn = (date) => [{ activity: { type: 'transplant', bedId: 'bed-a' }, date }];
   assert.deepEqual(preparationTiming(prepare, transplantOn('2026-04-11'), today).recommended, [
     { start: today, end: today },

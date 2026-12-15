@@ -259,7 +259,7 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   );
 });
 
-test('one bed preparation date follows the earliest assigned transplant in the bed', async (t) => {
+test('one layout preparation date follows the earliest assigned transplant in the areas it changes', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const secondArea = patternArea('single', {
@@ -288,11 +288,11 @@ test('one bed preparation date follows the earliest assigned transplant in the b
       ],
     },
     {
-      type: 'prepare_ground',
+      type: 'layout',
       bedId: bed.id,
-      preparationAreaChanges: true,
       changes: [
         { facet: 'prepare-area', bed: bed.id, area: fixture.area.id, before: fixture.area, after: fixture.area },
+        { facet: 'prepare-area', bed: bed.id, area: secondArea.id, before: secondArea, after: secondArea },
       ],
     },
   );
@@ -303,7 +303,7 @@ test('one bed preparation date follows the earliest assigned transplant in the b
     [...document.querySelectorAll('details[data-draft-activity-card]')].filter((card) =>
       card.querySelector(':scope > summary').textContent.startsWith(prefix),
     );
-  const preparation = () => cards('Prepare ground')[0];
+  const preparation = () => cards('Layout work')[0];
   const firstCrop = () => cards('Transplant · Type A')[0];
   const secondCrop = () => cards('Transplant · Second crop')[0];
   const expand = (card) => act(async () => card.querySelector(':scope > summary').click());
@@ -314,7 +314,7 @@ test('one bed preparation date follows the earliest assigned transplant in the b
   await expand(preparation());
   await expand(firstCrop());
   await expand(secondCrop());
-  assert.equal(cards('Prepare ground').length, 1);
+  assert.equal(cards('Layout work').length, 1);
   assert.equal(suggested(), undefined);
   await choosePlanDate(firstCrop(), '2026-05-05');
   assert.equal(suggested(), undefined);
@@ -326,16 +326,16 @@ test('one bed preparation date follows the earliest assigned transplant in the b
   await choosePlanDate(firstCrop(), '2026-04-15');
   await selectPlant(firstCrop());
   assert.match(preparation().textContent, /Preparation window · Mar 31.*Apr 5/);
-  assert.equal(cards('Prepare ground').length, 1);
+  assert.equal(cards('Layout work').length, 1);
 
   const date = '2026-04-04';
   assert.equal(suggested().textContent, 'Use suggested date · Apr 4, 2026');
   await choosePlanDate(draftCalendar(), date);
   const agenda = () => draftCalendar().querySelector('[aria-label="Activities"]');
-  assert.equal(rowButton(agenda(), 'Prepare ground'), undefined);
+  assert.equal(rowButton(agenda(), 'Layout work'), undefined);
   assert.doesNotMatch(firstCrop().textContent, /Use suggested date|Preparation window/);
   await act(async () => suggested().click());
-  assert.ok(rowButton(agenda(), 'Prepare ground'));
+  assert.ok(rowButton(agenda(), 'Layout work'));
   await clearPlants(firstCrop());
   assert.match(preparation().textContent, /Preparation window · Apr 7.*12/);
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
@@ -365,16 +365,16 @@ test('one bed preparation date follows the earliest assigned transplant in the b
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
 });
 
-test('bed preparation for direct-sown crops follows a chosen sowing date', async (t) => {
+test('layout preparation for direct-sown crops follows a chosen sowing date', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.drafts[0].document.seedbed.links = [];
-  fixture.activityProposals.push({ type: 'prepare_ground', bedId: fixture.bed.id });
+  fixture.activityProposals.push({ type: 'layout', bedId: fixture.bed.id });
   await open(fixture);
   await editDraft();
   await click('Plan draft');
   const sowing = activityRow('Planting');
-  const preparation = activityRow('Prepare ground');
+  const preparation = activityRow('Layout work');
   assert.ok(rowButton(sowing, 'Use suggested date'));
   assert.equal(rowButton(preparation, 'Use suggested date'), undefined);
   await click('Add activity');

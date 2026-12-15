@@ -13,7 +13,6 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed, BedBounds } from './bed';
 import type { GardenDimensions } from './garden';
-import type { GroundWork } from './groundWork';
 import type { BedMulchPlan, MulchLayer } from './mulchPlan';
 import type { ClearanceArea, PlantClearances } from './plantClearances';
 import type { PlantSnapshot, RowDirection } from './plantingPlan';
@@ -42,7 +41,6 @@ type AreaBase = BedBounds & {
   readonly name: string;
   readonly purpose: AreaPurpose;
   readonly mulch: readonly MulchLayer[];
-  readonly groundWork?: readonly GroundWork[];
 };
 
 export type PatternRowArea = AreaBase & {
@@ -71,7 +69,6 @@ export type BedAreaPlan = {
   readonly version: typeof AREA_PLAN_FORMAT;
   readonly respectAreaSpacing: false;
   readonly areas: readonly PlanArea[];
-  readonly groundWork?: readonly GroundWork[];
 };
 
 export type SingleCrop = Extract<RowPattern, { readonly kind: 'single' }>;

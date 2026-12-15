@@ -2,7 +2,7 @@
 --
 -- Completing an activity applies its frozen changes to the garden as last
 -- recorded and writes the result as a new record. Seedbed activities also move
--- seedling stock, and ground work stores the amount of product used.
+-- seedling stock.
 -- An activity can also be recorded as done straight from a draft, without
 -- having been scheduled first.
 begin;
@@ -86,7 +86,6 @@ $$;
 --   seedbed sowing     [{ actual, lost: 0, discarded: 0 }], one per line of the seedbed plan
 --   transplant         [{ actual, lost, discarded }], one per line
 --   transplant batch   [{ positions, actual, lost, discarded, seedbedCount? }]
---   product            the amount applied, as a number
 --   anything else      nothing
 create function public.complete_garden_activity(
   p_garden_id uuid, p_activity_id uuid, p_expected_version bigint, p_request_id uuid, p_completed_date date,
@@ -102,8 +101,6 @@ declare
   batch jsonb; actual jsonb; line jsonb; field text; quantity numeric; index_no integer;
   sowing boolean; confirmed_total numeric := 0; seedbed_changes jsonb := '[]';
   planted jsonb; home_grown numeric; planned_home_grown integer;
-  -- Ground work.
-  amount numeric; scene jsonb; bed jsonb; area jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_activity_id is null or p_request_id is null or p_expected_version is null or p_completed_date is null
@@ -211,27 +208,6 @@ begin
       perform private.check_seedbed_balance(garden.id);
     end if;
 
-  elsif activity.ground_work is not null then
-    if given is not null and jsonb_typeof(given) <> 'number' then
-      raise exception 'Check the amount applied' using errcode = '22023';
-    end if;
-    amount := (given #>> '{}')::numeric;
-    recorded := private.record_activity(garden, activity, p_completed_date, done_notes, p_request_id);
-    if activity.ground_work ? 'product' then
-      if amount is null or amount <= 0 or amount > 9007199254740991 then
-        raise exception 'Check the amount applied' using errcode = '22023';
-      end if;
-      -- The product was dosed for a footprint; it must still be there.
-      scene := coalesce(recorded.scene, (private.latest_record(garden.id, p_completed_date)).scene);
-      bed := private.scene_bed(scene, activity.bed_id);
-      select value into area from jsonb_array_elements(private.bed_areas(bed)) where value->>'id' = activity.area_id;
-      if area is null or private.ground_footprint(bed, area) is distinct from activity.ground_work->'bounds' then
-        raise exception 'Record the scheduled footprint or replan the application' using errcode = 'P4521';
-      end if;
-    elsif amount is not null then
-      raise exception 'Preparation has no product amount' using errcode = '22023';
-    end if;
-
   else
     if activity.activity_changes is null then
       raise exception 'Open the matching activity completion form' using errcode = '22023';
@@ -240,7 +216,7 @@ begin
   end if;
 
   update public.garden_activities set status = 'completed', completed_date = p_completed_date,
-    completed_notes = done_notes, completion_record_id = recorded.id, actual_product_amount = amount,
+    completed_notes = done_notes, completion_record_id = recorded.id,
     completed_transplant_positions = planted, completed_transplant_seedbed_count = home_grown::integer,
     version = version + 1, updated_at = clock_timestamp(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = hash

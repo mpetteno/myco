@@ -28,7 +28,6 @@ export type TimelineSubmission = {
   readonly event: GardenEventDetails;
   readonly target?: PlannedTask;
   readonly actual?: readonly SeedbedActual[];
-  readonly actualProductAmount?: number;
 };
 
 /** Saves what the dialog holds. */

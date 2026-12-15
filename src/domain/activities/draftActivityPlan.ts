@@ -8,7 +8,6 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { FrozenGroundWork, GroundWork, ProductUnit } from '@/domain/layout/groundWork';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
@@ -37,10 +36,6 @@ export type Suggestion = Scope & {
   readonly transplantCropKey?: string;
   readonly transplantBatch?: TransplantBatch;
   readonly sowingBatchId?: string;
-  readonly ground?: GroundWork;
-  readonly groundWork?: FrozenGroundWork;
-  readonly preparationAreaChanges?: boolean;
-  readonly preparationFor?: string;
 };
 
 export type RelatedActivity = Suggestion & {
@@ -75,12 +70,6 @@ export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
   readonly transplantBatch?: TransplantBatch;
   readonly greenManureCut?: GreenManureCutInput;
   readonly greenManureSowing?: boolean;
-  readonly groundWorkId?: string;
-  readonly anchorChoice?: string;
-  readonly anchorDate?: string;
-  readonly preparation?:
-    | { readonly tillOnly: true }
-    | { readonly productId: string; readonly amount: string; readonly unit: ProductUnit };
 };
 
 const activityPhase: Record<ActivityType, number> = {
@@ -88,11 +77,9 @@ const activityPhase: Record<ActivityType, number> = {
   transplant: 0,
   seedbed_sowing: 1,
   layout: 2,
-  prepare_ground: 2,
   seedbed_loss: 3,
   seedbed_discard: 3,
   mulch: 4,
-  apply_product: 5,
   care: 5,
   harvest: 6,
   other: 7,
@@ -181,23 +168,14 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedPlanType, sco
 /** Identifies a proposal across reviews. The planner saves its unscheduled rows in the browser under this key. */
 export function activityKey(row: Suggestion): string {
   if (row.transplantCropKey) return JSON.stringify([row.type, row.bedId, row.areaId, row.transplantCropKey]);
-  const groundId = groundWorkId(row);
-  return JSON.stringify([
-    row.type,
-    row.bedId,
-    row.areaId,
-    row.changes,
-    row.seedbedPlan,
-    ...(groundId ? [groundId] : []),
-  ]);
+  return JSON.stringify([row.type, row.bedId, row.areaId, row.changes, row.seedbedPlan]);
 }
 
 export function matchesActivityScope(proposal: Suggestion, scheduled: Suggestion): boolean {
   if (
     proposal.type !== scheduled.type ||
     (proposal.bedId || '') !== (scheduled.bedId || '') ||
-    (proposal.areaId || '') !== (scheduled.areaId || '') ||
-    groundWorkId(proposal) !== groundWorkId(scheduled)
+    (proposal.areaId || '') !== (scheduled.areaId || '')
   )
     return false;
   const crop = (lines: readonly SeedbedPlanLine[] | undefined) =>
@@ -256,5 +234,3 @@ export function suggestionInstructions(
   }
   return undefined;
 }
-
-const groundWorkId = (row: Suggestion) => row.ground?.id ?? row.groundWork?.work.id;

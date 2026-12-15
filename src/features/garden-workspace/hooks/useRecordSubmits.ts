@@ -27,9 +27,9 @@ export type RecordSubmits = {
 export function useRecordSubmits(ws: Workspace, { showResult, showDate }: InspectionMoves): RecordSubmits {
   const { metadata, token, setTasks } = ws;
 
-  async function complete({ action, current, event, actual, actualProductAmount, requestKey }: SubmitInput) {
+  async function complete({ action, current, event, actual, requestKey }: SubmitInput) {
     if (!action.task) return;
-    const completed = await completePlan(action.task, event, token(requestKey), { actual, actualProductAmount });
+    const completed = await completePlan(action.task, event, token(requestKey), { actual });
     setTasks((previous) => previous.map((item) => (item.id === completed.id ? completed : item)));
     if (isSeedbedOnlyActivity(completed.activityType)) {
       showResult({ kind: 'seedbed', date: completed.completedDate ?? event.date, task: completed }, action.surface);

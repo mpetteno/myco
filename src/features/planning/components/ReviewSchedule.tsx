@@ -82,9 +82,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           task={recording.task}
           start={{ date: today, title: recording.task.title, notes: recording.task.notes }}
           onClose={() => screen.setRecording(undefined)}
-          onSubmit={({ event, actual, actualProductAmount }) =>
-            screen.completeActivity(event, actual, actualProductAmount)
-          }
+          onSubmit={({ event, actual }) => screen.completeActivity(event, actual)}
         />
       )}
     </PlannerContext>

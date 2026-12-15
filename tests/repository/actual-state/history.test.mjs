@@ -204,13 +204,13 @@ test('drafts are listed in pages with their creator labels and closed state', as
 
 test('a refused activity request shows the message for its code, and only a changed row is a conflict', () => {
   const stale = repository.timelineError({ code: '40001' });
-  const archivedProduct = repository.timelineError({ code: 'P4520' });
+  const unchosen = repository.timelineError({ code: 'P4525' });
   const unknown = repository.timelineError({ code: 'XX000' });
 
   assert.equal(stale.translationKey, 'timeline.conflict');
   assert.equal(stale.conflict, true);
-  assert.equal(archivedProduct.translationKey, 'ground.chooseActive');
-  assert.equal(archivedProduct.conflict, false);
+  assert.equal(unchosen.translationKey, 'timeline.invalidTransplantPositions');
+  assert.equal(unchosen.conflict, false);
   assert.equal(unknown.translationKey, 'timeline.connection');
 });
 

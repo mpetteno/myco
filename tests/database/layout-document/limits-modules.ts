@@ -3,7 +3,6 @@ export { MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, validateWork } from '@/domain/act
 export { MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
 export { MAX_AREAS, MAX_SOWING_DENSITY } from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
-export { MAX_GROUND_WORK_ROWS, validGroundWork } from '@/domain/layout/groundWork';
 export { MAX_MULCH_LAYERS } from '@/domain/layout/mulchPlan';
 export { MAX_PREVIEW_PLANTS } from '@/domain/layout/plantingPlan';
 export { MAX_ROW_COMPONENTS } from '@/domain/layout/rowPattern';

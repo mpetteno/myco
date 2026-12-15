@@ -15,8 +15,7 @@
 -- change when the catalogue does.
 --
 -- A draft document is a scene that may also hold `seedbed` (what to raise as
--- seedlings) and `groundWork` on a bed's plan or on an area (products to apply,
--- ground to prepare). Records never store ground work.
+-- seedlings).
 --
 -- Every measure is in centimetres on a 5 cm grid.
 begin;
@@ -464,54 +463,6 @@ exception when others then return false;
 end;
 $$;
 
--- Ground work rows of a bed plan or, with `area`, of an area. Only an area can
--- receive a product.
-create function private.valid_ground_work(rows jsonb, area boolean) returns boolean
-language plpgsql immutable set search_path = '' as $$
-declare item jsonb; row_id uuid; ids uuid[] := '{}'; dose jsonb; amount numeric;
-begin
-  if rows is null then return true; end if;
-  if jsonb_typeof(rows) is distinct from 'array' or jsonb_array_length(rows)>100 then return false; end if;
-  for item in select value from jsonb_array_elements(rows) loop
-    row_id := (item->>'id')::uuid;
-    if row_id is null or row_id=any(ids)
-      or jsonb_typeof(item->'title') is distinct from 'string' or length(btrim(item->>'title')) not between 1 and 120
-      or jsonb_typeof(item->'notes') is distinct from 'string' or length(item->>'notes')>2000
-      or coalesce(item->>'type','') not in ('apply_product','prepare_ground') then return false; end if;
-    ids := array_append(ids,row_id);
-    if item->>'type'='apply_product' then
-      dose := item->'dose'; amount := (dose->>'amount')::numeric;
-      if not area or (item->>'productId')::uuid is null or jsonb_typeof(dose->'amount') is distinct from 'number'
-        or amount<=0 or amount>9007199254740991 or coalesce(dose->>'unit','') not in ('g','kg','mL','L')
-        or coalesce(dose->>'basis','') not in ('fixed','area')
-        or (item ? 'preparation' and (jsonb_typeof(item->'preparation') is distinct from 'string'
-          or length(item->>'preparation')>2000)) then return false; end if;
-    end if;
-  end loop;
-  return true;
-exception when invalid_text_representation or numeric_value_out_of_range then return false;
-end; $$;
-
--- Ground work of a whole draft: valid rows with ids unique across the draft.
-create function private.valid_draft_ground_work(document jsonb) returns boolean
-language plpgsql immutable set search_path = '' as $$
-declare bed jsonb; area jsonb; ids uuid[];
-begin
-  for bed in select value from jsonb_array_elements(document->'beds') loop
-    if not private.valid_ground_work(bed#>'{areaPlan,groundWork}',false) then return false; end if;
-    for area in select value from jsonb_array_elements(bed#>'{areaPlan,areas}') loop
-      if not private.valid_ground_work(area->'groundWork',true) then return false; end if;
-    end loop;
-  end loop;
-  select array_agg((job->>'id')::uuid) into ids from jsonb_array_elements(document->'beds') b
-    cross join lateral (
-      select value as job from jsonb_array_elements(b#>'{areaPlan,groundWork}')
-      union all
-      select j from jsonb_array_elements(b#>'{areaPlan,areas}') a cross join lateral jsonb_array_elements(a->'groundWork') j
-    ) jobs;
-  return coalesce(cardinality(ids),0)=(select count(distinct value) from unnest(ids) value);
-end; $$;
-
 -- Identifies a crop in the seedbed: the plant type, or one of its cultivars.
 create function private.seedbed_crop_key(plant jsonb) returns text
 language sql immutable set search_path = '' as $$
@@ -692,15 +643,6 @@ language sql immutable set search_path = '' as $$
     'widthCm', item->'widthCm', 'lengthCm', item->'lengthCm') end
 $$;
 
--- Footprint of a bed, or of one of its areas, in garden coordinates.
-create function private.ground_footprint(bed jsonb, area jsonb) returns jsonb
-language sql immutable set search_path = '' as $$
-  select case when bed is null then null when area is null then private.bounds(bed)
-    else jsonb_build_object('xCm', (bed->>'xCm')::bigint + (area->>'xCm')::bigint,
-      'yCm', (bed->>'yCm')::bigint + (area->>'yCm')::bigint,
-      'widthCm', area->'widthCm', 'lengthCm', area->'lengthCm') end
-$$;
-
 -- What grows in an area: everything but its identity, position and mulch.
 -- Null for unplanted ground.
 create function private.area_crop(area jsonb) returns jsonb
@@ -820,19 +762,6 @@ begin
   return jsonb_set(result, '{dimensions,lengthCm}', to_jsonb(greatest(
     (result#>>'{dimensions,lengthCm}')::numeric, (target->>'yCm')::numeric + (target->>'lengthCm')::numeric)));
 end;
-$$;
-
--- A document without the ground work of its beds and areas.
-create function private.strip_ground_work(document jsonb) returns jsonb
-language sql immutable set search_path = '' as $$
-  select case when jsonb_typeof(document->'beds') = 'array' then jsonb_set(document, '{beds}', coalesce((
-    select jsonb_agg(case when jsonb_typeof(bed#>'{areaPlan,areas}') = 'array' then
-      jsonb_set(bed #- '{areaPlan,groundWork}', '{areaPlan,areas}', coalesce((
-        select jsonb_agg(area - 'groundWork' order by ai)
-        from jsonb_array_elements(bed#>'{areaPlan,areas}') with ordinality as a(area, ai)
-      ), '[]'::jsonb)) else bed end order by bi)
-    from jsonb_array_elements(document->'beds') with ordinality as b(bed, bi)
-  ), '[]'::jsonb)) else document end
 $$;
 
 -- ---------------------------------------------------------------------------

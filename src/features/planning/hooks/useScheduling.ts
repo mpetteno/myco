@@ -104,7 +104,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
       if (task.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
         throw storageError('timeline.plannedActivityChanged');
       }
-      plan.setRecording({ task: { ...task, title: scheduled.title, groundWork: scheduled.groundWork } });
+      plan.setRecording({ task: { ...task, title: scheduled.title } });
     } catch (problem) {
       setError(storageErrorText(timelineError(problem), t));
     } finally {

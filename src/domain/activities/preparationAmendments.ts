@@ -87,7 +87,7 @@ export const hasAmendmentAdvice = (items: readonly WorkItem[]): boolean => items
 
 export function preparationAmendmentScope(garden: GardenDocument, activity: Suggestion): AmendmentScope | undefined {
   const bed = garden.beds.find((bed) => bed.id === activity.bedId);
-  if (!bed || (activity.type !== 'prepare_ground' && activity.type !== 'layout')) return;
+  if (!bed || activity.type !== 'layout') return;
   const changes = (activity.changes ?? []).filter((change) => change.bed === bed.id);
   const areasChanged = new Set(
     changes
@@ -98,9 +98,9 @@ export function preparationAmendmentScope(garden: GardenDocument, activity: Sugg
       .map((change) => change.area),
   );
   const newBed = changes.some((change) => change.facet === 'bed' && change.before == null && change.after != null);
-  if (activity.type === 'layout' && !newBed && !areasChanged.size) return;
+  if (!newBed && !areasChanged.size) return;
 
-  const wholeBed = !activity.areaId && (activity.type === 'prepare_ground' || newBed);
+  const wholeBed = !activity.areaId && newBed;
   const areas = areaPlanFromBed(bed)
     .areas.map((area, index) => ({ area, number: index + 1 }))
     .filter(({ area }) => (activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id)));

@@ -587,7 +587,6 @@
   "mix/rows overlapping a sown area": ["planting.validation.areaOverlap",null,"12/2","c9308a52aca67b47","482c566ba2f6b89d"],
   "mix/sown and unplanted only": [null,null,"","b169f7b1a821766e","4f53cda18c2baa0c"],
   "mix/rows with a gap between them": [null,null,"12/2 12/2","4dd5e17b94fe6ef3","16cf1d4eeac46faa"],
-  "mix/plan ground work": [null,null,"12/2","65b18ba2a86763c4","d53ba2c0466de9a0"],
   "capacity/one crop every 5 cm in 700 × 700": [null,null,"18225/135","e89d23a243525a30","0bbc539d3b02e2d8"],
   "capacity/one crop every 5 cm in 725 × 725": [null,null,"19600/140","faf80280ffbf2ce0","6d83085aa57be689"],
   "capacity/one crop every 5 cm in 730 × 730": [null,null,"19881/141","74cb5d4307b426a5","ee530f5bf6203968"],

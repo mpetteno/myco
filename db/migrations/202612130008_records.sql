@@ -92,16 +92,6 @@ select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
 from public.garden_records r;
 grant select on public.garden_record_summaries to authenticated;
 
-create function private.strip_recorded_ground_work() returns trigger
-language plpgsql set search_path = '' as $$
-begin
-  new.scene := private.strip_ground_work(new.scene);
-  return new;
-end;
-$$;
-create trigger garden_records_strip_ground_work before insert or update of scene on public.garden_records
-for each row execute function private.strip_recorded_ground_work();
-
 -- The latest record of a garden up to a day, or up to now.
 create function private.latest_record(p_garden_id uuid, p_until date default null) returns public.garden_records
 language sql stable set search_path = '' as $$

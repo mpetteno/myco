@@ -84,7 +84,7 @@ or field IDs.
    types, geometry in centimetres, validation and derived values. No React, no
    canvas, no backend, so it would survive a rewrite of the screens. Its folders
    follow the database migrations: `layout` (the garden document: beds, areas,
-   planting, mulch, ground work, composters), `catalogue`, `records`,
+   planting, mulch, composters), `catalogue`, `records`,
    `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
 4. `shared`: the UI kit, hooks, navigation, messages, theme, keyboard
    shortcuts, photos, units, shared types such as `AppUser`, the error type
@@ -121,7 +121,7 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 | Data | Authority and lifecycle |
 | --- | --- |
 | Garden identity and access | `gardens` holds name, location, owner, initial dimensions and version. It stores no layout. `garden_members` grants editor access. Layout changes go through `garden_drafts`. |
-| Editable layout | `garden_drafts` stores a versioned JSON document with dimensions, beds, areas, mulch, ground work and draft seedbed data. `save_garden_draft` writes it. New drafts can start from recorded state. |
+| Editable layout | `garden_drafts` stores a versioned JSON document with dimensions, beds, areas, mulch and draft seedbed data. `save_garden_draft` writes it. New drafts can start from recorded state. |
 | Crop ideas | `useBedSuggestions` loads reference data and recorded history. `suggest` evaluates the current draft and advice date in the browser. The ranked shortlist, reasons and advice date are temporary. Applying a suggestion uses the normal draft save path. |
 | Scheduling review | `review_garden_draft` compares the saved draft revision with recorded state. The browser builds proposals and timing guidance from that review. Saved unscheduled dates, instructions and planner rows use browser local storage scoped to user, garden and draft. Scheduling persists the reviewed activities and frozen arrangement. Unplanning can return work to the local review. |
 | Scheduled and recorded work | Planned activities and their frozen snapshots live in `garden_activities`. Completion and direct recording create records through transactional RPCs. `garden_records` stores dated scenes, including bed-scoped records. A scene is the whole garden document a record holds. Inspection uses the effective scene at the selected date. |

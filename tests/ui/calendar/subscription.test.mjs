@@ -31,8 +31,6 @@ const everyType = [
   'transplant',
   'seedbed_loss',
   'seedbed_discard',
-  'prepare_ground',
-  'apply_product',
 ];
 
 const feed = (values = {}) => ({

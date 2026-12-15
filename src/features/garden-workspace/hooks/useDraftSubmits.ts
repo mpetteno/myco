@@ -25,7 +25,6 @@ export type SubmitInput = {
   details: TaskDetails;
   event: GardenEventDetails;
   actual?: readonly SeedbedActual[];
-  actualProductAmount?: number;
   requestKey: string;
 };
 

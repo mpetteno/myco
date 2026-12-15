@@ -316,7 +316,12 @@ test('amendment targets include a scheduled transplant once, without counting cl
   const targetBed = { ...bed, areaPlan: patternPlan(area) };
   const scope = model.preparationAmendmentScope(
     { beds: [targetBed] },
-    { type: 'prepare_ground', bedId: bed.id, areaId: area.id },
+    {
+      type: 'layout',
+      bedId: bed.id,
+      areaId: area.id,
+      changes: [{ facet: 'prepare-area', bed: bed.id, area: area.id, before: area, after: area }],
+    },
   );
   const batch = {
     type: 'transplant',

@@ -1,7 +1,6 @@
 /*
- * Messages about preparing the ground: suggested amendments and product applications in
- * planning, and the products and preparation rates of the catalogue. Each key has English and
- * Italian.
+ * Messages about preparing the ground: suggested amendments in planning, and the products and
+ * preparation rates of the catalogue. Each key has English and Italian.
  */
 
 export const groundMessages = {
@@ -33,8 +32,6 @@ export const groundMessages = {
   'amendment.reviewAmount': 'Adjust the amount to your material, its label and any soil-test guidance.',
   'amendment.invalidAmount': 'Enter a positive amount in grams or kilograms.',
   'amendment.todo': 'Apply {amount} of {material} in {location}.',
-  'phase.till': 'Till the soil',
-  'phase.feed': 'Apply fertilizer or manure',
   'phase.preparationRates': 'Bed preparation rates',
   'phase.categoryRate': 'Default category rate per square metre',
   'phase.ratePerArea': 'Rate per square metre',
@@ -55,17 +52,10 @@ export const groundMessages = {
   'ground.category': 'Category',
   'ground.rate': 'Label rate per square metre',
   'ground.unit': 'Unit',
-  'ground.planned': 'Planned amount',
-  'ground.actual': 'Amount applied',
   'ground.archive': 'Archive',
   'ground.restore': 'Restore',
   'ground.archived': 'Archived',
-  'ground.chooseActive': 'Choose an active product before scheduling.',
   'ground.none': 'None',
-  'ground.anchorChanged': 'The linked planting date or status changed. Review this activity’s date.',
-  'ground.footprint': 'Scheduled footprint: {width} × {length} cm at {x}, {y} cm',
-  'ground.footprintChanged':
-    'Record the scheduled area layout or replan this application against the current footprint.',
 } as const;
 
 export const italianGroundMessages: Record<keyof typeof groundMessages, string> = {
@@ -97,8 +87,6 @@ export const italianGroundMessages: Record<keyof typeof groundMessages, string> 
   'amendment.reviewAmount': 'Adatta la quantità al materiale, alla sua etichetta e alle eventuali analisi del terreno.',
   'amendment.invalidAmount': 'Inserisci una quantità positiva in grammi o chilogrammi.',
   'amendment.todo': 'Distribuisci {amount} di {material} su {location}.',
-  'phase.till': 'Lavora il terreno',
-  'phase.feed': 'Applica concime o letame',
   'phase.preparationRates': 'Dosi per la preparazione',
   'phase.categoryRate': 'Dose predefinita della categoria al metro quadrato',
   'phase.ratePerArea': 'Dose al metro quadrato',
@@ -119,15 +107,8 @@ export const italianGroundMessages: Record<keyof typeof groundMessages, string> 
   'ground.category': 'Categoria',
   'ground.rate': 'Dose da etichetta per metro quadrato',
   'ground.unit': 'Unità',
-  'ground.planned': 'Quantità pianificata',
-  'ground.actual': 'Quantità applicata',
   'ground.archive': 'Archivia',
   'ground.restore': 'Riattiva',
   'ground.archived': 'Archiviato',
-  'ground.chooseActive': 'Scegli un prodotto attivo prima di pianificare.',
   'ground.none': 'Nessuno',
-  'ground.anchorChanged': 'La data o lo stato dell’impianto collegato è cambiato. Controlla la data dell’attività.',
-  'ground.footprint': 'Superficie pianificata: {width} × {length} cm a {x}, {y} cm',
-  'ground.footprintChanged':
-    'Registra la disposizione prevista o ripianifica l’applicazione per la superficie attuale.',
 };

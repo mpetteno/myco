@@ -515,7 +515,6 @@ export function planCorpus() {
     'mix/rows with a gap between them',
     patternPlan(single({ widthCm: 40 }), patternArea('in-row', { id: 'area-b', xCm: 55, widthCm: 45 })),
   );
-  add('mix/plan ground work', { ...patternPlan(single()), groundWork: [] });
 
   // How many plants fit.
   const dense = (values) =>

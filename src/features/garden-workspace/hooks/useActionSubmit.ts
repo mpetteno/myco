@@ -42,20 +42,12 @@ type Saves = {
 export function useActionSubmit(ws: Workspace, { drafts, records, choice, correction, refresh }: Saves): ActionSubmit {
   const { action, metadata, setAction } = ws;
 
-  async function submit({ details, event, target, actual, actualProductAmount }: TimelineSubmission) {
+  async function submit({ details, event, target, actual }: TimelineSubmission) {
     if (!action) return;
     const current = action.garden;
     const selected = ws.selectedDraft();
-    const requestKey = JSON.stringify([
-      action,
-      details,
-      event,
-      target?.id,
-      target?.version,
-      actual,
-      actualProductAmount,
-    ]);
-    const input = { action, current, selected, details, event, actual, actualProductAmount, requestKey };
+    const requestKey = JSON.stringify([action, details, event, target?.id, target?.version, actual]);
+    const input = { action, current, selected, details, event, actual, requestKey };
     let created: GardenDraft | undefined;
     switch (action.kind) {
       case 'copy':

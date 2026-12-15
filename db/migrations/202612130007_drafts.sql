@@ -20,8 +20,7 @@ create table public.garden_drafts (
   last_request_actor uuid references auth.users(id) on delete set null,
   last_request_hash text not null,
   constraint garden_drafts_document_check check (private.valid_scene(document)),
-  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed') or private.valid_draft_seedbed(document->'seedbed')),
-  constraint garden_drafts_valid_ground_work check (private.valid_draft_ground_work(document))
+  constraint garden_drafts_valid_seedbed check (not (document ? 'seedbed') or private.valid_draft_seedbed(document->'seedbed'))
 );
 create index garden_drafts_garden_idx on public.garden_drafts(garden_id, created_at, id);
 
@@ -216,7 +215,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The scene a draft describes, for planning and recording: without its
--- seedbed, ground work and composters. Checks that the draft is open and that
+-- seedbed and composters. Checks that the draft is open and that
 -- the caller saw its current version.
 create function private.draft_scene(garden public.gardens, p_draft_id uuid, p_version bigint) returns jsonb
 language plpgsql set search_path = '' as $$
@@ -230,7 +229,7 @@ begin
   if not found then raise exception 'Draft unavailable' using errcode = '42501'; end if;
   if draft.closed_at is not null then raise exception 'Reopen this draft before using it' using errcode = 'P4524'; end if;
   if draft.version <> p_version then raise exception 'Draft changed; review again' using errcode = '40001'; end if;
-  return private.strip_ground_work(draft.document - array['seedbed', 'composters']);
+  return draft.document - array['seedbed', 'composters'];
 end;
 $$;
 

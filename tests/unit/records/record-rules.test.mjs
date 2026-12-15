@@ -133,17 +133,12 @@ test('seedbed work with a blank count is refused', () => {
   assert.equal(errorOf({ seedbedDone: true, fields }), t('seedbed.checkQuantities'));
 });
 
-test('a product amount that is not a number is refused', () => {
-  assert.equal(errorOf({ productAmount: 'lots' }), t('ground.invalid'));
-});
-
-test('an accepted completion saves the dialog fields as the record and the amount as a number', () => {
-  const checked = rules.checkSubmission(submission({ productAmount: '2.5' }), t);
+test('an accepted completion saves the dialog fields as the record', () => {
+  const checked = rules.checkSubmission(submission(), t);
   assert.deepEqual(checked, {
     error: null,
     event: { date: today, title: 'Water', notes: '' },
     actual: undefined,
-    actualProductAmount: 2.5,
   });
 });
 

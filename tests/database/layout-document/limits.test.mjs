@@ -48,13 +48,6 @@ const plans = {
 
 const sown = (values) => broadcast({ sowing: { kind: 'mixture', mixture: { ...mixture(), ...values } } });
 
-const groundWork = {
-  client: (work) => model.validGroundWork(work, false),
-  server: (work) => server('valid_ground_work($1, false)', work),
-};
-
-const dig = (values = {}) => ({ id: crypto.randomUUID(), type: 'prepare_ground', title: 'Dig', notes: '', ...values });
-
 const workItems = {
   client: (items) => !model.validateWork('', items),
   server: (items) => server('valid_work_items($1)', items),
@@ -107,9 +100,6 @@ const cases = [
   ['the name of a seed mixture', 'MAX_NAME_LENGTH', plans, (n) => [sown({ name: text(n) })]],
   ['the notes of a seed mixture', 'MAX_NOTES_LENGTH', plans, (n) => [sown({ notes: text(n) })]],
   ['the density of a sowing', 'MAX_SOWING_DENSITY', plans, (n) => [broadcast({ density: n })]],
-  ['the ground work of a bed', 'MAX_GROUND_WORK_ROWS', groundWork, (n) => list(n, () => dig())],
-  ['the title of ground work', 'MAX_TITLE_LENGTH', groundWork, (n) => [dig({ title: text(n) })]],
-  ['the notes of ground work', 'MAX_NOTES_LENGTH', groundWork, (n) => [dig({ notes: text(n) })]],
   [
     'the items of a checklist',
     'MAX_WORK_ITEMS',

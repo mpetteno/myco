@@ -21,14 +21,7 @@ export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'oth
 
 export const plannedActivityTypes = [...layoutActivityTypes, 'seedbed_sowing', 'transplant'] as const;
 
-export const activityTypes = [
-  'layout',
-  ...plannedActivityTypes,
-  'seedbed_loss',
-  'seedbed_discard',
-  'prepare_ground',
-  'apply_product',
-] as const;
+export const activityTypes = ['layout', ...plannedActivityTypes, 'seedbed_loss', 'seedbed_discard'] as const;
 
 export type ActivityType = (typeof activityTypes)[number];
 
@@ -44,8 +37,6 @@ export const activityTypeLabels = {
   transplant: 'timeline.transplant',
   seedbed_loss: 'timeline.seedbed_loss',
   seedbed_discard: 'timeline.seedbed_discard',
-  prepare_ground: 'timeline.prepare_ground',
-  apply_product: 'timeline.apply_product',
 } as const satisfies Record<ActivityType, TranslationKey>;
 
 /** What a planned activity can be; a calendar entry is also overdue once its date has passed. */

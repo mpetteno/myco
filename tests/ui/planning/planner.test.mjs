@@ -128,7 +128,7 @@ test('draft review schedules area planting and mulch on independently chosen dat
   assert.match(agenda()[0].textContent, /Mulch/);
 });
 
-test('Plan shows saved titles as written and the place of a preparation separately', async (t) => {
+test('Plan shows saved titles as written and the place of a scheduled task separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const area = patternArea('single', { lengthCm: 100 });
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
@@ -175,9 +175,9 @@ test('Plan shows saved titles as written and the place of a preparation separate
         id: 'scheduled-preparation',
         gardenId: garden.id,
         sourceDraftId: 'draft-a',
-        activityType: 'prepare_ground',
+        activityType: 'care',
         status: 'planned',
-        title: 'Prepare ground',
+        title: 'Loosen soil',
         version: 1,
         order: 2,
       },
@@ -188,9 +188,9 @@ test('Plan shows saved titles as written and the place of a preparation separate
   assert.equal(document.querySelector('#saved-draft legend').textContent, 'Planting · Area 1');
   assert.equal(document.querySelector('#custom-draft legend').textContent, 'Water gently · Herbs · Area 1');
   assert.equal(activityRow('Layout work').querySelector('legend').textContent, 'Layout work');
-  assert.equal(document.querySelector('#scheduled-preparation h4').textContent, 'Prepare ground');
-  const preparationEntry = rowButton(draftCalendar(), 'Prepare ground');
-  assert.equal(preparationEntry.textContent, 'Prepare ground');
+  assert.equal(document.querySelector('#scheduled-preparation h4').textContent, 'Loosen soil');
+  const preparationEntry = rowButton(draftCalendar(), 'Loosen soil');
+  assert.equal(preparationEntry.textContent, 'Loosen soil');
   assert.equal(
     document.getElementById(preparationEntry.getAttribute('aria-describedby')).textContent,
     'Herbs · Area 1',
@@ -201,8 +201,8 @@ test('Plan shows saved titles as written and the place of a preparation separate
 test('both calendars show scheduled titles as saved and the location separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  const titles = ['Prepare ground', 'Layout work', 'Transplant · Type A · Area 1', 'Water gently · Herbs · Area 1'];
-  const types = ['prepare_ground', 'layout', 'transplant', 'care'];
+  const titles = ['Harvest herbs', 'Layout work', 'Transplant · Type A · Area 1', 'Water gently · Herbs · Area 1'];
+  const types = ['harvest', 'layout', 'transplant', 'care'];
   await open({
     ...fixture,
     gardens: [fixture.garden],

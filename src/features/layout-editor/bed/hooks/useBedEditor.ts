@@ -20,7 +20,6 @@ import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed, BedBounds, BedPlans } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { GroundWork } from '@/domain/layout/groundWork';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import type { PlantSnapshot, PlantingAdvice } from '@/domain/layout/plantingPlan';
@@ -76,7 +75,6 @@ export type AreaPlanDraft = {
 export type BedEditor = {
   bed: Bed;
   userId: string;
-  setGroundWork: (areaId: string | undefined, work: readonly GroundWork[]) => void;
   draft: AreaPlanDraft;
   resizing: boolean;
   setResizing: (active: boolean) => void;
@@ -219,12 +217,11 @@ export function useBedEditor({
     setError(resizes.restore(next) ?? '');
   }
   const discardDraft = () => resetFromBed(bed);
-  const { setGroundWork, applySuggestion, ...areaChanges } = changes;
+  const { applySuggestion, ...areaChanges } = changes;
 
   return {
     bed,
     userId,
-    setGroundWork,
     draft: {
       plan,
       setPlan,

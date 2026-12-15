@@ -5,7 +5,6 @@
 
 import { isoDay } from '@/domain/calendar/days';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { FrozenGroundWork } from '@/domain/layout/groundWork';
 import type { GardenEvent } from '@/domain/records/gardenHistory';
 import { compareEvents, dayKey, parseDay } from '@/domain/records/gardenHistory';
 
@@ -42,9 +41,6 @@ export type PlannedTask = GardenTask & {
   readonly plannedSourceVersion?: number;
   readonly greenManureSownOn?: string;
   readonly activityChanges?: readonly ActivityChange[];
-  readonly groundWork?: FrozenGroundWork;
-  readonly actualProductAmount?: number;
-  readonly groundAnchorChanged?: boolean;
   readonly transplantBatch?: TransplantBatch;
   readonly completedTransplantPositions?: readonly string[];
   readonly completedTransplantCount?: number;

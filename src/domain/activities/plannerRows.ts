@@ -131,10 +131,7 @@ export function relatedActivity(task: PlannedTask): RelatedActivity {
     changes: task.activityChanges,
     seedbedPlan: task.seedbedPlan,
     greenManureCut: task.greenManureCut,
-    groundWork: task.groundWork,
-    transplantCropKey:
-      task.transplantBatch?.cropKey ??
-      task.activityChanges?.find((change) => change.facet === 'transplant-crop')?.cropKey,
+    transplantCropKey: task.transplantBatch?.cropKey,
     transplantBatch: task.transplantBatch,
     completedTransplantPositions: task.completedTransplantPositions,
     completedTransplantSeedbedCount: task.completedTransplantSeedbedCount,

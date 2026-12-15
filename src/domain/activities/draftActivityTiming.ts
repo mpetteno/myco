@@ -1,7 +1,7 @@
 /*
  * When a draft activity should be done. Sowing, planting and transplanting take their days from
- * the regional calendar. Ground preparation is dated from the earliest transplant on the ground
- * it prepares, or from the earliest sowing in place when nothing is transplanted there.
+ * the regional calendar. Layout work is dated 10 to 15 days before the earliest transplant on the
+ * ground it prepares, or before the earliest sowing in place when nothing is transplanted there.
  * See docs/suggestions.md, "Choosing an activity date".
  */
 
@@ -23,7 +23,12 @@ import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 
 import { isPreparationActivity } from './activityTitle';
 import type { ActivityReview, Suggestion } from './draftActivityPlan';
-import { preparationWindows } from './preparation';
+import { shiftDay } from './gardenTimeline';
+
+// The ground is prepared ten to fifteen days before planting.
+const PREPARATION_SHORTEST_LEAD_DAYS = 10;
+
+const PREPARATION_LATEST_LEAD_DAYS = 15;
 
 /** The first day an activity may fall on, and what else limits its date. */
 export type TimingOptions = {
@@ -78,17 +83,12 @@ export function preparationTiming(
   today: string,
 ): ActivityTiming | undefined {
   if (!isPreparationActivity(row.type)) return undefined;
-  const scopes =
-    row.type === 'prepare_ground' && row.bedId
-      ? [{ bedId: row.bedId, areaId: row.areaId ?? null }]
-      : (row.changes ?? [])
-          .filter(
-            (change) =>
-              change.facet === 'area' ||
-              change.facet === 'prepare-area' ||
-              (change.facet === 'bed' && change.before == null),
-          )
-          .map((change) => ({ bedId: change.bed, areaId: change.area }));
+  const scopes = (row.changes ?? [])
+    .filter(
+      (change) =>
+        change.facet === 'area' || change.facet === 'prepare-area' || (change.facet === 'bed' && change.before == null),
+    )
+    .map((change) => ({ bedId: change.bed, areaId: change.area }));
   if (!scopes.length && row.bedId && !row.changes?.length)
     scopes.push({
       bedId: row.bedId,
@@ -105,7 +105,7 @@ export function preparationTiming(
     .map((anchor) => anchor.date)
     .filter(Boolean)
     .sort()[0];
-  const [window] = date ? preparationWindows([{ start: date, end: date }], today) : [];
+  const window = date ? preparationWindow(date, today) : undefined;
   return window && windowTiming(window);
 }
 
@@ -168,4 +168,12 @@ export function seedbedShortages(
     const available = balance.get(key) ?? 0;
     return available < crop.needed ? [{ ...crop, available }] : [];
   });
+}
+
+// The days to prepare the ground for a planting on `planting`, from `today` on; none once they are past.
+function preparationWindow(planting: string, today: string): DateRange | undefined {
+  const earliest = shiftDay(planting, -PREPARATION_LATEST_LEAD_DAYS);
+  const end = shiftDay(planting, -PREPARATION_SHORTEST_LEAD_DAYS);
+  if (!earliest || !end || end < today) return undefined;
+  return { start: today > earliest ? today : earliest, end };
 }
