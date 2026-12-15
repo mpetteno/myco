@@ -600,3 +600,22 @@ test('coverage added in Calendar settings covers the region after Back', async (
   await click('Back to seasonal guidance');
   assert.doesNotMatch(document.body.textContent, /No calendar covers this garden/);
 });
+
+test(
+  'saving a product without a connection says so, not that the entry changed',
+  { todo: 'red: an error with no code is read as a conflict (Stage 2)' },
+  async () => {
+    const data = fixture();
+    await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+    await click('Products');
+    await click('Add product');
+    await change('ground-name', 'New product');
+    await change('ground-category', 'products-organic');
+    // A network failure comes back from Supabase with an empty code.
+    data.saveWait = () => Promise.reject({ message: 'TypeError: Failed to fetch', code: '' });
+    await click('Save entry');
+    const alert = document.querySelector('[role="alert"]')?.textContent ?? '';
+    assert.match(alert, /Could not reach the product catalogue/);
+    assert.doesNotMatch(alert, /changed/);
+  },
+);
