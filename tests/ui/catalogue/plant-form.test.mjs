@@ -58,33 +58,29 @@ test('the plant-type catalogue form loads, validates and submits its border-dist
   assert.equal(document.getElementById('catalogue-border-distance'), null);
 });
 
-test(
-  'after a save, a change and a refused save show only the error, not "Catalogue saved."',
-  { todo: 'red: the saved message is set once and never cleared (Stage 2)' },
-  async () => {
-    let calls = 0;
-    await act(async () =>
-      root.render(
-        createElement(PlantEntryForm, {
-          kind: 'family',
-          families,
-          onSave: async () => {
-            calls += 1;
-            if (calls > 1) throw { code: '23505', message: 'duplicate key' };
-          },
-          onCancel() {},
-        }),
-      ),
-    );
-    const status = () => document.querySelector('form [role="status"]').textContent;
-    const alert = () => document.querySelector('form [role="alert"]')?.textContent ?? '';
-    await type('catalogue-entry-name', 'Brassicaceae');
-    await act(async () => document.querySelector('form').requestSubmit());
-    assert.equal(status(), 'Catalogue saved.');
-    await type('catalogue-entry-name', 'Family');
-    assert.equal(status(), '', 'a change clears the saved message');
-    await act(async () => document.querySelector('form').requestSubmit());
-    assert.notEqual(alert(), '');
-    assert.equal(status(), '');
-  },
-);
+test('after a save, a change and a refused save show only the error, not "Catalogue saved."', async () => {
+  let calls = 0;
+  await act(async () =>
+    root.render(
+      createElement(PlantEntryForm, {
+        kind: 'family',
+        families,
+        onSave: async () => {
+          calls += 1;
+          if (calls > 1) throw { code: '23505', message: 'duplicate key' };
+        },
+        onCancel() {},
+      }),
+    ),
+  );
+  const status = () => document.querySelector('form [role="status"]').textContent;
+  const alert = () => document.querySelector('form [role="alert"]')?.textContent ?? '';
+  await type('catalogue-entry-name', 'Brassicaceae');
+  await act(async () => document.querySelector('form').requestSubmit());
+  assert.equal(status(), 'Catalogue saved.');
+  await type('catalogue-entry-name', 'Family');
+  assert.equal(status(), '', 'a change clears the saved message');
+  await act(async () => document.querySelector('form').requestSubmit());
+  assert.notEqual(alert(), '');
+  assert.equal(status(), '');
+});

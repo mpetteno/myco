@@ -64,6 +64,7 @@ export function PlantEntryForm({
     discard: onCancel,
   });
   function change(next: Partial<PlantEntryFields>) {
+    save.clearMessage();
     setFields((value) => ({ ...value, ...next }));
   }
   async function submit(event: FormEvent<HTMLFormElement>) {

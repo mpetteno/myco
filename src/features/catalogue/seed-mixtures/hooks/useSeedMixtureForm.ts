@@ -66,10 +66,13 @@ export function useSeedMixtureForm({
     submit,
     discard: onCancel,
   });
+  // A change, or a new save, drops the saved message.
   function change(values: Partial<SeedMixtureDetails>) {
+    setMessage('');
     setDraft((previous) => ({ ...previous, ...values }));
   }
   function update(index: number, values: Partial<SeedMixtureComponent>) {
+    setMessage('');
     setDraft((previous) => ({
       ...previous,
       components: previous.components.map((item, i) => (i === index ? { ...item, ...values } : item)),
@@ -86,6 +89,7 @@ export function useSeedMixtureForm({
     }
     setPending(true);
     setError('');
+    setMessage('');
     try {
       const reload = await onSave(details);
       setRefresh(() => reload);
