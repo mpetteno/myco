@@ -1,7 +1,7 @@
 /*
  * Searches the Help screen's topics: every word typed must appear in a topic's title, summary,
- * details or keywords, ignoring case and accents. Typing scrolls the reading pane back to the top
- * and, on a wide screen, opens the index.
+ * details or keywords, ignoring case and accents. Typing scrolls the reading back to the top (the
+ * pane on a wide screen, the sheet body on a phone) and, on a wide screen, opens the index.
  */
 
 import { useRef, useState } from 'react';
@@ -24,7 +24,11 @@ export function useGuideSearch(guideTopics: Record<string, GuideTopic>, phone: b
   function updateSearch(value: string) {
     setQuery(value);
     if (!phone && value.trim()) setIndexOpen(true);
-    const pane = phone ? readingPane.current?.closest('[data-phone-overlay] [data-page-scroll]') : readingPane.current;
+    // On a phone the reading pane grows with its text and the sheet body around it scrolls; the search starts
+    // from the pane's parent, because the pane carries the same mark itself.
+    const pane = phone
+      ? readingPane.current?.parentElement?.closest('[data-phone-overlay] [data-page-scroll]')
+      : readingPane.current;
     if (pane) pane.scrollTop = 0;
   }
 
