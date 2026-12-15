@@ -882,3 +882,21 @@ test('leaving a cultivar whose photo blocks saving says why and offers no Save',
   assert.equal(button('Save and leave').disabled, true);
   assert.match(document.querySelector('dialog[open]').textContent, /photo/i);
 });
+
+test(
+  'a crop missing from the loaded data opens as unavailable, with Back and no Retry',
+  { todo: 'red: the missing crop fails as a programming error mapped to the connection message (Stage 2)' },
+  async () => {
+    const data = fixture();
+    await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+    await showCatalogueSection('plants');
+    // Another administrator removed the crop after the list loaded.
+    data.references.plant_types = [];
+    await click('Edit');
+    assert.match(document.body.textContent, /This entry is no longer available/);
+    assert.doesNotMatch(document.body.textContent, /Could not reach/);
+    assert.equal(button('Refresh catalogue'), undefined);
+    assert.equal(button('Retry'), undefined);
+    assert.ok(button('Back to catalogue'));
+  },
+);
