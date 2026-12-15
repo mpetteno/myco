@@ -1,0 +1,48 @@
+/*
+ * The stand-in for noteRepository in the UI tests: the notes are the fixture's `notes`, filtered
+ * as the database would, with each query logged in `noteQueries` and each save in `noteWrites`.
+ * `noteSave` and `photoUpload` let a test hold or fail a save or an upload.
+ */
+
+import { targetKey } from '@/domain/notes/noteModel';
+import type { Note } from '@/domain/notes/noteModel';
+import type * as Real from '@/features/notes/api/noteRepository';
+
+import { clone, fixture, logTo, standsInFor } from './fixture';
+
+export const listNotes: typeof Real.listNotes = async (gardenId, filters) => {
+  const data = fixture();
+  logTo('noteQueries', clone({ gardenId, ...filters }));
+  const { target, kind, category } = filters;
+  const notes = (data.notes ?? []).filter(
+    (note) =>
+      (!target ||
+        targetKey(target) === targetKey(note.target) ||
+        (target.kind === 'seedbed' && note.target.kind === 'seedbed_crop')) &&
+      (!kind || kind === note.target.kind) &&
+      (!category || category === (note.category ?? 'uncategorized')),
+  );
+  return { notes: clone(notes), hasMore: false };
+};
+
+export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedRevision, requestId) => {
+  const data = fixture();
+  logTo('noteWrites', clone({ gardenId, note, expectedRevision, requestId }));
+  await data.noteSave?.();
+  const saved = { ...clone(note), revision: (expectedRevision ?? 0) + 1, createdAt: new Date().toISOString() } as Note;
+  data.notes = [saved, ...(data.notes ?? []).filter((item) => item.id !== note.id)];
+};
+
+export const deleteNote: typeof Real.deleteNote = async (_gardenId, note) => {
+  const data = fixture();
+  data.notes = data.notes?.filter((item) => item.id !== note.id);
+};
+
+export const stageNoteImage: typeof Real.stageNoteImage = async (gardenId, id, file) => {
+  await fixture().photoUpload?.(file);
+  return `${gardenId}/${id}`;
+};
+
+export const downloadNoteImage: typeof Real.downloadNoteImage = async () => new Blob(['photo'], { type: 'image/png' });
+
+standsInFor<typeof Real>({ listNotes, saveNote, deleteNote, stageNoteImage, downloadNoteImage });

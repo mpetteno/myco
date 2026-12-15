@@ -28,10 +28,10 @@ async function makeMixed(kind = 'alternating') {
 
 test('mixed controls retain incomplete drafts, autosave complete choices and Undo/Redo keep the plan format', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   await choose('row-pattern', 'alternating');
   assert.equal(globalThis.__editorCanvas.plan.version, 6);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   await click('Back to garden');
   assert.ok(button('Keep editing'));
   await click('Keep editing');
@@ -42,14 +42,14 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   assert.equal(saved.areas[0].pattern.entries[1].plant.id, 'type-b');
   assert.ok(document.querySelector('h1').parentElement.textContent.includes('15'));
   await click('Undo');
-  assert.equal(globalThis.__editorFixture.saves.length, 1, 'incomplete pattern is not saved');
+  assert.equal(globalThis.__fixture.saves.length, 1, 'incomplete pattern is not saved');
   await click('Undo');
   assert.equal(latestPlan().version, 6);
   assert.equal(latestPlan().areas[0].pattern.kind, 'single');
   await click('Redo');
   await click('Redo');
   assert.deepEqual(latestPlan(), saved);
-  assert.ok(globalThis.__editorFixture.saves.every((document) => document.beds[0].areaPlan.version === 6));
+  assert.ok(globalThis.__fixture.saves.every((document) => document.beds[0].areaPlan.version === 6));
 });
 
 test('entry controls preserve entry IDs while reordering, and add/remove entries as Undo steps', async () => {
@@ -108,7 +108,7 @@ test('discarding an incomplete first mixed pattern restores the single crop with
   assert.equal(globalThis.__editorCanvas.plan.version, 6);
   await click('Back to garden');
   await click('Discard and return');
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   await click('Select fixture bed');
   await click('Edit bed');
   await selectArea();
@@ -215,7 +215,7 @@ test('mixed editor crop swatches match the sequence legend and stay attached to 
     legend.map((item) => item.querySelector('span').style.backgroundColor),
     Object.values(before),
   );
-  assert.equal(globalThis.__editorFixture.saves.length, 0, 'derived colors never save an upgrade or color preferences');
+  assert.equal(globalThis.__fixture.saves.length, 0, 'derived colors never save an upgrade or color preferences');
   await click('Move entry 1 later');
   assert.deepEqual(swatches(), before);
   await choose('in-row-sequence', 'mirrored');
@@ -268,5 +268,5 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   await click('Edit bed');
   await selectArea();
   assert.equal(new Set([...colors, singleColor()]).size, 9, 'the ninth crop must not reuse the first eight colors');
-  assert.equal(globalThis.__editorFixture.saves.length, 0, 'global colors are derived without rewriting the garden');
+  assert.equal(globalThis.__fixture.saves.length, 0, 'global colors are derived without rewriting the garden');
 });

@@ -215,12 +215,13 @@ test('the error of the workspace has a refresh that reads the garden again', asy
   await open();
   await editDraft();
   f().draftSave = async () => {
-    throw Error('Connection failed');
+    // What the client reports when the device is offline: no database code.
+    throw { message: 'TypeError: Failed to fetch', code: '' };
   };
   await move(75);
   await switchPage('inspect');
   const alert = visible('[role="alert"]')[0];
-  assert.match(alert.textContent, /Could not reach garden storage/);
+  assert.match(alert.textContent, /could not be loaded or saved/);
   const drafts = f().drafts;
   let reads = 0;
   Object.defineProperty(f(), 'drafts', {
@@ -241,11 +242,12 @@ test('failed saves preserve fields and save failures remain visible when switchi
   await open();
   await editDraft();
   f().draftSave = async () => {
-    throw Error('Connection failed');
+    // What the client reports when the device is offline: no database code.
+    throw { message: 'TypeError: Failed to fetch', code: '' };
   };
   await move(75);
   await switchPage('inspect');
-  assert.match(visible('[role="alert"]')[0].textContent, /Could not reach garden storage/);
+  assert.match(visible('[role="alert"]')[0].textContent, /could not be loaded or saved/);
   await editDraft();
   assert.equal(canvas().beds[0].xCm, 75);
   f().draftSave = async () => {};

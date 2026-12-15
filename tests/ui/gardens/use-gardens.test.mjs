@@ -4,30 +4,13 @@ import { resolve, join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
-const stub = join(directory, 'repository.mjs');
-
-writeFileSync(
-  stub,
-  `export const listGardens=async()=>globalThis.__gardens.listGate??structuredClone(globalThis.__gardens.documents);
-export const loadGarden=async id=>{if(id===globalThis.__gardens.deniedId)throw {code:'42501'};return structuredClone(globalThis.__gardens.documents.find(g=>g.id===id));};
-export const createGarden=async()=>{throw Error('Unexpected creation')};
-export const deleteGarden=async garden=>{globalThis.__gardens.deletions.push(garden);await globalThis.__gardens.remove?.();globalThis.__gardens.documents=globalThis.__gardens.documents.filter(g=>g.id!==garden.id)};`,
-);
-
 const entry = join(directory, 'entry.ts');
 writeFileSync(entry, `export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/hooks/useGardens.ts'))}`);
 
 const { useGardens } = await loadModule(entry, 'store', {
-  plugins: [
-    {
-      name: 'store-fixture',
-      enforce: 'pre',
-      resolveId(id) {
-        if (id.endsWith('/gardenRepository')) return stub;
-      },
-    },
-  ],
+  plugins: [standInPlugin(['gardenRepository'])],
   external: ['react', 'react/jsx-runtime'],
 });
 
@@ -44,7 +27,7 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
       updatedAt: '2026-11-24',
     },
     second = { ...first, id: 'second', name: 'Other' };
-  globalThis.__gardens = { documents: [first, second], deletions: [] };
+  globalThis.__fixture = { gardens: [first, second], gardenDeletions: [] };
   let store;
   function Probe() {
     store = useGardens('owner');
@@ -54,21 +37,21 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
   await act(async () => root.render(createElement(Probe)));
   assert.equal(store.active.id, 'first');
   assert.equal(store.gardens.length, 2);
-  globalThis.__gardens.remove = async () => {
+  globalThis.__fixture.gardenDelete = async () => {
     throw Error('Offline');
   };
   await act(async () => assert.rejects(store.remove(store.active), /Offline/));
   assert.equal(store.active.id, 'first');
   assert.equal(store.gardens.length, 2);
   let finish;
-  globalThis.__gardens.listGate = new Promise((resolve) => {
+  globalThis.__fixture.gardenListGate = new Promise((resolve) => {
     finish = resolve;
   });
   let refreshing;
   await act(async () => {
     refreshing = store.refresh();
   });
-  globalThis.__gardens.remove = async () => {};
+  globalThis.__fixture.gardenDelete = async () => {};
   await act(async () => store.remove(store.active));
   assert.equal(store.active, null);
   assert.deepEqual(
@@ -96,7 +79,7 @@ test('reload restores the chosen garden for that user and falls back when access
   window.sessionStorage.clear();
   const first = { id: 'first', name: 'Garden', beds: [] };
   const second = { id: 'second', name: 'Other garden', beds: [] };
-  globalThis.__gardens = { documents: [first, second] };
+  globalThis.__fixture = { gardens: [first, second] };
   let store;
   function Probe({ owner }) {
     store = useGardens(owner);
@@ -115,17 +98,17 @@ test('reload restores the chosen garden for that user and falls back when access
   assert.equal(store.active.id, first.id);
   await mount('owner');
   assert.equal(store.active.id, second.id);
-  globalThis.__gardens.documents = [second, first];
-  globalThis.__gardens.deniedId = second.id;
+  globalThis.__fixture.gardens = [second, first];
+  globalThis.__fixture.deniedGardenId = second.id;
   await mount('owner');
   assert.equal(store.active.id, first.id);
   assert.deepEqual(
     store.gardens.map((garden) => garden.id),
     [first.id],
   );
-  globalThis.__gardens.deniedId = undefined;
+  globalThis.__fixture.deniedGardenId = undefined;
   await act(async () => store.choose(second.id));
-  globalThis.__gardens.documents = [first];
+  globalThis.__fixture.gardens = [first];
   await mount('owner');
   assert.equal(store.active.id, first.id);
 });

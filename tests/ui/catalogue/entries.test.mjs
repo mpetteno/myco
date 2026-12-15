@@ -24,17 +24,17 @@ test('mixture editing validates total weight, preserves failed edits and saves c
   await change('mixture-percentage-0', '60');
   await click('Save entry');
   assert.match(document.body.textContent, /must total 100%/);
-  assert.equal(globalThis.__page.writes.length, 0);
+  assert.equal(globalThis.__fixture.writes.length, 0);
   await click('Add component');
   await change('mixture-crop-1', 'crop');
   await change('mixture-percentage-1', '40');
-  globalThis.__page.saveError = true;
+  globalThis.__fixture.saveError = '40001';
   await click('Save entry');
   assert.match(document.body.textContent, /changed/);
   assert.equal(document.getElementById('mixture-percentage-0').value, '60');
-  globalThis.__page.saveError = false;
+  globalThis.__fixture.saveError = null;
   await click('Save entry');
-  const saved = globalThis.__page.writes.at(-1);
+  const saved = globalThis.__fixture.writes.at(-1);
   assert.equal(saved.table, 'seed_mixtures');
   assert.equal(saved.current.version, 3);
   assert.deepEqual(saved.details.components, [
@@ -47,7 +47,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   const data = fixture();
   await open(CataloguePage, { userId: 'admin', onBack: () => {} }, data);
   await change('catalogue-section', 'plants');
-  await click(globalThis.__page.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('form').length, 1);
   assert.equal(document.querySelectorAll('button[type="submit"]').length, 1);
   assert.equal(button('Save').disabled, true);
@@ -59,14 +59,14 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   await change('depth-seed-depth_cm', '3');
   await change('depth-seed-notes', 'Shallow sowing');
   await change('companion_rules-companion-add', 'plant:crop');
-  data.saveError = true;
+  data.saveError = '40001';
   await click('Save');
   assert.match(document.body.textContent, /changed/);
   assert.equal(document.getElementById('details-name').value, 'Better melon');
   assert.equal(document.getElementById('depth-seed-depth_cm').value, '3');
 
   assert.equal(data.writes.length, 0);
-  data.saveError = false;
+  data.saveError = null;
   await click('Save');
   assert.equal(data.writes.length, 1);
   const saved = data.writes[0];
@@ -124,9 +124,10 @@ test('discard restores the entire draft and pending saves block duplicate reques
   assert.equal(button('Save').disabled, true);
   await change('details-name', 'Keep me');
   let release;
-  data.saveWait = new Promise((resolve) => {
+  const held = new Promise((resolve) => {
     release = resolve;
   });
+  data.saveWait = () => held;
   await click('Save');
   assert.equal(button('Save').disabled, true);
   assert.equal(document.getElementById('details-name').disabled, true);
@@ -167,7 +168,7 @@ test('crop saves preserve the mounted form, scroll and current revisions across 
 test('committed crop refresh failures keep the draft and retry only the read', async () => {
   const data = fixture();
   data.afterCropSave = () => {
-    data.referenceError = true;
+    data.referenceLoadError = true;
   };
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
   await change('catalogue-section', 'plants');
@@ -178,7 +179,7 @@ test('committed crop refresh failures keep the draft and retry only the read', a
   assert.equal(document.getElementById('details-name').value, 'Saved draft');
   assert.equal(button('Save').disabled, true);
   assert.equal(data.writes.length, 1);
-  data.referenceError = false;
+  data.referenceLoadError = false;
   await click('Refresh saved entry');
   assert.equal(data.writes.length, 1);
   assert.equal(button('Save').disabled, true);
@@ -216,7 +217,7 @@ test('configuration saves remain open and use the returned revision', async () =
   await change('reference-name', 'Organic materials');
   await click('Save entry');
   assert.equal(document.querySelector('form'), form);
-  assert.equal(globalThis.__page.writes.at(-1).current.version, 2);
+  assert.equal(globalThis.__fixture.writes.at(-1).current.version, 2);
   await click('Back to catalogue');
   assert.equal(button('Stay'), undefined);
 });
@@ -277,7 +278,7 @@ test('product creation and editing support photos and readers have preview-only 
   await click('Save entry');
   assert.notEqual(data.writes.at(-1).details.photo_path, firstPath);
   await act(async () => root.unmount());
-  data.ground.isAdmin = false;
+  data.groundCatalogue.isAdmin = false;
   await open(CataloguePage, { userId: 'reader', onBack() {} }, data);
   await click('Products');
   await click('View New product');
@@ -310,7 +311,7 @@ test('linked family, crop and cultivar details work for readers and return to th
   await click('Back to catalogue');
   assert.equal(button('Stay'), undefined);
   assert.ok(button('View Cucurbitaceae'));
-  assert.equal(globalThis.__page.writes.length, 0);
+  assert.equal(globalThis.__fixture.writes.length, 0);
 });
 
 test('Previous and Next follow the filtered crop sequence and restore list search, scroll and focus', async () => {
@@ -406,12 +407,12 @@ test('detail navigation guards dirty forms and saves or discards before changing
   await click('Open cultivar Crimson Sweet');
   await click('Stay');
   assert.equal(document.getElementById('details-name').value, 'Unsaved crop');
-  data.saveError = true;
+  data.saveError = '40001';
   await click('Open family Updated family');
   await click('Save and leave');
   assert.equal(document.getElementById('details-name').value, 'Unsaved crop');
   await click('Stay');
-  data.saveError = false;
+  data.saveError = null;
   await click('Open cultivar Crimson Sweet');
   await click('Discard and leave');
   assert.equal(document.getElementById('details-name').value, 'Crimson Sweet');
@@ -448,11 +449,11 @@ test('empty relationships and single-entry lists show clear boundaries', async (
 
 function mulchNavigationFixture(admin = true) {
   const data = fixture(admin);
-  data.mulch.categories.push(
+  data.mulchCatalogue.categories.push(
     { id: 'synthetic', code: 'synthetic', name: 'Synthetic mulch', version: 1 },
     { id: 'living', code: 'living', name: 'Living mulch', version: 1 },
   );
-  data.mulch.types.push(
+  data.mulchCatalogue.types.push(
     { id: 'hay', name: 'Hay', notes: '', version: 2, categoryId: 'category' },
     { id: 'canvas', name: 'Canvas', notes: '', version: 1, categoryId: 'synthetic' },
     {
@@ -484,12 +485,12 @@ test('mulch detail navigation follows the filtered category and restores search,
   await click('Next');
   await click('Stay');
   assert.equal(document.getElementById('mulch-type-notes').value, 'Saved before navigation');
-  data.saveError = true;
+  data.saveError = '40001';
   await click('Next');
   await click('Save and leave');
   assert.equal(document.getElementById('mulch-type-name').value, 'Hay');
   await click('Stay');
-  data.saveError = false;
+  data.saveError = null;
   await click('Next');
   await click('Save and leave');
   assert.equal(document.getElementById('mulch-type-name').value, 'Straw');
@@ -530,9 +531,10 @@ test('mulch sibling controls are disabled during save and Discard navigation res
   assert.equal(document.getElementById('mulch-type-name').value, 'Straw');
   await change('mulch-type-notes', 'Pending note');
   let release;
-  data.saveWait = new Promise((resolve) => {
+  const held = new Promise((resolve) => {
     release = resolve;
   });
+  data.saveWait = () => held;
   await click('Save mulch type');
   assert.equal(button('Previous').matches(':disabled'), true);
   await act(async () => release());
@@ -546,9 +548,9 @@ function livingLinkFixture(admin = true) {
     cultivar = data.catalogue.cultivars[0];
   crop.livingMulchEnabled = true;
   data.references.plant_types[0].living_mulch_enabled = true;
-  data.mulch.plants = data.catalogue;
-  data.mulch.categories.push({ id: 'living', name: 'Living mulch', code: 'living', version: 1 });
-  data.mulch.types.push(
+  data.mulchCatalogue.plants = data.catalogue;
+  data.mulchCatalogue.categories.push({ id: 'living', name: 'Living mulch', code: 'living', version: 1 });
+  data.mulchCatalogue.types.push(
     {
       id: `living:crop:${crop.id}`,
       name: crop.name,
@@ -614,7 +616,8 @@ test('living plant navigation guards edits and refreshes the mulch list after di
     const enabled = draft.details.living_mulch_enabled === 'true';
     data.catalogue.plants[0].livingMulchEnabled = enabled;
     data.references.plant_types[0].living_mulch_enabled = enabled;
-    if (!enabled) data.mulch.types = data.mulch.types.filter((item) => item.categoryCode !== 'living');
+    if (!enabled)
+      data.mulchCatalogue.types = data.mulchCatalogue.types.filter((item) => item.categoryCode !== 'living');
   };
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
   await change('catalogue-section', 'materials');
@@ -627,10 +630,10 @@ test('living plant navigation guards edits and refreshes the mulch list after di
   assert.equal(document.getElementById('details-name').value, 'Unsaved name');
   await click('Discard changes');
   await change('details-living_mulch_enabled', 'false');
-  data.saveError = true;
+  data.saveError = '40001';
   await click('Save');
   assert.equal(document.getElementById('details-living_mulch_enabled').value, 'false');
-  data.saveError = false;
+  data.saveError = null;
   await click('Save');
   await click('Back to catalogue');
   assert.equal(document.getElementById('mulch-catalogue-search').value, 'Watermelon');
@@ -658,7 +661,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
   ];
   await open(CataloguePage, { userId: 'admin', onBack: () => {} }, data);
   await change('catalogue-section', 'plants');
-  await click(globalThis.__page.catalogue.isAdmin ? 'Edit' : 'View');
+  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
   const companions = document.getElementById('crop-companions-heading').closest('section');
   const rotations = document.getElementById('crop-rotation-heading').closest('section');
   assert.deepEqual(

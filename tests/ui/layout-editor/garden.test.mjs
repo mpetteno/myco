@@ -44,13 +44,13 @@ test('Edit garden groups sharing, rename and size while More no longer contains 
   await click('Rename garden');
   await type('garden-name', 'Woodland garden');
   await click('Save name');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).name, 'Woodland garden');
+  assert.equal(globalThis.__fixture.saves.at(-1).name, 'Woodland garden');
   await click('More');
   await click('Garden settings');
   await click('Garden size');
   await type('garden-width', '600');
   await click('Update garden');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).dimensions.widthCm, 600);
+  assert.equal(globalThis.__fixture.saves.at(-1).dimensions.widthCm, 600);
 });
 
 test('garden deletion undo preserves a complete bed and queues restoration behind a pending delete save', async () => {
@@ -58,7 +58,7 @@ test('garden deletion undo preserves a complete bed and queues restoration behin
   await click('Back to garden');
   const original = structuredClone(globalThis.__gardenCanvas.beds[0]);
   let release;
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       release = resolve;
     });
@@ -68,9 +68,9 @@ test('garden deletion undo preserves a complete bed and queues restoration behin
   assert.equal(globalThis.__gardenCanvas.beds.length, 0);
   await click('Undo');
   assert.deepEqual(globalThis.__gardenCanvas.beds[0], original);
-  globalThis.__editorFixture.save = async () => {};
+  globalThis.__fixture.save = async () => {};
   await act(async () => release());
-  assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0], original);
+  assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0], original);
   assert.equal(button('Undo').disabled, true, 'undo stays in the header without changing layout when exhausted');
 });
 
@@ -150,7 +150,7 @@ test('garden saves stay quiet and errors clear after a successful retry', async 
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
   let finish;
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       finish = resolve;
     });
@@ -161,7 +161,7 @@ test('garden saves stay quiet and errors clear after a successful retry', async 
   await act(async () => finish());
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
-  globalThis.__editorFixture.save = async () => {
+  globalThis.__fixture.save = async () => {
     throw Error('Offline fixture');
   };
   await act(async () => globalThis.__gardenCanvas.onMoveBed(bed.id, { xCm: 75, yCm: 0 }));
@@ -170,12 +170,12 @@ test('garden saves stay quiet and errors clear after a successful retry', async 
   assert.equal(error.closest('header'), null);
   assert.ok(!selector.textContent.includes('not saved'));
   assert.equal(status(), undefined);
-  globalThis.__editorFixture.save = async () => {};
+  globalThis.__fixture.save = async () => {};
   await click('Retry save');
   assert.equal(document.querySelector('[role="alert"]'), null);
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].xCm, 75);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].xCm, 75);
 });
 
 test('garden resizing updates all areas atomically, preserves minimum rows and restores complete snapshots with Undo/Redo', async () => {
@@ -189,8 +189,8 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   await openBed(original);
   await click('Back to garden');
   await act(async () => globalThis.__gardenCanvas.onResizeBed(bed.id, { ...bed, widthCm: 80, lengthCm: 100 }));
-  const resized = structuredClone(globalThis.__editorFixture.saves.at(-1).beds[0]);
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
+  const resized = structuredClone(globalThis.__fixture.saves.at(-1).beds[0]);
+  assert.equal(globalThis.__fixture.saves.length, 1);
   assert.deepEqual(
     resized.areaPlan.areas.map((a) => [a.xCm, a.widthCm, a.lengthCm, a.rowCount]),
     [
@@ -203,11 +203,11 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   assert.deepEqual(globalThis.__gardenCanvas.beds[0], original);
   await click('Redo');
   assert.deepEqual(globalThis.__gardenCanvas.beds[0], resized);
-  const writes = globalThis.__editorFixture.saves.length;
+  const writes = globalThis.__fixture.saves.length;
   await act(async () => globalThis.__gardenCanvas.onResizeBed(bed.id, { ...bed, widthCm: 60, lengthCm: 100 }));
-  assert.equal(globalThis.__editorFixture.saves.length, writes);
+  assert.equal(globalThis.__fixture.saves.length, writes);
   assert.deepEqual(globalThis.__gardenCanvas.beds[0], resized);
-  assert.equal(globalThis.__editorFixture.historyEvents?.length ?? 0, 0);
+  assert.equal(globalThis.__fixture.historyEvents?.length ?? 0, 0);
 });
 
 test('garden and bed actions stay separate and general Help/Account live in the top-right Menu', async () => {
@@ -306,7 +306,7 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   await type('planting-plant-spacing', '30');
   await click('Back to garden');
   let finish;
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       finish = resolve;
     });
@@ -367,7 +367,7 @@ test('garden deletion waits for saves and passes the latest revision; shared edi
   });
   await click('Back to garden');
   await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       finish = resolve;
     });
@@ -423,7 +423,7 @@ test('garden deletion waits for saves and passes the latest revision; shared edi
 test('garden navigation controls focus the selection without writes and switch Pan and Resize modes exclusively', async () => {
   await openBed();
   await click('Back to garden');
-  const writes = globalThis.__editorFixture.saves.length;
+  const writes = globalThis.__fixture.saves.length;
   await click('Focus bed');
   assert.deepEqual(globalThis.__gardenCanvas.cameraCommand, { action: 'focus', targetId: bed.id, revision: 1 });
   await click('Zoom in');
@@ -442,5 +442,5 @@ test('garden navigation controls focus the selection without writes and switch P
   assert.equal(button('Focus bed').disabled, true);
   await click('Fit garden');
   assert.equal(globalThis.__gardenCanvas.cameraCommand.action, 'fit');
-  assert.equal(globalThis.__editorFixture.saves.length, writes);
+  assert.equal(globalThis.__fixture.saves.length, writes);
 });

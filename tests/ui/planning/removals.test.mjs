@@ -567,7 +567,7 @@ test('a stale draft leaves the removal staged and preserves the newer draft', as
   const latest = structuredClone(f().drafts[0]);
   await click('Save draft changes');
   assert.deepEqual(f().drafts[0], latest);
-  assert.match(currentForm().querySelector('[role=alert]').textContent, /Draft changed/);
+  assert.match(currentForm().querySelector('[role=alert]').textContent, /This version changed/);
   assert.match(currentForm().textContent, /Pending sowing removals/);
   assert.equal(button('Schedule activities').disabled, true);
   assert.equal(f().planWrites, undefined);

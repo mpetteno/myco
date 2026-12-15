@@ -1,48 +1,13 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 
-import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, root, setRoot } from '../../support/ui/dom.mjs';
-
-const repository = join(directory, 'repository.mjs');
-
-writeFileSync(
-  repository,
-  `import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
-export const removeMulchType = async (current) => {
-  const fixture = globalThis.__mulchFixture;
-  fixture.removals.push(current);
-  if (fixture.removeError) throw new GardenStorageError('Removal failed', { translationKey: fixture.removeError === '42501' ? 'catalogue.removalAdminOnly' : 'catalogue.removalStale' });
-  await fixture.remove?.();
-  fixture.data = { ...fixture.data, types: fixture.data.types.filter(item => item.id !== current.id) };
-};
-export const loadMulchCatalogue = async () => {
-  const fixture = globalThis.__mulchFixture;
-  if (fixture.loadError) throw fixture.loadError;
-  return fixture.data;
-};
-export const saveMulchType = async (details, current) => {
-  const fixture = globalThis.__mulchFixture;
-  fixture.writes.push({ details, current });
-  await fixture.save();
-  return { id: current?.id ?? 'new-mulch', version: (current?.version ?? 0) + 1,
-    ...details, name: details.name.trim(), notes: details.notes.trim() };
-};`,
-);
 
 const loadPanel = () =>
   loadModule('src/features/catalogue/mulch-materials/components/MulchCataloguePanel.tsx', 'panel', {
-    plugins: [
-      {
-        name: 'mulch-fixtures',
-        enforce: 'pre',
-        resolveId(source) {
-          if (source.endsWith('/mulchCatalogueRepository')) return repository;
-        },
-      },
-    ],
+    plugins: [standInPlugin()],
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
 
@@ -69,8 +34,8 @@ async function type(id, value) {
   });
 }
 
-async function open(data, loadError = null) {
-  globalThis.__mulchFixture = { data, loadError, writes: [], removals: [], save: async () => {} };
+async function open(data, loadError = false) {
+  globalThis.__fixture = { mulchCatalogue: data, mulchLoadError: loadError, writes: [], removals: [] };
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(MulchCataloguePanel, { userId: 'user-a' })));
 }
@@ -105,13 +70,11 @@ test('administrators add and edit types; failed writes preserve the form and all
     select.dispatchEvent(new window.Event('change', { bubbles: true }));
   });
   await type('mulch-default-depth', '2.5');
-  globalThis.__mulchFixture.save = async () => {
-    throw { code: '23505' };
-  };
+  globalThis.__fixture.saveError = '23505';
   await click('Save mulch type');
   assert.match(document.body.textContent, /already exists/);
   assert.equal(document.getElementById('mulch-type-name').value, ' Straw ');
-  globalThis.__mulchFixture.save = async () => {};
+  globalThis.__fixture.saveError = null;
   await click('Save mulch type');
   assert.match(document.body.textContent, /Mulch type|Catalogue saved/);
   assert.equal(document.getElementById('mulch-type-notes').value, ' Dry material ');
@@ -122,25 +85,23 @@ test('administrators add and edit types; failed writes preserve the form and all
   await click('Edit Straw');
   assert.equal(document.getElementById('mulch-type-notes').value, 'Updated notes');
   assert.equal(document.getElementById('mulch-default-depth').value, '2.5');
-  assert.equal(globalThis.__mulchFixture.writes.at(-1).current.version, 1);
+  assert.equal(globalThis.__fixture.writes.at(-1).current.version, 1);
 });
 
 test('load retry and refreshed administrator revocation remove editing controls', async () => {
   const data = { isAdmin: true, types: [{ id: 'straw', name: 'Straw', notes: '', version: 1 }] };
-  await open(data, new Error('Offline'));
+  await open(data, true);
   assert.match(document.body.textContent, /Could not reach the mulch catalogue/);
-  globalThis.__mulchFixture.loadError = null;
+  globalThis.__fixture.mulchLoadError = false;
   await click('Try again');
   await click('Edit Straw');
   await type('mulch-type-name', 'Straw revised');
-  globalThis.__mulchFixture.save = async () => {
-    throw { code: '42501' };
-  };
+  globalThis.__fixture.saveError = '42501';
   await click('Save mulch type');
   assert.match(document.body.textContent, /Only catalogue administrators/);
   assert.equal(document.getElementById('mulch-type-name').value, 'Straw revised');
   await click('Back to catalogue');
-  globalThis.__mulchFixture.data = { ...data, isAdmin: false };
+  globalThis.__fixture.mulchCatalogue = { ...data, isAdmin: false };
   await click('Refresh catalogue');
   assert.equal(button('Add mulch type'), undefined);
   assert.equal(button('Edit Straw'), undefined);
@@ -159,17 +120,17 @@ test('admin removal confirms the selected material, supports cancellation, and r
   assert.match(document.querySelector('dialog').textContent, /Remove Straw\?/);
   assert.match(document.querySelector('dialog').textContent, /Existing garden plans/);
   await click('Cancel');
-  assert.equal(globalThis.__mulchFixture.removals.length, 0);
+  assert.equal(globalThis.__fixture.removals.length, 0);
   await click('Remove Straw');
-  globalThis.__mulchFixture.removeError = '40001';
+  globalThis.__fixture.removalError = '40001';
   await click('Remove from catalogue');
   assert.match(document.querySelector('dialog').textContent, /changed or was already removed/);
   assert.ok(button('Edit Straw'));
-  assert.equal(globalThis.__mulchFixture.removals[0].version, 3);
-  globalThis.__mulchFixture.removeError = '42501';
+  assert.equal(globalThis.__fixture.removals[0].current.version, 3);
+  globalThis.__fixture.removalError = '42501';
   await click('Remove from catalogue');
   assert.match(document.querySelector('dialog').textContent, /Only catalogue administrators/);
-  globalThis.__mulchFixture.removeError = null;
+  globalThis.__fixture.removalError = null;
   await click('Remove from catalogue');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(button('Edit Straw'), undefined);
@@ -180,7 +141,7 @@ test('admin removal confirms the selected material, supports cancellation, and r
 test('removal prevents duplicate submission and dismissal while the request is pending', async () => {
   await open({ isAdmin: true, types: [{ id: 'straw', name: 'Straw', notes: '', version: 1 }] });
   let finish;
-  globalThis.__mulchFixture.remove = () =>
+  globalThis.__fixture.removalWait = () =>
     new Promise((resolve) => {
       finish = resolve;
     });
@@ -190,7 +151,7 @@ test('removal prevents duplicate submission and dismissal while the request is p
   assert.equal(button('Cancel').disabled, true);
   await click('Removing…');
   await click('Cancel');
-  assert.equal(globalThis.__mulchFixture.removals.length, 1);
+  assert.equal(globalThis.__fixture.removals.length, 1);
   await act(async () => finish());
   assert.equal(document.querySelector('dialog'), null);
 });

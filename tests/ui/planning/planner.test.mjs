@@ -205,14 +205,11 @@ test('Plan shows saved titles as written and the place of a preparation separate
 test('both calendars show scheduled titles as saved and the location separately', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
-  globalThis.__page = { store: { gardens: [fixture.garden] } };
-  t.after(() => {
-    delete globalThis.__page;
-  });
   const titles = ['Prepare ground', 'Layout work', 'Transplant · Type A · Area 1', 'Water gently · Herbs · Area 1'];
   const types = ['prepare_ground', 'layout', 'transplant', 'care'];
   await open({
     ...fixture,
+    gardens: [fixture.garden],
     tasks: titles.map((title, index) => ({
       id: `scheduled-${index}`,
       title,

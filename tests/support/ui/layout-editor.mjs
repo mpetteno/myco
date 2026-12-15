@@ -106,7 +106,7 @@ export async function confirmDeleteAllAreas() {
 }
 
 export async function openBed(currentBed = bed, options = {}) {
-  globalThis.__editorFixture = {
+  globalThis.__fixture = {
     saves: [],
     save: async () => {},
     seedMixtures: [
@@ -137,6 +137,8 @@ export async function openBed(currentBed = bed, options = {}) {
     },
     ...options,
   };
+  // The stand-ins hand out copies, so a test changes the catalogue before the editor reads it.
+  options.prepare?.(globalThis.__fixture);
   setRoot(createRoot(document.getElementById('root')));
   const editorPage = createElement(GardenPage, {
     user: { id: 'owner-a' },
@@ -216,7 +218,7 @@ export const mixedOptions = () => ({
 export const currentArea = () =>
   globalThis.__editorCanvas.plan.areas.find((area) => area.id === globalThis.__editorCanvas.selectedId);
 
-export const latestPlan = () => globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+export const latestPlan = () => globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
 
 export const replacementOptions = () => {
   const options = mixedOptions();

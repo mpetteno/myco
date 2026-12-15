@@ -270,10 +270,25 @@ What the tests share lives in `tests/support/`:
   test put in `globalThis.__mycoAuthClient`; without one, every call throws "No
   stand-in for this call" and is noted, so a repository a UI test forgot to
   replace fails the test instead of showing a lost connection.
-- `editor.mjs` loads the garden workspace with stand-ins for its repositories
-  and, unless a test asks for the real one, for the canvas. Its build,
+- `stand-ins/` holds one stand-in per repository a UI test replaces, in
+  TypeScript. Each one imports the real module's type, types every export as
+  the real one and ends with `standsInFor<typeof Real>({ ... })`, so a missing,
+  extra or changed export fails `npm run typecheck`. A refusal is the error the
+  real repository throws: a database code (`refusal('40001')`) passed through
+  the app's own mapper (`timelineError`, `historyError`, `catalogueError`,
+  `catalogueRemovalError`, ...), never a plain `Error`. The stand-ins read and
+  write one object, `globalThis.__fixture`, whose keys are typed in
+  `stand-ins/fixture.ts`: the data each repository returns, the lists a
+  write is logged in (`writes`, `draftWrites`, `removals`, ...), the
+  database code a save or removal is refused with (`saveError`,
+  `removalError`) and gates a test holds open or makes fail (`draftSave`,
+  `saveWait`, ...). A stand-in hands out copies, so a test changes the data
+  before the screen reads it. `stand-ins/plugin.mjs` is the Vite plugin a
+  harness adds to swap the repositories for them.
+- `editor.mjs` loads the garden workspace with the stand-ins and, unless a
+  test asks for the real one, a stand-in for the canvas. Its build,
   `editor-modules.ts`, also mounts the garden editor on its own through
-  `standalone-garden.tsx`, which saves into the test's fixture.
+  `standalone-garden.tsx`, which saves into the fixture's `saves`.
 - `async.mjs` holds `tick`, which waits for one turn of the event loop.
 - `shell.mjs` mounts a screen inside the app shell, as the app does.
 - `ui/dom.mjs` is the jsdom page every UI test runs in: the browser globals,
@@ -282,7 +297,8 @@ What the tests share lives in `tests/support/`:
   test it unmounts the root, clears browser storage and fails the test if it
   reached Supabase without a stand-in.
 - `ui/` also holds what the UI tests of one screen share: the screen built
-  with its stand-ins, and the helpers that drive it. `workspace.mjs` serves
+  with the stand-ins (and, for the catalogue page, stubs of the screens around
+  it), and the helpers that drive it. `workspace.mjs` serves
   the garden workspace tests, `layout-editor.mjs` the layout editor tests and
   `catalogue.mjs` the catalogue page tests, in whichever area folder a test
   sits. The first two build `editor-modules.ts` through `editor.mjs`;

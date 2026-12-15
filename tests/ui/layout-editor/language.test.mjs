@@ -33,13 +33,13 @@ test('Italian editor controls preserve unsaved bed fields, names and saved crop 
   assert.equal(document.getElementById('bed-width').value, '145');
   assert.match(document.querySelector('label[for="bed-width"]').textContent, /Larghezza/);
   assert.ok(button('Salva proda'));
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   await type('bed-name', '');
   await click('Salva proda');
   assert.match(document.getElementById('bed-error').textContent, /Inserisci/);
   await type('bed-name', 'My own bed <&>');
   await click('Salva proda');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].name, 'My own bed <&>');
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].name, 'My own bed <&>');
   await click('Torna all’orto');
   assert.ok(button('Aggiungi proda') || button('Modifica proda'));
   assert.ok(document.querySelector('nav[aria-label="Vista dell’orto"]'));
@@ -64,29 +64,29 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
   );
   assert.match(document.getElementById('selected-area-name').textContent, /Piante alternate/);
   assert.match(document.getElementById('selected-area-name').textContent, /Crop a/);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   for (const sequence of ['shifted', 'mirrored']) {
     await choose('in-row-sequence', sequence);
-    const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+    const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
     assert.equal(saved.areas[0].pattern.sequence, sequence);
     assert.deepEqual(saved.areas[0].pattern.entries, original.areas[0].pattern.entries);
   }
   await click('Annulla');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.sequence, 'shifted');
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.sequence, 'shifted');
   await click('Ripeti');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.sequence, 'mirrored');
-  const savedCount = globalThis.__editorFixture.saves.length;
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.sequence, 'mirrored');
+  const savedCount = globalThis.__fixture.saves.length;
   const spacingId = `pattern-spacing-${original.areas[0].pattern.entries[0].id}`;
   await type(spacingId, '');
   assert.match(document.body.textContent, /Voce dello schema non valida/);
   await renderEditorLocale('en');
   assert.equal(document.getElementById(spacingId).value, '');
-  assert.equal(globalThis.__editorFixture.saves.length, savedCount);
+  assert.equal(globalThis.__fixture.saves.length, savedCount);
   assert.match(document.body.textContent, /Invalid row component/);
   await renderEditorLocale('it');
   assert.equal(document.getElementById(spacingId).value, '');
   assert.match(document.body.textContent, /Voce dello schema non valida/);
-  assert.equal(globalThis.__editorFixture.saves.length, savedCount);
+  assert.equal(globalThis.__fixture.saves.length, savedCount);
 });
 
 test('Italian planting controls include single crops, broadcast quantities, clearances and destructive confirmations', async () => {
@@ -98,7 +98,7 @@ test('Italian planting controls include single crops, broadcast quantities, clea
   assert.equal(document.getElementById('area-kind').value, 'broadcast');
   assert.match(document.querySelector('label[for="broadcast-density"]').textContent, /Densità di semina/);
   await type('broadcast-density', '3');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].density, 3);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].density, 3);
   await act(async () => globalThis.__editorCanvas.onSelect(null));
   await click('Elimina tutte le aree');
   assert.match(document.querySelector('dialog').textContent, /Eliminare tutte le aree di questa proda/);
@@ -108,16 +108,16 @@ test('Italian planting controls include single crops, broadcast quantities, clea
 
 test('garden save failures display the active language without changing or retrying the queued document', async () => {
   await openBed(bed, { locale: 'it' });
-  globalThis.__editorFixture.save = async () => {
+  globalThis.__fixture.save = async () => {
     throw { code: '42501' };
   };
   await click('Aggiungi area');
   assert.match(document.body.textContent, /Non hai il permesso di accedere a questo orto/);
   assert.match(document.body.textContent, /Le modifiche attuali non sono salvate/);
-  const saved = structuredClone(globalThis.__editorFixture.saves);
+  const saved = structuredClone(globalThis.__fixture.saves);
   await renderEditorLocale('en');
   assert.match(document.body.textContent, /You do not have permission to access this garden/);
-  assert.deepEqual(globalThis.__editorFixture.saves, saved);
+  assert.deepEqual(globalThis.__fixture.saves, saved);
 });
 
 test('Italian garden action dialogs translate permissions and preserve user names literally', async () => {
@@ -163,18 +163,18 @@ test('catalogue language updates change mixed crop labels without autosaving or 
   );
   await selectArea();
   assert.match(document.getElementById('selected-area-name').textContent, /Coltura 1/);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   await act(async () =>
     currentTranslations.saved({ ...translations[0], version: 2, fields: { name: 'Coltura aggiornata' } }),
   );
   assert.match(document.getElementById('selected-area-name').textContent, /Coltura aggiornata/);
   assert.deepEqual(globalThis.__editorCanvas.plan, original);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   await renderEditorLocale('en');
   assert.match(document.getElementById('selected-area-name').textContent, /Crop a/);
   await renderEditorLocale('it');
   await choose('in-row-sequence', 'shifted');
-  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.areas[0].pattern.sequence, 'shifted');
   assert.deepEqual(saved.areas[0].pattern.entries, original.areas[0].pattern.entries);
 });

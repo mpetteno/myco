@@ -21,7 +21,7 @@ test('Recap groups plant totals by type, shows area dimensions and updates witho
   await click('Add area');
   await click('Split selected area');
   await click('Summary');
-  const writes = globalThis.__editorFixture.saves.length;
+  const writes = globalThis.__fixture.saves.length;
   const plants = document.querySelector('section[aria-label="Plants by type"]');
   assert.equal(plants.querySelectorAll('li').length, 1);
   assert.match(plants.textContent, /Type A.*12 plants · 2 areas/);
@@ -39,7 +39,7 @@ test('Recap groups plant totals by type, shows area dimensions and updates witho
   await type('planting-plant-spacing', '10');
   await click('Summary');
   assert.match(document.querySelector('section[aria-label="Plants by type"]').textContent, /22 plants · 2 areas/);
-  assert.equal(globalThis.__editorFixture.saves.length, writes + 1, 'switching menus does not save garden changes');
+  assert.equal(globalThis.__fixture.saves.length, writes + 1, 'switching menus does not save garden changes');
 });
 
 test('garden Recap totals plants across copied beds and shows their full footprint without creating edits', async () => {
@@ -59,7 +59,7 @@ test('garden Recap totals plants across copied beds and shows their full footpri
       new window.KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true }),
     ),
   );
-  const fixture = globalThis.__editorFixture,
+  const fixture = globalThis.__fixture,
     writes = fixture.saves.length;
   await click('Summary');
   const recap = document.querySelector('aside[aria-label="Garden summary"]');
@@ -84,7 +84,7 @@ test('garden Recap shows zero plants while counting beds without planting plans'
   const recap = document.querySelector('aside[aria-label="Garden summary"]');
   assert.match(recap.textContent, /No plant rows or broadcast sowing in these beds yet/);
   assert.match(recap.textContent, /Area occupied by beds2 m²/);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
 });
 
 test('phone Recap exposes bulk deletion and returns to Recap after cancelling', async () => {
@@ -102,11 +102,11 @@ test('phone Recap exposes bulk deletion and returns to Recap after cancelling', 
     await click('Delete all areas');
     await click('Keep areas');
     assert.ok(document.querySelector('dialog[open] aside').contains(button('Delete all areas')));
-    assert.equal(globalThis.__editorFixture.saves.length, 0);
+    assert.equal(globalThis.__fixture.saves.length, 0);
     await click('Delete all areas');
     await confirmDeleteAllAreas();
     assert.equal(Boolean(button('Delete all areas')), false);
-    assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
+    assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
   } finally {
     window.matchMedia = media;
   }

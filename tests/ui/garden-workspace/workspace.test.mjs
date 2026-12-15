@@ -371,7 +371,7 @@ test('switching inspection ends garden resize mode without changing the saved la
 
 test('reload restores Calendar and Back returns to the named draft underneath it', async () => {
   await open();
-  globalThis.__page = { store: { gardens: [garden] } };
+  f().gardens = [garden];
   f().currentGarden = garden;
   const mountWorkspace = async () => {
     await act(async () => root.unmount());
@@ -391,7 +391,7 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   assert.ok(!canvas().readOnly);
   await click('App menu');
   await click('Calendar');
-  globalThis.__page.store.gardens = [];
+  f().gardens = [];
   await mountWorkspace();
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
   assert.ok(button('Create a garden'));
@@ -400,56 +400,52 @@ test('reload restores Calendar and Back returns to the named draft underneath it
 test('the signed-in workspace opens recorded Garden and lets the user choose a named draft', async () => {
   await open();
   await act(async () => root.unmount());
-  globalThis.__page = { store: { gardens: [garden] } };
+  f().gardens = [garden];
   f().currentGarden = garden;
   setRoot(createRoot(document.getElementById('root')));
-  try {
-    await act(async () =>
-      root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
-    );
-    assert.equal(selectedPage(), 'inspect');
-    assert.equal(canvas().readOnly, true);
-    await switchPage('drafts');
-    assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');
-    await editDraft();
-    assert.ok(!canvas().readOnly);
-    await click('History');
-    const draftHistory = historyPanel();
-    await click('App menu');
-    await click('Help');
-    await click('Back to previous screen');
-    assert.equal(historyPanel(), draftHistory);
-    await click('App menu');
-    await click('Calendar');
-    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-    await click('Seasonal guidance');
-    const calendarScreen = visible('[data-workspace-screen="calendar"]')[0];
-    await click('App menu');
-    await click('Help');
-    await click('Back to previous screen');
-    assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
-    assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
-    await click('Work');
-    await click('Plan activity');
-    assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
-    assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
-    assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
-    await click('Back to work calendar');
-    await click('Back to garden');
-    assert.equal(selectedPage(), 'drafts');
-    assert.ok(historyPanel());
-    await closeHistory();
-    await click('Select fixture bed');
-    await click('Edit bed');
-    await click('App menu');
-    await click('Calendar');
-    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-    await click('Back to bed');
-    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-    assert.equal(f().draftWrites, undefined);
-  } finally {
-    delete globalThis.__page;
-  }
+  await act(async () =>
+    root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
+  );
+  assert.equal(selectedPage(), 'inspect');
+  assert.equal(canvas().readOnly, true);
+  await switchPage('drafts');
+  assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');
+  await editDraft();
+  assert.ok(!canvas().readOnly);
+  await click('History');
+  const draftHistory = historyPanel();
+  await click('App menu');
+  await click('Help');
+  await click('Back to previous screen');
+  assert.equal(historyPanel(), draftHistory);
+  await click('App menu');
+  await click('Calendar');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  await click('Seasonal guidance');
+  const calendarScreen = visible('[data-workspace-screen="calendar"]')[0];
+  await click('App menu');
+  await click('Help');
+  await click('Back to previous screen');
+  assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
+  assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
+  await click('Work');
+  await click('Plan activity');
+  assert.ok(visible('[data-workspace-screen="draft-planner"]')[0].contains(currentForm()));
+  assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
+  assert.equal(planDay(planRows()[0], day()).getAttribute('aria-pressed'), 'true');
+  await click('Back to work calendar');
+  await click('Back to garden');
+  assert.equal(selectedPage(), 'drafts');
+  assert.ok(historyPanel());
+  await closeHistory();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('App menu');
+  await click('Calendar');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  await click('Back to bed');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  assert.equal(f().draftWrites, undefined);
 });
 
 test('the Italian guide finds translated details and keywords without accents', async () => {

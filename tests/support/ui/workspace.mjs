@@ -98,7 +98,7 @@ export const record = (id, date, doc = garden) => ({
   document: documentOf(doc),
 });
 
-export const f = () => globalThis.__editorFixture;
+export const f = () => globalThis.__fixture;
 
 export const visible = (selector) =>
   [...document.querySelectorAll(selector)].filter((item) => !item.closest('[hidden]'));
@@ -271,7 +271,7 @@ export const canvas = () => visible('button').find((item) => item.textContent ==
 export const selectedPage = () => visible('[data-garden-page]')[0].dataset.gardenPage;
 
 export async function open(options = {}) {
-  globalThis.__editorFixture = {
+  globalThis.__fixture = {
     saves: [],
     save: async () => {},
     drafts: [draft()],

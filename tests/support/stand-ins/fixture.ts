@@ -1,0 +1,196 @@
+/*
+ * The data every repository stand-in reads and writes: one object a UI test puts in
+ * `globalThis.__fixture` before it renders. Each key is listed here with what reads it, so a
+ * test fills a known shape and a stand-in reads nothing undeclared. A key left out means
+ * "none" (no gardens, no drafts, no failure). A gate is awaited before a stand-in answers, so a
+ * test can hold a request open or make it fail.
+ */
+
+import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { Note } from '@/domain/notes/noteModel';
+import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type * as Activities from '@/features/actual-state/api/activityRepository';
+import type * as Catalogue from '@/features/catalogue/api/catalogueRepository';
+import type * as Mulch from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
+import type * as Ground from '@/features/catalogue/products/api/groundRepository';
+import type * as Reference from '@/features/catalogue/reference/api/referenceRepository';
+import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
+import type { FillReading } from '@/features/composters/api/composterRepository';
+import type * as Gardens from '@/features/gardens/api/gardenRepository';
+import type { Mutable } from '@/shared/types/mutable';
+
+/** Awaited before a stand-in answers; a gate that throws makes the request fail. */
+export type Gate = () => unknown;
+
+/** A saved garden as `loadGarden` returns it. */
+export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;
+
+/** A record, with the fields the database keeps about the draft it came from. */
+export type FixtureEvent = Mutable<GardenEventSnapshot> & {
+  deleted?: boolean;
+  sourceVersion?: number;
+  sourceDraftId?: string;
+  sourceDraftVersion?: number;
+};
+
+/** An activity, with the crop key of a transplant scheduled from a mixed area. */
+export type FixtureTask = Mutable<PlannedTask> & { transplantCropKey?: string };
+
+/** A catalogue write: the table, or `crop_editor`, and what was sent. */
+export type FixtureWrite = { readonly table: string } & Record<string, unknown>;
+
+export type StandInFixture = {
+  // Gardens (gardenRepository).
+  /** What `listGardens` returns. */
+  gardens?: Awaited<ReturnType<typeof Gardens.listGardens>>;
+  /** Answers `listGardens` instead of `gardens` while set, so a test can hold the list. */
+  gardenListGate?: Promise<Awaited<ReturnType<typeof Gardens.listGardens>>>;
+  /** What `loadGarden` returns for any id. */
+  currentGarden?: FixtureGarden;
+  /** Without `currentGarden`, `loadGarden` returns this document as a saved garden. */
+  historyDocument?: GardenDocument;
+  /** `loadGarden` of this id is refused: the person lost access. Other ids are found in `gardens`. */
+  deniedGardenId?: string;
+  /** `loadGarden` fails as with no connection. */
+  gardenLoadError?: boolean;
+  /** Every garden `deleteGarden` was asked to delete. */
+  gardenDeletions?: FixtureGarden[];
+  gardenDelete?: Gate;
+
+  // The catalogue (catalogueRepository, referenceRepository, groundRepository,
+  // mulchCatalogueRepository, seedMixtureRepository, catalogueRemovalRepository,
+  // cropEditorRepository, cataloguePhotoRepository).
+  catalogue?: Awaited<ReturnType<typeof Catalogue.loadCatalogue>>;
+  references?: Awaited<ReturnType<typeof Reference.loadReferenceData>>;
+  /** Answers `loadReferenceData` instead of `references`. */
+  referenceLoad?: () => unknown;
+  referenceLoadError?: boolean;
+  groundCatalogue?: Awaited<ReturnType<typeof Ground.loadGroundCatalogue>>;
+  mulchCatalogue?: Awaited<ReturnType<typeof Mulch.loadMulchCatalogue>>;
+  mulchLoadError?: boolean;
+  seedMixtures?: Awaited<ReturnType<typeof SeedMixtures.loadSeedMixtures>>;
+  mixtureLoadError?: boolean;
+  /** Catalogue writes are allowed only when this list exists; each one is added to it. */
+  writes?: FixtureWrite[];
+  /** The database code a catalogue save is refused with. */
+  saveError?: string | null;
+  saveWait?: Gate;
+  afterCropSave?: (draft: unknown) => void;
+  afterMixtureSave?: () => void;
+  /** Every catalogue removal asked for. */
+  removals?: Record<string, unknown>[];
+  /** The database code a removal is refused with. */
+  removalError?: string | null;
+  removalWait?: Gate;
+  /** Every catalogue photo staged. */
+  photos?: { id: string; type: string }[];
+
+  // Drafts, activities, records and the seedbed (draftRepository, activityRepository,
+  // timelineRepository, recordedSeedbedRepository, composterRepository, taskRepository,
+  // historyRepository, historyEditingRepository).
+  drafts?: Mutable<GardenDraft>[];
+  draftListLoad?: Gate;
+  draftLoad?: (id: string) => unknown;
+  draftSave?: Gate;
+  draftWrites?: Record<string, unknown>[];
+  tasks?: FixtureTask[];
+  timelineLoad?: Gate;
+  planSave?: Gate;
+  planWrites?: Record<string, unknown>[];
+  /** What `reviewDraftActivities` proposes, or a function of the draft. */
+  activityProposals?: Activities.ReviewedDraft['review']['proposals'] | ((source: unknown) => unknown);
+  reviseWrites?: Record<string, unknown>[];
+  unplanSave?: Gate;
+  unplanResponse?: Gate;
+  completionSave?: Gate;
+  completionWrites?: Record<string, unknown>[];
+  historyEvents?: FixtureEvent[];
+  historyLoad?: (id: string) => unknown;
+  suggestionHistoryLoad?: () => unknown;
+  suggestionReads?: number;
+  historyEdits?: Record<string, unknown>[];
+  historyEditSave?: Gate;
+  historyDeletes?: Record<string, unknown>[];
+  historyDelete?: Gate;
+  outcomeSave?: Gate;
+  seedbedEvents?: (Mutable<SeedbedEvent> & { gardenId?: string })[];
+  seedbedLoad?: Gate;
+  composterSave?: Gate;
+  fillReadings?: (FillReading & { gardenId: string; binId: string })[];
+  fillWrites?: Record<string, unknown>[];
+
+  // The layout editor mounted on its own (tests/support/standalone-garden.tsx).
+  /** Every garden document the editor saved. */
+  saves?: GardenDocument[];
+  /** Awaited after each editor save is logged. */
+  save?: Gate;
+
+  // Notes (noteRepository, preparePhoto, photoRepository).
+  notes?: Note[];
+  noteQueries?: Record<string, unknown>[];
+  noteWrites?: Record<string, unknown>[];
+  noteSave?: Gate;
+  photoUpload?: (file: File) => unknown;
+};
+
+/** The fixture of the running test. Fails when the test set none. */
+export function fixture(): StandInFixture {
+  const value = (globalThis as { __fixture?: StandInFixture }).__fixture;
+  if (!value) throw new Error('No stand-in fixture: set globalThis.__fixture before rendering');
+  return value;
+}
+
+/** A copy, so the screen never holds the fixture's own objects. */
+export const clone = <T>(value: T): T => structuredClone(value);
+
+/** What a request returns when the device is offline: no database code. */
+export const offline = { message: 'TypeError: Failed to fetch', code: '' };
+
+/** The database refusal with `code`, as Supabase reports it. */
+export const refusal = (code: string): { message: string; code: string } => ({ message: 'Refused', code });
+
+/** Adds `entry` to the list at `key`, making the list when there is none. */
+export function logTo<K extends keyof StandInFixture>(
+  key: K,
+  entry: NonNullable<StandInFixture[K]> extends (infer T)[] ? T : never,
+): void {
+  const data = fixture();
+  const list = (data[key] ??= [] as never) as unknown[];
+  list.push(entry);
+}
+
+/**
+ * Records a catalogue write once the save may go ahead: after `saveWait`, refused with
+ * `saveError` through the repository's own error mapping, and only when the fixture keeps a
+ * `writes` list (a screen that should not write fails loudly).
+ */
+export async function catalogueWrite(write: FixtureWrite, mapError: (problem: unknown) => unknown): Promise<void> {
+  const data = fixture();
+  await data.saveWait?.();
+  if (data.saveError) throw mapError(refusal(data.saveError));
+  if (!data.writes) throw new Error(`No catalogue write is expected by this fixture: ${write.table}`);
+  data.writes.push(write);
+}
+
+/** The id and version a save returns: the current entry's, one version on, or `id` for a new one. */
+export const savedRevision = (
+  current: { readonly id: string; readonly version: number } | undefined,
+  id: string,
+): { id: string; version: number } => ({ id: current?.id ?? id, version: (current?.version ?? 0) + 1 });
+
+/** Awaits `gate`; a failure comes out as the repository would throw it, through `mapError`. */
+export async function passGate(gate: Gate | undefined, mapError: (problem: unknown) => unknown): Promise<void> {
+  try {
+    await gate?.();
+  } catch (problem) {
+    throw mapError(problem);
+  }
+}
+
+/**
+ * Returns `exports` unchanged. A stand-in ends by passing it all its exports with the real module
+ * as `Module`, so a missing, extra or retyped export fails the type check.
+ */
+export const standsInFor = <Module>(exports: Module): Module => exports;

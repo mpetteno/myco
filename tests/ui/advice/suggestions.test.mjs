@@ -81,16 +81,16 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   await click('Suggestions');
   assert.ok(suggestionsPanel());
   assert.match(suggestionsPanel().textContent, /Lombardia/);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
-  const reads = globalThis.__editorFixture.suggestionReads;
+  assert.equal(globalThis.__fixture.saves.length, 0);
+  const reads = globalThis.__fixture.suggestionReads;
   await useSuggested('Type B');
-  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
   assert.equal(saved.pattern.plant.id, 'type-b');
   assert.equal(saved.id, original.id);
   for (const key of ['xCm', 'yCm', 'widthCm', 'lengthCm']) assert.equal(saved[key], original[key]);
   assert.deepEqual(saved.mulch, original.mulch);
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
-  assert.equal(globalThis.__editorFixture.suggestionReads, reads, 'plan edits recompute locally');
+  assert.equal(globalThis.__fixture.saves.length, 1);
+  assert.equal(globalThis.__fixture.suggestionReads, reads, 'plan edits recompute locally');
   assertNoHistoryWrite(history);
   await click('Focus area');
   assert.ok(suggestionsPanel());
@@ -147,7 +147,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   const recommendation = card().textContent;
   assert.equal(card().querySelector('button').textContent, 'Use this crop');
   await act(async () => card().querySelector('button').click());
-  const fixture = globalThis.__editorFixture;
+  const fixture = globalThis.__fixture;
   assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[0].pattern.plant.id, 'type-b');
   assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.plant.id, neighbor.pattern.plant.id);
   assert.equal(card().textContent, recommendation);
@@ -174,7 +174,7 @@ test('Use this crop preserves a single-row pattern', async () => {
   await openBed({ ...bed, areaPlan: patternPlan(area) }, suggestionOptions());
   await click('Suggestions');
   await useSuggested('Type B');
-  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.version, 6);
   assert.equal(saved.areas[0].pattern.plant.id, 'type-b');
   assert.equal(saved.areas[0].rowCount, area.rowCount);
@@ -224,24 +224,24 @@ test('Italian care guidance groups advice for all crops in a mixed area before t
 test('advice date changes update seasonal results without saving or fetching and Today restores the local date', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
   await click('Suggestions');
-  const reads = globalThis.__editorFixture.suggestionReads;
+  const reads = globalThis.__fixture.suggestionReads;
   const dateId = suggestionsPanel().querySelector('input[type="date"]').id;
   await type(dateId, '2027-07-01');
   assert.match(suggestionsPanel().textContent, /Outside the recorded sowing/);
   await type(dateId, '2027-11-01');
   assert.match(suggestionsPanel().textContent, /In the regional calendar window/);
-  assert.equal(globalThis.__editorFixture.suggestionReads, reads);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.suggestionReads, reads);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-11-01', 'focus preserves explicit date');
-  assert.equal(globalThis.__editorFixture.suggestionReads, reads + 1);
+  assert.equal(globalThis.__fixture.suggestionReads, reads + 1);
   await click('Today');
   const today = new Date();
   assert.equal(
     suggestionsPanel().querySelector('input').value,
     `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
   );
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
 });
 
 test('green-manure suggestions require an explicit density before autosave', async () => {
@@ -251,12 +251,12 @@ test('green-manure suggestions require an explicit density before autosave', asy
   await useSuggested('Demo mixture');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].purpose, 'green_manure');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].kind, 'broadcast');
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   assert.match(document.body.textContent, /sowing density/);
   await click('Edit area');
   await type('broadcast-density', '10');
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
-  const saved = globalThis.__editorFixture.saves[0].beds[0].areaPlan.areas[0];
+  assert.equal(globalThis.__fixture.saves.length, 1);
+  const saved = globalThis.__fixture.saves[0].beds[0].areaPlan.areas[0];
   assert.equal(saved.sowing.mixture.id, 'default-mix');
   assert.equal(saved.density, 10);
   assert.deepEqual(saved.mulch, original.mulch);
@@ -283,19 +283,19 @@ test('suggestion failures retry independently without blocking editing or claimi
   await click('Edit area');
   await type('planting-row-count', '3');
   await click('Suggestions');
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
-  delete globalThis.__editorFixture.referenceLoad;
-  delete globalThis.__editorFixture.suggestionHistoryLoad;
+  assert.equal(globalThis.__fixture.saves.length, 1);
+  delete globalThis.__fixture.referenceLoad;
+  delete globalThis.__fixture.suggestionHistoryLoad;
   await click('Retry suggestions');
   assert.ok(!suggestionsPanel().textContent.includes('could not be loaded'));
   assert.match(suggestionsPanel().textContent, /Some of this ground has no recorded/);
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
+  assert.equal(globalThis.__fixture.saves.length, 1);
 });
 
 test('window focus refreshes suggestions, including corrected and deleted observations', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
   await click('Suggestions');
-  const fixture = globalThis.__editorFixture;
+  const fixture = globalThis.__fixture;
   fixture.historyEvents = [
     {
       id: 'past',
@@ -338,7 +338,7 @@ test('late suggestion responses after leaving the editor cannot replace the next
   await click('Back to garden');
   await act(async () => finish([]));
   assert.equal(suggestionsPanel(), null);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
 });
 
 test('automatic advice date advances at midnight while an explicit planning date stays fixed', async () => {
@@ -374,7 +374,7 @@ test('automatic advice date advances at midnight while an explicit planning date
     clearTimeout(nextMidnight.timer);
     await act(async () => nextMidnight.callback());
     assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
-    assert.equal(globalThis.__editorFixture.saves.length, 0);
+    assert.equal(globalThis.__fixture.saves.length, 0);
   } finally {
     globalThis.Date = NativeDate;
     globalThis.setTimeout = nativeTimeout;
@@ -429,7 +429,7 @@ test('advice is separate from editable settings and retains the planning date ac
   await click('Suggestions');
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
   assert.equal(document.querySelector('[data-testid="bed-canvas"]'), canvas);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
 });
 
 test('Suggestions displays automatic family cautions and explicit exceptions without saving; interval warnings remain visible', async () => {
@@ -458,7 +458,7 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
       (article) => article.querySelector('h5').textContent === 'Type A',
     );
   assert.match(card().textContent, /Automatic rotation caution after Previous crop: same family \(Family A\)/);
-  globalThis.__editorFixture.references.rotation_rules = [
+  globalThis.__fixture.references.rotation_rules = [
     {
       id: 'exception',
       version: 1,
@@ -470,13 +470,13 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
       notes: 'Explicit exception',
     },
   ];
-  globalThis.__editorFixture.references.plant_guidance = [
+  globalThis.__fixture.references.plant_guidance = [
     { id: 'care', version: 1, plant_type_id: 'type-a', cultivar_id: null, rotation_years: 3 },
   ];
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.match(card().textContent, /Favourable rotation after Previous crop: Explicit exception/);
   assert.match(card().textContent, /Allow 3 years between crops of this family/);
   assert.doesNotMatch(card().textContent, /Automatic rotation caution/);
-  assert.deepEqual(globalThis.__editorFixture.historyEvents, historical);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.deepEqual(globalThis.__fixture.historyEvents, historical);
+  assert.equal(globalThis.__fixture.saves.length, 0);
 });

@@ -45,7 +45,7 @@ test('valid bed edits autosave by default, while incomplete fields protect navig
   await openBed();
   await click('Add area');
   assert.equal(button('Apply plan'), undefined);
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
+  assert.equal(globalThis.__fixture.saves.length, 1);
   assert.doesNotMatch(document.body.textContent, /All changes saved|Saving…/);
   await type('planting-plant-spacing', '');
   const warning = new window.Event('beforeunload', { cancelable: true });
@@ -59,7 +59,7 @@ test('valid bed edits autosave by default, while incomplete fields protect navig
   await click('Back to garden');
   await click('Discard and return');
   assert.ok(button('Select fixture bed'));
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
+  assert.equal(globalThis.__fixture.saves.length, 1);
   await click('Edit bed');
   assert.equal(globalThis.__editorCanvas.plan.areas[0].pattern.plantSpacingCm, 30);
 });
@@ -67,12 +67,12 @@ test('valid bed edits autosave by default, while incomplete fields protect navig
 test('returning from the bed editor waits for its pending automatic save', async () => {
   await openBed();
   let complete;
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       complete = resolve;
     });
   await click('Add area');
-  assert.equal(globalThis.__editorFixture.saves[0].beds[0].areaPlan.areas.length, 1);
+  assert.equal(globalThis.__fixture.saves[0].beds[0].areaPlan.areas.length, 1);
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
   await click('Back to garden');
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'), 'pending save keeps the editor visible');
@@ -82,7 +82,7 @@ test('returning from the bed editor waits for its pending automatic save', async
 
 test('failed automatic saves keep the editor and its latest data available for retry', async () => {
   await openBed();
-  globalThis.__editorFixture.save = async () => {
+  globalThis.__fixture.save = async () => {
     throw Error('Offline fixture');
   };
   await click('Add area');
@@ -90,9 +90,9 @@ test('failed automatic saves keep the editor and its latest data available for r
   await click('Back to garden');
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
   assert.match(document.body.textContent, /not saved|Check your connection/);
-  globalThis.__editorFixture.save = async () => {};
+  globalThis.__fixture.save = async () => {};
   await click('Retry save');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].rowCount, 3);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].rowCount, 3);
   await click('Back to garden');
   assert.ok(button('Edit bed'));
 });
@@ -104,7 +104,7 @@ test('garden Delete and Backspace shortcuts stay inactive while editing a bed', 
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
   });
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
 });
 
 test('bed name and size save atomically with resized areas and reject insufficient plant space', async () => {
@@ -113,18 +113,18 @@ test('bed name and size save atomically with resized areas and reject insufficie
   await type('bed-name', 'Renamed bed');
   await click('Save bed');
   assert.equal(document.querySelector('h1').textContent, 'Renamed bed');
-  assert.equal(globalThis.__editorFixture.saves[0].beds[0].name, 'Renamed bed');
+  assert.equal(globalThis.__fixture.saves[0].beds[0].name, 'Renamed bed');
   await click('Add area');
   await click('Settings');
   await type('bed-width', '95');
   await click('Save bed');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 95);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 95);
   assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, 95);
-  const count = globalThis.__editorFixture.saves.length;
+  const count = globalThis.__fixture.saves.length;
   await type('bed-width', '30');
   await click('Save bed');
   assert.match(document.body.textContent, /more space/);
-  assert.equal(globalThis.__editorFixture.saves.length, count);
+  assert.equal(globalThis.__fixture.saves.length, count);
 });
 
 test('refreshing planting references preserves the draft without offering catalogue management', async () => {
@@ -133,10 +133,10 @@ test('refreshing planting references preserves the draft without offering catalo
   await selectArea();
   assert.equal(button('Plant catalogue'), undefined);
   await refreshAreaReferences();
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 1);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 1);
   await selectArea();
   await click('Remove selected area');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
   assert.ok(document.querySelector('[data-testid="bed-canvas"]'));
 });
 
@@ -243,7 +243,7 @@ test('switching palette preserves selected areas and incomplete edits without sa
   await click('Add area');
   await type('planting-row-count', '3');
   await type('planting-plant-spacing', '');
-  const fixture = globalThis.__editorFixture,
+  const fixture = globalThis.__fixture,
     writes = fixture.saves.length,
     id = globalThis.__editorCanvas.selectedId;
   const toggle = button('Switch to light mode') ?? button('Switch to dark mode');

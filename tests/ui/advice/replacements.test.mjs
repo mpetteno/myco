@@ -43,7 +43,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   await click('Suggestions');
   assert.equal(document.getElementById('suggestion-component').value, 'a');
   await choose('suggestion-component', 'b');
-  assert.equal(globalThis.__editorFixture.saves.length, 0, 'selecting the advice target is write-free');
+  assert.equal(globalThis.__fixture.saves.length, 0, 'selecting the advice target is write-free');
   assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
   await replaceWith('Type C');
   const updated = structuredClone(latestPlan()),
@@ -112,7 +112,7 @@ test('Suggestions explains blocked replacements without saving or changing a mix
   );
   assert.match(article.textContent, /different plant positions or counts/);
   assert.equal(article.querySelector('button'), null);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
+  assert.equal(globalThis.__fixture.saves.length, 0);
   assert.deepEqual(globalThis.__editorCanvas.plan, patternPlan(area));
 });
 
@@ -126,7 +126,7 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   ];
   const original = patternPlan(area),
     writes = [];
-  globalThis.__editorFixture = {
+  globalThis.__fixture = {
     ...replacementOptions(),
     saves: [],
     save: async () => {},
