@@ -103,7 +103,13 @@ export function AreaCropIdeas({
       {!state.error && advice.referenceError && <p role="status">{t('suggestions.referencesFailed')}</p>}
       {advice.historyError && <p role="status">{t('suggestions.historyFailed')}</p>}
       {(state.error || advice.referenceError || advice.historyError) && (
-        <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setAttempt((value) => value + 1);
+            advice.retry();
+          }}
+        >
           {t('suggestions.retry')}
         </Button>
       )}

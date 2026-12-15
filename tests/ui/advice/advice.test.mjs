@@ -171,32 +171,28 @@ test('garden crop ideas carry the chosen area and date into Bed Advice', async (
   assert.equal(f().draftWrites, undefined);
 });
 
-test(
-  'Retry in garden crop ideas reads the history again after it failed',
-  { todo: 'red: that Retry only reloads the reference data (Stage 2)' },
-  async () => {
-    const area = patternArea('single', { lengthCm: 100 });
-    const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-    await open({
-      garden: doc,
-      drafts: [draft('draft-a', 'Spring', doc)],
-      references: adviceReferences(),
-      suggestionHistoryLoad: async () => {
-        throw Error('History offline');
-      },
-    });
-    await editDraft();
-    await click('Advice');
-    await click('Crop ideas');
-    await change(document.getElementById('advice-bed'), doc.beds[0].id);
-    await change(document.getElementById('advice-area'), area.id);
-    const ideas = () => visible('#garden-advice')[0].textContent;
-    assert.match(ideas(), /Rotation advice is unavailable/);
-    delete f().suggestionHistoryLoad;
-    await click('Retry suggestions');
-    assert.doesNotMatch(ideas(), /Rotation advice is unavailable/, 'the history is read again');
-  },
-);
+test('Retry in garden crop ideas reads the history again after it failed', async () => {
+  const area = patternArea('single', { lengthCm: 100 });
+  const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({
+    garden: doc,
+    drafts: [draft('draft-a', 'Spring', doc)],
+    references: adviceReferences(),
+    suggestionHistoryLoad: async () => {
+      throw Error('History offline');
+    },
+  });
+  await editDraft();
+  await click('Advice');
+  await click('Crop ideas');
+  await change(document.getElementById('advice-bed'), doc.beds[0].id);
+  await change(document.getElementById('advice-area'), area.id);
+  const ideas = () => visible('#garden-advice')[0].textContent;
+  assert.match(ideas(), /Rotation advice is unavailable/);
+  delete f().suggestionHistoryLoad;
+  await click('Retry suggestions');
+  assert.doesNotMatch(ideas(), /Rotation advice is unavailable/, 'the history is read again');
+});
 
 test('a stale activity from Garden Advice cannot be scheduled', async () => {
   const area = patternArea('single', { lengthCm: 100 });
