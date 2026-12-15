@@ -641,3 +641,31 @@ test('choosing a draft after a failed work load keeps the work error and its Ref
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.equal(workError(), undefined);
 });
+
+test(
+  'on a desktop, Refresh reads the recorded garden again after its first read failed',
+  { todo: 'red: only the phone retry reads the recorded garden again (Stage 2)' },
+  async () => {
+    let reachable = false;
+    await open({
+      historyLoad: async (id) => {
+        if (!reachable) throw Error('Could not read the recorded garden');
+        return structuredClone(f().historyEvents.find((item) => item.id === id));
+      },
+    });
+    const failure = () => visible('[role="alert"]').find((item) => /Could not read/.test(item.textContent));
+    assert.ok(failure(), 'the failed read shows');
+    reachable = true;
+    await act(async () =>
+      [...failure().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+    );
+    for (let turn = 0; turn < 5; turn++) await act(async () => {});
+    assert.equal(failure(), undefined);
+    await click('Add note');
+    const locations = [...field('Location').options].map((option) => option.textContent);
+    assert.ok(
+      locations.some((name) => name.includes('Herbs')),
+      `the beds are note targets: ${locations}`,
+    );
+  },
+);
