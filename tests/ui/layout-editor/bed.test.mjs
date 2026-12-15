@@ -371,17 +371,13 @@ test('the bed form follows a bed read again, name included, and its name stops a
   assert.equal(name.maxLength, 100);
 });
 
-test(
-  'after a refused action, a plan that stops saving still says why',
-  { todo: 'red: the bar shows the earlier action error instead of the validation message (Stage 2)' },
-  async () => {
-    await openBed();
-    await click('Add area');
-    await click('Add area');
-    const bar = () => document.querySelector('[role="alert"]')?.textContent ?? '';
-    assert.match(bar(), /No free space/);
-    await selectArea();
-    await type('planting-plant-spacing', '');
-    assert.match(bar(), /Check planting area dimensions and spacing/);
-  },
-);
+test('after a refused action, a plan that stops saving still says why', async () => {
+  await openBed();
+  await click('Add area');
+  await click('Add area');
+  const bar = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+  assert.match(bar(), /No free space/);
+  await selectArea();
+  await type('planting-plant-spacing', '');
+  assert.match(bar(), /Check planting area dimensions and spacing/);
+});

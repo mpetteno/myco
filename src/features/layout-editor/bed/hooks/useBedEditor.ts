@@ -52,8 +52,11 @@ export type AreaPlanDraft = {
   catalogue: Catalogue | null;
   mixtures: readonly SeedMixture[];
   loading: boolean;
+  /** Why the last action was refused, or empty. */
   error: string;
   setError: Dispatch<SetStateAction<string>>;
+  /** Why the catalogues did not load, or empty; Retry loads them again. */
+  referenceError: string;
   retry: () => void;
   updateArea: (id: string, values: Partial<PlanArea>) => void;
   /** Moves or resizes an area; returns why it was refused, or null. */
@@ -231,8 +234,9 @@ export function useBedEditor({
       catalogue,
       mixtures,
       loading,
-      error: error || (referenceError ? storageErrorText(referenceError, t) : ''),
+      error,
       setError,
+      referenceError: referenceError ? storageErrorText(referenceError, t) : '',
       retry: references.retry,
       ...areaChanges,
     },

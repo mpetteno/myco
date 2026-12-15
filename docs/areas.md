@@ -230,4 +230,6 @@ clearances. Adjacent areas never remove one another's plants. The plan's
 The area settings pane contains fields, action controls and validation messages.
 Inline explanatory paragraphs, reference summaries and general guidance are
 omitted. Seed totals and saved mixture component weights are read-only fields;
-missing required selections and row-spacing warnings remain visible.
+missing required selections and row-spacing warnings remain visible. The red bar
+over the drawing gives one line each to a catalogue that failed to load (named,
+with Retry beside it), the last refused action, and why the plan is not saved.

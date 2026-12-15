@@ -10,6 +10,7 @@ import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
+import { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import type { GardenStorageError } from '@/shared/errors/gardenErrors';
@@ -53,8 +54,7 @@ export function useEditorReferences(userId: string): EditorReferences {
         if (plants.status === 'fulfilled') setCatalogue(plants.value);
         if (seeds.status === 'fulfilled') setMixtures(seeds.value);
         if (mulch.status === 'fulfilled') setMulchCatalogue(mulch.value);
-        const failure = [plants, seeds, mulch].find((result) => result.status === 'rejected');
-        setStatus({ loading: false, error: failure?.status === 'rejected' ? catalogueError(failure.reason) : null });
+        setStatus({ loading: false, error: loadFailure([plants, seeds], mulch) });
       },
     );
     return () => {
@@ -75,4 +75,14 @@ export function useEditorReferences(userId: string): EditorReferences {
     attempt,
     retry,
   };
+}
+
+// Why the load failed, named after the catalogue that failed; seed mixtures belong to the plant one.
+function loadFailure(
+  plantParts: readonly PromiseSettledResult<unknown>[],
+  mulch: PromiseSettledResult<unknown>,
+): GardenStorageError | null {
+  const plants = plantParts.find((result) => result.status === 'rejected');
+  if (plants) return catalogueError(plants.reason);
+  return mulch.status === 'rejected' ? mulchCatalogueError(mulch.reason) : null;
 }

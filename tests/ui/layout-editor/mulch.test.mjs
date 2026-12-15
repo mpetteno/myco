@@ -211,18 +211,14 @@ test('changing planting method keeps bounds, purpose and mulch while clearing th
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
 });
 
-test(
-  'a failing mulch load names the mulch catalogue, offers Retry beside it and keeps the plan message',
-  { todo: 'red: the load error replaces the validation line and Retry shows only without crops (Stage 2)' },
-  async () => {
-    await openBed(bed, { mulchLoadError: true });
-    const bar = () => document.querySelector('[role="alert"]');
-    assert.match(bar().textContent, /Could not reach the mulch catalogue/);
-    assert.ok([...bar().querySelectorAll('button')].some((item) => item.textContent === 'Retry references'));
-    await click('Add area');
-    await selectArea();
-    await type('planting-plant-spacing', '');
-    assert.match(bar().textContent, /Could not reach the mulch catalogue/);
-    assert.match(bar().textContent, /Check planting area dimensions and spacing/);
-  },
-);
+test('a failing mulch load names the mulch catalogue, offers Retry beside it and keeps the plan message', async () => {
+  await openBed(bed, { mulchLoadError: true });
+  const bar = () => document.querySelector('[role="alert"]');
+  assert.match(bar().textContent, /Could not reach the mulch catalogue/);
+  assert.ok([...bar().querySelectorAll('button')].some((item) => item.textContent === 'Retry references'));
+  await click('Add area');
+  await selectArea();
+  await type('planting-plant-spacing', '');
+  assert.match(bar().textContent, /Could not reach the mulch catalogue/);
+  assert.match(bar().textContent, /Check planting area dimensions and spacing/);
+});
