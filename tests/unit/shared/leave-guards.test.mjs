@@ -3,10 +3,10 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { createLeaveGuards } = await loadModule('src/shared/navigation/leaveGuards.ts', 'leave-guards');
+const { createLeaveGuards, nextGuard } = await loadModule('src/shared/navigation/leaveGuards.ts', 'leave-guards');
 after(cleanupModules);
 
-const guard = (help) => ({ save: async () => true, discard() {}, pending: false, help });
+const guard = (help) => ({ key: help, save: async () => true, discard() {}, pending: false, help });
 
 test('the form registered last answers, and removing it hands back to the one before', () => {
   const guards = createLeaveGuards();
@@ -55,4 +55,23 @@ test('a subscriber hears every change until it stops listening', () => {
   stop();
   guards.register(guard('later'));
   assert.equal(heard, 2);
+});
+
+test('leaving asks each changed form in turn, the last registered first', () => {
+  const guards = createLeaveGuards();
+  const bed = guard('bed'),
+    composter = guard('composter');
+  guards.register(bed);
+  guards.register(composter);
+  assert.equal(nextGuard(guards.list(), new Set()), composter);
+  assert.equal(nextGuard(guards.list(), new Set(['composter'])), bed);
+  assert.equal(nextGuard(guards.list(), new Set(['composter', 'bed'])), null);
+});
+
+test('a form that registers again with the same key is not asked twice', () => {
+  const guards = createLeaveGuards();
+  const remove = guards.register(guard('bed'));
+  remove();
+  guards.register({ ...guard('bed'), pending: true });
+  assert.equal(nextGuard(guards.list(), new Set(['bed'])), null);
 });

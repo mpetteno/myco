@@ -3,7 +3,7 @@
  * that asks to save, discard or stay when a form has changes. WorkspaceNavigation.tsx provides it.
  */
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import type { AppUser } from '@/shared/account/appUser';
@@ -59,11 +59,13 @@ export function useFormLeave({
 }: FormLeave): RefObject<HTMLFormElement | null> {
   const navigation = useWorkspaceNavigation();
   const form = useRef<HTMLFormElement>(null);
+  const key = useId();
   const latest = useLatest({ submit, discard, pending });
   const register = navigation?.register;
   useLayoutEffect(() => {
     if (!register || !dirty) return;
     return register({
+      key,
       pending,
       saveUnavailable,
       help,
@@ -75,7 +77,7 @@ export function useFormLeave({
         return (await latest.current.submit({ preventDefault() {} } as FormEvent<HTMLFormElement>)) === true;
       },
     });
-  }, [register, latest, dirty, pending, saveUnavailable, help]);
+  }, [register, key, latest, dirty, pending, saveUnavailable, help]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();

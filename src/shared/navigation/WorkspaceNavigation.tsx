@@ -6,9 +6,11 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import { createLeaveGuards } from './leaveGuards';
+import { createLeaveGuards, nextGuard } from './leaveGuards';
 import { WorkspaceHelp } from './WorkspaceHelp';
 import { type Destination, WorkspaceNavigationContext } from './workspaceNavigationContext';
+
+const noneAnswered: ReadonlySet<string> = new Set();
 
 export function WorkspaceNavigation({
   destination,
@@ -30,10 +32,13 @@ export function WorkspaceNavigation({
   const [intent, setIntent] = useState<{ action: () => void }>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // The forms already saved or discarded while this leave is asked, by guard key.
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(noneAnswered);
   const signOutChecks = useRef<(() => Promise<string | null>)[]>([]);
-  // The prompt follows the guard while it is open. The rest of the time a form registers
+  // The prompt follows the guards while it is open. The rest of the time a form registers
   // without the workspace rendering again.
-  const guard = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.active);
+  const registered = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.list);
+  const guard = nextGuard(registered, answered);
   const registerBeforeSignOut = useCallback((callback: () => Promise<string | null>) => {
     signOutChecks.current.push(callback);
     return () => {
@@ -52,6 +57,7 @@ export function WorkspaceNavigation({
     (action: () => void) => {
       if (guards.active() && !applyingIntent.current) {
         setError('');
+        setAnswered(noneAnswered);
         setIntent({ action });
       } else action();
     },
@@ -66,8 +72,9 @@ export function WorkspaceNavigation({
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   }, [destination]);
+  // Saves or discards the form asked about, then asks about the next one, or leaves when none is left.
   async function leave({ save }: { save: boolean }) {
-    const guard = guards.active();
+    const guard = nextGuard(guards.list(), answered);
     if (!intent || saving || guard?.pending || (save && guard?.saveUnavailable)) return;
     setSaving(true);
     setError('');
@@ -77,6 +84,11 @@ export function WorkspaceNavigation({
         return;
       }
       if (!save) guard?.discard();
+      const nowAnswered = guard ? new Set(answered).add(guard.key) : answered;
+      if (nextGuard(guards.list(), nowAnswered)) {
+        setAnswered(nowAnswered);
+        return;
+      }
       const action = intent.action;
       setIntent(undefined);
       applyingIntent.current = true;
