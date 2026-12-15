@@ -98,7 +98,6 @@ export const en = {
   'location.chooseRegion': 'Choose a region',
   'location.city': 'City (optional)',
   'location.required': 'Choose a supported garden region.',
-  'location.failed': 'Could not save the garden location. Try again.',
   'location.save': 'Save location',
   'location.calendarFailed': 'Could not load calendar guidance. Try again.',
 

@@ -67,13 +67,6 @@ export async function deselectBed() {
   await act(async () => garden.selection.onSelect(null, { activate: false }));
 }
 
-/** Opens Garden settings from the garden's More menu. */
-export async function openGardenSettings() {
-  assert.ok(button('More'), 'openGardenSettings needs the More menu of the garden, with no bed selected');
-  await click('More');
-  await click('Garden settings');
-}
-
 export async function type(id, value) {
   const input = document.getElementById(id);
   assert.ok(input);
@@ -122,7 +115,6 @@ export async function openBed(currentBed = bed, options = {}) {
     location,
     onReload,
     onOpenCalendar,
-    onDeleteGarden,
     translationData,
     locale,
     selectArea: selectFirst,
@@ -177,11 +169,9 @@ export async function openBed(currentBed = bed, options = {}) {
     pickerOpen: false,
     actions: {
       onSaved: () => {},
-      onChooseGardens: () => {},
       onReload: onReload ?? (async () => {}),
       onDiscardChanges: () => {},
       onOpenCalendar,
-      onDeleteGarden,
     },
   });
   renderEditorLocale = async (shownLocale) =>

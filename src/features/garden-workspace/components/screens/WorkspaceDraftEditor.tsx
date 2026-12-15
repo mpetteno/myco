@@ -33,7 +33,6 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
     busy: screen.busy,
     historyRevision: screen.historyRevision,
     save: screen.draftSave,
-    isolated: true,
     onSaveError: screen.onSaveError,
     bedToOpen: screen.bedToOpen,
     phoneBedOrigin: screen.phoneBedEdit?.id,
@@ -59,12 +58,9 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
       pickerOpen={props.pickerOpen || screen.editorHidden}
       actions={{
         onSaved: screen.draftSaved,
-        onChooseGardens: screen.chooseGardens,
         onReload: screen.reloadDraft,
         onDiscardChanges: props.onDiscardChanges,
         onEditorContextChange: screen.reportEditorContext,
-        onOpenCalendar: props.onOpenCalendar,
-        onDeleteGarden: props.onDeleteGarden,
       }}
     />
   );

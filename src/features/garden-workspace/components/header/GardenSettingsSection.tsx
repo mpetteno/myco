@@ -68,7 +68,6 @@ export function GardenSettingsSection({ section, settings, size, name, saving, o
       {section === 'share' && garden && <GardenSharingPanel gardenId={garden.id} isOwner={isOwner} />}
       {section === 'delete' && garden && settings.onDelete && (
         <DeleteGardenDialog
-          inline
           name={garden.name}
           onPending={changePending}
           onCancel={onMenu}

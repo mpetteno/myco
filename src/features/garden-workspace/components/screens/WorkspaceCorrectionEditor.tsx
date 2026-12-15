@@ -36,7 +36,6 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
     bridge: screen.corrector,
     onValidityChange: screen.setCorrectionValid,
     save: async (current, document) => ({ ...current, ...document, version: current.version + 1 }),
-    isolated: true,
     bedId: correction.event.bedId,
     hasLocalChanges: screen.isCorrectionDirty,
   };
@@ -51,12 +50,9 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
       pickerOpen={props.pickerOpen || screen.editorHidden}
       actions={{
         onSaved: screen.correctionSaved,
-        onChooseGardens: screen.chooseGardens,
         onReload: screen.reloadDraft,
         onDiscardChanges: cancel,
         onEditorContextChange: screen.reportEditorContext,
-        onOpenCalendar: screen.openCalendarFromMenu,
-        onDeleteGarden: props.onDeleteGarden,
       }}
     />
   );

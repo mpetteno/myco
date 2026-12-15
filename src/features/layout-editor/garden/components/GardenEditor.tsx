@@ -92,25 +92,9 @@ export function GardenEditor({
             layout={layout}
             selectedBedId={view.selectedBedId}
             clipboard={editor.clipboard}
-            garden={{
-              user: editor.user,
-              gardenId: editor.garden.id,
-              ownerId: editor.garden.ownerId,
-              isolated: session.isolated,
-              bedScope: editor.scopeBed,
-              locked: editor.locked,
-            }}
+            garden={{ bedScope: editor.scopeBed, locked: editor.locked }}
             actions={{
               onReloadVersion: session.onReloadVersion,
-              onLocation: session.isolated
-                ? undefined
-                : () => {
-                    view.setPanel(null);
-                    editor.location.setOpen(true);
-                  },
-              onDeleteGarden:
-                editor.actions.onDeleteGarden && !session.isolated ? editor.leave.deleteCurrentGarden : undefined,
-              onReload: editor.actions.onReload,
               onEditBed: handlers.editBed,
               onDelete: () => {
                 if (view.selectedBedId) handlers.removeBed(view.selectedBedId);

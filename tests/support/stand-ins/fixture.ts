@@ -127,7 +127,7 @@ export type StandInFixture = {
   fillWrites?: Record<string, unknown>[];
   fillSave?: Gate;
 
-  // The layout editor mounted on its own (tests/support/standalone-garden.tsx).
+  // The layout editor mounted by the test harness (tests/support/garden-page.tsx).
   /** Every garden document the editor saved. */
   saves?: GardenDocument[];
   /** Awaited after each editor save is logged. */

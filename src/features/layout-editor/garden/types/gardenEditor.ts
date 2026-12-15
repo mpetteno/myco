@@ -13,9 +13,7 @@ import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaC
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
 import type { GardenCanvasState } from '@/features/layout-editor/garden/hooks/useGardenCanvasState';
 import type { GardenLayout } from '@/features/layout-editor/garden/hooks/useGardenLayout';
-import type { GardenLeave } from '@/features/layout-editor/garden/hooks/useGardenLeave';
 import type { GardenView } from '@/features/layout-editor/garden/hooks/useGardenView';
-import type { LocationEditor } from '@/features/layout-editor/garden/hooks/useLocationEditor';
 import type { AppUser } from '@/shared/account/appUser';
 
 import type { GardenEditorActions, GardenPersistence } from './gardenEditorActions';
@@ -26,7 +24,7 @@ import type { GardenSession } from './gardenSession';
 export type GardenEditorInput = {
   readonly session: GardenSession;
   readonly active: boolean;
-  readonly renderHeader?: EditorHeaderRenderer;
+  readonly renderHeader: EditorHeaderRenderer;
   readonly user: AppUser;
   readonly garden: SavedGarden;
   readonly pickerOpen: boolean;
@@ -75,8 +73,6 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly cropColors: CropColorMap;
   readonly view: GardenView;
   readonly canvas: GardenCanvasState;
-  readonly location: LocationEditor;
-  readonly leave: GardenLeave;
   readonly clipboard: BedClipboard;
   readonly areaClipboard: AreaClipboard;
   readonly settingsPending: boolean;

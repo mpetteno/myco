@@ -67,7 +67,6 @@ async function open(beds = [bed], options = {}) {
         pickerOpen: false,
         actions: {
           onSaved() {},
-          onChooseGardens() {},
           onReload: async () => {},
           onDiscardChanges() {},
         },

@@ -4,21 +4,18 @@ import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErro
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { Sheet } from '@/shared/ui/Sheet';
 
 export function DeleteGardenDialog({
   name,
   onDelete,
   onReload,
   onCancel,
-  inline = false,
   onPending,
 }: {
   name: string;
   onDelete: () => Promise<void>;
   onReload?: () => Promise<void>;
   onCancel: () => void;
-  inline?: boolean;
   onPending?: (pending: boolean) => void;
 }) {
   const { t } = useI18n();
@@ -47,9 +44,9 @@ export function DeleteGardenDialog({
     }
   }
   const title = t('editor.deleteNamed', { name });
-  const confirmation = (
+  return (
     <div className="space-y-4">
-      {inline && <h3 className="font-semibold">{title}</h3>}
+      <h3 className="font-semibold">{title}</h3>
       <p className="text-sm">{t('editor.deleteHelp')}</p>
       {error && <ErrorText role="alert">{error}</ErrorText>}
       {conflict && onReload && (
@@ -64,12 +61,5 @@ export function DeleteGardenDialog({
         {t('editor.keepGarden')}
       </Button>
     </div>
-  );
-  return inline ? (
-    confirmation
-  ) : (
-    <Sheet title={title} dismissible={!pending} onClose={onCancel}>
-      {confirmation}
-    </Sheet>
   );
 }

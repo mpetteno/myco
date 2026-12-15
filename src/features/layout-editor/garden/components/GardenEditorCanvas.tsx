@@ -13,15 +13,14 @@ type Props = { editor: GardenEditorModel; feedback: ReactNode };
 export function GardenEditorCanvas({ editor, feedback }: Props) {
   const { t } = useI18n();
   const { layout, view, canvas, handlers, flags, shownSelection, scopeBed, clipboard, session } = editor;
-  const { leaving } = editor.leave;
   return (
-    <div inert={leaving || session.busy || editor.settingsPending} className="flex min-h-0 min-w-0 flex-1">
+    <div inert={session.busy || editor.settingsPending} className="flex min-h-0 min-w-0 flex-1">
       <CanvasNavigation
         scope="Garden"
         selected={!!shownSelection || !!editor.selectedComposter}
         composterSelected={!!editor.selectedComposter}
         panning={canvas.panning}
-        disabled={leaving}
+        disabled={false}
         onCamera={canvas.moveCamera}
         onPan={() => {
           canvas.setPanning(!canvas.panning);
@@ -95,7 +94,8 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
             },
             onResizeBlocked: canvas.setResizeError,
             onEditBed: handlers.editBed,
-            onSetup: () => handlers.openPanel('garden'),
+            // The editor always has the garden's size, so it never asks to set it up.
+            onSetup: () => {},
           }}
           mode={{
             showDimensions: true,

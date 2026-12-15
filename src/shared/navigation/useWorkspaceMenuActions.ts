@@ -28,7 +28,6 @@ export type WorkspaceMenuActions = {
   readonly navigation: ReturnType<typeof useWorkspaceNavigation>;
   readonly help: HelpControls | null;
   readonly goTo: (destination: 'gardens' | 'catalogue') => void;
-  readonly chooseGardens: () => void;
   readonly openCalendar: () => void;
   readonly openHelp: () => void;
 };
@@ -51,9 +50,6 @@ export function useWorkspaceMenuActions(
       });
     } else if (screen) navigation.request(screen.leave);
   }
-  function chooseGardens() {
-    if (beforeNavigate?.() !== false) onChooseGardens?.();
-  }
   function openCalendar() {
     if (beforeNavigate?.() === false) return;
     if (navigation?.destination === 'calendar') {
@@ -71,5 +67,5 @@ export function useWorkspaceMenuActions(
   function openHelp() {
     if (menu.current && currentPanel !== 'help') help?.openFrom(menu.current, screen);
   }
-  return { navigation, help, goTo, chooseGardens, openCalendar, openHelp };
+  return { navigation, help, goTo, openCalendar, openHelp };
 }

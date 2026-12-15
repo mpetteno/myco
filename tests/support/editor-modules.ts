@@ -1,4 +1,4 @@
-export { StandaloneGardenPage as GardenPage } from './standalone-garden';
+export { TestGardenPage as GardenPage } from './garden-page';
 export { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
 export { BedResizeHandles } from '@/features/layout-editor/bed/components/drawing/BedResizeHandles';
 export { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
