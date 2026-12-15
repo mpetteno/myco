@@ -111,18 +111,14 @@ test('a recorded transplant saves its positions in the batch order, with the hom
   assert.equal('seedbedCount' in single.actual[0], false);
 });
 
-test(
-  'a transplant whose loss fields are hidden saves no loss or discard',
-  { todo: 'red: hidden seedbed loss counts are still sent (Stage 2)' },
-  () => {
-    const fields = [{ actual: '', lost: '2', discarded: '1' }];
-    const purchased = transplant({ sourceSplit: true, homeGrown: 0, sourcesConfirmed: true });
-    const checked = rules.checkSubmission(submission({ transplant: purchased, fields }), t);
-    assert.deepEqual([checked.actual[0].lost, checked.actual[0].discarded], [0, 0]);
-    const homeGrown = rules.checkSubmission(submission({ transplant: { ...purchased, homeGrown: 3 }, fields }), t);
-    assert.deepEqual([homeGrown.actual[0].lost, homeGrown.actual[0].discarded], [2, 1]);
-  },
-);
+test('a transplant whose loss fields are hidden saves no loss or discard', () => {
+  const fields = [{ actual: '', lost: '2', discarded: '1' }];
+  const purchased = transplant({ sourceSplit: true, homeGrown: 0, sourcesConfirmed: true });
+  const checked = rules.checkSubmission(submission({ transplant: purchased, fields }), t);
+  assert.deepEqual([checked.actual[0].lost, checked.actual[0].discarded], [0, 0]);
+  const homeGrown = rules.checkSubmission(submission({ transplant: { ...purchased, homeGrown: 3 }, fields }), t);
+  assert.deepEqual([homeGrown.actual[0].lost, homeGrown.actual[0].discarded], [2, 1]);
+});
 
 test('seedbed work recorded with nothing sown is refused', () => {
   const fields = [{ actual: '0', lost: '0', discarded: '0' }];

@@ -18,7 +18,7 @@ import { useTransplantRecording } from '@/features/actual-state/hooks/useTranspl
 import type { TransplantRecording } from '@/features/actual-state/hooks/useTransplantRecording';
 import type { DialogAction, TimelineSubmit } from '@/features/actual-state/types/timelineAction';
 import { actionHelpKey, actionLabelKey } from '@/features/actual-state/utils/timelineDialogText';
-import { checkSubmission } from '@/features/actual-state/utils/timelineSubmission';
+import { checkSubmission, transplantLossesShown } from '@/features/actual-state/utils/timelineSubmission';
 import type { TransplantCheck } from '@/features/actual-state/utils/timelineSubmission';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
@@ -72,10 +72,8 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
   const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
   const types = fixedType ? [task.activityType] : layoutActivityTypes;
   const label = t(actionLabelKey(action));
-  const showSeedbedFields =
-    action === 'done' &&
-    seedbedType &&
-    (!transplant.batch || transplant.plannedHomeGrown > 0 || (transplant.sourceSplit && transplant.homeGrown > 0));
+  const transplanted = transplantCheck(transplant);
+  const showSeedbedFields = action === 'done' && seedbedType && (!transplanted || transplantLossesShown(transplanted));
   const dirty =
     JSON.stringify(details) !== JSON.stringify(initialDetails) ||
     confirmed ||
@@ -94,7 +92,7 @@ export function TimelineDialog({ action, garden, start, task, inline = false, on
         confirmed,
         cut: !!cut,
         recordDraft,
-        transplant: transplantCheck(transplant),
+        transplant: transplanted,
         fields: quantities.fields,
         seedbedDone: action === 'done' && !!seedbedType,
         productAmount: application ? productAmount : undefined,
