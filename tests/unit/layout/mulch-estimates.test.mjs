@@ -4,10 +4,8 @@ import { after, test } from 'node:test';
 import { chips, mulchArea, straw } from '../../support/fixtures/mulch.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulchEstimates } = await loadModule(
-  'src/domain/layout/mulchEstimate.ts',
-  'mulch-estimates',
-);
+const { defaultMulchWeightPerUnit, estimateMulchLayer, formatMulchEstimate, formatMulchQuantity, totalMulchEstimates } =
+  await loadModule('src/domain/layout/mulchEstimate.ts', 'mulch-estimates');
 
 after(cleanupModules);
 
@@ -97,3 +95,13 @@ test('kilograms use unrounded layer estimates and distinguish missing weights fr
   const [sheetTotal] = totalMulchEstimates([mulchArea({ layers: [sheet, sheet] })]);
   assert.equal(formatMulchEstimate(sheetTotal, 'en'), '4 m² · 2 kg');
 });
+
+test(
+  'leaves have their starter weight under the Italian name too',
+  { todo: 'red: "foglie" gets no starter weight (Stage 2)' },
+  () => {
+    const leaves = (name) => ({ id: name, name, notes: '', version: 1 });
+    assert.equal(defaultMulchWeightPerUnit(leaves('Leaves'), 'bulk'), 135);
+    assert.equal(defaultMulchWeightPerUnit(leaves('Foglie'), 'bulk'), 135);
+  },
+);

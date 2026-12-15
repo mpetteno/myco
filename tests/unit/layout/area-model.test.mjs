@@ -113,6 +113,21 @@ test('resizing and copying keep mixed-area content and give areas and mulch inde
   assert.equal(recap.totalPlants, 0);
 });
 
+test(
+  'a pasted bed is named in the language it is given, and a bed clearance names no target',
+  { todo: 'red: a pasted bed is named "copy" in every language (Stage 2)' },
+  () => {
+    const italian = (key, values) => (key === 'editor.bedCopyName' ? `${values.name} copia` : key);
+    const garden = { widthCm: 500, lengthCm: 500 };
+    const copied = { name: 'Orto', widthCm: 100, lengthCm: 100 };
+    const first = model.getPastedBed(copied, garden, [], { id: 'copy-1', t: italian });
+    assert.equal(first.name, 'Orto copia');
+    const second = model.getPastedBed(copied, garden, [first], { id: 'copy-2', t: italian });
+    assert.equal(second.name, 'Orto copia 2');
+    assert.ok(model.getBedClearances(first, garden, []).every((guide) => !('target' in guide)));
+  },
+);
+
 test('mixture catalogue validates complete weight composition and cultivar-specific components', () => {
   const details = {
     name: 'Mix',
