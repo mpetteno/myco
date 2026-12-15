@@ -15,6 +15,7 @@ import {
   f,
   field,
   garden,
+  inspectAction,
   open,
   record,
   submit,
@@ -373,3 +374,21 @@ test('a past layout displays only the fill readings through the viewed day', asy
   assert.equal(document.getElementById('composter-fill-level'), null);
   assert.equal(button('Edit composter'), undefined);
 });
+
+test(
+  'dragging a composter while a bed summary is open keeps Undo working',
+  { todo: 'red: the hidden summary stays open and stops the shortcuts (Stage 2)' },
+  async () => {
+    const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+    await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+    await inspectAction('Correct record');
+    await click('Select fixture bed');
+    await click('Bed summary');
+    await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: false }));
+    await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: 350, yCm: 0 }));
+    assert.equal(canvasProps('garden').composters[0].xCm, 350);
+    const undo = new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true });
+    await act(async () => window.dispatchEvent(undo));
+    assert.equal(canvasProps('garden').composters[0].xCm, 300);
+  },
+);
