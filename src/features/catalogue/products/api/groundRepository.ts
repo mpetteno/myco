@@ -1,13 +1,14 @@
 /*
  * Reads and saves products, their categories and preparation rates, straight to their tables,
  * and holds the hook that keeps that catalogue loaded; it reloads on retry or refresh, not on
- * window focus. A refusal is thrown as the database gives it and a stale version as a plain error;
+ * window focus. A refusal is thrown as the database gives it and a stale version as a conflict;
  * groundErrors.ts chooses the message. See docs/catalogues.md, "Products and preparation".
  */
 
 import { useEffect, useState } from 'react';
 
 import type { GroundCatalogue, PreparationRate, Product, ProductCategory } from '@/domain/catalogue/productCatalogue';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -43,7 +44,8 @@ export async function saveGroundCatalogue<T extends keyof Tables>(
     ? await query.update(payload).eq('id', current.id).eq('version', current.version).select('*').maybeSingle()
     : await query.insert(payload).select('*').single();
   if (error) throw error;
-  if (!data) throw new Error('conflict');
+  // No row: the version changed or the entry is gone.
+  if (!data) throw storageError('ground.conflict', { conflict: true });
   return data;
 }
 
@@ -92,5 +94,5 @@ export async function removePreparationRate(rate: PreparationRate): Promise<void
     .select('id')
     .maybeSingle();
   if (error) throw error;
-  if (!data) throw new Error('conflict');
+  if (!data) throw storageError('ground.conflict', { conflict: true });
 }
