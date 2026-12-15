@@ -247,6 +247,22 @@ test('a crop a companion favours comes before one with no companion', () => {
   assert.deepEqual(ranked(candidate('Arugula'), companion), ['Zucchini', 'Arugula']);
 });
 
+test(
+  'with missing history, a crop with unknown spacing still comes after one with known spacing',
+  { todo: 'red: with missing history, unknown spacing no longer pushes a crop down (Stage 2)' },
+  () => {
+    const unknown = candidate('Arugula', { season: 'now', reasons: [{ code: 'suggestions.spacingUnknown' }] });
+    const known = candidate('Zucchini', { season: 'now' });
+    const candidates = [unknown, known];
+    // The ground is uncertain: no history is recorded for it.
+    sortCandidates(candidates, true);
+    assert.deepEqual(
+      candidates.map((item) => item.label),
+      ['Zucchini', 'Arugula'],
+    );
+  },
+);
+
 test('candidates equal on every rule are ordered by name, then by id', () => {
   const candidates = [candidate('Basil', { id: 'c' }), candidate('Basil', { id: 'b' }), candidate('Arugula')];
   sortCandidates(candidates, false);
