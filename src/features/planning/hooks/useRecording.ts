@@ -125,9 +125,11 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     setPending(true);
     setError('');
     try {
-      const completedTask = payload
-        ? await recordDraftActivity({ source, today, review }, { row: payload, details, actual }, plan.requestId(key))
-        : await completePlan(task, details, plan.requestId(key), { actual, actualProductAmount });
+      const completedTask = await plan.request(key, (id) =>
+        payload
+          ? recordDraftActivity({ source, today, review }, { row: payload, details, actual }, id)
+          : completePlan(task, details, id, { actual, actualProductAmount }),
+      );
       calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
       plan.setRecording(undefined);
       await refreshAfterRecording();

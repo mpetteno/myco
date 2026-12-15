@@ -50,7 +50,9 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     setPending(true);
     setError('');
     try {
-      const scheduled = await scheduleDraftActivities({ source, today, review }, payload, plan.requestId(key));
+      const scheduled = await plan.request(key, (id) =>
+        scheduleDraftActivities({ source, today, review }, payload, id),
+      );
       calendar.adoptTasks(ordered, scheduled, { close });
     } catch (problem) {
       setError(storageErrorText(timelineError(problem), t));

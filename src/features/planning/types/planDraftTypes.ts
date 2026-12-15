@@ -119,8 +119,11 @@ export type PlanStatus = {
   /** Whether a request is running. It is known at once, where `pending` only shows from the next render. */
   isSaving: () => boolean;
   setSaving: (running: boolean) => void;
-  /** The id of a request, the same while its key is, so a retry is recognised as the same request. */
-  requestId: (key: string) => string;
+  /**
+   * Runs a request with its id: the same id for every try of one key until it succeeds, whatever ran
+   * in between, so the database recognises a retry as the same request.
+   */
+  request: <T>(key: string, run: (id: string) => Promise<T>) => Promise<T>;
 };
 
 export type PlanProgress = {

@@ -71,7 +71,9 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
     setError('');
     try {
       const key = JSON.stringify(['revise-transplant-batch', id, edit.task.version, edit.batch]);
-      const saved = await reviseTransplantBatch(edit.task, edit.batch, edit.task.plannedDate, plan.requestId(key));
+      const saved = await plan.request(key, (id) =>
+        reviseTransplantBatch(edit.task, edit.batch, edit.task.plannedDate, id),
+      );
       clearScheduledEdit(id);
       calendar.adoptTasks([], [saved], { close: false });
     } catch (problem) {
@@ -108,7 +110,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         sowingBatchId: sowingId,
       };
       const key = JSON.stringify(['link-sowing', task.id, task.version, batch]);
-      const updated = await reviseTransplantBatch(task, batch, task.plannedDate, plan.requestId(key));
+      const updated = await plan.request(key, (id) => reviseTransplantBatch(task, batch, task.plannedDate, id));
       calendar.adoptTasks([], [updated], { close: false });
       if (newSowing) rows.showNewSowing(newSowing);
     } catch (problem) {

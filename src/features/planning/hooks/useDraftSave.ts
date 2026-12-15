@@ -90,11 +90,8 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment 
       const problem = validateGarden(document, t);
       if (problem) throw new Error(problem);
       const key = JSON.stringify(['save-draft-plan', source.version, document]);
-      const saved = await saveDraft(
-        garden.id,
-        { id: source.draftId, currentVersion: source.version, title: source.title, document },
-        plan.requestId(key),
-      );
+      const draft = { id: source.draftId, currentVersion: source.version, title: source.title, document };
+      const saved = await plan.request(key, (id) => saveDraft(garden.id, draft, id));
       const nextSource = {
         draftId: saved.id,
         title: saved.title,

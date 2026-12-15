@@ -30,7 +30,8 @@ export function usePlanStatus(): PlanStatus {
   const [unplannedTitle, setUnplannedTitle] = useState('');
   const [invalidRows, setInvalidRows] = useState<ReadonlySet<string>>(new Set());
   const [activityStatus, setActivityStatus] = useState('');
-  const request = useRef<{ key: string; id: string } | undefined>(undefined);
+  // The id of each request not yet answered, by its key; a new key never takes another's id.
+  const requestIds = useRef(new Map<string, string>());
   const saving = useRef(false);
 
   function isSaving() {
@@ -39,9 +40,12 @@ export function usePlanStatus(): PlanStatus {
   function setSaving(running: boolean) {
     saving.current = running;
   }
-  function requestId(key: string) {
-    if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
-    return request.current.id;
+  async function request<T>(key: string, run: (id: string) => Promise<T>): Promise<T> {
+    const id = requestIds.current.get(key) ?? crypto.randomUUID();
+    requestIds.current.set(key, id);
+    const answer = await run(id);
+    requestIds.current.delete(key);
+    return answer;
   }
 
   return {
@@ -59,7 +63,7 @@ export function usePlanStatus(): PlanStatus {
     setInvalidRows,
     isSaving,
     setSaving,
-    requestId,
+    request,
   };
 }
 
