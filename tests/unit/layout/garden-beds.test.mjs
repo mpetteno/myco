@@ -42,16 +42,12 @@ test('two overlapping beds give the overlap message', () => {
   assert.match(model.validateGarden(document), /overlap/i);
 });
 
-test(
-  'a bed name over 100 characters or a bed id over 128 is refused',
-  { todo: 'red: bed names and ids have no limit (Stage 2)' },
-  () => {
-    const check = (values) => model.validateGarden({ name: 'Garden', dimensions: garden, beds: [bed(values)] });
-    assert.equal(check({ name: 'n'.repeat(100), id: 'i'.repeat(128) }), null);
-    assert.match(check({ name: 'n'.repeat(101) }), /bed/i);
-    assert.match(check({ id: 'i'.repeat(129) }), /bed/i);
-  },
-);
+test('a bed name over 100 characters or a bed id over 128 is refused', () => {
+  const check = (values) => model.validateGarden({ name: 'Garden', dimensions: garden, beds: [bed(values)] });
+  assert.equal(check({ name: 'n'.repeat(100), id: 'i'.repeat(128) }), null);
+  assert.match(check({ name: 'n'.repeat(101) }), /bed/i);
+  assert.match(check({ id: 'i'.repeat(129) }), /bed/i);
+});
 
 test('a length snaps to the nearest 5 cm, halves upward', () => {
   assert.deepEqual([12, 12.5, 13].map(model.snapToGridCm), [10, 15, 15]);

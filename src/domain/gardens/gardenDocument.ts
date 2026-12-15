@@ -5,7 +5,7 @@
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
-import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed } from '@/domain/layout/bed';
 import { bedsOverlap, isInsideGarden } from '@/domain/layout/bed';
@@ -53,9 +53,11 @@ export function validateGarden(document: GardenDocument, t: Translator = english
     if (
       typeof bed.id !== 'string' ||
       !bed.id.trim() ||
+      bed.id.length > MAX_ID_LENGTH ||
       ids.has(bed.id) ||
       typeof bed.name !== 'string' ||
       !bed.name.trim() ||
+      bed.name.trim().length > MAX_NAME_LENGTH ||
       ![bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm) ||
       bed.widthCm < GRID_SIZE_CM ||
       bed.lengthCm < GRID_SIZE_CM ||
