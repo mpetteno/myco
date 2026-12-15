@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan, component, bed } from '../../support/fixtures/patterns.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/patterns.ts', 'pattern-geometry');
@@ -185,6 +186,36 @@ test('copying creates fresh IDs and the preview draws the pattern geometry', () 
     model.previewAreaPlan(plan, bed).points.map(({ xCm, yCm, componentId }) => ({ xCm, yCm, componentId })),
   );
 });
+
+test(
+  'an invalid mulch layer in another area still leaves the row crop in ground history',
+  { todo: 'red: one invalid part of a recorded plan hides all its row crops from ground history (Stage 2)' },
+  () => {
+    const rows = patternArea('single', { id: 'rows' });
+    const cover = {
+      id: 'cover',
+      name: '',
+      kind: 'unplanted',
+      purpose: 'crop',
+      prepared: true,
+      xCm: 100,
+      yCm: 0,
+      widthCm: 100,
+      lengthCm: 200,
+      mulch: [{ id: 'layer-x', material: { ...straw }, weightPerUnit: -1 }],
+    };
+    const recorded = { ...bed, widthCm: 200, areaPlan: patternPlan(rows, cover) };
+    const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [recorded] };
+    const observations = model.groundHistory(
+      [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+      '2026-11-24',
+    );
+    assert.deepEqual(
+      observations.map((observation) => observation.plant.id),
+      [rows.pattern.plant.id],
+    );
+  },
+);
 
 test('mixed counts, task quantities, companion guidance and spatial history use every component once', () => {
   const area = patternArea('alternating'),
