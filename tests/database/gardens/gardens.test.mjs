@@ -161,6 +161,20 @@ test('rejects invalid names, dimensions and regions at the database boundary', a
   assert.equal(moved.rows[0].location.regionCode, 'IT-21');
 });
 
+test(
+  'a location with a latitude is refused',
+  { todo: 'red: a garden keeps a region and a city only (Stage 3)' },
+  async () => {
+    await db.as(owner);
+    for (const place of [
+      { ...location, latitude: 45.46, longitude: 9.19 },
+      { ...location, enteredLocation: 'Milano' },
+      { ...location, postcode: '20121' },
+    ])
+      await rejectsWith(insert(owner, 'Located', place), '23514');
+  },
+);
+
 test('rejects invalid layouts and overlapping beds wherever a layout is saved', async () => {
   const gardenId = await kitchenGarden();
   await db.as(owner);
