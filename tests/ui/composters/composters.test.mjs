@@ -389,18 +389,14 @@ test('dragging a composter while a bed summary is open keeps Undo working', asyn
   assert.equal(canvasProps('garden').composters[0].xCm, 300);
 });
 
-test(
-  'a failing composter save shows its error once, under the form',
-  { todo: 'red: the save returns the message to the form and also puts it in the banner (Stage 2)' },
-  async () => {
-    await open({ composterSave: () => Promise.reject(new Error('Failed to fetch')) });
-    await switchPage('inspect');
-    await click('Add composter');
-    const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
-    await change(document.getElementById('composter-side'), '100');
-    await act(async () => composterForm().requestSubmit());
-    const alerts = visible('[role="alert"]').filter((item) => item.textContent.trim());
-    assert.equal(alerts.length, 1, alerts.map((item) => item.textContent).join(' | '));
-    assert.ok(composterForm().closest('aside').contains(alerts[0]));
-  },
-);
+test('a failing composter save shows its error once, under the form', async () => {
+  await open({ composterSave: () => Promise.reject(new Error('Failed to fetch')) });
+  await switchPage('inspect');
+  await click('Add composter');
+  const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
+  await change(document.getElementById('composter-side'), '100');
+  await act(async () => composterForm().requestSubmit());
+  const alerts = visible('[role="alert"]').filter((item) => item.textContent.trim());
+  assert.equal(alerts.length, 1, alerts.map((item) => item.textContent).join(' | '));
+  assert.ok(composterForm().closest('aside').contains(alerts[0]));
+});
