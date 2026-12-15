@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { rows, broadcast, areaPlan, plainPlan, plainRows, bed } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { planV5, areaV2 } from '../../support/fixtures/planting.mjs';
@@ -14,14 +14,13 @@ const owner = '11111111-1111-4111-8111-111111111111',
 
 const draftId = crypto.randomUUID();
 let db, garden;
-const asUser = (id) => actAs(db, id);
 
 before(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
   });
   await seedCatalogue(db);
-  await asUser(owner);
+  await db.as(owner);
   garden = (
     await db.query(
       'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
@@ -29,7 +28,7 @@ before(async () => {
     )
   ).rows[0].id;
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
-  await actAs(db);
+  await db.as();
 });
 
 after(async () => {
@@ -116,7 +115,6 @@ test('database rejects malformed overrides, crop-minimum violations, unsupported
 });
 
 test('owners and shared editors round-trip clearances; invalid saves change nothing and unrelated users cannot change the garden', async () => {
-  const rejected = (promise, code) => assert.rejects(promise, (e) => e.code === code);
   const scene = (beds) => ({ name: 'Clearance test', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
   const save = async (beds, version) =>
     (
@@ -131,23 +129,23 @@ test('owners and shared editors round-trip clearances; invalid saves change noth
     ).rows[0];
   const stored = async () =>
     (await db.query('select document,version from public.garden_drafts where id=$1', [draftId])).rows[0];
-  await asUser(owner);
+  await db.as(owner);
   const document = [{ ...bed, areaPlan: areaPlan(rows({ clearancesCm: { left: 50, top: 30 } })) }];
   const first = await save(document, null);
   assert.equal(first.version, 1);
   assert.deepEqual(first.document.beds, document);
   const invalid = structuredClone(document);
   invalid[0].areaPlan.areas[0].clearancesCm.left = 10;
-  await rejected(save(invalid, 1), '22023');
+  await rejectsWith(save(invalid, 1), '22023');
   assert.equal((await stored()).version, 1);
-  await asUser(editor);
+  await db.as(editor);
   const next = structuredClone(document);
   next[0].areaPlan.areas[0].clearancesCm.left = 45;
   assert.deepEqual((await save(next, 1)).document.beds, next);
-  await rejected(save(document, 1), '40001');
-  await asUser(outsider);
-  await rejected(save(document, 2), '42501');
-  await asUser(owner);
+  await rejectsWith(save(document, 1), '40001');
+  await db.as(outsider);
+  await rejectsWith(save(document, 2), '42501');
+  await db.as(owner);
   assert.deepEqual((await stored()).document.beds, next);
   const recorded = (
     await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
@@ -163,5 +161,5 @@ test('owners and shared editors round-trip clearances; invalid saves change noth
     ])
   ).rows[0];
   assert.deepEqual(recorded.scene.beds, next);
-  await actAs(db);
+  await db.as();
 });

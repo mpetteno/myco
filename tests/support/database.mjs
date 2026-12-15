@@ -7,6 +7,7 @@
  * opens a copy of it; a file run on its own builds it itself.
  */
 
+import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
 import { PGlite } from '@electric-sql/pglite';
@@ -28,13 +29,13 @@ async function schemaSources() {
 /**
  * Creates a database. `users` and `unconfirmedUsers` map user ids to email
  * addresses: accounts that confirmed their address and accounts that did not.
- * The session starts as the superuser: call `actAs` to act as one of the users
- * through the same role and claim PostgREST sets.
+ * The session starts as the superuser: call `db.as(userId)` to act as one of the
+ * users through the same role and claim PostgREST sets.
  */
 export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {}) {
   const path = process.env[MIGRATED_DATABASE_DUMP];
   if (path) dump ??= readFile(path).then((bytes) => new Blob([bytes]));
-  const db = path ? await PGlite.create({ loadDataDir: await dump }) : await migratedDatabase();
+  const db = withSession(path ? await PGlite.create({ loadDataDir: await dump }) : await migratedDatabase());
   const accounts = [
     [users, new Date()],
     [unconfirmedUsers, null],
@@ -59,7 +60,7 @@ export async function migratedDatabase() {
  * Builds a database once with `build`, which returns `{ db, ...values }`, and gives
  * each call its own copy of that database with a copy of the values. A copy is opened
  * from a dump kept in this process, so it cannot go stale. Settings of the build's
- * session (`actAs`) are not copied: each copy starts as the superuser.
+ * session (`db.as`) are not copied: each copy starts as the superuser.
  */
 export function databaseCopies(build) {
   let template;
@@ -70,17 +71,27 @@ export function databaseCopies(build) {
       return { dump, values };
     });
     const { dump, values } = await template;
-    return { db: await PGlite.create({ loadDataDir: dump }), ...structuredClone(values) };
+    return { db: withSession(await PGlite.create({ loadDataDir: dump })), ...structuredClone(values) };
   };
 }
 
-/**
- * Chooses who the session acts as. A user id alone is a signed-in user. No user
- * and no role is the superuser. A role with no user is that role without an
- * account: `anon` for a visitor, `service_role` for an Edge Function.
- */
-export async function actAs(db, userId, role = userId ? 'authenticated' : null) {
-  await db.exec('reset role');
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [userId ?? '']);
-  if (role) await db.exec(`set role ${role}`);
+/** Fails unless `promise` rejects with the SQL error `code`; reports the code and message it got instead. */
+export async function rejectsWith(promise, code) {
+  await assert.rejects(promise, (error) => {
+    assert.equal(error.code, code, `expected SQL error ${code}, got ${error.code}: ${error.message}`);
+    return true;
+  });
+}
+
+// Gives a database `as(userId, role)`, which chooses who its session acts as. A user
+// id alone is a signed-in user. No user and no role is the superuser. A role with no
+// user is that role without an account: `anon` for a visitor, `service_role` for an
+// Edge Function.
+function withSession(db) {
+  db.as = async (userId, role = userId ? 'authenticated' : null) => {
+    await db.exec('reset role');
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [userId ?? '']);
+    if (role) await db.exec(`set role ${role}`);
+  };
+  return db;
 }

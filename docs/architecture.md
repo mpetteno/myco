@@ -284,7 +284,11 @@ What the tests share lives in `tests/support/`:
   per run (`global-setup.mjs`, through Node's `--test-global-setup`) and
   each file opens a copy; a file run on its own builds it itself.
   `databaseCopies` does the same inside one file: it builds a prepared
-  database once and gives each test its own copy.
+  database once and gives each test its own copy. A database's `db.as(user)`
+  chooses who its session acts as, and `rejectsWith(promise, code)` checks
+  the SQL error a call ends with.
+- `supabase-client.mjs` gives the repository tests a real Supabase client
+  whose requests are answered in the test (`fakeSupabase`).
 - `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
   more than one test file. `fixtures/activities.mjs` holds the database call helpers
   the activities and records tests share.

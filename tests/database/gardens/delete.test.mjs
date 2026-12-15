@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -38,7 +38,6 @@ const owned = [
 ];
 
 let db, garden, other;
-const asUser = (id) => actAs(db, id);
 const one = async (sql, args) => (await db.query(sql, args)).rows[0];
 
 const count = async (table, id = garden) =>
@@ -166,7 +165,7 @@ before(async () => {
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
   });
   await seedCatalogue(db);
-  await asUser(owner);
+  await db.as(owner);
   const create = async (name) =>
     (
       await one(
@@ -184,33 +183,33 @@ after(() => db.close());
 
 test('only the owner can delete; direct writes and anonymous calls remain blocked', async () => {
   for (const user of [editor, outsider]) {
-    await asUser(user);
-    await assert.rejects(remove(), (e) => e.code === '42501');
+    await db.as(user);
+    await rejectsWith(remove(), '42501');
   }
-  await asUser(owner);
-  await assert.rejects(db.query('delete from public.gardens where id=$1', [garden]), (e) => e.code === '42501');
-  await actAs(db, null, 'anon');
-  await assert.rejects(remove(), (e) => e.code === '42501');
+  await db.as(owner);
+  await rejectsWith(db.query('delete from public.gardens where id=$1', [garden]), '42501');
+  await db.as(null, 'anon');
+  await rejectsWith(remove(), '42501');
   // Without a signed-in user the function itself refuses, whoever calls it.
-  await actAs(db, null);
-  await assert.rejects(remove(), (e) => e.code === '42501');
+  await db.as(null);
+  await rejectsWith(remove(), '42501');
 });
 
 test('stale revisions preserve all garden data and invalid revision inputs are rejected', async () => {
-  await asUser(owner);
+  await db.as(owner);
   await db.query('update public.gardens set name=$1 where id=$2', ['Latest name', garden]);
-  await assert.rejects(remove(1), (e) => e.code === '40001');
-  await assert.rejects(remove(null), (e) => e.code === '22023');
+  await rejectsWith(remove(1), '40001');
+  await rejectsWith(remove(null), '22023');
   assert.equal(Number((await one('select count(*) from public.gardens where id=$1', [garden])).count), 1);
-  await actAs(db, null);
+  await db.as(null);
   for (const table of owned) assert.ok((await count(table)) > 0, table);
 });
 
 test('confirmed owner deletion cascades everything the garden owns, preserving other gardens and allowing retries', async () => {
-  await asUser(owner);
+  await db.as(owner);
   await remove(2);
   await remove(2);
-  await actAs(db, null);
+  await db.as(null);
   for (const table of owned) assert.equal(await count(table), 0, table);
   assert.equal(Number((await one('select count(*) from public.gardens where id=$1', [garden])).count), 0);
   assert.equal((await one('select name from public.gardens where id=$1', [other])).name, 'Keep this garden');
@@ -218,7 +217,7 @@ test('confirmed owner deletion cascades everything the garden owns, preserving o
 });
 
 test('every table with a garden_id belongs to the list this test checks', async () => {
-  await actAs(db, null);
+  await db.as(null);
   const tables = (
     await db.query(`select table_name from information_schema.columns
     where table_schema='public' and column_name='garden_id' and table_name in (select tablename from pg_tables where schemaname='public')

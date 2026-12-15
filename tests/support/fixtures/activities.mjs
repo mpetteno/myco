@@ -4,8 +4,6 @@
  * activityCalls takes a function that returns it rather than the database.
  */
 
-import { actAs } from '../database.mjs';
-
 export const owner = '11111111-1111-4111-8111-111111111111';
 export const editor = '22222222-2222-4222-8222-222222222222';
 export const outsider = '33333333-3333-4333-8333-333333333333';
@@ -26,8 +24,8 @@ export const users = {
 
 export function activityCalls(db) {
   const one = async (sql, args) => (await db().query(sql, args)).rows[0];
-  const user = (userId) => actAs(db(), userId);
-  const asService = () => actAs(db(), null, 'service_role');
+  const user = (userId) => db().as(userId);
+  const asService = () => db().as(null, 'service_role');
 
   const save = (garden, document, draftId = id(), version = null) =>
     one('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const owner = '11111111-1111-4111-8111-111111111111',
@@ -13,7 +13,7 @@ const doc = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds:
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 const today = '2026-11-25';
 let db, garden, other;
-const user = (id) => actAs(db, id);
+const user = (id) => db.as(id);
 const row = async (sql, args) => (await db.query(sql, args)).rows[0];
 
 const createGarden = async (ownerId, name) =>
@@ -111,20 +111,17 @@ test('independent drafts have optimistic versions, payload-aware retries, valida
   assert.deepEqual(draft.document, doc);
   assert.equal(draft.created_by, owner);
   assert.deepEqual(await save(id, null, doc, request), draft);
-  await assert.rejects(save(id, null, { ...doc, name: 'Wrong' }, request), (e) => e.code === '22023');
-  await assert.rejects(save(crypto.randomUUID(), 1), (e) => e.code === 'P0002');
+  await rejectsWith(save(id, null, { ...doc, name: 'Wrong' }, request), '22023');
+  await rejectsWith(save(crypto.randomUUID(), 1), 'P0002');
   await user(editor);
   // Another member cannot replay the owner's request: it is an ordinary, stale save.
-  await assert.rejects(save(id, null, doc, request), (e) => e.code === '40001');
+  await rejectsWith(save(id, null, doc, request), '40001');
   const revised = await save(id, 1, { ...doc, name: 'Alternative' });
   assert.equal(revised.version, 2);
-  await assert.rejects(save(id, 1), (e) => e.code === '40001');
-  await assert.rejects(
-    save(crypto.randomUUID(), null, { ...doc, beds: [{ ...bed, xCm: 1000 }] }),
-    (e) => e.code === '22023',
-  );
-  await assert.rejects(save(crypto.randomUUID(), null, null), (e) => e.code === '22023');
-  await assert.rejects(save(id, 2, doc, crypto.randomUUID(), other), (e) => e.code === '42501');
+  await rejectsWith(save(id, 1), '40001');
+  await rejectsWith(save(crypto.randomUUID(), null, { ...doc, beds: [{ ...bed, xCm: 1000 }] }), '22023');
+  await rejectsWith(save(crypto.randomUUID(), null, null), '22023');
+  await rejectsWith(save(id, 2, doc, crypto.randomUUID(), other), '42501');
   assert.deepEqual((await db.query('select * from public.list_garden_draft_creators($1)', [garden])).rows, [
     { user_id: owner, display_label: 'owner@example.test' },
   ]);
@@ -144,17 +141,17 @@ test('scheduling freezes the draft; later changes and deletion of the draft cann
   assert.equal(task.work_recap, 'Work');
   assert.equal(task.created_by, owner);
   assert.deepEqual(await plan(draft, { request, info }), task);
-  await assert.rejects(plan(draft, { request, info, title: 'Other' }), (e) => e.code === '22023');
+  await rejectsWith(plan(draft, { request, info, title: 'Other' }), '22023');
   await save(draft.id, 1, { ...doc, name: 'Changed', beds: [{ ...bed, name: 'Changed herbs' }] });
-  await assert.rejects(plan(draft, { info, type: 'care' }), (e) => e.code === '40001');
+  await rejectsWith(plan(draft, { info, type: 'care' }), '40001');
   await db.query('select public.delete_garden_draft($1,$2,2)', [garden, draft.id]);
   await db.query('select public.delete_garden_draft($1,$2,2)', [garden, draft.id]);
   const kept = await row('select * from public.garden_activities where id=$1', [task.id]);
   assert.deepEqual(kept.planned_snapshot, doc);
   assert.equal(kept.source_draft_id, null);
   assert.equal(kept.source_draft_version, 1);
-  await assert.rejects(complete(task, { confirmed: false }), (e) => e.code === '22023');
-  await assert.rejects(complete(task, { version: 99 }), (e) => e.code === '40001');
+  await rejectsWith(complete(task, { confirmed: false }), '22023');
+  await rejectsWith(complete(task, { version: 99 }), '40001');
   const doneRequest = crypto.randomUUID(),
     done = await complete(task, { request: doneRequest });
   assert.equal(done.status, 'completed');
@@ -197,16 +194,16 @@ test('rescheduling and cancellation retain frozen snapshots and optimistic check
   assert.equal(revised.activity_type, 'care');
   assert.deepEqual(await revise(), revised);
   args[5] = 'Other title';
-  await assert.rejects(revise(), (e) => e.code === '22023');
+  await rejectsWith(revise(), '22023');
   args[5] = 'Rescheduled';
   args[3] = crypto.randomUUID();
-  await assert.rejects(revise(), (e) => e.code === '40001');
+  await rejectsWith(revise(), '40001');
   args[2] = 2;
   args[9] = true;
   const cancelled = await revise();
   assert.equal(cancelled.status, 'cancelled');
   assert.deepEqual(cancelled.planned_snapshot, doc);
-  await assert.rejects(complete(cancelled), (e) => e.code === '40001');
+  await rejectsWith(complete(cancelled), '40001');
   for (const [index, value] of [
     [4, null],
     [5, ' '],
@@ -218,9 +215,9 @@ test('rescheduling and cancellation retain frozen snapshots and optimistic check
     const invalid = [...args];
     invalid[index] = value;
     invalid[3] = crypto.randomUUID();
-    await assert.rejects(
+    await rejectsWith(
       row('select * from public.revise_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', invalid),
-      (e) => e.code === '22023',
+      '22023',
     );
   }
 });
@@ -231,11 +228,11 @@ test('recording is atomic, retry-safe and scoped; historical corrections preserv
     request = crypto.randomUUID();
   const event = await record(draft, { id, request });
   assert.deepEqual(await record(draft, { id, request }), event);
-  await assert.rejects(record(draft, { id, request, title: 'Different' }), (e) => e.code === '40001');
+  await rejectsWith(record(draft, { id, request, title: 'Different' }), '40001');
   const later = await record(draft, { date: '2026-11-28', bed: 'a' });
   assert.equal(later.kind, 'bed');
   assert.deepEqual(later.scene, doc);
-  await assert.rejects(record(draft, { bed: 'missing' }), (e) => e.code === '22023');
+  await rejectsWith(record(draft, { bed: 'missing' }), '22023');
   const corrected = { ...doc, name: 'Corrected old record' };
   await db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
     garden,
@@ -258,39 +255,27 @@ test('RLS and RPCs deny outsiders, anonymous access, direct writes and cross-gar
   const draft = await save(crypto.randomUUID()),
     task = await plan(draft, { type: 'care' }),
     info = await review(draft);
-  await assert.rejects(
-    db.query('update public.garden_drafts set title=$1 where id=$2', ['Unsafe', draft.id]),
-    (e) => e.code === '42501',
-  );
-  await assert.rejects(db.query('delete from public.garden_drafts where id=$1', [draft.id]), (e) => e.code === '42501');
-  await assert.rejects(
-    db.query('update public.garden_activities set title=$1 where id=$2', ['Unsafe', task.id]),
-    (e) => e.code === '42501',
-  );
-  await assert.rejects(
-    db.query('delete from public.garden_activities where id=$1', [task.id]),
-    (e) => e.code === '42501',
-  );
+  await rejectsWith(db.query('update public.garden_drafts set title=$1 where id=$2', ['Unsafe', draft.id]), '42501');
+  await rejectsWith(db.query('delete from public.garden_drafts where id=$1', [draft.id]), '42501');
+  await rejectsWith(db.query('update public.garden_activities set title=$1 where id=$2', ['Unsafe', task.id]), '42501');
+  await rejectsWith(db.query('delete from public.garden_activities where id=$1', [task.id]), '42501');
   await user(outsider);
   assert.equal((await row('select count(*) from public.garden_drafts where garden_id=$1', [garden])).count, 0);
   assert.equal((await row('select count(*) from public.garden_activities where garden_id=$1', [garden])).count, 0);
-  await assert.rejects(save(draft.id, 1), (e) => e.code === '42501');
-  await assert.rejects(review(draft), (e) => e.code === '42501');
-  await assert.rejects(plan(draft, { info, type: 'care' }), (e) => e.code === '42501');
+  await rejectsWith(save(draft.id, 1), '42501');
+  await rejectsWith(review(draft), '42501');
+  await rejectsWith(plan(draft, { info, type: 'care' }), '42501');
   // The outsider's own garden cannot borrow a draft or an activity of another garden.
-  await assert.rejects(review(draft, other), (e) => e.code === '42501');
-  await assert.rejects(plan(draft, { info, type: 'care', garden: other }), (e) => e.code === '42501');
-  await assert.rejects(record(draft, { garden: other }), (e) => e.code === '42501');
-  await assert.rejects(complete(task), (e) => e.code === '42501');
-  await assert.rejects(complete({ ...task, garden_id: other }), (e) => e.code === 'P0002');
-  await assert.rejects(
-    db.query('select public.delete_garden_draft($1,$2,1)', [other, draft.id]),
-    (e) => e.code === '42501',
-  );
-  await actAs(db, null, 'anon');
-  await assert.rejects(db.query('select * from public.garden_drafts'), (e) => e.code === '42501');
-  await assert.rejects(db.query('select * from public.garden_activities'), (e) => e.code === '42501');
-  await assert.rejects(save(crypto.randomUUID()), (e) => e.code === '42501');
+  await rejectsWith(review(draft, other), '42501');
+  await rejectsWith(plan(draft, { info, type: 'care', garden: other }), '42501');
+  await rejectsWith(record(draft, { garden: other }), '42501');
+  await rejectsWith(complete(task), '42501');
+  await rejectsWith(complete({ ...task, garden_id: other }), 'P0002');
+  await rejectsWith(db.query('select public.delete_garden_draft($1,$2,1)', [other, draft.id]), '42501');
+  await db.as(null, 'anon');
+  await rejectsWith(db.query('select * from public.garden_drafts'), '42501');
+  await rejectsWith(db.query('select * from public.garden_activities'), '42501');
+  await rejectsWith(save(crypto.randomUUID()), '42501');
   await user(owner);
 });
 
@@ -317,7 +302,7 @@ test('a bed completion that no longer fits the recorded garden rolls back and le
   );
   await record(neighbour, { garden: plot, date: '2026-11-22' });
   const count = await row('select count(*) from public.garden_records where garden_id=$1', [plot]);
-  await assert.rejects(complete(task), (e) => e.code === 'P4511');
+  await rejectsWith(complete(task), 'P4511');
   assert.equal((await row('select status from public.garden_activities where id=$1', [task.id])).status, 'planned');
   assert.deepEqual(await row('select count(*) from public.garden_records where garden_id=$1', [plot]), count);
   // The move cannot be scheduled again while it does not fit.
@@ -328,5 +313,5 @@ test('a bed completion that no longer fits the recorded garden rolls back and le
     task.id,
     task.version,
   ]);
-  await assert.rejects(plan(proposed, { garden: plot }), (e) => e.code === 'P4511');
+  await rejectsWith(plan(proposed, { garden: plot }), 'P4511');
 });

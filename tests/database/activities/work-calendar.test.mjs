@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -22,7 +22,7 @@ const scene = (mulch = []) => ({
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 const today = '2026-11-24';
 let db, garden, other, draft, otherDraft;
-const user = (id) => actAs(db, id);
+const user = (id) => db.as(id);
 const row = async (sql, args) => (await db.query(sql, args)).rows[0];
 
 const count = async (table, gardenId = garden) =>
@@ -147,14 +147,14 @@ test('work that changes nothing in the garden is metadata only: scheduling, revi
   assert.deepEqual(task.work_items, []);
   assert.equal(task.work_recap, '');
   assert.deepEqual(await schedule({ request, bed: 'bed-a' }), task);
-  await assert.rejects(schedule({ request, bed: 'bed-a', title: 'Different payload' }), (e) => e.code === '22023');
+  await rejectsWith(schedule({ request, bed: 'bed-a', title: 'Different payload' }), '22023');
   await user(editor);
   const changed = await revise(task, { date: '2026-11-28' });
   assert.equal(changed.version, 2);
-  await assert.rejects(revise(task, { date: '2026-11-29' }), (e) => e.code === '40001');
+  await rejectsWith(revise(task, { date: '2026-11-29' }), '40001');
   const cancelled = await revise(changed, { cancel: true });
   assert.equal(cancelled.status, 'cancelled');
-  await assert.rejects(complete(cancelled), (e) => e.code === '40001');
+  await rejectsWith(complete(cancelled), '40001');
   const done = await complete(await schedule({ bed: 'bed-a' }));
   assert.equal(done.status, 'completed');
   assert.equal(done.completion_record_id, null);
@@ -182,17 +182,17 @@ test('work recap and checklist are saved with the activity, revised with version
   assert.equal(progress.status, 'planned');
   assert.equal(progress.completion_record_id, null);
   assert.deepEqual(await revise(task, { items: ticked, request }), progress);
-  await assert.rejects(revise(task, { items, request }), (e) => e.code === '22023');
-  await assert.rejects(revise(task, { items }), (e) => e.code === '40001');
+  await rejectsWith(revise(task, { items, request }), '22023');
+  await rejectsWith(revise(task, { items }), '40001');
   const completed = await complete(progress);
   assert.equal(completed.status, 'completed');
   assert.deepEqual(completed.work_items, ticked);
   assert.equal(completed.work_recap, 'Bed recap');
-  await assert.rejects(revise(completed, { items }), (e) => e.code === '40001');
+  await rejectsWith(revise(completed, { items }), '40001');
   await user(outsider);
-  await assert.rejects(revise(progress, { items }), (e) => e.code === '42501');
-  await actAs(db, null, 'anon');
-  await assert.rejects(revise(progress, { items }), (e) => e.code === '42501');
+  await rejectsWith(revise(progress, { items }), '42501');
+  await db.as(null, 'anon');
+  await rejectsWith(revise(progress, { items }), '42501');
   await user(owner);
 });
 
@@ -210,12 +210,12 @@ test('work checklist validation rejects malformed, duplicate and oversized items
     [valid, valid],
     Array.from({ length: 101 }, (_, i) => ({ ...valid, id: String(i) })),
   ])
-    await assert.rejects(schedule({ items }), (e) => e.code === '22023');
-  await assert.rejects(schedule({ items: [valid], recap: 'x'.repeat(4001) }), (e) => e.code === '22023');
+    await rejectsWith(schedule({ items }), '22023');
+  await rejectsWith(schedule({ items: [valid], recap: 'x'.repeat(4001) }), '22023');
   assert.equal(await count('garden_activities'), before);
   const task = await schedule({ items: [valid] });
   for (const items of [{}, [{ ...valid, done: 1 }], [valid, valid]])
-    await assert.rejects(revise(task, { items }), (e) => e.code === '22023');
+    await rejectsWith(revise(task, { items }), '22023');
   const cancelled = await revise(task, { cancel: true });
   assert.equal(cancelled.status, 'cancelled');
   assert.deepEqual(cancelled.work_items, task.work_items);
@@ -224,20 +224,21 @@ test('work checklist validation rejects malformed, duplicate and oversized items
 test('invalid details and scopes that exist in neither the draft nor the garden cannot be scheduled', async () => {
   await user(owner);
   const before = await count('garden_activities');
-  for (const values of [
-    { title: ' ' },
-    { title: 'x'.repeat(121) },
-    { type: 'unknown' },
-    { type: 'seedbed_loss' },
-    { notes: 'x'.repeat(2001) },
-    { date: '0000-01-01' },
+  for (const [values, code] of [
+    [{ title: ' ' }, '22023'],
+    [{ title: 'x'.repeat(121) }, '22023'],
+    [{ type: 'unknown' }, '22023'],
+    [{ type: 'seedbed_loss' }, '22023'],
+    [{ notes: 'x'.repeat(2001) }, '22023'],
+    // Refused by the date type before the function's own check.
+    [{ date: '0000-01-01' }, '22008'],
   ])
-    await assert.rejects(schedule(values));
+    await rejectsWith(schedule(values), code);
   for (const values of [{ bed: 'missing' }, { bed: 'bed-a', area: 'missing' }, { area: area.id }])
-    await assert.rejects(schedule(values), (e) => e.code === '22023');
+    await rejectsWith(schedule(values), '22023');
   assert.equal(await count('garden_activities'), before);
   // A draft of another garden is not a source for this one.
-  await assert.rejects(
+  await rejectsWith(
     row('select * from public.schedule_garden_activities($1,$2,$3,$4,null,1,$5,$6)', [
       garden,
       otherDraft.id,
@@ -246,7 +247,7 @@ test('invalid details and scopes that exist in neither the draft nor the garden 
       crypto.randomUUID(),
       JSON.stringify([work()]),
     ]),
-    (e) => e.code === '42501',
+    '42501',
   );
 });
 
@@ -255,13 +256,13 @@ test('completing work that changes a bed records it once, for members only, with
   const task = await schedule({ type: 'mulch', bed: 'bed-a', area: area.id, title: 'Mulch herbs' });
   assert.equal(task.area_number, 1);
   assert.equal(task.activity_changes.length, 1);
-  await assert.rejects(complete(task, { confirmed: false }), (e) => e.code === '22023');
+  await rejectsWith(complete(task, { confirmed: false }), '22023');
   const request = crypto.randomUUID(),
     done = await complete(task, { request });
   assert.equal(done.status, 'completed');
   assert.ok(done.completion_record_id);
   assert.deepEqual(await complete(task, { request }), done);
-  await assert.rejects(complete(task), (e) => e.code === '40001');
+  await rejectsWith(complete(task), '40001');
   const event = await row('select * from public.garden_records where id=$1', [done.completion_record_id]);
   assert.equal(event.kind, 'bed');
   assert.equal(event.bed_id, 'bed-a');
@@ -304,7 +305,7 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   const read = async (id) =>
     (await db.query('select public.read_garden_calendar_subscription($1) as data', [id])).rows[0].data;
   async function feed(id) {
-    await actAs(db, null, 'service_role');
+    await db.as(null, 'service_role');
     try {
       return await read(id);
     } finally {
@@ -313,20 +314,20 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   }
 
   await user(editor);
-  await assert.rejects(manage('load'), { code: '42501' });
-  await assert.rejects(manage('save', null, ['planned'], ['planting']), { code: '42501' });
+  await rejectsWith(manage('load'), '42501');
+  await rejectsWith(manage('save', null, ['planned'], ['planting']), '42501');
   await user(outsider);
-  await assert.rejects(manage('load'), { code: '42501' });
+  await rejectsWith(manage('load'), '42501');
 
   await user(owner);
   assert.equal(await manage('load'), null);
-  await assert.rejects(manage('save', null, [], ['planting']), { code: '22023' });
-  await assert.rejects(manage('save', null, ['cancelled'], ['planting']), { code: '22023' });
-  await assert.rejects(manage('save', null, ['planned'], ['moon']), { code: '22023' });
+  await rejectsWith(manage('save', null, [], ['planting']), '22023');
+  await rejectsWith(manage('save', null, ['cancelled'], ['planting']), '22023');
+  await rejectsWith(manage('save', null, ['planned'], ['moon']), '22023');
   const subscription = await manage('save', null, ['planned'], ['planting']);
   assert.deepEqual(await manage('load'), subscription);
-  await assert.rejects(read(subscription.id), { code: '42501' });
-  await assert.rejects(db.query('select * from public.garden_calendar_subscriptions'), { code: '42501' });
+  await rejectsWith(read(subscription.id), '42501');
+  await rejectsWith(db.query('select * from public.garden_calendar_subscriptions'), '42501');
   assert.deepEqual(await feed(subscription.id), { name: 'Garden', events: [] });
 
   await user(outsider);
@@ -346,7 +347,7 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   assert.deepEqual([event.id, event.day, event.title], [uid, '2026-11-24', 'Plant herbs']);
 
   const rescheduled = await revise(task, { date: '2026-11-26', title: 'Plant new herbs' });
-  await assert.rejects(schedule(planting, replanted), { code: 'P4513' });
+  await rejectsWith(schedule(planting, replanted), 'P4513');
   assert.deepEqual(
     (await feed(subscription.id)).events.map(({ id, day, title }) => [id, day, title]),
     [[uid, '2026-11-26', 'Plant new herbs']],
@@ -393,7 +394,7 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
   assert.notEqual(reset.id, subscription.id);
   assert.deepEqual(reset.activityTypes, ['planting']);
   assert.equal(await feed(subscription.id), null);
-  await assert.rejects(manage('disable', subscription.id), { code: '40001' });
+  await rejectsWith(manage('disable', subscription.id), '40001');
   await manage('disable', reset.id);
   assert.equal(await feed(reset.id), null);
 });
@@ -403,8 +404,8 @@ test('revoked editors lose access and garden deletion removes activities and the
   const task = await schedule();
   await db.query('select public.unshare_garden($1,$2)', [garden, editor]);
   await user(editor);
-  await assert.rejects(schedule(), (e) => e.code === '42501');
-  await assert.rejects(complete(task), (e) => e.code === '42501');
+  await rejectsWith(schedule(), '42501');
+  await rejectsWith(complete(task), '42501');
   assert.equal(await count('garden_activities'), 0);
   assert.equal(await count('garden_record_summaries'), 0);
   await user(owner);
@@ -415,12 +416,12 @@ test('revoked editors lose access and garden deletion removes activities and the
     )
   ).rows[0].data;
   await db.query('select public.delete_garden($1,1)', [garden]);
-  await actAs(db, null, 'service_role');
+  await db.as(null, 'service_role');
   assert.equal(
     (await db.query('select public.read_garden_calendar_subscription($1) as data', [subscriptionId])).rows[0].data,
     null,
   );
-  await actAs(db, null);
+  await db.as(null);
   for (const table of [
     'garden_activities',
     'garden_activity_receipts',

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { areaPlan, rows, broadcast, unplanted, plainPlan, plainRows, bed } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
@@ -13,14 +13,12 @@ const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
 
 let db, crop, otherCrop, cultivar, garden;
-const asUser = (id) => actAs(db, id);
-const sqlError = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
-  await asUser(admin);
+  await db.as(admin);
   const family = (await db.query("insert into public.plant_families(name) values('Family') returning id")).rows[0].id;
   crop = (await db.query("insert into public.plant_types(name,family_id) values('Crop',$1) returning id", [family]))
     .rows[0].id;
@@ -30,7 +28,7 @@ before(async () => {
   cultivar = (
     await db.query("insert into public.plant_cultivars(name,plant_type_id) values('Cultivar',$1) returning id", [crop])
   ).rows[0].id;
-  await asUser(reader);
+  await db.as(reader);
   garden = (
     await db.query(
       'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
@@ -57,7 +55,7 @@ const serverValid = async (plan) =>
     .rows[0].valid;
 
 test('mixtures save atomically, reject stale revisions, invalid totals, duplicate components and mismatched cultivars', async () => {
-  await asUser(admin);
+  await db.as(admin);
   const id = (await save()).rows[0].id;
   assert.equal(
     (await db.query('select count(*)::integer as n from public.seed_mixture_components where mixture_id=$1', [id]))
@@ -65,16 +63,16 @@ test('mixtures save atomically, reject stale revisions, invalid totals, duplicat
     2,
   );
   await save(id, 1);
-  await sqlError(save(id, 1), '40001');
-  await sqlError(save(id, 2, [composition()[0]]), '23514');
-  await sqlError(
+  await rejectsWith(save(id, 1), '40001');
+  await rejectsWith(save(id, 2, [composition()[0]]), '23514');
+  await rejectsWith(
     save(id, 2, [
       { ...composition()[0], weight_percent: 50 },
       { ...composition()[0], weight_percent: 50 },
     ]),
     '23505',
   );
-  await sqlError(save(id, 2, [{ plant_type_id: otherCrop, cultivar_id: cultivar, weight_percent: 100 }]), '23503');
+  await rejectsWith(save(id, 2, [{ plant_type_id: otherCrop, cultivar_id: cultivar, weight_percent: 100 }]), '23503');
   assert.equal(
     Number((await db.query('select version from public.seed_mixtures where id=$1', [id])).rows[0].version),
     2,
@@ -88,9 +86,9 @@ test('mixtures save atomically, reject stale revisions, invalid totals, duplicat
     ).rows[0].total,
     100,
   );
-  await sqlError(db.query('select public.remove_cultivar($1,1)', [cultivar]), '23503');
-  await actAs(db);
-  await sqlError(
+  await rejectsWith(db.query('select public.remove_cultivar($1,1)', [cultivar]), '23503');
+  await db.as();
+  await rejectsWith(
     db.query('update public.seed_mixture_components set weight_percent=1 where mixture_id=$1', [id]),
     '23514',
   );
@@ -106,21 +104,21 @@ test('mixtures save atomically, reject stale revisions, invalid totals, duplicat
 });
 
 test('only catalogue admins write mixtures; readers browse and use them, and anonymous users are denied', async () => {
-  await asUser(reader);
+  await db.as(reader);
   await db.query('select * from public.seed_mixtures');
   await db.query('select * from public.seed_mixture_components');
-  await sqlError(save(null, null, composition(), 'Forbidden'), '42501');
+  await rejectsWith(save(null, null, composition(), 'Forbidden'), '42501');
   for (const table of ['seed_mixtures', 'seed_mixture_components']) {
-    await sqlError(db.query(`insert into public.${table} default values`), '42501');
-    await sqlError(db.query(`delete from public.${table}`), '42501');
+    await rejectsWith(db.query(`insert into public.${table} default values`), '42501');
+    await rejectsWith(db.query(`delete from public.${table}`), '42501');
   }
-  await actAs(db, null, 'anon');
-  await sqlError(db.query('select * from public.seed_mixtures'), '42501');
-  await sqlError(save(), '42501');
+  await db.as(null, 'anon');
+  await rejectsWith(db.query('select * from public.seed_mixtures'), '42501');
+  await rejectsWith(save(), '42501');
 });
 
 test('client and database agree on area validation for all methods, snapshots, mulch and malformed input', async () => {
-  await actAs(db);
+  await db.as();
   const plant = rows().pattern.plant;
   const cases = [
     { ...areaPlan(rows()), respectAreaSpacing: true },
@@ -169,7 +167,7 @@ test('client and database agree on area validation for all methods, snapshots, m
 });
 
 test('the database accepts only version 6 area plans', async () => {
-  await actAs(db);
+  await db.as();
   for (const version of [1, 2, 3, 4, 5])
     for (const plan of [plainPlan(plainRows()), areaPlan(rows())])
       assert.equal(await serverValid({ ...plan, version }), false);
@@ -184,7 +182,7 @@ test('the database accepts only version 6 area plans', async () => {
 });
 
 test('area plans are checked when a draft is saved and when it is recorded', async () => {
-  await asUser(reader);
+  await db.as(reader);
   const document = (plan) => ({
     name: 'Garden',
     dimensions: { widthCm: 500, lengthCm: 500 },
@@ -200,7 +198,7 @@ test('area plans are checked when a draft is saved and when it is recorded', asy
       'Plan',
       document(plan),
     ]);
-  await sqlError(saveDraft(null, areaPlan(broadcast({ density: 0 }))), '22023');
+  await rejectsWith(saveDraft(null, areaPlan(broadcast({ density: 0 }))), '22023');
   const draft = (await saveDraft(null, areaPlan(broadcast()))).rows[0];
   const record = (
     await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
@@ -216,9 +214,9 @@ test('area plans are checked when a draft is saved and when it is recorded', asy
     ])
   ).rows[0];
   assert.equal(record.scene.beds[0].areaPlan.areas[0].purpose, 'green_manure');
-  await actAs(db);
+  await db.as();
   const invalid = structuredClone(record.scene);
   invalid.beds[0].areaPlan.areas[0].density = 0;
   assert.equal((await db.query('select private.valid_scene($1) as valid', [invalid])).rows[0].valid, false);
-  await sqlError(db.query('update public.garden_records set scene=$1 where id=$2', [invalid, record.id]), '23514');
+  await rejectsWith(db.query('update public.garden_records set scene=$1 where id=$2', [invalid, record.id]), '23514');
 });

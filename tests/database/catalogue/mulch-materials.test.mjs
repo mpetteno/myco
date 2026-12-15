@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111';
 const reader = '22222222-2222-4222-8222-222222222222';
 let db, mulchId, organic, starterCount;
-const asUser = (id) => actAs(db, id);
 
 before(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
@@ -15,7 +14,7 @@ before(async () => {
   starterCount = (await db.query('select count(*)::int as count from public.mulch_types')).rows[0].count;
   organic = (await db.query("select id from public.mulch_categories where code='organic'")).rows[0].id;
   await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [admin]);
-  await asUser(admin);
+  await db.as(admin);
   mulchId = (
     await db.query(
       "insert into public.mulch_types(name,notes,category_id) values ('Straw','Dry material',$1) returning id",
@@ -25,19 +24,21 @@ before(async () => {
 });
 
 after(() => db.close());
-const denied = (promise) => assert.rejects(promise, (error) => error.code === '42501');
 
 test('signed-in readers can browse mulch types but cannot create, edit, delete or promote themselves', async () => {
-  await asUser(reader);
+  await db.as(reader);
   assert.equal((await db.query('select name from public.mulch_types where id=$1', [mulchId])).rows[0].name, 'Straw');
-  await denied(db.query("insert into public.mulch_types(name,category_id) values ('Unauthorised',$1)", [organic]));
+  await rejectsWith(
+    db.query("insert into public.mulch_types(name,category_id) values ('Unauthorised',$1)", [organic]),
+    '42501',
+  );
   assert.equal((await db.query("update public.mulch_types set notes='Unauthorised' returning id")).rows.length, 0);
-  await denied(db.query('delete from public.mulch_types where id=$1', [mulchId]));
-  await denied(db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]));
+  await rejectsWith(db.query('delete from public.mulch_types where id=$1', [mulchId]), '42501');
+  await rejectsWith(db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]), '42501');
 });
 
 test('administrators can create and revise mulch types with stale-save protection and immutable metadata', async () => {
-  await asUser(admin);
+  await db.as(admin);
   assert.equal(
     (
       await db.query("update public.mulch_types set notes='Revised' where id=$1 and version=1 returning version", [
@@ -52,14 +53,18 @@ test('administrators can create and revise mulch types with stale-save protectio
     0,
   );
   for (const assignment of ['version=99', 'id=gen_random_uuid()', 'created_at=now()', 'updated_at=now()'])
-    await denied(db.query(`update public.mulch_types set ${assignment} where id=$1`, [mulchId]));
-  await denied(db.query("insert into public.mulch_types(name,category_id,version) values ('Forged',$1,99)", [organic]));
-  await denied(
+    await rejectsWith(db.query(`update public.mulch_types set ${assignment} where id=$1`, [mulchId]), '42501');
+  await rejectsWith(
+    db.query("insert into public.mulch_types(name,category_id,version) values ('Forged',$1,99)", [organic]),
+    '42501',
+  );
+  await rejectsWith(
     db.query("insert into public.mulch_types(name,category_id,role) values ('Forged',$1,'green_manure_cuttings')", [
       organic,
     ]),
+    '42501',
   );
-  await denied(db.query('delete from public.mulch_types where id=$1', [mulchId]));
+  await rejectsWith(db.query('delete from public.mulch_types where id=$1', [mulchId]), '42501');
   const row = (
     await db.query(
       "insert into public.mulch_types(name,category_id) values ('Wood chips',$1) returning notes,version",
@@ -67,44 +72,44 @@ test('administrators can create and revise mulch types with stale-save protectio
     )
   ).rows[0];
   assert.deepEqual(row, { notes: '', version: 1 });
-  await assert.rejects(
-    db.query("insert into public.mulch_types(name) values ('No category')"),
-    (error) => error.code === '23514',
-  );
+  await rejectsWith(db.query("insert into public.mulch_types(name) values ('No category')"), '23514');
 });
 
 test('mulch catalogue rejects blank, oversized and case-insensitive duplicate names', async () => {
-  await asUser(admin);
+  await db.as(admin);
   for (const name of ['', '   ', 'x'.repeat(101)])
-    await assert.rejects(
+    await rejectsWith(
       db.query('insert into public.mulch_types(name,category_id) values ($1,$2)', [name, organic]),
-      (error) => error.code === '23514',
+      '23514',
     );
-  await assert.rejects(
+  await rejectsWith(
     db.query("insert into public.mulch_types(name,category_id) values (' straw ',$1)", [organic]),
-    (error) => error.code === '23505',
+    '23505',
   );
-  await assert.rejects(
+  await rejectsWith(
     db.query('update public.mulch_types set notes=$1 where id=$2', ['x'.repeat(2001), mulchId]),
-    (error) => error.code === '23514',
+    '23514',
   );
 });
 
 test('anonymous users are denied and the existing administrator role can be granted and revoked for mulch', async () => {
-  await actAs(db, null, 'anon');
-  await denied(db.query('select * from public.mulch_types'));
-  await denied(db.query("insert into public.mulch_types(name,category_id) values ('Anonymous',$1)", [organic]));
-  await actAs(db);
+  await db.as(null, 'anon');
+  await rejectsWith(db.query('select * from public.mulch_types'), '42501');
+  await rejectsWith(
+    db.query("insert into public.mulch_types(name,category_id) values ('Anonymous',$1)", [organic]),
+    '42501',
+  );
+  await db.as();
   await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]);
-  await asUser(reader);
+  await db.as(reader);
   assert.equal(
     (await db.query("update public.mulch_types set notes='Additional admin' where id=$1 returning id", [mulchId])).rows
       .length,
     1,
   );
-  await actAs(db);
+  await db.as();
   await db.query('delete from public.catalogue_administrators where user_id=$1', [reader]);
-  await asUser(reader);
+  await db.as(reader);
   assert.equal(
     (await db.query("update public.mulch_types set notes='Revoked' where id=$1 returning id", [mulchId])).rows.length,
     0,

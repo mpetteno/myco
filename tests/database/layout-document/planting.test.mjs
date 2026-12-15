@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, planV5, snapshot } from '../../support/fixtures/planting.mjs';
@@ -16,7 +16,7 @@ let db, gardenId;
 before(async () => {
   db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test' } });
   await seedCatalogue(db);
-  await asUser(owner);
+  await db.as(owner);
   gardenId = (
     await db.query(
       'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
@@ -24,16 +24,13 @@ before(async () => {
     )
   ).rows[0].id;
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
-  await actAs(db);
+  await db.as();
 });
 
 after(async () => {
   await db.close();
   cleanupModules();
 });
-
-const asUser = (id) => actAs(db, id);
-const rejected = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 
 // One crop in rows: the plan a bed gets when a gardener picks a crop for an area.
 const area = ({ plant, plantSpacingCm = 30, ...values } = {}) =>
@@ -85,11 +82,11 @@ async function agree(value, size = bed, label = '') {
 }
 
 test('owners and shared editors save a bed with its plan in one step; a stale save changes nothing', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const first = await saveBeds([{ ...bed, areaPlan: cropPlan() }], null);
   assert.equal(first.version, 1);
   assert.deepEqual(first.document.beds[0].areaPlan, cropPlan());
-  await asUser(editor);
+  await db.as(editor);
   const loaded = (await stored()).document.beds[0];
   assert.equal(model.previewAreaPlan(loaded.areaPlan, loaded).points.length, 12);
   const custom = cropPlan(area({ plantSpacingCm: 10, rowSpacingCm: 15 }));
@@ -100,8 +97,8 @@ test('owners and shared editors save a bed with its plan in one step; a stale sa
     30,
     'the catalogue snapshot keeps its own spacing',
   );
-  await asUser(owner);
-  await rejected(saveBeds([bed], 1), '40001');
+  await db.as(owner);
+  await rejectsWith(saveBeds([bed], 1), '40001');
   assert.deepEqual(
     (await stored()).document.beds,
     [{ ...bed, xCm: 20, areaPlan: custom }],
@@ -110,7 +107,7 @@ test('owners and shared editors save a bed with its plan in one step; a stale sa
 });
 
 test('database and client reject malformed plans, overlaps, off-grid areas, overflow and excessive point counts', async () => {
-  await actAs(db);
+  await db.as();
   const invalid = [
     null,
     {},
@@ -154,17 +151,17 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
     );
     assert.equal(await serverValid({ ...cropPlan(), version: legacy.version }), false);
   }
-  await asUser(owner);
+  await db.as(owner);
   for (const value of [cropPlan(area({ xCm: 1 })), oversized, { ...cropPlan(), version: 5 }])
-    await rejected(saveBeds([{ ...bed, areaPlan: value }], 2), '22023');
-  await rejected(saveBeds([{ ...bed, plantingPlan: planV5() }], 2), '22023');
+    await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], 2), '22023');
+  await rejectsWith(saveBeds([{ ...bed, plantingPlan: planV5() }], 2), '22023');
   const loaded = await stored();
   assert.equal(loaded.version, 2);
   assert.equal(loaded.document.beds[0].xCm, 20, 'failed saves leave the previous layout intact');
 });
 
 test('client and database agree for varied dimensions, directions and fractional or custom spacing', async () => {
-  await actAs(db);
+  await db.as();
   let accepted = 0;
   for (let index = 0; index < 24; index++) {
     const size = { widthCm: 10 + index * 5, lengthCm: 20 + (index % 5) * 25 };
@@ -183,7 +180,7 @@ test('client and database agree for varied dimensions, directions and fractional
 });
 
 test('database accepts independent directions and custom row counts, rejecting impossible or malformed controls', async () => {
-  await actAs(db);
+  await db.as();
   const draft = cropPlan(
     area({ widthCm: 50, rowCount: 3 }),
     area({ id: 'area-b', xCm: 50, widthCm: 50, rowDirection: 'width', rowCount: 2 }),
@@ -209,14 +206,14 @@ test('database accepts independent directions and custom row counts, rejecting i
   }
   const tiny = { widthCm: 25, lengthCm: 25 };
   assert.equal(await agree(cropPlan(area({ ...tiny, rowCount: null })), tiny), false);
-  await asUser(owner);
+  await db.as(owner);
   const version = (await stored()).version;
   const saved = await saveBeds([{ ...bed, areaPlan: draft }], version);
   assert.deepEqual(saved.document.beds[0].areaPlan, draft);
 });
 
 test('rows keep 15 cm minimum borders and match client capacity in both directions', async () => {
-  await actAs(db);
+  await db.as();
   let accepted = 0;
   for (let index = 0; index < 32; index++) {
     const size = { widthCm: 25 + index * 5, lengthCm: 30 + index * 5 };
@@ -245,7 +242,7 @@ test('rows keep 15 cm minimum borders and match client capacity in both directio
 });
 
 test('client and database agree on per-plant border distances, the 15 cm default and malformed snapshots', async () => {
-  await actAs(db);
+  await db.as();
   for (const borderDistanceCm of [5, 10, 15, 25, 40, 50, 100])
     for (const rowDirection of ['length', 'width'])
       for (const rowCount of [null, 1, 2, 4]) {
@@ -270,20 +267,20 @@ test('client and database agree on per-plant border distances, the 15 cm default
 });
 
 test('bed resizing cannot crop saved planting areas, plans can be cleared, and revoked editors lose access', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const version = (await stored()).version;
-  await rejected(saveBeds([{ ...bed, widthCm: 95, areaPlan: cropPlan() }], version), '22023');
+  await rejectsWith(saveBeds([{ ...bed, widthCm: 95, areaPlan: cropPlan() }], version), '22023');
   const cleared = await saveBeds([bed], version);
   assert.equal(cleared.version, version + 1);
   assert.deepEqual(cleared.document.beds, [bed]);
   await db.query('select public.unshare_garden($1,$2)', [gardenId, editor]);
-  await asUser(editor);
-  await rejected(saveBeds([{ ...bed, areaPlan: cropPlan() }], version + 1), '42501');
+  await db.as(editor);
+  await rejectsWith(saveBeds([{ ...bed, areaPlan: cropPlan() }], version + 1), '42501');
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
   assert.equal((await db.query('select id from public.garden_drafts where id=$1', [draftId])).rows.length, 0);
-  await rejected(db.query('select private.valid_area_plans($1)', [JSON.stringify([bed])]), '42501');
-  await actAs(db, null, 'anon');
-  await rejected(db.query('select private.valid_area_plans($1)', [JSON.stringify([bed])]), '42501');
-  await actAs(db);
+  await rejectsWith(db.query('select private.valid_area_plans($1)', [JSON.stringify([bed])]), '42501');
+  await db.as(null, 'anon');
+  await rejectsWith(db.query('select private.valid_area_plans($1)', [JSON.stringify([bed])]), '42501');
+  await db.as();
   assert.deepEqual((await stored()).document.beds, [bed]);
 });
