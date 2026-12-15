@@ -861,3 +861,28 @@ test('automatic family follows draft selection, Discard and saved family changes
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
   assert.equal(data.writes.length, 1);
 });
+
+test(
+  'leaving a cultivar whose photo blocks saving says why and offers no Save',
+  { todo: 'red: the leave prompt offers Save and leave although the editor cannot save (Stage 2)' },
+  async () => {
+    const data = fixture();
+    await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+    await showCatalogueSection('plant_cultivars');
+    await act(async () => document.querySelector('[data-detail-entry="cultivar"]').click());
+    await change('details-name', 'Renamed cultivar');
+    const input = [...document.querySelectorAll('input[type="file"]:not([capture])')].find(
+      (item) => !item.closest('section[hidden]'),
+    );
+    await act(async () => {
+      Object.defineProperty(input, 'files', {
+        configurable: true,
+        value: [new File(['not an image'], 'notes.txt', { type: 'text/plain' })],
+      });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await click('Back to catalogue');
+    assert.equal(button('Save and leave').disabled, true);
+    assert.match(document.querySelector('dialog[open]').textContent, /photo/i);
+  },
+);
