@@ -293,3 +293,22 @@ test('a drag that starts in a field of a sheet and ends on its backdrop keeps th
   });
   assert.equal(document.querySelector('dialog[open] input[maxlength="120"]'), null);
 });
+
+test(
+  'a sheet that may not be dismissed is shown again when the browser closes it',
+  { todo: 'red: Chromium closes a dialog on a second Escape, and the sheet stays closed (Stage 2)' },
+  async () => {
+    await open();
+    await editDraft();
+    await click('Draft actions');
+    await click('Duplicate draft');
+    let release;
+    f().draftSave = () => new Promise((resolve) => (release = resolve));
+    await act(async () => document.querySelector('dialog[open] form').requestSubmit());
+    const sheet = document.querySelector('dialog[open]');
+    // What Chromium does on a second Escape, even though the sheet cancelled the first.
+    await act(async () => sheet.close());
+    assert.equal(sheet.open, true);
+    await act(async () => release());
+  },
+);
