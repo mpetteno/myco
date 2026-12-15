@@ -70,7 +70,9 @@ export function PlantEntryForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (save.busy() || readOnly) return;
-    const details = { name, notes, plantSpacingCm: parseSpacingCm(plant), rowSpacingCm: parseSpacingCm(row) };
+    const form = formRef.current;
+    const plantSpacingCm = spacingCm(form, 'catalogue-plant-spacing', plant);
+    const details = { name, notes, plantSpacingCm, rowSpacingCm: spacingCm(form, 'catalogue-row-spacing', row) };
     const { scientificName, livingMulchEnabled, moonPreference } = fields;
     const plantDetails = {
       ...details,
@@ -185,4 +187,10 @@ export function PlantEntryForm({
       )}
     </form>
   );
+}
+
+// A field the browser cannot read (`30cm`) reports an empty value: it is refused, not saved as no spacing.
+function spacingCm(form: HTMLFormElement | null, id: string, value: string): number | null {
+  const field = form?.elements.namedItem(id) as HTMLInputElement | null;
+  return field?.validity.badInput ? Number.NaN : parseSpacingCm(value);
 }
