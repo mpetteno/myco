@@ -101,22 +101,18 @@ test('tight rows produce warning measurements and guides while the plan remains 
   assert.ok(model.getAreaMeasurements(areaPlan(safe), safe, bed).every((item) => !item.warning));
 });
 
-test(
-  'a tight gap flags both of its rows',
-  { todo: 'red: a tight gap marks only the first of its two rows (Stage 2)' },
-  () => {
-    const tightPair = row({ widthCm: 60, rowCount: 2 });
-    assert.deepEqual(
-      model.previewPlanting(areaPlan(tightPair), { ...bed, widthCm: 60 }).rowGuides.map((guide) => guide.warning),
-      [true, true],
-    );
-    const tightFour = row({ rowCount: 4 });
-    assert.deepEqual(
-      model.previewPlanting(areaPlan(tightFour), bed).rowGuides.map((guide) => guide.warning),
-      [true, true, true, true],
-    );
-  },
-);
+test('a tight gap flags both of its rows', () => {
+  const tightPair = row({ widthCm: 60, rowCount: 2 });
+  assert.deepEqual(
+    model.previewPlanting(areaPlan(tightPair), { ...bed, widthCm: 60 }).rowGuides.map((guide) => guide.warning),
+    [true, true],
+  );
+  const tightFour = row({ rowCount: 4 });
+  assert.deepEqual(
+    model.previewPlanting(areaPlan(tightFour), bed).rowGuides.map((guide) => guide.warning),
+    [true, true, true, true],
+  );
+});
 
 test('measurements remain bounded and malformed spacing does not produce invalid drawing coordinates', () => {
   const area = row({ widthCm: 100, lengthCm: 200, rowCount: 13 });

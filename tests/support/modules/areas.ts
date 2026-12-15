@@ -4,6 +4,7 @@ export { resizePlanAreas } from '@/domain/layout/resizeAreas';
 export * from '@/domain/catalogue/seedMixture';
 export { validateGarden } from '@/domain/gardens/gardenDocument';
 export { getPastedBed } from '@/domain/layout/bedOperations';
+export { getBedClearances } from '@/domain/layout/bedClearances';
 export { getGardenRecap } from '@/domain/layout/summarizeGarden';
 
 export { previewPlanting } from '@/domain/layout/plantingGeometry';

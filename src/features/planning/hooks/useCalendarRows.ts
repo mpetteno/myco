@@ -18,7 +18,7 @@ import {
   isPositionSuggestion,
 } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -33,8 +33,12 @@ export type CalendarRows = {
   ) => TranslationKey | undefined;
   /** Marks the row, shows the message and opens the row on its first invalid field. */
   reportRowProblem: (row: PlannerRow, message: string) => void;
-  /** Takes the tasks the calendar saved for `selected` into the review, and drops their rows. */
-  adoptTasks: (selected: readonly PlannerRow[], tasks: readonly PlannedTask[], options: { close: boolean }) => void;
+  /** Takes the tasks the calendar saved for `selected` into the review, drops their rows, and returns the new context. */
+  adoptTasks: (
+    selected: readonly PlannerRow[],
+    tasks: readonly PlannedTask[],
+    options: { close: boolean },
+  ) => ReviewContext;
 };
 
 /** Checks and sends rows to the calendar, and adopts what it saved. */
@@ -72,7 +76,11 @@ export function useCalendarRows(plan: Plan): CalendarRows {
     plan.openPlannerActivity(row.id);
   }
 
-  function adoptTasks(selected: readonly PlannerRow[], tasks: readonly PlannedTask[], { close }: { close: boolean }) {
+  function adoptTasks(
+    selected: readonly PlannerRow[],
+    tasks: readonly PlannedTask[],
+    { close }: { close: boolean },
+  ): ReviewContext {
     const committed = new Map(selected.map((row, index) => [row.id, tasks[index]]));
     const updated = tasks.map(relatedActivity);
     const updatedIds = new Set(updated.map((task) => task.id));
@@ -142,6 +150,7 @@ export function useCalendarRows(plan: Plan): CalendarRows {
         setInitialRows(remainingBaseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)));
     }
     plan.onSaved(tasks, close && stored);
+    return next;
   }
 
   return { rowPayload, invalidActivity, reportRowProblem, adoptTasks };

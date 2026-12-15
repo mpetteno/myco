@@ -62,7 +62,8 @@ and creation date. You can
 filter by another creator or show everyone. Creator labels come from
 `list_garden_draft_creators`, which answers only for members of the garden.
 Authorship is the creator ID stored on the draft, so the picker still groups a
-creator's drafts by that ID when their label is unavailable. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
+creator's drafts by that ID when their label is unavailable; when the labels
+request fails, the picker says the names could not be loaded. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
 recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 
@@ -111,7 +112,8 @@ are displayed during normal persistence.
 ## Implement and record
 
 Select the activity in Calendar and choose **Record done**. Review the
-actual completion date and notes, then confirm. Planting, mulching and layout
+actual completion date and notes, then confirm. The date is today or earlier,
+as it is for corrections and seedbed losses: only work already done is recorded. Planting, mulching and layout
 work each apply their own change. Seedbed entries use recorded quantities.
 Care and general harvest are logged in Calendar. For a picking, final harvest
 or loss at specific positions, use the

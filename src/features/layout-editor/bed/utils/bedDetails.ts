@@ -18,7 +18,7 @@ export type BedDetailsSave = {
 
 /**
  * Saves the details and returns why they were refused, or null. A new size waits for the plan
- * to be saved, and then starts the editor again from the resized bed, keeping the selected area.
+ * to be saved, and then becomes one Undo step of the editor, keeping the selected area.
  */
 export function saveBedDetails(details: BedDetails, { bed, editor, onSaveDetails, t }: BedDetailsSave): string | null {
   const resizing = details.widthCm !== bed.widthCm || details.lengthCm !== bed.lengthCm;
@@ -26,10 +26,6 @@ export function saveBedDetails(details: BedDetails, { bed, editor, onSaveDetails
   const next = resizeBedContents(bed, { ...bed, ...details }, t);
   if (next.error) return next.error;
   const error = onSaveDetails(details);
-  if (!error && resizing) {
-    const selectedId = editor.draft.selectedId;
-    editor.resetFromBed(next.bed);
-    editor.draft.setSelectedId(selectedId);
-  }
+  if (!error && resizing) editor.recordResize(next.bed);
   return error;
 }

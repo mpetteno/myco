@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/mulch.ts', 'mulch-repository');
 after(cleanupModules);
@@ -22,8 +22,9 @@ test('loads global mulch types and only the current account administrator member
     { ...row, categoryId: null, plantTypeId: null, cultivarId: null, categoryCode: undefined, available: true },
   ]);
   assert.deepEqual(loaded.categories, []);
-  assert.equal(requests[0].url.searchParams.get('order'), 'name.asc');
-  assert.equal(requests[1].url.searchParams.get('user_id'), 'eq.admin-a');
+  const request = (table) => requests.find((item) => item.url.pathname.endsWith(table));
+  assert.equal(request('mulch_types').url.searchParams.get('order'), 'name.asc,id.asc');
+  assert.equal(request('catalogue_administrators').url.searchParams.get('user_id'), 'eq.admin-a');
   fakeSupabase(({ url }) => ({ data: url.pathname.endsWith('mulch_types') ? [row] : [] }));
   assert.equal((await repository.loadMulchCatalogue('reader-a')).isAdmin, false);
 });
@@ -174,4 +175,10 @@ test('repository refresh builds eligible living choices without manual rows and 
   enabled = false;
   data = await repository.loadMulchCatalogue('reader');
   assert.equal(data.types.filter((item) => item.available).length, 0);
+});
+
+test('the mulch catalogue reads every material past the 1,000 rows of one answer', async () => {
+  const types = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `mulch-${index}`, name: `M${index}` }));
+  fakeSupabase(cappedTables({ mulch_types: types }));
+  assert.equal((await repository.loadMulchCatalogue('reader-a')).types.length, 1001);
 });

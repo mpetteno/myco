@@ -29,6 +29,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
           session: advice,
           source: editor.adviceSource,
           saving: !active || persistence.status.state === 'saving',
+          saveFailed: persistence.status.state === 'error',
         },
         draftHistory: draftHistory && {
           open: view.historyOpen,
@@ -57,7 +58,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
       }}
       actions={{
         onSaveDetails: (details) => layout.saveBed(details, bed.id),
-        onSavePlan: (plans) => layout.saveBedPlan(bed.id, plans),
+        onSavePlan: (plans, size) => layout.saveBedPlan(bed.id, plans, size),
         onPosition: (position) => layout.positionBed(bed.id, position),
         beforeLeaving: persistence.beforeLeaving,
         onBack: () => {

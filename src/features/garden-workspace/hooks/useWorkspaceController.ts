@@ -6,8 +6,9 @@
 
 import type { GardenSettingsOptions } from '@/features/garden-workspace/types/gardenSettings';
 import type { Workspace, WorkspaceProps, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
+import type { EditorContext } from '@/features/gardens/utils/workspaceSession';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useActionSubmit } from './useActionSubmit';
 import type { ActionSubmit } from './useActionSubmit';
@@ -17,6 +18,7 @@ import { useDraftChoice } from './useDraftChoice';
 import type { DraftChoice } from './useDraftChoice';
 import { useCorrection, useDraftList, useDraftSelection, useWorkspaceDialogs } from './useDraftState';
 import { useDraftSubmits } from './useDraftSubmits';
+import { useEditorReturn } from './useEditorReturn';
 import { useInspectionMoves } from './useInspectionMoves';
 import type { InspectionMoves } from './useInspectionMoves';
 import { useRecordSubmits } from './useRecordSubmits';
@@ -50,13 +52,14 @@ export type WorkspaceScreen = Workspace &
   WorkspaceSaves &
   WorkspaceScreens & {
     settings: GardenSettingsOptions;
+    /** How the draft and correction editors say whether they show the garden or a bed. */
+    reportEditorContext: (context: EditorContext) => void;
     /** The value the headers read, without the markup the page adds to it. */
     workspacePage: Omit<WorkspacePage, 'feedback' | 'planPrompt'>;
   };
 
 /** The workspace of one garden. */
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
-  const { t } = useI18n();
   const phone = usePhoneLayout();
   const view = useWorkspaceView(props.user.id, props.garden.id);
   const actual = useActualState(props.garden);
@@ -95,6 +98,10 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
   const submit = useActionSubmit(ws, { drafts, records, choice, correction, refresh });
   const saves = useWorkspaceSaves(ws, inspectionMoves, refresh);
   const screens = useWorkspaceScreens(ws);
+  const reportEditorContext = useEditorReturn(
+    ws.page === 'drafts' && ws.gardenView === 'layout' && !ws.chooserOpen && !!(ws.draft || ws.correction),
+    props.onEditorContextChange,
+  );
 
   const settings: GardenSettingsOptions = {
     garden: ws.metadata,
@@ -105,13 +112,13 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     },
     onDelete: props.onDeleteGarden
       ? async (value) => {
-          if (ws.correctionRef.current && ws.correctionUnsaved()) throw new Error(t('timeline.discardHelp'));
+          if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
           await ws.flushDraft();
           await props.onDeleteGarden!(value);
         }
       : undefined,
     onReload: async () => {
-      if (ws.correctionRef.current && ws.correctionUnsaved()) throw new Error(t('timeline.discardHelp'));
+      if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
       await ws.flushDraft();
       await props.onReload();
     },
@@ -162,6 +169,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
     ...saves,
     ...screens,
     settings,
+    reportEditorContext,
     workspacePage,
   };
 }

@@ -1,7 +1,8 @@
 /*
  * The Actual state page's panels and garden selection: the side panel or sheet that is open,
  * the selected bed or composter, the camera and the seedbed crop. All of it starts afresh when
- * the inspected scene changes; a composter opened from the phone recap opens again.
+ * another record, kind of inspection, day or view is shown (a refresh of the same one keeps it);
+ * a composter opened from the phone recap opens again.
  */
 
 import { useRef, useState } from 'react';

@@ -16,8 +16,9 @@ import type {
 } from '@/domain/catalogue/mulchCatalogue';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { storageError, validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { readAll } from '@/shared/supabase/paging';
 
 import { mulchCatalogueError } from './mulchCatalogueErrors';
 
@@ -44,9 +45,9 @@ export async function removeMulchType(current: MulchType): Promise<void> {
 export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue> {
   const client = getSupabaseClient();
   const [types, admin, categoryResult] = await Promise.all([
-    client.from('mulch_types').select(columns).order('name'),
+    readAll((from, to) => client.from('mulch_types').select(columns).order('name').order('id').range(from, to)),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
-    client.from('mulch_categories').select('*').order('name'),
+    readAll((from, to) => client.from('mulch_categories').select('*').order('name').order('id').range(from, to)),
   ]);
   if (types.error) throw mulchCatalogueError(types.error);
   if (admin.error) throw mulchCatalogueError(admin.error);
@@ -65,8 +66,8 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
 export async function saveMulchType(details: MulchDetails, current?: MulchType): Promise<MulchType> {
   if ((current && (isLivingMulch(current) || current.plantTypeId)) || details.plantTypeId || details.cultivarId)
     throw storageError('mulch.livingFromPlants');
-  const problem = validateMulchDetails(details);
-  if (problem) throw new GardenStorageError(problem);
+  const problem = validationError((t) => validateMulchDetails(details, t));
+  if (problem) throw problem;
   const payload = {
     name: details.name.trim(),
     notes: details.notes.trim(),

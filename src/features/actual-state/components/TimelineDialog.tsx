@@ -18,7 +18,7 @@ import { useTransplantRecording } from '@/features/actual-state/hooks/useTranspl
 import type { TransplantRecording } from '@/features/actual-state/hooks/useTransplantRecording';
 import type { DialogAction, TimelineSubmit } from '@/features/actual-state/types/timelineAction';
 import { actionHelpKey, actionLabelKey } from '@/features/actual-state/utils/timelineDialogText';
-import { checkSubmission } from '@/features/actual-state/utils/timelineSubmission';
+import { checkSubmission, transplantLossesShown } from '@/features/actual-state/utils/timelineSubmission';
 import type { TransplantCheck } from '@/features/actual-state/utils/timelineSubmission';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
@@ -27,6 +27,7 @@ import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCo
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -46,22 +47,11 @@ type Props = {
   start: DialogStart;
   task?: PlannedTask;
   inline?: boolean;
-  /** Whether a planned activity is recorded as done on a past day, so the date cannot be after today. */
-  pastCompletion?: boolean;
   onClose: () => void;
   onSubmit: TimelineSubmit;
 };
 
-export function TimelineDialog({
-  action,
-  garden,
-  start,
-  task,
-  inline = false,
-  pastCompletion = false,
-  onClose,
-  onSubmit,
-}: Props) {
+export function TimelineDialog({ action, garden, start, task, inline = false, onClose, onSubmit }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const save = useDialogSave();
@@ -77,14 +67,13 @@ export function TimelineDialog({
     action === 'done' && task?.groundWork?.product ? groundApplication(task.groundWork.work) : undefined;
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = task?.seedbedPlan ?? [];
-  const pastOnly = recordDraft || pastCompletion || !!transplant.batch;
+  // Work done and corrections of records cannot be dated after today.
+  const pastOnly = action === 'done' || action === 'correct';
   const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
   const types = fixedType ? [task.activityType] : layoutActivityTypes;
   const label = t(actionLabelKey(action));
-  const showSeedbedFields =
-    action === 'done' &&
-    seedbedType &&
-    (!transplant.batch || transplant.plannedHomeGrown > 0 || (transplant.sourceSplit && transplant.homeGrown > 0));
+  const transplanted = transplantCheck(transplant);
+  const showSeedbedFields = action === 'done' && seedbedType && (!transplanted || transplantLossesShown(transplanted));
   const dirty =
     JSON.stringify(details) !== JSON.stringify(initialDetails) ||
     confirmed ||
@@ -102,8 +91,8 @@ export function TimelineDialog({
         details,
         confirmed,
         cut: !!cut,
-        pastOnly,
-        transplant: transplantCheck(transplant),
+        recordDraft,
+        transplant: transplanted,
         fields: quantities.fields,
         seedbedDone: action === 'done' && !!seedbedType,
         productAmount: application ? productAmount : undefined,
@@ -112,6 +101,7 @@ export function TimelineDialog({
     );
     if (checked.error !== null) {
       save.setError(checked.error);
+      focusFirstInvalid(form.current);
       return false;
     }
     const { event: record, actual, actualProductAmount } = checked;
@@ -130,7 +120,7 @@ export function TimelineDialog({
   }
 
   const content = (
-    <form data-timeline-form ref={form} onSubmit={(event) => void submit(event)} className="space-y-4">
+    <form data-timeline-form ref={form} noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
       {inline && <h3 className="font-semibold">{label}</h3>}
       <Hint size="sm">{t(actionHelpKey(action, !!task?.draftActivity))}</Hint>
       {save.error && <ErrorText role="alert">{save.error}</ErrorText>}

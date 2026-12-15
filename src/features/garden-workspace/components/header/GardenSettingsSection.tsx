@@ -33,14 +33,7 @@ export function GardenSettingsSection({ section, settings, size, name, saving, o
   return (
     <>
       {section === 'size' && size && (
-        <GardenDimensionsForm
-          dimensions={size.dimensions}
-          onApply={(dimensions) => {
-            const problem = size.onApply(dimensions);
-            if (!problem) onClose();
-            return problem;
-          }}
-        />
+        <GardenDimensionsForm dimensions={size.dimensions} onApply={size.onApply} onApplied={onClose} />
       )}
       {section === 'name' && garden && (
         <form

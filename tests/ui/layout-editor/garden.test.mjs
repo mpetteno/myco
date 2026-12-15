@@ -444,3 +444,38 @@ test('garden navigation controls focus the selection without writes and switch P
   assert.equal(canvasProps('garden').camera.command.action, 'fit');
   assert.equal(globalThis.__fixture.saves.length, writes);
 });
+
+test('Delete with the app menu open keeps the selected bed', async () => {
+  await openBed();
+  await click('Back to garden');
+  await click('App menu');
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(canvasProps('garden').beds.length, 1);
+});
+
+test('with a save conflict, the garden layout waits for Reload while beds still open and the camera moves', async () => {
+  await openBed(bed, { otherBeds: [{ ...bed, id: 'bed-b', name: 'Second bed', xCm: 200 }] });
+  await click('Back to garden');
+  await click('Select fixture bed');
+  globalThis.__fixture.gardenConflict = true;
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.match(document.body.textContent, /changed in another session/);
+  const saved = globalThis.__fixture.saves.length;
+  assert.equal(button('Undo').disabled, true, 'Undo waits for Reload');
+  assert.equal(canvasProps('garden').mode.readOnly, true, 'beds cannot be moved on the drawing');
+  assert.equal(canvasProps('garden').mode.allowReadOnlyOpen, true, 'beds still open');
+  await click('Select fixture bed');
+  assert.ok(button('Resize bed').matches(':disabled'), 'Resize bed waits for Reload');
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(canvasProps('garden').beds.length, 1, 'Delete waits for Reload');
+  await click('More bed actions');
+  assert.ok(button('Delete bed').matches(':disabled'), 'the bed’s actions wait for Reload');
+  assert.equal(globalThis.__fixture.saves.length, saved, 'nothing more is sent');
+  assert.equal(button('Zoom in').disabled, false);
+});

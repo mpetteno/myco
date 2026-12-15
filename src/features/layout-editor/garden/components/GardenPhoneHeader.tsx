@@ -10,7 +10,7 @@ type Props = { editor: GardenEditorModel };
 /** The garden editor's phone header, with Undo and Redo below it. */
 export function GardenPhoneHeader({ editor }: Props) {
   const { t } = useI18n();
-  const { layout, leave, settingsPending, handlers, persistence } = editor;
+  const { layout, leave, settingsPending, handlers } = editor;
   const onOpenCalendar = editor.actions.onOpenCalendar ? () => void leave.openCalendar() : undefined;
   return (
     <>
@@ -41,7 +41,7 @@ export function GardenPhoneHeader({ editor }: Props) {
           canRedo={layout.canRedo}
           onUndo={handlers.undo}
           onRedo={handlers.redo}
-          disabled={leave.leaving || !!persistence.status.conflict}
+          disabled={!editor.canEdit}
         />
       </div>
     </>

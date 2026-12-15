@@ -8,8 +8,8 @@
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import type { PatternRegion } from '@/domain/layout/patternGeometry';
+import { previewPlanting } from '@/domain/layout/plantingGeometry';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -125,7 +125,8 @@ export function precedingCrops(
 function eventGround(event: GardenEventSnapshot): GroundCrop[] {
   return event.document.beds.flatMap((bed) => {
     const plan = areaPlanFromBed(bed);
-    const regions = previewAreaPlan(plan, bed).regions;
+    // Only the rows are laid out, so a problem elsewhere in the plan does not hide its crops.
+    const regions = previewPlanting(plan, bed).patterns?.regions ?? [];
     return plan.areas.flatMap((area) => areaGround(bed, area, regions));
   });
 }

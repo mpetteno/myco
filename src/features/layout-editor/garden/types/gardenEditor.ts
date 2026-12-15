@@ -80,6 +80,10 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly clipboard: BedClipboard;
   readonly areaClipboard: AreaClipboard;
   readonly settingsPending: boolean;
+  /** Whether the garden changed elsewhere: every edit waits for Reload, while the camera still moves. */
+  readonly locked: boolean;
+  /** Whether the layout may change now: not locked, leaving, running a workflow or saving settings. */
+  readonly canEdit: boolean;
   readonly setSettingsPending: Dispatch<SetStateAction<boolean>>;
   readonly adviceSelection: CropIdeasSelection | undefined;
   readonly setAdviceSelection: Dispatch<SetStateAction<CropIdeasSelection | undefined>>;

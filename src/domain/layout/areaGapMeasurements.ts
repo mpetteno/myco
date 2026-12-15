@@ -30,16 +30,19 @@ type Stretch = { id: string; start: number; end: number };
 
 /** Canvas-only distances. Keep getAreaMeasurements' individual border clearances
  * unchanged for the fields and recaps. Across a neighbouring area, draw the full
- * normal gap between facing plant envelopes, including any space between areas. */
+ * normal gap between facing plant envelopes, including any space between areas.
+ * `obstacles` default to the row areas; `preview` is the drawing's previewPlanting of the plan. */
 export function getEditorAreaMeasurements(
   plan: BedAreaPlan,
   area: PatternRowArea,
   bed: GardenDimensions,
-  obstacles: readonly Rectangle[] = rowAreas(plan),
+  {
+    obstacles = rowAreas(plan),
+    preview = previewPlanting(plan, bed),
+  }: { obstacles?: readonly Rectangle[]; preview?: PlantingPreview } = {},
 ): AreaMeasurement[] {
-  const individual = getAreaMeasurements(plan, area, bed);
+  const individual = getAreaMeasurements(plan, area, bed, preview);
   if (!individual.length) return individual;
-  const preview = previewPlanting(plan, bed);
   if (preview.error) return individual;
   const extents = plantExtents(preview, rowAreas(plan));
   const selected = extents.get(area.id);

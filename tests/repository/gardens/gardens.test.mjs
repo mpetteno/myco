@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/gardens.ts', 'repository');
 after(cleanupModules);
@@ -32,15 +32,36 @@ const document = { name: row.name, dimensions: { widthCm: 500, lengthCm: 300 }, 
 test('creates empty gardens, lists owned and shared gardens through RLS and reloads the garden', async () => {
   const shared = { ...row, id: 'garden-shared', owner_id: 'someone-else' };
   const { requests } = fakeSupabase([{ data: row }, { data: [row, shared] }, { data: [row] }]);
-  const created = await repository.createGarden('owner-1', { ...document, name: ' Kitchen garden ' });
+  const created = await repository.createGarden('owner-1', { ...document, name: ' Kitchen garden ' }, row.id);
   assert.equal(created.name, 'Kitchen garden');
-  assert.deepEqual(requests[0].body, { owner_id: 'owner-1', name: row.name, width_cm: 500, length_cm: 300, location });
+  assert.deepEqual(requests[0].body, {
+    id: row.id,
+    owner_id: 'owner-1',
+    name: row.name,
+    width_cm: 500,
+    length_cm: 300,
+    location,
+  });
   const gardens = await repository.listGardens();
   assert.equal(gardens.length, 2);
   assert.equal(gardens[1].ownerId, 'someone-else');
   assert.equal(requests[1].url.searchParams.has('owner_id'), false);
-  assert.equal(requests[1].url.searchParams.get('order'), 'updated_at.desc');
+  assert.equal(requests[1].url.searchParams.get('order'), 'updated_at.desc,id.asc');
   assert.deepEqual(await repository.loadGarden(created.id), created);
+});
+
+test('a garden is created under the id the form made, and a retry whose first answer was lost opens that garden', async () => {
+  const { requests } = fakeSupabase([
+    { data: row },
+    { data: { code: '23505', message: 'duplicate key value' }, status: 409 },
+    { data: row },
+  ]);
+  await repository.createGarden('owner-1', document, row.id);
+  assert.equal(requests[0].body.id, row.id);
+  const again = await repository.createGarden('owner-1', document, row.id);
+  assert.equal(again.id, row.id);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].url.searchParams.get('id'), `eq.${row.id}`);
 });
 
 test('validates before sending writes and exposes storage, network and unavailable-garden errors', async () => {
@@ -143,4 +164,10 @@ test('renaming a garden that changed meanwhile is a conflict', async () => {
   const current = await repository.loadGarden(row.id);
   fakeSupabase([{ data: [] }]);
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
+});
+
+test('the garden list reads every garden past the 1,000 rows of one answer', async () => {
+  const gardens = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `garden-${index}` }));
+  fakeSupabase(cappedTables({ gardens }));
+  assert.equal((await repository.listGardens()).length, 1001);
 });

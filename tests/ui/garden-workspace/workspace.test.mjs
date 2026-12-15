@@ -6,6 +6,7 @@ import {
   GardensWorkspace,
   I18nProvider,
   act,
+  adviceReferences,
   announced,
   button,
   calendar,
@@ -23,6 +24,7 @@ import {
   draft,
   draftAction,
   editDraft,
+  emulatePhone,
   f,
   field,
   garden,
@@ -461,6 +463,20 @@ test('the Italian guide finds translated details and keywords without accents', 
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu dell’app');
 });
 
+test('on a phone, typing in the Help search scrolls the sheet body back to the top', async (t) => {
+  t.after(emulatePhone());
+  await open();
+  await click('More');
+  await click('Help');
+  const search = document.getElementById('guide-search');
+  const body = search.closest('[data-phone-overlay] [data-page-scroll]');
+  const pane = document.querySelector('[data-phone-overlay] [data-page-scroll] [data-page-scroll]');
+  assert.ok(body && pane && body !== pane);
+  body.scrollTop = 200;
+  await change(search, 'catalogue');
+  assert.equal(body.scrollTop, 0);
+});
+
 test('garden and bed bottom toolbars keep inspection and garden settings in order', async () => {
   await open();
   await editDraft();
@@ -603,3 +619,182 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   await act(async () => canvasProps().selection.onSelect(area.id));
   assert.equal(button('Select plants'), undefined);
 });
+
+test('after a save refused for good, discarding changes leaves for the gardens still available', async () => {
+  const other = { ...garden, id: 'garden-b', name: 'Orchard' };
+  await open({ gardens: [garden, other] });
+  await editDraft();
+  f().failing('saveDraft', { code: '42501' });
+  await move(75);
+  assert.ok(visible('[role="alert"]').some((item) => item.textContent.includes('not saved')));
+  f().gardens = [other];
+  f().drafts = [];
+  f().deniedGardenId = garden.id;
+  await click('Discard changes and reload gardens');
+  for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
+  assert.equal(visible('[role="alert"]').length, 0);
+  const selector = visible('button').find((item) => item.getAttribute('aria-label')?.startsWith('Choose garden.'));
+  assert.equal(selector?.getAttribute('aria-label'), 'Choose garden. Current garden: Orchard.');
+  await act(async () => selector.click());
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.ok(document.querySelector('dialog[open]'), 'Choose garden must open the picker');
+});
+
+test('choosing a draft after a failed work load keeps the work error and its Refresh', async () => {
+  await open({
+    timelineLoad: async () => {
+      throw Error('Could not load work');
+    },
+  });
+  const workError = () => visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
+  assert.ok(workError(), 'the work error shows');
+  await editDraft();
+  assert.ok(workError(), 'the work error stays');
+  f().timelineLoad = undefined;
+  await act(async () =>
+    [...workError().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+  );
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.equal(workError(), undefined);
+});
+
+test('on a desktop, Refresh reads the recorded garden again after its first read failed', async () => {
+  let reachable = false;
+  await open({
+    historyLoad: async (id) => {
+      if (!reachable) throw Error('Could not read the recorded garden');
+      return structuredClone(f().historyEvents.find((item) => item.id === id));
+    },
+  });
+  const failure = () => visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
+  assert.ok(failure(), 'the failed read shows');
+  reachable = true;
+  await act(async () =>
+    [...failure().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+  );
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.equal(failure(), undefined);
+  await click('Add note');
+  const locations = [...field('Location').options].map((option) => option.textContent);
+  assert.ok(
+    locations.some((name) => name.includes('Herbs')),
+    `the beds are note targets: ${locations}`,
+  );
+});
+
+test('a new save failure shows its own message, not the text of an earlier failed retry', async () => {
+  await open();
+  await editDraft();
+  f().failing('saveDraft');
+  await move(75);
+  await click('Retry save');
+  const banner = () => visible('[role="alert"]').find((item) => /not saved/.test(item.textContent));
+  assert.ok(banner(), 'the failed retry shows');
+  const retried = banner().textContent;
+  f().draftSave = undefined;
+  await click('Plan draft');
+  await click('Back to draft');
+  assert.equal(banner(), undefined);
+  f().failing('saveDraft', { code: '42501' });
+  await move(100);
+  assert.ok(banner(), 'the refusal shows');
+  assert.notEqual(banner().textContent, retried);
+  assert.match(banner().textContent, /access was removed/);
+});
+
+test('Back from the calendar names Actual state after a bed was edited in a draft', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  await switchPage('inspect');
+  await click('App menu');
+  await click('Calendar');
+  assert.equal(button('Back to bed'), undefined);
+  await click('Back to garden');
+  assert.equal(selectedPage(), 'inspect');
+  await switchPage('drafts');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  await click('App menu');
+  await click('Calendar');
+  await click('Back to bed');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+});
+
+test('after deleting the open garden with another left, the empty screen offers to choose a garden', async () => {
+  await open({ gardens: [garden, { ...garden, id: 'garden-b', name: 'Orchard' }] });
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  await click('Close');
+  assert.doesNotMatch(document.body.textContent, /first garden/);
+  await click('Choose a garden');
+  assert.ok(visible('dialog[open] button').some((item) => item.textContent.startsWith('Orchard')));
+  await click('Close');
+  await click('Create a garden');
+  assert.equal(document.querySelector('dialog[open] h2').textContent, 'Create garden');
+});
+
+test('a seasonal Plan pressed while the work cannot load is dropped, not passed on after a later load', async () => {
+  const located = { ...garden, location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' } };
+  await open({
+    garden: located,
+    references: adviceReferences(),
+    timelineLoad: async () => {
+      throw Error('Could not load work');
+    },
+  });
+  await click('App menu');
+  await click('Calendar');
+  await click('Seasonal guidance');
+  await click('Annual view');
+  await click('Plan an activity');
+  const screen = () => visible('[data-workspace-screen="calendar"]')[0];
+  assert.match(screen().querySelector('[role="alert"]').textContent, /Check your connection/);
+  f().timelineLoad = undefined;
+  const refresh = [...screen().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar');
+  await act(async () => refresh.click());
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.ok(screen(), 'the calendar stays open');
+  assert.equal(screen().querySelector('[role="alert"]'), null);
+});
+
+test(
+  'a family renamed in the catalogue shows its new name in the open bed editor',
+  { todo: 'Stage 5: one catalogue copy that every save marks out of date' },
+  async () => {
+    const family = { id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
+    const crop = { id: 'type-a', familyId: family.id, name: 'Type A', notes: '', version: 1 };
+    const planted = {
+      ...garden,
+      beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single', { widthCm: 100, lengthCm: 100 })) }],
+    };
+    await open({
+      garden: planted,
+      drafts: [draft('draft-a', 'Spring', planted)],
+      catalogue: { families: [family], plants: [crop], rules: [], isAdmin: true },
+      writes: [],
+    });
+    await editDraft();
+    await click('Select fixture bed');
+    await click('Edit bed');
+    await act(async () => canvasProps().selection.onSelect('area-a'));
+    await click('App menu');
+    await act(async () =>
+      [...document.querySelectorAll('dialog[open] button')]
+        .find((item) => item.textContent.trim() === 'Catalogue')
+        .click(),
+    );
+    await click('Edit Family A');
+    await change(document.getElementById('catalogue-entry-name'), 'Renamed family');
+    await click('Save entry');
+    await click('Back to catalogue');
+    await click('Back to bed');
+    assert.deepEqual(
+      [...document.getElementById('planting-family').options].map((option) => option.textContent),
+      ['All families', 'Renamed family'],
+    );
+  },
+);

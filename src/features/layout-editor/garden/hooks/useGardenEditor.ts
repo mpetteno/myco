@@ -10,7 +10,6 @@ import type { CropIdeasSelection } from '@/features/advice/types/gardenAdvice';
 import { useGardenPersistence } from '@/features/gardens/hooks/useGardenPersistence';
 import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import { useBedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
-import { useBedDeletion } from '@/features/layout-editor/bed/hooks/useBedDeletion';
 import type { GardenEditorInput, GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 import { gardenEditorScene } from '@/features/layout-editor/garden/utils/gardenEditorScene';
 import { gardenViewActions } from '@/features/layout-editor/garden/utils/gardenViewActions';
@@ -72,6 +71,10 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     [onValidityChange],
   );
   const leave = useGardenLeave({ session, persistence, actions, setPanel: view.setPanel, editingBed, bedDraftValid });
+  // Whether the layout may change now: a garden changed elsewhere locks it until Reload (the camera
+  // still moves), and leaving, a running workflow or a pending settings save hold it.
+  const locked = !!persistence.status.conflict;
+  const canEdit = !locked && !leave.leaving && !session.busy && !settingsPending;
 
   const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
   if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
@@ -79,12 +82,10 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     active &&
     !help?.open &&
     !editingBed &&
-    !leave.leaving &&
+    canEdit &&
     !location.open &&
-    !persistence.status.conflict &&
     (view.panel === null || flags.summaryOpen) &&
     !pickerOpen;
-  useBedDeletion(scene.selectedBed?.id ?? null, handlers.removeBed, shortcutsEnabled && !scopeBed);
   const clipboard = useBedClipboard({
     selectedBed: editingBed ?? layout.beds.find((bed) => bed.id === view.selectedBedId),
     onPaste: layout.pasteBed,
@@ -92,10 +93,13 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     enabled: shortcutsEnabled && !scopeBed,
   });
   const areaClipboard = useAreaClipboard();
+  const removable = scopeBed ? undefined : scene.selectedBed;
   useEditorShortcuts({
     enabled: shortcutsEnabled,
     onUndo: layout.canUndo ? handlers.undo : undefined,
     onRedo: layout.canRedo ? handlers.redo : undefined,
+    // Removal stays off while one bed is in scope; Undo does not.
+    onRemove: removable ? () => handlers.removeBed(removable.id) : undefined,
   });
 
   useEffect(() => {
@@ -150,6 +154,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     setAdviceSelection,
     onBedValidityChange,
     scopeBed,
+    locked,
+    canEdit,
     adviceSource,
     onGardenSettings:
       session.settings || (session.hasLocalChanges && !scopeBed) ? () => handlers.openPanel('settings') : undefined,

@@ -26,6 +26,7 @@ import {
   resizedBeds,
 } from '@/features/layout-editor/garden/utils/gardenLayoutEdits';
 import { useUndoState } from '@/shared/hooks/useUndoState';
+import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 /** The garden being laid out and every change that can be made to it. A change that is refused
@@ -43,7 +44,8 @@ export type GardenLayout = GardenDocument & {
   pasteBed: (copied: BedCopy) => Bed | null;
   deleteBed: (bedId: string) => void;
   renameGarden: (name: string) => string | null;
-  saveBedPlan: (bedId: string, plans: BedPlans) => string | null;
+  /** Saves a bed's plan; with a size, the bed takes it in the same change. */
+  saveBedPlan: (bedId: string, plans: BedPlans, size?: GardenDimensions) => string | null;
   updateSeedbed: (update: (seedbed: DraftSeedbed) => DraftSeedbed) => void;
   saveComposter: (details: ComposterDetails, id?: string, onCreated?: (id: string) => void) => string | null;
   moveComposter: (id: string, proposed: BedPosition) => void;
@@ -88,9 +90,8 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
       const resized = resizeBedContents(current, { ...current, ...details }, t);
       if (resized.error) return resized.error;
       const updated = { ...resized.bed, name: details.name };
-      if (!isInsideGarden(updated, dimensions)) return t('editor.bedOutside');
-      if (beds.some((bed) => bed.id !== bedId && bedsOverlap(updated, bed))) return t('editor.bedOverlap');
-      if (occupied.some((item) => item.id !== bedId && bedsOverlap(updated, item))) return t('composter.overlap');
+      const problem = bedPlacementError(snapshot.current, updated, t);
+      if (problem) return problem;
       setBeds(beds.map((bed) => (bed.id === bedId ? updated : bed)));
     } else {
       const position = findFreePosition(details, dimensions, occupied);
@@ -122,7 +123,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
 
   function pasteBed(copied: BedCopy): Bed | null {
     const { dimensions, beds } = snapshot.current;
-    const pasted = getPastedBed(copied, dimensions, beds, { id: nextId(), obstacles: obstacles(snapshot.current) });
+    const pasted = getPastedBed(copied, dimensions, beds, { id: nextId(), obstacles: obstacles(snapshot.current), t });
     if (!pasted) return null;
     setBeds([...beds, pasted]);
     return pasted;
@@ -164,14 +165,18 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     return null;
   }
 
-  function saveBedPlan(bedId: string, plans: BedPlans): string | null {
-    const bed = snapshot.current.beds.find((item) => item.id === bedId);
-    if (!bed) return t('editor.selectBedFirst');
+  function saveBedPlan(bedId: string, plans: BedPlans, size?: GardenDimensions): string | null {
+    const current = snapshot.current.beds.find((item) => item.id === bedId);
+    if (!current) return t('editor.selectBedFirst');
+    const bed = size ? { ...current, ...size } : current;
+    const problem = size ? bedPlacementError(snapshot.current, bed, t) : null;
+    if (problem) return problem;
     if (plans.areaPlan) {
       const invalid = validateAreaPlan(plans.areaPlan, bed, t);
       if (invalid) return invalid;
     }
-    setBeds(plannedBeds(snapshot.current.beds, bedId, plans));
+    const beds = snapshot.current.beds.map((item) => (item.id === bedId ? bed : item));
+    setBeds(plannedBeds(beds, bedId, plans));
     return null;
   }
 
@@ -203,4 +208,12 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
     moveComposter,
     deleteComposter,
   };
+}
+
+// Why a bed with a new size cannot stand where it is in the garden, or null.
+function bedPlacementError(document: GardenDocument, bed: Bed, t: Translator): string | null {
+  if (!isInsideGarden(bed, document.dimensions)) return t('editor.bedOutside');
+  if (document.beds.some((item) => item.id !== bed.id && bedsOverlap(bed, item))) return t('editor.bedOverlap');
+  if (obstacles(document).some((item) => item.id !== bed.id && bedsOverlap(bed, item))) return t('composter.overlap');
+  return null;
 }

@@ -39,10 +39,8 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
         data-timeline-form
         noValidate
         ref={screen.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void screen.schedule(screen.scheduleRows, { close: true });
-        }}
+        // Enter in a field would submit the plan and schedule every ready row: only the button schedules.
+        onSubmit={(event) => event.preventDefault()}
         className="space-y-4"
       >
         {screen.showHeading && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
@@ -82,7 +80,6 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
           action="done"
           garden={garden}
           task={recording.task}
-          pastCompletion
           start={{ date: today, title: recording.task.title, notes: recording.task.notes }}
           onClose={() => screen.setRecording(undefined)}
           onSubmit={({ event, actual, actualProductAmount }) =>

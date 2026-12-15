@@ -25,6 +25,8 @@ import { BedRecap } from './BedRecap';
 type BedEditorInspectorProps = {
   bed: Bed;
   editor: BedEditor;
+  /** Whether the garden changed elsewhere: every field and action waits for Reload, though the panel still closes. */
+  locked: boolean;
   /** The tool shown; open undefined lets the panel follow the screen width. */
   panel: { tool: BedEditorTool; open?: boolean; onClose: () => void };
   /** The advice tabs: planning offers the upcoming work, revision names the garden version it reads. */
@@ -49,7 +51,7 @@ type BedEditorInspectorProps = {
 };
 
 /** The bed editor's inspector: the selected area, the recap, advice, or the bed's settings. */
-export function BedEditorInspector({ bed, editor, panel, advice, areas, settings }: BedEditorInspectorProps) {
+export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, settings }: BedEditorInspectorProps) {
   const { tool, open, onClose } = panel;
   const { planning, view: adviceView, onView: onAdviceView, historyRevision, onSelectArea } = advice;
   const { deletionDisabled: areaDeletionDisabled, onCopy: onCopyArea, onPaste: onPasteArea } = areas;
@@ -75,63 +77,71 @@ export function BedEditorInspector({ bed, editor, panel, advice, areas, settings
       phoneFull
       phoneBackLabel={t('editor.backBed')}
     >
-      {tool === 'area' && selected && (
-        <>
-          <div id={`${prefix}selected-area-name`} className="text-sm font-medium">
-            {t('editor.areaNumber', { number: editor.draft.plan.areas.indexOf(selected) + 1 })} ·{' '}
-            {display.area(selected, t)}
-          </div>
-          <AreaFields bed={bed} editor={editor} />
-          <BedAreaControls key={selected.id} editor={editor} onCopyArea={onCopyArea} onPasteArea={onPasteArea} />
-        </>
-      )}
-      {tool === 'recap' && <BedRecap bed={bed} editor={editor} areaDeletionDisabled={areaDeletionDisabled} />}
-      {tool === 'suggestions' && (
-        <>
-          {planning && <AdviceTabs view={adviceView} onChange={onAdviceView} />}
-          <BedAreaScopeField
-            id="bed-advice-area"
-            areas={editor.draft.plan.areas}
-            selectedId={selected?.id}
-            onSelect={onSelectArea}
-          />
-          {planning && adviceView === 'upcoming' ? (
-            <UpcomingWork
-              {...planning}
-              userId={editor.userId}
-              revision={historyRevision ?? ''}
-              scope={{ bedId: bed.id, areaId: selected?.id }}
+      <fieldset disabled={locked} className="min-w-0 space-y-4">
+        {tool === 'area' && selected && (
+          <>
+            <div id={`${prefix}selected-area-name`} className="text-sm font-medium">
+              {t('editor.areaNumber', { number: editor.draft.plan.areas.indexOf(selected) + 1 })} ·{' '}
+              {display.area(selected, t)}
+            </div>
+            <AreaFields bed={bed} editor={editor} />
+            <BedAreaControls key={selected.id} editor={editor} onCopyArea={onCopyArea} onPasteArea={onPasteArea} />
+          </>
+        )}
+        {tool === 'recap' && <BedRecap bed={bed} editor={editor} areaDeletionDisabled={areaDeletionDisabled} />}
+        {tool === 'suggestions' && (
+          <>
+            {planning && <AdviceTabs view={adviceView} onChange={onAdviceView} />}
+            <BedAreaScopeField
+              id="bed-advice-area"
+              areas={editor.draft.plan.areas}
+              selectedId={selected?.id}
+              onSelect={onSelectArea}
             />
-          ) : (
-            <BedSuggestions editor={editor} />
-          )}
-        </>
-      )}
-      {tool === 'bed' && (
-        <>
-          <BedForm bed={bed} onSave={onSaveDetails} />
-          {onPosition && (
-            <GeometryForm id="bed-position" value={bed} container="garden" gridCm={GRID_SIZE_CM} onSave={onPosition} />
-          )}
-          <BedPlantingSettings editor={editor} />
-          <Hint>{historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}</Hint>
-          {!historyDraft && (
-            <>
-              <div className="space-y-3">
-                <Button variant="secondary" onClick={onCopy}>
-                  {t('editor.copyBed')}
+            {planning && adviceView === 'upcoming' ? (
+              <UpcomingWork
+                {...planning}
+                userId={editor.userId}
+                revision={historyRevision ?? ''}
+                scope={{ bedId: bed.id, areaId: selected?.id }}
+              />
+            ) : (
+              <BedSuggestions editor={editor} />
+            )}
+          </>
+        )}
+        {tool === 'bed' && (
+          <>
+            <BedForm bed={bed} onSave={onSaveDetails} />
+            {onPosition && (
+              <GeometryForm
+                id="bed-position"
+                value={bed}
+                container="garden"
+                gridCm={GRID_SIZE_CM}
+                onSave={onPosition}
+              />
+            )}
+            <BedPlantingSettings editor={editor} />
+            <Hint>{historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}</Hint>
+            {!historyDraft && (
+              <>
+                <div className="space-y-3">
+                  <Button variant="secondary" onClick={onCopy}>
+                    {t('editor.copyBed')}
+                  </Button>
+                  <p role="status" className="text-sm empty:hidden">
+                    {copyMessage}
+                  </p>
+                </div>
+                <Button variant="danger" onClick={onDelete}>
+                  {t('editor.deleteBed')}
                 </Button>
-                <p role="status" className="text-sm empty:hidden">
-                  {copyMessage}
-                </p>
-              </div>
-              <Button variant="danger" onClick={onDelete}>
-                {t('editor.deleteBed')}
-              </Button>
-            </>
-          )}
-        </>
-      )}
+              </>
+            )}
+          </>
+        )}
+      </fieldset>
     </BedInspectorPanel>
   );
 }

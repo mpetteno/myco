@@ -8,6 +8,7 @@
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { snapshotPlant } from '@/domain/layout/plantingPlan';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 import { FULL_PERCENT } from '@/shared/units/percent';
@@ -68,12 +69,8 @@ export function validateSeedMixture(details: SeedMixtureDetails, t: Translator =
   return null;
 }
 
-/** Throws when the catalogue no longer has one of the mixture's crops or varieties. */
-export function snapshotSeedMixture(
-  mixture: SeedMixture,
-  catalogue: Catalogue,
-  t: Translator = english,
-): SeedMixtureSnapshot {
+/** Throws, with a message key, when the catalogue no longer has one of the mixture's crops or varieties. */
+export function snapshotSeedMixture(mixture: SeedMixture, catalogue: Catalogue): SeedMixtureSnapshot {
   return {
     ...structuredClone(mixture),
     components: mixture.components.map((component) => {
@@ -83,7 +80,7 @@ export function snapshotSeedMixture(
             (item) => item.id === component.cultivarId && item.plantTypeId === component.plantTypeId,
           )
         : undefined;
-      if (!crop || (component.cultivarId && !cultivar)) throw Error(t('catalogue.mixtureReferenceMissing'));
+      if (!crop || (component.cultivarId && !cultivar)) throw storageError('catalogue.mixtureReferenceMissing');
       return { plant: snapshotPlant(crop, catalogue, cultivar), percentage: component.percentage };
     }),
   };

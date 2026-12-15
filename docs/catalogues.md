@@ -38,7 +38,9 @@ editing the catalogue does not rewrite saved plans or history.
 Companion rules connect families, crops or cultivars. They can record a
 companion suggestion or a caution, with optional explanatory notes. The same
 pair applies in both directions, so reversed duplicates are rejected. Rules
-between the same family are also supported. Missing rules mean unknown.
+between the same family are also supported; they judge different crops of that
+family, since bed advice never pairs two areas of the same crop selection.
+Missing rules mean unknown.
 
 Specificity determines advice: cultivar rules take priority over crop and family rules.
 Among crop/family rules, plant/plant rules take priority over plant/family
@@ -89,7 +91,9 @@ and imports it in local or dev, where import is enabled. The import replaces all
 catalogue tables at once and keeps production's IDs, so saved snapshots in new
 gardens reference the same entries as production. Administrators, gardens and
 accounts are not part of the file. Photo paths are cleared. The file carries
-`formatVersion: 2`, and the import refuses any other version.
+`formatVersion: 2`, and the import refuses any other version. After an import the
+app loads the catalogue translations again, so names in other languages are the
+imported ones.
 
 `private.catalogue_tables()` lists the transferred tables in dependency order. Any
 new catalogue table goes there and in the lists in
@@ -316,7 +320,9 @@ the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
 selection and controls. Contextual Back returns to the origin; changing gardens
 continues to use the existing save checks. Catalogue section searches and list
-positions are retained when browsing details or switching sections. Failed saves
+positions are retained when browsing details or switching sections. A section
+shown again loads its entries again without leaving what is open, so an entry
+saved in another section is offered there. Failed saves
 keep all form values and prevent the requested navigation.
 
 Headers use the same 72 px height, title size, alignment and chevron Back control

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { patternArea } from '../../support/fixtures/patterns.mjs';
 import {
+  calendar,
   change,
   click,
   currentForm,
@@ -12,6 +13,7 @@ import {
   submit,
   switchPage,
   switchView,
+  visible,
 } from '../../support/ui/workspace.mjs';
 
 const plant = patternArea('single').pattern.plant;
@@ -40,4 +42,34 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
   assert.match(currentForm().textContent, /The garden version could not be loaded or saved/);
   assert.equal(field('Lost').value, '2');
   assert.equal(f().seedbedEvents.length, 1);
+});
+
+test('a seedbed loss refuses a day after today', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T12:00:00Z') });
+  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await switchPage('inspect');
+  await switchView('seedbed');
+  await click('Record loss or discard');
+  assert.equal(field('Date').max, '2026-03-10');
+  await change(field('Date'), '2026-03-11');
+  await change(field('Crop'), plant.id);
+  await change(field('Lost'), '2');
+  // The browser's own check on the date stops the save and says why.
+  assert.equal(field('Date').validity.rangeOverflow, true);
+  await submit();
+  assert.equal(f().seedbedEvents.length, 1);
+});
+
+test('a loss form opened on a later day and left untouched has nothing to lose', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 10, 12) });
+  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
+  await switchPage('inspect');
+  await switchView('seedbed');
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], '2026-03-12');
+  await click('Record loss or discard');
+  assert.equal(field('Date').value, '2026-03-10');
+  const leaving = new window.Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(leaving);
+  assert.equal(leaving.defaultPrevented, false);
 });

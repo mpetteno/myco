@@ -6,6 +6,7 @@
 
 import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
@@ -15,7 +16,7 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
 
   async function flushDraft() {
     const problem = await editor.current?.beforeLeaving();
-    if (problem) throw new Error(problem);
+    if (problem) throw new GardenStorageError(problem);
     return editor.current?.getCurrent();
   }
 
@@ -36,6 +37,8 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
 
   function adoptDraft(value: GardenDraft, bedId?: string) {
     setError('');
+    // Any draft opened replaces the one the tab remembered.
+    ws.setRestoreDraftId(undefined);
     ws.setSelectedDraft(value);
     setDraft(value);
     setBedToOpen(bedId && value.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined);

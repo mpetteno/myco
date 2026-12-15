@@ -11,7 +11,9 @@ remembers the last opened garden and view. When no accessible garden is
 remembered, the app opens the most recently updated accessible garden.
 
 The `gardens` table holds the identity, owner, initial dimensions, version and
-location. It stores no layout. Editable layouts are named drafts with their
+location. It stores no layout. The create form makes the garden's id and sends
+the same id when Create is pressed again, so a retry after a lost answer opens
+the garden already made instead of making a second one. Editable layouts are named drafts with their
 own version and JSON document in `garden_drafts`. Draft size, beds and their
 plans save as one document. Use [Actual state and Drafts](history.md) for how
 recorded states, seedbed and snapshots relate to those drafts. See
@@ -27,9 +29,14 @@ unique IDs and overlap rules.
 Valid editor changes save automatically. Pointer previews remain local until a
 gesture ends. Writes are serialized and pending snapshots can coalesce to the
 newest layout. Expected versions protect against another session overwriting
-a newer save. The editor keeps local changes after failures and offers retry
-or reload as appropriate. Resolve invalid fields and failed or pending saves
-before switching gardens or signing out. Save revisions support concurrency.
+a newer save. The editor keeps local changes after failures. A failed save
+offers **Retry save**, or **Discard changes and reload gardens**, which drops
+the waiting changes and reloads the gardens still available, for a save refused
+for good. A save that met a newer version offers one reload of the saved
+garden; until then the editor accepts no change (fields, area and bed actions,
+the drawing, Undo and Redo), while the camera still moves and beds still open
+to read. Nor does it while a correction's review or reload runs. Resolve invalid fields and failed or pending saves before switching
+gardens or signing out. Save revisions support concurrency.
 Dated records are created through explicit recording.
 
 Unsaved editor changes stay in memory. An unload warning can protect some

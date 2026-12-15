@@ -1,6 +1,7 @@
 /*
  * Loads the plant catalogue for one user and reloads it on request. A reload, or a different
  * user, shows the loading state again and calls onReset so the screen drops what it had open.
+ * Shown again after another section, it loads quietly and keeps what is open.
  */
 
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -9,6 +10,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
+import { useReloadWhenShown } from '@/shared/hooks/useReloadWhenShown';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export type PlantCatalogueLoad = {
@@ -25,6 +27,7 @@ export function usePlantCatalogue(userId: string, onReset: () => void): PlantCat
   const [data, setData] = useState<Catalogue | null>(null);
   const [status, setStatus] = useState({ loading: true, error: '' });
   const [request, setRequest] = useState({ userId, attempt: 0 });
+  useReloadWhenShown(() => loadCatalogue(userId), setData);
   // A different user starts over, as a reload does.
   if (request.userId !== userId) {
     setRequest({ userId, attempt: request.attempt });

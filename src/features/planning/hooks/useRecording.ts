@@ -7,6 +7,7 @@
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
+import { dayKey } from '@/domain/records/gardenHistory';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import {
@@ -14,14 +15,19 @@ import {
   recordDraftActivity,
   reviewDraftActivities,
 } from '@/features/actual-state/api/activityRepository';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { CalendarRows } from './useCalendarRows';
 
 export type ActivityRecording = {
-  /** Asks the review again after an activity was recorded. A failure asks for a refresh by hand. */
-  refreshAfterRecording: () => Promise<void>;
+  /**
+   * Asks the review again after an activity was recorded, and matches its proposals with those of
+   * `previous`, the context the recording left (the current one when none is given). A failure asks
+   * for a refresh by hand.
+   */
+  refreshAfterRecording: (previous?: ReviewContext) => Promise<void>;
   /** Records the activity of the record dialog. A failure is thrown for the dialog to show. */
   completeActivity: (
     details: GardenEventDetails,
@@ -33,32 +39,20 @@ export type ActivityRecording = {
 /** Records activities as done, and follows the review. */
 export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecording {
   const { t } = useI18n();
-  const {
-    source,
-    review,
-    context,
-    garden,
-    proposals,
-    today,
-    activityFocus,
-    isSaving,
-    setSaving,
-    setPending,
-    setError,
-  } = plan;
+  const { source, review, context, garden, activityFocus, isSaving, setSaving, setPending, setError } = plan;
   const { setContext, setRows, setInitialRows, setReviewRefreshNeeded, newRow, missingPositionRows } = plan;
 
-  async function refreshAfterRecording() {
+  async function refreshAfterRecording(previous: ReviewContext = context) {
     try {
-      const nextReview = await reviewDraftActivities(source, today);
-      const next = { ...context, review: nextReview, proposals: activitySuggestions(garden, nextReview) };
+      const nextReview = await reviewDraftActivities(source, dayKey());
+      const next = { ...previous, review: nextReview, proposals: activitySuggestions(garden, nextReview) };
       const nextByKey = new Map(next.proposals.map((proposal) => [activityKey(proposal), proposal]));
       const reviewedProposals = new Map(
-        proposals.flatMap((previous) => {
-          const key = activityKey(previous);
+        previous.proposals.flatMap((earlier) => {
+          const key = activityKey(earlier);
           const exact = nextByKey.get(key);
           if (exact) return [[key, exact] as const];
-          const sameScope = next.proposals.filter((proposal) => matchesActivityScope(proposal, previous));
+          const sameScope = next.proposals.filter((proposal) => matchesActivityScope(proposal, earlier));
           return sameScope.length === 1 ? [[key, sameScope[0]] as const] : [];
         }),
       );
@@ -106,7 +100,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     const { row, task } = recording;
     if (row) {
       const problem = calendar.invalidActivity({ ...row, plannedDate: details.date }, new Set(), { record: true });
-      if (problem) throw new Error(t(problem));
+      if (problem) throw storageError(problem);
     }
     const payload = row && calendar.rowPayload(row);
     const key = JSON.stringify([
@@ -125,12 +119,14 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     setPending(true);
     setError('');
     try {
-      const completedTask = payload
-        ? await recordDraftActivity({ source, today, review }, { row: payload, details, actual }, plan.requestId(key))
-        : await completePlan(task, details, plan.requestId(key), { actual, actualProductAmount });
-      calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
+      const completedTask = await plan.request(key, (id) =>
+        payload
+          ? recordDraftActivity({ source, today: dayKey(), review }, { row: payload, details, actual }, id)
+          : completePlan(task, details, id, { actual, actualProductAmount }),
+      );
+      const adopted = calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
       plan.setRecording(undefined);
-      await refreshAfterRecording();
+      await refreshAfterRecording(adopted);
     } finally {
       setSaving(false);
       setPending(false);

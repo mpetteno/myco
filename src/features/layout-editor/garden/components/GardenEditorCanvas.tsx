@@ -51,6 +51,7 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
                 clipboard.paste();
               },
             }}
+            editable={!editor.locked}
           />
         }
       />
@@ -98,8 +99,11 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
           }}
           mode={{
             showDimensions: true,
-            resizing: view.resizingBedId === view.selectedBedId && !!view.selectedBedId,
+            resizing: view.resizingBedId === view.selectedBedId && !!view.selectedBedId && !editor.locked,
             editableBedId: scopeBed,
+            // A garden changed elsewhere: beds still open, to read, until Reload.
+            readOnly: editor.locked,
+            allowReadOnlyOpen: true,
           }}
         />
       </div>

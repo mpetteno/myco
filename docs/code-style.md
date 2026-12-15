@@ -22,8 +22,10 @@ Three things run them, so nobody has to remember:
 - The editor formats on save, with the Oxc extension that `.vscode/` recommends.
 - The pre-commit hook (`.githooks/pre-commit`, turned on by `npm install`)
   formats the staged files and stops the commit on a lint error in them. A
-  file that also has unstaged changes is only checked, not rewritten, so those
-  changes stay out of the commit. `git commit --no-verify` skips the hook once.
+  file that also has unstaged changes is not rewritten, so those changes stay
+  out of the commit: its staged copy is checked for formatting instead. Lint
+  reads such a file as it is on disk, so for it CI's lint has the last word.
+  `git commit --no-verify` skips the hook once.
 - In CI the `lint` job runs `format:check` and `lint`, and the `validate` job
   runs the tests, the type check and the build
   (`.github/workflows/deploy.yml`). Nothing deploys unless both pass. CI never

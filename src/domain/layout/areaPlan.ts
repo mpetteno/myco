@@ -113,6 +113,18 @@ export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
   return plan?.areas.filter((area): area is PatternRowArea => area.kind === 'rows') ?? [];
 }
 
+/** The plan with every row area laid out in full, whatever was planted, harvested or is still waiting. */
+export function plannedLayout(plan: BedAreaPlan): BedAreaPlan {
+  return {
+    ...plan,
+    areas: plan.areas.map((area) => {
+      if (area.kind !== 'rows') return area;
+      const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...layout } = area;
+      return layout;
+    }),
+  };
+}
+
 /** The smallest distance from the border that every crop of a row allows. */
 export function patternMinimum(area: PatternRowArea): number {
   return Math.max(

@@ -54,6 +54,7 @@ export type TransplantDayActions = {
   onSave: (id: string) => void;
   onSchedule: (id: string) => void;
   onRecord: (entry: TransplantDay) => void;
-  onUnplan: (id: string) => void;
+  /** Absent while no activity may be unplanned. */
+  onUnplan?: (id: string) => void;
   onClear: (id: string) => void;
 };

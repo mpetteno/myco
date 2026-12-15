@@ -77,13 +77,13 @@ export function mixtureCandidates(
   });
 }
 
-/** Sorts candidates best first: in season, without cautions, certain, then by name. */
-export function sortCandidates(candidates: PlantingSuggestion[], uncertainGround: boolean): void {
+/**
+ * Sorts candidates best first: in season, without cautions, with known season and spacing, then
+ * by name. Missing history is the same for every candidate, so it is a notice, not a rank.
+ */
+export function sortCandidates(candidates: PlantingSuggestion[]): void {
   candidates.sort(
-    (a, b) =>
-      compareRanks(rankOf(a, uncertainGround), rankOf(b, uncertainGround)) ||
-      a.label.localeCompare(b.label, 'en') ||
-      a.id.localeCompare(b.id),
+    (a, b) => compareRanks(rankOf(a), rankOf(b)) || a.label.localeCompare(b.label, 'en') || a.id.localeCompare(b.id),
   );
 }
 
@@ -123,10 +123,10 @@ function cropCandidate(
 }
 
 // What a candidate is sorted by, most important first; lower comes first.
-function rankOf(suggestion: PlantingSuggestion, uncertainGround: boolean): number[] {
+function rankOf(suggestion: PlantingSuggestion): number[] {
   const has = (code: SuggestionReason['code']) => suggestion.reasons.some((reason) => reason.code === code);
   const caution = suggestion.reasons.some((reason) => reason.caution);
-  const uncertain = has('suggestions.spacingUnknown') || has('suggestions.seasonUnknown') || uncertainGround;
+  const uncertain = has('suggestions.spacingUnknown') || has('suggestions.seasonUnknown');
   return [
     suggestion.season === 'now' ? 0 : 1,
     caution ? 1 : 0,

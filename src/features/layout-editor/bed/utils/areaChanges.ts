@@ -21,6 +21,7 @@ import {
   snapshotPlant,
 } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
 import type { Translator } from '@/shared/i18n/i18n';
 
 /** The catalogue and bed an area change draws on. */
@@ -124,7 +125,7 @@ export function purposeChange(selected: PlanArea, purpose: AreaPurpose, sources:
       },
     };
   } catch (problem) {
-    return { error: (problem as Error).message };
+    return { error: storageErrorText(problem as Error, sources.t) };
   }
 }
 
@@ -145,13 +146,13 @@ export function newArea(areas: readonly PlanArea[], sources: AreaSources, loadin
         ...base,
         purpose: 'green_manure',
         kind: 'broadcast',
-        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixtures[0], catalogue, t) },
+        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixtures[0], catalogue) },
         density: 0,
         densityUnit: 'g_m2',
       },
     };
   } catch (problem) {
-    return { error: (problem as Error).message };
+    return { error: storageErrorText(problem as Error, t) };
   }
 }
 
@@ -193,13 +194,13 @@ function mixtureChoice(selected: PlanArea, key: string, { catalogue, mixtures, t
   try {
     return {
       values: {
-        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue, t) },
+        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue) },
         densityUnit: 'g_m2',
         density: selected.density,
       },
     };
   } catch (problem) {
-    return { error: (problem as Error).message };
+    return { error: storageErrorText(problem as Error, t) };
   }
 }
 
@@ -226,9 +227,9 @@ function singleRowArea(base: AreaShape & { readonly purpose: AreaPurpose }, plan
   };
 }
 
-function mixtureSelection({ mixtures, catalogue, t }: AreaSources): SeedSelection {
+function mixtureSelection({ mixtures, catalogue }: AreaSources): SeedSelection {
   return mixtures[0] && catalogue
-    ? { kind: 'mixture' as const, mixture: snapshotSeedMixture(mixtures[0], catalogue, t) }
+    ? { kind: 'mixture' as const, mixture: snapshotSeedMixture(mixtures[0], catalogue) }
     : emptyMixtureSelection();
 }
 
@@ -265,13 +266,13 @@ function manureArea(base: AreaShape, selectionKey: SuggestionAction['selectionKe
         ...base,
         kind: 'broadcast',
         purpose: 'green_manure',
-        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue, t) },
+        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue) },
         density: 0,
         densityUnit: 'g_m2',
       },
     };
   } catch (problem) {
-    return { error: (problem as Error).message };
+    return { error: storageErrorText(problem as Error, t) };
   }
 }
 

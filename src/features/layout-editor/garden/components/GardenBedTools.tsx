@@ -19,9 +19,11 @@ type Props = {
     onAddComposter?: () => void;
     onPaste: () => void;
   };
+  /** Whether beds may be added, pasted and resized now; editing a bed only opens it. */
+  editable: boolean;
 };
 
-export function GardenBedTools({ selection, add }: Props) {
+export function GardenBedTools({ selection, add, editable }: Props) {
   const { name: selectedBedName, resizing, onEdit, onResize, onMore } = selection;
   const { open: addOpen, composterOpen: addComposterOpen, canAdd, canPaste, onAdd, onAddComposter, onPaste } = add;
   const { t } = useI18n();
@@ -43,6 +45,7 @@ export function GardenBedTools({ selection, add }: Props) {
           icon={resizing ? 'done' : 'resize'}
           label={t(resizing ? 'editor.doneResizing' : 'editor.resizeBed')}
           pressed={resizing}
+          disabled={!editable}
           onClick={onResize}
         />
         {onMore && (
@@ -60,7 +63,7 @@ export function GardenBedTools({ selection, add }: Props) {
         pressed={addOpen}
         aria-expanded={addOpen}
         aria-controls={addOpen ? addPanelId : undefined}
-        disabled={!canAdd}
+        disabled={!canAdd || !editable}
         onClick={onAdd}
       />
       {onAddComposter && (
@@ -71,11 +74,13 @@ export function GardenBedTools({ selection, add }: Props) {
           pressed={addComposterOpen}
           aria-expanded={addComposterOpen}
           aria-controls={addComposterOpen ? composterPanelId : undefined}
-          disabled={!canAdd}
+          disabled={!canAdd || !editable}
           onClick={onAddComposter}
         />
       )}
-      {canAdd && <CanvasControl icon="paste" label={t('editor.pasteBed')} disabled={!canPaste} onClick={onPaste} />}
+      {canAdd && (
+        <CanvasControl icon="paste" label={t('editor.pasteBed')} disabled={!canPaste || !editable} onClick={onPaste} />
+      )}
     </>
   );
 }

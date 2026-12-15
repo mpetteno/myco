@@ -2,12 +2,13 @@
  * The lint ratchet and the project's own lint rules are code like any other, so
  * they are tested: scripts/lint/baseline.mjs keeps warning counts from rising,
  * scripts/lint/react-budgets.mjs counts props and useState calls, and
- * scripts/lint/file-layout.mjs checks and fixes how a file is laid out.
+ * scripts/lint/file-layout.mjs checks and fixes how a file is laid out, and
+ * .githooks/pre-commit checks what is staged, in a scratch repository.
  */
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -277,4 +278,42 @@ test('the order rules want exports above helpers and hooks in the order state, m
     'Panel.tsx:7 Put the exports above the private helpers.',
     'Panel.tsx:9 Call useMemo above the effects: state and refs, then memos, then effects.',
   ]);
+});
+
+test('the pre-commit hook checks the staged copy of a partly staged file, not the one on disk', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'myco-hook-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  // A repository of its own, with no global or system git settings, the project's hook and tools.
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (...args) => spawnSync('git', args, { cwd: directory, encoding: 'utf8', env });
+  git('init', '-q');
+  git('config', 'user.name', 'Hook test');
+  git('config', 'user.email', 'hook@example.test');
+  git('config', 'core.hooksPath', '.githooks');
+  mkdirSync(join(directory, '.githooks'));
+  cpSync('.githooks/pre-commit', join(directory, '.githooks/pre-commit'));
+  symlinkSync(join(process.cwd(), 'node_modules'), join(directory, 'node_modules'));
+  writeFileSync(join(directory, '.oxfmtrc.json'), '{ "singleQuote": true }\n');
+  writeFileSync(join(directory, '.oxlintrc.json'), '{}\n');
+  writeFileSync(join(directory, '.gitignore'), 'node_modules\n');
+  const formatted = "export const a = { b: 1 };\nexport const c = 'd';\n";
+  const unformatted = "export const a = {b:1}\nexport const c = 'd';\n";
+  writeFileSync(join(directory, 'a.ts'), formatted);
+  git('add', '.');
+  assert.equal(git('commit', '-q', '-m', 'start').status, 0);
+
+  // Unformatted code staged, then fixed on disk only: the commit would carry the unformatted copy.
+  writeFileSync(join(directory, 'a.ts'), unformatted.replace("'d'", "'e'"));
+  git('add', 'a.ts');
+  writeFileSync(join(directory, 'a.ts'), formatted.replace("'d'", "'f'"));
+  const refused = git('commit', '-q', '-m', 'unformatted staged');
+  assert.notEqual(refused.status, 0, 'a commit of unformatted staged code is refused');
+
+  // Formatted code staged, with unformatted changes left on disk: the commit is fine.
+  writeFileSync(join(directory, 'a.ts'), formatted.replace("'d'", "'e'"));
+  git('add', 'a.ts');
+  writeFileSync(join(directory, 'a.ts'), unformatted.replace("'d'", "'f'"));
+  const accepted = git('commit', '-q', '-m', 'formatted staged');
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.equal(git('show', 'HEAD:a.ts').stdout, formatted.replace("'d'", "'e'"));
 });

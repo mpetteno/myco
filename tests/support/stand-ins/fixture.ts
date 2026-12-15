@@ -67,6 +67,8 @@ export type StandInFixture = {
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;
+  /** `isCatalogueAdmin` fails as with no connection. */
+  adminCheckError?: boolean;
   groundCatalogue?: Awaited<ReturnType<typeof Ground.loadGroundCatalogue>>;
   mulchCatalogue?: Awaited<ReturnType<typeof Mulch.loadMulchCatalogue>>;
   mulchLoadError?: boolean;
@@ -92,12 +94,16 @@ export type StandInFixture = {
   // historyRepository, historyEditingRepository).
   drafts?: Mutable<GardenDraft>[];
   draftListLoad?: Gate;
+  /** The creator labels are missing from the draft list, as when their request fails. */
+  draftLabelsMissing?: boolean;
   draftSave?: Gate;
   draftWrites?: Record<string, unknown>[];
   tasks?: FixtureTask[];
   timelineLoad?: Gate;
   planSave?: Gate;
   planWrites?: Record<string, unknown>[];
+  /** The request id of every schedule asked for, refused or not, recording included. */
+  scheduleRequests?: string[];
   /** What `reviewDraftActivities` proposes, or a function of the draft. */
   activityProposals?: Activities.ReviewedDraft['review']['proposals'] | ((source: unknown) => unknown);
   reviseWrites?: Record<string, unknown>[];
@@ -112,6 +118,7 @@ export type StandInFixture = {
   suggestionReads?: number;
   historyEdits?: Record<string, unknown>[];
   historyDeletes?: Record<string, unknown>[];
+  historyDelete?: Gate;
   outcomeSave?: Gate;
   seedbedEvents?: (Mutable<SeedbedEvent> & { gardenId?: string })[];
   seedbedLoad?: Gate;
@@ -126,6 +133,8 @@ export type StandInFixture = {
   saves?: GardenDocument[];
   /** Awaited after each editor save is logged. */
   save?: Gate;
+  /** Set to refuse every editor save from then on as a conflict: the garden changed elsewhere. */
+  gardenConflict?: boolean;
 
   // The calendar subscription (calendarSyncRepository).
   /** The garden's feed: what a load answers, replaced by what each change answers. Null when there is none. */

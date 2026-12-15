@@ -14,7 +14,8 @@ after(cleanupModules);
 test('saving a product whose version changed meanwhile is a conflict', async () => {
   const { requests } = fakeSupabase([{ data: [], status: 200 }]);
   await assert.rejects(saveGroundCatalogue('products', { name: 'Pine biochar' }, { id: 'product', version: 3 }), {
-    message: 'conflict',
+    conflict: true,
+    translationKey: 'ground.conflict',
   });
   const [request] = requests;
   assert.equal(request.method, 'PATCH');

@@ -1,4 +1,4 @@
-import { useContext, useId } from 'react';
+import { useContext, useId, useRef } from 'react';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -70,6 +70,9 @@ export function Sheet({
     : parentScreen;
   const { back, register } = usePageBackRegistry();
   const { dialog, heading, content } = useSheetDialog(bodyRef, focus);
+  // A drag that starts in the panel and ends outside it sends its click to the backdrop, so the
+  // sheet closes only on a press that also started there.
+  const pressedBackdrop = useRef(false);
   const viewportStyle = {
     '--sheet-height': `${viewport.heightPx}px`,
     '--sheet-top': `${viewport.topPx}px`,
@@ -86,12 +89,25 @@ export function Sheet({
           event.preventDefault();
           if (dismissible) onClose();
         }}
+        // Chromium closes the dialog on a second Escape even when the first was cancelled. A sheet
+        // that may not be dismissed opens again; any other is closed as the screen asks. The event
+        // comes a task later, so a dialog opened again meanwhile (React's development double
+        // effects close and reopen it) is left as it is.
+        onClose={(event) => {
+          const element = event.currentTarget;
+          if (element.open) return;
+          if (!dismissible) element.showModal();
+          else onClose();
+        }}
         className="fixed top-[var(--sheet-top)] left-0 m-0 h-[var(--sheet-height)] max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 backdrop:bg-stone-950/50 dark:text-stone-100"
       >
         <div
           className={`flex h-full items-end justify-center ${phone ? '' : 'sm:items-center sm:p-4'}`}
+          onPointerDown={(event) => {
+            pressedBackdrop.current = event.target === event.currentTarget;
+          }}
           onClick={(event) => {
-            if (dismissible && event.target === event.currentTarget) onClose();
+            if (dismissible && event.target === event.currentTarget && pressedBackdrop.current) onClose();
           }}
         >
           <section

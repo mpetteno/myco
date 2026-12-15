@@ -51,7 +51,9 @@ export function useMulchTypeForm({ current, readOnly, onSave, onCancel }: MulchT
   const key = fieldsKey(fields);
   const [originalFields, setOriginalFields] = useState(key);
   const form = useFormLeave({ dirty: !readOnly && key !== originalFields, pending, submit, discard: onCancel });
+  // A change, or a new save, drops the saved message.
   function change(values: Partial<MulchFields>) {
+    setMessage('');
     setFields((previous) => ({ ...previous, ...values }));
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -79,6 +81,7 @@ export function useMulchTypeForm({ current, readOnly, onSave, onCancel }: MulchT
     busy.current = true;
     setPending(true);
     setError('');
+    setMessage('');
     try {
       await onSave(details);
       setOriginalFields(key);

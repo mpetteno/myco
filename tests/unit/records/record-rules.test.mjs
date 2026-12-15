@@ -28,7 +28,7 @@ const submission = (values = {}) => ({
   details: { plannedDate: today, title: 'Water', notes: '' },
   confirmed: true,
   cut: false,
-  pastOnly: true,
+  recordDraft: false,
   fields: [],
   seedbedDone: false,
   ...values,
@@ -64,11 +64,11 @@ test('a field problem is shown before the missing confirmation', () => {
   );
 });
 
-test('work recorded as done cannot be dated after today', () => {
-  assert.equal(
-    errorOf({ details: { plannedDate: dayFromToday(1), title: 'Water', notes: '' } }),
-    t('timeline.recordFutureDate'),
-  );
+test('work recorded as done, a correction and a recorded draft cannot be dated after today', () => {
+  const tomorrow = { plannedDate: dayFromToday(1), title: 'Water', notes: '' };
+  assert.equal(errorOf({ details: tomorrow }), t('timeline.workFutureDate'));
+  assert.equal(errorOf({ action: 'correct', details: tomorrow }), t('timeline.workFutureDate'));
+  assert.equal(errorOf({ details: tomorrow, recordDraft: true }), t('timeline.recordFutureDate'));
 });
 
 test('a copy with a title over the limit is refused', () => {
@@ -109,6 +109,15 @@ test('a recorded transplant saves its positions in the batch order, with the hom
   ]);
   const single = rules.checkSubmission(submission({ transplant: transplant({ positions: chosen }) }), t);
   assert.equal('seedbedCount' in single.actual[0], false);
+});
+
+test('a transplant whose loss fields are hidden saves no loss or discard', () => {
+  const fields = [{ actual: '', lost: '2', discarded: '1' }];
+  const purchased = transplant({ sourceSplit: true, homeGrown: 0, sourcesConfirmed: true });
+  const checked = rules.checkSubmission(submission({ transplant: purchased, fields }), t);
+  assert.deepEqual([checked.actual[0].lost, checked.actual[0].discarded], [0, 0]);
+  const homeGrown = rules.checkSubmission(submission({ transplant: { ...purchased, homeGrown: 3 }, fields }), t);
+  assert.deepEqual([homeGrown.actual[0].lost, homeGrown.actual[0].discarded], [2, 1]);
 });
 
 test('seedbed work recorded with nothing sown is refused', () => {

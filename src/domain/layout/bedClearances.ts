@@ -14,7 +14,6 @@ type PointCm = { readonly xCm: number; readonly yCm: number };
 export type BedClearance = {
   readonly side: ClearanceSide;
   readonly kind: 'border' | 'bed';
-  readonly target: string;
   readonly distanceCm: number;
   readonly start: PointCm;
   readonly end: PointCm;
@@ -28,7 +27,7 @@ export function getBedClearances(bed: Bed, garden: GardenDimensions, beds: reado
       const index = guides.findIndex((guide) => guide.side === side);
       const distanceCm = Math.abs(end.xCm - start.xCm) + Math.abs(end.yCm - start.yCm);
       if (distanceCm < guides[index].distanceCm)
-        guides[index] = { ...guides[index], kind: 'bed', target: other.name, distanceCm, start, end };
+        guides[index] = { ...guides[index], kind: 'bed', distanceCm, start, end };
     }
   }
   return guides;
@@ -40,7 +39,7 @@ function borderClearances(bed: Bed, garden: GardenDimensions): BedClearance[] {
   const bottomCm = bed.yCm + bed.lengthCm;
   const midX = bed.xCm + bed.widthCm / 2;
   const midY = bed.yCm + bed.lengthCm / 2;
-  const border = { kind: 'border', target: 'Garden border' } as const;
+  const border = { kind: 'border' } as const;
   return [
     {
       side: 'left',

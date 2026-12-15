@@ -18,6 +18,8 @@ export type BedShortcutOptions = {
   readonly editor: BedEditor;
   readonly areaClipboard: AreaClipboard;
   readonly enabled: boolean;
+  /** Whether the keys may change the plan (paste, Undo, Redo, Delete); copying does not change it. */
+  readonly canEdit: boolean;
   /** Whether Delete may remove the selected area. */
   readonly canRemove: boolean;
 };
@@ -31,7 +33,8 @@ export type BedShortcuts = {
 };
 
 /** Listens for the shortcuts while enabled; a pasted area is selected without resize handles. */
-export function useBedShortcuts({ bed, editor, areaClipboard, enabled, canRemove }: BedShortcutOptions): BedShortcuts {
+export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
+  const { bed, editor, areaClipboard, enabled, canEdit, canRemove } = options;
   const { t } = useI18n();
   const display = useCatalogueText();
   const [message, setMessage] = useState('');
@@ -55,10 +58,10 @@ export function useBedShortcuts({ bed, editor, areaClipboard, enabled, canRemove
   useEditorShortcuts({
     enabled,
     onCopy: draft.selected ? copyArea : undefined,
-    onPaste: areaClipboard.hasCopy() ? pasteArea : undefined,
-    onUndo: editor.canUndo ? editor.undo : undefined,
-    onRedo: editor.canRedo ? editor.redo : undefined,
-    onRemove: draft.selected && canRemove ? draft.removeSelected : undefined,
+    onPaste: canEdit && areaClipboard.hasCopy() ? pasteArea : undefined,
+    onUndo: canEdit && editor.canUndo ? editor.undo : undefined,
+    onRedo: canEdit && editor.canRedo ? editor.redo : undefined,
+    onRemove: canEdit && canRemove && draft.selected ? draft.removeSelected : undefined,
   });
 
   return { message, dismiss: () => setMessage(''), copyArea, pasteArea };

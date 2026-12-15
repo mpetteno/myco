@@ -68,9 +68,19 @@ export type InspectionRecords = {
   readonly onReloadPlants?: () => void;
 };
 
+/**
+ * Saves the composters and resolves to the message of a failure, or null, for the form that asked.
+ * A change with no form (a drag) passes `inBanner`, and its failure shows in the workspace banner.
+ */
+export type SaveComposters = (
+  composters: readonly Composter[],
+  change: ComposterChange,
+  options?: { readonly inBanner?: boolean },
+) => Promise<string | null>;
+
 /** Composters: saving them, reading their fill, their notes, and one opened straight from the phone recap. */
 export type InspectionComposters = {
-  readonly onSave?: (composters: readonly Composter[], change: ComposterChange) => Promise<string | null>;
+  readonly onSave?: SaveComposters;
   readonly onRefresh?: () => Promise<void>;
   readonly onNotes?: ComponentProps<typeof PhoneNoteActions>['onOpen'];
   readonly directId?: string;

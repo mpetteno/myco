@@ -86,6 +86,23 @@ test('every bed handle adjusts areas while keeping the opposite edge and enforci
   );
 });
 
+test('a row area whose layout holds no plants does not block a bed resize', () => {
+  const planted = rows({ lengthCm: 150 });
+  const empty = rows({ id: 'empty', yCm: 160, widthCm: 20, lengthCm: 20, rowCount: null });
+  const source = { ...bed, areaPlan: areaPlan(planted, empty) };
+  assert.equal(model.validateAreaPlan(source.areaPlan, source), null, 'the plan is valid');
+  const result = model.resizeBedContents(source, { ...source, lengthCm: 105 }, (key) => key);
+  assert.equal(result.error, null);
+});
+
+test('a partly planted or fully harvested row area is refused a new size with the message the database gives', () => {
+  for (const occupiedPlantPositions of [['0:0:0'], []]) {
+    const source = { ...bed, areaPlan: areaPlan(rows({ occupiedPlantPositions })) };
+    const result = model.resizeBedContents(source, { ...source, widthCm: 200 }, (key) => key);
+    assert.equal(result.error, 'planting.validation.resizePlanted', JSON.stringify(occupiedPlantPositions));
+  }
+});
+
 test('a refused bed resize reports its reason as a message in the language it is given', () => {
   const source = { ...bed, xCm: 100, yCm: 100, areaPlan: areaPlan(rows()) };
   const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };

@@ -145,10 +145,6 @@ test('a month grid shows six whole weeks from the Monday on or before the 1st', 
   assert.equal(days.at(-1), '2026-05-10');
 });
 
-test(
-  'a month that does not exist is refused with a range error',
-  { todo: 'red: monthGridDates throws a TypeError on a null date (Stage 2)' },
-  () => {
-    assert.throws(() => monthGridDates('2026-13'), RangeError);
-  },
-);
+test('a month that does not exist is refused with a range error', () => {
+  assert.throws(() => monthGridDates('2026-13'), RangeError);
+});

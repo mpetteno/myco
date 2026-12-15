@@ -861,3 +861,38 @@ test('automatic family follows draft selection, Discard and saved family changes
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
   assert.equal(data.writes.length, 1);
 });
+
+test('leaving a cultivar whose photo blocks saving says why and offers no Save', async () => {
+  const data = fixture();
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await showCatalogueSection('plant_cultivars');
+  await act(async () => document.querySelector('[data-detail-entry="cultivar"]').click());
+  await change('details-name', 'Renamed cultivar');
+  const input = [...document.querySelectorAll('input[type="file"]:not([capture])')].find(
+    (item) => !item.closest('section[hidden]'),
+  );
+  await act(async () => {
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new File(['not an image'], 'notes.txt', { type: 'text/plain' })],
+    });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await click('Back to catalogue');
+  assert.equal(button('Save and leave').disabled, true);
+  assert.match(document.querySelector('dialog[open]').textContent, /photo/i);
+});
+
+test('a crop missing from the loaded data opens as unavailable, with Back and no Retry', async () => {
+  const data = fixture();
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await showCatalogueSection('plants');
+  // Another administrator removed the crop after the list loaded.
+  data.references.plant_types = [];
+  await click('Edit');
+  assert.match(document.body.textContent, /This entry is no longer available/);
+  assert.doesNotMatch(document.body.textContent, /Could not reach/);
+  assert.equal(button('Refresh catalogue'), undefined);
+  assert.equal(button('Retry'), undefined);
+  assert.ok(button('Back to catalogue'));
+});

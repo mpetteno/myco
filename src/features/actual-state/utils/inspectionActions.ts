@@ -112,6 +112,7 @@ export function composterActions(
       void saveComposters(
         document.composters.map((item) => (item.id === id ? { ...item, ...position } : item)),
         { kind: 'moved', bin },
+        { inBanner: true },
       );
     },
     remove: removeAction(scene),

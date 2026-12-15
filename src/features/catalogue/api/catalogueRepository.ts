@@ -23,8 +23,9 @@ import type {
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { storageError, validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { readAll } from '@/shared/supabase/paging';
 
 import { catalogueError } from './catalogueErrors';
 
@@ -65,13 +66,28 @@ const plantColumns = `${familyColumns},family_id,border_distance_cm,scientific_n
 const ruleColumns =
   'id,family_a_id,plant_type_a_id,family_b_id,plant_type_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
 
+/** Whether the user administers the catalogue: one cheap read, for screens that need only that. */
+export async function isCatalogueAdmin(userId: string): Promise<boolean> {
+  const { data, error } = await getSupabaseClient()
+    .from('catalogue_administrators')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw catalogueError(error);
+  return !!data;
+}
+
 export async function loadCatalogue(userId: string): Promise<Catalogue> {
   const client = getSupabaseClient();
   const results = await Promise.all([
-    client.from('plant_families').select(familyColumns).order('name'),
-    client.from('plant_types').select(plantColumns).order('name'),
-    client.from('companion_rules').select(ruleColumns).order('created_at'),
-    client.from('plant_cultivars').select('*').order('name'),
+    readAll((from, to) =>
+      client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
+    ),
+    readAll((from, to) => client.from('plant_types').select(plantColumns).order('name').order('id').range(from, to)),
+    readAll((from, to) =>
+      client.from('companion_rules').select(ruleColumns).order('created_at').order('id').range(from, to),
+    ),
+    readAll((from, to) => client.from('plant_cultivars').select('*').order('name').order('id').range(from, to)),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
   for (const result of results) if (result.error) throw catalogueError(result.error);
@@ -100,8 +116,8 @@ export async function saveFamily(details: FamilyDetails, current?: PlantFamily):
 }
 
 export async function savePlant(details: PlantDetails, current?: PlantType): Promise<PlantType> {
-  const error = validatePlantDetails(details);
-  if (error) throw new GardenStorageError(error);
+  const problem = validationError((t) => validatePlantDetails(details, t));
+  if (problem) throw problem;
   return plant(
     (await write(
       'plant_types',
@@ -192,8 +208,8 @@ async function write(
 }
 
 function detailsPayload(details: FamilyDetails) {
-  const error = validateDetails(details);
-  if (error) throw new GardenStorageError(error);
+  const problem = validationError((t) => validateDetails(details, t));
+  if (problem) throw problem;
   return {
     name: details.name.trim(),
     notes: details.notes.trim(),

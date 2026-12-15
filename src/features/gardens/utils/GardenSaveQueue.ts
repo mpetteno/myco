@@ -2,7 +2,7 @@
  * Saves the documents of one garden editor one at a time. While a save is in flight only the
  * newest waiting document is kept, and each save starts from the garden the previous one
  * returned, so its version is current. After a failure the document stays waiting and nothing
- * is sent until flush is called again. See docs/saved-gardens.md, "Autosave and access".
+ * is sent until flush is called again, or discard drops it. See docs/saved-gardens.md, "Autosave and access".
  */
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -52,6 +52,12 @@ export class GardenSaveQueue {
   enqueue = (document: GardenDocument): void => {
     this.pending = document;
     if (this.status.state !== 'error') void this.flush().catch(() => {});
+  };
+
+  /** Drops the document a failed save left waiting, so leaving no longer tries to send it. */
+  discard = (): void => {
+    this.pending = null;
+    if (!this.running) this.notify({ state: 'saved', message: '', conflict: false });
   };
 
   flush = (): Promise<void> => {

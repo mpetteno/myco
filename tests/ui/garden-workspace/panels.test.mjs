@@ -75,6 +75,25 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   assert.equal(canvasProps('garden').dimensions.widthCm, 500);
 });
 
+test('garden size: a rounded size stays open and says so, and Undo with the form open shows the restored size', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Garden settings');
+  await click('Garden size');
+  const width = document.getElementById('garden-width');
+  await change(width, '623');
+  await click('Update garden');
+  assert.equal(canvasProps('garden').dimensions.widthCm, 625);
+  const panel = document.getElementById('garden-settings-panel');
+  assert.ok(panel, 'the size form stays open after rounding');
+  assert.match(panel.querySelector('[role="status"]').textContent, /rounded to the nearest 5 cm/);
+  assert.equal(document.getElementById('garden-width').value, '625');
+  await click('Undo');
+  assert.equal(canvasProps('garden').dimensions.widthCm, 500);
+  assert.equal(document.getElementById('garden-width').value, '500');
+});
+
 test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
   await open();
   for (const activityTool of ['Calendar', 'History']) {
@@ -268,4 +287,55 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
   await click('Summary');
   assert.equal(document.getElementById(button('Summary').getAttribute('aria-controls')).tagName, 'ASIDE');
   assert.equal(f().draftWrites, undefined);
+});
+
+test('a drag that starts in a field of a sheet and ends on its backdrop keeps the sheet open', async () => {
+  await open();
+  await editDraft();
+  await click('Draft actions');
+  await click('Duplicate draft');
+  const sheet = document.querySelector('dialog[open]');
+  const name = sheet.querySelector('input[maxlength="120"]');
+  const backdrop = sheet.firstElementChild;
+  // A press in the field and a release past the panel's edge: the browser sends the click to
+  // the element that holds both, the backdrop.
+  await act(async () => {
+    name.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+  assert.equal(sheet.open, true);
+  assert.ok(document.querySelector('dialog[open] input[maxlength="120"]'));
+  // A press and release on the backdrop itself still closes it.
+  await act(async () => {
+    backdrop.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+  assert.equal(document.querySelector('dialog[open] input[maxlength="120"]'), null);
+});
+
+test('a sheet that may not be dismissed is shown again when the browser closes it', async () => {
+  await open();
+  await editDraft();
+  await click('Draft actions');
+  await click('Duplicate draft');
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // Closed and opened again before the close event comes, as React's development double effects
+  // do: the sheet stays.
+  await act(async () => {
+    document.querySelector('dialog[open]').close();
+    document.querySelector('dialog').showModal();
+    await tick();
+  });
+  assert.ok(document.querySelector('dialog[open] input[maxlength="120"]'));
+  let release;
+  f().draftSave = () => new Promise((resolve) => (release = resolve));
+  await act(async () => document.querySelector('dialog[open] form').requestSubmit());
+  const sheet = document.querySelector('dialog[open]');
+  // What Chromium does on a second Escape, even though the sheet cancelled the first.
+  await act(async () => {
+    sheet.close();
+    await tick();
+  });
+  assert.equal(sheet.open, true);
+  await act(async () => release());
 });

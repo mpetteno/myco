@@ -49,3 +49,12 @@ test('after Reload, deleting sends the garden as read again', async () => {
     [1, 2],
   );
 });
+
+test('a Reload that fails keeps Delete disabled', async () => {
+  await deleteChangedGarden();
+  f().deniedGardenId = f().gardens[0].id;
+  await click('Reload garden');
+  assert.ok(document.querySelector('[role="alert"]'));
+  assert.equal(button('Delete garden').disabled, true);
+  assert.ok(button('Reload garden'));
+});

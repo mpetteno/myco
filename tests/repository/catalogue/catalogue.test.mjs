@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/catalogue.ts', 'catalogue-repository');
 after(cleanupModules);
@@ -128,4 +128,25 @@ test('cultivar companion endpoints are canonicalized, persisted and loaded disti
   assert.equal(requests[0].body.family_a_id, null);
   assert.equal(requests[0].body.plant_type_b_id, plantRow.id);
   assert.deepEqual(saved.first, { kind: 'cultivar', id: 'variety' });
+});
+
+test('the catalogue reads every row of a list past the 1,000 rows of one answer', async () => {
+  const many = (count, make) => Array.from({ length: count }, (_, index) => make(index));
+  fakeSupabase(
+    cappedTables({
+      plant_families: [familyRow],
+      plant_types: [plantRow],
+      companion_rules: many(1001, (index) => ({ ...ruleRow, id: `rule-${index}` })),
+      plant_cultivars: many(1001, (index) => ({
+        id: `cultivar-${index}`,
+        name: `C${index}`,
+        notes: '',
+        version: 1,
+        plant_type_id: plantRow.id,
+      })),
+    }),
+  );
+  const data = await repository.loadCatalogue('reader-a');
+  assert.equal(data.rules.length, 1001);
+  assert.equal(data.cultivars.length, 1001);
 });

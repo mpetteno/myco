@@ -19,7 +19,8 @@ type GardenPanelsProps = {
   layout: GardenLayout;
   selectedBedId: string | null;
   clipboard: BedClipboard;
-  garden: { user: AppUser; gardenId: string; ownerId: string; isolated?: boolean; bedScope?: string };
+  /** The garden and who edits it; locked, when it changed elsewhere, holds its changes until Reload. */
+  garden: { user: AppUser; gardenId: string; ownerId: string; isolated?: boolean; bedScope?: string; locked?: boolean };
   actions: GardenPanelActions;
 };
 
@@ -32,7 +33,7 @@ export function GardenPanels({
   garden,
   actions,
 }: GardenPanelsProps) {
-  const { user, gardenId, ownerId, isolated = false, bedScope } = garden;
+  const { user, gardenId, ownerId, isolated = false, bedScope, locked = false } = garden;
   const { onLocation, onDeleteGarden, onReload } = actions;
   const { t } = useI18n();
   if (
@@ -65,14 +66,9 @@ export function GardenPanels({
   return (
     <Sheet key={panel} title={titles[panel]} onClose={close}>
       {panel === 'garden' && (
-        <GardenDimensionsForm
-          dimensions={layout.dimensions}
-          onApply={(dimensions) => {
-            const error = layout.applyDimensions(dimensions);
-            if (!error) close();
-            return error;
-          }}
-        />
+        <fieldset disabled={locked} className="contents">
+          <GardenDimensionsForm dimensions={layout.dimensions} onApply={layout.applyDimensions} onApplied={close} />
+        </fieldset>
       )}
       {panel === 'actions' && (
         <GardenActions
@@ -81,6 +77,7 @@ export function GardenPanels({
           owner={ownerId === user.id}
           isolated={isolated}
           bedScope={bedScope}
+          locked={locked}
           actions={actions}
           onPanelChange={onPanelChange}
         />
@@ -109,14 +106,16 @@ export function GardenPanels({
       )}
       {panel === 'sharing' && <GardenSharingPanel gardenId={gardenId} isOwner={ownerId === user.id} />}
       {panel === 'rename' && (
-        <GardenNameForm
-          name={layout.name}
-          onSave={(name) => {
-            const error = layout.renameGarden(name);
-            if (!error) close();
-            return error;
-          }}
-        />
+        <fieldset disabled={locked} className="contents">
+          <GardenNameForm
+            name={layout.name}
+            onSave={(name) => {
+              const error = layout.renameGarden(name);
+              if (!error) close();
+              return error;
+            }}
+          />
+        </fieldset>
       )}
     </Sheet>
   );

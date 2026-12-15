@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { homeGrownCount } from '@/domain/activities/transplantPositions';
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
+import { CountField } from '@/features/planning/components/CountField';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
 import type {
   TransplantDay,
@@ -12,7 +13,6 @@ import type {
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 
-import { HomeGrownCountField } from './HomeGrownCountField';
 import { TransplantBatchButtons } from './TransplantBatchButtons';
 
 type Props = {
@@ -80,9 +80,11 @@ export function TransplantBatchForm({
       {batch.positions.length > 0 && (
         <>
           <div className="flex flex-wrap items-end gap-3">
-            <HomeGrownCountField
+            <CountField
               key={batchKey}
+              label={t('timeline.plannedHomeGrown')}
               count={homeGrown}
+              minimum={0}
               maximum={batch.positions.length}
               onCount={(count) => updateBatch(batch.positions, count)}
             />

@@ -21,7 +21,8 @@ Zoom, pan, fit and focus preserve the underlying centimetre coordinates.
 Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy or paste a selected bed or area. Paste
 finds free space and uses independent IDs. Area copies can move between beds
 in the same garden. The editor clipboard is temporary. Delete or Backspace
-acts on a selected bed when editing the canvas. Undo and Redo follow the
+removes the selected bed or area while the drawing has focus (a click on it
+gives it focus), never while a menu or sheet is open. Undo and Redo follow the
 active editor and use normal draft autosave. Each editor keeps up to 20 recent
 steps. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Text inputs keep native keyboard
 behavior. Inspection and inactive editors do not process editing shortcuts.

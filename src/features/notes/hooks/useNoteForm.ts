@@ -5,13 +5,14 @@
  */
 
 import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, RefObject } from 'react';
 
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { noteError } from '@/features/notes/api/noteErrors';
 import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 
@@ -21,6 +22,8 @@ export type NoteFormEvents = {
   readonly onDirty: () => void;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
+  /** The leave prompt's Discard: the changes are dropped. */
+  readonly onDiscard: () => void;
 };
 
 /** What the note form is opened with. */
@@ -29,6 +32,8 @@ export type NoteFormOptions = {
   readonly note: Note | undefined;
   readonly initialTarget: NoteTarget;
   readonly pending: boolean;
+  /** A field was changed since the form opened. */
+  readonly dirty: boolean;
   readonly events: NoteFormEvents;
 };
 
@@ -57,10 +62,13 @@ export type NoteFormDraft = {
   readonly error: TranslationKey | undefined;
   /** The latest day a note can be about. */
   readonly today: string;
-  readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  /** Saves the note; answers whether it was saved. */
+  readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean>;
+  /** Attached to the form, so the leave prompt can save it. */
+  readonly form: RefObject<HTMLFormElement | null>;
 };
 
-export function useNoteForm({ gardenId, note, initialTarget, pending, events }: NoteFormOptions): NoteFormDraft {
+export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, events }: NoteFormOptions): NoteFormDraft {
   const today = dayKey();
   const [target, setTarget] = useState(initialTarget);
   const [date, setDate] = useState(note?.date ?? today);
@@ -71,6 +79,7 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, events }: 
   const [id] = useState(() => note?.id ?? crypto.randomUUID());
   const requestId = useRef<string>(undefined);
   const saving = useRef(false);
+  const form = useFormLeave({ dirty: dirty || pending, pending, submit, discard: events.onDiscard });
 
   function change() {
     events.onDirty();
@@ -80,15 +89,15 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, events }: 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current || pending || photo.blocked) return;
+    if (saving.current || pending || photo.blocked) return false;
     const trimmed = body.trim();
     if (!trimmed) {
       setError('notes.bodyRequired');
-      return;
+      return false;
     }
     if (!parseDay(date) || date > today) {
       setError('notes.invalidDate');
-      return;
+      return false;
     }
     const token = (requestId.current ??= crypto.randomUUID());
     saving.current = true;
@@ -104,8 +113,10 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, events }: 
         token,
       );
       events.onSaved();
+      return true;
     } catch (problem) {
       setError(noteError(problem, 'notes.saveFailed'));
+      return false;
     } finally {
       saving.current = false;
       events.onPending(false);
@@ -140,5 +151,6 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, events }: 
     error,
     today,
     submit,
+    form,
   };
 }

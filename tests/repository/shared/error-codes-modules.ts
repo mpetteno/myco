@@ -7,4 +7,4 @@ export { mulchCatalogueError } from '@/features/catalogue/mulch-materials/api/mu
 export { groundSaveError, rateSaveError } from '@/features/catalogue/products/api/groundErrors';
 export { translationError } from '@/features/catalogue/localization/api/translationRepository';
 export { catalogueTransferError } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
-export { gardenStorageError } from '@/shared/errors/gardenErrors';
+export { GardenStorageError, gardenStorageError } from '@/shared/errors/gardenErrors';

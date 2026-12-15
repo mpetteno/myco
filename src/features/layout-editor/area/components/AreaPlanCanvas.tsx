@@ -108,6 +108,7 @@ export function AreaPlanCanvas({
       <AreaCanvasHeader row={row} index={index} measurements={measurements} selected={selected} />
       <div
         ref={ref}
+        data-editor-drawing
         id={keyboardEnabled ? canvasId : undefined}
         role={keyboardEnabled ? 'region' : 'img'}
         tabIndex={keyboardEnabled ? 0 : undefined}

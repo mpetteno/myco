@@ -89,7 +89,6 @@ export function usePlanDraftController(props: ReviewScheduleProps): PlanDraftScr
     submit: () => draftSave.savePlan(),
     discard: onClose,
     saveUnavailable,
-    validateForm: false,
     help: t(plan.hasRemovals ? 'timeline.draftPlanRemovalLeaveHelp' : 'timeline.draftPlanLeaveHelp'),
   });
 

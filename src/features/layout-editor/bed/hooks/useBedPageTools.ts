@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import type { BedEditorTool } from '@/features/layout-editor/bed/components/inspector/BedEditorToolbar';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import { useChanged } from '@/shared/hooks/useChanged';
 
 /** The editor, how wide the screen is, and whether the history panel covers the inspector. */
 export type BedPageToolOptions = {
@@ -50,6 +51,12 @@ export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
   const [adviceView, setAdviceView] = useState<AdviceView>(openedForAdvice ? 'cropIdeas' : 'upcoming');
   const [controlsOpen, setControlsOpen] = useState<boolean | undefined>(openedForAdvice ? true : undefined);
   const { draft } = editor;
+  // Every deselection (Escape, Remove, Undo, Redo, removing all areas) leaves the area's fields,
+  // as selectArea does, so the arrow keys to another area never bring them back.
+  if (useChanged([!!draft.selected]) && !draft.selected && selectedTool === 'area') {
+    setTool('recap');
+    setControlsOpen(undefined);
+  }
   const tool = selectedTool === 'area' && !draft.selected ? 'recap' : selectedTool;
   const inspectorOpen = controlsOpen ?? wide;
   const adviceOpen = inspectorOpen && tool === 'suggestions' && !recapOpen;

@@ -120,3 +120,43 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
   const count = model.previewPlanting(loaded, size).points.length;
   assert.equal(areas.getGardenRecap([{ ...size, areaPlan: loaded }]).totalPlants, count);
 });
+
+test('a row gap in an alternating pattern with a crop waiting is judged by the crops of the rows on each side', () => {
+  const entry = (id, rowSpacingCm) => ({
+    id,
+    plant: { ...snapshot, id: `type-${id}`, rowSpacingCm },
+    plantSpacingCm: 30,
+  });
+  // Rows A, B, A, 20 cm apart; B waits for its transplant, so the gap drawn is A to A, 40 cm.
+  const area = rows({
+    rowCount: 3,
+    rowSpacingCm: 20,
+    pattern: { kind: 'alternating', entries: [entry('a', 30), entry('b', 60)] },
+    pendingTransplantCropKeys: ['type-b'],
+  });
+  const gaps = model.getAreaMeasurements(areaPlan(area), area, bed).filter((item) => item.kind === 'row-gap');
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].recommendedCm, 30);
+  assert.equal(gaps[0].warning, false);
+});
+
+test('the clearances shown for a row are its planned layout, whatever is planted, for one crop or several', () => {
+  const shown = (plan, area, size = bed) => model.areaClearances(plan, area, size);
+  const single = row({ rowCount: 2 });
+  const planned = shown(areaPlan(single), single);
+  assert.ok(Object.values(planned).every((value) => typeof value === 'number'));
+  // The first row is cleared: what is shown stays the planned layout.
+  const secondRow = model
+    .previewPlanting(areaPlan(single), bed)
+    .points.filter((point) => point.rowIndex === 1)
+    .map((point) => point.positionId);
+  const cleared = { ...single, occupiedPlantPositions: secondRow };
+  assert.deepEqual(shown(areaPlan(cleared), cleared), planned);
+  // Another row area that cannot be laid out leaves every row without values, one crop or several.
+  const entry = (id) => ({ id, plant: { ...snapshot, id: `type-${id}` }, plantSpacingCm: 30 });
+  const mixed = row({ rowCount: 2, pattern: { kind: 'alternating', entries: [entry('a'), entry('b')] } });
+  const broken = row({ id: 'broken', xCm: 100, rowCount: 40 });
+  const wide = { ...bed, widthCm: 200 };
+  for (const area of [single, mixed])
+    assert.ok(Object.values(shown(areaPlan(area, broken), area, wide)).every((value) => value === undefined));
+});

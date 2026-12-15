@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan, component, bed } from '../../support/fixtures/patterns.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/patterns.ts', 'pattern-geometry');
@@ -183,6 +184,32 @@ test('copying creates fresh IDs and the preview draws the pattern geometry', () 
   assert.deepEqual(
     preview.points.map(({ xCm, yCm, componentId }) => ({ xCm, yCm, componentId })),
     model.previewAreaPlan(plan, bed).points.map(({ xCm, yCm, componentId }) => ({ xCm, yCm, componentId })),
+  );
+});
+
+test('an invalid mulch layer in another area still leaves the row crop in ground history', () => {
+  const rows = patternArea('single', { id: 'rows' });
+  const cover = {
+    id: 'cover',
+    name: '',
+    kind: 'unplanted',
+    purpose: 'crop',
+    prepared: true,
+    xCm: 100,
+    yCm: 0,
+    widthCm: 100,
+    lengthCm: 200,
+    mulch: [{ id: 'layer-x', material: { ...straw }, weightPerUnit: -1 }],
+  };
+  const recorded = { ...bed, widthCm: 200, areaPlan: patternPlan(rows, cover) };
+  const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [recorded] };
+  const observations = model.groundHistory(
+    [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+    '2026-11-24',
+  );
+  assert.deepEqual(
+    observations.map((observation) => observation.plant.id),
+    [rows.pattern.plant.id],
   );
 });
 
@@ -510,7 +537,7 @@ test('area gap guides handle end-to-end mixed rows, partial shared edges and non
   const blockedRows = patternPlan(first, distant);
   assert.equal(
     model
-      .getEditorAreaMeasurements(blockedRows, blockedRows.areas[0], size, [first, blocker, distant])
+      .getEditorAreaMeasurements(blockedRows, blockedRows.areas[0], size, { obstacles: [first, blocker, distant] })
       .some((item) => item.kind === 'area-gap'),
     false,
   );
@@ -539,4 +566,15 @@ test('garden area outlines merge shared and partial edges and retain the bed ext
       .some((segment) => segment.join(',') === '110,0,110,100'),
   );
   assert.deepEqual(current.areaPlan, patternPlan(first, second, third));
+});
+
+test('a tight gap between two crops of an alternating pattern warns on both row guides', () => {
+  const area = patternArea('alternating', { widthCm: 40 });
+  const result = model.previewPlanting(patternPlan(area), bed);
+  assert.equal(result.error, null);
+  assert.ok(result.patterns.warnings.some((warning) => warning.kind === 'row-spacing'));
+  assert.deepEqual(
+    result.rowGuides.map((guide) => guide.warning),
+    [true, true],
+  );
 });

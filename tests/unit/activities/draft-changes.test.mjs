@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { bed, component, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { removeDraftPlanting } = await loadModule('src/domain/activities/removeDraftPlanting.ts', 'remove-planting');
@@ -13,7 +13,8 @@ const { undoDraftActivityChanges } = await loadModule(
 
 after(cleanupModules);
 
-const t = (key) => key;
+// The refusal carries its message key, so any screen words it in the reader's language.
+const changed = { translationKey: 'timeline.sowingRemovalChanged' };
 const leek = { id: 'leek', name: 'Leek', typeVersion: 1 };
 const context = { savedSowings: [], references: null };
 
@@ -39,7 +40,7 @@ const areasOf = (document) => document.beds[0].areaPlan.areas;
 
 test('a removed transplant takes its crop out and deletes the area it leaves empty', () => {
   const document = garden([leekArea('rows-1')], { links: [link('rows-1', { sowCount: 6 })], manual: [] });
-  const removed = removeDraftPlanting(document, [transplant(source('rows-1', 6))], context, t);
+  const removed = removeDraftPlanting(document, [transplant(source('rows-1', 6))], context);
   assert.deepEqual(areasOf(removed), []);
   assert.deepEqual(removed.seedbed.links, []);
 });
@@ -53,7 +54,6 @@ test('two removed transplants of one crop give back the seeds of both to the man
     document,
     [transplant(source('rows-1', 6)), transplant(source('rows-2', 8))],
     context,
-    t,
   );
   assert.deepEqual(removed.seedbed.manual, [{ plant: leek, seeds: 14 }]);
 });
@@ -64,7 +64,7 @@ test('a sowing removed on its own keeps its crop in place, to be transplanted fr
     activityType: 'seedbed_sowing',
     seedbedPlan: [{ plant: leek, planned: 6, buffer: 0, sources: [source('rows-1', 6)] }],
   };
-  const removed = removeDraftPlanting(document, [sowing], context, t);
+  const removed = removeDraftPlanting(document, [sowing], context);
   assert.equal(areasOf(removed).length, 1);
   assert.deepEqual(removed.seedbed.links, [link('rows-1', { sowCount: 6, transplantOnly: true })]);
 });
@@ -75,16 +75,35 @@ test('removing a sowing whose spare seeds were changed elsewhere is refused', ()
     activityType: 'seedbed_sowing',
     seedbedPlan: [{ plant: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
   };
-  assert.throws(() => removeDraftPlanting(document, [sowing], context, t), /timeline\.sowingRemovalChanged/);
+  assert.throws(() => removeDraftPlanting(document, [sowing], context), changed);
 });
 
 test('removing a transplant whose area no longer holds the crop is refused', () => {
   const other = patternArea('single', { id: 'rows-1' });
   const document = garden([other], { links: [link('rows-1', { sowCount: 6 })], manual: [] });
-  assert.throws(
-    () => removeDraftPlanting(document, [transplant(source('rows-1', 6))], context, t),
-    /timeline\.sowingRemovalChanged/,
-  );
+  assert.throws(() => removeDraftPlanting(document, [transplant(source('rows-1', 6))], context), changed);
+});
+
+test('removing one crop of a mixed row drops its waiting mark and the positions the new row does not have', () => {
+  const crop = component('b').plant;
+  // Row 0 holds crop a, planted; row 1 holds crop b, waiting for its transplant.
+  const area = patternArea('alternating', {
+    id: 'rows-1',
+    pendingTransplantCropKeys: [crop.id],
+    occupiedPlantPositions: ['0:0:0', '1:1:0'],
+  });
+  const document = garden([area], {
+    links: [{ bedId: bed.id, areaId: 'rows-1', cropKey: crop.id, sowCount: 4 }],
+    manual: [],
+  });
+  const removal = {
+    activityType: 'transplant',
+    seedbedPlan: [{ plant: crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
+  };
+  const [left] = areasOf(removeDraftPlanting(document, [removal], context));
+  assert.equal(left.pattern.kind, 'single');
+  assert.equal(left.pendingTransplantCropKeys, undefined);
+  assert.deepEqual(left.occupiedPlantPositions, ['0:0:0']);
 });
 
 test('undoing a change that added an area deletes the area', () => {

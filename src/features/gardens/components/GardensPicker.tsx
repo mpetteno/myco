@@ -16,11 +16,13 @@ type GardensPickerProps = {
   gardens: readonly GardenSummary[];
   currentId?: string;
   onChoose: (id: string) => Promise<void>;
-  onCreate: (document: GardenDocument) => Promise<void>;
+  /** Creates the garden under `id`, which a retry of the same form repeats. */
+  onCreate: (document: GardenDocument, id: string) => Promise<void>;
   onPendingChange: (pending: boolean) => void;
   userId: string;
   onRefresh: () => Promise<void>;
-  onCreatingChange?: (creating: boolean) => void;
+  /** Whether the picker opens on the form for a new garden (with no gardens it always does), and who hears it switch. */
+  creating?: { initial: boolean; onChange: (creating: boolean) => void };
 };
 
 export function GardensPicker({
@@ -31,10 +33,11 @@ export function GardensPicker({
   onPendingChange,
   userId,
   onRefresh,
-  onCreatingChange,
+  creating: creatingForm,
 }: GardensPickerProps) {
   const { t } = useI18n();
-  const [creating, setCreating] = useState(gardens.length === 0);
+  const [creating, setCreating] = useState(!!creatingForm?.initial || gardens.length === 0);
+  const onCreatingChange = creatingForm?.onChange;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const busy = useRef(false);
@@ -94,7 +97,7 @@ export function GardensPicker({
       <div className="space-y-4">
         {gardens.length > 0 && <CreateGardenBack disabled={pending} onBack={() => setCreating(false)} />}
         <ErrorText role="alert">{error}</ErrorText>
-        <GardenCreateForm onCreate={(document) => run(() => onCreate(document))} />
+        <GardenCreateForm onCreate={(document, id) => run(() => onCreate(document, id))} />
       </div>
     );
   return (

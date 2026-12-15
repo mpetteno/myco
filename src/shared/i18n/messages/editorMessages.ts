@@ -41,6 +41,7 @@ export const editorMessages = {
   'editor.bedCopied': 'Copied “{name}”.',
   'editor.bedPasted': 'Added “{name}”: {width} × {length} cm.',
   'editor.bedNoSpace': 'No free space fits this copy. Enlarge the garden or copy a smaller bed.',
+  'editor.bedCopyName': '{name} copy',
   'editor.missingBedHistory': 'This bed is not present in this recorded layout.',
   'editor.wholeBed': 'Whole bed',
   'editor.showFor': 'Show for',
@@ -299,7 +300,7 @@ export const editorMessages = {
   'editor.positionFixed': 'Position stays fixed. ',
   'editor.unsavedChanges': 'Your current changes are not saved.',
   'editor.selectAreaMeasurements': 'Select an area to see its measurements',
-  'editor.mixedTight': '! Some plant or row gaps are below saved recommendations.',
+  'editor.tightGaps': '! Some plant or row gaps are below saved recommendations.',
   'editor.canvasAreaKeys': 'Arrow keys select an area, Enter opens its controls, and Escape deselects.',
   'editor.canvasArea':
     'Area preview for {name}, {width} by {length} cm, with a 5 cm grid. {areas} areas, {plants} individual plants.',
@@ -372,6 +373,7 @@ export const italianEditorMessages = {
   'editor.bedCopied': '«{name}» copiata.',
   'editor.bedPasted': 'Aggiunta «{name}»: {width} × {length} cm.',
   'editor.bedNoSpace': 'Non c’è spazio libero per questa copia. Ingrandisci l’orto o copia una proda più piccola.',
+  'editor.bedCopyName': '{name} copia',
   'editor.missingBedHistory': 'Questa proda non è presente nella disposizione registrata.',
   'editor.wholeBed': 'Intera proda',
   'editor.showFor': 'Mostra per',
@@ -636,7 +638,7 @@ export const italianEditorMessages = {
   'editor.positionFixed': 'La posizione resta invariata. ',
   'editor.unsavedChanges': 'Le modifiche attuali non sono salvate.',
   'editor.selectAreaMeasurements': 'Seleziona un’area per vederne le misure',
-  'editor.mixedTight': '! Alcune distanze tra piante o file sono inferiori alle indicazioni salvate.',
+  'editor.tightGaps': '! Alcune distanze tra piante o file sono inferiori alle indicazioni salvate.',
   'editor.canvasAreaKeys':
     'Usa le frecce per selezionare un’area, Invio per aprire i controlli ed Esc per deselezionarla.',
   'editor.canvasArea':

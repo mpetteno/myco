@@ -70,6 +70,8 @@ export const translationMessages = {
   'translation.loadingMulch': 'Loading mulch catalogue…',
   'translation.loadingMixtures': 'Loading seed mixtures…',
   'translation.retry': 'Try again',
+  'catalogue.adminCheckFailed':
+    'Could not check your catalogue administrator access, so the administrator sections are hidden.',
   'translation.catalogueSaved': 'Catalogue saved.',
   'translation.materialSaved': 'Mulch type saved.',
   'translation.searchCatalogue': 'Search catalogue',
@@ -83,6 +85,7 @@ export const translationMessages = {
   'translation.noEntriesYet': 'No entries yet.',
   'translation.refreshSaved': 'Refresh saved entry',
   'translation.savedRefreshFailed': 'Saved successfully, but refresh failed. Refresh before saving again.',
+  'translation.photoBlocksSave': 'Choose a valid photo or remove it, or close the camera, before saving.',
   'translation.seedMixture': 'Seed mixture',
   'translation.editMixture': 'Edit seed mixture',
   'translation.addMixture': 'Add seed mixture',
@@ -179,6 +182,8 @@ export const italianCatalogueMessages = {
   'translation.loadingMulch': 'Caricamento del catalogo della pacciamatura…',
   'translation.loadingMixtures': 'Caricamento dei miscugli di semi…',
   'translation.retry': 'Riprova',
+  'catalogue.adminCheckFailed':
+    'Impossibile verificare il tuo accesso da amministratore del catalogo: le sezioni da amministratore sono nascoste.',
   'translation.catalogueSaved': 'Catalogo salvato.',
   'translation.materialSaved': 'Tipo di pacciamatura salvato.',
   'translation.searchCatalogue': 'Cerca nel catalogo',
@@ -193,6 +198,7 @@ export const italianCatalogueMessages = {
   'translation.refreshSaved': 'Aggiorna voce salvata',
   'translation.savedRefreshFailed':
     'Salvataggio riuscito, ma aggiornamento non riuscito. Aggiorna prima di salvare di nuovo.',
+  'translation.photoBlocksSave': 'Scegli una foto valida o rimuovila, oppure chiudi la fotocamera, prima di salvare.',
   'translation.seedMixture': 'Miscuglio di semi',
   'translation.editMixture': 'Modifica miscuglio di semi',
   'translation.addMixture': 'Aggiungi miscuglio di semi',

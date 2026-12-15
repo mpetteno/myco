@@ -211,7 +211,7 @@ const candidate = (label, values = {}) => ({
 });
 
 const ranked = (...candidates) => {
-  sortCandidates(candidates, false);
+  sortCandidates(candidates);
   return candidates.map((item) => item.label);
 };
 
@@ -247,9 +247,20 @@ test('a crop a companion favours comes before one with no companion', () => {
   assert.deepEqual(ranked(candidate('Arugula'), companion), ['Zucchini', 'Arugula']);
 });
 
+test('with missing history, a crop with unknown spacing still comes after one with known spacing', () => {
+  const unknown = candidate('Arugula', { season: 'now', reasons: [{ code: 'suggestions.spacingUnknown' }] });
+  const known = candidate('Zucchini', { season: 'now' });
+  const candidates = [unknown, known];
+  sortCandidates(candidates);
+  assert.deepEqual(
+    candidates.map((item) => item.label),
+    ['Zucchini', 'Arugula'],
+  );
+});
+
 test('candidates equal on every rule are ordered by name, then by id', () => {
   const candidates = [candidate('Basil', { id: 'c' }), candidate('Basil', { id: 'b' }), candidate('Arugula')];
-  sortCandidates(candidates, false);
+  sortCandidates(candidates);
   assert.deepEqual(
     candidates.map((item) => item.id),
     ['Arugula', 'b', 'c'],
@@ -267,6 +278,20 @@ test('an area where no row fits gives "does not fit"', () => {
   const narrow = area({ widthCm: 25, rowCount: null });
   const [crop] = suggest(input({ plan: plan(narrow) })).candidates;
   assert.ok(codes(crop).includes('suggestions.noFit'));
+});
+
+test('a crop whose own border distance does not fit the row, or is above the row\'s clearances, gets "does not fit"', () => {
+  const noFit = (selected, borderDistanceCm) => {
+    const catalogue = input().catalogue;
+    catalogue.plants[0].borderDistanceCm = borderDistanceCm;
+    const [crop] = suggest(input({ catalogue, plan: plan(selected) })).candidates;
+    return codes(crop).includes('suggestions.noFit');
+  };
+  const other = area({ plant: plant('other') });
+  assert.equal(noFit(other, 15), false, 'the border distance of the crop in the row fits');
+  assert.equal(noFit(other, 50), true, 'two rows do not fit 50 cm from each border of 100 cm');
+  const cleared = { ...other, clearancesCm: { top: 20, right: 20, bottom: 20, left: 20 } };
+  assert.equal(noFit(cleared, 30), true, 'the row keeps 20 cm, below the 30 cm the crop needs');
 });
 
 test('care inheritance preserves false overrides and harvest advice never establishes ripeness', () => {

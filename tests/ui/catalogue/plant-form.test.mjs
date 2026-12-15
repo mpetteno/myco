@@ -33,18 +33,14 @@ const render = (kind, saved) =>
     ),
   );
 
-test(
-  'a border distance off the 5 cm grid shows the app message',
-  { todo: "red: the plant entry form lets the browser's own check stop the submit (Stage 2)" },
-  async () => {
-    await render('plant', []);
-    await type('catalogue-entry-name', 'Lettuce');
-    await choose('catalogue-family', 'family-a');
-    await type('catalogue-border-distance', '12');
-    await act(async () => document.querySelector('form').requestSubmit());
-    assert.match(document.body.textContent, /steps of 5 cm/);
-  },
-);
+test('a border distance off the 5 cm grid shows the app message', async () => {
+  await render('plant', []);
+  await type('catalogue-entry-name', 'Lettuce');
+  await choose('catalogue-family', 'family-a');
+  await type('catalogue-border-distance', '12');
+  await act(async () => document.querySelector('form').requestSubmit());
+  assert.match(document.body.textContent, /steps of 5 cm/);
+});
 
 test('the plant-type catalogue form loads, validates and submits its border-distance property', async () => {
   const saved = [];
@@ -60,4 +56,31 @@ test('the plant-type catalogue form loads, validates and submits its border-dist
   assert.equal(saved[0].borderDistanceCm, 25);
   await render('family', saved);
   assert.equal(document.getElementById('catalogue-border-distance'), null);
+});
+
+test('after a save, a change and a refused save show only the error, not "Catalogue saved."', async () => {
+  let calls = 0;
+  await act(async () =>
+    root.render(
+      createElement(PlantEntryForm, {
+        kind: 'family',
+        families,
+        onSave: async () => {
+          calls += 1;
+          if (calls > 1) throw { code: '23505', message: 'duplicate key' };
+        },
+        onCancel() {},
+      }),
+    ),
+  );
+  const status = () => document.querySelector('form [role="status"]').textContent;
+  const alert = () => document.querySelector('form [role="alert"]')?.textContent ?? '';
+  await type('catalogue-entry-name', 'Brassicaceae');
+  await act(async () => document.querySelector('form').requestSubmit());
+  assert.equal(status(), 'Catalogue saved.');
+  await type('catalogue-entry-name', 'Family');
+  assert.equal(status(), '', 'a change clears the saved message');
+  await act(async () => document.querySelector('form').requestSubmit());
+  assert.notEqual(alert(), '');
+  assert.equal(status(), '');
 });

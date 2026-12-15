@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 const repo = await loadModule('tests/repository/catalogue/mixture-modules.ts', 'mixture-repository');
 after(cleanupModules);
 
@@ -48,4 +48,25 @@ test('invalid totals make no request; conflicts, revoked permissions and missing
     fakeSupabase(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repo.saveSeedMixture(details), message);
   }
+});
+
+test('mixtures keep every component past the 1,000 rows of one answer', async () => {
+  const components = Array.from({ length: 1001 }, (_, index) => ({
+    id: `component-${index}`,
+    mixture_id: index < 1000 ? 'first' : 'last',
+    plant_type_id: 'crop',
+    cultivar_id: null,
+    weight_percent: '100',
+  }));
+  fakeSupabase(
+    cappedTables({
+      seed_mixtures: [
+        { id: 'first', name: 'First', notes: '', version: '1' },
+        { id: 'last', name: 'Last', notes: '', version: '1' },
+      ],
+      seed_mixture_components: components,
+    }),
+  );
+  const mixtures = await repo.loadSeedMixtures();
+  assert.equal(mixtures.find((mixture) => mixture.id === 'last').components.length, 1);
 });

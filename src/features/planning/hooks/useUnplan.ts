@@ -18,7 +18,7 @@ import { loadPlannedTask, unplanDraftActivity } from '@/features/actual-state/ap
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Restoring = {
@@ -49,7 +49,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
   } = plan;
 
   async function unplan(scheduled: RelatedActivity) {
-    if (isSaving() || plan.disabled || plan.hasRemovals || !source.draftId) return;
+    if (isSaving() || plan.unplanDisabled || !source.draftId) return;
     setPending(true);
     setError('');
     plan.setUnplannedTitle('');
@@ -58,7 +58,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
     try {
       const task = await loadPlannedTask(scheduled.id);
       if (task?.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
-        throw new Error(t('timeline.plannedActivityChanged'));
+        throw storageError('timeline.plannedActivityChanged');
       }
       const nextReview = {
         ...review,
@@ -138,7 +138,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
       try {
         writeDraftPlan(userId, source, [...cached, ...entries]);
       } catch {
-        throw new Error(t('timeline.draftPlanStorageFailed'));
+        throw storageError('timeline.draftPlanStorageFailed');
       }
       await unplanDraftActivity(source, task);
       plan.setContext(nextContext);
@@ -170,6 +170,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
 }
 
 function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
+  const madeUpBatch = !task.sowingBatchId && task.activityType === 'seedbed_sowing' && task.seedbedPlan?.length === 1;
   return {
     id: task.id,
     suggestion,
@@ -183,13 +184,9 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
         ? plantSelectionKey(task.seedbedPlan[0].plant)
         : undefined),
     transplantBatch: task.transplantBatch,
-    sowingBatchId:
-      task.sowingBatchId ??
-      (isSeedbedPlanType(task.activityType) && task.activityType === 'seedbed_sowing' && task.seedbedPlan?.length === 1
-        ? task.id
-        : undefined),
+    sowingBatchId: task.sowingBatchId ?? (madeUpBatch ? task.id : undefined),
     seedbedPlan: isSeedbedPlanType(task.activityType)
-      ? (suggestion?.seedbedPlan ?? task.seedbedPlan ?? scopedSeedbed(savedGarden, task.activityType, scope))
+      ? (restoredSeedbedPlan(madeUpBatch, task, suggestion) ?? scopedSeedbed(savedGarden, task.activityType, scope))
       : undefined,
     plannedDate: task.plannedDate,
     title: scheduled.title,
@@ -215,4 +212,14 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
         }
       : undefined,
   };
+}
+
+// A one-crop seedbed sowing gets a batch id made from its activity id, and the survival buffer
+// skips any row with a batch id, so its saved plan (buffer and transplant target) is kept.
+function restoredSeedbedPlan(
+  madeUpBatch: boolean,
+  task: PlannedTask,
+  suggestion: Suggestion | undefined,
+): PlannerRow['seedbedPlan'] {
+  return madeUpBatch ? task.seedbedPlan : (suggestion?.seedbedPlan ?? task.seedbedPlan);
 }

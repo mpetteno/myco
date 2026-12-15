@@ -77,15 +77,24 @@ export function rowsEdited(rows: readonly PlannerRow[], initial: readonly Planne
   });
 }
 
-/** True when an edit of a scheduled transplant changed its positions or how many plants come from the seedbed. */
+/**
+ * True when an edit of a scheduled transplant changed its set of positions (their order does not
+ * count) or how many plants come from the seedbed.
+ */
 export function transplantEditsPending(
   edits: readonly { readonly task: PlannedTask; readonly batch: TransplantBatch }[],
 ): boolean {
   return edits.some(
     ({ task, batch }) =>
-      JSON.stringify(task.transplantBatch?.positions) !== JSON.stringify(batch.positions) ||
+      !samePositions(task.transplantBatch?.positions, batch.positions) ||
       (!!task.transplantBatch && homeGrownCount(task.transplantBatch) !== homeGrownCount(batch)),
   );
+}
+
+function samePositions(saved: readonly string[] | undefined, edited: readonly string[]): boolean {
+  if (!saved || saved.length !== edited.length) return false;
+  const kept = new Set(saved);
+  return edited.every((position) => kept.has(position));
 }
 
 function sowingProblem(row: PlannerRow, referencesLoaded: boolean): TranslationKey | undefined {

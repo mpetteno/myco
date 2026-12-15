@@ -165,3 +165,36 @@ test('a completed work result advances the save base before subsequent edits', a
   assert.deepEqual(calls, [5]);
   assert.equal(queue.getCurrent().version, 6);
 });
+
+test('discard drops the document a refused save left waiting, so leaving sends nothing', async () => {
+  let calls = 0;
+  const queue = new GardenSaveQueue(
+    initial,
+    async () => {
+      calls++;
+      throw Object.assign(new Error('denied'), { code: '42501' });
+    },
+    () => {},
+  );
+  queue.enqueue(document('Refused'));
+  await tick();
+  assert.equal(queue.getSnapshot().state, 'error');
+  queue.discard();
+  assert.deepEqual(queue.getSnapshot(), { state: 'saved', message: '', conflict: false });
+  await queue.flush();
+  assert.equal(calls, 1);
+});
+
+test('a keyed error from the save keeps its key, so the banner words it in the reader language', async () => {
+  const queue = new GardenSaveQueue(
+    initial,
+    async () => {
+      throw new GardenStorageError('No drafts yet.', { translationKey: 'workspace.noDrafts' });
+    },
+    () => {},
+  );
+  queue.enqueue(document('Autosaved'));
+  await assert.rejects(queue.flush());
+  assert.equal(queue.getSnapshot().state, 'error');
+  assert.equal(queue.getSnapshot().translationKey, 'workspace.noDrafts');
+});

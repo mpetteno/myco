@@ -28,6 +28,7 @@ import {
   plan,
   planRows,
   record,
+  root,
   selectedPage,
   stateSelector,
   submit,
@@ -384,7 +385,7 @@ test('a failed draft list can be retried while the seedbed is still loading', as
     });
     await switchPage('drafts');
     const chooser = () => visible('section[aria-labelledby="garden-draft-heading"]')[0];
-    assert.match(chooser().querySelector('[role="alert"]').textContent, /Could not load drafts/);
+    assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
     assert.doesNotMatch(chooser().textContent, /Loading drafts/);
     f().draftListLoad = undefined;
     await click('Try again');
@@ -406,4 +407,71 @@ test('the selector has no default draft when the signed-in user owns none', asyn
   assert.equal(button('Go to draft').disabled, true);
   await change(document.getElementById('garden-draft-author'), 'all');
   assert.equal(visible('#garden-draft-choice')[0].value, '');
+});
+
+test('a remembered draft does not open over a new draft once the drafts load', async () => {
+  await open();
+  await editDraft();
+  await act(async () => root.unmount());
+  let failures = 1;
+  await open({
+    draftListLoad: async () => {
+      if (failures-- > 0) throw Error('Could not load drafts');
+    },
+  });
+  assert.equal(selectedPage(), 'drafts');
+  await switchPage('inspect');
+  await inspectAction('New draft from this version');
+  await change(field('Draft name'), 'New design');
+  await submit();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.match(visible('[data-page-header] h1')[0].textContent, /New design/);
+});
+
+test('a remembered draft that opens after a failed work load keeps the work error', async () => {
+  await open();
+  await editDraft();
+  await act(async () => root.unmount());
+  let release;
+  const list = new Promise((resolve) => {
+    release = resolve;
+  });
+  await open({
+    draftListLoad: () => list,
+    timelineLoad: async () => {
+      throw Error('Could not load work');
+    },
+  });
+  const workError = () => visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
+  assert.ok(workError(), 'the work error shows');
+  await act(async () => release());
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.match(visible('[data-page-header] h1')[0].textContent, /Spring/);
+  assert.ok(workError(), 'the work error stays');
+});
+
+test('the draft picker keeps a chosen author whose last draft was closed elsewhere, and the select and the list agree', async () => {
+  await open({ drafts: [draft(), { ...draft('draft-b', 'Bob plan'), createdBy: 'editor-b', creatorLabel: 'Bob' }] });
+  await switchPage('drafts');
+  const author = () => document.getElementById('garden-draft-author');
+  await change(author(), 'editor-b');
+  f().drafts[1].closedAt = '2026-12-01T00:00:00Z';
+  await switchPage('inspect');
+  await calendar();
+  await click('Refresh calendar');
+  await switchPage('drafts');
+  assert.equal(author().value, 'editor-b');
+  assert.equal(author().selectedOptions[0].textContent, 'Bob');
+  assert.match(document.body.textContent, /No drafts from this user/);
+});
+
+test('when the creator labels cannot be loaded, the picker lists the drafts and says the names are missing', async () => {
+  await open({
+    drafts: [draft(), { ...draft('draft-b', 'Bob plan'), createdBy: 'editor-b', creatorLabel: 'Bob' }],
+    draftLabelsMissing: true,
+  });
+  await switchPage('drafts');
+  await change(document.getElementById('garden-draft-author'), 'all');
+  assert.equal(document.getElementById('garden-draft-choice').options.length, 3);
+  assert.match(document.body.textContent, /Creator names could not be loaded/);
 });

@@ -227,6 +227,7 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
   request,
 ) => {
   const data = fixture();
+  logTo('scheduleRequests', request);
   await passGate(data.planSave, timelineError);
   const draft = data.drafts?.find((value) => value.id === source.draftId);
   if (!draft) throw timelineError(refusal(errorCodes.notAllowed));

@@ -17,7 +17,8 @@ type Props = {
   groups: readonly SeedbedGroup[];
   disabled: boolean;
   onCancel: () => void;
-  onSave: (plant: SeedbedPlant, count: number) => void;
+  /** Answers whether the sowing was saved. */
+  onSave: (plant: SeedbedPlant, count: number) => Promise<boolean>;
 };
 
 export function ManualSowingForm({ userId, group, groups, disabled, onCancel, onSave }: Props) {
@@ -53,8 +54,7 @@ export function ManualSowingForm({ userId, group, groups, disabled, onCancel, on
       setInvalidCount(true);
       return false;
     }
-    onSave(plant, number);
-    return true;
+    return onSave(plant, number);
   }
 
   return (

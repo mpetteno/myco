@@ -1,12 +1,14 @@
 /*
- * The forms with unsaved changes, in the order they registered. The last one answers when the
- * person leaves: its save, its discard and what the prompt says. The list is kept outside React
- * state so that a form can register without the workspace rendering again; the leave prompt
- * subscribes while it is open and follows the guard as it changes.
+ * The forms with unsaved changes, in the order they registered. When the person leaves, each is
+ * asked in turn, the last one first: its save, its discard and what the prompt says. The list is
+ * kept outside React state so that a form can register without the workspace rendering again; the
+ * leave prompt subscribes while it is open and follows the guards as they change.
  */
 
 /** What a form with unsaved changes offers the leave prompt. */
 export type LeaveGuard = {
+  /** The same for a form however often it registers again, so an answered form is not asked twice. */
+  key: string;
   save: () => Promise<boolean>;
   discard: () => void;
   /** True while the form is saving. */
@@ -20,6 +22,8 @@ export type LeaveGuard = {
 export type LeaveGuards = {
   /** The guard that answers now, or null when nothing has unsaved changes. */
   active: () => LeaveGuard | null;
+  /** Every guard, in the order they registered; the same array until the list changes. */
+  list: () => readonly LeaveGuard[];
   /** Adds a guard and returns the function that removes it. */
   register: (guard: LeaveGuard) => () => void;
   /** Calls `listener` whenever the active guard may have changed. Returns the function that stops it. */
@@ -35,6 +39,7 @@ export function createLeaveGuards(): LeaveGuards {
   }
   return {
     active: () => guards.at(-1) ?? null,
+    list: () => guards,
     register(guard) {
       replace([...guards, guard]);
       return () => replace(guards.filter((item) => item !== guard));
@@ -46,4 +51,10 @@ export function createLeaveGuards(): LeaveGuards {
       };
     },
   };
+}
+
+/** The guard to ask next while leaving: the last registered one whose form was not answered yet. */
+export function nextGuard(guards: readonly LeaveGuard[], answered: ReadonlySet<string>): LeaveGuard | null {
+  for (let index = guards.length - 1; index >= 0; index--) if (!answered.has(guards[index].key)) return guards[index];
+  return null;
 }

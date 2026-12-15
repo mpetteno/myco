@@ -70,6 +70,9 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
   });
   const { tool, inspectorOpen, editingArea } = tools;
   const toolDisabled = editor.leaving || workflowBusy;
+  // A garden changed elsewhere locks every edit until Reload; the camera keeps working.
+  const locked = !!status.conflict;
+  const canEdit = !toolDisabled && !locked;
   const shortcuts = useBedShortcuts({
     bed,
     editor,
@@ -79,9 +82,9 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
       !help?.open &&
       (!navigation || (navigation.destination === 'gardens' && !navigation.suspended)) &&
       !editor.leaving &&
-      !editor.confirmLeave &&
-      !status.conflict,
-    canRemove: !recapOpen && !workflowBusy,
+      !editor.confirmLeave,
+    canEdit,
+    canRemove: !recapOpen,
   });
   useBedWorkspaceSync({ editor, active, recapOpen, destination: navigation?.destination, frame });
   return (
@@ -104,9 +107,9 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
               leaving: editor.leaving,
             }}
             history={{
-              canUndo: editor.canUndo && !status.conflict,
+              canUndo: editor.canUndo && canEdit,
               onUndo: editor.undo,
-              canRedo: editor.canRedo && !status.conflict,
+              canRedo: editor.canRedo && canEdit,
               onRedo: editor.redo,
             }}
           />
@@ -132,9 +135,9 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
             <BedPageCanvas
               bed={bed}
               editor={editor}
-              conflict={!!status.conflict}
+              locked={locked}
               tools={{
-                disabled: toolDisabled,
+                disabled: !canEdit,
                 settingsOpen: inspectorOpen && !recapOpen && tool === 'bed',
                 onSettings: () => tools.openTool('bed'),
                 onAddArea: tools.addArea,
@@ -151,6 +154,7 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
               <BedEditorInspector
                 bed={bed}
                 editor={editor}
+                locked={locked}
                 panel={{ tool, open: tools.controlsOpen, onClose: tools.closeInspector }}
                 advice={{
                   planning: session.planning,
@@ -160,9 +164,9 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
                   onSelectArea: tools.selectPanelArea,
                 }}
                 areas={{
-                  deletionDisabled: !!status.conflict || toolDisabled,
-                  onCopy: draft.selected && !status.conflict ? shortcuts.copyArea : undefined,
-                  onPaste: areaClipboard.hasCopy() && !status.conflict ? shortcuts.pasteArea : undefined,
+                  deletionDisabled: !canEdit,
+                  onCopy: draft.selected ? shortcuts.copyArea : undefined,
+                  onPaste: areaClipboard.hasCopy() ? shortcuts.pasteArea : undefined,
                 }}
                 settings={{
                   onSaveDetails: (details) =>

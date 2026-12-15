@@ -1,11 +1,13 @@
 import { useContext } from 'react';
 
-import { actualClearances, getAreaMeasurements } from '@/domain/layout/areaMeasurements';
-import { rowAreas } from '@/domain/layout/areaPlan';
+import { areaClearances } from '@/domain/layout/areaMeasurements';
+import { plannedLayout, rowAreas } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import { patternComponentColors, plantingPlanColors } from '@/domain/layout/cropColors';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
+import { clearanceSideNames, clearanceSides } from '@/domain/layout/plantClearances';
+import type { ClearanceSide } from '@/domain/layout/plantClearances';
+import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeometry';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
@@ -35,6 +37,12 @@ export function PlantingSummary({
   const dark = useDarkMode(),
     cropColors = plantingPlanColors(plan, useContext(CropColorContext));
   const rows = rowAreas(plan);
+  // Clearances are measured on the planned layout, laid out once for every area.
+  const layout = previewPlanting(plannedLayout(plan), bed);
+  const clearanceText = (values: Partial<Record<ClearanceSide, number>>) =>
+    clearanceSides
+      .map((side) => `${t(clearanceSideNames[side])} ${values[side] === undefined ? '—' : `${values[side]} cm`}`)
+      .join(' · ');
   const firstCrop = (areaId: string) => patternComponents(rows.find((area) => area.id === areaId)!.pattern)[0].plant;
   return (
     <div className="space-y-3 text-sm">
@@ -91,12 +99,7 @@ export function PlantingSummary({
               </span>
               <span className={`block text-xs ${mutedText}`}>
                 {t('editor.actualClearances', {
-                  values: Object.entries(actualClearances(getAreaMeasurements(plan, area, bed), area))
-                    .map(
-                      ([side, value]) =>
-                        `${t(({ top: 'editor.sideTop', right: 'editor.sideRight', bottom: 'editor.sideBottom', left: 'editor.sideLeft' } as const)[side as 'top' | 'right' | 'bottom' | 'left'])} ${value === undefined ? '—' : `${value} cm`}`,
-                    )
-                    .join(' · '),
+                  values: clearanceText(areaClearances(plan, area, bed, layout)),
                 })}
               </span>
             </span>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed, BedDetails } from '@/domain/layout/bed';
 import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import { useChanged } from '@/shared/hooks/useChanged';
@@ -28,7 +29,9 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const [length, setLength] = useState(bed ? String(bed.lengthCm) : '');
   const [error, setError] = useState('');
 
-  if (useChanged([bed?.widthCm, bed?.lengthCm]) && bed) {
+  // A bed read again or saved elsewhere replaces what the form shows.
+  if (useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]) && bed) {
+    setName(bed.name);
     setWidth(String(bed.widthCm));
     setLength(String(bed.lengthCm));
     setError('');
@@ -38,7 +41,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     event.preventDefault();
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
-    if (!name.trim() || widthCm === null || lengthCm === null) {
+    if (!name.trim() || name.trim().length > MAX_NAME_LENGTH || widthCm === null || lengthCm === null) {
       setError(t('editor.bedInvalid'));
       return false;
     }
@@ -81,6 +84,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         id="bed-name"
         label={t('editor.name')}
         required
+        maxLength={MAX_NAME_LENGTH}
         value={name}
         onChange={(event) => setName(event.target.value)}
         aria-describedby={errorId}

@@ -679,3 +679,21 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     restore();
   }
 });
+
+test('on a phone, Delete with Draft actions open keeps the bed', async () => {
+  const restore = emulatePhone();
+  try {
+    await open();
+    await click('Garden actions');
+    await click('Drafts');
+    await click('Go to draft');
+    await click('Select fixture bed');
+    await click('Draft actions');
+    await act(async () =>
+      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+    );
+    assert.equal(canvasProps('garden').beds.length, 1);
+  } finally {
+    restore();
+  }
+});

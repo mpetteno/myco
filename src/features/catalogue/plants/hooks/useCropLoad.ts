@@ -1,6 +1,7 @@
 /*
  * Loads the reference data and the catalogue for the crop editor and builds its draft. A failed
- * load keeps its message until the person tries again.
+ * load keeps its message until the person tries again; an entry no longer in the data, on the
+ * first load or after a save, is reported as missing, which no retry changes.
  */
 
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -23,6 +24,8 @@ export type CropLoad = {
   readonly setDraft: Dispatch<SetStateAction<CropDraft | undefined>>;
   /** Why the first load failed, or empty. */
   readonly error: string;
+  /** The crop or cultivar is not in the data: removed since the list was read. */
+  readonly missing: boolean;
   readonly retry: () => void;
   /** Loads again after a save; rejects when the load fails. */
   readonly refresh: () => Promise<void>;
@@ -35,6 +38,7 @@ export function useCropLoad(target: CropTarget): CropLoad {
   const [draft, setDraft] = useState<CropDraft>();
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
   const failed = useEffectEvent((problem: unknown) => setError(catalogueErrorMessage(problem, t)));
   const { userId, cropId, cultivarId } = target;
   useEffect(() => {
@@ -42,6 +46,7 @@ export function useCropLoad(target: CropTarget): CropLoad {
     void readCrop({ userId, cropId, cultivarId })
       .then((next) => {
         if (!alive) return;
+        if (!next) return setMissing(true);
         setLoaded(next);
         setDraft(structuredClone(next.initial));
       })
@@ -54,6 +59,7 @@ export function useCropLoad(target: CropTarget): CropLoad {
   }, [userId, cropId, cultivarId, attempt]);
   async function refresh() {
     const next = await readCrop(target);
+    if (!next) return setMissing(true);
     setLoaded(next);
     setDraft(structuredClone(next.initial));
   }
@@ -62,6 +68,7 @@ export function useCropLoad(target: CropTarget): CropLoad {
     draft,
     setDraft,
     error,
+    missing,
     retry: () => {
       setError('');
       setAttempt(attempt + 1);
@@ -70,7 +77,9 @@ export function useCropLoad(target: CropTarget): CropLoad {
   };
 }
 
-async function readCrop({ userId, cropId, cultivarId }: CropTarget): Promise<LoadedCrop> {
+// The loaded entry, or nothing when it is not in the data.
+async function readCrop({ userId, cropId, cultivarId }: CropTarget): Promise<LoadedCrop | undefined> {
   const [data, catalogue] = await Promise.all([loadReferenceData(userId), loadCatalogue(userId)]);
-  return { data, catalogue, initial: createCropDraft(data, catalogue, cropId, cultivarId) };
+  const initial = createCropDraft(data, catalogue, cropId, cultivarId);
+  return initial && { data, catalogue, initial };
 }

@@ -36,8 +36,8 @@ export type SubmissionCheck = {
   readonly confirmed: boolean;
   /** Whether the work is a green manure cut, which has its own confirmation. */
   readonly cut: boolean;
-  /** Whether the work is recorded as done, so its date cannot be after today. */
-  readonly pastOnly: boolean;
+  /** Whether a whole draft is recorded, which the message for a date after today names. */
+  readonly recordDraft: boolean;
   readonly transplant?: TransplantCheck;
   readonly fields: readonly ActualFields[];
   /** Whether completed seedbed work is recorded with its quantities. */
@@ -56,6 +56,11 @@ export type CheckedSubmission =
       readonly actualProductAmount?: number;
     };
 
+/** Whether a transplant asks for seedbed losses and discards: only when home-grown plants are planned or entered. */
+export function transplantLossesShown({ plannedHomeGrown, sourceSplit, homeGrown }: TransplantCheck): boolean {
+  return plannedHomeGrown > 0 || (sourceSplit && homeGrown > 0);
+}
+
 /** Checks the dialog and builds the record and the amounts to save. */
 export function checkSubmission(check: SubmissionCheck, t: Translator): CheckedSubmission {
   const { details } = check;
@@ -70,14 +75,16 @@ export function checkSubmission(check: SubmissionCheck, t: Translator): CheckedS
 }
 
 function formProblem(
-  { action, details, confirmed, cut, pastOnly }: SubmissionCheck,
+  { action, details, confirmed, cut, recordDraft }: SubmissionCheck,
   event: GardenEventDetails,
   t: Translator,
 ): string | null {
   const problem = fieldProblem(action, details, event, t);
   if (problem || (action === 'done' && !confirmed))
     return problem ?? t(cut ? 'greenManure.confirmCut' : 'timeline.doneHelp');
-  if (pastOnly && event.date > dayKey()) return t('timeline.recordFutureDate');
+  // Work done and corrections of records are past only.
+  if ((action === 'done' || action === 'correct') && event.date > dayKey())
+    return t(recordDraft ? 'timeline.recordFutureDate' : 'timeline.workFutureDate');
   return null;
 }
 
@@ -113,12 +120,14 @@ function transplantProblem(transplant: TransplantCheck | undefined, t: Translato
 function recordedActual({ transplant, fields, seedbedDone }: SubmissionCheck): readonly SeedbedActual[] | undefined {
   if (transplant) {
     const selected = new Set(transplant.positions);
+    // Counts typed in fields that were hidden again are not sent.
+    const losses = transplantLossesShown(transplant) ? fields[0] : undefined;
     return [
       {
         positions: transplant.batch.positions.filter((position) => selected.has(position)),
         actual: transplant.positions.length,
-        lost: Number(fields[0]?.lost ?? ''),
-        discarded: Number(fields[0]?.discarded ?? ''),
+        lost: Number(losses?.lost ?? ''),
+        discarded: Number(losses?.discarded ?? ''),
         ...(transplant.sourceSplit ? { seedbedCount: transplant.homeGrown } : {}),
       },
     ];

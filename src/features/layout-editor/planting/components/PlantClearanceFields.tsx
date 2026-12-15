@@ -1,5 +1,5 @@
-import { actualClearances, getAreaMeasurements, layoutClearances } from '@/domain/layout/areaMeasurements';
-import { rowClearances, singleRowLayout } from '@/domain/layout/areaPlan';
+import { areaClearances } from '@/domain/layout/areaMeasurements';
+import { rowClearances } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
@@ -34,7 +34,7 @@ export function PlantClearanceFields({
     values = effectiveClearances(clearances);
   const prefix = useScopedId('plant-clearance');
   const invalid = validateClearances(clearances);
-  const actual = invalid ? {} : measuredClearances(area, { plan, bed });
+  const actual = invalid ? {} : areaClearances(plan, area, bed);
   return (
     <details className={dividedSection}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('editor.clearances')}</summary>
@@ -71,14 +71,4 @@ export function PlantClearanceFields({
       </Button>
     </details>
   );
-}
-
-// The clearances the row has now. A row of one crop is measured from its own layout, whatever the
-// rest of the plan holds.
-function measuredClearances(
-  area: PatternRowArea,
-  { plan, bed }: { plan: BedAreaPlan; bed: GardenDimensions },
-): Partial<Record<string, number>> {
-  if (area.pattern.kind === 'single') return layoutClearances(singleRowLayout(area, area.pattern));
-  return actualClearances(getAreaMeasurements(plan, area, bed), area);
 }

@@ -47,6 +47,8 @@ export const uiMessages = {
   'workspace.firstGarden':
     'Create your first garden to start planning, or refresh to check for gardens shared with you.',
   'workspace.createFirstGarden': 'Create a garden',
+  'workspace.chooseGardenHint': 'Choose one of your gardens, or create another.',
+  'workspace.chooseAGarden': 'Choose a garden',
   'workspace.refreshGardens': 'Refresh gardens',
   'workspace.refreshingGardens': 'Refreshing gardens…',
   'workspace.createGarden': 'Create garden',
@@ -207,6 +209,8 @@ export const italianUiMessages = {
   'workspace.firstGarden':
     'Crea il tuo primo orto per iniziare a pianificare oppure aggiorna l’elenco per vedere gli orti condivisi con te.',
   'workspace.createFirstGarden': 'Crea un orto',
+  'workspace.chooseGardenHint': 'Scegli uno dei tuoi orti oppure creane un altro.',
+  'workspace.chooseAGarden': 'Scegli un orto',
   'workspace.refreshGardens': 'Aggiorna gli orti',
   'workspace.refreshingGardens': 'Aggiornamento degli orti…',
   'workspace.createGarden': 'Crea orto',

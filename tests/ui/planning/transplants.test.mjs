@@ -387,7 +387,8 @@ test('bed preparation for direct-sown crops follows a chosen sowing date', async
   assert.equal(rowButton(preparation, 'Use suggested date'), undefined);
 });
 
-test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
+// The planner of a draft whose layout work suggests one amendment, with that work's amendment section.
+async function amendmentPlanner(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   const tomato = { ...fixture.plant, name: 'Tomato' };
@@ -433,6 +434,20 @@ test('one amendment for an undated transplant and manual products stay in the pr
     [...root.querySelectorAll('label')]
       .find((item) => item.textContent.startsWith(label))
       .querySelector('input,select');
+  return { preparation, amendments, labelField, nearby };
+}
+
+test('window focus keeps the amendment amount and unit typed in the planner', async (t) => {
+  const { amendments, labelField } = await amendmentPlanner(t);
+  await change(labelField(amendments(), 'Total amount'), '900');
+  await change(labelField(amendments(), 'Unit'), 'kg');
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  assert.equal(labelField(amendments(), 'Total amount').value, '900');
+  assert.equal(labelField(amendments(), 'Unit').value, 'kg');
+});
+
+test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
+  const { preparation, amendments, labelField, nearby } = await amendmentPlanner(t);
   assert.equal(amendments().querySelectorAll('h5').length, 1);
   assert.match(amendments().textContent, /Compost for Herbs · Area 1 · 1 m²/);
   assert.match(amendments().textContent, /feeding in the planting hole for Tomato/);
@@ -944,4 +959,36 @@ test('a focused transplant offers the sowing batches of its crop and links the c
     'Second sowing',
   );
   assert.equal(f().tasks.filter((task) => task.activityType === 'seedbed_sowing').length, 4);
+});
+
+test('in a plan opened for one transplant, clearing a saved transplant day takes it off the card', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(transplantReadinessFixture());
+  await editDraft();
+  await click('Plan draft');
+  const card = () => planCards('Transplant')[0];
+  const positions = () => [...card().querySelectorAll('button[aria-label^="Type A, row"][aria-pressed]')];
+  const marked = (date) => {
+    const day = [...card().querySelectorAll('section[aria-label="Month calendar"] button')].find(
+      (button) => !button.disabled && button.textContent.startsWith(String(Number(date.slice(8)))),
+    );
+    return /○/.test(day.textContent);
+  };
+  await act(async () => card().querySelector(':scope > summary').click());
+  await choosePlanDate(card(), '2026-05-05');
+  await act(async () => positions()[0].click());
+  await choosePlanDate(card(), '2026-05-12');
+  await act(async () => positions()[1].click());
+  await click('Save draft changes');
+  await click('Back to draft');
+  await click('Advice');
+  const advice = visible('#garden-advice article').find((item) =>
+    item.querySelector('h3')?.textContent.startsWith('Transplanting'),
+  );
+  await act(async () => advice.querySelector('button').click());
+  assert.ok(marked('2026-05-12'), 'the saved day shows on the focused card');
+  await choosePlanDate(card(), '2026-05-12');
+  await click('Clear assignments');
+  assert.equal(marked('2026-05-12'), false, 'the cleared day leaves the card');
+  assert.ok(marked('2026-05-05'), 'the other day stays');
 });

@@ -93,7 +93,7 @@ alter table public.gardens enable row level security;
 alter table public.garden_members enable row level security;
 
 grant select on public.gardens to authenticated;
-grant insert (owner_id, name, width_cm, length_cm, location) on public.gardens to authenticated;
+grant insert (id, owner_id, name, width_cm, length_cm, location) on public.gardens to authenticated;
 grant update (name, location) on public.gardens to authenticated;
 grant select on public.garden_members to authenticated;
 

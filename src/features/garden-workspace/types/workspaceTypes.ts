@@ -116,14 +116,18 @@ export type WorkspaceWork = {
   setTasks: Setter<readonly PlannedTask[]>;
   events: readonly WorkEvent[];
   setEvents: Setter<readonly WorkEvent[]>;
+  /** The events as last shown, for a save that finishes after a refresh changed them. */
+  eventsNow: () => readonly WorkEvent[];
   seedbedEvents: readonly SeedbedEvent[] | undefined;
   setSeedbedEvents: Setter<readonly SeedbedEvent[] | undefined>;
   seedbedError: boolean;
   setSeedbedError: Setter<boolean>;
   workLoaded: boolean;
   setWorkLoaded: Setter<boolean>;
+  /** Whether the last work load failed; `workFailure` is its message, kept until a load succeeds. */
   workError: boolean;
-  setWorkError: Setter<boolean>;
+  workFailure: string;
+  setWorkFailure: Setter<string>;
 };
 
 export type WorkspaceDraftList = {

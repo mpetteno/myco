@@ -11,7 +11,8 @@ import { DAYS_PER_WEEK } from './days';
 const WEEKS_SHOWN = 6;
 
 export function monthGridDates(month: string): Date[] {
-  const first = parseDay(`${month}-01`)!;
+  const first = parseDay(`${month}-01`);
+  if (!first) throw new RangeError(`Not a month: ${month}`);
   const start = new Date(first);
   start.setUTCDate(1 - ((first.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK));
   return Array.from({ length: WEEKS_SHOWN * DAYS_PER_WEEK }, (_, index) => {

@@ -32,17 +32,24 @@ export function BedPageNotices({ editor, feedback, shortcuts }: Props) {
       {editor.confirmLeave && (
         <BedLeavePrompt onDiscard={editor.discardAndBack} onCancel={() => editor.setConfirmLeave(false)} />
       )}
-      {(draft.error || editor.validation) && (
+      {(draft.referenceError || draft.error || editor.validation) && (
         <div
           role="alert"
-          className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          className="shrink-0 space-y-1 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
         >
-          {draft.error || editor.validation}
-          {!draft.catalogue && !draft.loading && (
-            <button type="button" className="ml-2 min-h-11 cursor-pointer px-2 underline" onClick={draft.retry}>
-              {t('editor.retryReferences')}
-            </button>
+          {/* One line each: a failed load, the last refused action, and why the plan is not saved. */}
+          {draft.referenceError && (
+            <p>
+              {draft.referenceError}
+              {!draft.loading && (
+                <button type="button" className="ml-2 min-h-11 cursor-pointer px-2 underline" onClick={draft.retry}>
+                  {t('editor.retryReferences')}
+                </button>
+              )}
+            </p>
           )}
+          {draft.error && <p>{draft.error}</p>}
+          {editor.validation && editor.validation !== draft.error && <p>{editor.validation}</p>}
         </div>
       )}
     </div>

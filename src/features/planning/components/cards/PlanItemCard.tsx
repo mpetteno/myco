@@ -21,6 +21,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
   const {
     disabled,
     hasRemovals,
+    unplanDisabled,
     needsDraftSave,
     relatedById,
     cancelledCuts,
@@ -65,7 +66,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
               type="button"
               width="auto"
               variant="secondary"
-              disabled={disabled || hasRemovals}
+              disabled={unplanDisabled}
               aria-label={t('timeline.unplanActivityFor', { activity: row.title })}
               onClick={() => void unplan(row)}
             >

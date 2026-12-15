@@ -545,3 +545,90 @@ test('readers have no Remove actions in any plant section or mulch category conf
   }
   assert.equal(button('Configure mulch categories'), undefined);
 });
+
+test('Create pressed again after a lost answer sends the same garden id, so only one garden is made', async () => {
+  const data = withStore(null);
+  const ids = [];
+  data.store.create = async (_document, id) => {
+    ids.push(id);
+    if (ids.length === 1) throw new Error('The answer was lost');
+  };
+  await open(GardensWorkspace, { user: { id: 'admin' } }, data);
+  await click('Create a garden');
+  await change('new-garden-name', 'Roof');
+  await change('new-garden-width', '300');
+  await change('new-garden-length', '400');
+  await change('garden-location-region', 'IT-25');
+  const create = () => act(async () => document.getElementById('new-garden-name').form.requestSubmit());
+  await create();
+  await create();
+  assert.equal(ids.length, 2);
+  assert.match(ids[0] ?? '', /^[0-9a-f-]{36}$/);
+  assert.equal(ids[1], ids[0]);
+});
+
+test('a family added in Families is offered by Add crop when Crops is shown again', async () => {
+  await open(CataloguePage, { userId: 'admin', onBack() {} });
+  await showCatalogueSection('plants');
+  await showCatalogueSection('families');
+  await click('Add family');
+  await change('catalogue-entry-name', 'Brassicaceae');
+  await click('Save entry');
+  await click('Back to catalogue');
+  await showCatalogueSection('plants');
+  await click('Add crop');
+  assert.deepEqual(
+    [...document.getElementById('catalogue-family').options].map((option) => option.textContent),
+    ['Choose a family', 'Cucurbitaceae', 'Brassicaceae'],
+  );
+});
+
+test('coverage added in Calendar settings covers the region after Back', async () => {
+  const data = fixture();
+  const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
+  await open(GrowingCalendar, { userId: 'admin', location }, data);
+  assert.match(document.body.textContent, /No calendar covers this garden/);
+  await click('Regional coverage');
+  // What the database shows once the administrator's coverage is saved.
+  data.references.calendar_coverage.push({
+    id: 'added',
+    calendar_profile_id: 'calendar',
+    country_code: 'IT',
+    region_code: 'missing',
+    version: 1,
+  });
+  await click('Back to seasonal guidance');
+  assert.doesNotMatch(document.body.textContent, /No calendar covers this garden/);
+});
+
+test('saving a product without a connection says so, not that the entry changed', async () => {
+  const data = fixture();
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await click('Products');
+  await click('Add product');
+  await change('ground-name', 'New product');
+  await change('ground-category', 'products-organic');
+  // A network failure comes back from Supabase with an empty code.
+  data.saveWait = () => Promise.reject({ message: 'TypeError: Failed to fetch', code: '' });
+  await click('Save entry');
+  const alert = document.querySelector('[role="alert"]')?.textContent ?? '';
+  assert.match(alert, /Could not reach the product catalogue/);
+  assert.doesNotMatch(alert, /changed/);
+});
+
+test('a failed administrator check says the administrator sections are hidden, and Try again shows them', async () => {
+  const data = fixture();
+  data.adminCheckError = true;
+  data.referenceLoadError = true;
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  const sections = () => [...document.querySelectorAll('[aria-label="Catalogue sections"] button')];
+  assert.equal(
+    sections().some((item) => item.textContent === 'Data'),
+    false,
+  );
+  assert.match(document.body.textContent, /administrator sections are hidden/);
+  data.adminCheckError = false;
+  data.referenceLoadError = false;
+  await click('Try again');
+  assert.doesNotMatch(document.body.textContent, /administrator sections are hidden/);
+});

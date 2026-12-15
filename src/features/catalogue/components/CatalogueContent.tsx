@@ -1,16 +1,18 @@
-import { useState, useRef, useEffect } from 'react';
+import { use, useState, useRef } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { catalogueGroups, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
+import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
+import { Button } from '@/shared/ui/Button';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 import { FieldScope } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
@@ -28,23 +30,13 @@ export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContent
   const navigation = useWorkspaceNavigation()!;
   const [section, setSection] = useState<CatalogueSectionId>('families');
   const [visited, setVisited] = useState<readonly CatalogueSectionId[]>(['families']);
-  const [admin, setAdmin] = useState(false);
+  const screenShown = use(ScreenShownScope);
+  const admin = useCatalogueAdmin(userId);
   const { back: detailBack, register: registerBack } = usePageBackRegistry();
   const scroller = useRef<HTMLDivElement>(null);
   const positions = useRef<Partial<Record<CatalogueSectionId, number>>>({});
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadReferenceData(userId)
-      .then((data) => {
-        if (alive) setAdmin(data.isAdmin);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [userId]);
-  const shown = catalogueGroups.filter((item) => !('admin' in item) || admin);
+  const shown = catalogueGroups.filter((item) => !('admin' in item) || admin.value);
   const group = catalogueGroups.find((item) => item.sections.some((item) => item.id === section))!;
   const label = sectionLabel(section);
   function choose(next: CatalogueSectionId) {
@@ -99,7 +91,7 @@ export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContent
               {shown.map((item) => (
                 <optgroup key={item.label} label={t(item.label)}>
                   {item.sections
-                    .filter((entry) => !('admin' in entry) || admin)
+                    .filter((entry) => !('admin' in entry) || admin.value)
                     .map((entry) => (
                       <option key={entry.id} value={entry.id}>
                         {t(entry.label)}
@@ -109,10 +101,24 @@ export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContent
               ))}
             </Select>
           )}
+          {admin.failed && (
+            <p role="alert" className="text-sm">
+              {t('catalogue.adminCheckFailed')}
+              <Button variant="secondary" className="ml-2" onClick={admin.retry}>
+                {t('translation.retry')}
+              </Button>
+            </p>
+          )}
           {!phone && (
             <>
               <Hint size="sm">{t('catalogue.description')}</Hint>
-              <CatalogueNavigation shown={shown} group={group} section={section} admin={admin} onChoose={choose} />
+              <CatalogueNavigation
+                shown={shown}
+                group={group}
+                section={section}
+                admin={admin.value}
+                onChoose={choose}
+              />
             </>
           )}
           <h2
@@ -127,7 +133,10 @@ export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContent
             <FieldScope key={item} prefix={item !== section ? `hidden-${item}-` : ''}>
               <PageBackScope enabled={item === section} register={registerBack}>
                 <section hidden={item !== section} inert={item !== section} aria-label={t(sectionLabel(item))}>
-                  <CatalogueSectionPanel userId={userId} section={item} onImported={() => setVisited(['transfer'])} />
+                  {/* A visited section stays mounted; shown again, it loads its data again. */}
+                  <ScreenShownScope value={screenShown && item === section}>
+                    <CatalogueSectionPanel userId={userId} section={item} onImported={() => setVisited(['transfer'])} />
+                  </ScreenShownScope>
                 </section>
               </PageBackScope>
             </FieldScope>

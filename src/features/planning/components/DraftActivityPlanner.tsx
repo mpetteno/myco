@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import { dayKey } from '@/domain/records/gardenHistory';
 import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import { useToday } from '@/features/planning/hooks/useToday';
 import type { PlanDraftProps } from '@/features/planning/types/planDraftTypes';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -15,7 +15,7 @@ import { ReviewSchedule } from './ReviewSchedule';
 /** Plan draft: reads the review of a draft, then shows its plan, or what was planned once the draft is recorded. */
 export function DraftActivityPlanner(props: PlanDraftProps) {
   const { t } = useI18n();
-  const [today] = useState(dayKey);
+  const today = useToday();
   const [attempt, setAttempt] = useState(0);
   const [review, setReview] = useState<ActivityReview>();
   const [error, setError] = useState('');

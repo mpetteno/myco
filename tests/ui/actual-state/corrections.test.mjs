@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  act,
   button,
   calendar,
   canvasProps,
   change,
   click,
+  day,
   editDraft,
   f,
+  field,
   inspectAction,
   move,
   open,
@@ -85,4 +88,75 @@ test('a conflicted correction keeps local edits until an explicit reload and nev
   await click('Discard changes');
   assert.equal(canvasProps('garden').beds[0].xCm, 225);
   assert.equal(f().historyEvents[0].eventVersion, 2);
+});
+
+test('the menu’s Calendar asks before giving up a changed correction, and Keep editing keeps it', async () => {
+  await open();
+  await inspectAction('Correct record');
+  await move(125);
+  await click('App menu');
+  await click('Calendar');
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
+  await click('Keep editing');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
+  assert.ok(visible('[data-editor-mode="correction"]')[0]);
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
+  await click('App menu');
+  await click('Calendar');
+  await click('Discard changes');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  await click('Back to garden');
+  assert.equal(visible('[data-editor-mode="correction"]').length, 0);
+  assert.equal(selectedPage(), 'inspect');
+});
+
+test('record actions in the full calendar close it only once they start, and show their failure there', async () => {
+  await open({ historyEvents: [record('today', day())] });
+  await editDraft();
+  f().failing('saveDraft');
+  await move(75);
+  await switchPage('inspect');
+  await calendar();
+  await click('Open full calendar');
+  await click('Open history');
+  for (const label of ['Correct record', 'New draft from this version']) {
+    await click(label);
+    const screen = visible('[data-workspace-screen="calendar"]');
+    assert.equal(screen.length, 1, `${label}: the calendar stays open`);
+    assert.ok(visible('[role="alert"]').length, `${label}: its failure shows`);
+    assert.ok(button(label), `${label}: the record stays selected`);
+  }
+});
+
+test('while a correction reloads, Delete keeps the selected bed', async () => {
+  await open();
+  await inspectAction('Correct record');
+  f().historyLoad = () => new Promise(() => {});
+  await click('More');
+  await click('Reload version');
+  assert.equal(button('Save correction').disabled, true, 'the workspace is busy');
+  await click('Select fixture bed');
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(canvasProps('garden').beds.length, 1);
+});
+
+test('a correction refuses a day after today', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
+  await open({ historyEvents: [record('early', '2026-01-02')] });
+  const before = structuredClone(f().historyEvents);
+  await inspectAction('Correct record');
+  await move(125);
+  await click('Save correction');
+  assert.equal(field('Date').max, '2026-02-05');
+  await change(field('Date'), '2026-02-06');
+  await submit();
+  assert.deepEqual(f().historyEvents, before);
+  assert.match(
+    visible('[role="alert"]')
+      .map((item) => item.textContent)
+      .join(' '),
+    /today or an earlier date/,
+  );
 });

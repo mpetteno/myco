@@ -8,13 +8,15 @@ import { loadDraft } from '@/features/actual-state/api/draftRepository';
 import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';
 
 export type CorrectionFlow = {
   /** Runs `next` once a correction with changes has been given up, or at once when there is none. */
   leaveCorrection: (next: () => void) => void;
-  startCorrection: (selection: GardenInspection) => void;
+  /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
+  startCorrection: (selection: GardenInspection, onStart?: () => void) => void;
   reviewCorrection: () => void;
   /** Loads the corrected record, or the open draft, again. */
   reloadDraft: () => Promise<void>;
@@ -42,10 +44,11 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
     });
   }
 
-  function startCorrection(selection: GardenInspection) {
+  function startCorrection(selection: GardenInspection, onStart?: () => void) {
     if (selection.kind !== 'recorded') return;
     guarded(async () => {
       const { event } = selection;
+      onStart?.();
       restartCorrection();
       ws.setInspection(selection);
       ws.setActivityReturn(undefined);
@@ -59,7 +62,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
       () =>
         void run(async () => {
           const problem = await corrector.current?.beforeLeaving();
-          if (problem) throw new Error(problem);
+          if (problem) throw new GardenStorageError(problem);
           const event = correctionRef.current?.event;
           const current = corrector.current?.getCurrent();
           if (event && current)

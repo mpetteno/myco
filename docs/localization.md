@@ -175,7 +175,9 @@ and the guide's content. Code passes a message key and the screen translates it:
 
 - A failure is raised with `storageError(key)` from
   `shared/errors/gardenErrors.ts` and shown with `storageErrorText(error, t)`.
-  Its `message` is the English text, for logs.
+  Its `message` is the English text, for logs. A repository runs a domain check
+  through `validationError`, which returns the check's failure with the key and
+  values that worded it.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message

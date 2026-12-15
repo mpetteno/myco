@@ -86,8 +86,12 @@ test('a stale version is a conflict for every mapper that returns an error', () 
     assert.equal(mappers[mapper]({ code: '40001', message: 'Changed' }).conflict, true, mapper);
 });
 
-test('a timeline failure the app raised itself keeps its own message', () => {
-  const failure = mappers.timelineError(new Error('This activity is no longer pending.'));
-  assert.equal(failure.message, 'This activity is no longer pending.');
-  assert.equal(failure.translationKey, undefined);
+test('a timeline failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
+  const own = new mappers.GardenStorageError('This activity is no longer pending.', {
+    translationKey: 'timeline.plannedActivityChanged',
+  });
+  assert.equal(mappers.timelineError(own), own);
+  const fault = mappers.timelineError(new TypeError("Cannot read properties of undefined (reading 'id')"));
+  assert.equal(fault.translationKey, 'timeline.connection');
+  assert.equal(mappers.timelineError(new Error('Answer lost')).translationKey, 'timeline.connection');
 });

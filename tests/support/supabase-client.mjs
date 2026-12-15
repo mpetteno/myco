@@ -38,3 +38,17 @@ export function fakeSupabase(answer) {
   globalThis.__mycoAuthClient = client;
   return { client, requests };
 }
+
+/**
+ * An answer for `fakeSupabase` that reads `tables` (rows by table name) as the API does: from the
+ * request's offset, at most its limit and never more than `maxRows`, 1,000 as in
+ * supabase/config.jsonc. A table missing from `tables` answers no rows.
+ */
+export function cappedTables(tables, maxRows = 1000) {
+  return ({ url }) => {
+    const rows = tables[url.pathname.split('/').at(-1)] ?? [];
+    const offset = Number(url.searchParams.get('offset') ?? 0);
+    const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : Infinity;
+    return { data: rows.slice(offset, offset + Math.min(limit, maxRows)) };
+  };
+}

@@ -64,7 +64,9 @@ export function useInspectionScene(props: InspectionProps): InspectionScene {
     calendarOpen,
     seedbedEvents: seedbed.events,
   });
-  const panels = useInspectionPanels([focus.key, screen.view, inspection, document], composters.directId);
+  // The record key has no date, and a refresh builds a new inspection for the same record: the
+  // selection resets on what is shown, not on the object.
+  const panels = useInspectionPanels([focus.key, inspection.kind, inspection.date, screen.view], composters.directId);
   const bedTools = useBedTool(focus.bedKey, focus.reviewingOutcome);
   const { transplantPlan, task } = focus;
   const transplantLayout = useMemo(

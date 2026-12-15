@@ -51,11 +51,7 @@ test('on a phone, the list read again after a delete keeps the notes that were l
   }
 });
 
-test(
-  'on a computer, the list read again after a delete keeps the notes that were loaded',
-  { todo: 'red: the delete screen unmounts the feed, so it reads only the first page again (Stage 2)' },
-  async () => {
-    await deleteAfterLoadMore();
-    assert.deepEqual(shown(), ['Note of day 4', 'Note of day 3', 'Note of day 2', 'Note of day 1']);
-  },
-);
+test('on a computer, the list read again after a delete keeps the notes that were loaded', async () => {
+  await deleteAfterLoadMore();
+  assert.deepEqual(shown(), ['Note of day 4', 'Note of day 3', 'Note of day 2', 'Note of day 1']);
+});

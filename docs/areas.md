@@ -135,6 +135,9 @@ Top, Right, Bottom and Left follow the bed axes regardless of view rotation or
 row direction. Each uses 5 cm increments and defaults to the saved crop minimum
 (15 cm when the snapshot has none). Overrides cannot go below that minimum.
 The controls show actual gaps, which may be larger after balanced placement.
+They and the bed recap measure the planned layout, every position, whether
+planted, waiting or cleared; when a row of the bed cannot be laid out, neither
+shows a value.
 Reset clearances removes all overrides. Broadcast sowing still uses the full area.
 
 Canvas guides between neighbouring row areas show the full gap between facing
@@ -178,7 +181,13 @@ edges and attached mulch. Garden handles and numeric bed settings use the same
 rules. Plant snapshots, IDs, chosen row counts, spacing and sowing density stay
 unchanged; plant counts and seed quantities follow the resized areas. Resizing
 stops before an area loses the minimum space for its plants and chosen rows.
+Areas are judged by their full layout, not by what is in the ground: a row area
+whose layout holds no plants does not stop a resize. A row area that records which
+positions are planted keeps its size; prepare it before resizing the bed.
 The bed and area geometry save together and Undo/Redo restores the full snapshot.
+In the bed editor, a resize from Settings is one Undo step: Undo restores the
+size and the areas together, and earlier steps stay available. A resize that
+leaves the plan unchanged (a bed with no areas) is undone from the garden.
 
 ## Persistence and history
 
@@ -221,4 +230,6 @@ clearances. Adjacent areas never remove one another's plants. The plan's
 The area settings pane contains fields, action controls and validation messages.
 Inline explanatory paragraphs, reference summaries and general guidance are
 omitted. Seed totals and saved mixture component weights are read-only fields;
-missing required selections and row-spacing warnings remain visible.
+missing required selections and row-spacing warnings remain visible. The red bar
+over the drawing gives one line each to a catalogue that failed to load (named,
+with Retry beside it), the last refused action, and why the plan is not saved.

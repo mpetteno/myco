@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
   canvasProps,
+  BedForm,
   BedShape,
   GardenGrid,
   act,
@@ -301,4 +302,82 @@ test('bed More uses the name and dimensions only in its dialog title', async () 
   const dialog = document.querySelector('dialog');
   assert.equal(dialog.querySelector('h2').textContent, `${bed.name} · ${bed.widthCm} × ${bed.lengthCm} cm`);
   assert.equal(dialog.textContent.split(bed.name).length - 1, 1);
+});
+
+test('after an area is removed, the arrow keys to another area keep the bed summary', async () => {
+  const second = rows({ id: 'area-b', yCm: 80, lengthCm: 80 });
+  await openBed({ ...bed, areaPlan: areaPlan(rows(), second) });
+  assert.ok(document.getElementById('planting-search'), 'a selected area shows its fields');
+  document.querySelector('[data-testid="bed-canvas"]').focus();
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(canvasProps().plan.areas.length, 1);
+  assert.equal(document.getElementById('planting-search'), null);
+  await act(async () => canvasProps().selection.onSelect(second.id, { activate: false }));
+  assert.equal(canvasProps().selection.selectedId, second.id);
+  assert.equal(document.getElementById('planting-search'), null, 'the arrow keys do not change the panel');
+});
+
+test('a resize from the bed settings is one Undo step, and the area added before it can still be undone', async () => {
+  await openBed();
+  const before = canvasProps().plan.areas.length;
+  await click('Add area');
+  assert.equal(canvasProps().plan.areas.length, before + 1);
+  const added = structuredClone(canvasProps().plan);
+  await click('Settings');
+  await type('bed-width', '95');
+  await click('Save bed');
+  const saved = () => globalThis.__fixture.saves.at(-1).beds[0];
+  assert.equal(saved().widthCm, 95);
+  assert.equal(button('Undo').disabled, false, 'the resize can be undone');
+  await click('Undo');
+  assert.equal(saved().widthCm, bed.widthCm, 'Undo restores the size');
+  assert.deepEqual(saved().areaPlan, added, 'and the plan from before the resize');
+  assert.deepEqual(canvasProps().plan, added);
+  await click('Undo');
+  assert.equal(canvasProps().plan.areas.length, before, 'the added area can be undone too');
+  await click('Redo');
+  await click('Redo');
+  assert.equal(saved().widthCm, 95, 'Redo resizes again');
+  assert.equal(canvasProps().plan.areas[0].widthCm, 95);
+});
+
+test('with a save conflict, every bed edit waits for Reload while the camera still moves', async () => {
+  await openBed();
+  globalThis.__fixture.gardenConflict = true;
+  await click('Add area');
+  assert.match(document.body.textContent, /changed in another session/);
+  const saved = globalThis.__fixture.saves.length;
+  for (const label of ['Add area', 'Split selected area', 'Remove selected area', 'Add mulch layer', 'Resize area'])
+    assert.equal(button(label)?.matches(':disabled') ?? true, true, `${label} waits for Reload`);
+  assert.ok(document.getElementById('planting-row-count').matches(':disabled'), 'area fields wait for Reload');
+  assert.equal(canvasProps().mode.readOnly, true, 'areas cannot be moved on the drawing');
+  for (const label of ['Zoom in', 'Zoom out', 'Fit bed', 'Pan view'])
+    assert.equal(button(label).disabled, false, label);
+  await click('Zoom in');
+  assert.equal(canvasProps().camera.command.action, 'zoom-in');
+  assert.equal(globalThis.__fixture.saves.length, saved, 'nothing more is sent');
+});
+
+test('the bed form follows a bed read again, name included, and its name stops at 100 characters', async () => {
+  setRoot(createRoot(document.getElementById('root')));
+  const show = (shown) => act(async () => root.render(createElement(BedForm, { bed: shown, onSave: () => null })));
+  await show(bed);
+  const name = document.getElementById('bed-name');
+  await show({ ...bed, name: 'Renamed elsewhere', widthCm: bed.widthCm + 10 });
+  assert.equal(name.value, 'Renamed elsewhere');
+  assert.equal(document.getElementById('bed-width').value, String(bed.widthCm + 10));
+  assert.equal(name.maxLength, 100);
+});
+
+test('after a refused action, a plan that stops saving still says why', async () => {
+  await openBed();
+  await click('Add area');
+  await click('Add area');
+  const bar = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+  assert.match(bar(), /No free space/);
+  await selectArea();
+  await type('planting-plant-spacing', '');
+  assert.match(bar(), /Check planting area dimensions and spacing/);
 });

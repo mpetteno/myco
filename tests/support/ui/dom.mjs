@@ -36,8 +36,11 @@ window.HTMLDialogElement.prototype.showModal = function () {
   this.setAttribute('open', '');
 };
 
+// Like a browser, closing an open dialog fires `close` in a later task.
 window.HTMLDialogElement.prototype.close = function () {
+  if (!this.hasAttribute('open')) return;
   this.removeAttribute('open');
+  setTimeout(() => this.dispatchEvent(new window.Event('close')), 0);
 };
 
 // A comparison that involves page nodes is made here and, when it fails,

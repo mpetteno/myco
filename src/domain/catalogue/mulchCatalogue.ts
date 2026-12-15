@@ -12,10 +12,11 @@ import type { Translator } from '@/shared/i18n/i18n';
 import type { Catalogue } from './catalogue';
 import { effectiveCultivar } from './catalogue';
 
-// A living mulch is named "crop · variety". Too long, each part is cut so the whole fits a name.
-const SHORT_CROP_NAME_LENGTH = 47;
+// A living mulch is named "crop · variety". Too long, the crop keeps up to this many characters
+// of the name, "…" included, unless the variety leaves it more; the variety takes the rest.
+const CROP_NAME_SHARE = 48;
 
-const SHORT_VARIETY_NAME_LENGTH = 48;
+const NAME_SEPARATOR = ' · ';
 
 export type MulchEstimateMode = 'bulk' | 'sheet';
 
@@ -108,11 +109,7 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
   const cultivars: MulchType[] = (plants.cultivars ?? []).flatMap((cultivar) => {
     const crop = plants.plants.find((item) => item.id === cultivar.plantTypeId);
     if (!crop || !effectiveCultivar(crop, cultivar).livingMulchEnabled) return [];
-    const fullName = `${crop.name} · ${cultivar.name}`;
-    const name =
-      fullName.length <= MAX_NAME_LENGTH
-        ? fullName
-        : `${crop.name.slice(0, SHORT_CROP_NAME_LENGTH)}… · ${cultivar.name.slice(0, SHORT_VARIETY_NAME_LENGTH)}…`;
+    const name = livingMulchName(crop.name, cultivar.name);
     return [
       {
         ...base,
@@ -133,4 +130,12 @@ export function isLivingMulch(material: MulchType, categories: readonly MulchCat
     material.id.startsWith('living:') ||
     categories.some((category) => category.id === material.categoryId && category.code === 'living')
   );
+}
+
+// Cuts only the part that is too long, so only a cut part ends with "…".
+function livingMulchName(crop: string, cultivar: string): string {
+  const room = MAX_NAME_LENGTH - NAME_SEPARATOR.length;
+  const cropLength = crop.length <= CROP_NAME_SHARE ? crop.length : Math.max(CROP_NAME_SHARE, room - cultivar.length);
+  const fit = (text: string, length: number) => (text.length <= length ? text : `${text.slice(0, length - 1)}…`);
+  return `${fit(crop, cropLength)}${NAME_SEPARATOR}${fit(cultivar, room - cropLength)}`;
 }

@@ -10,15 +10,11 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import {
-  GardenStorageError,
-  gardenStorageError,
-  storageError,
-  storageErrorForCode,
-} from '@/shared/errors/gardenErrors';
+import { gardenStorageError, storageError, storageErrorForCode, validationError } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { readAll } from '@/shared/supabase/paging';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 
@@ -39,10 +35,10 @@ const deleteMessages: CodeMessages = {
 };
 
 export async function listGardens(): Promise<GardenSummary[]> {
-  const { data, error } = await getSupabaseClient()
-    .from('gardens')
-    .select(columns)
-    .order('updated_at', { ascending: false });
+  const client = getSupabaseClient();
+  const { data, error } = await readAll((from, to) =>
+    client.from('gardens').select(columns).order('updated_at', { ascending: false }).order('id').range(from, to),
+  );
   if (error) throw gardenStorageError(error);
   return (data as readonly Row[]).map(summary);
 }
@@ -54,14 +50,19 @@ export async function loadGarden(id: string): Promise<SavedGarden> {
   return saved(data);
 }
 
-export async function createGarden(ownerId: string, document: GardenDocument): Promise<SavedGarden> {
+/**
+ * Creates a garden under `id`, made by the form and repeated when the same form retries. A retry
+ * whose first insert went through, with its answer lost, finds the id taken and opens that garden.
+ */
+export async function createGarden(ownerId: string, document: GardenDocument, id: string): Promise<SavedGarden> {
   const body = payload(document);
   if (!validGardenLocation(document.location)) throw storageError('editor.requiredRegion');
   const { data, error } = await getSupabaseClient()
     .from('gardens')
-    .insert({ ...body, owner_id: ownerId, location: document.location })
+    .insert({ id, ...body, owner_id: ownerId, location: document.location })
     .select(columns)
     .single();
+  if (error?.code === errorCodes.duplicate) return loadGarden(id);
   if (error) throw gardenStorageError(error);
   return saved(data);
 }
@@ -117,7 +118,7 @@ function saved(row: Row): SavedGarden {
 }
 
 function payload(document: GardenDocument) {
-  const error = validateGarden(document);
-  if (error) throw new GardenStorageError(error);
+  const problem = validationError((t) => validateGarden(document, t));
+  if (problem) throw problem;
   return { name: document.name.trim(), width_cm: document.dimensions.widthCm, length_cm: document.dimensions.lengthCm };
 }

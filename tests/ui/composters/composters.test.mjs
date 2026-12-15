@@ -15,6 +15,7 @@ import {
   f,
   field,
   garden,
+  inspectAction,
   open,
   record,
   submit,
@@ -372,4 +373,55 @@ test('a past layout displays only the fill readings through the viewed day', asy
   );
   assert.equal(document.getElementById('composter-fill-level'), null);
   assert.equal(button('Edit composter'), undefined);
+});
+
+test('dragging a composter while a bed summary is open keeps Undo working', async () => {
+  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  await inspectAction('Correct record');
+  await click('Select fixture bed');
+  await click('Bed summary');
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: false }));
+  await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: 350, yCm: 0 }));
+  assert.equal(canvasProps('garden').composters[0].xCm, 350);
+  const undo = new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true });
+  await act(async () => window.dispatchEvent(undo));
+  assert.equal(canvasProps('garden').composters[0].xCm, 300);
+});
+
+test('a failing composter save shows its error once, under the form', async () => {
+  await open({ composterSave: () => Promise.reject(new Error('Failed to fetch')) });
+  await switchPage('inspect');
+  await click('Add composter');
+  const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
+  await change(document.getElementById('composter-side'), '100');
+  await act(async () => composterForm().requestSubmit());
+  const alerts = visible('[role="alert"]').filter((item) => item.textContent.trim());
+  assert.equal(alerts.length, 1, alerts.map((item) => item.textContent).join(' | '));
+  assert.ok(composterForm().closest('aside').contains(alerts[0]));
+});
+
+test('a composter save that starts while another save runs asks to try again, not to reload', async () => {
+  await open();
+  await click('Add composter');
+  const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
+  await change(document.getElementById('composter-side'), '100');
+  await act(async () => composterForm().requestSubmit());
+  const bin = f().historyEvents.at(-1).document.composters[0];
+  const move = canvasProps('garden').handlers.onMoveComposter;
+  await click('Add composter');
+  await change(document.getElementById('composter-side'), '100');
+  let release;
+  f().composterSave = () => new Promise((resolve) => (release = resolve));
+  // The drag's save starts, and the form is sent before the busy state is drawn.
+  await act(async () => {
+    move(bin.id, { xCm: 300, yCm: 300 });
+    composterForm().requestSubmit();
+  });
+  const alert = visible('[role="alert"]')
+    .map((item) => item.textContent)
+    .join(' ');
+  assert.doesNotMatch(alert, /another session/);
+  assert.match(alert, /still being saved/);
+  await act(async () => release());
 });

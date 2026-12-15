@@ -12,11 +12,11 @@ import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { rotationAdvice } from '@/domain/catalogue/rotationRules';
-import { patternMinimum } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import type { PatternPreview } from '@/domain/layout/patternGeometry';
+import { validateClearances } from '@/domain/layout/plantClearances';
 import { defaultRowDirection, plantLabel } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
@@ -270,16 +270,20 @@ function fitReasons(
 ): SuggestionReason[] {
   if (!selected || mixed || mixture || selected.kind === 'broadcast') return [];
   if (!plant.plantSpacingCm || !plant.rowSpacingCm) return [{ code: 'suggestions.spacingUnknown' }];
+  // The candidate brings its own border distance, which the row's clearances must allow.
+  const minimumClearanceCm = plant.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM;
+  const clearancesCm = selected.kind === 'rows' ? selected.clearancesCm : undefined;
   const layout = balancedAreaLayout({
     ...selected,
+    clearancesCm,
     plantSpacingCm: plant.plantSpacingCm,
     rowSpacingCm: plant.rowSpacingCm,
     rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
     rowCount: selected.kind === 'rows' ? selected.rowCount : 2,
-    // A row keeps the border distance of the crop it holds now, not the candidate's.
-    minimumClearanceCm:
-      selected.kind === 'rows' ? patternMinimum(selected) : (plant.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
+    minimumClearanceCm,
     cropName: plant.name,
   });
-  return layout.error || !layout.columns || !layout.rows ? [{ code: 'suggestions.noFit', caution: true }] : [];
+  const fits =
+    !layout.error && layout.columns && layout.rows && !validateClearances({ clearancesCm, minimumClearanceCm });
+  return fits ? [] : [{ code: 'suggestions.noFit', caution: true }];
 }

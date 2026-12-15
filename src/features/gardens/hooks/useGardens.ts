@@ -1,7 +1,8 @@
 /*
  * The gardens a person can open and the one open now. On load it opens the garden this tab last
  * had open, or else the most recently updated one, and keeps the tab's memory in step. A
- * deleted garden is remembered here so that a slower response cannot bring it back.
+ * deleted garden is remembered here so that a slower response cannot bring it back, and of two
+ * list reads only the later one started is kept.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
@@ -24,7 +25,7 @@ export type GardenList = {
   editorVersion: number;
   remember: (garden: SavedGarden) => void;
   choose: (id: string) => Promise<void>;
-  create: (document: GardenDocument) => Promise<void>;
+  create: (document: GardenDocument, id: string) => Promise<void>;
   remove: (garden: SavedGarden) => Promise<void>;
   refresh: () => Promise<void>;
   retry: () => void;
@@ -40,6 +41,8 @@ export function useGardens(ownerId: string): GardenList {
   const [attempt, setAttempt] = useState(0);
   const [editorVersion, setEditorVersion] = useState(0);
   const deleted = useRef(new Set<string>());
+  // Only the latest list read started may replace the list: an older one that answers later is dropped.
+  const latestList = useRef(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.
   if (useChanged([ownerId, attempt])) {
     setLoading(true);
@@ -55,16 +58,19 @@ export function useGardens(ownerId: string): GardenList {
     );
   }, []);
   const refresh = useCallback(async () => {
-    setGardens((await listGardens()).filter((item) => !deleted.current.has(item.id)));
+    const read = ++latestList.current;
+    const list = await listGardens();
+    if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
   }, []);
 
   useEffect(() => {
     let alive = true;
+    const read = ++latestList.current;
     void (async () => {
       try {
         const { list, garden } = await openFirstGarden(ownerId, deleted.current);
         if (alive) {
-          setGardens(list.filter((item) => !deleted.current.has(item.id)));
+          if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
           setActive(garden && !deleted.current.has(garden.id) ? garden : null);
         }
       } catch (problem) {
@@ -88,8 +94,8 @@ export function useGardens(ownerId: string): GardenList {
     setActive(garden);
     setEditorVersion((value) => value + 1);
   }
-  async function create(document: GardenDocument) {
-    const garden = await createGarden(ownerId, document);
+  async function create(document: GardenDocument, id: string) {
+    const garden = await createGarden(ownerId, document, id);
     remember(garden);
     setActive(garden);
   }

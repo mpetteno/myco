@@ -15,8 +15,10 @@ import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -63,37 +65,36 @@ export function PlantOutcomeForm({
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const pending = useRef(false);
+  const [opened] = useState(fields);
+  const dirty = saving || JSON.stringify(fields) !== JSON.stringify(opened);
+  const form = useFormLeave({ dirty, pending: saving, submit: save, discard: onClose });
   const label = t(outcomeActionLabels[kind]);
   const today = dayKey();
 
   async function save() {
-    if (pending.current || conflict || !groups.size) return;
+    if (pending.current || conflict || !groups.size) return false;
     if (!parseDay(fields.date) || fields.date > dayKey()) {
       setError(t('plants.invalidDate'));
-      return;
+      focusFirstInvalid(form.current);
+      return false;
     }
-    const selected: PlantOutcomeGroupInput[] = [];
-    for (const [cropKey, group] of groups) {
-      const field = fields.weights[cropKey]?.trim();
-      const weightGrams = kind !== 'dead' && field ? Number(field) : null;
-      if (
-        weightGrams !== null &&
-        (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > MAX_HARVEST_GRAMS)
-      ) {
-        setError(t('plants.weightInvalid'));
-        return;
-      }
-      selected.push({ cropKey, positions: group.positions, weightGrams });
+    const selected = outcomeGroups(groups, fields.weights, kind);
+    if (!selected) {
+      setError(t('plants.weightInvalid'));
+      focusFirstInvalid(form.current);
+      return false;
     }
     pending.current = true;
     setSaving(true);
     setError('');
     try {
       await onSave({ kind, areaId: layout.area.id, occurredOn: fields.date, notes: fields.notes, groups: selected });
+      return true;
     } catch (problem) {
       const failure = timelineError(problem);
       setError(storageErrorText(failure, t));
       setConflict(failure.conflict);
+      return false;
     } finally {
       pending.current = false;
       setSaving(false);
@@ -103,6 +104,8 @@ export function PlantOutcomeForm({
   return (
     <Sheet title={label} dismissible={!saving} onClose={onClose} phone={{ full: true }}>
       <form
+        ref={form}
+        noValidate
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -178,4 +181,21 @@ export function PlantOutcomeForm({
       </form>
     </Sheet>
   );
+}
+
+// The groups to save with their weights in grams, or null when a weight is not a whole number in range.
+function outcomeGroups(
+  groups: ReadonlyMap<string, { positions: string[] }>,
+  weights: Readonly<Record<string, string>>,
+  kind: PlantOutcomeKind,
+): PlantOutcomeGroupInput[] | null {
+  const selected: PlantOutcomeGroupInput[] = [];
+  for (const [cropKey, group] of groups) {
+    const field = weights[cropKey]?.trim();
+    const weightGrams = kind !== 'dead' && field ? Number(field) : null;
+    if (weightGrams !== null && (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > MAX_HARVEST_GRAMS))
+      return null;
+    selected.push({ cropKey, positions: group.positions, weightGrams });
+  }
+  return selected;
 }

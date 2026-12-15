@@ -31,6 +31,9 @@ export function DraftChooser({ view, userId, busy, actions }: Props) {
             </option>
           ))}
       </SelectField>
+      {view.shown.some((draft) => draft.creatorLabelMissing) && (
+        <p className={`text-sm ${subduedText}`}>{t('workspace.creatorLabelsMissing')}</p>
+      )}
       {options.length ? (
         <SelectField
           id="garden-draft-choice"

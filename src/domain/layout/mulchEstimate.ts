@@ -24,6 +24,7 @@ const CM_PER_M = 100;
 /* oxlint-disable no-magic-numbers -- measured weights, each named by its material */
 // Approximate as-applied densities in kg/m³ (bulk) and sheet weights in kg/m².
 const bulkDensities = new Map<string, number>([
+  ['foglie', 135],
   ['leaves', 135],
   ['fieno', 64],
   ['hay', 64],

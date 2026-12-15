@@ -210,10 +210,12 @@ function transplantActions(
       const task = relatedById.get(entry.id);
       if (entry.status === 'planned' && task) void planner.recordScheduled(task);
     },
-    onUnplan: (id) => {
-      const task = relatedById.get(id);
-      if (task) void planner.unplan(task);
-    },
+    onUnplan: planner.unplanDisabled
+      ? undefined
+      : (id) => {
+          const task = relatedById.get(id);
+          if (task) void planner.unplan(task);
+        },
     onClear: (id) => {
       const row = draftItems.find((row) => row.id === id);
       if (row) clearTransplantDay(row);

@@ -10,7 +10,7 @@ import { loadPlannedTask, reviseTransplantBatch } from '@/features/actual-state/
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { Planner } from './plannerContext';
@@ -51,7 +51,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         task.sourceDraftId !== source.draftId ||
         !task.transplantBatch
       ) {
-        throw new Error(t('timeline.plannedActivityChanged'));
+        throw storageError('timeline.plannedActivityChanged');
       }
       const batch = { ...task.transplantBatch, seedbedCount: homeGrownCount(task.transplantBatch) };
       setScheduledEdits((current) => ({ ...current, [id]: { task, batch } }));
@@ -71,7 +71,9 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
     setError('');
     try {
       const key = JSON.stringify(['revise-transplant-batch', id, edit.task.version, edit.batch]);
-      const saved = await reviseTransplantBatch(edit.task, edit.batch, edit.task.plannedDate, plan.requestId(key));
+      const saved = await plan.request(key, (id) =>
+        reviseTransplantBatch(edit.task, edit.batch, edit.task.plannedDate, id),
+      );
       clearScheduledEdit(id);
       calendar.adoptTasks([], [saved], { close: false });
     } catch (problem) {
@@ -100,7 +102,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         task.sourceDraftId !== source.draftId ||
         !task.transplantBatch
       ) {
-        throw new Error(t('timeline.plannedActivityChanged'));
+        throw storageError('timeline.plannedActivityChanged');
       }
       const batch = {
         ...task.transplantBatch,
@@ -108,7 +110,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
         sowingBatchId: sowingId,
       };
       const key = JSON.stringify(['link-sowing', task.id, task.version, batch]);
-      const updated = await reviseTransplantBatch(task, batch, task.plannedDate, plan.requestId(key));
+      const updated = await plan.request(key, (id) => reviseTransplantBatch(task, batch, task.plannedDate, id));
       calendar.adoptTasks([], [updated], { close: false });
       if (newSowing) rows.showNewSowing(newSowing);
     } catch (problem) {

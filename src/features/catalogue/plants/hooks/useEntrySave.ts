@@ -1,6 +1,6 @@
 /*
  * Saving a catalogue entry form: one save at a time, the pending flag, the error and the
- * saved message the form shows.
+ * saved message the form shows, until the next change or save.
  */
 
 import { useRef, useState } from 'react';
@@ -14,6 +14,8 @@ export type EntrySave = {
   readonly message: string;
   readonly busy: () => boolean;
   readonly fail: (error: string) => void;
+  /** Drops the saved message; the form calls it on every change. */
+  readonly clearMessage: () => void;
   readonly run: (save: () => Promise<void>) => Promise<true | undefined>;
 };
 
@@ -28,6 +30,7 @@ export function useEntrySave(): EntrySave {
     busy.current = true;
     setPending(true);
     setError('');
+    setMessage('');
     try {
       await save();
       setMessage(t('translation.catalogueSaved'));
@@ -39,5 +42,13 @@ export function useEntrySave(): EntrySave {
       setPending(false);
     }
   }
-  return { pending, error, message, busy: () => busy.current, fail: setError, run };
+  return {
+    pending,
+    error,
+    message,
+    busy: () => busy.current,
+    fail: setError,
+    clearMessage: () => setMessage(''),
+    run,
+  };
 }

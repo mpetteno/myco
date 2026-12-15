@@ -22,7 +22,12 @@ writeFileSync(
   export const BedPlantingMarks = () => null;
   export const AreaPlanCanvas = (props) => {
     globalThis.__areaCanvas = props;
-    return createElement('div', { 'data-testid': 'bed-canvas', id: useScopedId('bed-area-canvas'), tabIndex: 0 });
+    return createElement('div', {
+      'data-testid': 'bed-canvas',
+      'data-editor-drawing': '',
+      id: useScopedId('bed-area-canvas'),
+      tabIndex: 0,
+    });
   };`,
 );
 
@@ -32,6 +37,7 @@ writeFileSync(
   export const gardenCanvasId = 'garden-canvas';
   export const GardenCanvas = (props) => createElement('button', {
     ref: (node) => { if (node) node.fixtureProps = props; },
+    'data-editor-drawing': '',
     disabled: !props.beds.length,
     onClick: () => props.selection.onSelect(props.beds[0].id, { activate: true }),
   }, 'Select fixture bed');`,

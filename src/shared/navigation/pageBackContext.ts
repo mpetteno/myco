@@ -1,12 +1,16 @@
 /* The back action of the current page: a screen registers it, and the header or sheet that owns the back button shows it. */
 
-import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 
 import { useLatest } from '@/shared/hooks/useLatest';
 
 export type PageBackAction = { label: string; onClick: () => void; disabled?: boolean };
 
-export type RegisterPageBack = (action: PageBackAction, priority?: number) => () => void;
+/**
+ * Registers a Back action until the returned function is called. `place` keeps the action's first
+ * registration order when it registers again (a new label), so equal priorities stay in that order.
+ */
+export type RegisterPageBack = (action: PageBackAction, priority?: number, place?: { order?: number }) => () => void;
 
 export const PageBackContext = createContext<{ register: RegisterPageBack; defaultLabel?: string } | null>(null);
 
@@ -15,14 +19,20 @@ export function usePageBackLabel(): string | undefined {
 }
 
 export function usePageBackRegistry(): { back: PageBackAction | undefined; register: RegisterPageBack } {
-  const [actions, setActions] = useState<readonly { action: PageBackAction; priority: number }[]>([]);
-  const register = useCallback<RegisterPageBack>((action, priority = 0) => {
-    const entry = { action, priority };
+  const [actions, setActions] = useState<readonly { action: PageBackAction; priority: number; order: number }[]>([]);
+  const registrations = useRef(0);
+  const register = useCallback<RegisterPageBack>((action, priority = 0, place = {}) => {
+    place.order ??= ++registrations.current;
+    const entry = { action, priority, order: place.order };
     setActions((current) => [...current, entry]);
     return () => setActions((current) => current.filter((item) => item !== entry));
   }, []);
+  // The highest priority wins; among equal ones, the action first registered last (a nested detail).
   const selected = actions.reduce<(typeof actions)[number] | undefined>(
-    (best, entry) => (!best || entry.priority >= best.priority ? entry : best),
+    (best, entry) =>
+      !best || entry.priority > best.priority || (entry.priority === best.priority && entry.order >= best.order)
+        ? entry
+        : best,
     undefined,
   );
   return { back: selected?.action, register };
@@ -32,9 +42,10 @@ export function usePageBackRegistry(): { back: PageBackAction | undefined; regis
 export function usePageBackAction({ label, onClick, disabled = false }: PageBackAction, priority = 0): boolean {
   const register = useContext(PageBackContext)?.register;
   const callback = useLatest(onClick);
+  const [place] = useState<{ order?: number }>({});
   useLayoutEffect(
-    () => register?.({ label, disabled, onClick: () => callback.current() }, priority),
-    [register, callback, label, disabled, priority],
+    () => register?.({ label, disabled, onClick: () => callback.current() }, priority, place),
+    [register, callback, label, disabled, priority, place],
   );
   return !!register;
 }

@@ -19,13 +19,15 @@ type Props = {
   note?: Note;
   initialTarget: NoteTarget;
   pending: boolean;
+  /** A field was changed since the form opened. */
+  dirty: boolean;
   events: NoteFormEvents;
   phone?: boolean;
 };
 
-export function NoteForm({ garden, note, initialTarget, pending, events, phone }: Props) {
+export function NoteForm({ garden, note, initialTarget, pending, dirty, events, phone }: Props) {
   const { t, locale } = useI18n();
-  const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, events });
+  const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, dirty, events });
   const { values, edit, photo, error, submit } = draft;
 
   const metadata = <NoteDetailsFields draft={draft} garden={garden} pending={pending} />;
@@ -70,7 +72,7 @@ export function NoteForm({ garden, note, initialTarget, pending, events, phone }
   const observed = phone ? parseDay(values.date) : null;
   if (phone)
     return (
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+      <form ref={draft.form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
           <div className="mx-auto max-w-xl space-y-4">
             {bodyField}
@@ -96,7 +98,7 @@ export function NoteForm({ garden, note, initialTarget, pending, events, phone }
     );
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form ref={draft.form} onSubmit={submit} className="space-y-5">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
         {metadata}
         <div className="space-y-5">

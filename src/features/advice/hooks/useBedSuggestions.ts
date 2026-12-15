@@ -1,31 +1,25 @@
 /*
- * Crop ideas for a bed on the advice date. Loads the reference catalogue and the garden's
- * recorded history, again when the revision changes, the window regains focus or retry is called,
- * and computes the suggestions in the browser. The date defaults to today and nothing is saved.
+ * Crop ideas for a bed on the advice date. Loads the reference catalogue, again on retry, and
+ * the garden's recorded history, again when the revision changes, on retry and when the window
+ * regains focus while the screen is shown. A reload keeps the last answer on screen. The
+ * suggestions are computed in the browser. The date defaults to today and nothing is saved.
  * See docs/suggestions.md, "What is calculated and what is saved".
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { groundHistory } from '@/domain/advice/groundHistory';
 import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggestionEngine';
 import { suggest } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import { loadSuggestionHistory } from '@/features/actual-state/api/historyRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
 import { useChanged } from '@/shared/hooks/useChanged';
-
-type LoadState = {
-  key: string;
-  loading: boolean;
-  references: ReferenceData | null;
-  events: readonly GardenEventSnapshot[] | null;
-  referenceError: boolean;
-  historyError: boolean;
-};
+import { useLastGoodLoad } from '@/shared/hooks/useLastGoodLoad';
+import { useLatest } from '@/shared/hooks/useLatest';
+import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 
 export type SuggestionContext = {
   gardenId: string;
@@ -62,16 +56,21 @@ export function useBedSuggestions(
     [override, setOverride] = useState<string | null>(context?.initialDate ?? null);
   const [attempt, setAttempt] = useState(0),
     [focusVersion, setFocusVersion] = useState(0);
-  const [state, setState] = useState<LoadState | null>(null);
   const enabled = !!context?.enabled,
     gardenId = context?.gardenId;
-  const key = `${userId}:${gardenId}:${context?.revision}:${attempt}:${referenceAttempt}:${focusVersion}:${enabled}`;
+  const shown = useLatest(useContext(ScreenShownScope));
+  const live = enabled && gardenId;
+  const referenceLoad = useLastGoodLoad(live ? userId : undefined, `${attempt}:${referenceAttempt}`, () =>
+    loadReferenceData(userId),
+  );
+  const historyLoad = useLastGoodLoad(
+    live ? `${userId}:${gardenId}` : undefined,
+    `${context?.revision}:${attempt}:${focusVersion}`,
+    () => loadSuggestionHistory(gardenId!),
+  );
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;
-  // A new key loads again: show the loading state from the first render for it.
-  if (useChanged([key]) && enabled && gardenId) setState(loadingState(key));
-  const validState = state?.key === key ? state : null;
-  const events = validState?.events;
+  const events = historyLoad.data;
   const normalized = useMemo(() => {
     if (!events) return { observations: null, failed: false };
     try {
@@ -81,7 +80,7 @@ export function useBedSuggestions(
     }
   }, [events, date]);
   const { bed, plan, catalogue, mixtures, selectedId, componentId } = input;
-  const references = validState?.references ?? null;
+  const references = referenceLoad.data ?? null;
   const history = normalized.observations;
   const location = context?.location;
   const forArea = useCallback(
@@ -112,9 +111,10 @@ export function useBedSuggestions(
       next.setHours(24, 0, 0, 0);
       timeout = setTimeout(tick, Math.max(1, next.getTime() - Date.now()));
     }
+    // Only the garden's history is read again, and not while the screen is hidden.
     function focus() {
       setToday(dayKey());
-      setFocusVersion((v) => v + 1);
+      if (shown.current) setFocusVersion((v) => v + 1);
     }
     tick();
     window.addEventListener('focus', focus);
@@ -122,27 +122,7 @@ export function useBedSuggestions(
       clearTimeout(timeout);
       window.removeEventListener('focus', focus);
     };
-  }, [enabled]);
-  useEffect(() => {
-    if (!enabled || !gardenId) return;
-    let alive = true;
-    void Promise.allSettled([loadReferenceData(userId), loadSuggestionHistory(gardenId)]).then(
-      ([references, history]) => {
-        if (!alive) return;
-        setState({
-          key,
-          loading: false,
-          references: references.status === 'fulfilled' ? references.value : null,
-          events: history.status === 'fulfilled' ? history.value : null,
-          referenceError: references.status === 'rejected',
-          historyError: history.status === 'rejected',
-        });
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [enabled, gardenId, userId, key]);
+  }, [enabled, shown]);
   return {
     enabled,
     date,
@@ -156,13 +136,9 @@ export function useBedSuggestions(
     result,
     forArea,
     references,
-    loading: enabled && (!validState || validState.loading),
-    referenceError: validState?.referenceError ?? false,
-    historyError: (validState?.historyError ?? false) || normalized.failed,
+    loading: enabled && (referenceLoad.loading || historyLoad.loading),
+    referenceError: referenceLoad.error,
+    historyError: historyLoad.error || normalized.failed,
     retry: () => setAttempt((n) => n + 1),
   };
-}
-
-function loadingState(key: string): LoadState {
-  return { key, loading: true, references: null, events: null, referenceError: false, historyError: false };
 }

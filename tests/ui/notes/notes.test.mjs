@@ -13,6 +13,7 @@ import {
   currentForm,
   day,
   editDraft,
+  emulatePhone,
   f,
   field,
   garden,
@@ -116,6 +117,30 @@ test('garden Notes retains the draft and retries the same image after an upload 
   assert.equal(uploads[0], uploads[1]);
   assert.match(f().noteWrites[0].note.imagePath, /^garden-a\//);
   assert.match(document.querySelector('[data-notes-page]').textContent, /First tomato/);
+});
+
+test('a large phone photo or a HEIC photo can be chosen, as it is checked once shrunk; a huge file cannot', async () => {
+  await open();
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Seedlings');
+  const input = currentForm().querySelector('input[type="file"]:not([capture])');
+  const selectFile = (file) =>
+    act(async () => {
+      Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  const sized = (type, bytes) => {
+    const file = new File(['photo'], 'photo', { type });
+    Object.defineProperty(file, 'size', { value: bytes });
+    return file;
+  };
+  await selectFile(sized('image/jpeg', 12 * 1024 * 1024));
+  assert.equal(button('Save note').disabled, false, 'a 12 MiB phone photo');
+  await selectFile(sized('image/heic', 3 * 1024 * 1024));
+  assert.equal(button('Save note').disabled, false, 'a HEIC photo');
+  await selectFile(sized('image/jpeg', 200 * 1024 * 1024));
+  assert.equal(button('Save note').disabled, true, 'a 200 MiB file');
 });
 
 test('garden Notes stays in the top bar when reviewing the calendar or working in a draft', async () => {
@@ -303,4 +328,45 @@ test('a garden without a recorded layout can start a Whole garden note from the 
   await act(async () => control.click());
   assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
   assert.equal(field('Location').value, 'garden');
+});
+
+test('on a computer, the browser warns before closing the page while a note is half written', async () => {
+  await open();
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
+  const warning = new window.Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(warning);
+  assert.equal(warning.defaultPrevented, true);
+});
+
+test('Back to notes from a half-written note asks with the leave prompt, and Stay keeps the text', async () => {
+  await open();
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
+  await click('Back to notes');
+  for (const label of ['Save and leave', 'Discard and leave', 'Stay']) assert.ok(button(label), label);
+  await click('Stay');
+  assert.equal(currentForm().querySelector('textarea').value, 'Aphids on the beans');
+  await click('Back to notes');
+  await click('Discard and leave');
+  assert.equal(button('Discard and leave'), undefined);
+  assert.ok(button('Add note'));
+  assert.equal(f().noteWrites?.length ?? 0, 0);
+});
+
+test('on a phone, a note history entry left over from before a reload does not keep a new note open', async (t) => {
+  t.after(emulatePhone());
+  // What a reload with a phone note open leaves: the current entry still carries the note's mark.
+  window.history.pushState({ mycoNote: 1 }, '');
+  await open();
+  await click('Add note');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  const noteShown = () =>
+    [...document.querySelectorAll('h1, h2')].some((heading) => heading.textContent === 'Add note');
+  assert.ok(noteShown());
+  await act(async () => window.history.back());
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  assert.ok(!noteShown(), 'one Back closes the note');
 });

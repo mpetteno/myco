@@ -12,7 +12,9 @@ import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture
 
 export const listDrafts: typeof Real.listDrafts = async () => {
   await passGate(fixture().draftListLoad, timelineError);
-  return clone(fixture().drafts ?? []);
+  const drafts = clone(fixture().drafts ?? []);
+  if (!fixture().draftLabelsMissing) return drafts;
+  return drafts.map((draft) => ({ ...draft, creatorLabel: undefined, creatorLabelMissing: true }));
 };
 
 export const loadDraft: typeof Real.loadDraft = async (id) => {

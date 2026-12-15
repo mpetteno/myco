@@ -147,6 +147,22 @@ test('generated planting work describes saved row and broadcast quantities witho
   assert.match(sow.workItems[0].text, /Sow 13 g of Green manure mix/);
 });
 
+test('the work recap of a sown area beside rows gives no row plant count', () => {
+  const sown = broadcast({ id: 'sown', xCm: 50, widthCm: 50 });
+  const garden = {
+    id: 'garden',
+    name: 'Garden',
+    version: 1,
+    dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [{ ...bed, name: 'Herbs', areaPlan: areaPlan(rows({ widthCm: 50 }), sown) }],
+  };
+  const recap = model.generateTaskWork(garden, { bedId: bed.id, areaId: 'sown', activity: 'planting' }).workRecap;
+  assert.match(recap, /Herbs.*100 × 200 cm/);
+  assert.doesNotMatch(recap, /row plant/);
+  const row = model.generateTaskWork(garden, { bedId: bed.id, areaId: 'area-a', activity: 'planting' }).workRecap;
+  assert.match(row, /row plants/);
+});
+
 test('generated mulch preserves layer order and care/harvest ask for review rather than inventing treatment or readiness', () => {
   const garden = {
     id: 'g',

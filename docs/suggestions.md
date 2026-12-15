@@ -137,8 +137,9 @@ by the previous criterion.
 
 1. In season for the selected month.
 2. No caution, such as a rotation, companion, calendar or fit warning.
-3. No uncertainty from missing season or spacing data, missing history or
-   portions of the target with unknown history.
+3. No uncertainty from missing season or spacing data. Missing history, or
+   portions of the target with unknown history, is shown as a notice and does
+   not change the order, since it is the same for every candidate.
 4. Calendar status in this order: in season, unknown, outside the window,
    unavailable. A mixture uses its least favorable component status.
 5. Favorable rotation, then favorable companions.
@@ -242,8 +243,12 @@ or unassigned ground in the working plan prompts consideration of mulch or
 green manure; it does not establish today's physical soil condition. Watering
 and feeding are never labelled overdue without task records.
 
-Editing recomputes advice locally. Returning from history, refreshing references,
-and window focus reload the evidence, including corrected/deleted records.
+Editing recomputes advice locally. Returning from history and refreshing
+references reload the evidence, including corrected/deleted records. Window
+focus reads the garden's history again, never the reference or product
+catalogue, and waits while the screen is hidden behind another. While a reload
+runs, and after it fails, the last answer stays on screen: open sections stay
+open and amounts typed in the planner are kept.
 Snapshots and reference data are paginated. Late responses are discarded after
 leaving or switching gardens. A history or reference failure has its own retry
 and does not block plan editing or turn missing evidence into favourable advice.
