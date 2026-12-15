@@ -449,3 +449,22 @@ test('a remembered draft that opens after a failed work load keeps the work erro
   assert.match(visible('[data-page-header] h1')[0].textContent, /Spring/);
   assert.ok(workError(), 'the work error stays');
 });
+
+test(
+  'the draft picker keeps a chosen author whose last draft was closed elsewhere, and the select and the list agree',
+  { todo: 'red: the author filter is kept apart from the authors listed (Stage 2)' },
+  async () => {
+    await open({ drafts: [draft(), { ...draft('draft-b', 'Bob plan'), createdBy: 'editor-b', creatorLabel: 'Bob' }] });
+    await switchPage('drafts');
+    const author = () => document.getElementById('garden-draft-author');
+    await change(author(), 'editor-b');
+    f().drafts[1].closedAt = '2026-12-01T00:00:00Z';
+    await switchPage('inspect');
+    await calendar();
+    await click('Refresh calendar');
+    await switchPage('drafts');
+    assert.equal(author().value, 'editor-b');
+    assert.equal(author().selectedOptions[0].textContent, 'Bob');
+    assert.match(document.body.textContent, /No matching drafts/);
+  },
+);
