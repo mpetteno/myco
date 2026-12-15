@@ -412,3 +412,13 @@ test('Delete with focus on Copy area keeps the selected area', async () => {
   assert.equal((await key('Delete', {})).defaultPrevented, true);
   assert.equal(canvasProps().plan.areas.length, 0);
 });
+
+test('Cmd+Y is left to the browser; Ctrl+Y redoes', { todo: 'red: Cmd+Y is taken for Redo (Stage 2)' }, async () => {
+  await open();
+  await act(async () => canvasProps('garden').handlers.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
+  await key('z');
+  assert.equal((await key('y', { metaKey: true })).defaultPrevented, false);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+  assert.equal((await key('y', { ctrlKey: true })).defaultPrevented, true);
+  assert.equal(canvasProps('garden').beds[0].xCm, 50);
+});
