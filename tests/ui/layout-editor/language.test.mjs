@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   DeleteGardenDialog,
   GardenSharingPanel,
   I18nProvider,
@@ -99,18 +100,16 @@ test('Italian planting controls include single crops, broadcast quantities, clea
   assert.match(document.querySelector('label[for="broadcast-density"]').textContent, /Densità di semina/);
   await type('broadcast-density', '3');
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].density, 3);
-  await act(async () => globalThis.__editorCanvas.onSelect(null));
+  await act(async () => canvasProps().selection.onSelect(null));
   await click('Elimina tutte le aree');
   assert.match(document.querySelector('dialog').textContent, /Eliminare tutte le aree di questa proda/);
   await click('Mantieni le aree');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].kind, 'broadcast');
+  assert.equal(canvasProps().plan.areas[0].kind, 'broadcast');
 });
 
 test('garden save failures display the active language without changing or retrying the queued document', async () => {
   await openBed(bed, { locale: 'it' });
-  globalThis.__fixture.save = async () => {
-    throw { code: '42501' };
-  };
+  globalThis.__fixture.failing('saveGarden', { code: '42501' });
   await click('Aggiungi area');
   assert.match(document.body.textContent, /Non hai il permesso di accedere a questo orto/);
   assert.match(document.body.textContent, /Le modifiche attuali non sono salvate/);
@@ -168,7 +167,7 @@ test('catalogue language updates change mixed crop labels without autosaving or 
     currentTranslations.saved({ ...translations[0], version: 2, fields: { name: 'Coltura aggiornata' } }),
   );
   assert.match(document.getElementById('selected-area-name').textContent, /Coltura aggiornata/);
-  assert.deepEqual(globalThis.__editorCanvas.plan, original);
+  assert.deepEqual(canvasProps().plan, original);
   assert.equal(globalThis.__fixture.saves.length, 0);
   await renderEditorLocale('en');
   assert.match(document.getElementById('selected-area-name').textContent, /Crop a/);

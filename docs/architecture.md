@@ -284,11 +284,22 @@ What the tests share lives in `tests/support/`:
   `removalError`) and gates a test holds open or makes fail (`draftSave`,
   `saveWait`, ...). A stand-in hands out copies, so a test changes the data
   before the screen reads it. `stand-ins/plugin.mjs` is the Vite plugin a
-  harness adds to swap the repositories for them.
+  harness adds to swap the repositories for them. A test never fills
+  `globalThis.__fixture` by hand: `stand-ins/fixtureBuilders.ts` has one
+  builder per screen (`workspaceFixture`, `layoutEditorFixture`,
+  `catalogueFixture`, `gardensFixture`) that lists the keys its screen's
+  stand-ins read and refuses any other, so a misspelt key fails the test.
+  `failing('saveDraft')` on a built fixture makes that request fail, by
+  default as with no connection. The harnesses import the builders straight
+  from the `.ts` file, which Node runs by stripping the types.
 - `editor.mjs` loads the garden workspace with the stand-ins and, unless a
-  test asks for the real one, a stand-in for the canvas. Its build,
-  `editor-modules.ts`, also mounts the garden editor on its own through
-  `standalone-garden.tsx`, which saves into the fixture's `saves`.
+  test asks for the real one, a stand-in for the canvas. The canvas stand-in
+  keeps the props it was given, grouped as the real canvas takes them, and
+  `canvasProps()` returns them: `canvasProps().selection.onSelect(id)` for
+  the bed's area drawing, `canvasProps('garden')` for the garden drawing on
+  screen. Its build, `editor-modules.ts`, also mounts the garden editor on
+  its own through `standalone-garden.tsx`, which saves into the fixture's
+  `saves`.
 - `async.mjs` holds `tick`, which waits for one turn of the event loop.
 - `shell.mjs` mounts a screen inside the app shell, as the app does.
 - `ui/dom.mjs` is the jsdom page every UI test runs in: the browser globals,
@@ -302,8 +313,15 @@ What the tests share lives in `tests/support/`:
   the garden workspace tests, `layout-editor.mjs` the layout editor tests and
   `catalogue.mjs` the catalogue page tests, in whichever area folder a test
   sits. The first two build `editor-modules.ts` through `editor.mjs`;
-  `catalogue.mjs` builds `catalogue-page-modules.ts`. A helper only one test
-  file uses stays in that file.
+  `catalogue.mjs` builds `catalogue-page-modules.ts`. `workspace.mjs` opens a
+  garden through the app's `GardensWorkspace`, signed in, as the app does,
+  so the app's shell owns the full calendar there too; `openPageAlone` mounts
+  the garden's page without the shell, for the one test that watches what the
+  page reports to it. A helper does what its name says and nothing more, and
+  fails naming the step that is missing: `click(label)` only clicks, and a
+  test that needs more says so (`deselectBed()`, `openGardenSettings()`,
+  `openFromMenu('Catalogue')`, `showCatalogueSection('plants')`). A helper
+  only one test file uses stays in that file.
 - `database.mjs` builds a database from the Supabase stand-in
   (`supabase-stand-in.sql`) and every migration. `npm test` builds it once
   per run (`global-setup.mjs`, through Node's `--test-global-setup`) and

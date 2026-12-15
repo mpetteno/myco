@@ -7,6 +7,7 @@ import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   act,
   button,
   choose,
@@ -249,8 +250,8 @@ test('green-manure suggestions require an explicit density before autosave', asy
   await openBed({ ...bed, areaPlan: areaPlan(original) }, suggestionOptions());
   await click('Suggestions');
   await useSuggested('Demo mixture');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].purpose, 'green_manure');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].kind, 'broadcast');
+  assert.equal(canvasProps().plan.areas[0].purpose, 'green_manure');
+  assert.equal(canvasProps().plan.areas[0].kind, 'broadcast');
   assert.equal(globalThis.__fixture.saves.length, 0);
   assert.match(document.body.textContent, /sowing density/);
   await click('Edit area');
@@ -401,7 +402,7 @@ test('advice is separate from editable settings and retains the planning date ac
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
   assert.equal(document.getElementById('bed-advice-area').value, second.id);
   assert.equal(document.getElementById('planting-crop'), null);
-  await act(async () => globalThis.__editorCanvas.onSelect(null));
+  await act(async () => canvasProps().selection.onSelect(null));
   assert.equal(document.getElementById('bed-advice-area').value, '');
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
   const firstPreview = [...suggestionsPanel().querySelectorAll('details')].find((item) =>
@@ -419,7 +420,7 @@ test('advice is separate from editable settings and retains the planning date ac
   assert.equal(resize.disabled, true);
   assert.equal(button('Focus area'), focus);
   assert.equal(focus.disabled, true);
-  await act(async () => globalThis.__editorCanvas.onSelect(first.id));
+  await act(async () => canvasProps().selection.onSelect(first.id));
   assert.equal(resize.disabled, false);
   assert.equal(focus.disabled, false);
   await click('Summary');

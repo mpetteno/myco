@@ -5,6 +5,7 @@ import { areaPlan, broadcast, rows } from '../../support/fixtures/areas.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   act,
   button,
   choose,
@@ -13,6 +14,7 @@ import {
   refreshAreaReferences,
   selectArea,
   type,
+  deselectBed,
 } from '../../support/ui/layout-editor.mjs';
 
 test('broadcast green manure calculates seed quantities, requires density and keeps mixture snapshots', async () => {
@@ -51,7 +53,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
   await click('Fit bed');
   await refreshAreaReferences();
   await click('Focus area');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].sowing.mixture.name, 'Cover mix');
+  assert.equal(canvasProps().plan.areas[0].sowing.mixture.name, 'Cover mix');
   await type('broadcast-density', '');
   await click('Fit bed');
   await click('Back to garden');
@@ -71,13 +73,14 @@ test('broadcast crops use grams per square metre without a unit selector and qua
   assert.equal(saved.densityUnit, 'g_m2');
   assert.equal(saved.density, 50.5);
   assert.equal(document.getElementById('broadcast-total').value, '101');
-  const area = globalThis.__editorCanvas.plan.areas[0];
-  await act(async () => globalThis.__editorCanvas.onBounds(area.id, { ...area, widthCm: 50 }));
+  const area = canvasProps().plan.areas[0];
+  await act(async () => canvasProps().handlers.onBounds(area.id, { ...area, widthCm: 50 }));
   assert.equal(document.getElementById('broadcast-total').value, '51');
   await click('Summary');
   assert.match(document.body.textContent, /Broadcast sowing/);
   assert.match(document.body.textContent, /51 g/);
   await click('Back to garden');
+  await deselectBed();
   await click('Summary');
   assert.match(document.querySelector('aside[aria-label="Garden summary"]').textContent, /51 g/);
 });
@@ -86,7 +89,7 @@ test('purpose precedes planting method and green manure hides the method while k
   await openBed();
   await click('Add area');
   await click('Add mulch layer');
-  const initial = globalThis.__editorCanvas.plan.areas[0];
+  const initial = canvasProps().plan.areas[0];
   assert.deepEqual(
     [...document.getElementById('area-kind').options].map((option) => option.value),
     ['rows', 'broadcast'],
@@ -100,7 +103,7 @@ test('purpose precedes planting method and green manure hides the method while k
   const writes = globalThis.__fixture.saves.length;
   await choose('area-purpose', 'green_manure');
   assert.equal(document.getElementById('area-kind'), null);
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].kind, 'broadcast');
+  assert.equal(canvasProps().plan.areas[0].kind, 'broadcast');
   assert.equal(
     [...document.getElementById('area-purpose').options].find((option) => option.value === 'green_manure').textContent,
     'Green manure',
@@ -328,13 +331,13 @@ test('area search selects cultivars directly in rows, broadcast crops and a mixe
   await click(cropA.name);
   await type('broadcast-search', 'emeraude');
   await click('Émeraude · Chard');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].sowing.plant.cultivarId, cultivar.id);
+  assert.equal(canvasProps().plan.areas[0].sowing.plant.cultivarId, cultivar.id);
   await choose('area-kind', 'rows');
   await choose('row-pattern', 'alternating');
-  const component = globalThis.__editorCanvas.plan.areas[0].pattern.entries[1];
+  const component = canvasProps().plan.areas[0].pattern.entries[1];
   await type(`pattern-${component.id}-search`, 'emeraude');
   await click('Émeraude · Chard');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].pattern.entries[1].plant.cultivarId, cultivar.id);
+  assert.equal(canvasProps().plan.areas[0].pattern.entries[1].plant.cultivarId, cultivar.id);
 });
 
 test('family filtering narrows crop choices without editing planting and works in focused row and broadcast editors', async () => {
@@ -370,7 +373,7 @@ test('family filtering narrows crop choices without editing planting and works i
   assert.equal(globalThis.__fixture.saves.length, count);
   await choose('planting-crop', 'type-b');
   await choose('planting-cultivar', 'var-b');
-  let area = globalThis.__editorCanvas.plan.areas[0];
+  let area = canvasProps().plan.areas[0];
   assert.equal(area.pattern.plant.id, 'type-b');
   assert.equal(area.pattern.plant.cultivarId, 'var-b');
   assert.equal(area.pattern.plantSpacingCm, 20);
@@ -388,7 +391,7 @@ test('family filtering narrows crop choices without editing planting and works i
     ['', 'type-a'],
   );
   await choose('planting-crop', 'type-a');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].pattern.plant.cultivarId, undefined);
+  assert.equal(canvasProps().plan.areas[0].pattern.plant.cultivarId, undefined);
   await choose('area-kind', 'broadcast');
   await choose('broadcast-family', 'family-b');
   assert.deepEqual(
@@ -398,7 +401,7 @@ test('family filtering narrows crop choices without editing planting and works i
   await choose('broadcast-crop', 'type-b');
   await choose('broadcast-cultivar', 'var-b');
   await type('broadcast-density', '5');
-  area = globalThis.__editorCanvas.plan.areas[0];
+  area = canvasProps().plan.areas[0];
   assert.equal(area.sowing.plant.id, 'type-b');
   assert.equal(area.sowing.plant.cultivarId, 'var-b');
 });
@@ -425,14 +428,14 @@ test('removing a seed mixture keeps its saved plan reference visible without edi
   await click('Add area');
   await choose('area-purpose', 'green_manure');
   await type('broadcast-density', '5');
-  const before = structuredClone(globalThis.__editorCanvas.plan),
+  const before = structuredClone(canvasProps().plan),
     count = globalThis.__fixture.saves.length;
   globalThis.__fixture.seedMixtures = [];
   await refreshAreaReferences();
   assert.equal(document.getElementById('seed-mixture').value, 'default-mix');
   assert.match(document.getElementById('seed-mixture').textContent, /Demo mixture \(saved reference\)/);
   assert.doesNotMatch(document.body.textContent, /No seed mixtures are available/);
-  assert.deepEqual(globalThis.__editorCanvas.plan, before);
+  assert.deepEqual(canvasProps().plan, before);
   assert.equal(globalThis.__fixture.saves.length, count);
 });
 
@@ -474,12 +477,12 @@ test('minimums follow bed edges through row direction changes; summaries and ref
   await type('plant-clearance-left', '50');
   await type('plant-clearance-top', '30');
   await type('plant-clearance-bottom', '20');
-  const before = structuredClone(globalThis.__editorCanvas.plan.areas[0].clearancesCm);
+  const before = structuredClone(canvasProps().plan.areas[0].clearancesCm);
   await choose('planting-area-direction', 'width');
-  assert.deepEqual(globalThis.__editorCanvas.plan.areas[0].clearancesCm, before);
+  assert.deepEqual(canvasProps().plan.areas[0].clearancesCm, before);
   assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 55 cm');
   await refreshAreaReferences();
-  assert.deepEqual(globalThis.__editorCanvas.plan.areas[0].clearancesCm, before);
+  assert.deepEqual(canvasProps().plan.areas[0].clearancesCm, before);
   await click('Summary');
   assert.match(document.body.textContent, /Actual clearances:/);
   assert.match(document.body.textContent, /left 55 cm/);

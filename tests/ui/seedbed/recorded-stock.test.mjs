@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
+  canvasProps,
   act,
   agenda,
   assignTransplant,
@@ -104,7 +105,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await click('Inspect bed');
   }
   if (!visible('aside[aria-label="Area details"]').length)
-    await act(async () => globalThis.__areaCanvas.onSelect(row.id));
+    await act(async () => canvasProps().selection.onSelect(row.id));
   assert.equal(visible('aside[aria-label="Calendar"]').length, 0);
   assert.match(visible('aside[aria-label="Area details"]')[0].textContent, /10 transplanted/);
   await click('Back to garden');

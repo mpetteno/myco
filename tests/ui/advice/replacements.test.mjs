@@ -6,6 +6,7 @@ import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   act,
   choose,
   click,
@@ -21,6 +22,7 @@ import {
   setRoot,
   suggestionsPanel,
   useBedEditor,
+  layoutEditorFixture,
 } from '../../support/ui/layout-editor.mjs';
 
 async function replaceWith(name) {
@@ -113,7 +115,7 @@ test('Suggestions explains blocked replacements without saving or changing a mix
   assert.match(article.textContent, /different plant positions or counts/);
   assert.equal(article.querySelector('button'), null);
   assert.equal(globalThis.__fixture.saves.length, 0);
-  assert.deepEqual(globalThis.__editorCanvas.plan, patternPlan(area));
+  assert.deepEqual(canvasProps().plan, patternPlan(area));
 });
 
 test('stale component actions cannot replace a changed target, changed pattern, removed entry or converted area', async () => {
@@ -126,13 +128,13 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   ];
   const original = patternPlan(area),
     writes = [];
-  globalThis.__fixture = {
+  globalThis.__fixture = layoutEditorFixture({
     ...replacementOptions(),
     saves: [],
     save: async () => {},
     historyEvents: [],
     seedMixtures: [],
-  };
+  });
   function Harness() {
     const editor = useBedEditor({
       bed: { ...bed, areaPlan: original },

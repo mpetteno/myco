@@ -8,7 +8,7 @@ import {
   act,
   button,
   calendar,
-  canvas,
+  canvasProps,
   change,
   chooser,
   click,
@@ -30,6 +30,7 @@ import {
   latestRecorded,
   move,
   open,
+  openPageAlone,
   planDay,
   planRows,
   plantSelectionPanel,
@@ -77,11 +78,11 @@ test('garden view controls sit beside the garden selector and draft state contro
 
   await editDraft(first.id);
   assert.equal(visible('[data-draft-seedbed]').length, 0);
-  assert.ok(!canvas().readOnly);
+  assert.ok(!canvasProps('garden').mode.readOnly);
   await switchPage('inspect');
   await switchView('layout');
   assert.equal(selectedGardenView(), 'Garden');
-  assert.equal(canvas().readOnly, true);
+  assert.equal(canvasProps('garden').mode.readOnly, true);
 });
 
 test('the compact app menu gives drafts access to Undo and Redo', async () => {
@@ -90,9 +91,9 @@ test('the compact app menu gives drafts access to Undo and Redo', async () => {
   await move(75);
   await click('App menu');
   await click('Undo');
-  assert.equal(canvas().beds[0].xCm, 0);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
   await click('Redo');
-  assert.equal(canvas().beds[0].xCm, 75);
+  assert.equal(canvasProps('garden').beds[0].xCm, 75);
 });
 
 test('Garden opens Today as read-only recorded state with no draft selector or editing controls', async () => {
@@ -100,7 +101,7 @@ test('Garden opens Today as read-only recorded state with no draft selector or e
   assert.equal(selectedPage(), 'inspect');
   assert.equal(stateSelector().selectedOptions[0].textContent, 'Actual state');
   assert.match(visible('[data-inspection-kind]')[0].textContent, /Current state/);
-  assert.equal(canvas().readOnly, true);
+  assert.equal(canvasProps('garden').mode.readOnly, true);
   assert.equal(visible('#garden-draft-choice').length, 0);
   assert.equal(button('Undo'), undefined);
   assert.equal(button('Add bed'), undefined);
@@ -132,21 +133,21 @@ test('reload restores Seedbed, the Drafts chooser, and the latest saved version 
   const latest = { ...second, version: 2, document: { ...second.document, beds: [{ ...garden.beds[0], xCm: 150 }] } };
   await open({ drafts: [draft(), latest] });
   assert.equal(selectedPage(), 'drafts');
-  assert.ok(!canvas().readOnly);
-  assert.equal(canvas().beds[0].xCm, 150);
+  assert.ok(!canvasProps('garden').mode.readOnly);
+  assert.equal(canvasProps('garden').beds[0].xCm, 150);
   assert.equal(visible('#garden-draft-choice').length, 0);
 
   await act(async () => root.unmount());
   await open({ drafts: [draft(), { ...latest, closedAt: day() }] });
   assert.equal(selectedPage(), 'drafts');
   assert.ok(visible('#garden-draft-choice')[0]);
-  assert.equal(canvas(), undefined);
+  assert.equal(canvasProps('garden'), undefined);
   await editDraft();
   await act(async () => root.unmount());
   await open({ drafts: [] });
   assert.equal(selectedPage(), 'drafts');
   assert.ok(button('New draft'));
-  assert.equal(canvas(), undefined);
+  assert.equal(canvasProps('garden'), undefined);
 });
 
 test('Italian page labels, named drafts and date arithmetic preserve canonical saved contents', async () => {
@@ -158,7 +159,7 @@ test('Italian page labels, named drafts and date arithmetic preserve canonical s
   assert.equal(stateSelector().selectedOptions[0].textContent, 'Stato attuale');
   await switchPage('drafts');
   assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
-  await editDraft();
+  await editDraft('draft-a', 'Vai alla bozza');
   assert.equal(f().draftWrites, undefined);
   assert.equal(dayInMonth('2026-01-31', '2026-02'), '2026-02-28');
   assert.equal(dayInMonth('2028-01-31', '2028-02'), '2028-02-29');
@@ -168,7 +169,7 @@ test('Italian page labels, named drafts and date arithmetic preserve canonical s
 });
 
 test('garden identity settings preserve draft layout, title and Undo and current-state context ignores drafts', async () => {
-  await open({
+  await openPageAlone({
     onCurrentState: (value) => {
       f().actual = value;
     },
@@ -181,9 +182,9 @@ test('garden identity settings preserve draft layout, title and Undo and current
   await submit();
   assert.equal(f().metadata.name, 'Renamed garden');
   assert.equal(f().drafts[0].title, 'Spring');
-  assert.equal(canvas().beds[0].xCm, 75);
+  assert.equal(canvasProps('garden').beds[0].xCm, 75);
   await click('Undo');
-  assert.equal(canvas().beds[0].xCm, 0);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
   assert.equal(f().actual.name, 'Renamed garden');
   assert.equal(f().actual.beds[0].xCm, 0);
 });
@@ -204,7 +205,7 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.equal(visible('[data-page-header]').length, 1);
   assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');
   assert.equal(button('Plan draft').disabled, true);
-  assert.equal(canvas(), undefined);
+  assert.equal(canvasProps('garden'), undefined);
   assert.equal(document.querySelector('dialog'), null);
   await editDraft();
   assert.equal(document.getElementById('garden-draft-choice'), null);
@@ -279,9 +280,9 @@ test('bed headers retain measurements and focus, and History preserves the mount
   await closeHistory();
   assert.ok(button('Back to garden'));
   await click('Back to garden');
-  assert.equal(canvas().beds[0].xCm, 50);
+  assert.equal(canvasProps('garden').beds[0].xCm, 50);
   await click('Undo');
-  assert.equal(canvas().beds[0].xCm, 0);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
   await switchPage('inspect');
   assert.equal(document.querySelector('dialog'), null, 'closing History must persist across view changes');
 });
@@ -348,7 +349,7 @@ test('opening a different draft bed from Actual state protects unapplied edits i
   await change(document.getElementById('bed-name'), 'New herb bed');
   await switchPage('inspect');
   await click('Back to garden');
-  await act(async () => canvas().onSelect(other.id, { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect(other.id, { activate: false }));
   await click('Inspect bed');
   await switchPage('drafts');
   assert.equal(selectedPage(), 'inspect');
@@ -362,10 +363,10 @@ test('switching inspection ends garden resize mode without changing the saved la
   await editDraft();
   await click('Select fixture bed');
   await click('Resize bed');
-  assert.equal(canvas().resizing, true);
+  assert.equal(canvasProps('garden').mode.resizing, true);
   await switchPage('inspect');
   await editDraft();
-  assert.equal(canvas().resizing, false);
+  assert.equal(canvasProps('garden').mode.resizing, false);
   assert.equal(f().draftWrites, undefined);
 });
 
@@ -388,7 +389,7 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await click('Back to garden');
   assert.equal(selectedPage(), 'drafts');
-  assert.ok(!canvas().readOnly);
+  assert.ok(!canvasProps('garden').mode.readOnly);
   await click('App menu');
   await click('Calendar');
   f().gardens = [];
@@ -407,11 +408,11 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
     root.render(h(I18nProvider, { locale: 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
   );
   assert.equal(selectedPage(), 'inspect');
-  assert.equal(canvas().readOnly, true);
+  assert.equal(canvasProps('garden').mode.readOnly, true);
   await switchPage('drafts');
   assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');
   await editDraft();
-  assert.ok(!canvas().readOnly);
+  assert.ok(!canvasProps('garden').mode.readOnly);
   await click('History');
   const draftHistory = historyPanel();
   await click('App menu');
@@ -492,7 +493,7 @@ test('garden and bed headers have separate controls for choosing and managing dr
   draftActionsButton.focus();
   await click('Draft actions');
   assert.equal(visible('#garden-draft-choice').length, 0);
-  assert.ok(canvas());
+  assert.ok(canvasProps('garden'));
   assert.ok(button('Rename draft'));
   await closeDialog();
   assert.equal(document.activeElement, draftActionsButton);
@@ -550,13 +551,13 @@ test('garden and bed camera toolbars use the same visible controls and route to 
     });
   assert.deepEqual(controls('Garden view'), ['Zoom in', 'Zoom out', 'Fit garden', 'Focus bed', 'Pan view']);
   await click('Fit garden');
-  assert.equal(canvas().cameraCommand.action, 'fit');
+  assert.equal(canvasProps('garden').camera.command.action, 'fit');
   await click('Edit bed');
   assert.deepEqual(controls('Bed view'), ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']);
   await click('Zoom in');
-  assert.equal(globalThis.__areaCanvas.cameraCommand.action, 'zoom-in');
+  assert.equal(canvasProps().camera.command.action, 'zoom-in');
   await click('Fit bed');
-  assert.equal(globalThis.__areaCanvas.cameraCommand.action, 'fit');
+  assert.equal(canvasProps().camera.command.action, 'fit');
 });
 
 test('desktop opens the right selection panel from the left toolbar and hides the tool in historical layouts', async () => {
@@ -576,7 +577,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   assert.ok(mapTools.contains(selector));
   assert.equal(plantSelectionPanel(), undefined);
   assert.equal(selector.getAttribute('aria-expanded'), 'false');
-  await act(async () => globalThis.__areaCanvas.onSelect(area.id));
+  await act(async () => canvasProps().selection.onSelect(area.id));
   assert.equal(button('Mark harvested'), undefined);
   await click('Select plants');
   const toolbar = plantSelectionPanel();
@@ -592,18 +593,18 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   assert.ok(toolbar.contains(button('Mark harvested')));
   assert.equal(button('Select plants'), selector);
   await click('Select all');
-  assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['0:0:0']);
+  assert.deepEqual([...canvasProps().plantSelection.positions], ['0:0:0']);
   assert.equal(button('Mark harvested').disabled, false);
   await click('Change area');
-  await act(async () => globalThis.__areaCanvas.onSelect(otherArea.id));
+  await act(async () => canvasProps().selection.onSelect(otherArea.id));
   await click('Select all');
-  assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['1:0:1']);
+  assert.deepEqual([...canvasProps().plantSelection.positions], ['1:0:1']);
   await click('Select plants');
   assert.equal(plantSelectionPanel(), undefined);
   assert.equal(selector.getAttribute('aria-expanded'), 'false');
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], shiftDay(day(), -1));
   await closeCalendar();
-  await act(async () => globalThis.__areaCanvas.onSelect(area.id));
+  await act(async () => canvasProps().selection.onSelect(area.id));
   assert.equal(button('Select plants'), undefined);
 });

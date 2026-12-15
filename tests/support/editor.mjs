@@ -20,16 +20,9 @@ writeFileSync(
   `import { createElement } from 'react';
   import { useScopedId } from ${JSON.stringify(resolve('src/shared/ui/FieldScope.tsx'))};
   export const BedPlantingMarks = () => null;
-  export const AreaPlanCanvas = (grouped) => {
-    const { selection, handlers, camera, mode, focus, ...rest } = grouped;
-    const { keyboard, ...picked } = selection ?? {};
-    const props = { ...rest, ...picked, keyboardSelection: keyboard, ...handlers, cameraCommand: camera?.command,
-      panning: camera?.panning, ...mode, focus: focus?.area, focusZoom: focus?.zoom };
-    const id = useScopedId('bed-area-canvas');
-    const keyboardEnabled = !props.focus && (!props.readOnly || props.keyboardSelection);
-    globalThis.__areaCanvas = props; globalThis.__editorCanvas = props;
-    return createElement('div', { 'data-testid': 'bed-canvas', id: keyboardEnabled ? id : undefined,
-      tabIndex: keyboardEnabled ? 0 : undefined });
+  export const AreaPlanCanvas = (props) => {
+    globalThis.__areaCanvas = props;
+    return createElement('div', { 'data-testid': 'bed-canvas', id: useScopedId('bed-area-canvas'), tabIndex: 0 });
   };`,
 );
 
@@ -37,11 +30,11 @@ writeFileSync(
   gardenCanvas,
   `import { createElement } from 'react';
   export const gardenCanvasId = 'garden-canvas';
-  export const GardenCanvas = (grouped) => {
-    const { selection, camera, handlers, mode, ...rest } = grouped;
-    const props = { ...rest, ...selection, cameraCommand: camera?.command, panning: camera?.panning, ...handlers, ...mode };
-    globalThis.__gardenCanvas = props;
-    return createElement('button', { ref: node => { if (node) node.fixtureProps = props; }, disabled: !props.beds.length, onClick: () => props.onSelect(props.beds[0].id, { activate: true }) }, 'Select fixture bed'); };`,
+  export const GardenCanvas = (props) => createElement('button', {
+    ref: (node) => { if (node) node.fixtureProps = props; },
+    disabled: !props.beds.length,
+    onClick: () => props.selection.onSelect(props.beds[0].id, { activate: true }),
+  }, 'Select fixture bed');`,
 );
 
 writeFileSync(
@@ -75,6 +68,16 @@ export const loadEditor = () =>
   });
 
 export const cleanupEditor = cleanupModules;
+
+/**
+ * The props the stand-in canvas last received, grouped as the real canvas takes them: the
+ * bed's area drawing, or with 'garden' the garden drawing on screen (undefined when none is).
+ */
+export function canvasProps(drawing = 'area') {
+  if (drawing === 'area') return globalThis.__areaCanvas;
+  const shown = [...document.querySelectorAll('button')].filter((item) => !item.closest('[hidden]'));
+  return shown.find((item) => item.textContent === 'Select fixture bed')?.fixtureProps;
+}
 
 /** A copy of the history records the editor stand-ins hold now, for `assertNoHistoryWrite`. */
 export const historySnapshot = () => structuredClone(globalThis.__fixture.historyEvents ?? []);

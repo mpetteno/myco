@@ -6,7 +6,7 @@ import {
   act,
   button,
   calendar,
-  canvas,
+  canvasProps,
   change,
   click,
   closeDialog,
@@ -64,15 +64,15 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   await change(width, '200');
   await click('Update garden');
   assert.ok(document.querySelector('#garden-settings-panel [role="alert"]').textContent);
-  assert.equal(canvas().dimensions.widthCm, 500);
+  assert.equal(canvasProps('garden').dimensions.widthCm, 500);
   await change(width, '620');
   await click('Update garden');
   assert.equal(document.querySelector('dialog'), null);
-  assert.equal(canvas().dimensions.widthCm, 620);
+  assert.equal(canvasProps('garden').dimensions.widthCm, 620);
   assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
   assert.equal(f().historyEvents[0].document.dimensions.widthCm, 500);
   await click('Undo');
-  assert.equal(canvas().dimensions.widthCm, 500);
+  assert.equal(canvasProps('garden').dimensions.widthCm, 500);
 });
 
 test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
@@ -94,7 +94,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
     assert.equal(settingsPanel.getAttribute('aria-label'), 'Garden settings');
     assert.equal(visible(`aside[aria-label="${activityTool}"]`).length, 0);
     assert.equal(document.querySelector('dialog'), null);
-    assert.ok(canvas());
+    assert.ok(canvasProps('garden'));
     await click('Rename garden');
     assert.ok(settingsPanel.querySelector('#garden-identity-name'));
     await click('Back to garden settings');
@@ -111,7 +111,8 @@ test('garden toolbar panels replace each other and return focus the same way in 
     assert.ok(document.querySelector('dialog[open]'));
     assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
     await closeDialog();
-    if (activityTool === 'History') await act(async () => canvas().onSelect(null, { activate: false }));
+    if (activityTool === 'History')
+      await act(async () => canvasProps('garden').selection.onSelect(null, { activate: false }));
   }
   await click('Add bed');
   assert.equal(document.querySelector('dialog'), null);
@@ -134,7 +135,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   assert.match(gardenRecap.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw50 L · 2 kg/);
   assert.equal(summary.getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('dialog'), null);
-  assert.ok(canvas());
+  assert.ok(canvasProps('garden'));
   await click('Summary');
   assert.equal(document.getElementById(gardenRecap.id), null);
   await click('Summary');
@@ -148,7 +149,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   assert.ok(panel.classList.contains('editor-calendar-panel'));
   assert.equal(toggle.getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('dialog'), null);
-  assert.ok(canvas());
+  assert.ok(canvasProps('garden'));
   await click('Bed summary');
   assert.equal(document.getElementById(panel.id), null);
   await click('Edit bed');
@@ -248,8 +249,8 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
   assert.equal(document.querySelector('dialog'), null);
   assert.match(panel.textContent, /400 × 500 cm/);
   assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw25 L · 1 kg/);
-  assert.equal(canvas().readOnly, true);
-  assert.equal(canvas().dimensions.widthCm, 400);
+  assert.equal(canvasProps('garden').mode.readOnly, true);
+  assert.equal(canvasProps('garden').dimensions.widthCm, 400);
   assert.equal(button('Calendar').getAttribute('aria-pressed'), 'false');
   await click('Hide controls');
   assert.equal(document.activeElement, summary);

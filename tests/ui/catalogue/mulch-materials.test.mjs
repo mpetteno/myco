@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, root, setRoot } from '../../support/ui/dom.mjs';
 
@@ -35,7 +36,12 @@ async function type(id, value) {
 }
 
 async function open(data, loadError = false) {
-  globalThis.__fixture = { mulchCatalogue: data, mulchLoadError: loadError, writes: [], removals: [] };
+  globalThis.__fixture = catalogueFixture({
+    mulchCatalogue: data,
+    mulchLoadError: loadError,
+    writes: [],
+    removals: [],
+  });
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(MulchCataloguePanel, { userId: 'user-a' })));
 }

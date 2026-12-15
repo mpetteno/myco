@@ -11,6 +11,7 @@ import {
   openBed,
   selectArea,
   type,
+  deselectBed,
 } from '../../support/ui/layout-editor.mjs';
 
 test('Recap groups plant totals by type, shows area dimensions and updates without making edits', async () => {
@@ -61,6 +62,7 @@ test('garden Recap totals plants across copied beds and shows their full footpri
   );
   const fixture = globalThis.__fixture,
     writes = fixture.saves.length;
+  await deselectBed();
   await click('Summary');
   const recap = document.querySelector('aside[aria-label="Garden summary"]');
   assert.equal(document.querySelector('dialog'), null);
@@ -80,6 +82,7 @@ test('garden Recap totals plants across copied beds and shows their full footpri
 test('garden Recap shows zero plants while counting beds without planting plans', async () => {
   await openBed();
   await click('Back to garden');
+  await deselectBed();
   await click('Summary');
   const recap = document.querySelector('aside[aria-label="Garden summary"]');
   assert.match(recap.textContent, /No plant rows or broadcast sowing in these beds yet/);

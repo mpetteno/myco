@@ -12,6 +12,7 @@ import { after } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../loader.mjs';
 import { shellRoot } from '../shell.mjs';
+import { catalogueFixture } from '../stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../stand-ins/plugin.mjs';
 
 const fixtures = {
@@ -76,38 +77,41 @@ export const button = (text) =>
   );
 
 export async function click(text) {
-  if (!button(text) && ['Gardens', 'Catalogue', 'Calendar'].includes(text) && button('Menu'))
-    await act(async () => button('Menu').click());
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
 }
 
+/** Opens the app's Menu, then the destination `text` in it. */
+export async function openFromMenu(text) {
+  await click('Menu');
+  await click(text);
+}
+
+const sectionLabels = {
+  families: ['Plants', 'Families'],
+  plants: ['Plants', 'Crops'],
+  plant_cultivars: ['Plants', 'Cultivars'],
+  seed_mixtures: ['Plants', 'Seed mixtures'],
+  calendar_profiles: ['Calendar', 'Configure calendars'],
+  calendar_coverage: ['Calendar', 'Configure calendar coverage'],
+  plant_calendar_entries: ['Calendar', 'Growing calendar'],
+  materials: ['Mulch', 'Mulch materials'],
+  mulch_categories: ['Mulch', 'Configure mulch categories'],
+};
+
+/** Shows a catalogue section: clicks its group (Plants, Calendar or Mulch), then the section. */
+export async function showCatalogueSection(section) {
+  assert.ok(sectionLabels[section], 'Unknown catalogue section ' + section);
+  const [group, label] = sectionLabels[section];
+  await click(group);
+  const target = [...document.querySelectorAll('[aria-label="Catalogue sections"] button')].find(
+    (item) => item.textContent.trim() === label,
+  );
+  assert.ok(target, `Missing section ${label} in ${group}`);
+  await act(async () => target.click());
+}
+
 export async function change(id, value) {
-  if (id === 'catalogue-section') {
-    const labels = {
-      families: 'Families',
-      plants: 'Crops',
-      plant_cultivars: 'Cultivars',
-      seed_mixtures: 'Seed mixtures',
-      calendar_profiles: 'Configure calendars',
-      calendar_coverage: 'Configure calendar coverage',
-      plant_calendar_entries: 'Growing calendar',
-      materials: 'Mulch materials',
-      mulch_categories: 'Configure mulch categories',
-    };
-    const group = ['families', 'plants', 'plant_cultivars', 'seed_mixtures'].includes(value)
-      ? 'Plants'
-      : ['materials', 'mulch_categories'].includes(value)
-        ? 'Mulch'
-        : 'Calendar';
-    await click(group);
-    const target = [...document.querySelectorAll('[aria-label="Catalogue sections"] button')].find(
-      (item) => item.textContent.trim() === labels[value],
-    );
-    assert.ok(target, 'Missing section ' + value);
-    await act(async () => target.click());
-    return;
-  }
   const element = document.getElementById(id);
   assert.ok(element, 'Missing ' + id);
   await act(async () => {
@@ -247,7 +251,7 @@ export function fixture(isAdmin = true) {
 }
 
 export async function open(Component, props, data = fixture()) {
-  globalThis.__fixture = data;
+  globalThis.__fixture = catalogueFixture(data);
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Component, props)));
 }

@@ -13,6 +13,8 @@ import {
   GrowingCalendar,
   open,
   root,
+  openFromMenu,
+  showCatalogueSection,
 } from '../../support/ui/catalogue.mjs';
 
 function withStore(active) {
@@ -52,14 +54,14 @@ test('workspace opens a dedicated catalogue and returns without remounting or lo
   );
   assert.equal(document.querySelectorAll('dialog button[aria-label^="Switch to"]').length, 0);
   await click('Close');
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   assert.equal(document.querySelector('dialog'), null);
   const editor = document.querySelector('[data-testid="garden"]');
   assert.ok(editor.closest('[hidden]'));
   assert.ok(editor.closest('[inert]'));
   assert.equal(editor.dataset.paused, 'true');
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
-  await change('catalogue-section', 'materials');
+  await showCatalogueSection('materials');
   await click('Back to garden');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.querySelector('[data-testid="garden"]'), editor);
@@ -75,7 +77,7 @@ test('catalogue is available before creating a garden', async () => {
   assert.equal(button('Mulch catalogue'), undefined);
   assert.equal(button('Catalogue'), undefined);
   assert.ok(button('App menu'));
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   assert.ok(document.querySelector('[aria-label="Catalogue groups"]'));
   await click('Back to gardens');
   assert.ok(button('Create a garden'));
@@ -92,7 +94,7 @@ test('reload reopens Catalogue and Back returns to the garden', async () => {
   };
   const props = { user: { id: 'admin' } };
   await open(GardensWorkspace, props, withStore(active));
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   await act(async () => root.unmount());
   await open(GardensWorkspace, props, withStore(active));
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
@@ -182,7 +184,7 @@ test('direct garden catalogue navigation returns straight to the preserved draft
   await open(GardensWorkspace, { user: { id: 'admin' } }, withStore(active));
   await click('Edit fixture plan');
   const editor = document.querySelector('[data-testid="garden"]');
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
   await click('Back to garden');
   assert.equal(document.querySelector('dialog'), null);
@@ -220,7 +222,7 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
     [...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map((item) => item.textContent),
     ['Plants', 'Mulch', 'Products', 'Data'],
   );
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit');
   await change('details-name', 'Changed');
   await click('Back to catalogue');
@@ -245,7 +247,7 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
   await click('Mulch');
   await click('Discard and leave');
   assert.ok(button('Add mulch type'));
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   assert.equal(document.getElementById('details-name').value, 'Watermelon');
 });
 
@@ -272,7 +274,7 @@ test('ordinary users browse groups without administrator configuration or editin
 
 test('readers see the whole page without editing or saving controls', async () => {
   await open(CataloguePage, { userId: 'reader', onBack: () => {} }, fixture(false));
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('h4').length, 6);
   assert.equal(button('Save'), undefined);
@@ -358,7 +360,7 @@ test('calendar load failures allow retry and missing regional coverage remains e
 
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
   await open(CataloguePage, { userId: 'admin', onBack: () => {} });
-  await change('catalogue-section', 'families');
+  await showCatalogueSection('families');
   await click('Edit');
   await change('catalogue-entry-name', 'Changed family');
   await click('Back to catalogue');
@@ -400,7 +402,7 @@ test('catalogue starts at Families, uses compact lists and retains saved family 
 test('read-only family, mixture and mulch details preserve access without save actions', async () => {
   await open(CataloguePage, { userId: 'reader', onBack() {} }, fixture(false));
   for (const section of ['families', 'seed_mixtures', 'materials']) {
-    await change('catalogue-section', section);
+    await showCatalogueSection(section);
     await click('View');
     assert.ok(document.querySelector('form'));
     assert.equal(document.querySelector('button[type="submit"]'), null);
@@ -425,7 +427,7 @@ for (const admin of [true, false])
       ...(admin ? ['mulch_categories'] : []),
     ];
     for (const section of sections) {
-      await change('catalogue-section', section);
+      await showCatalogueSection(section);
       const messages = [...document.querySelectorAll('p')].filter(
         (item) => !item.closest('[hidden]') && item.textContent.startsWith('Shared across all gardens.'),
       );
@@ -493,7 +495,7 @@ test('crops explain guidance cleanup and keep their Remove action after a failed
   data.catalogue.cultivars = [];
   data.references.plant_cultivars = [];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Remove Watermelon');
   assert.match(document.querySelector('dialog').textContent, /care, planting depths, companion rules/);
   data.removalError = '23503';
@@ -511,7 +513,7 @@ test('seed mixtures and mulch categories have confirmed removal with pending-req
   const data = fixture();
   data.mulchCatalogue.types = [];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'seed_mixtures');
+  await showCatalogueSection('seed_mixtures');
   await click('Remove Cover mix');
   let release;
   const held = new Promise((resolve) => {
@@ -524,7 +526,7 @@ test('seed mixtures and mulch categories have confirmed removal with pending-req
   await act(async () => release());
   assert.equal(button('Remove Cover mix'), undefined);
   assert.equal(data.removals.at(-1).kind, 'seed_mixture');
-  await change('catalogue-section', 'mulch_categories');
+  await showCatalogueSection('mulch_categories');
   await click('Remove Organic');
   data.removalError = '23503';
   await click('Remove from catalogue');
@@ -538,7 +540,7 @@ test('seed mixtures and mulch categories have confirmed removal with pending-req
 test('readers have no Remove actions in any plant section or mulch category configuration', async () => {
   await open(CataloguePage, { userId: 'reader', onBack() {} }, fixture(false));
   for (const section of ['families', 'plants', 'plant_cultivars', 'seed_mixtures', 'materials']) {
-    await change('catalogue-section', section);
+    await showCatalogueSection(section);
     assert.equal(button('Remove'), undefined);
   }
   assert.equal(button('Configure mulch categories'), undefined);

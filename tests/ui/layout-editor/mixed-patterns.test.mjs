@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   act,
   button,
   choose,
@@ -30,7 +31,7 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
   assert.equal(globalThis.__fixture.saves.length, 0);
   await choose('row-pattern', 'alternating');
-  assert.equal(globalThis.__editorCanvas.plan.version, 6);
+  assert.equal(canvasProps().plan.version, 6);
   assert.equal(globalThis.__fixture.saves.length, 0);
   await click('Back to garden');
   assert.ok(button('Keep editing'));
@@ -105,14 +106,14 @@ test('mixed pattern conversion reviews the retained crop, cancels safely and res
 test('discarding an incomplete first mixed pattern restores the single crop without saving', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
   await choose('row-pattern', 'in-row');
-  assert.equal(globalThis.__editorCanvas.plan.version, 6);
+  assert.equal(canvasProps().plan.version, 6);
   await click('Back to garden');
   await click('Discard and return');
   assert.equal(globalThis.__fixture.saves.length, 0);
   await click('Select fixture bed');
   await click('Edit bed');
   await selectArea();
-  assert.equal(globalThis.__editorCanvas.plan.version, 6);
+  assert.equal(canvasProps().plan.version, 6);
   assert.equal(document.getElementById('row-pattern').value, 'single');
 });
 
@@ -147,7 +148,7 @@ test('numeric bed resizing scales mixed areas while retaining snapshots, pattern
   assert.equal(saved.lengthCm, 265);
   assert.deepEqual(saved.pattern, area.pattern);
   assert.deepEqual(saved.clearancesCm, { left: 20 });
-  assert.deepEqual(globalThis.__editorCanvas.plan.areas[0], saved);
+  assert.deepEqual(canvasProps().plan.areas[0], saved);
 });
 
 test('within-row controls default to Repeat, preserve crop identities, autosave schemes and support Undo/Redo', async () => {
@@ -254,7 +255,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   const first = singleColor();
   assert.ok(first);
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect('other-bed', { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect('other-bed', { activate: false }));
   await click('Edit bed');
   await selectArea();
   const colors = mixed.pattern.entries.map(
@@ -264,7 +265,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   assert.equal(new Set(colors).size, 8);
   assert.equal(colors[0], first, 'the same crop retains its color in another bed and pattern');
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect('third-bed', { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect('third-bed', { activate: false }));
   await click('Edit bed');
   await selectArea();
   assert.equal(new Set([...colors, singleColor()]).size, 9, 'the ninth crop must not reuse the first eight colors');

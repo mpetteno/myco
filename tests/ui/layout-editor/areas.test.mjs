@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   AreaCanvasInfo,
   BedResizeHandles,
   act,
@@ -59,12 +60,12 @@ test('area resize commits balance borders, compress rows, reject cropping and ke
   await openBed();
   await click('Add area');
   await type('planting-row-count', '3');
-  const id = globalThis.__editorCanvas.plan.areas[0].id;
-  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 0, yCm: 0, widthCm: 80, lengthCm: 200 }));
+  const id = canvasProps().plan.areas[0].id;
+  await act(async () => canvasProps().handlers.onBounds(id, { xCm: 0, yCm: 0, widthCm: 80, lengthCm: 200 }));
   assert.match(document.body.textContent, /Row gaps reach 25 cm/);
   assert.doesNotMatch(document.body.textContent, /All changes saved|Saving…/);
-  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 0, yCm: 0, widthCm: 35, lengthCm: 200 }));
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, 80);
+  await act(async () => canvasProps().handlers.onBounds(id, { xCm: 0, yCm: 0, widthCm: 35, lengthCm: 200 }));
+  assert.equal(canvasProps().plan.areas[0].widthCm, 80);
 
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 80);
 });
@@ -138,12 +139,12 @@ test('inline area focus keeps the bed page, editable panels and autosave history
   const canvas = document.querySelector('[data-testid="bed-canvas"]');
   assert.ok(button('Back to garden'));
   assert.equal(button('Close calendar'), undefined);
-  assert.equal(globalThis.__editorCanvas.cameraCommand.action, 'focus');
+  assert.equal(canvasProps().camera.command.action, 'focus');
   const writes = globalThis.__fixture.saves.length;
   await click('Zoom out');
-  assert.equal(globalThis.__editorCanvas.cameraCommand.action, 'zoom-out');
+  assert.equal(canvasProps().camera.command.action, 'zoom-out');
   await click('Focus area');
-  assert.equal(globalThis.__editorCanvas.cameraCommand.action, 'focus');
+  assert.equal(canvasProps().camera.command.action, 'focus');
   assert.equal(document.getElementById('bed-inspector').hidden, false, 'focus keeps the inline controls open');
   await selectArea();
   assert.equal(document.querySelector('[data-testid="bed-canvas"]'), canvas);
@@ -163,12 +164,12 @@ test('expanding a focused area autosaves the changed neighbour in the same garde
   await click('Add area');
   await click('Split selected area');
   const fixture = globalThis.__fixture;
-  const [first, second] = globalThis.__editorCanvas.plan.areas;
+  const [first, second] = canvasProps().plan.areas;
   await selectArea(first.id);
   await click('Focus area');
   const writes = fixture.saves.length,
     version = fixture.currentGarden.version;
-  await act(async () => globalThis.__editorCanvas.onBounds(first.id, { ...first, lengthCm: 120 }));
+  await act(async () => canvasProps().handlers.onBounds(first.id, { ...first, lengthCm: 120 }));
   assert.equal(fixture.saves.length, writes + 1);
   assert.equal(fixture.currentGarden.version, version + 1);
   const saved = fixture.saves.at(-1).beds[0].areaPlan.areas;
@@ -176,12 +177,12 @@ test('expanding a focused area autosaves the changed neighbour in the same garde
   assert.equal(saved[1].yCm, 120);
   assert.equal(saved[1].lengthCm, 80);
   assert.equal(saved[1].rowCount, second.rowCount);
-  await act(async () => globalThis.__editorCanvas.onBounds(first.id, { ...first, lengthCm: 175 }));
+  await act(async () => canvasProps().handlers.onBounds(first.id, { ...first, lengthCm: 175 }));
   assert.equal(fixture.saves.length, writes + 1, 'a neighbour with no room for plants rejects the whole resize');
   await click('Fit bed');
   await click('Back to garden');
   await click('Edit bed');
-  assert.deepEqual(globalThis.__editorCanvas.plan.areas, saved);
+  assert.deepEqual(canvasProps().plan.areas, saved);
 });
 
 test('area fields reset independently, omit orientation sizes and automatic-count wording, and use a red removal button', async () => {
@@ -213,7 +214,7 @@ test('areas cannot be created without a catalogue crop or seed mixture', async (
     },
   });
   await click('Add area');
-  assert.equal(globalThis.__editorCanvas.plan.areas.length, 0);
+  assert.equal(canvasProps().plan.areas.length, 0);
   assert.equal(globalThis.__fixture.saves.length, 0);
   assert.match(document.body.textContent, /Add a crop or seed mixture/);
 });
@@ -280,33 +281,33 @@ test('area deletion and confirmed clearing can restore complete planting and mul
   const area = rows({ mulch: [{ id: 'mulch-layer', material: straw }] });
   const otherBed = { ...bed, id: 'other-bed', xCm: 200, areaPlan: areaPlan(rows({ id: 'other-area' })) };
   await openBed({ ...bed, areaPlan: { ...areaPlan(area), groundWork } }, { otherBeds: [otherBed] });
-  const original = structuredClone(globalThis.__editorCanvas.plan);
+  const original = structuredClone(canvasProps().plan);
   await click('Remove selected area');
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
   await click('Undo');
-  assert.deepEqual(globalThis.__editorCanvas.plan, original);
+  assert.deepEqual(canvasProps().plan, original);
   assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0].areaPlan, original);
-  assert.equal(globalThis.__editorCanvas.selectedId, null);
+  assert.equal(canvasProps().selection.selectedId, null);
   await selectArea();
   assert.equal(button('Delete all areas'), undefined);
   const sections = [...document.querySelectorAll('#bed-inspector details')];
   assert.ok(sections.every((section) => section.querySelector('summary').textContent !== 'Plan tools'));
   assert.equal(sections.find((section) => section.querySelector('summary').textContent === 'Area actions').open, true);
-  await act(async () => globalThis.__editorCanvas.onSelect(null));
+  await act(async () => canvasProps().selection.onSelect(null));
   assert.ok(document.querySelector('#bed-inspector').contains(button('Delete all areas')));
   const count = globalThis.__fixture.saves.length;
   await click('Delete all areas');
   assert.equal(globalThis.__fixture.saves.length, count, 'opening confirmation does not clear');
   await click('Keep areas');
-  assert.deepEqual(globalThis.__editorCanvas.plan, original);
+  assert.deepEqual(canvasProps().plan, original);
   await click('Delete all areas');
   await confirmDeleteAllAreas();
   assert.equal(button('Delete all areas'), undefined);
-  assert.equal(globalThis.__editorCanvas.plan.areas.length, 0);
+  assert.equal(canvasProps().plan.areas.length, 0);
   assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.groundWork, groundWork);
   assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[1].areaPlan, otherBed.areaPlan);
   await click('Undo');
-  assert.deepEqual(globalThis.__editorCanvas.plan, original);
+  assert.deepEqual(canvasProps().plan, original);
 });
 
 test('undoing a zoomed area keeps the bed page usable', async () => {
@@ -316,7 +317,7 @@ test('undoing a zoomed area keeps the bed page usable', async () => {
   assert.ok(button('Fit bed'));
   await click('Undo');
   assert.ok(button('Back to garden'));
-  assert.equal(globalThis.__editorCanvas.plan.areas.length, 0);
+  assert.equal(canvasProps().plan.areas.length, 0);
   assert.equal(button('Undo').disabled, true);
 });
 
@@ -335,67 +336,67 @@ test('numeric geometry rejects overflow and off-grid input and saves valid posit
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].xCm, 100);
   await click('Back to garden');
   await click('Undo');
-  assert.equal(globalThis.__gardenCanvas.beds[0].xCm, 0);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
   await click('Select fixture bed');
   await click('Edit bed');
   await click('Add area');
   await type('area-bounds-xCm', '25');
   await click('Update area bounds');
   assert.match(document.body.textContent, /extend outside the bed/);
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].xCm, 0);
+  assert.equal(canvasProps().plan.areas[0].xCm, 0);
   await type('area-bounds-xCm', '0');
   await type('area-bounds-lengthCm', '150');
   await click('Update area bounds');
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].lengthCm, 150);
   await click('Undo');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].lengthCm, 200);
+  assert.equal(canvasProps().plan.areas[0].lengthCm, 200);
 });
 
 test('explicit area resize survives adjustments and ends on Done, deselection, undo and redo', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ id: 'resize-area' })) });
-  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.equal(canvasProps().mode.resizing, false);
   await click('Resize area');
-  assert.equal(globalThis.__editorCanvas.resizing, true);
-  const area = globalThis.__editorCanvas.plan.areas[0];
-  await act(async () => globalThis.__editorCanvas.onBounds(area.id, { ...area, widthCm: area.widthCm - 5 }));
-  assert.equal(globalThis.__editorCanvas.resizing, true);
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, area.widthCm - 5);
+  assert.equal(canvasProps().mode.resizing, true);
+  const area = canvasProps().plan.areas[0];
+  await act(async () => canvasProps().handlers.onBounds(area.id, { ...area, widthCm: area.widthCm - 5 }));
+  assert.equal(canvasProps().mode.resizing, true);
+  assert.equal(canvasProps().plan.areas[0].widthCm, area.widthCm - 5);
   await click('Done resizing');
-  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.equal(canvasProps().mode.resizing, false);
   await click('Resize area');
-  await act(async () => globalThis.__editorCanvas.onSelect(null));
-  assert.equal(globalThis.__editorCanvas.resizing, false);
+  await act(async () => canvasProps().selection.onSelect(null));
+  assert.equal(canvasProps().mode.resizing, false);
   await click('Undo');
-  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.equal(canvasProps().mode.resizing, false);
   assert.equal(button('Redo').disabled, false);
   await click('Redo');
-  assert.equal(globalThis.__editorCanvas.resizing, false);
-  await act(async () => globalThis.__editorCanvas.onSelect('resize-area'));
+  assert.equal(canvasProps().mode.resizing, false);
+  await act(async () => canvasProps().selection.onSelect('resize-area'));
   await click('Pan view');
-  assert.equal(globalThis.__editorCanvas.panning, true);
+  assert.equal(canvasProps().camera.panning, true);
   await click('Resize area');
-  assert.equal(globalThis.__editorCanvas.panning, false);
-  assert.equal(globalThis.__editorCanvas.resizing, true);
+  assert.equal(canvasProps().camera.panning, false);
+  assert.equal(canvasProps().mode.resizing, true);
   await click('Pan view');
-  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.equal(canvasProps().mode.resizing, false);
   await click('Pan view');
   await selectArea();
-  assert.equal(globalThis.__editorCanvas.panning, false);
+  assert.equal(canvasProps().camera.panning, false);
 });
 
 test('creating an area starts resizing; focused editor shares mode and visible redo', async () => {
   await openBed();
   await click('Add area');
-  assert.equal(globalThis.__editorCanvas.resizing, true);
-  const id = globalThis.__editorCanvas.selectedId;
-  await act(async () => globalThis.__editorCanvas.onOpenArea({ kind: 'planting', id }));
-  assert.equal(globalThis.__editorCanvas.resizing, true);
+  assert.equal(canvasProps().mode.resizing, true);
+  const id = canvasProps().selection.selectedId;
+  await act(async () => canvasProps().handlers.onOpenArea({ kind: 'planting', id }));
+  assert.equal(canvasProps().mode.resizing, true);
   await click('Done resizing');
-  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.equal(canvasProps().mode.resizing, false);
   assert.ok(button('Redo'));
   assert.equal(button('Redo').disabled, true);
   await click('Undo');
   assert.ok(button('Back to garden'));
   await click('Redo');
-  assert.equal(globalThis.__editorCanvas.resizing, false);
+  assert.equal(canvasProps().mode.resizing, false);
 });

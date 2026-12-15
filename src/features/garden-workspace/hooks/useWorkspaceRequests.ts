@@ -98,16 +98,15 @@ export function useWorkspaceRequests(gardenId: string): WorkspaceRequests {
   };
 }
 
-/** The full calendar: open in the workspace, or in the app when the app owns it. */
+/** The full calendar, which the app opens and closes. */
 export function useFullCalendar(
   props: WorkspaceProps,
   { phone, metadata, isAlive, setAction }: FullUse,
 ): WorkspaceFull {
-  const [localFullOpen, setLocalFullOpen] = useState(false);
   const [fullVisit, setFullVisit] = useState(false);
   const [fullRevision, setFullRevision] = useState(0);
   const [fullSelection, setFullSelection] = useState<FullSelection>();
-  const fullOpen = props.fullCalendar?.active ?? localFullOpen;
+  const fullOpen = props.fullCalendar.active;
   const fullOpenRef = useLatest(fullOpen);
   const fullGeneration = useRef(0);
 
@@ -120,15 +119,13 @@ export function useFullCalendar(
 
   function openFullCalendar() {
     setFullVisit(true);
-    if (props.onOpenCalendar) props.onOpenCalendar();
-    else setLocalFullOpen(true);
+    props.onOpenCalendar();
   }
 
   function closeFullCalendar() {
     fullGeneration.current++;
     setFullSelection(undefined);
-    if (props.fullCalendar) props.fullCalendar.onBack();
-    else setLocalFullOpen(false);
+    props.fullCalendar.onBack();
   }
 
   async function openFullEntry(entry: WorkEntry) {

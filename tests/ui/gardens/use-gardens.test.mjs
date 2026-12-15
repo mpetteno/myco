@@ -4,6 +4,7 @@ import { resolve, join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { gardensFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
 const entry = join(directory, 'entry.ts');
@@ -27,7 +28,7 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
       updatedAt: '2026-11-24',
     },
     second = { ...first, id: 'second', name: 'Other' };
-  globalThis.__fixture = { gardens: [first, second], gardenDeletions: [] };
+  globalThis.__fixture = gardensFixture({ gardens: [first, second], gardenDeletions: [] });
   let store;
   function Probe() {
     store = useGardens('owner');
@@ -37,9 +38,7 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
   await act(async () => root.render(createElement(Probe)));
   assert.equal(store.active.id, 'first');
   assert.equal(store.gardens.length, 2);
-  globalThis.__fixture.gardenDelete = async () => {
-    throw Error('Offline');
-  };
+  globalThis.__fixture.failing('deleteGarden', Error('Offline'));
   await act(async () => assert.rejects(store.remove(store.active), /Offline/));
   assert.equal(store.active.id, 'first');
   assert.equal(store.gardens.length, 2);
@@ -79,7 +78,7 @@ test('reload restores the chosen garden for that user and falls back when access
   window.sessionStorage.clear();
   const first = { id: 'first', name: 'Garden', beds: [] };
   const second = { id: 'second', name: 'Other garden', beds: [] };
-  globalThis.__fixture = { gardens: [first, second] };
+  globalThis.__fixture = gardensFixture({ gardens: [first, second] });
   let store;
   function Probe({ owner }) {
     store = useGardens(owner);

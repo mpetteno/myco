@@ -48,9 +48,7 @@ test('failed planning keeps reviewed fields and blocks duplicate submissions whi
   await manualPlan();
   await choosePlanDate(planRows()[0], day());
   await change(field('Title'), 'Reviewed plan');
-  f().planSave = async () => {
-    throw Error('Planning unavailable');
-  };
+  f().failing('savePlan', Error('Planning unavailable'));
   await submit();
   assert.match(currentForm().textContent, /Planning unavailable/);
   assert.equal(field('Title').value, 'Reviewed plan');
@@ -431,9 +429,7 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   assert.equal(field('Date').value, day());
   await change(field('Notes'), 'Sowed the nursery tray.');
   await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
-  f().completionSave = () => {
-    throw Error('Recording unavailable');
-  };
+  f().failing('recordCompletion', Error('Recording unavailable'));
   await click('Record done');
   assert.match(currentForm().textContent, /Recording unavailable/);
   assert.equal(f().tasks.length, 0);
@@ -531,7 +527,7 @@ for (const recorded of [false, true]) {
         { ...task, id: 'weed-greens', bedId: greens.id, order: 4, title: 'Weed greens', status: 'planned' },
       ],
     });
-    await editDraft();
+    await editDraft('draft-a', 'Vai alla bozza');
     await click('Pianifica bozza');
     assert.equal(Boolean(currentForm()), !recorded);
     const groups = [...document.querySelectorAll('[data-draft-activity-group]')];
@@ -658,9 +654,7 @@ test('a returned manual activity keeps its editable type and checklist after a l
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  f().unplanSave = () => {
-    throw Error('Unplan failed');
-  };
+  f().failing('unplan', Error('Unplan failed'));
   await click('Unplan · Water seedlings');
   assert.equal(f().tasks.length, 1);
   assert.equal(planRows().length, 0);

@@ -14,11 +14,12 @@ import {
   navigationFixture,
   open,
   root,
+  showCatalogueSection,
 } from '../../support/ui/catalogue.mjs';
 
 test('mixture editing validates total weight, preserves failed edits and saves components together', async () => {
   await open(CataloguePage, { userId: 'admin', onBack: () => {} });
-  await change('catalogue-section', 'seed_mixtures');
+  await showCatalogueSection('seed_mixtures');
   assert.match(document.body.textContent, /Cover mix/);
   await click('Edit');
   await change('mixture-percentage-0', '60');
@@ -46,7 +47,7 @@ test('mixture editing validates total weight, preserves failed edits and saves c
 test('all fields edit directly and one Save submits the complete crop draft; failures preserve it', async () => {
   const data = fixture();
   await open(CataloguePage, { userId: 'admin', onBack: () => {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('form').length, 1);
   assert.equal(document.querySelectorAll('button[type="submit"]').length, 1);
@@ -82,7 +83,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
 test('cultivar edits preserve inheritance and save care, depths, rotation and calendar overrides together', async () => {
   const data = fixture();
   await open(CataloguePage, { userId: 'admin', onBack: () => {} }, data);
-  await change('catalogue-section', 'plant_cultivars');
+  await showCatalogueSection('plant_cultivars');
   await click('Edit');
   assert.equal(document.getElementById('care-sun_requirement').value, '');
   assert.equal(document.getElementById('details-notes').placeholder, '');
@@ -115,7 +116,7 @@ test('cultivar edits preserve inheritance and save care, depths, rotation and ca
 test('discard restores the entire draft and pending saves block duplicate requests and navigation', async () => {
   const data = fixture();
   await open(CataloguePage, { userId: 'admin', onBack: () => {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit');
   await change('details-name', 'Discard me');
   await change('companion_rules-companion-add', 'plant:crop');
@@ -146,7 +147,7 @@ test('crop saves preserve the mounted form, scroll and current revisions across 
     crop.version++;
   };
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit');
   const form = document.querySelector('form'),
     field = document.getElementById('details-name');
@@ -171,7 +172,7 @@ test('committed crop refresh failures keep the draft and retry only the read', a
     data.referenceLoadError = true;
   };
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit');
   await change('details-name', 'Saved draft');
   await click('Save');
@@ -188,7 +189,7 @@ test('committed crop refresh failures keep the draft and retry only the read', a
 test('seed mixtures remain open with fresh revisions and refresh retries do not duplicate writes', async () => {
   const data = fixture();
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'seed_mixtures');
+  await showCatalogueSection('seed_mixtures');
   await click('Edit');
   await change('mixture-name', 'Saved mix');
   await click('Save entry');
@@ -209,7 +210,7 @@ test('seed mixtures remain open with fresh revisions and refresh retries do not 
 
 test('configuration saves remain open and use the returned revision', async () => {
   await open(CataloguePage, { userId: 'admin', onBack() {} });
-  await change('catalogue-section', 'mulch_categories');
+  await showCatalogueSection('mulch_categories');
   await click('Edit');
   await change('reference-name', 'Organic mulch');
   await click('Save entry');
@@ -240,7 +241,7 @@ async function chooseCataloguePhoto() {
 test('cultivar photos can be set on creation and replaced or removed in the cultivar editor', async () => {
   const data = fixture();
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plant_cultivars');
+  await showCatalogueSection('plant_cultivars');
   await click('Add entry');
   await change('reference-plant_type_id', 'crop');
   await change('reference-name', 'New cultivar');
@@ -316,7 +317,7 @@ test('linked family, crop and cultivar details work for readers and return to th
 
 test('Previous and Next follow the filtered crop sequence and restore list search, scroll and focus', async () => {
   await open(CataloguePage, { userId: 'admin', onBack() {} }, navigationFixture());
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await change('catalogue-search', 'melon');
   const scroller = document.querySelector('[data-page-scroll]');
   scroller.scrollTop = 315;
@@ -372,7 +373,7 @@ test('translated catalogue order and detail navigation use the displayed names',
     );
   }
   await open(LocalizedCatalogue, { locale: 'en' }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   const order = () =>
     [...document.querySelectorAll('[data-detail-entry]')]
       .filter((item) => !item.closest('[hidden]'))
@@ -421,7 +422,7 @@ test('detail navigation guards dirty forms and saves or discards before changing
 
 test('cultivar list search determines its sibling sequence and parent links preserve the origin', async () => {
   await open(CataloguePage, { userId: 'reader', onBack() {} }, navigationFixture(false));
-  await change('catalogue-section', 'plant_cultivars');
+  await showCatalogueSection('plant_cultivars');
   await change('reference-search', 'Sugar');
   await click('View');
   assert.equal(button('Previous').disabled, true);
@@ -473,7 +474,7 @@ function mulchNavigationFixture(admin = true) {
 test('mulch detail navigation follows the filtered category and restores search, scroll and focus', async () => {
   const data = mulchNavigationFixture();
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'materials');
+  await showCatalogueSection('materials');
   await change('mulch-catalogue-search', 'a');
   const scroller = document.querySelector('[data-page-scroll]');
   scroller.scrollTop = 260;
@@ -509,7 +510,7 @@ test('mulch detail navigation follows the filtered category and restores search,
 test('read-only mulch details share plant navigation without editing or living-material management actions', async () => {
   const data = mulchNavigationFixture(false);
   await open(CataloguePage, { userId: 'reader', onBack() {} }, data);
-  await change('catalogue-section', 'materials');
+  await showCatalogueSection('materials');
   await click('View Hay');
   await click('Next');
   assert.equal(document.getElementById('mulch-type-name').value, 'Straw');
@@ -523,7 +524,7 @@ test('read-only mulch details share plant navigation without editing or living-m
 test('mulch sibling controls are disabled during save and Discard navigation resets the form', async () => {
   const data = mulchNavigationFixture();
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'materials');
+  await showCatalogueSection('materials');
   await click('Edit Hay');
   await change('mulch-type-name', 'Unsaved name');
   await click('Next');
@@ -579,7 +580,7 @@ function livingLinkFixture(admin = true) {
 test('living mulch opens the matching crop and cultivar with read-only access and restores list context', async () => {
   const data = livingLinkFixture(false);
   await open(CataloguePage, { userId: 'reader', onBack() {} }, data);
-  await change('catalogue-section', 'materials');
+  await showCatalogueSection('materials');
   await change('mulch-catalogue-search', 'Watermelon');
   const scroller = document.querySelector('[data-page-scroll]');
   scroller.scrollTop = 240;
@@ -620,7 +621,7 @@ test('living plant navigation guards edits and refreshes the mulch list after di
       data.mulchCatalogue.types = data.mulchCatalogue.types.filter((item) => item.categoryCode !== 'living');
   };
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'materials');
+  await showCatalogueSection('materials');
   await change('mulch-catalogue-search', 'Watermelon');
   button('Open crop Watermelon').focus();
   await click('Open crop Watermelon');
@@ -660,7 +661,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
     },
   ];
   await open(CataloguePage, { userId: 'admin', onBack: () => {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
   const companions = document.getElementById('crop-companions-heading').closest('section');
   const rotations = document.getElementById('crop-rotation-heading').closest('section');
@@ -715,7 +716,7 @@ for (const admin of [true, false])
       const data = fixture(admin);
       data.references.rotation_rules = [];
       await open(CataloguePage, { userId: admin ? 'admin' : 'reader', onBack() {} }, data);
-      await change('catalogue-section', section);
+      await showCatalogueSection(section);
       await click(admin ? 'Edit' : 'View');
       const avoid = rotationGroup('avoid_after'),
         item = [...avoid.querySelectorAll('li')].find((li) => li.textContent.includes('Automatic'));
@@ -745,7 +746,7 @@ test('own-family exceptions replace the fallback and removing an unsaved excepti
   const data = fixture();
   data.references.rotation_rules = [];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit');
   await change('rotation_rules-favourable_after-add', 'family:family');
   assert.match(rotationGroup('favourable_after').textContent, /Cucurbitaceae.*Exception to the automatic family rule/);
@@ -792,7 +793,7 @@ test('existing own-family rules appear once and deleting a stored exception rest
     },
   ];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit');
   assert.equal(rotationGroup('avoid_after').querySelectorAll('li').length, 1);
   assert.equal(button('Save').disabled, true);
@@ -814,7 +815,7 @@ test('crop and cultivar exceptions retain inherited precedence alongside the aut
   const data = fixture(false);
   data.references.rotation_rules[0].relationship = 'favourable_after';
   await open(CataloguePage, { userId: 'reader', onBack() {} }, data);
-  await change('catalogue-section', 'plant_cultivars');
+  await showCatalogueSection('plant_cultivars');
   await click('View');
   assert.match(rotationGroup('avoid_after').textContent, /Cucurbitaceae.*Automatic/);
   assert.match(
@@ -828,7 +829,7 @@ test('automatic family follows draft selection, Discard and saved family changes
   const data = navigationFixture();
   data.references.rotation_rules = [];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit Watermelon');
   await change('details-family_id', 'family-other');
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
@@ -855,7 +856,7 @@ test('automatic family follows draft selection, Discard and saved family changes
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
   assert.equal(button('Save').disabled, true);
   await click('Back to catalogue');
-  await change('catalogue-section', 'plant_cultivars');
+  await showCatalogueSection('plant_cultivars');
   await click('Edit');
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
   assert.equal(data.writes.length, 1);

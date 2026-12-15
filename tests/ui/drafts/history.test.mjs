@@ -6,7 +6,7 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
   act,
   button,
-  canvas,
+  canvasProps,
   change,
   choosePlanDate,
   click,
@@ -75,16 +75,16 @@ test('area focus, selection and edits survive opening History while area resize 
   await editDraft();
   await click('Select fixture bed');
   await click('Edit bed');
-  await act(async () => globalThis.__areaCanvas.onSelect('area-a'));
+  await act(async () => canvasProps().selection.onSelect('area-a'));
   await click('Resize area');
-  assert.equal(globalThis.__areaCanvas.resizing, true);
+  assert.equal(canvasProps().mode.resizing, true);
   await click('History');
   await closeHistory();
-  assert.equal(globalThis.__areaCanvas.resizing, false);
-  assert.equal(globalThis.__areaCanvas.selectedId, 'area-a');
-  await act(async () => globalThis.__areaCanvas.onOpenArea({ kind: 'planting', id: 'area-a' }));
-  assert.equal(globalThis.__areaCanvas.cameraCommand.action, 'focus');
-  assert.equal(globalThis.__areaCanvas.cameraCommand.targetId, 'area-a');
+  assert.equal(canvasProps().mode.resizing, false);
+  assert.equal(canvasProps().selection.selectedId, 'area-a');
+  await act(async () => canvasProps().handlers.onOpenArea({ kind: 'planting', id: 'area-a' }));
+  assert.equal(canvasProps().camera.command.action, 'focus');
+  assert.equal(canvasProps().camera.command.targetId, 'area-a');
   assert.equal(f().draftWrites, undefined);
 });
 
@@ -117,7 +117,7 @@ test('bed History follows the selected area and leaves the draft canvas editable
   await click('Select fixture bed');
   await click('Edit bed');
   await click('History');
-  assert.ok(!globalThis.__areaCanvas.readOnly);
+  assert.ok(!canvasProps().mode.readOnly);
   const groundRows = [...historyPanel().querySelectorAll('details')];
   assert.match(groundRows[0].querySelector('summary').textContent, /Area 1.*Carrot/);
   assert.match(groundRows[1].querySelector('summary').textContent, /Area 2.*Pea/);
@@ -127,13 +127,13 @@ test('bed History follows the selected area and leaves the draft canvas editable
   assert.match(groundRows[0].textContent, /Previous crops.*Recorded mulch/s);
   assert.match(historyPanel().textContent, /Carrot harvest/);
   assert.match(historyPanel().textContent, /Pea harvest/);
-  await act(async () => globalThis.__areaCanvas.onSelect(first.id));
+  await act(async () => canvasProps().selection.onSelect(first.id));
   const scope = document.getElementById('bed-history-area');
   assert.equal(scope.value, first.id);
   assert.match(historyPanel().textContent, /Carrot harvest/);
   assert.doesNotMatch(historyPanel().querySelector('section').textContent, /Pea|Area 2/);
   await change(scope, second.id);
-  assert.equal(globalThis.__areaCanvas.selectedId, second.id);
+  assert.equal(canvasProps().selection.selectedId, second.id);
   assert.match(historyPanel().textContent, /Pea harvest/);
   assert.doesNotMatch(historyPanel().textContent, /Carrot harvest/);
   await change(scope, '');
@@ -155,18 +155,18 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.equal(button('Calendar'), undefined);
   await click('Select fixture bed');
   await click('Focus bed');
-  const command = canvas().cameraCommand;
+  const command = canvasProps('garden').camera.command;
   assert.match(historyPanel().textContent, /Ground under this draft bed/);
-  assert.ok(!canvas().readOnly);
-  assert.equal(canvas().beds[0].xCm, 150);
-  await act(async () => canvas().onSelect(null, { activate: false }));
+  assert.ok(!canvasProps('garden').mode.readOnly);
+  assert.equal(canvasProps('garden').beds[0].xCm, 150);
+  await act(async () => canvasProps('garden').selection.onSelect(null, { activate: false }));
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
   assert.equal(button('History').getAttribute('aria-pressed'), 'false');
-  assert.deepEqual(canvas().cameraCommand, command);
+  assert.deepEqual(canvasProps('garden').camera.command, command);
   assert.equal(f().draftWrites.length, writes);
   await click('Undo');
-  assert.equal(canvas().beds[0].xCm, 0);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
 });
 
 test('draft bed crop history follows the proposed ground while completed work follows bed identity', async () => {
@@ -335,7 +335,7 @@ test('closing History while a read is pending leaves the draft editable and cach
   assert.ok(historyPanel().querySelector('[role="status"]'));
   await closeHistory();
   await act(async () => release(f().historyEvents));
-  assert.ok(!canvas().readOnly);
+  assert.ok(!canvasProps('garden').mode.readOnly);
   assert.equal(historyPanel(), undefined);
   await click('History');
   assert.match(historyPanel().textContent, /Record existing/);

@@ -7,7 +7,7 @@ import {
   activityRow,
   adviceReferences,
   assignTransplant,
-  canvas,
+  canvasProps,
   change,
   choosePlanDate,
   click,
@@ -223,7 +223,7 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   t.after(emulatePhone());
   await open(stored);
   assert.equal(selectedPage(), 'drafts');
-  assert.ok(!canvas().readOnly);
+  assert.ok(!canvasProps('garden').mode.readOnly);
   await click('Plan draft');
   await act(async () => card().querySelector(':scope > summary').click());
   await choosePlanDate(card(), '2026-03-09');

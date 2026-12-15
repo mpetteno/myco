@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
+  canvasProps,
   act,
   adviceReferences,
   button,
@@ -118,7 +119,7 @@ test('bed Advice updates Upcoming work and Crop ideas when the area changes', as
   const panel = () => visible('#bed-inspector')[0];
   const cards = () => [...panel().querySelectorAll('article h3')].map((heading) => heading.textContent);
   assert.deepEqual(cards(), ['Direct planting · Type A', 'Direct planting · Type B']);
-  await act(async () => globalThis.__areaCanvas.onSelect(second.id));
+  await act(async () => canvasProps().selection.onSelect(second.id));
   assert.deepEqual(cards(), ['Direct planting · Type B']);
   await click('Crop ideas');
   assert.match(panel().querySelector('section[aria-label="Suggestions"] [data-draft-crop]').textContent, /Type B/);

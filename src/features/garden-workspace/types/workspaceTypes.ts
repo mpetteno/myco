@@ -23,7 +23,9 @@ import type { GardenEditorActions } from '@/features/layout-editor/garden/types/
 export type WorkspaceProps = Omit<ComponentProps<typeof GardenPage>, 'session' | 'actions'> &
   GardenEditorActions & {
     onCurrentState?: (garden: SavedGarden) => void;
-    fullCalendar?: { active: boolean; onBack: () => void; backLabel: string };
+    /** The full calendar is the app's: whether it shows, and how to leave it. */
+    fullCalendar: { active: boolean; onBack: () => void; backLabel: string };
+    onOpenCalendar: () => void;
   };
 
 /** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */

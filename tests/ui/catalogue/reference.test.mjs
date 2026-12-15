@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, root, setRoot, unmount } from '../../support/ui/dom.mjs';
 
@@ -81,14 +82,15 @@ const catalogueOf = (data) => ({
 });
 
 // The stand-ins' fixture for the reference rows `data`.
-const referenceFixture = (data) => ({
-  references: data,
-  get catalogue() {
-    return catalogueOf(this.references);
-  },
-  writes: [],
-  removals: [],
-});
+const referenceFixture = (data) =>
+  catalogueFixture({
+    references: data,
+    get catalogue() {
+      return catalogueOf(this.references);
+    },
+    writes: [],
+    removals: [],
+  });
 
 async function open(Component, props, data) {
   globalThis.__fixture = referenceFixture(data);

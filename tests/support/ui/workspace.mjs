@@ -8,12 +8,13 @@
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
 
-import { loadEditor, cleanupEditor } from '../editor.mjs';
+import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
 import { shellRoot } from '../shell.mjs';
+import { workspaceFixture } from '../stand-ins/fixtureBuilders.ts';
 import { act, createElement as h, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
 
-export { act, h, root, setRoot };
+export { act, canvasProps, h, root, setRoot, workspaceFixture };
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -139,12 +140,16 @@ export async function switchView(value) {
   await act(async () => control.click());
 }
 
-export async function editDraft(id = 'draft-a') {
+/**
+ * Opens draft `id` for editing: switches to Drafts if needed, then picks it unless it is already
+ * open. `goTo` is the label of the picker's button in the page's language.
+ */
+export async function editDraft(id = 'draft-a', goTo = 'Go to draft') {
   if (selectedPage() !== 'drafts') await switchPage('drafts');
   const choice = visible('#garden-draft-choice')[0];
   if (choice) {
     await change(choice, id);
-    await click(button('Go to draft') ? 'Go to draft' : 'Vai alla bozza');
+    await click(goTo);
   }
 }
 
@@ -152,9 +157,9 @@ export async function calendar() {
   if (!visible('aside[aria-label="Calendar"]').length) await click('Calendar');
 }
 
+/** Shows the draft picker unless it is already showing. */
 export async function chooser() {
-  if (!document.getElementById('garden-draft-choice'))
-    await click(button('Choose draft') ? 'Choose draft' : 'Scegli bozza');
+  if (!document.getElementById('garden-draft-choice')) await click('Choose draft');
 }
 
 export async function closeCalendar() {
@@ -167,8 +172,9 @@ export async function closeHistory() {
   if (historyPanel()) await click('History');
 }
 
+/** Closes the open dialog, if there is one. */
 export async function closeDialog() {
-  if (document.querySelector('dialog')) await click(button('Close') ? 'Close' : 'Chiudi');
+  if (document.querySelector('dialog')) await click('Close');
 }
 
 export async function inspectAction(label) {
@@ -267,19 +273,32 @@ export async function submit() {
   await act(async () => currentForm().requestSubmit());
 }
 
-export const canvas = () => visible('button').find((item) => item.textContent === 'Select fixture bed')?.fixtureProps;
 export const selectedPage = () => visible('[data-garden-page]')[0].dataset.gardenPage;
 
+/**
+ * Signs in as owner-a and opens the workspace through the app's shell, as the app does. The
+ * shell opens the first of the fixture's `gardens`, by default `options.garden` (else `garden`);
+ * the other options fill the fixture. Fails when the garden's page never shows.
+ */
 export async function open(options = {}) {
-  globalThis.__fixture = {
-    saves: [],
-    save: async () => {},
-    drafts: [draft()],
-    tasks: [],
-    historyEvents: [record('existing', '2026-01-01')],
-    catalogue: { families: [], plants: [], rules: [], isAdmin: false },
-    ...options,
-  };
+  const shown = structuredClone(options.garden ?? garden);
+  globalThis.__fixture = startingFixture(shown, options);
+  setRoot(createRoot(document.getElementById('root')));
+  await act(async () =>
+    root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace, { user: { id: 'owner-a' } }))),
+  );
+  for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
+  assert.ok(document.querySelector('[data-garden-page]'), "The garden's page did not open");
+}
+
+/**
+ * Opens the garden's page without the app's shell, so a test can watch what the page reports
+ * to it: `f().metadata` is the last garden saved and `options.onCurrentState` hears the garden as
+ * it is now. The full calendar stays closed.
+ */
+export async function openPageAlone(options = {}) {
+  const shown = structuredClone(options.garden ?? garden);
+  globalThis.__fixture = startingFixture(shown, options);
   setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(
@@ -288,17 +307,17 @@ export async function open(options = {}) {
         { locale: options.locale ?? 'en' },
         h(
           WorkspaceNavigation,
-          { destination: 'gardens', onNavigate: options.onNavigate ?? (() => {}), user: { id: 'owner-a' } },
+          { destination: 'gardens', onNavigate: () => {}, user: { id: 'owner-a' } },
           h(GardenTimelinePage, {
             user: { id: 'owner-a' },
-            garden: structuredClone(options.garden ?? garden),
+            garden: shown,
             onSaved: (value) => {
               f().metadata = value;
             },
-            onChooseGardens: () => {
-              f().choseGardens = true;
-            },
+            onChooseGardens: () => {},
             pickerOpen: false,
+            fullCalendar: { active: false, onBack: () => {}, backLabel: 'Back' },
+            onOpenCalendar: () => assert.fail('This page has no full calendar'),
             onReload: async () => {},
             onDiscardChanges: () => {},
             onCurrentState: options.onCurrentState,
@@ -310,7 +329,7 @@ export async function open(options = {}) {
 }
 
 export async function move(x) {
-  await act(async () => canvas().onMoveBed('bed-a', { xCm: x, yCm: 0 }));
+  await act(async () => canvasProps('garden').handlers.onMoveBed('bed-a', { xCm: x, yCm: 0 }));
 }
 
 export async function plan() {
@@ -402,7 +421,11 @@ export function transplantReadinessFixture() {
       changes: [{ facet: 'crop', bed: bed.id, area: area.id, before: null, after: { pattern: area.pattern } }],
     },
   ];
-  return { garden: doc, drafts: [saved], references, activityProposals, plant, bed, area };
+  // The plant, bed and area are for the test to read, not fixture keys, so spreading this into `open` leaves them out.
+  return Object.defineProperties(
+    { garden: doc, drafts: [saved], references, activityProposals },
+    { plant: { value: plant }, bed: { value: bed }, area: { value: area } },
+  );
 }
 
 export function plantingProposalsFor({ garden: { beds } }) {
@@ -419,3 +442,19 @@ export function plantingProposalsFor({ garden: { beds } }) {
 }
 
 export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
+
+// The fixture `open` starts from: one draft, one record and an empty catalogue, then the
+// options that are fixture keys. `garden`, `locale` and `onCurrentState` are the harness's own.
+function startingFixture(shown, options) {
+  const { garden: _garden, locale: _locale, onCurrentState: _onCurrentState, ...values } = options;
+  return workspaceFixture({
+    saves: [],
+    save: async () => {},
+    drafts: [draft()],
+    tasks: [],
+    historyEvents: [record('existing', '2026-01-01')],
+    catalogue: { families: [], plants: [], rules: [], isAdmin: false },
+    gardens: [shown],
+    ...values,
+  });
+}

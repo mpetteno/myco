@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
+  canvasProps,
   act,
   change,
   chooser,
@@ -34,7 +35,7 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   await editDraft();
   await click('Select fixture bed');
   await click('Edit bed');
-  await act(async () => globalThis.__editorCanvas.onSelect(first.id));
+  await act(async () => canvasProps().selection.onSelect(first.id));
   await click('Back to garden');
   await click('Plan draft');
   await click('Seedbed planning');
@@ -55,7 +56,7 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   await click('Back to draft');
   await click('Select fixture bed');
   await click('Edit bed');
-  await act(async () => globalThis.__areaCanvas.onBounds(second.id, { ...second, lengthCm: 200 }));
+  await act(async () => canvasProps().handlers.onBounds(second.id, { ...second, lengthCm: 200 }));
   await click('Back to garden');
   await click('Plan draft');
   await click('Seedbed planning');
@@ -80,7 +81,7 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
     locale: 'it',
     catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false },
   });
-  await editDraft();
+  await editDraft('draft-a', 'Vai alla bozza');
   await click('Pianifica bozza');
   await click('Pianificazione del semenzaio');
   await click('Aggiungi semina manuale');

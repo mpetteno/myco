@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
+  canvasProps,
   act,
   button,
   change,
@@ -247,7 +248,7 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     assert.equal(button('Draft activities'), undefined);
     await click('Back to recap');
     await click('Back to gardens');
-    assert.equal(f().choseGardens, true);
+    assert.equal(document.querySelector('dialog[open] h2')?.textContent, 'Your gardens');
   } finally {
     restore();
   }
@@ -256,8 +257,7 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
 test('phone account and help share the main header and can navigate through More', async () => {
   const restore = emulatePhone();
   try {
-    const destinations = [];
-    await open({ onNavigate: (destination) => destinations.push(destination) });
+    await open();
     await click('More');
     await click('Account');
     const activeDialog = () => [...document.querySelectorAll('dialog[open]')].at(-1);
@@ -285,7 +285,7 @@ test('phone account and help share the main header and can navigate through More
     assert.equal(topicIndex.closest('header'), null);
     await press('More');
     await press('Catalogue');
-    assert.deepEqual(destinations, ['catalogue']);
+    assert.equal(visible('[data-workspace-screen="catalogue"]').length, 1);
     assert.equal(activeDialog(), undefined);
   } finally {
     restore();
@@ -527,9 +527,9 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
     await click('Back to bed');
     await click('History');
     const historyScope = document.getElementById('bed-history-area');
-    assert.equal(historyScope.value, globalThis.__areaCanvas.selectedId);
+    assert.equal(historyScope.value, canvasProps().selection.selectedId);
     await change(historyScope, '');
-    assert.equal(globalThis.__areaCanvas.selectedId, null);
+    assert.equal(canvasProps().selection.selectedId, null);
     await click('Hide controls');
     await click('Back to bed recap');
     assert.equal(visible('h1')[0].textContent, 'Herbs');
@@ -580,19 +580,19 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     assert.equal(mapTools.nextElementSibling.nextElementSibling, toolbar);
     assert.match(toolbar.textContent, /Choose a planted area/);
     assert.ok(mapTools.contains(button('Zoom in')));
-    await act(async () => globalThis.__areaCanvas.onSelect(area.id));
+    await act(async () => canvasProps().selection.onSelect(area.id));
     assert.equal(button('Clear selection').disabled, true);
     await click('Select all');
-    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['0:0:0', '0:0:1', '1:1:0']);
+    assert.deepEqual([...canvasProps().plantSelection.positions], ['0:0:0', '0:0:1', '1:1:0']);
     assert.equal(button('Select all').disabled, true);
     await click('Clear selection');
-    assert.equal(globalThis.__areaCanvas.plantSelection.positions.size, 0);
+    assert.equal(canvasProps().plantSelection.positions.size, 0);
     assert.equal(button('Mark harvested').disabled, true);
     assert.equal(button('Select crop').disabled, true);
     assert.equal(button('Deselect crop').disabled, true);
     await change(toolbar.querySelector('select'), 'crop-a');
     await click('Select crop');
-    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['0:0:0', '0:0:1']);
+    assert.deepEqual([...canvasProps().plantSelection.positions], ['0:0:0', '0:0:1']);
     assert.equal(button('Select crop').disabled, true);
     for (const label of [
       'Select all',
@@ -614,11 +614,11 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     assert.ok(second);
     await act(async () => second.click());
     await click('Close');
-    await act(async () => globalThis.__areaCanvas.plantSelection.onToggle('0:0:1'));
+    await act(async () => canvasProps().plantSelection.onToggle('0:0:1'));
     await click('Select crop');
-    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions].sort(), ['0:0:0', '0:0:1', '1:1:0']);
+    assert.deepEqual([...canvasProps().plantSelection.positions].sort(), ['0:0:0', '0:0:1', '1:1:0']);
     await click('Deselect crop');
-    assert.deepEqual([...globalThis.__areaCanvas.plantSelection.positions], ['1:1:0']);
+    assert.deepEqual([...canvasProps().plantSelection.positions], ['1:1:0']);
     assert.equal(button('Deselect crop').disabled, true);
     await click('Select crop');
     await click('Record picking');
@@ -639,7 +639,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     assert.equal(plantSelectionPanel(), undefined);
 
     await click('Select plants');
-    await act(async () => globalThis.__areaCanvas.plantSelection.onToggle('0:0:0'));
+    await act(async () => canvasProps().plantSelection.onToggle('0:0:0'));
     await click('Mark dead');
     assert.equal(field('Crop a'), undefined);
     await submit();
