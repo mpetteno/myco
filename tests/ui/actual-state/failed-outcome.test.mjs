@@ -52,3 +52,23 @@ test('a plant outcome dated tomorrow shows the app message', async () => {
   assert.equal(document.activeElement, field('Date of harvest or loss'));
   assert.equal(f().historyEvents.length, 1);
 });
+
+test(
+  'the browser warns before closing the page while a plant outcome is typed',
+  { todo: 'red: the outcome form has no leave guard (Stage 2)' },
+  async () => {
+    const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
+    const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+    await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
+    await click('Select fixture bed');
+    await click('Inspect bed');
+    await act(async () => canvasProps().selection.onSelect(area.id));
+    await click('Select plants');
+    await click('Select all');
+    await click('Mark dead');
+    await change(field('Comment'), 'Lost to frost.');
+    const warning = new window.Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(warning);
+    assert.equal(warning.defaultPrevented, true);
+  },
+);
