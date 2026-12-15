@@ -7,9 +7,10 @@
 
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { areaPlanFromBed } from '@/domain/layout/areaPlan';
+import { AREA_PLAN_FORMAT, areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea, PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
+import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -154,7 +155,7 @@ function bedsAfterRemoval(document: GardenDocument, removing: Removing): Bed[] {
     const targets = destinations.get(bed.id);
     if (!targets) return bed;
     const plan = bed.areaPlan ?? areaPlanFromBed(bed);
-    const areas = plan.areas.flatMap((area) => areaAfterRemoval(removing, bed.id, targets, area));
+    const areas = plan.areas.flatMap((area) => areaAfterRemoval(removing, bed, targets, area));
     if (targets.size) throw new Error(t('timeline.sowingRemovalChanged'));
     destinations.delete(bed.id);
     return { ...bed, areaPlan: { ...plan, areas } };
@@ -166,7 +167,7 @@ function bedsAfterRemoval(document: GardenDocument, removing: Removing): Bed[] {
 // An area left empty by a removed transplant is deleted, unless it is mulched.
 function areaAfterRemoval(
   { t, eligibleToDelete }: Removing,
-  bedId: string,
+  bed: Bed,
   targets: Map<string, Set<string>>,
   area: PlanArea,
 ): PlanArea[] {
@@ -176,13 +177,13 @@ function areaAfterRemoval(
   const present = new Set(patternComponents(area.pattern).map((entry) => plantSelectionKey(entry.plant)));
   if ([...crops].some((crop) => !present.has(crop))) throw new Error(t('timeline.sowingRemovalChanged'));
   targets.delete(area.id);
-  const next = removeFromArea(area, crops);
-  return next.kind === 'unplanted' && !next.mulch.length && eligibleToDelete.has(JSON.stringify([bedId, area.id]))
+  const next = removeFromArea(area, crops, bed);
+  return next.kind === 'unplanted' && !next.mulch.length && eligibleToDelete.has(JSON.stringify([bed.id, area.id]))
     ? []
     : [next];
 }
 
-function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>): PlanArea {
+function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>, bed: Bed): PlanArea {
   const { pattern } = area;
   const entries = patternComponents(pattern).filter((entry) => !crops.has(plantSelectionKey(entry.plant)));
   if (!entries.length) {
@@ -198,5 +199,38 @@ function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>): PlanA
   } else {
     next = { ...pattern, entries };
   }
-  return { ...area, pattern: next };
+  return keptPlanting(area, { ...area, pattern: next }, bed, crops);
+}
+
+// What a row keeps of its planting once crops leave it: the waiting marks of the crops it still
+// holds, and the planted positions the new pattern has with the same crop.
+function keptPlanting(
+  before: PatternRowArea,
+  after: PatternRowArea,
+  bed: Bed,
+  removed: ReadonlySet<string>,
+): PatternRowArea {
+  const { pendingTransplantCropKeys: pending, occupiedPlantPositions: occupied, ...rest } = after;
+  const waiting = pending?.filter((cropKey) => !removed.has(cropKey));
+  let planted: string[] | undefined;
+  if (occupied) {
+    const previous = cropsByPosition(before, bed),
+      current = cropsByPosition(rest, bed);
+    planted = occupied.filter((position) => {
+      const crop = previous.get(position);
+      return crop !== undefined && !removed.has(crop) && current.get(position) === crop;
+    });
+  }
+  return {
+    ...rest,
+    ...(waiting?.length ? { pendingTransplantCropKeys: waiting } : {}),
+    ...(planted ? { occupiedPlantPositions: planted } : {}),
+  };
+}
+
+// The crop at every position of a row's pattern, planted or not.
+function cropsByPosition(area: PatternRowArea, bed: Bed): Map<string, string> {
+  const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = area;
+  const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
+  return new Map(preview.points.map((point) => [point.positionId, plantSelectionKey(point.plant)]));
 }

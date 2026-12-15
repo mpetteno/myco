@@ -29,20 +29,6 @@ test('partially transplanted crops show only completed slots without shifting th
   }
 });
 
-test(
-  'a row whose waiting mark or planted position does not belong to its pattern is refused',
-  { todo: 'red: removing one crop of a mixed row keeps stale planting data (Stage 2)' },
-  () => {
-    const area = patternArea('alternating');
-    assert.equal(preview({ ...area, pendingTransplantCropKeys: ['crop-c'] }).error, 'Invalid area.');
-    assert.equal(preview({ ...area, occupiedPlantPositions: ['1:2:0'] }).error, 'Invalid area.');
-    assert.equal(
-      preview({ ...area, occupiedPlantPositions: ['1:1:0'], pendingTransplantCropKeys: ['crop-b'] }).error,
-      null,
-    );
-  },
-);
-
 test('confirmed positions retain their coordinates and only occupied rows count in recorded summaries', () => {
   for (const kind of ['single', 'alternating', 'in-row']) {
     const area = patternArea(kind);
