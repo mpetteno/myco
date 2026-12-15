@@ -692,6 +692,38 @@ test('the seedbed ledger and scoped transplant advance together', async () => {
   assert.equal(event.changes[0].transplanted, 3);
 });
 
+test(
+  'a transplant batch says how many seedlings come from the seedbed',
+  { todo: 'red: a batch without seedbedCount is refused (Stage 3)' },
+  async () => {
+    const { pattern, ...bounds } = cropArea;
+    const plant = pattern.plant;
+    const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+    const destination = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 };
+    const seedbedPlan = [{ plant, planned: 2, buffer: 0, sources: [destination] }];
+    const draft = await save(
+      garden,
+      layout([cropArea, neighbour], {
+        seedbed: {
+          links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+          manual: [],
+        },
+      }),
+    );
+    for (const source of ['seedbed', 'external'])
+      await rejectsWith(
+        schedule(draft, await review(draft), [
+          work('transplant', plantingDate, {
+            ...areaScope,
+            seedbedPlan,
+            transplantBatch: { cropKey: plant.id, positions: positionsOf(2), source },
+          }),
+        ]),
+        'P4525',
+      );
+  },
+);
+
 test('twenty transplant positions can be assigned and recorded over several visits', async () => {
   const area = { ...cropArea, lengthCm: 125, rowCount: 5 };
   const { pattern, ...bounds } = area;
