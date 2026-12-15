@@ -18,7 +18,7 @@ export function GardenEditorHeader({ editor }: Props) {
 }
 
 function HeaderBar({ editor }: Props) {
-  const { layout, leave, persistence, settingsPending, handlers } = editor;
+  const { layout, settingsPending, handlers } = editor;
   if (editor.renderHeader)
     return editor.renderHeader({
       disabled: settingsPending,
@@ -28,7 +28,7 @@ function HeaderBar({ editor }: Props) {
           canRedo={layout.canRedo}
           onUndo={handlers.undo}
           onRedo={handlers.redo}
-          disabled={leave.leaving || settingsPending || !!persistence.status.conflict}
+          disabled={!editor.canEdit}
         />
       ),
     });

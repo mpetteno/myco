@@ -31,7 +31,9 @@ a newer save. The editor keeps local changes after failures. A failed save
 offers **Retry save**, or **Discard changes and reload gardens**, which drops
 the waiting changes and reloads the gardens still available, for a save refused
 for good. A save that met a newer version offers one reload of the saved
-garden. Resolve invalid fields and failed or pending saves before switching
+garden; until then the editor accepts no change (fields, area and bed actions,
+the drawing, Undo and Redo), while the camera still moves and beds still open
+to read. Nor does it while a correction's review or reload runs. Resolve invalid fields and failed or pending saves before switching
 gardens or signing out. Save revisions support concurrency.
 Dated records are created through explicit recording.
 

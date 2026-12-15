@@ -13,10 +13,10 @@ import { BedCanvasToolbar } from './BedCanvasToolbar';
 type Props = {
   bed: Bed;
   editor: BedEditor;
-  /** Whether another tab changed the garden: the camera and resizing stop until it is resolved. */
-  conflict: boolean;
+  /** Whether the garden changed elsewhere: the drawing is read-only until Reload, while the camera still moves. */
+  locked: boolean;
   tools: {
-    /** Stops every edit while the editor leaves or a workflow runs. */
+    /** Stops every edit: while the editor leaves, a workflow runs, or the garden changed elsewhere. */
     disabled: boolean;
     settingsOpen: boolean;
     onSettings: () => void;
@@ -27,7 +27,7 @@ type Props = {
 };
 
 /** The bed's areas on the canvas, with the toolbar that moves the camera and adds or resizes areas. */
-export function BedPageCanvas({ bed, editor, conflict, tools, onSelectArea }: Props) {
+export function BedPageCanvas({ bed, editor, locked, tools, onSelectArea }: Props) {
   const { t } = useI18n();
   const [cameraCommand, setCameraCommand] = useState<CameraCommand>();
   const [panning, setPanning] = useState(false);
@@ -43,7 +43,7 @@ export function BedPageCanvas({ bed, editor, conflict, tools, onSelectArea }: Pr
       <BedCanvasToolbar
         state={{ selected: !!draft.selected, resizing: editor.resizing, panning, settingsOpen: tools.settingsOpen }}
         access={{
-          disabled: conflict || editor.leaving,
+          disabled: editor.leaving,
           editDisabled: tools.disabled,
           canAdd: draft.plan.areas.length < MAX_AREAS,
         }}
@@ -72,7 +72,7 @@ export function BedPageCanvas({ bed, editor, conflict, tools, onSelectArea }: Pr
           selection={{ selectedId: draft.selectedId, onSelect: onSelectArea }}
           handlers={{ onBounds: draft.bounds, onOpenArea: focusArea }}
           camera={{ command: cameraCommand, panning }}
-          mode={{ resizing: editor.resizing && !conflict }}
+          mode={{ resizing: editor.resizing && !locked, readOnly: locked }}
         />
         {!draft.plan.areas.length && (
           <p className="pointer-events-none absolute inset-x-4 top-16 rounded-lg bg-white/90 p-3 text-center text-sm dark:bg-stone-900/90">

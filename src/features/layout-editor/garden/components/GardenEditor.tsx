@@ -98,6 +98,7 @@ export function GardenEditor({
               ownerId: editor.garden.ownerId,
               isolated: session.isolated,
               bedScope: editor.scopeBed,
+              locked: editor.locked,
             }}
             actions={{
               onReloadVersion: session.onReloadVersion,

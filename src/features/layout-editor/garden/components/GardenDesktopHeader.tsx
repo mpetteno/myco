@@ -9,7 +9,7 @@ type Props = { editor: GardenEditorModel };
 /** The desktop header of the garden editor opened on its own: the garden picker, Undo and Redo, and the menu. */
 export function GardenDesktopHeader({ editor }: Props) {
   const { t } = useI18n();
-  const { layout, leave, persistence, settingsPending, handlers } = editor;
+  const { layout, leave, settingsPending, handlers } = editor;
   return (
     <header
       data-page-header
@@ -55,7 +55,7 @@ export function GardenDesktopHeader({ editor }: Props) {
           canRedo={layout.canRedo}
           onUndo={handlers.undo}
           onRedo={handlers.redo}
-          disabled={leave.leaving || !!persistence.status.conflict}
+          disabled={!editor.canEdit}
         />
         <ThemeToggle />
         <WorkspaceNav

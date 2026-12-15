@@ -42,7 +42,9 @@ export function GardenEditorSidebars({ editor }: Props) {
       {flags.settingsOpen && (
         <GardenSettingsPanel
           settings={session.settings}
-          size={!scopeBed ? { dimensions: layout.dimensions, onApply: layout.applyDimensions } : undefined}
+          size={
+            !scopeBed && !editor.locked ? { dimensions: layout.dimensions, onApply: layout.applyDimensions } : undefined
+          }
           onClose={close}
           onPendingChange={editor.setSettingsPending}
         />
@@ -55,17 +57,19 @@ export function GardenEditorSidebars({ editor }: Props) {
           display={{ phoneFull: true }}
           close={{ focusTarget: 'garden-add-bed-button', onClose: close }}
         >
-          <BedForm
-            showHeading={false}
-            onSave={(details) => {
-              const error = layout.saveBed(details, undefined, (id) => {
-                view.setSelectedBedId(id);
-                view.setResizingBedId(id);
-              });
-              if (!error) view.setPanel(null);
-              return error;
-            }}
-          />
+          <fieldset disabled={editor.locked} className="contents">
+            <BedForm
+              showHeading={false}
+              onSave={(details) => {
+                const error = layout.saveBed(details, undefined, (id) => {
+                  view.setSelectedBedId(id);
+                  view.setResizingBedId(id);
+                });
+                if (!error) view.setPanel(null);
+                return error;
+              }}
+            />
+          </fieldset>
         </EditorSidebar>
       )}
       {flags.addComposterOpen && (

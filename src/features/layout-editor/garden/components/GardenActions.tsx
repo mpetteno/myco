@@ -21,6 +21,8 @@ type GardenActionsProps = {
   owner: boolean;
   isolated: boolean;
   bedScope: string | undefined;
+  /** Whether the garden changed elsewhere: the bed's actions wait for Reload, which stays offered. */
+  locked: boolean;
   actions: GardenPanelActions;
   onPanelChange: (panel: GardenPanel | null) => void;
 };
@@ -32,6 +34,7 @@ export function GardenActions({
   owner,
   isolated,
   bedScope,
+  locked,
   actions,
   onPanelChange,
 }: GardenActionsProps) {
@@ -53,15 +56,17 @@ export function GardenActions({
       )}
       {selected && !bedScope && (
         <section aria-label={t('editor.bedActions')} className="space-y-2">
-          <BedTouchActions
-            hideEdit
-            bed={selected}
-            clipboard={clipboard}
-            hidePaste
-            onEdit={() => actions.onEditBed(selected.id)}
-            onDelete={actions.onDelete}
-            onClose={close}
-          />
+          <fieldset disabled={locked} className="contents">
+            <BedTouchActions
+              hideEdit
+              bed={selected}
+              clipboard={clipboard}
+              hidePaste
+              onEdit={() => actions.onEditBed(selected.id)}
+              onDelete={actions.onDelete}
+              onClose={close}
+            />
+          </fieldset>
         </section>
       )}
       {selected && !!bedScope && <p className="text-sm">{t('editor.bedCopyHistory')}</p>}

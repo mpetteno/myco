@@ -127,20 +127,16 @@ test('record actions in the full calendar close it only once they start, and sho
   }
 });
 
-test(
-  'while a correction reloads, Delete keeps the selected bed',
-  { todo: 'red: Delete removes a bed while a correction is busy (Stage 2)' },
-  async () => {
-    await open();
-    await inspectAction('Correct record');
-    f().historyLoad = () => new Promise(() => {});
-    await click('More');
-    await click('Reload version');
-    assert.equal(button('Save correction').disabled, true, 'the workspace is busy');
-    await click('Select fixture bed');
-    await act(async () =>
-      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
-    );
-    assert.equal(canvasProps('garden').beds.length, 1);
-  },
-);
+test('while a correction reloads, Delete keeps the selected bed', async () => {
+  await open();
+  await inspectAction('Correct record');
+  f().historyLoad = () => new Promise(() => {});
+  await click('More');
+  await click('Reload version');
+  assert.equal(button('Save correction').disabled, true, 'the workspace is busy');
+  await click('Select fixture bed');
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(canvasProps('garden').beds.length, 1);
+});

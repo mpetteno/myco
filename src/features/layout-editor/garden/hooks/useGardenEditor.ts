@@ -71,6 +71,10 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     [onValidityChange],
   );
   const leave = useGardenLeave({ session, persistence, actions, setPanel: view.setPanel, editingBed, bedDraftValid });
+  // Whether the layout may change now: a garden changed elsewhere locks it until Reload (the camera
+  // still moves), and leaving, a running workflow or a pending settings save hold it.
+  const locked = !!persistence.status.conflict;
+  const canEdit = !locked && !leave.leaving && !session.busy && !settingsPending;
 
   const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
   if (useChanged([active, navigation?.destination]) && elsewhere) view.setResizingBedId(null);
@@ -78,9 +82,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     active &&
     !help?.open &&
     !editingBed &&
-    !leave.leaving &&
+    canEdit &&
     !location.open &&
-    !persistence.status.conflict &&
     (view.panel === null || flags.summaryOpen) &&
     !pickerOpen;
   const clipboard = useBedClipboard({
@@ -151,6 +154,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     setAdviceSelection,
     onBedValidityChange,
     scopeBed,
+    locked,
+    canEdit,
     adviceSource,
     onGardenSettings:
       session.settings || (session.hasLocalChanges && !scopeBed) ? () => handlers.openPanel('settings') : undefined,
