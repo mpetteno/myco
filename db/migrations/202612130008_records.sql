@@ -83,12 +83,9 @@ select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
   (select b.value->>'name' from jsonb_array_elements(r.scene->'beds') b
     where b.value->>'id' = r.bed_id limit 1) as bed_name,
   r.title, r.notes, r.layout_only, r.planned_date, r.version, r.actor_id, r.recorded_at, r.updated_at, r.deleted_at,
-  case when r.plant_outcome ? 'groups' then
-    (r.plant_outcome - array['groups', 'layoutId', 'layoutVersion']) || jsonb_build_object('groups', (
-      select jsonb_agg(g - array['positions', 'cropKey'] order by n)
-      from jsonb_array_elements(r.plant_outcome->'groups') with ordinality as groups(g, n)))
-    else r.plant_outcome - array['positions', 'layoutId', 'layoutVersion', 'cropKey']
-  end as plant_outcome
+  (r.plant_outcome - array['groups', 'layoutId', 'layoutVersion']) || jsonb_build_object('groups', (
+    select jsonb_agg(g - array['positions', 'cropKey'] order by n)
+    from jsonb_array_elements(r.plant_outcome->'groups') with ordinality as groups(g, n))) as plant_outcome
 from public.garden_records r;
 grant select on public.garden_record_summaries to authenticated;
 

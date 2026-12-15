@@ -5,7 +5,7 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { lifecycleStatistics, outcomeLayout, plantOutcomeFromRecord, plantAtPointer, combineWork } = await loadModule(
+const { lifecycleStatistics, outcomeLayout, plantAtPointer, combineWork } = await loadModule(
   'tests/support/modules/history.ts',
   'plant-outcomes',
 );
@@ -48,12 +48,7 @@ test('scoped statistics count recorded destinations, use the occurrence date and
     event('transplant'),
     event('old-transplant'),
     event('deleted-transplant', { deleted: true }),
-    event('harvest', {
-      plantOutcome: plantOutcomeFromRecord(
-        { kind: 'harvested', areaId: 'area', count: 2, weightGrams: 1120, plant: snapshot },
-        date,
-      ),
-    }),
+    event('harvest', { plantOutcome: outcome('harvested', 2, 1120) }),
     event('loss', { plantOutcome: outcome('dead', 1, null, { areaId: 'other-area' }) }),
     event('deleted', { deleted: true, plantOutcome: outcome('harvested', 1, 420) }),
     event('picked', {

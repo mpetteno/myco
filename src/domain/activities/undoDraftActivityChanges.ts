@@ -29,7 +29,6 @@ export function undoDraftActivityChanges(
     ...document,
     beds: [...beds.values()],
     dimensions: changes.some((change) => change.facet === 'garden') ? base.dimensions : document.dimensions,
-    ...(changes.some((change) => change.facet === 'composters') ? { composters: base.composters ?? [] } : {}),
     ...(seedbed
       ? {
           seedbed: {

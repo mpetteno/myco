@@ -109,5 +109,5 @@ const eventFromRow = (row: RecordRow): GardenEvent => ({
   bedId: row.bed_id ?? undefined,
   plannedDate: row.planned_date ?? undefined,
   ...(row.layout_only ? { layoutOnly: true } : {}),
-  ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome, row.record_date) } : {}),
+  ...(row.plant_outcome ? { plantOutcome: plantOutcomeFromRecord(row.plant_outcome) } : {}),
 });

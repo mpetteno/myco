@@ -19,8 +19,19 @@ import type { ActivityType, TaskDetails } from './workModel';
 
 export type Scope = { readonly bedId?: string; readonly areaId?: string };
 
+/** What a change touches: the facets `private.scene_changes` and scheduling produce. */
+export type ChangeFacet =
+  | 'garden'
+  | 'bed'
+  | 'area'
+  | 'prepare-area'
+  | 'crop'
+  | 'mulch'
+  | 'transplant-positions'
+  | 'green-manure-cut';
+
 export type ActivityChange = {
-  readonly facet: string;
+  readonly facet: ChangeFacet;
   readonly bed: string | null;
   readonly area: string | null;
   readonly before: unknown;
@@ -213,7 +224,6 @@ export function suggestionInstructions(
     return row.changes?.length
       ? row.changes
           .map((change) => {
-            if (change.facet === 'composters') return t('composter.layoutChange');
             const scope = scopeLabel(
               garden,
               base,
