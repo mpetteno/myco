@@ -358,6 +358,19 @@ test('a resize that changes no area adds no Undo step, and a later Undo keeps th
   assert.equal(saved().widthCm, 95, 'Undo of the area keeps the new size');
 });
 
+test(
+  'with a save conflict, the keyboard still selects areas on the drawing',
+  { todo: 'red: the lock drops keyboard selection (Stage 2)' },
+  async () => {
+    await openBed();
+    globalThis.__fixture.gardenConflict = true;
+    await click('Add area');
+    assert.match(document.body.textContent, /changed in another session/);
+    assert.equal(canvasProps().mode.readOnly, true);
+    assert.equal(canvasProps().selection.keyboard, true, 'the arrow keys still move the selection');
+  },
+);
+
 test('with a save conflict, every bed edit waits for Reload while the camera still moves', async () => {
   await openBed();
   globalThis.__fixture.gardenConflict = true;
