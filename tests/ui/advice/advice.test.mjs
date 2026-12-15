@@ -15,6 +15,7 @@ import {
   editDraft,
   f,
   garden,
+  move,
   open,
   planRows,
   submit,
@@ -194,3 +195,18 @@ test('a stale activity from Garden Advice cannot be scheduled', async () => {
   assert.equal(button('Schedule activities').disabled, true);
   assert.equal(f().planWrites, undefined);
 });
+
+test(
+  'after the draft failed to save, Upcoming work asks to save it first instead of saying it could not load',
+  { todo: 'red: a failed save reads as a failed load of upcoming work (Stage 2)' },
+  async () => {
+    await open();
+    await editDraft();
+    f().failing('saveDraft');
+    await move(75);
+    await click('Advice');
+    const panel = document.getElementById('garden-advice').textContent;
+    assert.doesNotMatch(panel, /could not be loaded/);
+    assert.match(panel, /Save the draft to see upcoming work/);
+  },
+);
