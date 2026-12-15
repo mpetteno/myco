@@ -163,9 +163,11 @@ function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope 
   const rowIndex = rows.findIndex((area) => area.id === areaId);
   const rowPlants = areaId ? (preview?.counts[rowIndex]?.plants ?? 0) : (preview?.points.length ?? 0);
   const dimensions = { bed: bed.name, width: number(bed.widthCm), length: number(bed.lengthCm) };
-  const plantCount = valid
-    ? ` · ${t(rowPlants === 1 ? 'work.rowPlant' : 'work.rowPlants', { count: number(rowPlants) })}`
-    : '';
+  // Only the whole bed or a row area has row plants to count.
+  const plantCount =
+    valid && (!areaId || rowIndex >= 0)
+      ? ` · ${t(rowPlants === 1 ? 'work.rowPlant' : 'work.rowPlants', { count: number(rowPlants) })}`
+      : '';
   const lines = [`${t('work.bedSize', dimensions)}${plantCount}`];
   const rowLabels = rows.flatMap((area, index) => {
     if (!inScope(area)) return [];
