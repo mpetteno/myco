@@ -540,3 +540,18 @@ test('garden area outlines merge shared and partial edges and retain the bed ext
   );
   assert.deepEqual(current.areaPlan, patternPlan(first, second, third));
 });
+
+test(
+  'a tight gap between two crops of an alternating pattern warns on both row guides',
+  { todo: 'red: a tight gap marks only the first of its two rows (Stage 2)' },
+  () => {
+    const area = patternArea('alternating', { widthCm: 40 });
+    const result = model.previewPlanting(patternPlan(area), bed);
+    assert.equal(result.error, null);
+    assert.ok(result.patterns.warnings.some((warning) => warning.kind === 'row-spacing'));
+    assert.deepEqual(
+      result.rowGuides.map((guide) => guide.warning),
+      [true, true],
+    );
+  },
+);
