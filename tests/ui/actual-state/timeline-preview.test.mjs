@@ -1,0 +1,98 @@
+/*
+ * The read-only preview of a calendar entry, shown beside the full calendar and
+ * on a phone's activity page: what it shows for each kind of entry.
+ */
+
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { editorFixturePlugin } from '../../support/editor.mjs';
+import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { snapshot } from '../../support/fixtures/planting.mjs';
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { workspaceFixture } from '../../support/stand-ins/fixtureBuilders.ts';
+import { createElement as h, render } from '../../support/ui/dom.mjs';
+
+const m = await loadModule('tests/ui/actual-state/timeline-preview-modules.ts', 'timeline-preview', {
+  plugins: [editorFixturePlugin()],
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
+
+after(cleanupModules);
+
+const leek = { ...snapshot, id: 'leek', name: 'Leek' };
+const rows = patternArea('single', { id: 'rows', pattern: { kind: 'single', plant: leek, plantSpacingCm: 30 } });
+
+const garden = {
+  name: 'Garden',
+  dimensions: { widthCm: 500, lengthCm: 500 },
+  beds: [{ ...bed, areaPlan: patternPlan(rows) }],
+};
+
+const task = (values = {}) => ({
+  id: 'task',
+  gardenId: 'garden',
+  activityType: 'care',
+  plannedDate: '2026-04-02',
+  title: 'Water the leeks',
+  notes: '',
+  status: 'planned',
+  version: 1,
+  ...values,
+});
+
+const event = (values = {}) => ({
+  id: 'event',
+  gardenId: 'garden',
+  date: '2026-03-01',
+  kind: 'layout',
+  title: 'First layout',
+  notes: '',
+  eventVersion: 1,
+  document: garden,
+  ...values,
+});
+
+async function preview(inspection, props = {}) {
+  globalThis.__fixture = workspaceFixture({});
+  await render(h(m.I18nProvider, { locale: 'en' }, h(m.TimelinePreview, { inspection, ...props })));
+  return document.querySelector('section[aria-label="Read-only preview"]');
+}
+
+test('the preview names the day and the title of a recorded entry', async () => {
+  const shown = await preview({ kind: 'recorded', date: '2026-03-05', event: event() });
+  assert.equal(shown.querySelector('p').textContent, 'Read-only preview · 2026-03-05 · First layout');
+});
+
+test('a day with no recorded state says so', async () => {
+  const shown = await preview({ kind: 'empty', date: '2026-03-05' });
+  assert.match(shown.textContent, /No completed garden state has been recorded/);
+});
+
+test('a planned activity without its saved arrangement says so', async () => {
+  const shown = await preview({ kind: 'planned', date: '2026-04-02', task: task() });
+  assert.match(shown.textContent, /This activity has no saved garden arrangement/);
+});
+
+test('a recorded entry previewed on a bed it does not hold says the bed is missing', async () => {
+  const shown = await preview({ kind: 'recorded', date: '2026-03-05', event: event() }, { bedId: 'gone' });
+  assert.match(shown.textContent, /This bed is not present in this recorded layout/);
+});
+
+test('a planned transplant shows how many of its plants are home-grown and how many bought', async () => {
+  const transplantBatch = {
+    cropKey: 'leek',
+    source: 'seedbed',
+    positions: ['0:0:0', '0:0:1', '0:0:2'],
+    seedbedCount: 1,
+  };
+  const planned = task({
+    activityType: 'transplant',
+    bedId: bed.id,
+    areaId: 'rows',
+    plannedSnapshot: garden,
+    transplantBatch,
+  });
+  const shown = await preview({ kind: 'planned', date: '2026-04-02', task: planned });
+  assert.match(shown.textContent, /1 home-grown · 2 purchased/);
+});

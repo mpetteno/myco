@@ -1,0 +1,44 @@
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { SettingsSection } from '@/features/garden-workspace/types/gardenSettings';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
+type Props = {
+  /** The garden's size can be changed on this screen. */
+  canResize: boolean;
+  garden: SavedGarden | undefined;
+  canDelete: boolean;
+  onSection: (section: SettingsSection) => void;
+  onRename: (garden: SavedGarden) => void;
+};
+
+export function GardenSettingsMenu({ canResize, garden, canDelete, onSection, onRename }: Props) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-3">
+      {canResize && (
+        <Button variant="secondary" onClick={() => onSection('size')}>
+          {t('editor.gardenSize')}
+        </Button>
+      )}
+      {garden && (
+        <>
+          <Button variant="secondary" onClick={() => onRename(garden)}>
+            {t('editor.renameGarden')}
+          </Button>
+          <Button variant="secondary" onClick={() => onSection('location')}>
+            {t('location.title')}
+          </Button>
+          <Button variant="secondary" onClick={() => onSection('share')}>
+            {t('editor.shareGarden')}
+          </Button>
+          {canDelete && (
+            <Button variant="danger" onClick={() => onSection('delete')}>
+              {t('editor.deleteGarden')}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,15 +1,22 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
-import { GuidePage } from '../../features/guide/GuidePage';
+import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
-const Context = createContext<{ open: boolean; openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void } | null>(null);
-export const useWorkspaceHelp = () => useContext(Context);
+export type HelpControls = {
+  open: boolean;
+  openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void;
+};
+
+const Context = createContext<HelpControls | null>(null);
+export const useWorkspaceHelp = (): HelpControls | null => useContext(Context);
 
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
+  const HelpPage = useContext(WorkspacePanelsScope)?.Help;
   const [open, setOpen] = useState(false);
-  const sourceScreen = useRef<ScreenNavigation | null>(null);
+  const [sourceScreen, setSourceScreen] = useState<ScreenNavigation | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const workspace = useRef<HTMLDivElement>(null);
 
@@ -21,20 +28,30 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
       menu.focus({ preventScroll: true });
       return;
     }
-    const heading = [...(workspace.current?.querySelectorAll('h1') ?? [])]
-      .find((element) => !element.closest('[hidden], [inert]'));
+    const heading = [...(workspace.current?.querySelectorAll('h1') ?? [])].find(
+      (element) => !element.closest('[hidden], [inert]'),
+    );
     heading?.focus({ preventScroll: true });
   }, [open]);
 
   function openFrom(menu: HTMLButtonElement, screen: ScreenNavigation | null = null) {
-    sourceScreen.current = screen;
+    setSourceScreen(screen);
     trigger.current = menu;
     setOpen(true);
   }
 
-  return <Context value={{ open, openFrom }}>
-    {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
-    <div ref={workspace} inert={open} className={open ? 'contents invisible' : 'contents'}>{children}</div>
-    {open && <ScreenNavigationScope value={sourceScreen.current}><GuidePage onBack={() => setOpen(false)} /></ScreenNavigationScope>}
-  </Context>;
+  if (!HelpPage) return children;
+  return (
+    <Context value={{ open, openFrom }}>
+      {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
+      <div ref={workspace} inert={open} className={open ? 'invisible contents' : 'contents'}>
+        {children}
+      </div>
+      {open && (
+        <ScreenNavigationScope value={sourceScreen}>
+          <HelpPage onBack={() => setOpen(false)} />
+        </ScreenNavigationScope>
+      )}
+    </Context>
+  );
 }

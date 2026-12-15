@@ -9,5 +9,6 @@ This directory holds only what the Supabase CLI needs:
   GitHub Actions deploys them to `myco-dev` and `myco-prod`.
 
 Migrations live in [`db/migrations/`](../db/migrations/) and are applied by
-`scripts/db/migrate.mjs` on every platform, so they stay provider neutral.
+`scripts/db/migrate.mjs`, not by the Supabase CLI. They use only the part of
+Supabase listed in [`tests/support/supabase-stand-in.sql`](../tests/support/supabase-stand-in.sql).
 See [docs/deployment.md](../docs/deployment.md).

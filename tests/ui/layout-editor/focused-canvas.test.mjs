@@ -1,0 +1,819 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { after, afterEach, test } from 'node:test';
+
+import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
+import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { bed } from '../../support/fixtures/planting.mjs';
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { act, createElement, createRoot as createReactRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
+
+window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text) => ({ width: text.length * 7 }) });
+
+// A root the page unmounts after each test, even one that fails.
+const createRoot = (container) => setRoot(createReactRoot(container));
+const stub = join(directory, 'surfaces.mjs');
+
+writeFileSync(
+  stub,
+  `import {createElement,forwardRef,useImperativeHandle,useRef} from 'react';
+  export const Stage=forwardRef(({children},ref)=>{useImperativeHandle(ref,()=>({find:()=>globalThis.__cameraDragNodes??[]}));return createElement('div',null,children)});
+  export const Layer=(props)=>{globalThis.__focusLayer=props;globalThis.__cameraAreas=[];return createElement('div',null,props.children)};
+  export const Group=props=>{
+    if(props.onTap)globalThis.__composterGroup=props;
+    if(props.children?.props?.text==='Composter')globalThis.__composterLabel=props;
+    return createElement('div',null,props.children);
+  };
+  export const Text=({text})=>createElement('span',null,text);
+  export const Line=()=>null;
+  export const Rect=props=>{if(props.fill)globalThis.__focusRect=props;return null};export const Shape=()=>null;
+  export const Circle=(props)=>{globalThis.__focusHandles.push(props);return null};
+  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
+  export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
+  export const useDarkMode=()=>globalThis.__focusDark??false;
+  export const GardenGrid=()=>null;export const MulchMarks=()=>null;
+  export const PlantingMarks=()=>null;export const plantColor=()=>"#15803d";export const AreaRowDistanceGuides=()=>null;
+  export const BedAlignmentGuides=()=>null;export const BedDistanceGuides=()=>null;
+`,
+);
+
+const entry = join(directory, 'entry.ts');
+
+writeFileSync(
+  entry,
+  `export * from ${JSON.stringify(resolve('src/features/layout-editor/camera/utils/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
+);
+
+const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await loadModule(entry, 'canvas', {
+  plugins: [
+    {
+      name: 'focus-surfaces',
+      enforce: 'pre',
+      resolveId(source) {
+        if (
+          source === 'react-konva' ||
+          [
+            '/BedShape',
+            '/useElementSize',
+            '/useDarkMode',
+            '/GardenGrid',
+            '/MulchMarks',
+            '/PlantingMarks',
+            '/AreaRowDistanceGuides',
+            '/BedAlignmentGuides',
+            '/BedDistanceGuides',
+          ].some((suffix) => source.endsWith(suffix))
+        )
+          return stub;
+      },
+    },
+  ],
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
+
+// What the stand-in canvas parts left on globalThis, put back so no test reads another's.
+afterEach(() => {
+  for (const name of [
+    '__cameraAreas',
+    '__cameraShape',
+    '__composterGroup',
+    '__composterLabel',
+    '__focusLayer',
+    '__focusOpen',
+    '__focusRect',
+    '__focusShown',
+    '__focusSize',
+  ])
+    delete globalThis[name];
+  globalThis.__cameraDragNodes = [];
+  globalThis.__focusHandles = [];
+  globalThis.__focusDark = false;
+});
+
+after(cleanupModules);
+
+test('current area canvas shows resize handles only in explicit Resize mode', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusHandles = [];
+  const root = createRoot(document.getElementById('root'));
+  const props = {
+    bed,
+    plan: areaPlan(rows({ id: 'selected-area' })),
+    selection: { selectedId: 'selected-area', onSelect() {} },
+    handlers: { onBounds() {} },
+  };
+  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+  assert.equal(globalThis.__focusHandles.length, 0);
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, mode: { resizing: true } })));
+  assert.equal(globalThis.__focusHandles.length, 8);
+  await act(async () =>
+    root.render(createElement(AreaPlanCanvas, { ...props, mode: { resizing: true, readOnly: true } })),
+  );
+  assert.equal(globalThis.__focusHandles.length, 0);
+});
+
+const cameraSnapshot = () => ({
+  x: globalThis.__focusLayer.x,
+  y: globalThis.__focusLayer.y,
+  scale: globalThis.__focusLayer.scaleX,
+  rotation: globalThis.__focusLayer.rotation,
+});
+
+const surface = () => document.getElementById('bed-area-canvas');
+
+test('area canvas distinguishes clicks from drags and supports selecting and opening areas by keyboard', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root')),
+    selections = [];
+  const first = rows({ id: 'first', widthCm: 50 }),
+    second = rows({ id: 'second', xCm: 50, widthCm: 50 });
+  const props = { bed, plan: areaPlan(first, second), handlers: { onBounds() {} } };
+  const onSelect = (...selection) => selections.push(selection);
+  const render = (selectedId) =>
+    act(async () => root.render(createElement(AreaPlanCanvas, { ...props, selection: { selectedId, onSelect } })));
+  const key = (value) =>
+    act(async () =>
+      surface().dispatchEvent(new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true })),
+    );
+  await render(first.id);
+  assert.equal(surface().tabIndex, 0);
+  await act(async () => globalThis.__cameraShape.onSelect(false));
+  await act(async () => globalThis.__cameraShape.onSelect(true));
+  await key('ArrowRight');
+  await render(second.id);
+  await key('Enter');
+  await key('Escape');
+  assert.deepEqual(selections, [
+    [second.id, { activate: false }],
+    [second.id, { activate: true }],
+    [second.id, { activate: false }],
+    [second.id, { activate: true }],
+    [null],
+  ]);
+});
+
+test('the read-only bed canvas supports keyboard selection in the workspace without enabling edits', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const unified = rows({ id: 'recorded-area' }),
+    selections = [];
+  const props = {
+    plan: areaPlan(unified),
+    bed,
+    handlers: { onBounds: () => assert.fail('Read-only canvas wrote bounds') },
+    mode: { readOnly: true, resizing: true },
+  };
+  const onSelect = (...args) => selections.push(args);
+  const render = (id, keyboard = true) =>
+    act(async () =>
+      root.render(createElement(AreaPlanCanvas, { ...props, selection: { selectedId: id, onSelect, keyboard } })),
+    );
+  const key = (value) =>
+    act(async () =>
+      surface().dispatchEvent(
+        new window.KeyboardEvent('keydown', {
+          key: value,
+          bubbles: true,
+          cancelable: true,
+        }),
+      ),
+    );
+  await render(null);
+  assert.equal(surface().tabIndex, 0);
+  await key('ArrowRight');
+  await render(unified.id);
+  await key('Enter');
+  await key('Escape');
+  assert.deepEqual(selections, [[unified.id, { activate: false }], [unified.id, { activate: true }], [null]]);
+  assert.equal(globalThis.__focusHandles.length, 0);
+  await render(null, false);
+  assert.equal(surface(), null);
+});
+
+function touch(type, points) {
+  const event = new window.Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'touches', { value: points.map(([clientX, clientY]) => ({ clientX, clientY })) });
+  surface().dispatchEvent(event);
+}
+
+test('anchored zoom keeps the same point under the cursor at either bed rotation and clamps extreme wheel input', () => {
+  for (const rotationDeg of [0, 90]) {
+    const view = { xPx: 230, yPx: 80, pixelsPerCm: 2, rotationDeg },
+      anchor = { x: 300, y: 200 };
+    const zoomed = zoomCamera(view, anchor, 1.75, 2);
+    assert.equal((anchor.x - zoomed.xPx) / zoomed.pixelsPerCm, (anchor.x - view.xPx) / view.pixelsPerCm);
+    assert.equal((anchor.y - zoomed.yPx) / zoomed.pixelsPerCm, (anchor.y - view.yPx) / view.pixelsPerCm);
+    assert.equal(zoomCamera(view, anchor, 1e9, 2).pixelsPerCm, 64);
+    assert.equal(zoomCamera(view, anchor, 1e-9, 2).pixelsPerCm, 1);
+    const area = { xCm: 70, yCm: 40, widthCm: 20, lengthCm: 60 };
+    const focused = fitBoundsCamera(area, { width: 600, height: 400 }, view);
+    const center = rotationDeg ? { x: -70, y: 80 } : { x: 80, y: 70 };
+    assert.equal(focused.xPx + center.x * focused.pixelsPerCm, 300);
+    assert.equal(focused.yPx + center.y * focused.pixelsPerCm, 200);
+    assert.equal(focused.rotationDeg, rotationDeg);
+  }
+});
+
+test('inline focus keeps neighbours and selection, edits, resize previews and status headers never refit the camera', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const first = rows({ id: 'first', widthCm: 50, lengthCm: 80 }),
+    second = rows({ id: 'second', xCm: 50, widthCm: 50, lengthCm: 80 });
+  const selection = { selectedId: first.id, onSelect() {} };
+  const props = { bed, plan: areaPlan(first, second), selection, handlers: { onBounds() {} } };
+  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+  const command = { action: 'focus', targetId: first.id, revision: 1 };
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, camera: { command } })));
+  const focused = cameraSnapshot();
+  assert.deepEqual(globalThis.__cameraAreas, ['first', 'second']);
+  await act(async () =>
+    root.render(
+      createElement(AreaPlanCanvas, { ...props, selection: { ...selection, selectedId: null }, camera: { command } }),
+    ),
+  );
+  assert.deepEqual(cameraSnapshot(), focused);
+  await act(async () =>
+    root.render(
+      createElement(AreaPlanCanvas, {
+        ...props,
+        plan: areaPlan({ ...first, widthCm: 40 }, second),
+        camera: { command },
+        mode: { resizing: true },
+      }),
+    ),
+  );
+  assert.deepEqual(cameraSnapshot(), focused, 'geometry changes do not recenter a focused area');
+  const handle = globalThis.__focusHandles[0];
+  await act(async () => handle.onDragStart());
+  assert.deepEqual(cameraSnapshot(), focused, 'preview does not refit');
+  await act(async () =>
+    root.render(createElement(AreaPlanCanvas, { ...props, camera: { command: { action: 'fit', revision: 2 } } })),
+  );
+  assert.ok(cameraSnapshot().scale < focused.scale);
+});
+
+test('wheel and touch zoom and mouse pan change only the camera, including cancelling an area drag before a pinch', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root')),
+    commits = [],
+    selections = [];
+  const props = {
+    bed,
+    plan: areaPlan(rows()),
+    selection: { selectedId: 'area-a', onSelect: (id) => selections.push(id) },
+    handlers: { onBounds: (...args) => commits.push(args) },
+    mode: { resizing: true },
+  };
+  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+  const initial = cameraSnapshot();
+  await act(async () =>
+    surface().dispatchEvent(
+      new window.WheelEvent('wheel', { clientX: 250, clientY: 200, deltaY: -100, bubbles: true, cancelable: true }),
+    ),
+  );
+  const wheel = cameraSnapshot();
+  assert.ok(wheel.scale > initial.scale);
+  assert.ok(Math.abs((250 - wheel.x) / wheel.scale - (250 - initial.x) / initial.scale) < 1e-10);
+  const handle = globalThis.__focusHandles.find((item) => item.x === 100 && item.y === 200);
+  await act(async () => handle.onDragStart());
+  const node = { x: () => 100, y: () => 200, position() {} };
+  globalThis.__cameraDragNodes = [{ stopDrag: () => handle.onDragEnd({ target: node }) }];
+  await act(async () =>
+    touch('touchstart', [
+      [200, 200],
+      [300, 200],
+    ]),
+  );
+  globalThis.__cameraDragNodes = [];
+  await act(async () =>
+    touch('touchmove', [
+      [160, 220],
+      [360, 220],
+    ]),
+  );
+  const pinch = cameraSnapshot();
+  assert.ok(Math.abs(pinch.scale - wheel.scale * 2) < 1e-10);
+  assert.ok(Math.abs((260 - pinch.x) / pinch.scale - (250 - wheel.x) / wheel.scale) < 1e-10);
+  await act(async () => touch('touchend', [[160, 220]]));
+  await act(async () => touch('touchmove', [[180, 240]]));
+  await act(async () => touch('touchend', []));
+  assert.deepEqual(commits, [], 'stopping an area or handle drag must not commit it');
+  assert.deepEqual(selections, []);
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, camera: { panning: true } })));
+  const beforePan = cameraSnapshot();
+  await act(async () =>
+    surface().dispatchEvent(
+      new window.MouseEvent('mousedown', { button: 0, clientX: 100, clientY: 100, bubbles: true }),
+    ),
+  );
+  await act(async () => window.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 160, clientY: 130 })));
+  await act(async () => window.dispatchEvent(new window.MouseEvent('mouseup')));
+  assert.equal(cameraSnapshot().x, beforePan.x + 60);
+  assert.equal(cameraSnapshot().y, beforePan.y + 30);
+  assert.deepEqual(commits, []);
+  assert.deepEqual(selections, []);
+});
+
+test('garden handles keep their preview across a drag and resize their areas and stop below minimum planting space', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root')),
+    commits = [],
+    blocked = [];
+  const planted = { ...bed, areaPlan: areaPlan(rows()) };
+  await act(async () =>
+    root.render(
+      createElement(GardenCanvas, {
+        dimensions: { widthCm: 500, lengthCm: 500 },
+        beds: [planted],
+        selection: { selectedId: bed.id, onSelect() {} },
+        handlers: {
+          onMoveBed() {},
+          onResizeBed: (id, bounds) => commits.push(bounds),
+          onResizeBlocked: (error) => blocked.push(error),
+          onEditBed() {},
+          onSetup() {},
+        },
+        mode: { resizing: true },
+      }),
+    ),
+  );
+  assert.equal(globalThis.__focusHandles.length, 8);
+  const handle = globalThis.__focusHandles.find((item) => item.x === 100 && item.y === 200);
+  const camera = cameraSnapshot(),
+    node = {
+      value: { x: 30, y: 200 },
+      x() {
+        return this.value.x;
+      },
+      y() {
+        return this.value.y;
+      },
+      position(value) {
+        this.value = value;
+      },
+    };
+  await act(async () => {
+    handle.onDragStart();
+    handle.onDragMove({ target: node });
+  });
+  assert.match(blocked.at(-1), /more space/);
+  assert.equal(globalThis.__focusShown.widthCm, 100);
+  assert.equal(node.x(), 100);
+  await act(async () => handle.onDragEnd({ target: node }));
+  assert.match(blocked.at(-1), /more space/, 'restoring the handle on drop retains the explanation');
+  await act(async () => handle.onDragStart());
+  node.position({ x: 120, y: 200 });
+  await act(async () => handle.onDragMove({ target: node }));
+  assert.equal(blocked.at(-1), null);
+  assert.equal(globalThis.__focusShown.widthCm, 120);
+  node.position({ x: 130, y: 200 });
+  await act(async () => handle.onDragMove({ target: node }));
+  assert.equal(globalThis.__focusShown.widthCm, 130);
+  assert.deepEqual(cameraSnapshot(), camera);
+  await act(async () => handle.onDragEnd({ target: node }));
+  assert.equal(commits.at(-1).widthCm, 130);
+  assert.equal(commits.at(-1).areaPlan.areas[0].widthCm, 130);
+});
+
+test('garden canvas shows dimensions only for the selected bed in both editing and read-only views', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const container = document.getElementById('root');
+  const root = createRoot(container);
+  const other = { ...bed, id: 'other', name: 'South bed', xCm: 150, widthCm: 80 };
+  const props = {
+    dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [bed, other],
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+  };
+  const render = (selectedId, readOnly) =>
+    act(async () =>
+      root.render(
+        createElement(GardenCanvas, { ...props, selection: { selectedId, onSelect() {} }, mode: { readOnly } }),
+      ),
+    );
+  const labels = () => [...container.querySelectorAll('span')].map((span) => span.textContent);
+
+  for (const readOnly of [false, true]) {
+    await render(null, readOnly);
+    assert.deepEqual(labels(), [bed.name, other.name]);
+    await render(bed.id, readOnly);
+    assert.deepEqual(labels(), [bed.name, '100 × 200 cm', other.name]);
+    await render(other.id, readOnly);
+    assert.deepEqual(labels(), [bed.name, other.name, '80 × 200 cm']);
+    await render(null, readOnly);
+    assert.deepEqual(labels(), [bed.name, other.name]);
+  }
+});
+
+test('garden canvas selects and moves composter footprints without bed handles in either theme', async () => {
+  const root = createRoot(document.getElementById('root')),
+    selections = [],
+    commits = [],
+    opened = [];
+  globalThis.__focusSize = { width: 360, height: 640 };
+  const bin = { id: 'composter', name: 'Composter', shape: 'cylinder', radiusCm: 25, heightCm: 70, xCm: 150, yCm: 0 };
+  const props = {
+    dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [bed],
+    handlers: {
+      onMoveComposter: (...args) => commits.push(args),
+      onMoveBed() {},
+      onResizeBed() {},
+      onEditBed: (id) => opened.push(id),
+      onSetup() {},
+    },
+  };
+  const onSelect = (...selection) => selections.push(selection);
+  const render = ({ selectedId = bin.id, readOnly, composters = [bin] }) =>
+    act(async () =>
+      root.render(
+        createElement(GardenCanvas, {
+          ...props,
+          composters,
+          selection: { selectedId, onSelect },
+          mode: { resizing: true, readOnly },
+        }),
+      ),
+    );
+  const key = (value) =>
+    act(async () =>
+      document
+        .getElementById('garden-canvas')
+        .dispatchEvent(new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true })),
+    );
+  await render({ selectedId: bed.id });
+  await key('ArrowRight');
+  assert.deepEqual(selections.at(-1), [bin.id, { activate: true }]);
+  await render({});
+  await key('Enter');
+  assert.deepEqual(selections.at(-1), [bin.id, { activate: true }]);
+  assert.deepEqual(opened, []);
+  await act(async () => globalThis.__composterGroup.onTap());
+  assert.deepEqual(selections.at(-1), [bin.id, { activate: true }]);
+  assert.equal(
+    globalThis.__focusHandles.some((shape) => shape.draggable),
+    false,
+  );
+  assert.equal(globalThis.__focusHandles[0].radius, 25);
+  assert.equal(globalThis.__focusHandles[0].fill, '#486a87');
+
+  const node = {
+    value: { x: 34, y: 0 },
+    x() {
+      return this.value.x;
+    },
+    y() {
+      return this.value.y;
+    },
+    position(value) {
+      this.value = value;
+    },
+  };
+  await act(async () => {
+    const shape = globalThis.__composterGroup;
+    shape.onDragStart();
+    shape.onDragMove({ target: node });
+    assert.equal(node.x(), bin.xCm, 'the bed blocks the cylinder footprint');
+    node.position({ x: -62, y: -23 });
+    shape.onDragMove({ target: node });
+    shape.onDragEnd({ target: node });
+  });
+  assert.deepEqual(commits, [[bin.id, { xCm: -60, yCm: -25 }]]);
+
+  globalThis.__focusDark = true;
+  const outside = { id: bin.id, name: bin.name, shape: 'cube', sideCm: 50, xCm: -150, yCm: 550 };
+  await render({ readOnly: true, composters: [outside] });
+  assert.equal(globalThis.__composterGroup.draggable, false);
+  assert.equal(globalThis.__focusRect.fill, '#476984');
+  assert.equal(globalThis.__focusRect.width, globalThis.__focusRect.height);
+  assert.equal(cameraSnapshot().rotation, 90);
+  assert.equal(globalThis.__composterLabel.rotation, -90);
+  assert.ok(globalThis.__composterLabel.x > outside.sideCm, 'the label sits outside the rotated footprint');
+  for (const screen of [
+    { width: 360, height: 640 },
+    { width: 1000, height: 600 },
+  ]) {
+    globalThis.__focusSize = screen;
+    await render({ readOnly: true, composters: [outside] });
+    const camera = cameraSnapshot();
+    const turn = camera.rotation === 90;
+    const project = (x, y) => [camera.x + (turn ? -y : x) * camera.scale, camera.y + (turn ? x : y) * camera.scale];
+    for (const [x, y] of [project(outside.xCm, outside.yCm), project(outside.xCm + 50, outside.yCm + 50)]) {
+      assert.ok(x > 0 && x < screen.width && y > 0 && y < screen.height, 'the exterior footprint stays in frame');
+    }
+    if (!turn) assert.ok(globalThis.__composterLabel.y > outside.sideCm, 'the label sits below an unrotated footprint');
+  }
+});
+
+test('opening a composter sidebar shortens its label without shifting the label center', async () => {
+  const root = createRoot(document.getElementById('root'));
+  const bin = { id: 'composter', name: 'Composter', shape: 'cube', sideCm: 50, xCm: 600, yCm: -50 };
+  const props = {
+    dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [bed],
+    composters: [bin],
+    selection: { selectedId: bin.id, onSelect() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+  };
+  for (const { closedWidth, openWidth, height, rotation } of [
+    { closedWidth: 1000, openWidth: 610, height: 600, rotation: 0 },
+    { closedWidth: 500, openWidth: 360, height: 640, rotation: 90 },
+  ]) {
+    const widths = [];
+    for (const width of [closedWidth, openWidth, closedWidth]) {
+      globalThis.__focusSize = { width, height };
+      await act(async () => root.render(createElement(GardenCanvas, props)));
+      const camera = cameraSnapshot();
+      const label = globalThis.__composterLabel;
+      const text = label.children.props;
+      assert.equal(camera.rotation, rotation);
+      assert.equal(label.rotation, -rotation);
+      assert.equal(rotation ? label.y : label.x, bin.sideCm / 2);
+      assert.equal(text.align, 'center');
+      assert.equal(text.x + text.width / 2, 0);
+      const centerPx = camera.x + (rotation ? -bin.yCm - label.y : bin.xCm + label.x) * camera.scale;
+      const widthPx = text.width * camera.scale;
+      assert.ok(centerPx - widthPx / 2 >= 7.99);
+      assert.ok(centerPx + widthPx / 2 <= width - 7.99);
+      widths.push(widthPx);
+    }
+    assert.ok(widths[1] < widths[0]);
+    assert.equal(widths[2], widths[0]);
+  }
+});
+
+test('garden keyboard selection replaces the removed bed list and respects read-only and scoped editing', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const root = createRoot(document.getElementById('root')),
+    selected = [],
+    opened = [];
+  const other = { ...bed, id: 'other', xCm: 150 };
+  const props = {
+    dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [bed, other],
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed: (id) => opened.push(id), onSetup() {} },
+  };
+  const onSelect = (id) => selected.push(id);
+  const render = ({ selectedId = null, ...mode }) =>
+    act(async () => root.render(createElement(GardenCanvas, { ...props, selection: { selectedId, onSelect }, mode })));
+  const key = async (value, modifiers = {}) =>
+    act(async () =>
+      document
+        .querySelector('[role="region"]')
+        .dispatchEvent(
+          new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true, ...modifiers }),
+        ),
+    );
+  await render({});
+  await key('ArrowRight');
+  assert.equal(selected.at(-1), bed.id);
+  await render({ selectedId: bed.id });
+  await key('ArrowRight');
+  assert.equal(selected.at(-1), other.id);
+  await render({ selectedId: other.id });
+  await key('ArrowRight');
+  assert.equal(selected.at(-1), bed.id);
+  await key('Enter');
+  assert.equal(opened.at(-1), other.id);
+  await render({ selectedId: other.id, readOnly: true });
+  await key('Enter');
+  assert.equal(opened.length, 1);
+  await render({ selectedId: other.id, editableBedId: bed.id });
+  await key('Enter');
+  assert.equal(opened.length, 1);
+  await render({ selectedId: other.id, readOnly: true, allowReadOnlyOpen: true });
+  assert.equal(globalThis.__cameraShape.allowReadOnlyOpen, true);
+  assert.equal(globalThis.__cameraShape.readOnly, true);
+  await act(async () => globalThis.__focusOpen());
+  assert.equal(opened.at(-1), other.id);
+  assert.equal(opened.length, 2);
+  await key('Enter');
+  assert.equal(opened.length, 3);
+  await key('Escape');
+  assert.equal(selected.at(-1), null);
+  const count = selected.length;
+  await key('ArrowRight', { altKey: true });
+  assert.equal(selected.length, count);
+});
+
+test('garden dimensions match the displayed axes and update with the layout', async () => {
+  const container = document.getElementById('root');
+  const root = createRoot(container);
+  const props = {
+    dimensions: { widthCm: 900, lengthCm: 350 },
+    beds: [],
+    selection: { selectedId: null, onSelect() {} },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    mode: { showDimensions: true },
+  };
+  const render = (overrides) => act(async () => root.render(createElement(GardenCanvas, { ...props, ...overrides })));
+  const labels = () => [...container.querySelectorAll('span')].map((label) => label.textContent);
+
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  await render();
+  assert.deepEqual(labels(), ['900 cm', '350 cm']);
+
+  globalThis.__focusSize = { width: 320, height: 600 };
+  await render({ dimensions: { widthCm: 900, lengthCm: 400 } });
+  assert.deepEqual(labels(), ['400 cm', '900 cm']);
+
+  await render({ dimensions: null });
+  assert.deepEqual(labels(), []);
+});
+
+test('garden focus, zoom and fit retain the chosen bed, stable camera and model geometry in either rotation', async () => {
+  for (const size of [
+    { width: 1000, height: 600 },
+    { width: 320, height: 600 },
+  ]) {
+    globalThis.__focusSize = size;
+    const root = createRoot(document.getElementById('root')),
+      writes = [];
+    const props = {
+      dimensions: { widthCm: 1000, lengthCm: 500 },
+      handlers: {
+        onMoveBed: (...args) => writes.push(args),
+        onResizeBed: (...args) => writes.push(args),
+        onEditBed() {},
+        onSetup() {},
+      },
+    };
+    const onSelect = (id) => writes.push(id);
+    const render = ({ command, selectedId = bed.id, beds = [bed], resizing }) =>
+      act(async () =>
+        root.render(
+          createElement(GardenCanvas, {
+            ...props,
+            beds,
+            selection: { selectedId, onSelect },
+            camera: { command },
+            mode: { resizing },
+          }),
+        ),
+      );
+    await render({});
+    const fitted = cameraSnapshot();
+    const command = { action: 'focus', targetId: bed.id, revision: 1 };
+    await render({ command });
+    const focused = cameraSnapshot();
+    assert.ok(focused.scale > fitted.scale);
+    assert.equal(focused.rotation, fitted.rotation);
+    const center = focused.rotation
+      ? { x: -(bed.yCm + bed.lengthCm / 2), y: bed.xCm + bed.widthCm / 2 }
+      : { x: bed.xCm + bed.widthCm / 2, y: bed.yCm + bed.lengthCm / 2 };
+    assert.equal(focused.x + center.x * focused.scale, size.width / 2);
+    assert.equal(focused.y + center.y * focused.scale, size.height / 2);
+    await render({ command, selectedId: null });
+    assert.deepEqual(cameraSnapshot(), focused);
+    await render({ command, beds: [{ ...bed, widthCm: bed.widthCm + 20 }], resizing: true });
+    assert.deepEqual(cameraSnapshot(), focused);
+    globalThis.__focusSize = { width: size.width + 100, height: size.height + 40 };
+    await render({ command });
+    assert.equal(cameraSnapshot().x, focused.x + 50);
+    assert.equal(cameraSnapshot().y, focused.y + 20);
+    globalThis.__focusSize = size;
+    await render({ command: { action: 'zoom-out', revision: 2 } });
+    assert.ok(cameraSnapshot().scale < focused.scale);
+    await render({ command: { action: 'fit', revision: 3 } });
+    assert.deepEqual(cameraSnapshot(), fitted);
+    assert.deepEqual(writes, []);
+    await unmount();
+  }
+});
+
+test('garden wheel, pinch and Pan never move or resize beds, including an interrupted handle drag and read-only history', async () => {
+  globalThis.__focusSize = { width: 320, height: 600 };
+  const root = createRoot(document.getElementById('root')),
+    writes = [];
+  const props = {
+    dimensions: { widthCm: 1000, lengthCm: 500 },
+    beds: [bed],
+    selection: { selectedId: bed.id, onSelect: (id) => writes.push(id) },
+    handlers: {
+      onMoveBed: (...args) => writes.push(args),
+      onResizeBed: (...args) => writes.push(args),
+      onEditBed: (id) => writes.push(id),
+      onSetup() {},
+    },
+    mode: { resizing: true },
+  };
+  await act(async () => root.render(createElement(GardenCanvas, props)));
+  const gardenSurface = () => document.querySelector('[role="region"]');
+  const gesture = (type, points) => {
+    const event = new window.Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'touches', { value: points.map(([clientX, clientY]) => ({ clientX, clientY })) });
+    gardenSurface().dispatchEvent(event);
+  };
+  const fitted = cameraSnapshot();
+  assert.equal(fitted.rotation, 90);
+  await act(async () =>
+    gardenSurface().dispatchEvent(
+      new window.WheelEvent('wheel', { deltaY: -100, clientX: 100, clientY: 200, cancelable: true }),
+    ),
+  );
+  const wheel = cameraSnapshot();
+  assert.ok(wheel.scale > fitted.scale);
+  const handle = globalThis.__focusHandles[0];
+  await act(async () => handle.onDragStart());
+  const node = { x: () => bed.xCm, y: () => bed.yCm, position() {} };
+  globalThis.__cameraDragNodes = [{ stopDrag: () => handle.onDragEnd({ target: node }) }];
+  await act(async () =>
+    gesture('touchstart', [
+      [100, 200],
+      [200, 200],
+    ]),
+  );
+  globalThis.__cameraDragNodes = [];
+  await act(async () =>
+    gesture('touchmove', [
+      [80, 220],
+      [280, 220],
+    ]),
+  );
+  assert.ok(Math.abs(cameraSnapshot().scale - wheel.scale * 2) < 1e-10);
+  await act(async () => gesture('touchend', []));
+  assert.deepEqual(writes, []);
+  await act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { panning: true } })));
+  assert.equal(globalThis.__cameraShape.readOnly, true);
+  assert.equal(globalThis.__focusHandles.length, 0);
+  const beforePan = cameraSnapshot();
+  await act(async () =>
+    gardenSurface().dispatchEvent(
+      new window.MouseEvent('mousedown', { button: 0, clientX: 100, clientY: 100, bubbles: true }),
+    ),
+  );
+  await act(async () => window.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 140, clientY: 125 })));
+  await act(async () => window.dispatchEvent(new window.MouseEvent('mouseup')));
+  assert.equal(cameraSnapshot().x, beforePan.x + 40);
+  assert.equal(cameraSnapshot().y, beforePan.y + 25);
+  await act(async () =>
+    root.render(
+      createElement(GardenCanvas, {
+        ...props,
+        camera: { command: { action: 'fit', revision: 1 } },
+        mode: { ...props.mode, readOnly: true },
+      }),
+    ),
+  );
+  assert.deepEqual(cameraSnapshot(), fitted);
+  assert.equal(globalThis.__focusHandles.length, 0);
+  assert.deepEqual(writes, []);
+});
+
+test('mixed canvas resizing preserves camera and patterns, shrinks neighbours and stops before rows fail', async () => {
+  for (const size of [
+    { width: 1000, height: 600 },
+    { width: 360, height: 740 },
+  ]) {
+    globalThis.__focusSize = size;
+    globalThis.__focusHandles = [];
+    const root = createRoot(document.getElementById('root')),
+      commits = [];
+    const area = patternArea('in-row'),
+      other = patternArea('alternating', { id: 'other', xCm: 100 });
+    const plan = patternPlan(area, other),
+      props = {
+        bed: { ...bed, widthCm: 200 },
+        plan,
+        selection: { selectedId: area.id, onSelect() {} },
+        handlers: {
+          onBounds(id, bounds) {
+            commits.push(bounds);
+          },
+        },
+        mode: { resizing: true },
+        focus: { area: { kind: 'planting', id: area.id } },
+      };
+    await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+    const camera = cameraSnapshot(),
+      handle = globalThis.__focusHandles.find((item) => item.x === 100 && item.y === 100);
+    assert.ok(handle);
+    const node = {
+      value: { x: 110, y: 100 },
+      x() {
+        return this.value.x;
+      },
+      y() {
+        return this.value.y;
+      },
+      position(value) {
+        this.value = value;
+      },
+    };
+    await act(async () => {
+      handle.onDragStart();
+      handle.onDragMove({ target: node });
+    });
+    assert.equal(globalThis.__focusShown.widthCm, 110);
+    assert.deepEqual(cameraSnapshot(), camera);
+    node.position({ x: 170, y: 100 });
+    await act(async () => handle.onDragMove({ target: node }));
+    assert.equal(globalThis.__focusShown.widthCm, 110);
+    assert.equal(node.x(), 110);
+    await act(async () => handle.onDragEnd({ target: node }));
+    assert.equal(commits.at(-1).widthCm, 110);
+    assert.deepEqual(plan.areas[0].pattern, patternArea('in-row').pattern);
+    await unmount();
+  }
+});

@@ -1,0 +1,68 @@
+/*
+ * Products for ground work and crop care, their categories and the rates a crop asks of them,
+ * under the field names of the database's rows. A rate is an amount per square metre in g, kg,
+ * mL or L, and a crop's rate names either one product or a whole category.
+ * See docs/catalogues.md, "Products and preparation".
+ */
+
+import type { TranslationKey } from '@/shared/i18n/i18n';
+
+export const productUnits = ['g', 'kg', 'mL', 'L'] as const;
+
+export type ProductUnit = (typeof productUnits)[number];
+
+type RateFields = { readonly rate_amount?: number | null; readonly rate_unit?: ProductUnit | null };
+
+export const amendmentKinds = ['fertilizer', 'manure', 'compost', 'soil_amendment'] as const;
+
+export type AmendmentKind = (typeof amendmentKinds)[number];
+
+/** The message that names the reference material each kind's starter rate is for. */
+export const amendmentReferenceLabels = {
+  fertilizer: 'amendment.reference.fertilizer',
+  manure: 'amendment.reference.manure',
+  compost: 'amendment.reference.compost',
+  soil_amendment: 'amendment.reference.soil_amendment',
+} as const satisfies Record<AmendmentKind, TranslationKey>;
+
+export type ProductCategory = RateFields & {
+  readonly id: string;
+  readonly name: string;
+  readonly version: number;
+  readonly preparation_kind?: AmendmentKind | null;
+};
+
+export type Product = RateFields & {
+  readonly id: string;
+  readonly name: string;
+  readonly category_id: string;
+  readonly notes: string;
+  readonly photo_path?: string | null;
+  readonly archived: boolean;
+  readonly version: number;
+};
+
+export type PreparationRate = {
+  readonly id: string;
+  readonly version: number;
+  readonly plant_type_id: string;
+  readonly cultivar_id: string | null;
+  readonly category_id: string | null;
+  readonly product_id: string | null;
+  readonly rate_amount: number;
+  readonly rate_unit: ProductUnit;
+};
+
+export type GroundCatalogue = {
+  readonly products: readonly Product[];
+  readonly categories: readonly ProductCategory[];
+  readonly rates: readonly PreparationRate[];
+  readonly isAdmin: boolean;
+};
+
+export const validAmount = (value: number): boolean =>
+  Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER;
+
+export function formatAmount(amount: number, unit: ProductUnit, locale: string): string {
+  return `${amount.toLocaleString(locale, { maximumSignificantDigits: 8 })} ${unit}`;
+}

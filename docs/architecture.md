@@ -9,25 +9,112 @@ each kind.
 
 ## Follow the code
 
-Paths below are relative to the repository root.
+The code is laid out like the app. Each area of the app has a folder in
+`src/features` with its screens, hooks and repositories, and the rules about
+what it saves are in `src/domain`. Most large screens only draw what one hook
+returns, and that hook puts smaller ones together: the garden editor, Actual
+state, the plan of a draft and the garden workspace. To follow one of them,
+open its component, then that hook. The table names the hooks of the other
+screens. Paths below are from `src/`. How code is
+written, and what checks it, is in [Code style](code-style.md).
 
-| Area | Start with | Follow the data |
-| --- | --- | --- |
-| Startup and account | `src/main.tsx`, `src/app/App.tsx` | `features/auth` gates the workspace. `shared/supabase/client.ts` creates the authenticated client. |
-| Garden selection and navigation | `features/gardens/GardensWorkspace.tsx`, `useGardens.ts` | The workspace holds the active garden and navigation trail. `shared/navigation` provides the menu and contextual Back behavior. |
-| Actual state and Drafts | `features/garden-timeline/GardenTimelinePage.tsx` | `GardenInspectionPage.tsx` displays recorded or frozen snapshots. `PhoneGardenWorkspace.tsx` provides Recap, Activities and Notes. `GardenDraftPage.tsx` manages the picker and editable layout. `timelineRepository.ts` calls the draft and activity RPCs. |
-| Layout editing | `features/garden/GardenPage.tsx`, `features/bed-editor/BedPage.tsx` | `useGardenLayout.ts` and `useBedEditor.ts` coordinate edits. `beds`, `area-editor`, `planting` and `mulch` hold geometry and model rules. `plan-camera` holds view transforms. |
-| Work planning | `features/garden-timeline/DraftActivityPlanner.tsx` | `draftActivityPlan.ts` and `draftPlanStorage.ts` manage unscheduled rows. `ground-work/preparationAmendments.ts` derives preparation suggestions. `work-calendar` builds the full work and harvest views. `history` handles records and their corrections. |
-| Plant outcomes | `features/garden-timeline/TimelinePreview.tsx`, `PlantOutcomeActions.tsx` | `plantOutcomes.ts` resolves occupied positions and aggregates dated statistics. `record_garden_plant_outcome` validates the current scene and records the outcome. |
-| Seedbed and advice | `features/seedbed/SeedbedPage.tsx`, `RecordedSeedbedView.tsx` | `seedbed` links destinations and records quantities. `suggestions` computes contextual advice using catalogue, location, date and history. |
-| Catalogue | `features/catalogue/CataloguePage.tsx` | `catalogue-reference`, `seed-mixtures`, `mulch-catalogue` and `ground-work` manage specialist references. `catalogue-localization` and `catalogue-photos` layer on translated content and photos. |
-| Observations | `features/garden-notes/GardenNotes.tsx`, `features/composters/ComposterDetails.tsx` | Notes and fill readings use their own repositories. `shared/photos` handles browser image preparation and display. |
-| UI conventions | `src/app/styles.css`, `src/shared/ui` | Shared controls and panels, keyboard utilities, English/Italian interface strings, theme and canvas palettes. The in-app Help content lives in `features/guide`. |
+| Area of the app | Screens start at | Rules and saved data | Backend access |
+| --- | --- | --- | --- |
+| Startup and account | `main.tsx` mounts `app/App.tsx` inside `app/shell/WorkspaceShell.tsx`. `App.tsx` reads the session from `features/account/hooks/useAuthSession.ts` and shows sign-in, a password change or the gardens. `features/account/components/AuthShell.tsx` is the frame of the sign-in screens. | `shared/account/appUser.ts` | `features/account/api/authRepository.ts`, behind `features/account/types/authPort.ts` |
+| Gardens and navigation | `app/shell/GardensWorkspace.tsx` shows the open garden, the garden picker or the catalogue. `app/shell/useWorkspaceDestination.ts` holds which screen is open and the trail Back follows. `features/gardens/hooks/useGardens.ts` holds the gardens and the open one, and `features/gardens/components/GardensPicker.tsx` lists them. `features/gardens/utils/workspaceSession.ts` remembers the screen and the open garden in the tab. `shared/navigation` provides the menu and contextual Back. | `domain/gardens` | `features/gardens/api/gardenRepository.ts`, `sharingRepository.ts`. `features/gardens/hooks/useGardenPersistence.ts` gives a garden editor its `utils/GardenSaveQueue.ts`, which sends the saves one at a time. |
+| Garden workspace | `features/garden-workspace/components/GardenTimelinePage.tsx` switches between Actual state and Drafts and draws what they share. Its screens are in `components/screens/`: `WorkspaceInspection.tsx`, `WorkspaceDrafts.tsx`, `WorkspaceDraftEditor.tsx`, `WorkspaceFullCalendar.tsx`, `WorkspaceStandalonePlanner.tsx`. `components/header/WorkspaceHeader.tsx` is the header of every garden screen. On a phone, `components/phone/WorkspacePhoneRecap.tsx` shows `PhoneGardenWorkspace.tsx`, with Recap, Activities and Notes. `hooks/useWorkspaceController.ts` puts together the hooks that hold the workspace's state (`useWorkspaceState.ts`, `useDraftState.ts`, `useWorkspaceRequests.ts`), the steps every action is made of (`useWorkspaceSteps.ts`), the actions (`useInspectionMoves.ts`, `useWorkspaceMoves.ts`, `useWorkspaceRefresh.ts`, `useDraftChoice.ts`, `useCorrectionFlow.ts`, `useActionSubmit.ts` with `useDraftSubmits.ts` and `useRecordSubmits.ts`, `useWorkspaceSaves.ts`) and what each screen shows (`useWorkspaceScreens.ts`). Their shared types are in `types/workspaceTypes.ts`. The headers read the page through `hooks/workspacePageContext.ts`. | | The hooks call the repositories of the areas below. `useWorkspaceSaves.ts` saves the open draft. |
+| Actual state | `features/actual-state/components/GardenInspectionPage.tsx` displays recorded or frozen snapshots, and `features/actual-state/hooks/useInspectionPage.ts` builds what it shows. `TimelineDialog.tsx` is the dialog that copies, renames, records or removes a draft, marks planned work done, revises or cancels it, and corrects or deletes a record. `PlantOutcomeForm.tsx` records a harvest, a picking or a plant's death. `TimelinePreview.tsx`, `GardenCalendar.tsx`. | `domain/records`: `plantOutcomes.ts` resolves occupied positions and adds up dated statistics. | `features/actual-state/api/historyRepository.ts` reads records, `historyEditingRepository.ts` corrects them, `draftRepository.ts` reads and saves drafts, `activityRepository.ts` reads activities and calls the functions that schedule, revise and complete them, and `timelineRepository.ts` records drafts and plant outcomes and turns refusal codes into errors. |
+| Drafts | `features/drafts/components/GardenDraftPage.tsx` shows the draft picker, or the editor of the chosen draft that the workspace's `WorkspaceDrafts.tsx` passes in. `DraftHistoryPanel.tsx` shows the recorded layouts, work and seedbed beside the editor. | `domain/gardens/gardenDocument.ts` | `features/actual-state/api/draftRepository.ts` |
+| Layout editor | `features/layout-editor/garden/components/GardenPage.tsx` mounts `GardenEditor.tsx`, which draws what `features/layout-editor/garden/hooks/useGardenEditor.ts` returns. That hook puts together `useGardenLayout.ts` (the document and its Undo), `useGardenView.ts` (selection and open panel), `useGardenCanvasState.ts` (camera and pan), `useGardenLeave.ts` and `useLocationEditor.ts`. With a bed open, `GardenBedEditor.tsx` shows `features/layout-editor/bed/components/BedPage.tsx`. Its plan and Undo are in `features/layout-editor/bed/hooks/useBedEditor.ts`, which puts together `useAreaSelection.ts`, `useAreaChanges.ts`, `usePlanAutoSave.ts` and `useBedLeave.ts`. `useBedPageTools.ts` picks the tool the inspector shows. `area`, `planting` and `mulch` hold the panels of a selected area, and `camera` the view transforms. | `domain/layout`: geometry in cm and the rules of beds, areas, planting and mulch. | The save that the page above passes in, through `features/gardens/hooks/useGardenPersistence.ts`. |
+| Work planning | `features/planning/components/DraftActivityPlanner.tsx` reads the review of a draft. It shows the plan with `ReviewSchedule.tsx`, or `RecordedPlan.tsx` once the draft is recorded. `features/planning/hooks/usePlanDraftController.ts` puts together the hooks that hold the plan's state (`usePlanRows.ts`, `usePlanState.ts`), derive from it (`usePlanView.ts`), move the focus (`usePlannerFocus.ts`) and act on it (`useRowEdits.ts`, `useScopeEdits.ts`, `useDraftSave.ts`, `useDraftRefresh.ts`, `useCalendarRows.ts`, `useScheduling.ts`, `useRecording.ts`, `useUnplan.ts`, `useScheduledEdits.ts`). Their shared types are in `features/planning/types/planDraftTypes.ts`. The cards in `components/cards/` (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`) and the rows in `components/rows/` (`DraftRow.tsx`) read the plan through `hooks/plannerContext.ts`. `utils/draftPlanStorage.ts` keeps the unscheduled rows in the browser. | `domain/activities`: `draftActivityPlan.ts` builds the unscheduled rows from the review; `plannerRows.ts`, `planCards.ts`, `planPositions.ts` and `planTransplants.ts` derive what the cards show; `preparationAmendments.ts` derives preparation suggestions. | `features/actual-state/api/activityRepository.ts`, `draftRepository.ts` |
+| Seedbed | `features/seedbed/components/SeedbedPage.tsx`, `RecordedSeedbed.tsx` | `domain/seedbed` links destinations and records quantities. | `features/seedbed/api/recordedSeedbedRepository.ts` |
+| Calendar | `features/calendar/components/CalendarPage.tsx`, opened by the workspace's `WorkspaceFullCalendar.tsx`, switches between `WorkCalendar.tsx` and the seasonal `GrowingCalendar.tsx` of the catalogue. `WorkCalendar.tsx` draws the month and the agenda: `features/calendar/hooks/useWorkLoad.ts` loads the work, `useWorkFilters.ts` and `useCalendarRange.ts` hold what is shown, and `useHarvestCalendar.ts` finds the crops in season for `HarvestAgenda.tsx`. `CalendarSync.tsx` edits the feed through `useCalendarSubscription.ts`. | `domain/calendar` | `features/calendar/api/taskRepository.ts`, `calendarSyncRepository.ts`; the feed is `supabase/functions/calendar-sync`. |
+| Advice | `features/advice/components/BedSuggestions.tsx` and `GardenAdvice.tsx` draw what `features/advice/hooks/useBedSuggestions.ts` loads. | `domain/advice` computes advice in the browser from the catalogue, the location, the date and recorded history. | The repositories of the catalogue and of Actual state. |
+| Notes and composters | `features/notes/components/GardenNotes.tsx`, `features/composters/components/ComposterDetails.tsx` | `domain/notes`, `domain/layout/composter.ts` | `features/notes/api/noteRepository.ts`, `features/composters/api/composterRepository.ts`. `shared/photos` prepares, uploads and shows photos. |
+| Catalogue | `features/catalogue/components/CataloguePage.tsx`, with one folder for each part: `plants`, `reference`, `seed-mixtures`, `mulch-materials`, `products`, `transfer`, `localization` and `photos`. | `domain/catalogue` | A repository in the `api` folder of each part. `features/catalogue/api/` reads and saves the plant catalogue and removes entries. |
+| Help | `features/guide/components/GuidePage.tsx` and its content, one file for each language: `features/guide/utils/guideContent.en.ts` and `guideContent.it.ts`. | | |
+| Shared interface | `app/styles.css`; `shared/ui` for controls and panels, `shared/i18n` for English and Italian text, `shared/theme` for themes and canvas colours, `shared/keyboard` for shortcuts. | | `shared/supabase/client.ts` creates the signed-in client. |
 
-Feature and shared paths in the table are under `src/`. Navigation is React
-state within the workspace. It keeps draft editors mounted while inspecting
-actual state or visiting other workspace screens. Hidden or inactive editors
-must release shortcut handling and avoid competing for focus or field IDs.
+An edit to a draft in the garden editor takes one path to the database.
+`features/layout-editor/garden/hooks/useGardenLayout.ts` checks the change and
+keeps it in the Undo history (`shared/hooks/useUndoState.ts`, the last 20
+values). A valid change goes to `features/gardens/hooks/useGardenPersistence.ts`,
+whose `GardenSaveQueue.ts` sends one save at a time, each from the version the
+last one returned. The save is `draftSave` in
+`features/garden-workspace/hooks/useWorkspaceSaves.ts`, which calls `saveDraft`
+in `features/actual-state/api/draftRepository.ts`. The bed editor joins the
+same path: `features/layout-editor/bed/hooks/usePlanAutoSave.ts` hands each
+valid area plan to the garden layout. Undo and Redo hand back a value that
+was accepted before. The garden layout saves it as it is. The bed editor checks
+the plan again, as after any other edit, before it saves it.
+
+While a record is corrected, the same editor keeps its edits in the page
+(`WorkspaceCorrectionEditor.tsx`). Nothing is saved until the correction is
+confirmed in the dialog below.
+
+Changes to drafts, planned work and records go through one dialog,
+`features/actual-state/components/TimelineDialog.tsx`. In the workspace,
+`WorkspaceActionForm.tsx` opens it, and `useActionSubmit.ts` sends the answer
+to `useRecordSubmits.ts` or `useDraftSubmits.ts`. In a plan draft,
+`ReviewSchedule.tsx` opens it, and `features/planning/hooks/useRecording.ts`
+sends the answer. Both end in the repositories of `features/actual-state/api/`.
+Plant outcomes, composter changes and seedbed adjustments have their own forms,
+saved by `useWorkspaceSaves.ts`.
+
+Navigation is React state within the workspace. It keeps draft editors mounted
+while inspecting actual state or visiting other workspace screens. Hidden or
+inactive editors must release shortcut handling and avoid competing for focus
+or field IDs.
+
+### Layers
+
+`src` has four layers, and a layer imports only from the layers below it:
+
+1. `app`: where the app is put together. `App.tsx` chooses the screen for the
+   session, `shell/GardensWorkspace.tsx` shows the open garden or the
+   catalogue, and `shell/WorkspaceShell.tsx` passes the menu and the Account
+   and Help screens to the shared parts that show them.
+2. `features`: screens, hooks and repositories, one folder for each area of
+   the app: `account`, `gardens`, `garden-workspace`, `actual-state`, `drafts`,
+   `layout-editor`, `planning`, `seedbed`, `composters`, `notes`, `calendar`,
+   `advice`, `catalogue` and `guide`. A feature never imports `app`. Inside
+   an area the files sit in `api`, `components`, `hooks`, `types` and
+   `utils`, as [Code style](code-style.md#files-and-names) describes.
+3. `domain`: what Myco saves and the rules about it, in plain TypeScript:
+   types, geometry in centimetres, validation and derived values. No React, no
+   canvas, no backend, so it would survive a rewrite of the screens. Its folders
+   follow the database migrations: `layout` (the garden document: beds, areas,
+   planting, mulch, ground work, composters), `catalogue`, `records`,
+   `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
+4. `shared`: the UI kit, hooks, navigation, messages, theme, keyboard
+   shortcuts, photos, units, shared types such as `AppUser`, the error type
+   and the backend client. It imports no feature and no domain file.
+
+View helpers stay with their feature, in its `utils` folder, even when they
+are plain TypeScript: viewport and camera maths, keyboard handling, palette
+colours, browser storage.
+
+`tests/architecture/layers.test.mjs` fails on an import that points upward and
+on a component or a React, canvas or backend import inside `domain`. It also
+holds the list of which feature area imports which. A new pair fails the test
+until it is added with a reason, and a pair that disappears must be deleted, so
+the list only shrinks. Nine areas still import each other in a circle, because
+a screen of one shows parts of another; the test names them and
+[follow-ups](follow-ups.md) says what would untie them.
+When shared code has to show something a feature owns, the app passes it in.
+The workspace menu is the example: every screen header draws it, so it lives in
+`shared/navigation`, and `WorkspaceShell` supplies the Account and Help
+screens it opens through `WorkspacePanelsScope`. It also hands a full phone
+sheet the menu through `SheetMenuScope`, because the menu opens sheets itself
+and `shared/ui/Sheet.tsx` must not import it. A screen mounted outside the
+shell has a menu without those two entries, so UI tests mount through
+`tests/support/shell.mjs`.
+
+An import inside a folder is relative (`./bed`). An import that leaves its
+folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
+`../` in `src`, so moving a folder changes a path prefix and nothing else. The
+`@/` alias is declared in `tsconfig.app.json`, `vite.config.ts` and
+`tests/support/loader.mjs`; keep the three in step.
 
 ## Persistence and state ownership
 
@@ -43,15 +130,18 @@ must release shortcut handling and avoid competing for focus or field IDs.
 | Calendar views and sync | Work reads saved activities and records. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and subscription identity. The Edge Function generates the feed when requested. |
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, exposed to the app as `AppUser.language`; theme is per device. |
 | Observations | Garden Notes and composter fill readings are persisted independently of plan edits. Note photos use the private `garden-note-images` bucket. Catalogue photos use the private `catalogue-images` bucket. Both use the same cleanup job. |
-| Editor presentation | Camera, selection, clipboard, invalid form text and bounded Undo/Redo are editor state. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
+| Editor presentation | Camera, selection, clipboard, invalid form text and Undo/Redo of the last 20 values are editor state, held in memory. Valid geometry changes and Undo/Redo travel through normal autosave. Camera changes never write layout data. |
+| Where the workspace was left | `features/gardens/utils/workspaceSession.ts` keeps the open screen, the open garden and, for each garden, the page, view and draft last shown. It uses the tab's session storage, one set for each account. Nothing goes to the server. |
 
 For the actions that trigger each save, see
 [What Myco calculates and saves](data-lifecycle.md).
 
 ## Backend boundary
 
-Supabase is confined to a known set of files, so a provider change rewrites
-those and nothing else:
+Myco runs on Supabase: Postgres with Supabase Auth, Storage, PostgREST and Edge
+Functions. It supports no other backend. Supabase is still confined to a known
+set of files, so a later move to another provider rewrites those and nothing
+else:
 
 - **Repositories.** Every `*Repository.ts` file takes and returns Myco types,
   such as `SavedGarden` or `CatalogueExport`, and is the only place that builds
@@ -60,20 +150,53 @@ those and nothing else:
   checker enforces that on every caller. Repositories have no separate
   interfaces because most behaviour lives in the database. The PGlite tests
   check that behaviour against the real SQL.
-- **`src/shared/supabase/`** holds the client.
+- **`src/shared/supabase/`** holds the client, the codes the database refuses
+  a request with (`errorCodes.ts`) and the paging rule (`paging.ts`).
 - **Auth** has an explicit interface, `AuthPort` in
-  `features/auth/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`)
+  `features/account/types/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`,
+  `mustChangePassword`;
+  declared in `shared/account/appUser.ts` so every layer can name it)
   and `AppSession`. The UI never sees the provider's user type. `supabaseAuth`
   in `authRepository.ts` implements it, and `AuthServiceProvider` lets tests or
   another provider supply a different one. Changing only the auth provider means
   writing a new `AuthPort`.
 
 `tests/architecture/backend-boundary.test.mjs` fails when any other file
-imports `@supabase/*` or the client. Outside the frontend, a provider change also
-touches the SQL contract in `db/platform/postgres.sql` (`auth.uid()`,
-`auth.users`, `storage.*`, roles) and the Edge Function entry points
-`supabase/functions/*/index.ts`. Their logic, such as `ical.ts` and `token.ts`,
-is already provider-free.
+imports `@supabase/*` or the client.
+
+### Moving off Supabase
+
+Nothing in the app or the scripts runs on another backend today. If Myco moves,
+this is the work, in the order it would be done:
+
+1. **The database.** The migrations use only this much of Supabase, listed in
+   [`tests/support/supabase-stand-in.sql`](../tests/support/supabase-stand-in.sql):
+   `auth.uid()`, the `auth.users` columns `id`, `email`,
+   `email_confirmed_at` and `raw_user_meta_data`, `storage.buckets`,
+   `storage.objects`, and the `anon`, `authenticated` and `service_role`
+   roles. The database tests run every migration on PGlite with that file in
+   place of Supabase, so a migration that needs more fails them, unless the use
+   sits inside a PL/pgSQL function that no test calls. On another Postgres
+   host, a platform file with the same contents would be applied before the
+   first migration, and `scripts/db/migrate.mjs`, which refuses a database
+   without Supabase today, would accept that host. This worked until the
+   commit "Supabase is the only backend; plain Postgres stays in the docs
+   only": its parent has the runner's `MYCO_PLATFORM=postgres` option, the
+   platform file in `db/platform/postgres.sql` and the CI step that applied
+   every migration to Postgres 17. Find it with
+   `git log --grep "Supabase is the only backend"` and start from there.
+2. **The frontend.** Rewrite the `*Repository.ts` files and
+   `src/shared/supabase/`, keeping the repositories' exported signatures, and
+   write a new `AuthPort`.
+3. **The Edge Functions.** Rewrite the entry points
+   `supabase/functions/*/index.ts`. Their logic, such as `ical.ts` and
+   `token.ts`, is already provider-free.
+4. **Deployment and project setup.** Replace the Supabase steps in
+   `.github/workflows/deploy.yml` and [deployment](deployment.md), and the
+   setup each Supabase project holds outside the code: the photo cleanup
+   schedule (Supabase Cron, with its key in Vault), the Auth settings (Site
+   URL, redirects, email), and the photo files in the `garden-note-images`
+   and `catalogue-images` buckets.
 
 ## Invariants when making changes
 
@@ -83,11 +206,17 @@ is already provider-free.
   copy and save. Update client and PostgreSQL validation together when changing a
   saved format. Saved layouts use `areaPlan` version 6 only, so a format change
   must keep stored drafts and records valid.
+- Write code by the rules in [Code style](code-style.md): named numbers with
+  their unit, read-only domain data, no ref read or written while rendering,
+  keys that belong to the item, no effect that only copies state, named flags,
+  written return types and a header on every logic file. Each names the lint
+  rule or the architecture test that holds it.
 - Keep catalogues separate from garden ownership. Owners and added editors can
   work in a shared garden. Owners control membership and deletion. Catalogue
   writes require separate administrator rights. Preserve RLS and RPC checks
   alongside UI gating.
-- Use the existing save queue, expected revisions and request identities.
+- Use the existing save queue (`GardenSaveQueue.ts`), expected revisions and
+  request identities, such as the tokens of `useWorkspaceRequests.ts`.
   Serialize writes and preserve recoverable edits after failure. Conflicts
   require reload/review. Use the latest saved revision before scheduling or
   recording. Garden metadata and draft versions protect different writes.
@@ -104,22 +233,141 @@ is already provider-free.
 
 ## Verify changes
 
-Run `npm test`, `npm run typecheck` and `npm run build` from the repository root. To focus on one
-domain, use `node --test tests/history/draft-activity-planner-database.test.mjs`
-or choose another suite in `tests/`. Tests import TypeScript through fixtures.
-They cover model geometry, jsdom interactions, mocked Supabase requests and real
-migration SQL exercised in PGlite. Database tests build their database with
-`tests/support/database.mjs`, which applies the platform contract and every
-migration. TypeScript and bundling are separate checks from the tests.
+Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
+`npm run format` applies the one code format; the pre-commit hook and format on save do the same.
+`npm run typecheck` also checks the TypeScript files under `tests/` (the `*-modules.ts` entries and the
+stand-ins) through `tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
+`npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
+makes the data it reads, so it passes alone and in any order. Repeat an order with
+`--test-random-seed=<seed>` placed before the file pattern.
+What lint and the architecture tests hold, and how a lint count is lowered, is in [Code style](code-style.md#the-checks).
+
+Tests are grouped by what they need to run, then by app area:
+
+| Folder | Holds | Run alone with |
+| --- | --- | --- |
+| `tests/unit/` | pure functions, nothing but Node | `npm run test:unit` (all files in one process) |
+| `tests/ui/` | React components and hooks in jsdom, repositories replaced by stand-ins | `npm run test:ui` |
+| `tests/repository/` | repositories against a Supabase client with mocked HTTP | `npm run test:repository` |
+| `tests/database/` | migrations, row security and RPCs in PGlite, one folder per migration | `npm run test:database` |
+| `tests/architecture/` | static rules about the code and the tests | `npm run test:architecture` |
+| `tests/browser/` | smoke tests of the real app in Chromium, on a computer and a phone, against the local Supabase stack | `npm run test:browser` (not part of `npm test`) |
+
+The browser smoke tests need the local stack (`npm run db:start`, with the
+migrations applied) and start the dev server themselves. Each test signs in as
+a new confirmed account it makes through the local stack's admin API and
+deletes afterwards with its gardens; `tests/browser/support/local-stack.mjs`
+refuses any stack that is not on this machine. They are run before each
+release, not on every push. A phone test carries the `@phone` tag; the phone
+shows a garden's recap, so a phone test does the editing in a computer's
+browser first (`onComputer`). A known bug is marked with `test.fail(true,
+'red: …')`, which keeps the run green and fails once the bug is fixed.
+
+`tests/architecture/test-layout.test.mjs` fails when a test file sits outside
+these folders or uses another category's harness. It also checks the name of
+the area folder. A unit test's area is a folder of `src/domain`, a UI or
+repository test's area a folder of `src/features`, and either may be
+`shared`. A database test's folder is named after a migration:
+`202612130009_activities.sql` gives `tests/database/activities/`. Beside its
+tests, an area folder may hold the `*-modules.ts` files they build. To run
+one file, use
+`node --test tests/database/activities/draft-activity-planner.test.mjs`.
+What the tests share lives in `tests/support/`:
+
+- `loader.mjs` builds a piece of the app with Vite and imports it; every test
+  that needs app code goes through it. Built code never gets the real Supabase
+  client: the loader swaps in a stand-in, found by the file an import leads to,
+  so it holds wherever a module is moved. The stand-in hands out the client a
+  test put in `globalThis.__mycoAuthClient`; without one, every call throws "No
+  stand-in for this call" and is noted, so a repository a UI test forgot to
+  replace fails the test instead of showing a lost connection.
+- `stand-ins/` holds one stand-in per repository a UI test replaces, in
+  TypeScript. Each one imports the real module's type, types every export as
+  the real one and ends with `standsInFor<typeof Real>({ ... })`, so a missing,
+  extra or changed export fails `npm run typecheck`. A refusal is the error the
+  real repository throws: a database code (`refusal('40001')`) passed through
+  the app's own mapper (`timelineError`, `historyError`, `catalogueError`,
+  `catalogueRemovalError`, ...), never a plain `Error`. The stand-ins read and
+  write one object, `globalThis.__fixture`, whose keys are typed in
+  `stand-ins/fixture.ts`: the data each repository returns, the lists a
+  write is logged in (`writes`, `draftWrites`, `removals`, ...), the
+  database code a save or removal is refused with (`saveError`,
+  `removalError`) and gates a test holds open or makes fail (`draftSave`,
+  `saveWait`, ...). A stand-in hands out copies, so a test changes the data
+  before the screen reads it. `stand-ins/plugin.mjs` is the Vite plugin a
+  harness adds to swap the repositories for them. A test never fills
+  `globalThis.__fixture` by hand: `stand-ins/fixtureBuilders.ts` has one
+  builder per screen (`workspaceFixture`, `layoutEditorFixture`,
+  `catalogueFixture`, `gardensFixture`) that lists the keys its screen's
+  stand-ins read and refuses any other, so a misspelt key fails the test.
+  `failing('saveDraft')` on a built fixture makes that request fail, by
+  default as with no connection. The harnesses import the builders straight
+  from the `.ts` file, which Node runs by stripping the types.
+- `editor.mjs` loads the garden workspace with the stand-ins and, unless a
+  test asks for the real one, a stand-in for the canvas. The canvas stand-in
+  keeps the props it was given, grouped as the real canvas takes them, and
+  `canvasProps()` returns them: `canvasProps().selection.onSelect(id)` for
+  the bed's area drawing, `canvasProps('garden')` for the garden drawing on
+  screen. Its build, `editor-modules.ts`, also mounts the garden editor on
+  its own through `standalone-garden.tsx`, which saves into the fixture's
+  `saves`.
+- `async.mjs` holds `tick`, which waits for one turn of the event loop.
+- `shell.mjs` mounts a screen inside the app shell, as the app does.
+- `ui/dom.mjs` is the jsdom page every UI test runs in: the browser globals,
+  what jsdom lacks (dialogs), React, the page's root (`setRoot`, `render`,
+  `unmount`) and `labelled`, which finds a field by its label. After each
+  test it unmounts the root, clears browser storage and fails the test if it
+  reached Supabase without a stand-in. It also makes `assert.equal`,
+  `deepEqual` and their kin compare page nodes themselves and report a failure
+  as `<button "Plan sowing">`: left to `assert`, a failed comparison diffs the
+  whole document and runs for minutes.
+- `ui/` also holds what the UI tests of one screen share: the screen built
+  with the stand-ins (and, for the catalogue page, stubs of the screens around
+  it), and the helpers that drive it. `workspace.mjs` serves
+  the garden workspace tests, `layout-editor.mjs` the layout editor tests and
+  `catalogue.mjs` the catalogue page tests, in whichever area folder a test
+  sits. The first two build `editor-modules.ts` through `editor.mjs`;
+  `catalogue.mjs` builds `catalogue-page-modules.ts`. `workspace.mjs` opens a
+  garden through the app's `GardensWorkspace`, signed in, as the app does,
+  so the app's shell owns the full calendar there too; `openPageAlone` mounts
+  the garden's page without the shell, for the one test that watches what the
+  page reports to it. A helper does what its name says and nothing more, and
+  fails naming the step that is missing: `click(label)` only clicks, and a
+  test that needs more says so (`deselectBed()`, `openGardenSettings()`,
+  `openFromMenu('Catalogue')`, `showCatalogueSection('plants')`). A helper
+  only one test file uses stays in that file.
+- `database.mjs` builds a database from the Supabase stand-in
+  (`supabase-stand-in.sql`) and every migration. `npm test` builds it once
+  per run (`global-setup.mjs`, through Node's `--test-global-setup`) and
+  each file opens a copy; a file run on its own builds it itself.
+  `databaseCopies` does the same inside one file: it builds a prepared
+  database once and gives each test its own copy. A database's `db.as(user)`
+  chooses who its session acts as, and `rejectsWith(promise, code)` checks
+  the SQL error a call ends with.
+- `supabase-client.mjs` gives the repository tests a real Supabase client
+  whose requests are answered in the test (`fakeSupabase`).
+- `fixtures/` holds the beds, plans and catalogue used by
+  more than one test file. `fixtures/activities.mjs` holds the database call helpers
+  the activities and records tests share. `fixtures/function-rows.mjs` holds
+  one row for each kind of row a database function returns; repository tests
+  answer function calls with `functionRow`, which refuses a column the row
+  lacks, and `tests/architecture/database-surface.test.mjs` checks each row's
+  columns and values against the schema.
+- `modules/` lists the app modules that tests of more than one category load
+  together. A list only one test file loads sits beside it as `*-modules.ts`.
+- `plan-corpus/` holds the plan corpus and its recorded results; see
+  [Planting](planting.md).
+
+TypeScript and bundling are separate checks from the tests.
 
 For interaction changes, exercise a desktop and narrow browser view with an
 isolated garden. Follow Drafts → bed → area → Actual state → Drafts, including
 an unfinished field, Undo, and a failed save or conflict. For schema changes,
 exercise a fresh migration chain and representative saved documents. Use
 the local Supabase stack (`npm run db:start`), then `myco-dev`, to verify Auth,
-roles, Storage and RPCs where those services are affected. Migrations may only
-depend on the portable contract in `db/platform/postgres.sql`; CI checks this
-against plain Postgres. See [deployment](deployment.md) for release smoke checks.
+roles, Storage and RPCs where those services are affected. Migrations may use only the
+part of Supabase in `tests/support/supabase-stand-in.sql`; the database tests
+check this ([Moving off Supabase](#moving-off-supabase)). See [deployment](deployment.md) for release smoke checks.
 
 ## Carrying work to another harness
 
@@ -127,8 +375,8 @@ A clean clone contains the app, migrations, tests and these guides. Migrations
 leave the catalogue empty. Its content is imported from a production export,
 as described in [catalogue transfer](deployment.md#catalogue-transfer).
 Use `.env.example` to recreate browser configuration for the appropriate
-project, and `npm run db:status` with that project's `MYCO_DATABASE_URL` and
-`MYCO_PLATFORM` to confirm its migration state.
+project, and `npm run db:status` with that project's `MYCO_DATABASE_URL` to confirm its
+migration state.
 
 See [local development](deployment.md#local-development) for isolated testing and the [UI/UX archive](ui-ux-review.md) for historical
 design and browser checks.

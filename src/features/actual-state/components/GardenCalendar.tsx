@@ -1,0 +1,179 @@
+import { useEffect, useMemo, useRef } from 'react';
+import type { ReactNode } from 'react';
+
+import type { WorkEntry } from '@/domain/activities/workModel';
+import { monthOf } from '@/domain/calendar/days';
+import { compareEvents, parseDay } from '@/domain/records/gardenHistory';
+import { useCalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
+import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
+import type {
+  CalendarNavigation,
+  CalendarPanel,
+  CalendarSource,
+  CalendarStatus,
+  HistoryStart,
+} from '@/features/actual-state/types/gardenCalendar';
+import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
+import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
+import { useCalendarToday, useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
+import type { Translator } from '@/shared/i18n/i18n';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+
+import { CalendarAgenda } from './CalendarAgenda';
+import { CalendarDaySection } from './CalendarDaySection';
+import { CalendarPanelActions } from './CalendarPanelActions';
+import { CalendarVersionCard } from './CalendarVersionCard';
+
+export const calendarPanelId = 'timeline-calendar';
+export const calendarButtonId = 'garden-calendar-button';
+
+type Props = {
+  source: CalendarSource;
+  status: CalendarStatus;
+  navigation: CalendarNavigation;
+  panel: CalendarPanel;
+  /** The actions on the record or activity shown. */
+  selectionActions?: ReactNode;
+  /** A form open in the panel, shown instead of the calendar. */
+  form?: ReactNode;
+};
+
+export function GardenCalendar({ source, status, navigation, panel, selectionActions, form }: Props) {
+  const { t, locale } = useI18n();
+  const filters = useCalendarFilters();
+  const { inspection, entries, events, garden, userId, bedId } = source;
+  const { visible, busy, refreshing, historyReady } = status;
+  const scroll = useRef<HTMLDivElement>(null);
+  const hasForm = !!form;
+  const today = useCalendarToday(visible);
+  const day = inspection.date;
+  const gardens = useMemo(() => [garden], [garden]);
+  const harvestBedId = bedId ?? filters.filters.bed;
+  const harvest = useHarvestCalendar({
+    userId,
+    visible: visible && !hasForm && !refreshing,
+    gardens,
+    events,
+    month: monthOf(day),
+    day,
+    today,
+    showMonth: false,
+    bedKey: harvestBedId ? `${garden.id}:${harvestBedId}` : undefined,
+  });
+  const records = useMemo(
+    () =>
+      events
+        .filter(
+          (event) =>
+            !event.deleted &&
+            !event.layoutOnly &&
+            event.status !== 'planned' &&
+            (!bedId || !event.bedId || event.bedId === bedId),
+        )
+        .sort(compareEvents),
+    [events, bedId],
+  );
+  useEffect(() => {
+    if (hasForm) scroll.current?.scrollTo?.(0, 0);
+  }, [hasForm]);
+  const bedChoices = new Map(
+    entries.flatMap((entry) => (entry.bedId && entry.bedName ? [[entry.bedId, entry.bedName] as const] : [])),
+  );
+  for (const location of harvest.beds.values()) bedChoices.set(location.id, location.name);
+  const scoped = bedId ? entries.filter((entry) => !entry.bedId || entry.bedId === bedId) : entries;
+  const firstActivity = historyReady ? scoped.find((entry) => entry.status === 'completed') : undefined;
+  const historyStart = firstActivity ? historyMarker(firstActivity.date, t, locale) : undefined;
+  const filtered = filterEntries(scoped, filters.filters, bedId);
+  const daily = filtered.filter((entry) => entry.date === day);
+  const record = inspection.kind === 'recorded' ? inspection.event : undefined;
+  const previous = records.filter((event) => (record ? compareEvents(event, record) < 0 : event.date <= day)).at(-1);
+  const next = records.find((event) => (record ? compareEvents(event, record) > 0 : event.date > day));
+  const task = inspection.kind === 'empty' ? undefined : inspection.task;
+  const selectedEntry = daily.find((entry) =>
+    record ? entry.event?.id === record.id : task && entry.task?.id === task.id,
+  );
+  const selectionTitle = selectedEntry?.title ?? record?.title ?? task?.title ?? '';
+  const layout = inspectionDocument(inspection);
+  const showActions =
+    selectionActions && (record || (inspection.kind === 'planned' && (task?.status === 'planned' || layout)));
+
+  return (
+    <EditorSidebar
+      open
+      id={calendarPanelId}
+      title={t('timeline.calendar')}
+      bodyRef={scroll}
+      display={{ phoneFull: true }}
+      close={{ focusTarget: calendarButtonId, onClose: panel.onClose }}
+      header={{
+        actions: !form && (
+          <CalendarPanelActions
+            refreshing={refreshing}
+            onRefresh={panel.onRefresh}
+            onFullCalendar={panel.onFullCalendar}
+          />
+        ),
+      }}
+    >
+      {form ?? (
+        <>
+          <CalendarVersionCard
+            inspection={inspection}
+            title={selectionTitle}
+            history={{ first: firstActivity, start: historyStart }}
+            status={status}
+            navigation={navigation}
+          />
+          <CalendarDaySection
+            day={day}
+            entries={filtered}
+            marker={historyStart}
+            adjacent={{ previous, next }}
+            status={status}
+            navigation={navigation}
+          />
+          <CalendarAgenda
+            day={day}
+            entries={daily}
+            selection={{ entry: selectedEntry, outcomeShown: !!record?.plantOutcome }}
+            filters={filters}
+            beds={{ choices: bedChoices, bedId }}
+            busy={busy}
+            onEntry={navigation.onEntry}
+          />
+          <HarvestAgenda harvest={harvest} />
+          {showActions && (
+            <section
+              aria-label={t('workspace.manageVersion')}
+              className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800"
+            >
+              <h3 className="text-sm font-semibold">{t('workspace.manageVersion')}</h3>
+              {selectionActions}
+            </section>
+          )}
+        </>
+      )}
+    </EditorSidebar>
+  );
+}
+
+// The mark on the day of the first recorded activity.
+function historyMarker(date: string, t: Translator, locale: string): HistoryStart {
+  const shown = parseDay(date)?.toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' }) ?? date;
+  return { date, label: t('workspace.activityHistoryStart', { date: shown }), symbol: '⚑' };
+}
+
+// A bed filter does nothing when the calendar is already limited to one bed.
+function filterEntries(
+  entries: readonly WorkEntry[],
+  { status, activity, bed }: CalendarFilterValues,
+  bedId: string | undefined,
+): readonly WorkEntry[] {
+  return entries.filter(
+    (entry) =>
+      (!status || entry.status === status) &&
+      (!activity || entry.activityType === activity) &&
+      (!bed || !!bedId || entry.bedId === bed),
+  );
+}

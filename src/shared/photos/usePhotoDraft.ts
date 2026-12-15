@@ -1,7 +1,28 @@
+/*
+ * The photo of a form until the form is saved. On save the caller passes its upload to
+ * `resolve`, which prepares the file once and keeps the id it gave it, so a save that is tried
+ * again uploads to the same path. A photo the browser cannot prepare is thrown as
+ * { code: PHOTO_PREPARE_FAILED }.
+ */
+
 import { useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+
+import { PHOTO_PREPARE_FAILED } from './photoStorage';
 import { preparePhoto } from './preparePhoto';
 
-export function usePhotoDraft() {
+/** The photo of a form before it is saved: undefined when untouched, null when removed. */
+export type PhotoDraft = {
+  value: File | null | undefined;
+  blocked: boolean;
+  setBlocked: Dispatch<SetStateAction<boolean>>;
+  dirty: boolean;
+  change: (next?: File | null) => void;
+  /** Prepares the chosen photo once and uploads it; resolves to what `upload` returns. */
+  resolve: (upload: (id: string, file: File) => Promise<string>) => Promise<string | null | undefined>;
+};
+
+export function usePhotoDraft(): PhotoDraft {
   const [value, setValue] = useState<File | null>();
   const [blocked, setBlocked] = useState(false);
   const prepared = useRef<{ id: string; file: File }>(undefined);
@@ -17,7 +38,7 @@ export function usePhotoDraft() {
       try {
         prepared.current = { id: crypto.randomUUID(), file: await preparePhoto(value) };
       } catch {
-        throw { code: 'photo-prepare' };
+        throw { code: PHOTO_PREPARE_FAILED };
       }
     }
     return upload(prepared.current.id, prepared.current.file);

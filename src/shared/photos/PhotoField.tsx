@@ -1,16 +1,33 @@
 import { useId, useRef, useState } from 'react';
-import { useI18n } from '../i18n/I18nProvider';
-import { Button } from '../ui/Button';
+
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { subduedText, paleErrorText } from '@/shared/ui/classNames';
+
 import { PhotoCamera } from './PhotoCamera';
 import { PhotoPreview } from './PhotoPreview';
 
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const maxImageBytes = 10 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-export function PhotoField({ path, value, download, onChange, onBlocked, disabled, readOnly, cameraFallback }: {
-  path?: string | null; value?: File | null; download: (path: string) => Promise<Blob>;
-  onChange: (value: File | null) => void; onBlocked: (blocked: boolean) => void;
-  disabled?: boolean; readOnly?: boolean; cameraFallback?: boolean;
+export function PhotoField({
+  path,
+  value,
+  download,
+  onChange,
+  onBlocked,
+  disabled,
+  readOnly,
+  cameraFallback,
+}: {
+  path?: string | null;
+  value?: File | null;
+  download: (path: string) => Promise<Blob>;
+  onChange: (value: File | null) => void;
+  onBlocked: (blocked: boolean) => void;
+  disabled?: boolean;
+  readOnly?: boolean;
+  cameraFallback?: boolean;
 }) {
   const { t } = useI18n();
   const [invalid, setInvalid] = useState(false);
@@ -23,7 +40,7 @@ export function PhotoField({ path, value, download, onChange, onBlocked, disable
 
   function selectPhoto(next: File) {
     setCamera(false);
-    const valid = imageTypes.includes(next.type) && next.size > 0 && next.size <= maxImageBytes;
+    const valid = imageTypes.includes(next.type) && next.size > 0 && next.size <= MAX_IMAGE_BYTES;
     setInvalid(!valid);
     onBlocked(!valid);
     if (valid) onChange(next);
@@ -36,33 +53,99 @@ export function PhotoField({ path, value, download, onChange, onBlocked, disable
   }
 
   if (readOnly) return savedPath ? <PhotoPreview path={savedPath} download={download} /> : null;
-  return <fieldset className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
-    <legend className="px-1 text-sm font-medium">{t('notes.image')}</legend>
-    <input ref={libraryInput} hidden aria-label={t('notes.choosePhoto')} type="file" accept={imageTypes.join(',')}
-      disabled={disabled} onChange={event => pick(event.currentTarget)} />
-    <input ref={captureInput} hidden aria-label={t('notes.takePhoto')} type="file" accept="image/*" capture="environment"
-      disabled={disabled} onChange={event => pick(event.currentTarget)} />
-    {camera ? <PhotoCamera onPhoto={selectPhoto} onClose={() => { setCamera(false); onBlocked(invalid); }}
-      onChoose={cameraFallback ? () => { setCamera(false); onBlocked(invalid); libraryInput.current?.click(); } : undefined} /> : <>
-      <PhotoPreview path={savedPath} file={file} download={download} />
-      <p id={help} role={invalid ? 'alert' : undefined}
-        className={invalid ? 'text-sm text-red-700 dark:text-red-300' : 'text-sm text-stone-600 dark:text-stone-300'}>{t('notes.imageHelp')}</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button type="button" variant="secondary" disabled={disabled} aria-describedby={help} onClick={() => {
-          if (typeof navigator.mediaDevices?.getUserMedia === 'function') { onBlocked(true); setCamera(true); }
-          else captureInput.current?.click();
-        }}>{t('notes.takePhoto')}</Button>
-        <Button type="button" variant="secondary" disabled={disabled} aria-describedby={help}
-          onClick={() => libraryInput.current?.click()}>{t('notes.choosePhoto')}</Button>
-      </div>
-      {(file || savedPath || invalid) && <div className="sm:w-fit">
-        <Button type="button" variant="secondary" disabled={disabled} onClick={() => {
-          if (invalid) {
-            setInvalid(false);
-            onBlocked(false);
-          } else onChange(null);
-        }}>{t(invalid ? 'notes.clearInvalidImage' : 'notes.removeImage')}</Button>
-      </div>}
-    </>}
-  </fieldset>;
+  return (
+    <fieldset className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
+      <legend className="px-1 text-sm font-medium">{t('notes.image')}</legend>
+      <input
+        ref={libraryInput}
+        hidden
+        aria-label={t('notes.choosePhoto')}
+        type="file"
+        accept={imageTypes.join(',')}
+        disabled={disabled}
+        onChange={(event) => pick(event.currentTarget)}
+      />
+      <input
+        ref={captureInput}
+        hidden
+        aria-label={t('notes.takePhoto')}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        disabled={disabled}
+        onChange={(event) => pick(event.currentTarget)}
+      />
+      {camera ? (
+        <PhotoCamera
+          onPhoto={selectPhoto}
+          onClose={() => {
+            setCamera(false);
+            onBlocked(invalid);
+          }}
+          onChoose={
+            cameraFallback
+              ? () => {
+                  setCamera(false);
+                  onBlocked(invalid);
+                  libraryInput.current?.click();
+                }
+              : undefined
+          }
+        />
+      ) : (
+        <>
+          <PhotoPreview path={savedPath} file={file} download={download} />
+          <p
+            id={help}
+            role={invalid ? 'alert' : undefined}
+            className={invalid ? paleErrorText : `text-sm ${subduedText}`}
+          >
+            {t('notes.imageHelp')}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={disabled}
+              aria-describedby={help}
+              onClick={() => {
+                if (typeof navigator.mediaDevices?.getUserMedia === 'function') {
+                  onBlocked(true);
+                  setCamera(true);
+                } else captureInput.current?.click();
+              }}
+            >
+              {t('notes.takePhoto')}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={disabled}
+              aria-describedby={help}
+              onClick={() => libraryInput.current?.click()}
+            >
+              {t('notes.choosePhoto')}
+            </Button>
+          </div>
+          {(file || savedPath || invalid) && (
+            <div className="sm:w-fit">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={disabled}
+                onClick={() => {
+                  if (invalid) {
+                    setInvalid(false);
+                    onBlocked(false);
+                  } else onChange(null);
+                }}
+              >
+                {t(invalid ? 'notes.clearInvalidImage' : 'notes.removeImage')}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </fieldset>
+  );
 }

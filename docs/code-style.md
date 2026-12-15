@@ -1,0 +1,410 @@
+# Code style
+
+How code is written in this repository, and what holds each rule.
+[Architecture](architecture.md) says where code goes; this page says how it is
+written. A rule names its check in brackets: the linter, or a test in
+`tests/architecture/`. A rule that names none is kept in review, and applies to
+new and changed code.
+
+## The checks
+
+| Command | What it does |
+| --- | --- |
+| `npm run format` | Rewrites every file into the one format (Oxfmt, `.oxfmtrc.json`). |
+| `npm run format:check` | Fails when a file is not in that format. Changes nothing. |
+| `npm run lint` | Runs Oxlint (`.oxlintrc.json`), including the rules that read types and the project's own rules in `scripts/lint/react-budgets.mjs` and `scripts/lint/file-layout.mjs`. |
+| `npx oxlint --fix` | Fixes what a rule can fix by itself, such as the comment style and the blank lines of `file-layout`. |
+| `npm run lint:baseline` | Records the warning counts after a clean-up lowered them. |
+| `npm run test:architecture` | Runs the rules that are written as tests. |
+
+Three things run them, so nobody has to remember:
+
+- The editor formats on save, with the Oxc extension that `.vscode/` recommends.
+- The pre-commit hook (`.githooks/pre-commit`, turned on by `npm install`)
+  formats the staged files and stops the commit on a lint error in them. A
+  file that also has unstaged changes is only checked, not rewritten, so those
+  changes stay out of the commit. `git commit --no-verify` skips the hook once.
+- In CI the `lint` job runs `format:check` and `lint`, and the `validate` job
+  runs the tests, the type check and the build
+  (`.github/workflows/deploy.yml`). Nothing deploys unless both pass. CI never
+  rewrites code: the fix is `npm run format` on your machine.
+
+### Errors, and counts that only go down
+
+A lint **error** fails the check. Every rule the code already keeps everywhere
+is an error.
+
+A lint **warning** is a rule the code does not keep everywhere yet. None is
+left today; a new rule that starts as a warning is counted this way.
+`scripts/lint/baseline.mjs` counts the warnings of each rule and compares them
+with `lint-baseline.json`:
+
+- a count above the recorded one fails, because the change added a violation;
+- a count below it fails too, until `npm run lint:baseline` records the lower
+  number, so a clean-up cannot be undone unnoticed.
+
+When a rule reaches zero, make it an error in `.oxlintrc.json`.
+
+To switch a rule off for one line, write the reason after two dashes:
+`// oxlint-disable-next-line no-magic-numbers -- months of the year`. A disable
+comment that no longer silences anything is an error.
+
+## Format
+
+The formatter decides the layout, never a person: 120 columns, two spaces,
+single quotes, semicolons, trailing commas, one statement on a line. Imports
+are sorted into packages, `@/` paths and relative paths, and Tailwind classes
+are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
+`package-lock.json` are never formatted.
+
+## Files and names
+
+- A file is named for what it holds: `PascalCase.tsx` for a component,
+  `useThing.ts` for a hook, `thingRepository.ts` for backend access,
+  `thingErrors.ts` for a file that turns backend errors into messages and
+  `camelCase.ts` for other logic.
+- A feature area keeps its files in folders named for what they hold, as in
+  [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md):
+  `api` (repositories, and the files that turn backend errors into messages),
+  `components`, `hooks` (and contexts that exist to provide one), `types`
+  (files that export only types) and `utils` (other plain TypeScript). An
+  area has only the folders it needs. A sub-area such as `layout-editor/bed`
+  has its own. Where an area has many components, `components` groups them
+  one level deeper by topic: `planning/components/cards`, `rows`, `timing`
+  and `work`; `garden-workspace/components/screens`, `phone` and `header`;
+  `layout-editor/bed/components/drawing` and `inspector`. `domain` and
+  `shared` are not split this way. Every file of an area sits in one of these
+  folders. A `use….ts` file goes in `hooks`, a `…Repository.ts` or
+  `…Errors.ts` file in `api`, only `.tsx` files go in `components`, and a file
+  in `types` exports nothing but types. [`feature-folders.test.mjs`]
+- One exported component to a file, named like the file; see [React](#react).
+  [lint: `react-budgets/component-file`]
+- Exports are named. `src` has no default export, no file that only re-exports
+  others and no `console` call. [lint]
+- An import inside a folder is relative; one that leaves the folder starts at
+  `@/`, also between the type folders of one area
+  (`@/features/planning/hooks/usePlanRows`). Which layer may import which is in
+  [Architecture](architecture.md#layers). [lint; `layers.test.mjs`]
+- No two files import each other, directly or through a longer circle. Move
+  what both need into a third file, or pass it in. [lint: `import/no-cycle`]
+- Types are written with `type` and imported with `import type`. [lint]
+- A name says what the value is and carries its unit: `widthCm`,
+  `GRID_SIZE_CM`. No abbreviations, except `t` for the translator.
+
+## Inside a file
+
+Every file reads top down in the same order, so the place of a thing says what
+it is.
+
+1. The header, for a logic file (see [Comments](#comments)).
+2. The imports, sorted by the formatter.
+3. Constants and types.
+4. The exports.
+5. The private helpers that the exports use, below them. Function
+   declarations make this work: they can be called before the line that
+   defines them. [lint: `file-layout/file-order`]
+
+By kind of file:
+
+| File | Order |
+| --- | --- |
+| Component (`components/`) | constants, `type Props`, the component, private helpers |
+| Hook (`hooks/`) | the option and return types, the hook, private helpers |
+| Repository (`api/`) | constants and error-code tables, the types, one export for each backend call, the private functions that turn rows into values |
+| Logic (`utils/`, `src/domain`) | constants, the types, the exported functions, private helpers |
+| Types (`types/`) | the types only, grouped by what they describe |
+
+Inside a component or a hook, in this order: context and other hooks, state
+and refs, values worked out from them, effects, handlers, early returns, and
+last the markup or the value returned. The linter checks the order of the
+React hooks (state and refs, then `useMemo` and `useCallback`, then effects),
+and that no hook is called below an effect; the rest is checked in review.
+Moving a custom hook past an effect changes the order the effects run in, so
+such a move is tested. [lint: `file-layout/hook-order`]
+
+A blank line stands around every top-level declaration that spans several
+lines, and before one that has a comment of its own. Declarations of one line
+may stay together under one comment. The formatter keeps blank lines but does
+not add them. [lint: `file-layout/blank-lines`, which fixes it]
+
+## Functions and types
+
+- A function does one thing. The budgets are 50 lines for a function and 150
+  for a component or a hook (`use….ts`), 300 lines for a file, four parameters and three levels of
+  nesting. Blank lines and comments are not counted. Message catalogs and the
+  guide's text have no file budget, and tests have none of these. [lint:
+  `max-lines-per-function`, `max-lines`, `max-params`, `max-depth`]
+- No ternary inside a ternary: return early, use a small component, or look
+  the value up in a table. [lint: `no-nested-ternary`]
+- Name a flag where it is passed. A call with several arguments does not pass a
+  bare `true` or `false`: the function takes an options object
+  (`refresh({ inspectCurrentLayout: true })`), or there are two functions with
+  two names. A flag passed alone (`setOpen(true)`) and the value of a setter
+  that names its target (`onSetClosed(draft, true)`) are already named by the
+  function. [`named-flags.test.mjs`]
+- Write the return type of every exported function and hook, so what a caller
+  gets is read from the first line and a change to it shows in review. Give a
+  return type that does not fit on that line a name beside the function
+  (`RowLayout`, `BedEditor`) and use that name elsewhere, not
+  `ReturnType<typeof …>`. Components are exempt. [lint in logic files;
+  `return-types.test.mjs` for hooks and helpers that share a file with a
+  component]
+- Treat domain data as read-only and change it by building a new value, so the
+  screen, the Undo history and a pending save can hold the same garden safely.
+  Every field of an exported type in `src/domain` is `readonly` and every list
+  is a `readonly` array; the compiler then refuses a write anywhere in the app.
+  A function that only reads a list takes it as `readonly Type[]`. A function
+  that fills a value in step by step holds its own working copy as
+  `Mutable<Type>` from `shared/types/mutable.ts`. [`read-only.test.mjs`]
+- No `any`. Narrow a value instead of casting it; an `as` or a `!` that has to
+  stay gets a comment with the reason. An assertion that changes nothing is
+  refused. [lint]
+- A promise is awaited or handled. An `async` handler on a JSX attribute
+  (`onClick`, `onSubmit`) is fine. [lint]
+- A `switch` over a set of values handles every value.
+  [lint: `typescript/switch-exhaustiveness-check`]
+- A template string or `String()` never turns an object into text: it would
+  print as `[object Object]`. [lint: `typescript/restrict-template-expressions`,
+  `typescript/no-base-to-string`]
+- An empty `catch` holds a comment that says why nothing needs doing.
+  [lint: `no-empty`]
+
+## React
+
+- A `.tsx` file exports one component, named like the file. A private
+  component of at most 30 lines may stay beside the one that uses it; a larger
+  one, or one another file uses, gets a file of its own. What two components
+  share goes to the folder of its kind: a type to `types`, a helper to
+  `utils`, a hook to `hooks`. A component's own props type, or the handle it
+  gives through a ref, stays in its file and is exported from there.
+  [lint: `react-budgets/component-file`]
+- A component takes at most eight props, and a component or a hook holds at
+  most six `useState`. Past
+  that, split the component or pass children, and move state that belongs
+  together into a reducer with named events (see [State](#state)). A hook
+  does not hand out its setters. [lint: `react-budgets/max-props`,
+  `react-budgets/max-use-state`]
+- No component, and no function that returns markup, is defined inside a
+  component: React would take it for a new component on every render and drop
+  its state. Make it a component in its own file. A prop that takes a function
+  returning markup is named `render…`.
+  [lint: `react/no-unstable-nested-components`]
+- A screen whose state outgrows these budgets keeps its transitions in one
+  reducer with named events, and each of its parts and hooks takes only what
+  it reads and the actions it calls, not one value with everything the screen
+  has. How state is shared is in [State](#state).
+- A ref is written only by the hook that creates it: the others call a
+  function it returns (`setSaving`, `focusAfterUpdate`). [lint:
+  `react/immutability` reports a write through a hook argument]
+- Do not read or write `ref.current` while a component renders: React may
+  render without committing, and what is on screen would not follow the ref.
+  What the screen shows is state. A callback that outlives its render (a
+  listener, a registered action, a cleanup) reads the latest value through
+  `useLatest` (`shared/hooks/useLatest.ts`), which writes the ref in a layout
+  effect. [lint: `react/refs`; it says nothing about a component it cannot
+  analyse, so `render-refs.test.mjs` checks the writes on its own]
+- Give every item of a drawn list a key that belongs to the item: its id, or
+  its text through `keyedByText` (`shared/ui/listKeys.ts`) when it has none.
+  The position in the list is not a key. One exception is written where it
+  applies: rows that are edited in place, have no identity and whose fields
+  are all controlled keep their position, so the focus stays on the same
+  control when a row is removed. [lint: `react/no-array-index-key`]
+- Do not use an effect to make state follow a prop or other state: the screen
+  would show one render with the old state first. Work the value out while
+  rendering when that is possible. When state has to be put back because
+  something else changed (a form that follows the saved size, a selection that
+  belongs to one bed, a loading flag when a new read starts), ask
+  `useChanged` (`shared/hooks/useChanged.ts`) while
+  rendering and set the component's own state in answer; React applies it
+  before anything is shown. An effect is for what lies outside React: the
+  page, a listener, storage, the network.
+  [lint: `react/set-state-in-effect`]
+- Hooks are called at the top of a component or hook, and an effect lists what
+  it reads. [lint: `react/rules-of-hooks`, `react/exhaustive-deps`]
+- When an effect needs the latest value of something that must not start it
+  again, such as the translator or a callback prop, it reads the value through
+  an effect event (`useEffectEvent`) instead of leaving it out of the list.
+  `react/set-state-in-effect` does not see state set inside an effect event,
+  or after an effect calls one, so review checks those effects.
+  [lint: `react/exhaustive-deps`]
+- No `useMemo` or `useCallback` by default. Add one for a cost that was
+  measured, or for a value that must stay the same between renders. One that
+  stays lists exactly what it reads.
+  [lint: `react/preserve-manual-memoization`]
+- A component gets its data and its actions as props, or reads server data
+  through a query hook. It does not import a repository: loading and saving
+  follow [State](#state).
+
+### State
+
+Ask first what kind of value it is. Each kind below has one home, and only
+interface state is placed by how far apart the components that read it are.
+The code does not keep all of these rules yet; [Follow-ups](follow-ups.md)
+lists what breaks them.
+
+1. **Worked out, not stored.** A value that can be worked out from props,
+   state or loaded data is not state: compute it while rendering. Keep the
+   smallest fact, an id rather than the object, and pass one fact once.
+   [lint: `react/set-state-in-effect`]
+2. **Server data is read through TanStack Query.** A copy of what the
+   database owns is read with a query hook of its feature, keyed by what it
+   asks for, which calls the repository. It is not copied into `useState`
+   and not kept in a context. A reload keeps the last data on screen, and a
+   hidden screen does not reload. Each kind of data has one reload policy,
+   set in its query: garden data reloads on window focus when it is out of
+   date; catalogue data does not.
+3. **One way to save.** A save is a mutation: one at a time, with its own
+   pending and error state, and a request id that stays the same while its
+   arguments do. When it succeeds it marks the reads it changed as out of
+   date; it does not patch copies by hand. The open garden document is the
+   exception: it saves through `features/gardens/utils/GardenSaveQueue.ts`.
+4. **A draft has one owner.** What a person is editing, a form or the open
+   document, is the editor's own state: copied once from loaded data, reset
+   with `key` when another thing opens, and saved through one path. Its copy
+   as last saved lives in the same place, not beside it. While a save
+   conflict is open, the editor accepts no edit; the camera still moves.
+   Undo covers the document only.
+5. **Where the person is lives in the address.** The garden, the page and the
+   draft are read from and written to the URL by one navigation module,
+   through the History API and `useSyncExternalStore`, so a reload, a link
+   and the Back gesture bring them back. Session storage keeps only what a
+   link should not carry. No other file calls `history.pushState` or reads
+   `location`.
+6. **Browser storage goes through one typed module per concern.** Its key
+   names its owner and a version, what it reads is checked, it is read
+   through `useSyncExternalStore` and never while rendering, and it says when
+   its keys are removed. The theme is the model (`shared/theme/theme.ts`).
+7. **What lives outside React is read with `useSyncExternalStore`.** The
+   session, a media query, the network, a save queue: one module with
+   `subscribe` and `getSnapshot`, shared by every reader. No effect copies it
+   into state.
+8. **Interface state stays as low as it can.** For one component, `useState`.
+   For values that change together, or that several handlers change, one
+   reducer with named events: a pure function, tested without rendering. Move
+   state down again when one child is its only user.
+   [lint: `react-budgets/max-use-state`]
+9. **Lifted state has one owner.** The closest common parent owns it and
+   passes down values and actions named for what they do, never a setter. A
+   child does not copy its state up through a callback or an effect. Pass
+   `children` or a slot so that layers that only forward drop out.
+   [lint: `react-budgets/max-props`]
+10. **Context carries values that rarely change, or one screen's state and
+    actions apart.** App-wide: the person, the language, the theme,
+    services. For one screen: the provider sits at the top of the screen,
+    state and actions are two contexts, actions keep their identity between
+    renders, no setter is in either value, and each holds what its readers
+    need. The hook that reads a context throws when no provider is above it,
+    and no component adds a fallback provider.
+11. **No store library without a measured need.** A store comes only where a
+    profile shows readers rendering too often after the rules above. It is
+    then scoped to that screen and reached through context.
+
+Beside these:
+
+- A ref is not state; see the rule on refs above.
+- A load has one status, `'loading' | 'ready' | 'failed'`, with its data or
+  its failure, not several flags.
+- State holds a message key or a failure, not translated text; the text is
+  made while rendering.
+- A screen that is hidden is hidden in one place; nothing below it needs its
+  own "am I visible" prop.
+
+## Values
+
+- **Text.** No sentence, label or option name is written outside the message
+  catalogs and the guide's content; logic passes a message key and the screen
+  translates it. See
+  [Text stays in the catalogs](localization.md#text-stays-in-the-catalogs).
+  [`text.test.mjs`, `messages.test.mjs`]
+- **Sets of values.** A set is defined once, as an `as const` list in
+  `src/domain` with its type derived from the list, and a table gives each
+  value its message. A value of a set is typed by the set, never `string`. No
+  `enum`, no class of static members. See
+  [A value names its message through a table](localization.md#a-value-names-its-message-through-a-table).
+  [`value-sets.test.mjs`, `messages.test.mjs`]
+- **Numbers.** Give a number with a meaning one name, with its unit, in the
+  module of what it describes: the grid is `GRID_SIZE_CM` in
+  `domain/layout/garden.ts`, beside the helpers that round to it. A single
+  value is written in capitals; a list or a table is `camelCase`. There is no
+  general `constants.ts`. In `src/domain` the linter refuses any other number
+  than 0, 1, -1 and 2; a table of data states why its entries are exempt. A
+  layout number used once in a component may stay inline. Limits the database
+  also enforces are listed in [Limits](database.md#limits).
+  [lint in `src/domain`: `no-magic-numbers`; `constants.test.mjs`]
+- **Error codes.** A database code is named once, in
+  `shared/supabase/errorCodes.ts`, and a repository maps the names to messages
+  in one table. The names of tables and database functions stay literal in the
+  repository that uses them. See [Error codes](database.md#error-codes).
+  [`error-codes.test.mjs`, `database-surface.test.mjs`]
+- **Colours.** A colour written as a number lives in
+  `shared/theme/canvasPalette.ts`. A class list that sets a colour and is
+  needed in several places has one name: a component such as `Hint` or
+  `ErrorText`, or a constant in `shared/ui/classNames.ts`. See
+  [Writing colours in code](appearance.md#writing-colours-in-code).
+  [`styling.test.mjs`]
+
+## Comments
+
+Names, types and units say what the code is, and these guides say how the app
+works. A comment carries only what neither can. [`documentation.test.mjs`]
+
+- Start every logic file with a header: one `/* … */` block that says what the
+  module owns and its main rule, and `See docs/x.md, "Heading".` where a guide
+  covers it. Logic files are the `.ts` files of `src`, the Edge Functions and
+  the scripts; a test or a test helper that has a header writes it the same
+  way. A component has no header. The header is a plain block, not `/** */`,
+  so an editor never takes it for the description of the first function, and
+  a blank line separates it from the code. [lint:
+  `file-layout/header-comment`, which fixes it]
+- Below the header, comment only what the name and the types cannot carry: a
+  rule, a reason, a unit, a side effect, an error the caller must handle.
+- Write `/** one sentence */` only where an editor shows it on hover: on an
+  export, and on a member of a type, a class or an object (a prop, a field).
+  Every other comment is `//`, private helpers and constants included. No
+  `@param`, no `@returns`. [lint: `file-layout/doc-comment`, which fixes it]
+- In `src/shared/ui`, a prop whose effect its name does not show has such a
+  sentence.
+- A file or a heading that a comment names must exist. A file that moves takes
+  its mentions with it.
+
+## Code kept for old data
+
+Code that only handles data the app cannot create and the database refuses is
+deleted, not kept. When something has to stay for a while, mark it
+`/** @deprecated reason. Remove when condition. */` and name its file in
+[Follow-ups](follow-ups.md). [`documentation.test.mjs`]
+
+## Tests
+
+- A test file sits in the folder of what it needs to run, then of the app area
+  it covers; see [Verify changes](architecture.md#verify-changes).
+  [`test-layout.test.mjs`]
+- A test checks one behaviour and its name says which. A new test starts from
+  a prepared fixture rather than from the end of another scenario. An older
+  test that joins several behaviours is cut at its natural steps when a change
+  touches it, not all at once.
+- A test compares what a person can see or a screen reader announces: a
+  role, a label, `aria-pressed`, `disabled`, a labelled region. It does not
+  check class names, walk the DOM tree or read attributes that exist only for
+  tests; a class is checked only where it is the behaviour (`hidden`).
+- A UI test finds a control by the label a person reads, so tests keep that
+  text and are exempt from the text rule.
+- A helper only one test file uses stays in that file. What the tests of one
+  screen share is in `tests/support/ui/`, and fixtures used by more than one
+  test file are in `tests/support/fixtures/`.
+- When a rule is written as a test, add a second test that shows the check
+  catching a violation ("the check catches …"), so a check that stopped
+  looking fails.
+- A bug fix is two commits. The first adds the test that shows the bug,
+  marked `{ todo: 'red: …' }` so the suite stays green; the second removes
+  `todo` and changes the code. A known bug that is not being fixed yet keeps
+  its `todo` test, and an assertion never pins the wrong result.
+- A new feature may come in one commit with its tests. A commit that changes
+  what a person sees or what is saved, with no test, says so in an
+  `Untested:` line of its message, with the reason; restructuring commits
+  too. Frame timing is not backfilled with tests: lint guards it.
+- A commit that deletes tests lists them in its message, each with the code
+  it covered.
+- Keep merge commits rather than squashing. Before any history is squashed,
+  copy the evidence that matters (a red-then-green pair, a list of deleted
+  tests) into [follow-ups](follow-ups.md).

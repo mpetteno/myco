@@ -1,0 +1,98 @@
+import type {
+  RelationshipGroupKind,
+  RelationshipRow,
+  RelationshipScope,
+} from '@/features/catalogue/plants/types/relationshipScope';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { SelectField } from '@/shared/ui/SelectField';
+
+import { RelationshipEntry } from './RelationshipEntry';
+
+type Props = {
+  scope: RelationshipScope;
+  group: RelationshipGroupKind;
+  other: RelationshipGroupKind;
+  rows: readonly RelationshipRow[];
+  /** The family linked automatically to this list, when it shows here. */
+  automaticTarget?: string;
+};
+
+export function RelationshipGroup({ scope, group, other, rows, automaticTarget }: Props) {
+  const { t } = useI18n();
+  const { table, targets, editable, pending, name } = scope;
+  const selected = rows
+    .filter((row) => !row.removed && row.values.relationship === group.value)
+    .sort((a, b) => name(a.values.target).localeCompare(name(b.values.target)));
+  const removed = rows.filter((row) => row.removed && row.values.relationship === group.value);
+  const automaticInGroup = automaticTarget !== undefined;
+  const choices = targets.filter(
+    (target) => !selected.some((row) => row.values.target === target.value) && target.value !== automaticTarget,
+  );
+  const groupId = `${table}-${group.value}`;
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${groupId}-heading`}
+      className="min-w-0 space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700"
+    >
+      <h5 id={`${groupId}-heading`} className="flex items-center justify-between gap-2 text-sm font-semibold">
+        <span>{group.label}</span>
+        <span className="text-xs font-normal text-stone-500">{selected.length + Number(automaticInGroup)}</span>
+      </h5>
+      {selected.length || automaticInGroup ? (
+        <ul className="space-y-2">
+          {automaticInGroup && (
+            <li className="min-w-0 space-y-1 rounded-lg bg-stone-50 px-3 py-2 text-sm dark:bg-stone-950">
+              <span className="block break-words">{name(automaticTarget)}</span>
+              <span className="block text-xs text-stone-500 dark:text-stone-400">{t('catalogue.automatic')}</span>
+            </li>
+          )}
+          {selected.map((row) => (
+            <RelationshipEntry key={row.key} scope={scope} row={row} other={other} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-stone-500 dark:text-stone-400">{t('catalogue.noLinkedPlants')}</p>
+      )}
+      {removed.length > 0 && (
+        <ul className="space-y-1">
+          {removed.map((row) => (
+            <li
+              key={row.key}
+              className="flex items-center justify-between gap-2 text-sm text-stone-500 dark:text-stone-400"
+            >
+              <span className="break-words line-through">{name(row.values.target)}</span>
+              <button
+                type="button"
+                disabled={pending}
+                aria-label={t('catalogue.undoRelationship', { name: name(row.values.target) })}
+                className="min-h-10 shrink-0 cursor-pointer underline"
+                onClick={() => scope.onLink(row.values.target, group.value)}
+              >
+                {t('catalogue.undo')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable && (
+        <SelectField
+          id={`${groupId}-add`}
+          label={t('catalogue.addToRelationship', { list: group.label })}
+          value=""
+          disabled={pending || !choices.length}
+          onChange={(event) => {
+            if (event.target.value) scope.onLink(event.target.value, group.value);
+          }}
+        >
+          <option value="">{t('catalogue.chooseLinkedPlant')}</option>
+          {choices.map((target) => (
+            <option key={target.value} value={target.value}>
+              {target.label}
+            </option>
+          ))}
+        </SelectField>
+      )}
+    </div>
+  );
+}

@@ -1,15 +1,18 @@
-// Keeps Supabase confined: only repository modules (*Repository.ts) and
-// src/shared/supabase/ may import the provider SDK or the client. Everything
-// else uses Myco's own types, so a provider change rewrites those files only.
-// See docs/architecture.md, "Backend boundary".
-import { test } from 'node:test';
+/*
+ * Keeps Supabase confined: only repository modules (*Repository.ts) and
+ * src/shared/supabase/ may import the provider SDK or the client. Everything
+ * else uses Myco's own types, so a provider change rewrites those files only.
+ * See docs/architecture.md, "Backend boundary".
+ */
+
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
 const backendImport = /(?:from\s+|import\s*\(\s*)['"]([^'"]*(?:@supabase\/[^'"]*|\/supabase\/client))['"]/g;
-const allowed = (path) => /Repository\.ts$/.test(path) || path.startsWith('src/shared/supabase/');
+const allowed = (path) => path.endsWith('Repository.ts') || path.startsWith('src/shared/supabase/');
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -19,9 +22,13 @@ function sources(directory) {
   });
 }
 
-export function violations(files = sources(join(root, 'src')), read = (path) => readFileSync(join(root, path), 'utf8')) {
-  return files.filter((path) => !allowed(path)).flatMap((path) =>
-    [...read(path).matchAll(backendImport)].map((match) => `${path} imports ${match[1]}`));
+export function violations(
+  files = sources(join(root, 'src')),
+  read = (path) => readFileSync(join(root, path), 'utf8'),
+) {
+  return files
+    .filter((path) => !allowed(path))
+    .flatMap((path) => [...read(path).matchAll(backendImport)].map((match) => `${path} imports ${match[1]}`));
 }
 
 test('only repositories and src/shared/supabase import Supabase', () => {
@@ -37,9 +44,12 @@ test('the check catches static, type-only and dynamic imports outside the bounda
     'src/shared/supabase/client.ts': "import { createClient } from '@supabase/supabase-js';",
     'src/features/x/clean.ts': "import { listGardens } from '../gardens/gardenRepository';",
   };
-  assert.deepEqual(violations(Object.keys(files), (path) => files[path]), [
-    'src/features/x/Panel.tsx imports @supabase/supabase-js',
-    'src/features/x/model.ts imports ../../shared/supabase/client',
-    'src/features/x/Page.tsx imports @supabase/supabase-js',
-  ]);
+  assert.deepEqual(
+    violations(Object.keys(files), (path) => files[path]),
+    [
+      'src/features/x/Panel.tsx imports @supabase/supabase-js',
+      'src/features/x/model.ts imports ../../shared/supabase/client',
+      'src/features/x/Page.tsx imports @supabase/supabase-js',
+    ],
+  );
 });

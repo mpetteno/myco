@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test } from 'node:test';
+
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
+
+const admin = '11111111-1111-4111-8111-111111111111';
+const reader = '22222222-2222-4222-8222-222222222222';
+let db, familyA, familyB, plantA, plantB, ruleId;
+
+// Two families, two crops and a rule, made by the administrator; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
+  await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [admin]);
+  await db.as(admin);
+  familyA = (
+    await db.query(
+      "insert into public.plant_families(name,plant_spacing_cm,row_spacing_cm) values ('Family A',30,40) returning id",
+    )
+  ).rows[0].id;
+  familyB = (await db.query("insert into public.plant_families(name) values ('Family B') returning id")).rows[0].id;
+  plantA = (
+    await db.query(
+      "insert into public.plant_types(name,family_id,plant_spacing_cm) values ('Type A',$1,12.5) returning id",
+      [familyA],
+    )
+  ).rows[0].id;
+  plantB = (
+    await db.query("insert into public.plant_types(name,family_id) values ('Type B',$1) returning id", [familyB])
+  ).rows[0].id;
+  ruleId = (await insertRule(['plant', plantA], ['family', familyB])).rows[0].id;
+  return { db, familyA, familyB, plantA, plantB, ruleId };
+});
+
+beforeEach(async () => ({ db, familyA, familyB, plantA, plantB, ruleId } = await setup()));
+afterEach(() => db.close());
+
+async function insertRule(first, second, relationship = 'companion') {
+  const [a, b] = [`${first[0]}:${first[1]}`, `${second[0]}:${second[1]}`].sort();
+  const parts = [a.split(':'), b.split(':')];
+  return db.query(
+    'insert into public.companion_rules(family_a_id,plant_type_a_id,family_b_id,plant_type_b_id,relationship) values($1,$2,$3,$4,$5) returning id',
+    [
+      parts[0][0] === 'family' ? parts[0][1] : null,
+      parts[0][0] === 'plant' ? parts[0][1] : null,
+      parts[1][0] === 'family' ? parts[1][1] : null,
+      parts[1][0] === 'plant' ? parts[1][1] : null,
+      relationship,
+    ],
+  );
+}
+
+test('all signed-in users can read the global catalogue but cannot promote themselves or change it', async () => {
+  await db.as(reader);
+  assert.equal((await db.query('select id from public.plant_families')).rows.length, 2);
+  assert.equal((await db.query('select id from public.plant_types')).rows.length, 2);
+  assert.equal((await db.query('select id from public.companion_rules')).rows.length, 1);
+  assert.equal((await db.query('select user_id from public.catalogue_administrators')).rows.length, 0);
+  await rejectsWith(db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]), '42501');
+  await rejectsWith(db.query('delete from public.catalogue_administrators where user_id=$1', [admin]), '42501');
+  await rejectsWith(db.query("insert into public.plant_families(name) values ('Unauthorised')"), '42501');
+  await rejectsWith(
+    db.query("insert into public.plant_types(name,family_id) values ('Unauthorised',$1)", [familyA]),
+    '42501',
+  );
+  await rejectsWith(insertRule(['family', familyA], ['family', familyB]), '42501');
+  for (const [table, id] of [
+    ['plant_families', familyA],
+    ['plant_types', plantA],
+    ['companion_rules', ruleId],
+  ]) {
+    assert.equal(
+      (await db.query(`update public.${table} set notes='Unauthorised' where id=$1 returning id`, [id])).rows.length,
+      0,
+    );
+    await rejectsWith(db.query(`delete from public.${table} where id=$1`, [id]), '42501');
+  }
+});
+
+test('administrators can edit with revision checks but cannot set identity, timestamps, revisions or roles', async () => {
+  await db.as(admin);
+  assert.deepEqual((await db.query('select user_id from public.catalogue_administrators')).rows, [{ user_id: admin }]);
+  for (const [table, id] of [
+    ['plant_families', familyA],
+    ['plant_types', plantA],
+    ['companion_rules', ruleId],
+  ]) {
+    // A rule's crop is touched when the rule is saved, so read the version to send.
+    const { version } = (await db.query(`select version from public.${table} where id=$1`, [id])).rows[0];
+    assert.equal(
+      (
+        await db.query(`update public.${table} set notes='Revised' where id=$1 and version=$2 returning version`, [
+          id,
+          version,
+        ])
+      ).rows[0].version,
+      version + 1,
+    );
+    assert.equal(
+      (
+        await db.query(`update public.${table} set notes='Stale' where id=$1 and version=$2 returning id`, [
+          id,
+          version,
+        ])
+      ).rows.length,
+      0,
+    );
+    for (const assignment of ['version=99', 'id=gen_random_uuid()', 'updated_at=now()'])
+      await rejectsWith(db.query(`update public.${table} set ${assignment} where id=$1`, [id]), '42501');
+  }
+  await rejectsWith(db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]), '42501');
+});
+
+test('checks references, positive spacing, names, canonical pairs and case-insensitive duplicates', async () => {
+  await db.as(admin);
+  assert.equal(
+    Number(
+      (await db.query('select plant_spacing_cm from public.plant_types where id=$1', [plantA])).rows[0]
+        .plant_spacing_cm,
+    ),
+    12.5,
+  );
+  for (const distance of ['0', '-5', 'NaN', 'Infinity', '9007199254740992'])
+    await rejectsWith(
+      db.query('update public.plant_families set plant_spacing_cm=$1 where id=$2', [distance, familyA]),
+      '23514',
+    );
+  await rejectsWith(db.query("insert into public.plant_families(name) values (' family a ')"), '23505');
+  await rejectsWith(db.query("insert into public.plant_families(name) values ('  ')"), '23514');
+  await rejectsWith(
+    db.query("insert into public.plant_types(name,family_id) values ('Missing',gen_random_uuid())"),
+    '23503',
+  );
+  await rejectsWith(
+    db.query("insert into public.plant_types(name,family_id) values ('TYPE A',$1)", [familyA]),
+    '23505',
+  );
+  await rejectsWith(insertRule(['family', familyB], ['plant', plantA]), '23505');
+  await rejectsWith(
+    db.query("insert into public.companion_rules(plant_type_a_id,family_b_id,relationship) values ($1,$2,'caution')", [
+      plantB,
+      familyA,
+    ]),
+    '23514',
+  );
+  await rejectsWith(db.query("insert into public.companion_rules(relationship) values ('companion')"), '23514');
+  await rejectsWith(insertRule(['family', familyA], ['family', familyB], 'blocked'), '23514');
+  await insertRule(['family', familyA], ['family', familyB], 'caution');
+  await insertRule(['plant', plantA], ['plant', plantB]);
+  await insertRule(['family', familyA], ['family', familyA]);
+});
+
+test('anonymous access is denied and adding/removing additional administrators takes effect immediately', async () => {
+  await db.as(null, 'anon');
+  for (const table of ['catalogue_administrators', 'plant_families', 'plant_types', 'companion_rules'])
+    await rejectsWith(db.query(`select * from public.${table}`), '42501');
+  await db.as();
+  await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [reader]);
+  await db.as(reader);
+  assert.equal(
+    (await db.query("update public.plant_families set notes='Additional admin' where id=$1 returning id", [familyA]))
+      .rows.length,
+    1,
+  );
+  await db.as();
+  await db.query('delete from public.catalogue_administrators where user_id=$1', [reader]);
+  await db.as(reader);
+  assert.equal(
+    (await db.query("update public.plant_families set notes='Revoked' where id=$1 returning id", [familyA])).rows
+      .length,
+    0,
+  );
+  assert.equal((await db.query('select id from public.plant_families')).rows.length, 2);
+});
+
+test('plant border defaults are readable by everyone, writable only by admins and validated on the grid', async () => {
+  await db.as(admin);
+  assert.equal(
+    Number(
+      (await db.query('select border_distance_cm from public.plant_types where id=$1', [plantA])).rows[0]
+        .border_distance_cm,
+    ),
+    15,
+  );
+  for (const value of [0, -5, 12, 12.5, 'NaN', 'Infinity', '9007199254740995'])
+    await rejectsWith(
+      db.query('update public.plant_types set border_distance_cm=$1 where id=$2', [value, plantA]),
+      '23514',
+    );
+  await rejectsWith(db.query('update public.plant_types set border_distance_cm=null where id=$1', [plantA]), '23502');
+  const before = (await db.query('select version from public.plant_types where id=$1', [plantA])).rows[0].version;
+  const saved = (
+    await db.query(
+      'update public.plant_types set border_distance_cm=25 where id=$1 returning border_distance_cm,version',
+      [plantA],
+    )
+  ).rows[0];
+  assert.equal(Number(saved.border_distance_cm), 25);
+  assert.equal(Number(saved.version), Number(before) + 1);
+  await db.as(reader);
+  assert.equal(
+    (await db.query('update public.plant_types set border_distance_cm=5 where id=$1 returning id', [plantA])).rows
+      .length,
+    0,
+  );
+  assert.equal(
+    Number(
+      (await db.query('select border_distance_cm from public.plant_types where id=$1', [plantA])).rows[0]
+        .border_distance_cm,
+    ),
+    25,
+  );
+  await db.as(null, 'anon');
+  await rejectsWith(db.query('select border_distance_cm from public.plant_types'), '42501');
+});

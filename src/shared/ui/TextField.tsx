@@ -1,5 +1,6 @@
-import { useScopedId } from './FieldScope';
 import type { ComponentProps } from 'react';
+
+import { useScopedId } from './FieldScope';
 
 type TextFieldProps = ComponentProps<'input'> & {
   id: string;

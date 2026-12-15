@@ -198,8 +198,34 @@ the app explains with a specific message.
 | `P4525`, `P4526` | Transplant positions or counts invalid; a transplant is already scheduled for that date |
 | `P4630`, `P4631` | Note target unavailable; photo upload expired |
 
-The repositories in `src/features/**/*Repository.ts` map these codes to
-translated messages.
+The app names each code once, in `src/shared/supabase/errorCodes.ts`. A
+repository maps the names to messages in one table and builds the failure with
+`storageErrorForCode` from `src/shared/errors/gardenErrors.ts`. When a migration
+raises a new `P4xxx` code, add its name and a message for it:
+`tests/architecture/error-codes.test.mjs` fails until both exist, and whenever a
+code is written as a literal elsewhere in `src`.
+
+## Limits
+
+The database refuses a value that is too long or too large, and the app checks
+the same limit first, to explain it. The app declares each limit once:
+
+| Limit | Declared in |
+| --- | --- |
+| Lengths shared by every record: names 100, titles 120, identifiers 128, notes 2000; the largest `integer` | `src/domain/fieldLimits.ts` |
+| Areas in a bed, sowing density, plan format number | `src/domain/layout/areaPlan.ts` |
+| Plants in a plan, rows in an area | `src/domain/layout/plantingPlan.ts` |
+| Crops in a row pattern; mulch layers; ground work rows | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
+| Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
+| Checklist items, their text, the recap | `src/domain/activities/taskWork.ts` |
+| Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
+| Note text and the name of what a note is about | `src/domain/notes/noteModel.ts` |
+
+A screen takes the limit from there, for a field's `maxLength` as much as for a
+check. When a migration changes a limit, change the constant with it:
+`tests/database/layout-document/limits.test.mjs` builds a value at each limit
+and one past it from the app's constant, and fails unless the app and the
+database both accept the first and refuse the second.
 
 ## Changing the schema
 
@@ -207,8 +233,12 @@ translated messages.
 2. Put new helpers in `private`. Add a function to `public` only when the app
    calls it, and grant it explicitly.
 3. Give every new table row level security and a read policy in the same file.
-4. Use only the platform objects in [`db/platform/postgres.sql`](../db/platform/postgres.sql),
-   so the migrations keep running on plain PostgreSQL.
-5. Add or update tests. Database tests build their database with
+4. Use only the part of Supabase listed in
+   [`tests/support/supabase-stand-in.sql`](../tests/support/supabase-stand-in.sql).
+   The database tests run on that stand-in, so anything more fails them,
+   except inside a PL/pgSQL function that no test calls. See
+   [Moving off Supabase](architecture.md#moving-off-supabase).
+5. Add or update tests in `tests/database/`, in the folder named after the
+   migration. Database tests build their database with
    [`tests/support/database.mjs`](../tests/support/database.mjs), which applies
-   the platform contract and every migration.
+   the Supabase stand-in and every migration.

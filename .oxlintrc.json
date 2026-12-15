@@ -1,0 +1,130 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "react", "import", "unicorn", "oxc"],
+  "jsPlugins": ["./scripts/lint/react-budgets.mjs", "./scripts/lint/file-layout.mjs"],
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "ignorePatterns": ["/dist/", "/db/", "/docs/"],
+  // Errors fail the lint job. Warnings are counted per rule against
+  // lint-baseline.json by scripts/lint/baseline.mjs: a count may only go down.
+  "categories": { "correctness": "error" },
+  "rules": {
+    // Guardrails: none of these has a violation, so each is an error.
+    "react/rules-of-hooks": "error",
+    "react/refs": "error",
+    "react/no-array-index-key": "error",
+    "react/no-unstable-nested-components": "error",
+    "typescript/no-explicit-any": "error",
+    // An async handler on a JSX attribute (onClick, onSubmit) is the React norm.
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": { "attributes": false } }],
+    "typescript/consistent-type-imports": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/no-unnecessary-type-assertion": "error",
+    "import/no-duplicates": "error",
+    "no-empty": "error",
+    // `const { removed, ...kept } = value` is how a field is dropped.
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
+    // How a file is laid out: header block, doc comments where hover shows them, blank lines.
+    "file-layout/header-comment": "error",
+    "file-layout/doc-comment": "error",
+    "file-layout/blank-lines": "error",
+
+    // Size budgets.
+    "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+    "max-lines-per-function": ["error", { "max": 50, "skipBlankLines": true, "skipComments": true }],
+    "max-params": ["error", { "max": 4 }],
+    "max-depth": ["error", { "max": 3 }],
+    "no-nested-ternary": "error",
+    "react-budgets/max-props": ["error", { "max": 8 }],
+    "react-budgets/max-use-state": ["error", { "max": 6 }],
+
+    // Correctness rules from the React Compiler and type-aware sets.
+    "react/exhaustive-deps": "error",
+    "react/set-state-in-effect": "error",
+    "react/immutability": "error",
+    "react/preserve-manual-memoization": "error",
+    "import/no-cycle": "error",
+    "typescript/no-base-to-string": "error",
+    "typescript/restrict-template-expressions": "error",
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }]
+  },
+  "overrides": [
+    {
+      // The order inside a file of the app: values and types, exports, private helpers; and in
+      // a component or hook, state and refs, then memos, then effects. A component file exports
+      // one component, named like the file; a private helper component of at most 30 lines may
+      // share it.
+      "files": ["src/**"],
+      "rules": {
+        "file-layout/file-order": "error",
+        "file-layout/hook-order": "error",
+        "react-budgets/component-file": ["error", { "maxHelperLines": 30 }]
+      }
+    },
+    {
+      // The app: no default exports, no barrel files, no console output, and an import
+      // that leaves its folder names the place from the root with @/.
+      "files": ["src/**"],
+      "rules": {
+        "import/no-default-export": "error",
+        "oxc/no-barrel-file": "error",
+        "no-console": "error",
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["../**"], "message": "Import across folders from the root: @/…" }] }
+        ]
+      }
+    },
+    {
+      // In the domain a number with a meaning has a name and a unit. 0, 1, -1 and 2 are
+      // plain arithmetic, and an entry of a named table is named by the table.
+      "files": ["src/domain/**"],
+      "rules": {
+        "no-magic-numbers": [
+          "error",
+          { "ignore": [0, 1, -1, 2], "ignoreArrayIndexes": true, "ignoreNumericLiteralTypes": true }
+        ]
+      }
+    },
+    {
+      // An exported function says what it returns. Components are exempt, so the files that
+      // hold them are checked by tests/architecture/return-types.test.mjs instead.
+      "files": ["src/**/*.ts"],
+      "rules": { "typescript/explicit-module-boundary-types": "error" }
+    },
+    {
+      // A component may be longer than a plain function, and so may a hook: a component's
+      // state and handlers move into hooks, so the two share one limit.
+      "files": ["**/*.tsx", "src/**/use[A-Z]*.ts"],
+      "rules": { "max-lines-per-function": ["error", { "max": 150, "skipBlankLines": true, "skipComments": true }] }
+    },
+    {
+      // Message catalogs and guide text are long lists, not logic.
+      "files": ["src/**/*Messages.ts", "src/features/guide/utils/guideContent.*.ts"],
+      "rules": { "max-lines": "off" }
+    },
+    {
+      // Declaration merging needs `interface`.
+      "files": ["**/*.d.ts"],
+      "rules": { "typescript/consistent-type-definitions": "off" }
+    },
+    {
+      // Tests are plain JavaScript driving the app from outside: no size budgets,
+      // no rules that need types, and no React Compiler rules for the harness code.
+      "files": ["tests/**"],
+      "rules": {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off",
+        "max-depth": "off",
+        "no-nested-ternary": "off",
+        "typescript/no-floating-promises": "off",
+        "typescript/unbound-method": "off",
+        "typescript/require-array-sort-compare": "off",
+        "typescript/no-base-to-string": "off",
+        "typescript/restrict-template-expressions": "off",
+        "react/immutability": "off",
+        "react/globals": "off"
+      }
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import type { Bed } from '@/domain/layout/bed';
+import { validComposterShape } from '@/domain/layout/composter';
+import type { Composter, ComposterDetails, ComposterShape } from '@/domain/layout/composter';
+import { GRID_SIZE_CM } from '@/domain/layout/garden';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { useScopedId } from '@/shared/ui/FieldScope';
+import { NumberField } from '@/shared/ui/NumberField';
+import { SelectField } from '@/shared/ui/SelectField';
+import { TextField } from '@/shared/ui/TextField';
+
+import { ComposterCapacity } from './ComposterCapacity';
+import { ComposterCoverage } from './ComposterCoverage';
+
+export function ComposterForm({
+  bin,
+  beds,
+  disabled,
+  onSave,
+  onRemove,
+}: {
+  bin?: Composter;
+  beds: readonly Bed[];
+  disabled?: boolean;
+  onSave: (details: ComposterDetails) => string | null | Promise<string | null>;
+  onRemove?: () => void;
+}) {
+  const { t } = useI18n();
+  const formId = useScopedId('composter-dimensions');
+  const defaults = {
+    name: bin?.name ?? t('composter.name'),
+    shape: bin?.shape ?? 'cube',
+    side: bin?.shape === 'cube' ? String(bin.sideCm) : '',
+    radius: bin?.shape === 'cylinder' ? String(bin.radiusCm) : '',
+    height: bin?.shape === 'cylinder' ? String(bin.heightCm) : '',
+  };
+  const [fields, setFields] = useState(defaults);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const shape: ComposterShape =
+    fields.shape === 'cube'
+      ? { shape: 'cube', sideCm: Number(fields.side) }
+      : { shape: 'cylinder', radiusCm: Number(fields.radius), heightCm: Number(fields.height) };
+  const validShape = validComposterShape(shape);
+  const dirty =
+    fields.name.trim() !== defaults.name ||
+    shape.shape !== defaults.shape ||
+    (shape.shape === 'cube'
+      ? shape.sideCm !== Number(defaults.side)
+      : shape.radiusCm !== Number(defaults.radius) || shape.heightCm !== Number(defaults.height));
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (disabled || saving) return false;
+    if (bin && !dirty) return true;
+    const name = fields.name.trim();
+    const problemKey = invalidField(name, shape, validShape);
+    const invalid = problemKey ? t(problemKey) : '';
+    setError(invalid);
+    if (invalid) return false;
+    setSaving(true);
+    try {
+      const problem = await onSave({ ...shape, name });
+      setError(problem ?? '');
+      if (!problem)
+        setFields((current) => ({
+          ...current,
+          name,
+          ...(shape.shape === 'cube'
+            ? { side: String(shape.sideCm) }
+            : { radius: String(shape.radiusCm), height: String(shape.heightCm) }),
+        }));
+      return !problem;
+    } finally {
+      setSaving(false);
+    }
+  }
+  const form = useFormLeave({
+    dirty,
+    pending: saving,
+    submit,
+    discard: () => {
+      setFields(defaults);
+      setError('');
+    },
+  });
+
+  return (
+    <>
+      <form id={formId} ref={form} onSubmit={submit} noValidate inert={disabled || saving} className="space-y-4">
+        <TextField
+          id="composter-name"
+          label={t('editor.name')}
+          value={fields.name}
+          required
+          maxLength={MAX_NAME_LENGTH}
+          onChange={(event) => setFields({ ...fields, name: event.target.value })}
+        />
+        <SelectField
+          id="composter-shape"
+          label={t('composter.shape')}
+          value={fields.shape}
+          onChange={(event) => setFields({ ...fields, shape: event.target.value === 'cylinder' ? 'cylinder' : 'cube' })}
+        >
+          <option value="cube">{t('composter.cube')}</option>
+          <option value="cylinder">{t('composter.cylinder')}</option>
+        </SelectField>
+        {fields.shape === 'cube' ? (
+          <NumberField
+            id="composter-side"
+            label={t('composter.side')}
+            value={fields.side}
+            min={GRID_SIZE_CM}
+            step={GRID_SIZE_CM}
+            required
+            onChange={(event) => setFields({ ...fields, side: event.target.value })}
+          />
+        ) : (
+          <>
+            <NumberField
+              id="composter-radius"
+              label={t('composter.radius')}
+              value={fields.radius}
+              min={GRID_SIZE_CM / 2}
+              step={GRID_SIZE_CM / 2}
+              required
+              onChange={(event) => setFields({ ...fields, radius: event.target.value })}
+            />
+            <NumberField
+              id="composter-height"
+              label={t('composter.height')}
+              value={fields.height}
+              min={1}
+              step={1}
+              required
+              onChange={(event) => setFields({ ...fields, height: event.target.value })}
+            />
+          </>
+        )}
+        {validShape && <ComposterCapacity shape={shape} />}
+      </form>
+      <ComposterCoverage shape={validShape ? shape : undefined} beds={beds} />
+      {onRemove && (
+        <Button variant="danger" disabled={disabled || saving} onClick={onRemove}>
+          {t('composter.remove')}
+        </Button>
+      )}
+      <div data-phone-form-actions className="space-y-2">
+        {error && <ErrorText role="alert">{error}</ErrorText>}
+        <Button type="submit" form={formId} disabled={disabled || saving || (!!bin && !dirty)}>
+          {t(bin ? 'composter.save' : 'composter.add')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+// The message for the first field that cannot be saved: the name, then the shape.
+function invalidField(name: string, shape: ComposterShape, validShape: boolean): TranslationKey | null {
+  if (!name || name.length > MAX_NAME_LENGTH) return 'composter.invalidName';
+  if (validShape) return null;
+  return shape.shape === 'cube' ? 'composter.invalidCube' : 'composter.invalidCylinder';
+}

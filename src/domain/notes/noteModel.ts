@@ -1,0 +1,96 @@
+/*
+ * A garden note and what it can be about: the garden, a bed, an area, a composter, the seedbed
+ * or one of its crops. A note keeps the name of its subject, so it still reads once the subject
+ * is gone from the layout. The database refuses the same lengths.
+ * See docs/saved-gardens.md, "Garden Notes".
+ */
+
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { PlanArea } from '@/domain/layout/areaPlan';
+import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { TranslationKey } from '@/shared/i18n/i18n';
+
+export const noteCategories = ['observation', 'pest', 'growth', 'harvest', 'maintenance'] as const;
+export type NoteCategory = (typeof noteCategories)[number];
+
+/** The message that names each category. */
+export const noteCategoryLabels = {
+  observation: 'notes.observation',
+  pest: 'notes.pest',
+  growth: 'notes.growth',
+  harvest: 'notes.harvest',
+  maintenance: 'notes.maintenance',
+} as const satisfies Record<NoteCategory, TranslationKey>;
+
+export const noteTargetKinds = ['garden', 'bed', 'area', 'composter', 'seedbed', 'seedbed_crop'] as const;
+export type NoteTargetKind = (typeof noteTargetKinds)[number];
+
+/** The message that names each kind of thing a note can be about. */
+export const noteTargetKindLabels = {
+  garden: 'notes.garden',
+  bed: 'notes.bed',
+  area: 'notes.area',
+  composter: 'notes.composter',
+  seedbed: 'notes.seedbed',
+  seedbed_crop: 'notes.seedbed_crop',
+} as const satisfies Record<NoteTargetKind, TranslationKey>;
+
+export type NoteTarget =
+  | { readonly kind: 'garden' | 'seedbed' }
+  | { readonly kind: 'bed' | 'composter' | 'seedbed_crop'; readonly id: string; readonly label: string }
+  | { readonly kind: 'area'; readonly id: string; readonly bedId: string; readonly label: string };
+
+export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElement) => void;
+export const wholeGarden: NoteTarget = { kind: 'garden' };
+export const MAX_NOTE_LENGTH = 5000;
+
+/** The name of what a note is about, kept with the note. */
+export const MAX_NOTE_TARGET_LABEL_LENGTH = 300;
+
+export type Note = {
+  readonly id: string;
+  readonly revision: number;
+  readonly target: NoteTarget;
+  readonly date: string;
+  readonly createdAt: string;
+  readonly body: string;
+  readonly category: NoteCategory | null;
+  readonly imagePath: string | null;
+};
+
+export function targetKey(target: NoteTarget): string {
+  if (!('id' in target)) return target.kind;
+  return JSON.stringify([target.kind, target.kind === 'area' ? target.bedId : null, target.id]);
+}
+
+export function noteTargets(
+  document: Pick<GardenDocument, 'beds' | 'composters'>,
+  areaName: (area: PlanArea) => string,
+  seedbed: {
+    events: readonly SeedbedEvent[];
+    today: string;
+    plantName: (plant: SeedbedPlant) => string;
+  },
+): NoteTarget[] {
+  return [
+    wholeGarden,
+    { kind: 'seedbed' },
+    ...remainingInSeedbed(seedbed.events, seedbed.today).map((group) => ({
+      kind: 'seedbed_crop' as const,
+      id: group.key,
+      label: seedbed.plantName(group.plant),
+    })),
+    ...document.beds.flatMap<NoteTarget>((bed) => {
+      const areaTargets = (bed.areaPlan?.areas ?? []).map<NoteTarget>((area) => ({
+        kind: 'area',
+        id: area.id,
+        bedId: bed.id,
+        label: `${bed.name} › ${areaName(area)}`,
+      }));
+      return [{ kind: 'bed', id: bed.id, label: bed.name }, ...areaTargets];
+    }),
+    ...(document.composters ?? []).map((bin) => ({ kind: 'composter' as const, id: bin.id, label: bin.name })),
+  ];
+}

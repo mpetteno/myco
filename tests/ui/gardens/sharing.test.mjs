@@ -1,0 +1,129 @@
+/*
+ * The owner's sharing panel, with the real sharing repository behind a fake
+ * Supabase client: the requests it sends and the messages its refusals give.
+ */
+
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { tick } from '../../support/async.mjs';
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { act, createElement as h, labelled, render } from '../../support/ui/dom.mjs';
+
+const m = await loadModule('tests/ui/gardens/sharing-modules.ts', 'sharing', {
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
+
+after(cleanupModules);
+
+const editor = { user_id: 'editor-1', email: 'editor@example.test' };
+const rpc = (request) => request.url.pathname.replace('/rest/v1/rpc/', '');
+
+// Answers the member list with `members`, and every other call with `answer`.
+const answering = (members, answer = () => ({ data: null })) =>
+  fakeSupabase((request) => (rpc(request) === 'list_garden_members' ? { data: members } : answer(request)));
+
+async function show(isOwner = true) {
+  await render(h(m.I18nProvider, { locale: 'en' }, h(m.GardenSharingPanel, { gardenId: 'garden-1', isOwner })));
+  await act(tick);
+}
+
+const text = () => document.getElementById('root').textContent;
+
+const button = (label) =>
+  [...document.querySelectorAll('button')].find(
+    (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
+  );
+
+async function share(email) {
+  const field = labelled('Editor’s email');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(field, email);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => field.form.requestSubmit());
+  await act(tick);
+}
+
+test('the owner sees the editors of the garden', async () => {
+  answering([editor]);
+  await show();
+  assert.match(text(), /Editors \(1\)/);
+  assert.match(text(), /editor@example\.test/);
+});
+
+test('a garden shared with nobody reads as private', async () => {
+  answering([]);
+  await show();
+  assert.match(text(), /This garden is currently private/);
+});
+
+// Shows the panel of a private garden and adds the editor; the list then holds them.
+async function addEditor() {
+  const members = [];
+  const { requests } = answering(members, () => {
+    members.push(editor);
+    return { data: null };
+  });
+  await show();
+  await share('editor@example.test');
+  return requests;
+}
+
+test('adding an editor sends their email', async () => {
+  const requests = await addEditor();
+  assert.deepEqual(
+    requests.filter((request) => rpc(request) === 'share_garden').map((request) => request.body),
+    [{ p_garden_id: 'garden-1', p_email: 'editor@example.test' }],
+  );
+});
+
+test('an added editor clears the field and is confirmed', async () => {
+  await addEditor();
+  assert.equal(labelled('Editor’s email').value, '');
+  assert.match(text(), /Editor added/);
+});
+
+test('an added editor appears in the list read again', async () => {
+  await addEditor();
+  assert.match(text(), /Editors \(1\)/);
+});
+
+test('an email with no confirmed account is refused with that reason and stays in the field', async () => {
+  answering([], () => ({ data: { code: 'P0002', message: 'Unknown account' }, status: 404 }));
+  await show();
+  await share('nobody@example.test');
+  assert.match(text(), /No confirmed account uses this email/);
+  assert.equal(labelled('Editor’s email').value, 'nobody@example.test');
+});
+
+test('removing an editor sends their id and says access was removed', async () => {
+  const { requests } = answering([editor]);
+  await show();
+  await act(async () => button('Remove access for editor@example.test').click());
+  await act(tick);
+  assert.deepEqual(
+    requests.filter((request) => rpc(request) === 'unshare_garden').map((request) => request.body),
+    [{ p_garden_id: 'garden-1', p_user_id: 'editor-1' }],
+  );
+  assert.match(text(), /Access removed/);
+});
+
+test('a reader sees who can share and reads no member list', async () => {
+  const { requests } = answering([editor]);
+  await show(false);
+  assert.match(text(), /Only the owner can add or remove people/);
+  assert.equal(requests.length, 0);
+});
+
+test('a member list that fails to load offers to read it again', async () => {
+  let fail = true;
+  fakeSupabase(() => (fail ? { data: { code: '', message: 'Offline' }, status: 503 } : { data: [editor] }));
+  await show();
+  assert.ok(button('Refresh access list'));
+  fail = false;
+  await act(async () => button('Refresh access list').click());
+  await act(tick);
+  assert.match(text(), /Editors \(1\)/);
+});

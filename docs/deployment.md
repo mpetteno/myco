@@ -76,7 +76,8 @@ To change the schema:
 2. Write the SQL between the generated `begin;` and `commit;`.
 3. `npm run db:migrate` applies only pending files. Your account, catalogue and
    gardens stay.
-4. Add or extend the PGlite tests in `tests/` and run `npm test`.
+4. Add or extend the PGlite tests in `tests/database/`, in the folder named
+   after the migration they exercise, and run `npm test`.
 
 `npm run db:status` lists applied and pending files. `npm run db:reset` proves
 a clean replay, but it also deletes your accounts, catalogue and gardens. It
@@ -96,30 +97,9 @@ files are ignored by Git. Vite embeds their values in the browser app, so never
 put a secret or service-role key in a `VITE_` variable. Set dev's Auth Site URL
 and allowed redirect to `http://localhost:5173/`. See [authentication](authentication.md).
 
-### Plain Postgres check
-
-Migrations must not depend on more of Supabase than the contract in
-[`db/platform/postgres.sql`](../db/platform/postgres.sql): `auth.uid()`, the
-`auth.users` columns `id`, `email`, `email_confirmed_at` and
-`raw_user_meta_data`, `storage.buckets`, `storage.objects`, and the `anon`,
-`authenticated` and `service_role` roles. CI applies every migration to plain
-Postgres with that shim. To run the same check locally:
-
-```sh
-docker run -d --name myco-pg-check -e POSTGRES_PASSWORD=postgres \
-  -p 127.0.0.1:54330:5432 postgres:17
-until docker exec myco-pg-check pg_isready -U postgres; do sleep 1; done
-npm run db:check-portable
-docker rm -f myco-pg-check
-```
-
-This throwaway container is not needed for normal development. Its port must
-match `db:check-portable` in `package.json` (54330), and its major version must
-match production's Postgres and the service in `.github/workflows/deploy.yml`.
-
 ## Migrations
 
-`scripts/db/migrate.mjs` is provider neutral. It records each applied file in
+`scripts/db/migrate.mjs` applies `db/migrations` to a Supabase database. It records each applied file in
 `myco_meta.schema_migrations` with a SHA-256 checksum, and takes an advisory
 lock so two runs never overlap. Each file runs once, as one multi-statement
 query, so its own `begin;` and `commit;` hold. A file without them is wrapped
@@ -133,14 +113,25 @@ run; files already applied stay applied. `lock_timeout` defaults to 15 s, set
 | `up [--dry-run]` | Applies pending files in version order. |
 | `setting <key> <json>` | Writes `myco_meta.settings`, for example `catalogue_import_enabled true`. |
 
-Without `MYCO_DATABASE_URL` the runner targets the local stack. With it,
-`MYCO_PLATFORM` must be `supabase` or `postgres`, and the runner refuses the
-wrong one. The project-specific name keeps a `DATABASE_URL` exported for
+Without `MYCO_DATABASE_URL` the runner targets the local stack. With it, the
+runner targets that database and refuses one that is not Supabase. The
+project-specific name keeps a `DATABASE_URL` exported for
 another project from being used by mistake.
 
 Rules for migration files:
 
-- Never edit a file once it is applied anywhere. Put the change in a new file.
+- Create a file with `npm run db:new`. Its version is twelve digits, the date
+  and a four-digit counter, and no two files share one. Its name is lower-case
+  letters, digits and underscores. The runner refuses a folder that breaks
+  this, and `npm test` fails on it first
+  (`tests/architecture/migrations.test.mjs`).
+- The baseline files may be edited in place only while production does not
+  exist on the baseline. The runner does not re-apply an edited file, so
+  recreate every database that already applied it: `npm run db:reset` locally,
+  and the dev project by
+  [Create a hosted project](#create-a-hosted-project).
+- Once production exists on the baseline, never edit an applied file. Put the
+  change in a new file.
 - Keep each migration compatible with the frontend currently deployed. The
   old frontend keeps serving for the seconds between the migration and the
   frontend upload, and stays live if the frontend step fails. Add first,
@@ -151,7 +142,7 @@ Rules for migration files:
   function nothing calls, a table without row level security, or anything
   `anon` can reach.
 - Add every new catalogue table to `private.catalogue_tables()` in a migration
-  and to the lists in `tests/catalogue/transfer-database.test.mjs`. That test
+  and to the lists in `tests/database/catalogue-transfer/transfer.test.mjs`. That test
   fails for any unclassified `public` table.
 
 The schema starts from a baseline of 13 files dated 13 December 2026, one per
@@ -203,15 +194,33 @@ into `dev`, and `dev` merges into `main`.
 
 | Trigger | Jobs | Touches |
 | --- | --- | --- |
-| Pull request into `dev` or `main` | `validate` | Nothing hosted |
-| Push to `dev` | `validate`, then `deploy` with Environment `dev` | `myco-dev` |
-| Push to `main` | `validate`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
+| Pull request into `dev` or `main` | `validate` and `lint` | Nothing hosted |
+| Push to `dev` | `validate` and `lint`, then `deploy` with Environment `dev` | `myco-dev` |
+| Push to `main` | `validate` and `lint`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
 | Manual run on `dev` or `main` | The same as a push | The same as a push |
 
 `validate` runs on a GitHub-hosted runner without Supabase: `npm ci`,
-`npm test`, `npm run typecheck`, `npm run build`, then every migration against a
-Postgres 17 service container with the platform shim, and `db:status --strict`
-to prove a second run has nothing to do.
+`npm test`, `npm run typecheck` and `npm run build`. In `npm test`, the database tests apply every migration to a
+fresh PGlite database with the Supabase stand-in, so a migration that fails, or
+uses more of Supabase than the stand-in holds, fails `validate`;
+`tests/architecture/migrations.test.mjs` checks the file names and versions
+with the runner's own rule. `tests/unit/shared/migration-runner.test.mjs` checks
+how the runner compares files with its history (`scripts/db/migration-runs.mjs`)
+and applies one file against PGlite: a failing file is rolled back and not
+recorded. The connection, the lock and the Supabase check first run against a
+real database in `deploy`, which shows `db:status` before `db:migrate`.
+
+`lint` runs `npm run format:check` and `npm run lint`, and `deploy` waits for
+both jobs. CI never rewrites code: run `npm run format` locally and commit the
+result.
+
+`npm run lint` runs Oxlint with the rules in
+[`.oxlintrc.json`](../.oxlintrc.json). An error fails. Warnings are counted per
+rule against [`lint-baseline.json`](../lint-baseline.json): a count may not
+rise, and when it falls the job fails until `npm run lint:baseline` records the
+lower counts, so the baseline only shrinks. A rule whose count reaches zero is
+then made an error in `.oxlintrc.json`. Today every rule is an error and the
+baseline is empty.
 
 `deploy` runs these steps in order and stops at the first failure:
 
@@ -245,8 +254,8 @@ different values:
 The deploy job stops at its first step until the environment has all of them.
 On `prod`, add yourself under **Required reviewers**. Every merge to `main`
 then waits in the Actions tab until you approve it, including frontend-only
-changes. Review the merged migration files before approving. Optionally require the `validate` check in the branch
-rules for `dev` and `main`.
+changes. Review the merged migration files before approving. Require the `validate` and `lint` checks in the branch
+rules for `dev` and `main`: without that rule a failing pull request can still be merged, and only the deploy stops.
 
 CI does not set Edge Function secrets, Auth URLs, the photo-cleanup cron job or
 its Vault secret, catalogue administrators or catalogue import. Those are
@@ -256,73 +265,60 @@ A frontend change and the migration it needs can ship in the same merge: the
 job applies the migration before it uploads the frontend.
 
 To roll back the frontend, use **Deployments** on the Worker in the Cloudflare
-dashboard, or re-run an earlier successful workflow run. Migrations only go
-forward: fix a bad one with a new migration.
+dashboard, or re-run an earlier successful workflow run. Once production
+exists on the baseline, migrations only go forward: fix a bad one with a new
+migration.
 
 ## Hosted project setup
 
 Keep dumps, database URLs and credentials out of Git and CI;
 [`backups/`](../.gitignore) is ignored for that purpose.
 
-### Rebuild the databases on the baseline
+### Create a hosted project
 
-The baseline replaces every earlier migration and cannot be applied on top of
-the old schema. Each database is recreated empty and gets only the catalogue
-back. Gardens, accounts, notes and photos are not carried over.
+A new hosted project starts empty: the migrations create the schema and the
+catalogue comes from an export file. Recreating a project changes its ref, URL
+and keys. Emptying one in place would keep them, but it means dropping the
+app's schemas, Auth users, Storage objects, cron job and Vault secret by hand,
+and it has not been rehearsed.
 
-**Do not merge the baseline into `dev` or `main` until that environment's
-database has been recreated empty.** A push runs `db:migrate`, which would fail
-against the old schema.
-
-1. Back up production, in case anything is needed later:
+1. Back up the project you replace, in case anything is needed later:
 
    ```sh
-   npx supabase db dump --remote="$PROD_URL" --role-only -f backups/prod-roles.sql
-   npx supabase db dump --remote="$PROD_URL" -f backups/prod-schema.sql
-   npx supabase db dump --remote="$PROD_URL" --data-only --use-copy -f backups/prod-data.sql
+   npx supabase db dump --remote="$PROJECT_URL" --role-only -f backups/roles.sql
+   npx supabase db dump --remote="$PROJECT_URL" -f backups/schema.sql
+   npx supabase db dump --remote="$PROJECT_URL" --data-only --use-copy -f backups/data.sql
    ```
 
-2. Export the catalogue from the old production database:
-
-   ```sh
-   MYCO_LEGACY_DATABASE_URL="$PROD_URL" node scripts/db/export-legacy-catalogue.mjs
-   ```
-
-   The script only reads. It writes `backups/myco-catalogue-legacy-<date>.json`
-   in the new file format and prints the row count of each table. Keep the
-   output to compare with the counts each import reports.
-3. Local: `npm run db:reset`, sign in as the administrator, import the file
-   under **Catalogue → Data → Export and import**, and run the
-   [release smoke checks](#release-smoke-checks).
-4. Dev: delete the `myco-dev` project and create a new empty one in
+2. Export the catalogue from production, or keep a recent export file. See
+   [Catalogue transfer](#catalogue-transfer).
+3. Dev: delete the `myco-dev` project and create a new empty one in
    production's region. This also removes its Auth users, Storage objects,
    cron job and Vault secret. Then:
    - Update the `dev` GitHub Environment and `.env.remote.local` with the new
      ref, URL, keys and session pooler connection string.
-   - Merge the baseline branch into `dev` and let the workflow migrate and
-     deploy the functions, or run `npm run db:migrate` with dev's
-     `MYCO_DATABASE_URL` and `MYCO_PLATFORM=supabase`.
+   - Let the workflow migrate and deploy the functions on the next push to
+     `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
    - Set the Auth Site URL and redirect to `http://localhost:5173/`, sign up,
      make yourself [catalogue administrator](catalogues.md) and import the file.
    - Set a fresh `CALENDAR_SYNC_SIGNING_KEY`, and recreate the
      [photo cleanup](#photo-cleanup) cron job and its Vault secret.
    - Run the release smoke checks with `npm run dev:remote`.
-5. Production: repeat steps 1 and 2 so the dump and the catalogue file are
-   current, then recreate the project the same way. Then:
+4. Production: create the project the same way. Then:
    - Update the `prod` GitHub Environment, including `VITE_SUPABASE_URL` and
      `VITE_SUPABASE_PUBLISHABLE_KEY`, and set the Auth Site URL and redirects
      for the production address ([authentication](authentication.md)).
    - Set `CALENDAR_SYNC_SIGNING_KEY`, and recreate the photo cleanup cron job
      and its Vault secret.
-   - Merge `dev` into `main` and approve the deploy. It applies the baseline,
-     publishes the functions and uploads the frontend built for the new
-     project. Until the next steps are done the app has an empty catalogue.
+   - Merge `dev` into `main` and approve the deploy. It applies the
+     migrations, publishes the functions and uploads the frontend built for the
+     new project. Until the next steps are done the app has an empty catalogue.
    - Sign up in the production app and make yourself catalogue administrator.
    - Turn import on, import the file, and **turn import off again**:
 
      ```sh
-     export MYCO_DATABASE_URL="$PROD_URL" MYCO_PLATFORM=supabase
+     export MYCO_DATABASE_URL="$PROD_URL"
      node scripts/db/migrate.mjs setting catalogue_import_enabled true
      # import the file in the app, check the counts, then:
      node scripts/db/migrate.mjs setting catalogue_import_enabled false
@@ -330,14 +326,8 @@ against the old schema.
 
    - Check that **Catalogue → Data** offers export only, and run the release
      smoke checks.
-6. Cultivar and product photos are not in the catalogue file. Upload them
+5. Cultivar and product photos are not in the catalogue file. Upload them
    again in production.
-7. Delete `scripts/db/export-legacy-catalogue.mjs` and this section. From then
-   on, [catalogue transfer](#catalogue-transfer) uses the app's own export.
-
-Recreating a project changes its ref, URL and keys. Emptying one in place
-would keep them, but it means dropping the app's schemas, Auth users, Storage
-objects, cron job and Vault secret by hand, and it has not been rehearsed.
 
 ### Names
 
@@ -453,6 +443,11 @@ Configure the production URL in the production Supabase Auth settings.
 [Custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 
 ## Release smoke checks
+
+Run `npm run test:browser` on the local stack first: it signs in, creates a
+garden, draws a bed in a draft, schedules and records its layout work, and
+reads the recorded garden on a computer and on a phone (see
+[Verify changes](architecture.md#verify-changes)). Then check by hand:
 
 - Sign up/sign in, test confirmation redirects when enabled, and reload the app.
 - Use two test accounts to verify owner/editor access, a stale draft save, and

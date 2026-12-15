@@ -1,0 +1,76 @@
+/*
+ * Loads the reference data and the catalogue for the crop editor and builds its draft. A failed
+ * load keeps its message until the person tries again.
+ */
+
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+
+import { catalogueErrorMessage } from '@/features/catalogue/api/catalogueErrors';
+import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
+import type { LoadedCrop } from '@/features/catalogue/plants/types/cropEditorScope';
+import { createCropDraft } from '@/features/catalogue/plants/utils/cropDraft';
+import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
+import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
+/** The entry to load: a crop, or one of its cultivars. */
+export type CropTarget = { readonly userId: string; readonly cropId: string; readonly cultivarId?: string };
+
+export type CropLoad = {
+  readonly loaded?: LoadedCrop;
+  readonly draft?: CropDraft;
+  readonly setDraft: Dispatch<SetStateAction<CropDraft | undefined>>;
+  /** Why the first load failed, or empty. */
+  readonly error: string;
+  readonly retry: () => void;
+  /** Loads again after a save; rejects when the load fails. */
+  readonly refresh: () => Promise<void>;
+};
+
+/** The loaded catalogue and the draft built from it, loaded once per entry and on each retry. */
+export function useCropLoad(target: CropTarget): CropLoad {
+  const { t } = useI18n();
+  const [loaded, setLoaded] = useState<LoadedCrop>();
+  const [draft, setDraft] = useState<CropDraft>();
+  const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState('');
+  const failed = useEffectEvent((problem: unknown) => setError(catalogueErrorMessage(problem, t)));
+  const { userId, cropId, cultivarId } = target;
+  useEffect(() => {
+    let alive = true;
+    void readCrop({ userId, cropId, cultivarId })
+      .then((next) => {
+        if (!alive) return;
+        setLoaded(next);
+        setDraft(structuredClone(next.initial));
+      })
+      .catch((problem: unknown) => {
+        if (alive) failed(problem);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [userId, cropId, cultivarId, attempt]);
+  async function refresh() {
+    const next = await readCrop(target);
+    setLoaded(next);
+    setDraft(structuredClone(next.initial));
+  }
+  return {
+    loaded,
+    draft,
+    setDraft,
+    error,
+    retry: () => {
+      setError('');
+      setAttempt(attempt + 1);
+    },
+    refresh,
+  };
+}
+
+async function readCrop({ userId, cropId, cultivarId }: CropTarget): Promise<LoadedCrop> {
+  const [data, catalogue] = await Promise.all([loadReferenceData(userId), loadCatalogue(userId)]);
+  return { data, catalogue, initial: createCropDraft(data, catalogue, cropId, cultivarId) };
+}

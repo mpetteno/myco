@@ -1,0 +1,409 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  act,
+  agenda,
+  button,
+  calendar,
+  canvasProps,
+  change,
+  choosePlanDate,
+  chooser,
+  click,
+  closeDialog,
+  closeHistory,
+  currentForm,
+  day,
+  documentOf,
+  draft,
+  draftAction,
+  editDraft,
+  f,
+  field,
+  garden,
+  inspectAction,
+  move,
+  open,
+  plan,
+  planRows,
+  record,
+  selectedPage,
+  stateSelector,
+  submit,
+  switchPage,
+  visible,
+} from '../../support/ui/workspace.mjs';
+
+const formatDate = (date, locale = 'en') =>
+  new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+
+async function create(title = 'New design') {
+  if (!button('New draft')) await chooser();
+  await click('New draft');
+  await change(field('Draft name'), title);
+  await submit();
+}
+
+test('empty history never shows a draft as actual state, and a fresh garden can create its first named draft', async () => {
+  await open({ historyEvents: [], drafts: [] });
+  assert.equal(canvasProps('garden'), undefined);
+  assert.match(document.body.textContent, /No completed garden state/);
+  await switchPage('drafts');
+  await create('First design');
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(f().drafts.length, 1);
+  assert.deepEqual(f().drafts[0].document.beds, []);
+  assert.equal(f().historyEvents.length, 0);
+});
+
+test('draft edits, incomplete bed fields and Undo survive inspection/calendar browsing without changing draft selection', async () => {
+  await open({
+    historyEvents: [
+      record('early', '2026-01-01'),
+      record('late', '2026-02-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 200 }] }),
+    ],
+  });
+  await editDraft();
+  assert.ok(!canvasProps('garden').mode.readOnly);
+  await move(50);
+  const writes = f().draftWrites.length;
+  await switchPage('inspect');
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+  assert.equal(f().draftWrites.length, writes);
+  await switchPage('drafts');
+  assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
+  await editDraft();
+  assert.equal(canvasProps('garden').beds[0].xCm, 50);
+  await click('Undo');
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  await change(document.getElementById('bed-name'), 'Unapplied name');
+  assert.equal(stateSelector().value, 'drafts');
+  await click('History');
+  await closeHistory();
+  assert.equal(document.getElementById('bed-name').value, 'Unapplied name');
+  assert.equal(document.querySelector('dialog'), null);
+  await click('Back to garden');
+  assert.match(document.querySelector('dialog').textContent, /Save and leave/);
+  await click('Save and leave');
+  assert.equal(f().drafts[0].document.beds[0].name, 'Unapplied name');
+});
+
+test('all draft choices are ordinary named drafts; duplicate and rename preserve contents and future autosave revisions', async () => {
+  await open({ drafts: [draft(), draft('draft-b', 'Summer', { ...garden, beds: [{ ...garden.beds[0], xCm: 150 }] })] });
+  await switchPage('drafts');
+  await chooser();
+  assert.deepEqual(
+    [...document.getElementById('garden-draft-choice').options].map((item) => item.textContent),
+    ['Choose draft', ...f().drafts.map((value) => `${value.title} · You · ${formatDate(value.createdAt)}`)],
+  );
+  await editDraft('draft-b');
+  assert.equal(canvasProps('garden').beds[0].xCm, 150);
+  await draftAction('Rename draft');
+  await change(field('Draft name'), 'Renamed summer');
+  await submit();
+  assert.equal(f().drafts.find((value) => value.id === 'draft-b').title, 'Renamed summer');
+  await move(175);
+  assert.equal(f().drafts.find((value) => value.id === 'draft-b').document.beds[0].xCm, 175);
+  await draftAction('Duplicate draft');
+  await change(field('Draft name'), 'Alternative summer');
+  await submit();
+  assert.equal(f().drafts.length, 3);
+  assert.equal(f().drafts[2].document.beds[0].xCm, 175);
+});
+
+test('scheduling stays on Drafts, continuing to edit never changes the frozen plan, and updates are explicit', async () => {
+  await open();
+  await editDraft();
+  await move(50);
+  await plan();
+  assert.equal(selectedPage(), 'drafts');
+  const task = f().tasks[0];
+  assert.equal(task.plannedSnapshot.beds[0].xCm, 50);
+  await move(100);
+  assert.equal(task.plannedSnapshot.beds[0].xCm, 50);
+  assert.equal(f().drafts[0].document.beds[0].xCm, 100);
+  await click('Plan draft');
+  assert.match(currentForm().textContent, /Scheduled/);
+  assert.equal(planRows().length, 0);
+  await click('Add activity');
+  await change(field('Title'), 'Independent activity');
+  await choosePlanDate(planRows()[0], day());
+  await submit();
+  assert.equal(f().tasks.length, 2);
+  assert.equal(f().tasks[0].plannedSnapshot.beds[0].xCm, 50);
+  assert.equal(f().tasks[1].plannedSnapshot.beds[0].xCm, 100);
+});
+
+test('a draft can be closed from the picker after its last scheduled activity and reopened with its edits', async () => {
+  await open();
+  await editDraft();
+  await move(75);
+  await plan();
+  await chooser();
+  assert.equal(button('Close draft'), undefined);
+  await switchPage('inspect');
+  await calendar();
+  await act(async () =>
+    agenda()
+      .find((item) => item.querySelector('strong').textContent === f().tasks[0].title)
+      .click(),
+  );
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await submit();
+  await switchPage('drafts');
+  await click('Close draft');
+  assert.equal(document.getElementById('garden-draft-choice'), null);
+  assert.ok(f().drafts[0].closedAt);
+  assert.equal(f().tasks[0].status, 'completed');
+  await click('Closed drafts');
+  assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
+  assert.equal(button('Go to draft'), undefined);
+  await click('Reopen draft');
+  await click('Go to draft');
+  assert.equal(canvasProps('garden').beds[0].xCm, 75);
+  assert.equal(f().drafts[0].closedAt, undefined);
+});
+
+test('future plans require explicit selection and never become the current garden automatically', async () => {
+  const task = {
+    id: 'future',
+    gardenId: garden.id,
+    bedId: '',
+    activityType: 'care',
+    plannedDate: '2099-01-01',
+    title: 'Future plan',
+    notes: '',
+    version: 1,
+    order: 1,
+    status: 'planned',
+    plannedSnapshot: documentOf({ ...garden, beds: [{ ...garden.beds[0], xCm: 250 }] }),
+  };
+  await open({ tasks: [task] });
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2099-01-01');
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+  await calendar();
+  await act(async () => agenda()[0].click());
+  assert.equal(canvasProps('garden').beds[0].xCm, 250);
+  await calendar();
+  await click('Today');
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+});
+
+test('creating a draft from history preserves the exact inspected arrangement and all existing versions', async () => {
+  const old = record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] });
+  await open({ historyEvents: [old] });
+  await inspectAction('New draft from this version');
+  await change(field('Draft name'), 'From history');
+  await submit();
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(f().drafts.at(-1).document.beds[0].xCm, 225);
+  assert.deepEqual(f().historyEvents, [old]);
+  assert.equal(f().drafts[0].title, 'Spring');
+});
+
+test('the error of the workspace has a refresh that reads the garden again', async () => {
+  await open();
+  await editDraft();
+  f().failing('saveDraft');
+  await move(75);
+  await switchPage('inspect');
+  const alert = visible('[role="alert"]')[0];
+  assert.match(alert.textContent, /could not be loaded or saved/);
+  const drafts = f().drafts;
+  let reads = 0;
+  Object.defineProperty(f(), 'drafts', {
+    configurable: true,
+    get() {
+      reads++;
+      return drafts;
+    },
+  });
+
+  await act(async () => alert.querySelector('button').click());
+
+  assert.equal(alert.querySelector('button').textContent, 'Refresh calendar');
+  assert.ok(reads > 0);
+});
+
+test('failed saves preserve fields and save failures remain visible when switching to inspection', async () => {
+  await open();
+  await editDraft();
+  f().failing('saveDraft');
+  await move(75);
+  await switchPage('inspect');
+  assert.match(visible('[role="alert"]')[0].textContent, /could not be loaded or saved/);
+  await editDraft();
+  assert.equal(canvasProps('garden').beds[0].xCm, 75);
+  f().draftSave = async () => {};
+  await click('Retry save');
+  assert.equal(f().drafts[0].document.beds[0].xCm, 75);
+});
+
+test('deleting a draft never deletes a plan snapshot, and deleting a history record preserves later states', async () => {
+  const old = record('old', '2026-01-01'),
+    later = record('later', '2026-02-01');
+  await open({ historyEvents: [old, later] });
+  await editDraft();
+  await plan();
+  await draftAction('Delete draft');
+  await submit();
+  assert.equal(f().drafts.length, 0);
+  assert.ok(f().tasks[0].plannedSnapshot);
+  await switchPage('inspect');
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2026-01-01');
+  await inspectAction('Delete history record');
+  await submit();
+  assert.deepEqual(f().historyEvents, [later]);
+});
+
+test('read errors preserve the selected draft and late inspection responses cannot switch the editing page', async () => {
+  const old = record('old', '2026-01-01');
+  await open();
+  await editDraft();
+  await move(100);
+  await switchPage('inspect');
+  let release;
+  f().historyLoad = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  await calendar();
+  await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
+  await editDraft();
+  await act(async () => release(old));
+  assert.equal(selectedPage(), 'drafts');
+  assert.equal(canvasProps('garden').beds[0].xCm, 100);
+});
+
+test('hidden draft shortcuts cannot mutate the draft during inspection and Undo remains available on return', async () => {
+  await open();
+  await editDraft();
+  await move(75);
+  await switchPage('inspect');
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })));
+  await editDraft();
+  assert.equal(canvasProps('garden').beds[0].xCm, 75);
+  await click('Undo');
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+});
+
+test('entering Drafts requires an explicit selection and filters by the original creator', async () => {
+  const collaborator = {
+    ...draft('draft-b', 'Summer'),
+    createdBy: 'editor-b',
+    creatorLabel: 'Alex',
+    createdAt: '2026-11-26T12:00:00Z',
+  };
+  const newest = { ...draft('draft-c', 'Winter'), createdAt: '2026-11-14T12:00:00Z', updatedAt: '2026-11-14' };
+  // Spring is edited after Winter was created. Recent edits must leave Winter as the default.
+  await open({ drafts: [draft(), collaborator, newest] });
+  await editDraft();
+  await move(75);
+  await switchPage('inspect');
+  await switchPage('drafts');
+  const author = document.getElementById('garden-draft-author');
+  const choice = () => document.getElementById('garden-draft-choice');
+  assert.equal(author.value, 'owner-a');
+  assert.equal(choice().value, 'draft-c');
+  assert.equal(button('Choose draft'), undefined);
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Garden');
+  assert.deepEqual(
+    [...choice().options].map((option) => option.value),
+    ['', 'draft-c', 'draft-a'],
+  );
+  assert.equal(choice().selectedOptions[0].textContent, `Winter · You · ${formatDate(newest.createdAt)}`);
+  assert.equal(button('Go to draft').disabled, false);
+  assert.equal(canvasProps('garden'), undefined);
+  assert.ok(
+    visible('[aria-labelledby="garden-draft-heading"] p').some(
+      (item) => item.textContent === `Created by You · ${formatDate(newest.createdAt)}`,
+    ),
+  );
+  await change(author, 'all');
+  assert.deepEqual(
+    [...choice().options].map((option) => option.value),
+    ['', 'draft-b', 'draft-c', 'draft-a'],
+  );
+  assert.match(choice().textContent, /Summer · Alex/);
+  await change(author, 'editor-b');
+  assert.equal(choice().value, '');
+  await change(choice(), 'draft-b');
+  assert.equal(canvasProps('garden'), undefined);
+  assert.ok(
+    visible('[aria-labelledby="garden-draft-heading"] p').some(
+      (item) => item.textContent === `Created by Alex · ${formatDate(collaborator.createdAt)}`,
+    ),
+  );
+  await click('Go to draft');
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
+  await draftAction('Rename draft');
+  assert.equal(field('Draft name').value, 'Summer');
+  await closeDialog();
+  await switchPage('inspect');
+  await editDraft();
+  assert.equal(canvasProps('garden').beds[0].xCm, 75);
+});
+
+test('the draft garden header shows its name and original creation date after renaming', async () => {
+  await open();
+  await editDraft();
+  const subtitle = () => visible('[data-page-header] h1 span').at(-1).textContent;
+  const created = new Date(f().drafts[0].createdAt).toLocaleDateString('en', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  assert.equal(subtitle(), `Draft · Created ${created} · Spring`);
+  await draftAction('Rename draft');
+  await change(field('Draft name'), 'Updated spring');
+  await submit();
+  assert.equal(subtitle(), `Draft · Created ${created} · Updated spring`);
+});
+
+test('a failed draft list can be retried while the seedbed is still loading', async () => {
+  let releaseSeedbed;
+  const seedbed = new Promise((resolve) => {
+    releaseSeedbed = resolve;
+  });
+  try {
+    await open({
+      seedbedLoad: () => seedbed,
+      draftListLoad: async () => {
+        throw Error('Could not load drafts');
+      },
+    });
+    await switchPage('drafts');
+    const chooser = () => visible('section[aria-labelledby="garden-draft-heading"]')[0];
+    assert.match(chooser().querySelector('[role="alert"]').textContent, /Could not load drafts/);
+    assert.doesNotMatch(chooser().textContent, /Loading drafts/);
+    f().draftListLoad = undefined;
+    await click('Try again');
+    assert.equal(document.getElementById('garden-draft-choice').value, 'draft-a');
+    assert.equal(chooser().querySelector('[role="alert"]'), null);
+    await click('Go to draft');
+    assert.match(visible('h1')[0].textContent, /^Spring/);
+    assert.equal(chooser(), undefined);
+  } finally {
+    await act(async () => releaseSeedbed());
+  }
+});
+
+test('the selector has no default draft when the signed-in user owns none', async () => {
+  await open({ drafts: [{ ...draft(), createdBy: 'editor-b', creatorLabel: 'Alex' }] });
+  await switchPage('drafts');
+  assert.equal(document.getElementById('garden-draft-author').value, 'owner-a');
+  assert.equal(visible('#garden-draft-choice').length, 0);
+  assert.equal(button('Go to draft').disabled, true);
+  await change(document.getElementById('garden-draft-author'), 'all');
+  assert.equal(visible('#garden-draft-choice')[0].value, '');
+});

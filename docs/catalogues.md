@@ -93,7 +93,7 @@ accounts are not part of the file. Photo paths are cleared. The file carries
 
 `private.catalogue_tables()` lists the transferred tables in dependency order. Any
 new catalogue table goes there and in the lists in
-`tests/catalogue/transfer-database.test.mjs`, which fails for an unclassified
+`tests/database/catalogue-transfer/transfer.test.mjs`, which fails for an unclassified
 `public` table. Garden and user tables never go there.
 
 ## Planting guidance

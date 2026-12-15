@@ -1,0 +1,7 @@
+export { CataloguePage } from '@/features/catalogue/components/CataloguePage';
+export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
+
+export { GrowingCalendar } from '@/features/catalogue/reference/components/GrowingCalendar';
+export { CatalogueTranslationsProvider } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+export { I18nProvider } from '@/shared/i18n/I18nProvider';
+export { WorkspaceShell } from '@/app/shell/WorkspaceShell';

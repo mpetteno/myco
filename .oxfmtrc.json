@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "singleQuote": true,
+  "sortImports": {},
+  "sortTailwindcss": { "stylesheet": "./src/app/styles.css" },
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "/db/",
+    "/docs/",
+    "/dist/",
+    "/package-lock.json",
+    "/.github/",
+    "/.wrangler/",
+    "/supabase/*",
+    "!/supabase/functions/",
+    "/index.html",
+    "*.md",
+    "moonPhases.json",
+    "plan-corpus.*.json"
+  ]
+}

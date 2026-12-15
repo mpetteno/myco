@@ -1,0 +1,285 @@
+/*
+ * Why a crop or mixture suits an area, or does not: its planting season, the rotation after
+ * what grew on the same ground, its neighbours and whether it fits. suggestionEngine.ts
+ * weighs every candidate with these reasons. See docs/suggestions.md, "Choosing plants and green manure".
+ */
+
+import { shiftYears } from '@/domain/calendar/days';
+import { companionAdvice, DEFAULT_BORDER_DISTANCE_CM } from '@/domain/catalogue/catalogue';
+import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { plantingWindow } from '@/domain/catalogue/plantingCalendar';
+import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
+import { effectiveGuidance } from '@/domain/catalogue/referenceModel';
+import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import { rotationAdvice } from '@/domain/catalogue/rotationRules';
+import { patternMinimum } from '@/domain/layout/areaPlan';
+import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
+import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { PatternPreview } from '@/domain/layout/patternGeometry';
+import { defaultRowDirection, plantLabel } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { RowComponent } from '@/domain/layout/rowPattern';
+import type { suggestionMessages } from '@/shared/i18n/messages/suggestionMessages';
+
+import type { GroundObservation } from './groundHistory';
+import { intersection } from './groundHistory';
+
+export type SuggestionReason = {
+  readonly code: keyof typeof suggestionMessages;
+  readonly values?: Readonly<Record<string, string | number>>;
+  readonly sourceIds?: readonly string[];
+  readonly caution?: boolean;
+  readonly plant?: PlantSnapshot;
+  readonly family?: PlantSnapshot;
+};
+
+/** The crops that grew on the target ground before, with how much of it each covered. */
+export type PrecedingEvidence = {
+  readonly unknownArea: number;
+  readonly crops: readonly { readonly observation: GroundObservation; readonly overlap: number }[];
+};
+
+/** What every reason is weighed against: the area, its ground, its history and the catalogue. */
+export type SuggestionScope = {
+  readonly bed: Bed;
+  readonly plan: BedAreaPlan;
+  readonly catalogue: Catalogue;
+  readonly references: ReferenceData | null;
+  readonly profileId: string | undefined;
+  readonly month: number;
+  readonly date: string;
+  readonly history: readonly GroundObservation[] | null;
+  readonly selected: PlanArea | undefined;
+  /** True when the selected area is a row pattern of several crops; advice is then for one of them. */
+  readonly mixed: boolean;
+  readonly component: RowComponent | undefined;
+  readonly patternPreview: PatternPreview | undefined;
+  readonly planKey: string | undefined;
+  /** The ground the advice is for, in garden coordinates. */
+  readonly target: readonly BedBounds[];
+  readonly preceding: PrecedingEvidence | null;
+  /** Crops recorded on the rest of the bed now. */
+  readonly recordedNeighbors: readonly PlantSnapshot[];
+};
+
+/** How far a season is from planting now: lower is better. */
+export const seasonWeight = { now: 0, unknown: 1, outside: 2, unavailable: 3 } as const satisfies Record<
+  PlantingSeason,
+  number
+>;
+
+const seasonCodes = {
+  now: 'suggestions.seasonUnknown',
+  unknown: 'suggestions.seasonUnknown',
+  outside: 'suggestions.outSeason',
+  unavailable: 'suggestions.unavailable',
+} as const satisfies Record<PlantingSeason, SuggestionReason['code']>;
+
+const patternWarningCodes = {
+  'plant-spacing': 'suggestions.patternPlantSpacing',
+  'row-spacing': 'suggestions.patternRowSpacing',
+  'transition-spacing': 'suggestions.patternTransitionSpacing',
+} as const satisfies Record<PatternPreview['warnings'][number]['kind'], SuggestionReason['code']>;
+
+/** The season and the reasons for growing `plants` together in the selected area. */
+export function evaluatePlants(
+  scope: SuggestionScope,
+  plants: readonly PlantSnapshot[],
+  { mixture = false }: { mixture?: boolean } = {},
+): { season: PlantingSeason; reasons: SuggestionReason[] } {
+  const reasons: SuggestionReason[] = [];
+  const seasons: PlantingSeason[] = [];
+  for (const plant of plants) {
+    const timing = seasonReasons(scope, plant, mixture);
+    seasons.push(timing.season);
+    reasons.push(...timing.reasons);
+    if (scope.history) reasons.push(...rotationReasons(scope, scope.history, plant));
+    reasons.push(...companionReasons(scope.catalogue, plant, scope.recordedNeighbors));
+    reasons.push(
+      ...companionReasons(
+        scope.catalogue,
+        plant,
+        plants.filter((other) => other !== plant),
+      ),
+    );
+    reasons.push(...fitReasons(scope, plant, mixture));
+  }
+  const season = [...seasons].sort((a, b) => seasonWeight[b] - seasonWeight[a])[0] ?? 'unknown';
+  // Collapse repeated reasons while retaining their evidence.
+  return { season, reasons: [...new Map(reasons.map((reason) => [JSON.stringify(reason), reason])).values()] };
+}
+
+/** Adds the spacing warnings a row pattern gives for the advised crop, each once. */
+export function addPatternWarnings(
+  reasons: SuggestionReason[],
+  preview: PatternPreview | undefined,
+  { areaId, componentId }: { areaId: string | undefined; componentId: string | undefined },
+): void {
+  for (const warning of preview?.warnings ?? []) {
+    if (warning.areaId !== areaId || !warning.componentIds.includes(componentId ?? '')) continue;
+    const code = patternWarningCodes[warning.kind];
+    const known = reasons.some(
+      (reason) =>
+        reason.code === code &&
+        reason.values?.actual === warning.actualCm &&
+        reason.values?.recommended === warning.recommendedCm,
+    );
+    if (!known) {
+      reasons.push({ code, values: { actual: warning.actualCm, recommended: warning.recommendedCm }, caution: true });
+    }
+  }
+}
+
+function seasonReasons(
+  scope: SuggestionScope,
+  plant: PlantSnapshot,
+  mixture: boolean,
+): { season: PlantingSeason; reasons: SuggestionReason[] } {
+  const { entries, active, season } = plantingWindow(
+    { references: scope.references, profileId: scope.profileId },
+    plant,
+    scope.month,
+    mixture || scope.selected?.kind === 'broadcast' ? ['direct_sowing'] : ['direct_sowing', 'transplant'],
+  );
+  const reasons = active.map((entry): SuggestionReason => ({
+    code: 'suggestions.inSeason',
+    plant,
+    values: { plant: plantLabel(plant), activity: entry.activity, method: entry.planting_method, notes: entry.notes },
+    sourceIds: [entry.id],
+  }));
+  if (!active.length) {
+    reasons.push({
+      code: seasonCodes[season],
+      plant,
+      values: { plant: plantLabel(plant) },
+      sourceIds: entries.map((entry) => entry.id),
+      caution: season === 'outside' || season === 'unavailable',
+    });
+  }
+  return { season, reasons };
+}
+
+function rotationReasons(
+  scope: SuggestionScope,
+  history: readonly GroundObservation[],
+  plant: PlantSnapshot,
+): SuggestionReason[] {
+  const interval = rotationIntervalReasons(scope, history, plant);
+  const reasons = [...interval.reasons];
+  for (const { observation } of scope.preceding?.crops ?? []) {
+    const reason = rotationRuleReason(scope.references, plant, observation, interval.observations);
+    if (reason) reasons.push(reason);
+  }
+  return reasons;
+}
+
+// Crops of the same family on the target ground within the rotation interval of `plant`.
+function rotationIntervalReasons(
+  { references, target, date }: SuggestionScope,
+  history: readonly GroundObservation[],
+  plant: PlantSnapshot,
+): { observations: ReadonlySet<GroundObservation>; reasons: SuggestionReason[] } {
+  const observations = new Set<GroundObservation>();
+  const reasons: SuggestionReason[] = [];
+  const years = references ? Number(effectiveGuidance(references, plant.id, plant.cultivarId).rotation_years) : 0;
+  if (!(years > 0)) return { observations, reasons };
+  for (const observation of history) {
+    if (observation.plant.familyId !== plant.familyId || !target.some((region) => intersection(observation, region)))
+      continue;
+    // A still-recorded crop has no known removal date. For a closed
+    // observation use the next checkpoint as a conservative upper bound.
+    const bound = observation.endedAt ?? date;
+    if (shiftYears(bound, years) <= date) continue;
+    observations.add(observation);
+    reasons.push({
+      code: 'suggestions.rotationInterval',
+      values: { years, plant: plantLabel(observation.plant), date: observation.endedAt ?? observation.lastDate },
+      caution: true,
+      sourceIds: [observation.eventId],
+    });
+  }
+  return { observations, reasons };
+}
+
+function rotationRuleReason(
+  references: ReferenceData | null,
+  plant: PlantSnapshot,
+  observation: GroundObservation,
+  intervalObservations: ReadonlySet<GroundObservation>,
+): SuggestionReason | undefined {
+  const result = rotationAdvice(plant, observation.plant, references?.rotation_rules ?? []);
+  if (result.automatic) {
+    if (intervalObservations.has(observation)) return undefined;
+    return {
+      code: 'suggestions.rotationFamily',
+      family: plant,
+      plant: observation.plant,
+      values: { plant: plantLabel(observation.plant), family: plant.familyName || observation.plant.familyName },
+      caution: true,
+      sourceIds: [observation.eventId],
+    };
+  }
+  if (result.relationship === 'unknown') return undefined;
+  return {
+    code: result.relationship === 'avoid_after' ? 'suggestions.rotationAvoid' : 'suggestions.rotationGood',
+    plant: observation.plant,
+    values: {
+      plant: plantLabel(observation.plant),
+      notes: result.rules
+        .map((rule) => rule.notes)
+        .filter(Boolean)
+        .join(' '),
+    },
+    caution: result.relationship === 'avoid_after',
+    sourceIds: [...result.rules.map((rule) => rule.id), observation.eventId],
+  };
+}
+
+function companionReasons(
+  catalogue: Catalogue,
+  plant: PlantSnapshot,
+  others: readonly PlantSnapshot[],
+): SuggestionReason[] {
+  return others.flatMap((other): SuggestionReason[] => {
+    const result = companionAdvice(plant, other, catalogue.rules);
+    if (result.relationship === 'unknown') return [];
+    return [
+      {
+        code: result.relationship === 'caution' ? 'suggestions.companionCaution' : 'suggestions.companionGood',
+        plant: other,
+        values: {
+          plant: plantLabel(other),
+          notes: result.rules
+            .map((rule) => rule.notes)
+            .filter(Boolean)
+            .join(' '),
+        },
+        caution: result.relationship === 'caution',
+        sourceIds: result.rules.map((rule) => rule.id),
+      },
+    ];
+  });
+}
+
+// Whether a single crop fits the selected planted area at its own spacing.
+function fitReasons(
+  { selected, mixed, bed }: SuggestionScope,
+  plant: PlantSnapshot,
+  mixture: boolean,
+): SuggestionReason[] {
+  if (!selected || mixed || mixture || selected.kind === 'broadcast') return [];
+  if (!plant.plantSpacingCm || !plant.rowSpacingCm) return [{ code: 'suggestions.spacingUnknown' }];
+  const layout = balancedAreaLayout({
+    ...selected,
+    plantSpacingCm: plant.plantSpacingCm,
+    rowSpacingCm: plant.rowSpacingCm,
+    rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
+    rowCount: selected.kind === 'rows' ? selected.rowCount : 2,
+    // A row keeps the border distance of the crop it holds now, not the candidate's.
+    minimumClearanceCm:
+      selected.kind === 'rows' ? patternMinimum(selected) : (plant.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
+    cropName: plant.name,
+  });
+  return layout.error || !layout.columns || !layout.rows ? [{ code: 'suggestions.noFit', caution: true }] : [];
+}

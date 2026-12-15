@@ -1,0 +1,112 @@
+/*
+ * The pattern of a row area: one crop, crops alternating row by row, or crops alternating
+ * along every row. A mixed pattern holds two to eight entries with at least two different
+ * crops, and a planted position is named 'row:entry:column'. The database checks the same.
+ * See docs/mixed-crop-planting.md, "Pattern choices".
+ */
+
+import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
+import { english } from '@/shared/i18n/i18n';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+
+import { GRID_SIZE_CM } from './garden';
+import type { PlantSnapshot } from './plantingPlan';
+import { plantSelectionKey, validPlantSnapshot } from './plantingPlan';
+
+export type RowComponent = { readonly id: string; readonly plant: PlantSnapshot; readonly plantSpacingCm: number };
+
+export const IN_ROW_SEQUENCES = ['repeat', 'shifted', 'mirrored'] as const;
+
+export type InRowSequence = (typeof IN_ROW_SEQUENCES)[number];
+
+/** The message that names each way of repeating a group of crops along a row. */
+export const inRowSequenceLabels = {
+  repeat: 'editor.repeat',
+  shifted: 'editor.shifted',
+  mirrored: 'editor.mirrored',
+} as const satisfies Record<InRowSequence, TranslationKey>;
+
+export type RowPattern =
+  | { readonly kind: 'single'; readonly plant: PlantSnapshot; readonly plantSpacingCm: number }
+  | { readonly kind: 'alternating'; readonly entries: readonly RowComponent[] }
+  | { readonly kind: 'in-row'; readonly sequence: InRowSequence; readonly entries: readonly RowComponent[] };
+
+export const MAX_ROW_COMPONENTS = 8;
+
+export const patternComponents = (pattern: RowPattern): readonly RowComponent[] =>
+  pattern.kind === 'single'
+    ? [{ id: 'single', plant: pattern.plant, plantSpacingCm: pattern.plantSpacingCm }]
+    : pattern.entries;
+
+/** Names a planted position by row, entry and column, each counted from 0. Records keep them. */
+export const plantPositionId = (row: number, component: number, column: number): string =>
+  `${row}:${component}:${column}`;
+
+export const validPlantPositionId = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{1,5}:[0-7]:\d{1,5}$/.test(value);
+
+export function plantedPatternComponents(
+  pattern: RowPattern,
+  pending?: readonly string[],
+  positions?: readonly string[],
+): RowComponent[] {
+  const occupied = positions && new Set(positions.map((position) => Number(position.split(':')[1])));
+  return patternComponents(pattern).filter(
+    ({ plant }, index) => (!occupied || occupied.has(index)) && !pending?.includes(plantSelectionKey(plant)),
+  );
+}
+
+export function inRowComponentIndex(sequence: InRowSequence, row: number, column: number, entries: number): number {
+  if (sequence === 'shifted') return (column + row) % entries;
+  if (sequence === 'mirrored' && row % 2) return entries - 1 - (column % entries);
+  return column % entries;
+}
+
+export function validateRowPattern(value: unknown, t: Translator = english): string | null {
+  if (!object(value) || typeof value.kind !== 'string' || !['single', 'alternating', 'in-row'].includes(value.kind))
+    return t('planting.validation.choosePattern');
+  if (value.kind === 'single') {
+    if (
+      Object.keys(value).some((key) => !['kind', 'plant', 'plantSpacingCm'].includes(key)) ||
+      !validPlantSnapshot(value.plant)
+    )
+      return t('planting.validation.invalidSingle');
+    // The spacing is an editable field: an empty value is an ordinary correction, not a broken pattern.
+    return distance(value.plantSpacingCm) ? null : t('planting.validation.plantingFields');
+  }
+  if (value.kind === 'in-row' && !IN_ROW_SEQUENCES.includes(value.sequence as InRowSequence))
+    return t('planting.validation.chooseArrangement');
+  if (
+    Object.keys(value).some(
+      (key) => !['kind', 'entries', ...(value.kind === 'in-row' ? ['sequence'] : [])].includes(key),
+    ) ||
+    !Array.isArray(value.entries) ||
+    value.entries.length < 2 ||
+    value.entries.length > MAX_ROW_COMPONENTS
+  )
+    return t('planting.validation.componentCount');
+  const ids = new Set<string>(),
+    crops = new Set<string>();
+  for (const entry of value.entries) {
+    if (
+      !object(entry) ||
+      Object.keys(entry).some((key) => !['id', 'plant', 'plantSpacingCm'].includes(key)) ||
+      typeof entry.id !== 'string' ||
+      !entry.id.trim() ||
+      entry.id.length > MAX_ID_LENGTH ||
+      ids.has(entry.id) ||
+      !validPlantSnapshot(entry.plant) ||
+      !distance(entry.plantSpacingCm)
+    )
+      return t('planting.validation.invalidRowComponent');
+    ids.add(entry.id);
+    crops.add(JSON.stringify([entry.plant.id, entry.plant.cultivarId ?? null]));
+  }
+  return crops.size < 2 ? t('planting.validation.differentCrops') : null;
+}
+
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+const distance = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER - GRID_SIZE_CM;

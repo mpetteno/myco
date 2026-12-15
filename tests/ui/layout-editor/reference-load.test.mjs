@@ -1,0 +1,38 @@
+/*
+ * The bed editor when the catalogues its pickers offer fail to load: what it says, and Retry.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { bed } from '../../support/fixtures/planting.mjs';
+import { button, click, openBed } from '../../support/ui/layout-editor.mjs';
+
+const alert = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+
+test('a bed opened while the plant catalogue cannot load says so and offers Retry', async () => {
+  await openBed(bed, { catalogueLoadError: true });
+  assert.match(alert(), /Could not reach the plant catalogue/);
+  assert.ok(button('Retry references'));
+});
+
+test('Retry references clears the error', async () => {
+  await openBed(bed, { catalogueLoadError: true });
+  globalThis.__fixture.catalogueLoadError = false;
+  await click('Retry references');
+  assert.doesNotMatch(alert(), /Could not reach the plant catalogue/);
+});
+
+test('Retry references loads the catalogue again', async () => {
+  await openBed(bed, { catalogueLoadError: true });
+  globalThis.__fixture.catalogueLoadError = false;
+  await click('Retry references');
+  await click('Settings');
+  // The bed's own refresh stays off while a load runs.
+  assert.equal(button('Refresh area references').disabled, false);
+});
+
+test('a bed opened while the mulch materials cannot load says so', async () => {
+  await openBed(bed, { mulchLoadError: true });
+  assert.match(alert(), /Could not reach the mulch catalogue/);
+});

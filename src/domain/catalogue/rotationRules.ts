@@ -1,0 +1,71 @@
+/*
+ * What the rotation rules say about growing one crop after another. The most specific rule wins,
+ * variety over crop over family, and among equals a caution wins. With no rule at all, a crop
+ * after one of its own family is to be avoided.
+ * See docs/suggestions.md, "What history establishes".
+ */
+
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+
+import type { RotationRule } from './referenceModel';
+import type { RotationRelationship } from './referenceOptions';
+
+// A rule about a variety outranks any mix of rules about its crop (1 a side) or family (0).
+const VARIETY_RULE_WEIGHT = 3;
+
+/** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
+export type RuleSide = 'current' | 'previous';
+
+type RotationPlant = Pick<PlantSnapshot, 'id' | 'familyId' | 'cultivarId'>;
+
+/** What the rotation rules say about growing one crop after another. */
+export type RotationAdvice = {
+  /** The most specific rules that match the two crops. */
+  readonly rules: readonly RotationRule[];
+  readonly relationship: RotationRelationship | 'unknown';
+  /** True when no rule matches and both crops belong to the same family, which is a crop to avoid. */
+  readonly automatic: boolean;
+};
+
+export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
+  familyId?.trim() ? `family:${familyId}` : undefined;
+
+/**
+ * Explicit rules always take precedence over the calculated family fallback.
+ * Preserve the existing specificity weights and caution-first tie breaking.
+ */
+export function rotationAdvice(
+  current: RotationPlant,
+  previous: RotationPlant,
+  rules: readonly RotationRule[],
+): RotationAdvice {
+  const score = (rule: RotationRule) =>
+    sideWeight(rule.current_cultivar_id, rule.current_plant_type_id) +
+    sideWeight(rule.previous_cultivar_id, rule.previous_plant_type_id);
+  const matching = rules.filter(
+    (rule) => ruleMatches(rule, 'current', current) && ruleMatches(rule, 'previous', previous),
+  );
+  const priority = Math.max(-1, ...matching.map(score));
+  const applicable = matching.filter((rule) => score(rule) === priority);
+  const automatic =
+    !applicable.length && !!automaticFamilyPredecessor(current.familyId) && current.familyId === previous.familyId;
+  const relationship = rotationRelationship(applicable, automatic);
+  return { rules: applicable, relationship, automatic } as const;
+}
+
+// A rule side names a variety, a crop or a family; the most specific one it names must match.
+function ruleMatches(rule: RotationRule, side: RuleSide, plant: RotationPlant): boolean {
+  if (rule[`${side}_cultivar_id`]) return rule[`${side}_cultivar_id`] === plant.cultivarId;
+  if (rule[`${side}_plant_type_id`]) return rule[`${side}_plant_type_id`] === plant.id;
+  return rule[`${side}_family_id`] === plant.familyId;
+}
+
+function sideWeight(cultivarId: string | null | undefined, plantTypeId: string | null | undefined): number {
+  if (cultivarId) return VARIETY_RULE_WEIGHT;
+  return plantTypeId ? 1 : 0;
+}
+
+function rotationRelationship(applicable: readonly RotationRule[], automatic: boolean): RotationAdvice['relationship'] {
+  if (applicable.some((rule) => rule.relationship === 'avoid_after') || automatic) return 'avoid_after';
+  return applicable.length ? 'favourable_after' : 'unknown';
+}

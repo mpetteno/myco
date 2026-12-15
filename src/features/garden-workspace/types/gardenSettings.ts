@@ -1,0 +1,21 @@
+/* What the garden settings panel may change in the open garden, and the parts it shows one at a time. */
+
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenDimensions } from '@/domain/layout/garden';
+
+export type GardenSettingsOptions = {
+  garden: SavedGarden;
+  userId: string;
+  onSaved: (garden: SavedGarden) => void;
+  onDelete?: (garden: SavedGarden) => Promise<void>;
+  onReload: () => Promise<void>;
+};
+
+/** The settings menu, or one of the settings it opens. */
+export type SettingsSection = 'menu' | 'size' | 'name' | 'location' | 'share' | 'delete';
+
+/** The garden's size, when the screen lets it change, and how a new size is applied. */
+export type SettingsSize = {
+  readonly dimensions: GardenDimensions;
+  readonly onApply: (dimensions: GardenDimensions) => string | null;
+};

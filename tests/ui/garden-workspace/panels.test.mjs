@@ -1,0 +1,271 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import {
+  act,
+  button,
+  calendar,
+  canvasProps,
+  change,
+  click,
+  closeDialog,
+  coverPlan,
+  draft,
+  editDraft,
+  f,
+  garden,
+  inspectAction,
+  move,
+  open,
+  record,
+  switchPage,
+  visible,
+} from '../../support/ui/workspace.mjs';
+
+test('preserved draft and correction panels have distinct IDs, help references and focus targets', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  await click('Back to garden');
+  await switchPage('inspect');
+  await inspectAction('Correct record');
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Settings');
+  const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
+  assert.equal(new Set(ids).size, ids.length, 'hidden editors must not duplicate control IDs');
+  const active = visible('[data-garden-page="drafts"]')[0];
+  const panel = active.querySelector('#bed-inspector');
+  assert.ok(panel);
+  assert.equal(document.getElementById(button('Settings').getAttribute('aria-controls')), panel);
+  for (const field of panel.querySelectorAll('[aria-describedby]'))
+    for (const id of field.getAttribute('aria-describedby').split(' '))
+      assert.ok(panel.contains(document.getElementById(id)), `Missing local help ${id}`);
+});
+
+test('Garden settings changes draft size with existing validation and Undo', async () => {
+  await open();
+  await click('Garden settings');
+  assert.equal(button('Garden size'), undefined);
+  await click('Hide controls');
+  await editDraft();
+  await move(150);
+  assert.equal(button('More garden actions'), undefined);
+  await click('Select fixture bed');
+  assert.ok(button('Garden settings').closest('footer'));
+  await click('Garden settings');
+  assert.ok(button('Rename garden'));
+  await click('Garden size');
+  const width = document.getElementById('garden-width');
+  assert.equal(width.value, '500');
+  await change(width, '200');
+  await click('Update garden');
+  assert.ok(document.querySelector('#garden-settings-panel [role="alert"]').textContent);
+  assert.equal(canvasProps('garden').dimensions.widthCm, 500);
+  await change(width, '620');
+  await click('Update garden');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(canvasProps('garden').dimensions.widthCm, 620);
+  assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
+  assert.equal(f().historyEvents[0].document.dimensions.widthCm, 500);
+  await click('Undo');
+  assert.equal(canvasProps('garden').dimensions.widthCm, 500);
+});
+
+test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
+  await open();
+  for (const activityTool of ['Calendar', 'History']) {
+    if (activityTool === 'History') await editDraft();
+    await click(activityTool);
+    const activityButton = button(activityTool);
+    const activityPanel = document.getElementById(activityButton.getAttribute('aria-controls'));
+    assert.equal(activityPanel.getAttribute('aria-label'), activityTool);
+    assert.equal(document.querySelector('dialog'), null);
+    await click('Hide controls');
+    assert.equal(document.activeElement, activityButton);
+    assert.equal(activityButton.getAttribute('aria-pressed'), 'false');
+    await click(activityTool);
+    await click('Garden settings');
+    const settingsButton = button('Garden settings');
+    const settingsPanel = document.getElementById(settingsButton.getAttribute('aria-controls'));
+    assert.equal(settingsPanel.getAttribute('aria-label'), 'Garden settings');
+    assert.equal(visible(`aside[aria-label="${activityTool}"]`).length, 0);
+    assert.equal(document.querySelector('dialog'), null);
+    assert.ok(canvasProps('garden'));
+    await click('Rename garden');
+    assert.ok(settingsPanel.querySelector('#garden-identity-name'));
+    await click('Back to garden settings');
+    await click('Garden settings');
+    assert.equal(visible('#garden-settings-panel').length, 0);
+    await click('Garden settings');
+    await click('Hide controls');
+    assert.equal(document.activeElement, settingsButton);
+    await click('Garden settings');
+    await click('Summary');
+    assert.equal(visible('#garden-settings-panel').length, 0);
+    if (activityTool === 'History') await click('Select fixture bed');
+    await click(activityTool === 'History' ? 'More bed actions' : 'More');
+    assert.ok(document.querySelector('dialog[open]'));
+    assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
+    await closeDialog();
+    if (activityTool === 'History')
+      await act(async () => canvasProps('garden').selection.onSelect(null, { activate: false }));
+  }
+  await click('Add bed');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(visible('#garden-add-bed form')[0]);
+  await click('Hide controls');
+  assert.equal(document.activeElement, button('Add bed'));
+  assert.equal(f().draftWrites, undefined);
+});
+
+test('Garden and bed summaries open beside their drawings', async () => {
+  const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
+  const mulched = patternArea('single', { lengthCm: 100, mulch: [{ id: 'layer', material }] });
+  const planned = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(mulched) }] };
+  await open({ drafts: [draft('draft-a', 'Spring', planned)] });
+  await editDraft();
+  await click('Summary');
+  const summary = button('Summary');
+  const gardenRecap = document.getElementById(summary.getAttribute('aria-controls'));
+  assert.equal(gardenRecap.getAttribute('aria-label'), 'Garden summary');
+  assert.match(gardenRecap.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw50 L · 2 kg/);
+  assert.equal(summary.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(canvasProps('garden'));
+  await click('Summary');
+  assert.equal(document.getElementById(gardenRecap.id), null);
+  await click('Summary');
+  await click('Select fixture bed');
+  assert.equal(document.getElementById(gardenRecap.id), null);
+  await click('Bed summary');
+  let toggle = button('Bed summary');
+  let panel = document.getElementById(toggle.getAttribute('aria-controls'));
+  assert.equal(panel.tagName, 'ASIDE');
+  assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 50 L · 2 kg/);
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(canvasProps('garden'));
+  await click('Bed summary');
+  assert.equal(document.getElementById(panel.id), null);
+  await click('Edit bed');
+  await click('Summary');
+  toggle = button('Summary');
+  panel = document.getElementById(toggle.getAttribute('aria-controls'));
+  assert.equal(panel.tagName, 'ASIDE');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(visible('[data-testid="bed-canvas"]')[0]);
+  assert.equal(f().draftWrites, undefined);
+});
+
+test('garden Summary estimates compost needs and bin output for the displayed layout', async () => {
+  const first = { ...garden.beds[0], widthCm: 200, lengthCm: 250 };
+  const second = { ...first, id: 'bed-b', name: 'Beans', xCm: 200 };
+  const beds = [first, second];
+  const cube = { id: crypto.randomUUID(), name: 'Cube bin', shape: 'cube', sideCm: 40, xCm: -40, yCm: 0 };
+  const cylinder = {
+    id: crypto.randomUUID(),
+    name: 'Round bin',
+    shape: 'cylinder',
+    radiusCm: 25,
+    heightCm: 20,
+    xCm: 500,
+    yCm: 0,
+  };
+  const fullBin = { ...cube, sideCm: 50, xCm: -50 };
+  const fullBins = [fullBin, ...[50, 100].map((yCm) => ({ ...fullBin, id: crypto.randomUUID(), yCm }))];
+  const layouts = [
+    { date: '2026-03-01', beds, composters: fullBins, values: ['300 L (40 kg)', '300 L (40 kg)', '0 L (0 kg)'] },
+    {
+      date: '2026-03-02',
+      beds: [first],
+      composters: fullBins.slice(0, 2),
+      values: ['150 L (20 kg)', '200 L (27 kg)', '0 L (0 kg)'],
+    },
+    { date: '2026-03-03', beds, values: ['300 L (40 kg)', '0 L (0 kg)', '300 L (40 kg)'] },
+    { date: '2026-03-04', beds: [], composters: [fullBin], values: ['0 L (0 kg)', '100 L (13 kg)', '0 L (0 kg)'] },
+  ];
+  await open({
+    drafts: [draft('draft-a', 'Spring', { ...garden, beds, composters: [cube, cylinder] })],
+    historyEvents: layouts.map(({ date, beds, composters }) => record(date, date, { ...garden, beds, composters })),
+  });
+
+  function expectTotals(values) {
+    const section = visible('aside[aria-label="Garden summary"] section[aria-label="Compost"]')[0];
+    assert.ok(section);
+    assert.deepEqual(
+      [...section.querySelectorAll('dt')].map((item) => item.textContent),
+      ['Needed for a 3 cm layer', 'Estimated compost from bins', 'Additional compost needed'],
+    );
+    assert.deepEqual(
+      [...section.querySelectorAll('dd')].map((item) => item.textContent),
+      values,
+    );
+    assert.match(section.textContent, /One batch per bin at 80% of maximum capacity/);
+    assert.match(section.textContent, /Weight estimate based on 4 kg\/m² for a 3 cm layer/);
+  }
+
+  await editDraft();
+  await click('Summary');
+  expectTotals(['300 L (40 kg)', '83 L (11 kg)', '217 L (29 kg)']);
+  await click('Select fixture bed');
+  await click('Bed summary');
+  assert.equal(visible('aside section[aria-label="Compost"]').length, 0);
+
+  await switchPage('inspect');
+  for (const { date, values } of layouts) {
+    await calendar();
+    await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);
+    await click('Summary');
+    expectTotals(values);
+  }
+  assert.equal(f().draftWrites, undefined);
+});
+
+test('Actual state uses the same summary sidebar and keeps the selected record', async () => {
+  const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
+  const documentaryBed = { ...garden.beds[0], areaPlan: coverPlan([{ id: 'layer', material, depthCm: 2.5 }]) };
+  const past = record('past', '2026-01-01', {
+    ...garden,
+    beds: [documentaryBed],
+    dimensions: { widthCm: 400, lengthCm: 500 },
+  });
+  await open({ historyEvents: [past, record('later', '2026-01-02')] });
+  await calendar();
+  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
+  await click('Summary');
+  const summary = button('Summary');
+  const panel = document.getElementById(summary.getAttribute('aria-controls'));
+  assert.equal(panel.getAttribute('aria-label'), 'Garden summary');
+  assert.equal(summary.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.match(panel.textContent, /400 × 500 cm/);
+  assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw25 L · 1 kg/);
+  assert.equal(canvasProps('garden').mode.readOnly, true);
+  assert.equal(canvasProps('garden').dimensions.widthCm, 400);
+  assert.equal(button('Calendar').getAttribute('aria-pressed'), 'false');
+  await click('Hide controls');
+  assert.equal(document.activeElement, summary);
+  assert.equal(document.getElementById(panel.id), null);
+  await click('Summary');
+  await calendar();
+  assert.equal(document.getElementById(panel.id), null);
+  assert.equal(visible('aside[aria-label="Calendar"] input[type="date"]')[0].value, past.date);
+  await click('Summary');
+  await click('Select fixture bed');
+  assert.equal(document.getElementById(panel.id), null);
+  await click('Bed summary');
+  const bedPanel = document.getElementById(button('Bed summary').getAttribute('aria-controls'));
+  assert.match(bedPanel.textContent, /Herbs/);
+  assert.match(bedPanel.textContent, /Bed surface/);
+  assert.match(bedPanel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 25 L · 1 kg/);
+  assert.equal(document.querySelector('dialog'), null);
+  await click('Inspect bed');
+  await click('Summary');
+  assert.equal(document.getElementById(button('Summary').getAttribute('aria-controls')).tagName, 'ASIDE');
+  assert.equal(f().draftWrites, undefined);
+});

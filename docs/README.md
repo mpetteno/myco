@@ -3,6 +3,8 @@
 For a fresh checkout, start with the [repository README](../README.md), then
 read the [architecture and handoff](architecture.md). Use [deployment](deployment.md)
 when configuring a backend or releasing the app.
+[Code style](code-style.md) lists the rules code is written by and the check
+behind each.
 
 [What Myco calculates and saves](data-lifecycle.md) explains which results are
 computed when you open a view, which edits stay in your browser, and which
@@ -18,6 +20,8 @@ actions write shared data or dated history.
   Functions, Cloudflare frontend) and release checks.
 - [Database](database.md) maps the schemas, tables, the functions the app
   calls, the layout format and error codes.
+- [Follow-ups](follow-ups.md) lists known bugs, loose ends and unverified
+  documentation claims still to fix.
 
 ## Garden workflows
 

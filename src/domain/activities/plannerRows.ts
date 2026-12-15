@@ -1,0 +1,273 @@
+/*
+ * The rows of the plan screen before they are scheduled: a proposal the gardener has
+ * touched, or an activity added by hand. A row keeps the proposal it answers, so it is
+ * found again when the draft changes. What the browser keeps of a row leaves the proposal
+ * out, because the next review supplies it again, and names it by its activity key.
+ * See docs/activities.md, "Schedule a draft".
+ */
+
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+
+import { ACTIVITY_KEY_SEEDBED_PLAN_INDEX, activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
+import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
+import type { DraftSource, PlannedTask } from './gardenTimeline';
+import type { GreenManureDraft } from './greenManurePlan';
+import { homeGrownCount, transplantBatchLines } from './transplantPositions';
+import type { TransplantBatch } from './transplantPositions';
+
+/** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
+export type PlannerRow = ScheduleRow & {
+  readonly id: string;
+  readonly suggestion?: Suggestion;
+  readonly greenManureDraft?: GreenManureDraft;
+  readonly cutParentId?: string;
+};
+
+/** What the browser keeps of a row. `sowingPlan` holds the seedbed lines of a sowing batch only. */
+export type SavedPlanRow = Omit<ScheduleRow, 'seedbedPlan' | 'greenManureSowing'> & {
+  readonly id: string;
+  readonly activityKey?: string;
+  readonly greenManureDraft?: GreenManureDraft;
+  readonly sowingPlan?: readonly SeedbedPlanLine[];
+};
+
+/** One line of the plan: a row still being drafted, or an activity that is scheduled, done or cancelled. */
+export type PlanItem =
+  | { readonly id: string; readonly row: PlannerRow; readonly kind: 'draft' }
+  | { readonly id: string; readonly row: RelatedActivity; readonly kind: 'scheduled' | 'completed' | 'cancelled' };
+
+export type PlanItemStatus = 'remaining' | 'scheduled' | 'completed' | 'cancelled';
+
+/** Where one crop of a sowing goes, with the key of the seedbed link it supplies. */
+export type SowingDestination = {
+  readonly plant: SeedbedPlanLine['plant'];
+  readonly source: SeedbedPlanLine['sources'][number];
+  readonly key: string;
+};
+
+export function rowActivity(row: PlannerRow): Suggestion {
+  return (
+    row.suggestion ?? {
+      type: row.activityType,
+      bedId: row.bedId,
+      areaId: row.areaId,
+      seedbedPlan: row.seedbedPlan,
+      transplantCropKey: row.transplantCropKey,
+      transplantBatch: row.transplantBatch,
+      sowingBatchId: row.sowingBatchId,
+    }
+  );
+}
+
+export function isPositionSuggestion(row: Suggestion): boolean {
+  return !!row.changes?.some((change) => change.facet === 'transplant-positions');
+}
+
+export function positionScopeKey(row: Pick<PlannerRow, 'bedId' | 'areaId'>): string {
+  return JSON.stringify([row.bedId, row.areaId]);
+}
+
+export function positionCropKey(row: PlannerRow): string | undefined {
+  return (
+    row.transplantCropKey ?? (row.seedbedPlan?.length === 1 ? plantSelectionKey(row.seedbedPlan[0].plant) : undefined)
+  );
+}
+
+export function positionCropScopeKey(row: PlannerRow): string {
+  return JSON.stringify([positionScopeKey(row), positionCropKey(row)]);
+}
+
+export function reservationForTask(task: PlannedTask): ActivityReview['transplantReservations'][number] {
+  const { id, bedId, areaId, activityChanges: changes } = task;
+  return { id, bedId, areaId, changes };
+}
+
+/** The seedbed lines of a transplant batch, each asking for `count` plants: by default those the batch takes from the seedbed. */
+export function transplantSupplyLines(
+  lines: readonly SeedbedPlanLine[] | undefined,
+  batch: TransplantBatch,
+  count = homeGrownCount(batch),
+): SeedbedPlanLine[] | undefined {
+  return transplantBatchLines(lines, batch)?.map((line) => ({
+    ...line,
+    planned: count,
+    sources: line.sources.map((source) => ({ ...source, count })),
+  }));
+}
+
+export function itemActivity(item: PlanItem): Suggestion {
+  return item.kind === 'draft' ? rowActivity(item.row) : item.row;
+}
+
+export function itemStatus(item: PlanItem): PlanItemStatus {
+  return item.kind === 'draft' ? 'remaining' : item.kind;
+}
+
+export function committedGroupStatus(items: readonly Pick<PlanItem, 'kind'>[]): Exclude<PlanItemStatus, 'remaining'> {
+  if (items.some((item) => item.kind === 'scheduled')) return 'scheduled';
+  if (items.some((item) => item.kind === 'completed')) return 'completed';
+  // Transplant drafts without available positions already count as planned.
+  return items.some((item) => item.kind === 'draft') ? 'scheduled' : 'cancelled';
+}
+
+/** A planned task as the review lists it, so a task just saved joins the review without a new read. */
+export function relatedActivity(task: PlannedTask): RelatedActivity {
+  return {
+    id: task.id,
+    title: task.title,
+    type: task.activityType,
+    bedId: task.bedId,
+    areaId: task.areaId,
+    status: task.status,
+    date: task.plannedDate,
+    completedDate: task.completedDate,
+    sourceVersion: task.plannedSourceVersion ?? 0,
+    changes: task.activityChanges,
+    seedbedPlan: task.seedbedPlan,
+    greenManureCut: task.greenManureCut,
+    groundWork: task.groundWork,
+    transplantCropKey:
+      task.transplantBatch?.cropKey ??
+      task.activityChanges?.find((change) => change.facet === 'transplant-crop')?.cropKey,
+    transplantBatch: task.transplantBatch,
+    completedTransplantPositions: task.completedTransplantPositions,
+    completedTransplantSeedbedCount: task.completedTransplantSeedbedCount,
+    sowingBatchId: task.sowingBatchId,
+  };
+}
+
+/** The crop of a seedbed sowing of one crop. Sowings of the same crop are shown together. */
+export function sowingCrop(suggestion: Suggestion): string | undefined {
+  const line = suggestion.seedbedPlan?.[0];
+  if (suggestion.type === 'seedbed_sowing' && line && suggestion.seedbedPlan?.length === 1)
+    return plantSelectionKey(line.plant);
+}
+
+/** The crop that puts a sowing beside the transplant it supplies in the plan. */
+export function companionCrop(activity: Suggestion): string | undefined {
+  if (activity.type === 'seedbed_sowing') return sowingCrop(activity);
+  if (activity.type !== 'transplant') return;
+  return (
+    activity.transplantBatch?.cropKey ??
+    activity.transplantCropKey ??
+    (activity.seedbedPlan?.length === 1 ? plantSelectionKey(activity.seedbedPlan[0].plant) : undefined)
+  );
+}
+
+export function sowingDestinations(lines: readonly SeedbedPlanLine[]): SowingDestination[] {
+  return lines.flatMap(({ plant, sources }) =>
+    sources.map((source) => ({
+      plant,
+      source,
+      key: seedbedLinkKey({ ...source, cropKey: plantSelectionKey(plant) }),
+    })),
+  );
+}
+
+export function savedRow({ suggestion, seedbedPlan: _seedbed, ...row }: PlannerRow): SavedPlanRow {
+  return {
+    ...row,
+    ...(row.sowingBatchId ? { sowingPlan: _seedbed } : {}),
+    ...(suggestion ? { activityKey: activityKey(suggestion) } : {}),
+  };
+}
+
+/** Names a saved row: by its proposal when it has one, so the row of the same proposal replaces it. */
+export function draftRowKey(row: SavedPlanRow): string {
+  return row.activityKey ? `activity:${row.activityKey}` : `manual:${row.id}`;
+}
+
+/**
+ * The saved rows that can still be edited: none that is scheduled, no transplant left without positions unless it
+ * answers a proposal (it then loses its date), and no cut that its sowing row already carries.
+ */
+export function editableSavedRows(saved: readonly SavedPlanRow[], review: ActivityReview): SavedPlanRow[] {
+  const scheduled = new Set(review.related.filter((row) => row.status === 'planned').map((row) => row.id));
+  const editable = saved.flatMap((row) => {
+    if (scheduled.has(row.id)) return [];
+    if (row.transplantBatch?.positions.length === 0)
+      return row.activityKey ? [{ ...row, transplantBatch: undefined, plannedDate: '' }] : [];
+    return [row];
+  });
+  const pairedSowings = new Set(editable.filter((row) => row.greenManureDraft?.cutDetails).map((row) => row.id));
+  return editable.filter((row) => !row.greenManureCut?.sowingId || !pairedSowings.has(row.greenManureCut.sowingId));
+}
+
+/** The saved rows added by hand, as rows of `nextSource`: one whose bed or area is gone is dropped. */
+export function manualDraftRows(saved: readonly SavedPlanRow[], nextSource: DraftSource): PlannerRow[] {
+  return saved.flatMap((row): PlannerRow[] => {
+    if (row.activityKey) return [];
+    if (
+      row.bedId &&
+      !nextSource.garden.beds.some(
+        (bed) => bed.id === row.bedId && (!row.areaId || scopeAreas(bed).includes(row.areaId)),
+      )
+    )
+      return [];
+    const { activityKey: _key, sowingPlan, ...details } = row;
+    if (row.sowingBatchId && sowingPlan) return [{ ...details, seedbedPlan: sowingPlan }];
+    if (row.activityType === 'transplant' && !row.transplantCropKey) {
+      const lines = scopedSeedbed(nextSource.garden, 'transplant', row);
+      if (lines.length)
+        return lines.map((line, index) => {
+          const [destination] = line.sources;
+          const transplantCropKey = plantSelectionKey(line.plant);
+          return {
+            ...details,
+            id: index === 0 ? row.id : `${row.id}-${index}`,
+            bedId: destination.bedId,
+            areaId: destination.areaId,
+            transplantCropKey,
+            seedbedPlan: [line],
+          };
+        });
+    }
+    return [
+      {
+        ...details,
+        ...(isSeedbedPlanType(row.activityType)
+          ? { seedbedPlan: scopedRowSeedbed(nextSource.garden, row.activityType, row) }
+          : {}),
+      },
+    ];
+  });
+}
+
+export function scopedRowSeedbed(
+  garden: DraftSource['garden'],
+  type: SeedbedPlanType,
+  row: Pick<PlannerRow, 'bedId' | 'areaId' | 'transplantCropKey'>,
+): SeedbedPlanLine[] {
+  const lines = scopedSeedbed(garden, type, row);
+  return type === 'transplant' && row.transplantCropKey
+    ? lines.filter((line) => plantSelectionKey(line.plant) === row.transplantCropKey)
+    : lines;
+}
+
+/** The saved row of a proposal. A transplant of one crop also finds the row saved for the whole area, under an id of its own. */
+export function storedProposal(cached: readonly SavedPlanRow[], proposal: Suggestion): SavedPlanRow | undefined {
+  const exact = cached.find((row) => row.activityKey === activityKey(proposal));
+  if (exact || !proposal.transplantCropKey) return exact;
+  const grouped = cached.find((row) => {
+    if (
+      row.activityType !== 'transplant' ||
+      row.bedId !== proposal.bedId ||
+      row.areaId !== proposal.areaId ||
+      !row.activityKey ||
+      row.transplantCropKey
+    )
+      return false;
+    try {
+      const lines = JSON.parse(row.activityKey)[ACTIVITY_KEY_SEEDBED_PLAN_INDEX] as
+        | readonly SeedbedPlanLine[]
+        | undefined;
+      return Array.isArray(lines) && lines.some(({ plant }) => plantSelectionKey(plant) === proposal.transplantCropKey);
+    } catch {
+      return false;
+    }
+  });
+  if (grouped) return { ...grouped, id: `${grouped.id}-${proposal.transplantCropKey}` };
+}

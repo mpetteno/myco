@@ -1,0 +1,221 @@
+/*
+ * Catalogue text in the reader's language: which entries and fields can be translated, the same
+ * list as the database's, and the text shown for a saved reference. A translation is used only
+ * when it comes from the same source text or revision; otherwise the saved text stays.
+ * See docs/localization.md, "Frontend display and saved plans".
+ */
+
+import type { PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { plantedPatternComponents } from '@/domain/layout/rowPattern';
+import type { Translator } from '@/shared/i18n/i18n';
+import { english } from '@/shared/i18n/i18n';
+
+import type { MulchType } from './mulchCatalogue';
+
+export const catalogueEntities = [
+  'plant_families',
+  'plant_types',
+  'plant_cultivars',
+  'seed_mixtures',
+  'mulch_types',
+  'mulch_categories',
+  'calendar_profiles',
+  'plant_guidance',
+  'plant_depths',
+  'plant_calendar_entries',
+  'companion_rules',
+  'rotation_rules',
+  'products',
+  'product_categories',
+] as const;
+
+export type CatalogueEntity = (typeof catalogueEntities)[number];
+
+export const contentLanguages = ['en', 'it'] as const;
+
+export type ContentLanguage = (typeof contentLanguages)[number];
+
+export type TranslatedFields = Readonly<Record<string, string | null>>;
+
+export type CatalogueTranslation = {
+  readonly entity: CatalogueEntity;
+  readonly entry_id: string;
+  readonly locale: ContentLanguage;
+  readonly source_version: number;
+  readonly version: number;
+  readonly source_fields?: TranslatedFields;
+  readonly fields: TranslatedFields;
+};
+
+export type TranslationEntry = {
+  readonly entity: CatalogueEntity;
+  readonly entry_id: string;
+  readonly source_version: number;
+  readonly source: TranslatedFields;
+  readonly label: string;
+  readonly context: Readonly<Record<string, string | null>>;
+};
+
+export type TranslationData = {
+  readonly entries: readonly TranslationEntry[];
+  readonly translations: readonly CatalogueTranslation[];
+  readonly isAdmin: boolean;
+};
+
+export const emptyTranslations: TranslationData = { entries: [], translations: [], isAdmin: false };
+
+/** A catalogue entry by id, with the source revision a saved reference captured. */
+export type EntryRevision = { readonly id: string; readonly version?: number };
+
+type NamedEntry = EntryRevision & { readonly name: string };
+
+type SavedPlant = Pick<
+  PlantSnapshot,
+  'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
+>;
+
+type FieldText = CatalogueText['field'];
+
+/** Catalogue names in one language. Each falls back to the saved text when no translation applies to it. */
+export type CatalogueText = {
+  readonly field: (entity: CatalogueEntity, entry: EntryRevision, key: string, fallback: string) => string;
+  readonly name: (entity: CatalogueEntity, entry: NamedEntry) => string;
+  readonly plant: (saved: SavedPlant) => string;
+  /** `captured: false` for an entry read from the catalogue itself, which is always current. */
+  readonly material: (saved: MulchType, options?: { readonly captured?: boolean }) => string;
+  readonly seed: (selection: SeedSelection) => string;
+  readonly area: (value: PlanArea, t?: Translator) => string;
+  readonly productCategory: (entry: NamedEntry) => string;
+};
+
+export const translatableCatalogueFields: Record<CatalogueEntity, readonly string[]> = {
+  plant_families: ['name', 'notes'],
+  plant_types: ['name', 'notes'],
+  plant_cultivars: ['name', 'notes'],
+  seed_mixtures: ['name', 'notes'],
+  mulch_types: ['name', 'notes'],
+  mulch_categories: ['name', 'notes'],
+  calendar_profiles: ['name', 'notes'],
+  plant_guidance: ['watering_notes'],
+  plant_depths: ['notes'],
+  plant_calendar_entries: ['notes'],
+  companion_rules: ['notes'],
+  rotation_rules: ['notes'],
+  products: ['name', 'notes'],
+  product_categories: ['name'],
+};
+
+/**
+ * The caller supplies the captured source revision for saved references. Never replace
+ * their identity, geometry, recommendations, names or notes in the underlying object.
+ */
+export function catalogueText(data: TranslationData, locale: string): CatalogueText {
+  const language = locale.toLowerCase().split('-')[0];
+  const index = new Map(
+    data.translations.filter((row) => row.locale === language).map((row) => [`${row.entity}:${row.entry_id}`, row]),
+  );
+  const field: FieldText = (entity, entry, key, fallback) =>
+    translatedField(index.get(`${entity}:${entry.id}`), key, fallback, entry.version);
+  const name = (entity: CatalogueEntity, entry: NamedEntry) =>
+    field(entity, { id: entry.id, version: entry.version }, 'name', entry.name);
+  const plant = (saved: SavedPlant) => plantName(field, saved);
+  const material = (saved: MulchType, { captured = true }: { captured?: boolean } = {}) =>
+    materialName(field, data.entries, saved, captured);
+  const seed = (selection: SeedSelection) =>
+    selection.kind === 'crop'
+      ? plant(selection.plant)
+      : field(
+          'seed_mixtures',
+          { id: selection.mixture.id, version: selection.mixture.version },
+          'name',
+          selection.mixture.name,
+        );
+  const area = (value: PlanArea, t: Translator = english) => areaName(value, field, seed, t);
+  const productCategory = (entry: NamedEntry) => name('product_categories', entry);
+  return { field, name, plant, material, seed, area, productCategory };
+}
+
+export function isTranslatableCatalogueField(entity: string, field: string): entity is CatalogueEntity {
+  return (
+    Object.hasOwn(translatableCatalogueFields, entity) &&
+    translatableCatalogueFields[entity as CatalogueEntity].includes(field)
+  );
+}
+
+function translatedField(
+  row: CatalogueTranslation | undefined,
+  key: string,
+  fallback: string,
+  sourceVersion: number | undefined,
+): string {
+  if (!row) return fallback;
+  const sameText = row.source_fields?.[key] === fallback;
+  const sameRevision = sourceVersion !== undefined && Number(row.source_version) === Number(sourceVersion);
+  // Captured source text also permits safe display across spacing-only revisions.
+  // A renamed historical crop retains its captured label instead of a newer name.
+  if (row.source_fields ? !sameText && !sameRevision : sourceVersion !== undefined && !sameRevision) return fallback;
+  return row.fields[key] ?? fallback;
+}
+
+// The crop's name, followed by its variety's when one is chosen.
+function plantName(field: FieldText, saved: SavedPlant): string {
+  const cropName = field('plant_types', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
+  return saved.cultivarId && saved.cultivarName
+    ? `${cropName} · ${field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)}`
+    : cropName;
+}
+
+// The variety's name when one is chosen, otherwise the crop's.
+function plantLabel(field: FieldText, saved: SavedPlant): string {
+  return saved.cultivarId && saved.cultivarName
+    ? field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)
+    : field('plant_types', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
+}
+
+function materialName(
+  field: FieldText,
+  entries: readonly TranslationEntry[],
+  saved: MulchType,
+  captured: boolean,
+): string {
+  if (!saved.id.startsWith('living:'))
+    return field('mulch_types', { id: saved.id, version: captured ? saved.version : undefined }, 'name', saved.name);
+  const cultivar = saved.cultivarId
+    ? entries.find((row) => row.entity === 'plant_cultivars' && row.entry_id === saved.cultivarId)
+    : undefined;
+  const crop = entries.find((row) => row.entity === 'plant_types' && row.entry_id === saved.plantTypeId);
+  // Derived living material IDs are never independent translated catalogue entries.
+  if (!crop) return saved.name;
+  const originalName = cultivar ? `${crop.source.name} · ${cultivar.source.name}` : crop.source.name;
+  const sourceVersion = cultivar ? Math.max(crop.source_version, cultivar.source_version) : crop.source_version;
+  if (captured && originalName !== saved.name && sourceVersion !== saved.version) return saved.name;
+  const cropName = field('plant_types', { id: crop.entry_id }, 'name', crop.source.name ?? saved.name);
+  return cultivar
+    ? `${cropName} · ${field('plant_cultivars', { id: cultivar.entry_id }, 'name', cultivar.source.name ?? '')}`
+    : cropName;
+}
+
+function areaName(
+  value: PlanArea,
+  field: FieldText,
+  seed: (selection: SeedSelection) => string,
+  t: Translator,
+): string {
+  if (value.kind === 'rows') return rowAreaName(value, field, t);
+  if (value.kind === 'broadcast' && value.sowing.kind === 'crop') return plantLabel(field, value.sowing.plant);
+  return value.kind === 'broadcast' ? seed(value.sowing) || t('editor.chooseMixture') : t('editor.unplanted');
+}
+
+// The crops still in the ground, in pattern order, after the kind of pattern when there are several.
+function rowAreaName(value: Extract<PlanArea, { kind: 'rows' }>, field: FieldText, t: Translator): string {
+  if (value.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
+  const names = plantedPatternComponents(
+    value.pattern,
+    value.pendingTransplantCropKeys,
+    value.occupiedPlantPositions,
+  ).map((entry) => (entry.plant.id ? plantLabel(field, entry.plant) : t('editor.chooseCrop')));
+  if (!names.length) return t('editor.unplanted');
+  if (value.pattern.kind === 'single') return names[0];
+  return `${t(value.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;
+}

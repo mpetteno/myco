@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -71,8 +71,12 @@
 }
 
 @layer base {
-  html { background-color: var(--color-stone-50); }
-  html[data-theme="dark"] { background-color: var(--color-stone-950); }
+  html {
+    background-color: var(--color-stone-50);
+  }
+  html[data-theme='dark'] {
+    background-color: var(--color-stone-950);
+  }
 }
 
 @layer components {
@@ -83,7 +87,11 @@
     min-width: 0;
   }
 
-  .phone-top-row { min-height: 56px; gap: 8px; padding: 4px 8px; }
+  .phone-top-row {
+    min-height: 56px;
+    gap: 8px;
+    padding: 4px 8px;
+  }
   .phone-editor-controls {
     display: flex;
     flex-shrink: 0;
@@ -92,7 +100,9 @@
     gap: 0.5rem;
     padding: 0.75rem 1rem;
   }
-  .phone-page-scroll { scroll-padding-block: 0.75rem 5rem; }
+  .phone-page-scroll {
+    scroll-padding-block: 0.75rem 5rem;
+  }
   .phone-content {
     width: 100%;
     max-width: 36rem;
@@ -101,12 +111,20 @@
   }
 
   @media (max-width: 359px) {
-    .phone-month-grid { margin-inline: -0.75rem; }
+    .phone-month-grid {
+      margin-inline: -0.75rem;
+    }
   }
 
-  @media (max-width: 639px), (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-    .catalogue-entry-row { align-items: flex-start; flex-wrap: wrap; }
-    .phone-month-grid { overflow-wrap: anywhere; }
+  @media (max-width: 639px),
+    (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+    .catalogue-entry-row {
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .phone-month-grid {
+      overflow-wrap: anywhere;
+    }
     [data-phone-form-actions] {
       position: sticky;
       bottom: 0;
@@ -116,7 +134,7 @@
       background: var(--color-white);
     }
 
-    [data-theme="dark"] [data-phone-form-actions] {
+    [data-theme='dark'] [data-phone-form-actions] {
       border-color: var(--color-stone-700);
       background: var(--color-stone-900);
     }
@@ -131,12 +149,15 @@
     background-repeat: no-repeat;
   }
 
-  [data-theme="dark"] .form-select {
+  [data-theme='dark'] .form-select {
     color-scheme: dark;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23cfbda4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 
   @media (forced-colors: active) {
-    .form-select { appearance: auto; background-image: none; }
+    .form-select {
+      appearance: auto;
+      background-image: none;
+    }
   }
 }

@@ -1,0 +1,191 @@
+import { useState } from 'react';
+
+import { GardenSettingsPanel } from '@/features/garden-workspace/components/header/GardenSettingsPanel';
+import { usePhoneNavigation } from '@/features/garden-workspace/hooks/usePhoneNavigation';
+import type {
+  PhoneActions,
+  PhoneDisplay,
+  PhonePlace,
+  PhoneStatus,
+  PhoneWork,
+} from '@/features/garden-workspace/types/phoneWorkspace';
+import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
+import { phoneNotesScope, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
+import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { AppUser } from '@/shared/account/appUser';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
+import { PhoneAgendaTab } from './PhoneAgendaTab';
+import { PhoneDetailScreen } from './PhoneDetailScreen';
+import { PhoneGardenActionsSheet } from './PhoneGardenActionsSheet';
+import { PhoneMainHeader } from './PhoneMainHeader';
+import { PhoneNoteOverlay } from './PhoneNoteOverlay';
+import { PhoneNoteSaved } from './PhoneNoteSaved';
+import { PhoneNotesTab } from './PhoneNotesTab';
+import { PhoneRecapTab } from './PhoneRecapTab';
+import { PhoneRecentWork } from './PhoneRecentWork';
+import { PhoneRetry } from './PhoneRetry';
+import { PhoneTabBar } from './PhoneTabBar';
+
+type Props = {
+  display: PhoneDisplay;
+  user: AppUser;
+  place: PhonePlace;
+  status: PhoneStatus;
+  work: PhoneWork;
+  actions: PhoneActions;
+};
+
+export function PhoneGardenWorkspace({ display, user, place, status, work, actions }: Props) {
+  const { t } = useI18n();
+  const nav = usePhoneNavigation(display);
+  const [completed, setCompleted] = useState(false);
+  const [notesEditing, setNotesEditing] = useState(false);
+  const [noteRevision, setNoteRevision] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [gardenActionsOpen, setGardenActionsOpen] = useState(false);
+  const { visible, active } = display;
+  const { garden, name: gardenName } = place;
+  const { entries } = work;
+  const { tab, detail, noteView, refs } = nav;
+  const mainVisible = visible && !detail && !noteView;
+  const notesVisible = mainVisible && tab === 'notes';
+  const { bed } = detailSubject(detail, garden, entries);
+  const noteProps = phoneNotesScope(place, actions);
+  const retryWork = status.workError && (
+    <PhoneRetry message="phone.loadWorkFailed" disabled={status.refreshing} onRetry={actions.onRefresh} />
+  );
+  const savedNotice = nav.noteSaved && <PhoneNoteSaved />;
+  const recentWork = showsWork(status, entries) && (
+    <PhoneRecentWork
+      entries={entries}
+      onOpen={(item) => nav.openDetail({ activityId: item.id })}
+      onShowCompleted={showCompleted}
+    />
+  );
+
+  function showCompleted() {
+    setCompleted(true);
+    nav.chooseTab('activities');
+  }
+
+  function showMap(view: GardenWorkspaceView, bedId?: string) {
+    nav.returnFocusTo();
+    actions.onMap(view, bedId);
+  }
+
+  function noteSaved() {
+    nav.setNoteSaved(true);
+    nav.closeNotes();
+  }
+
+  function openComposter(id: string, button: HTMLElement) {
+    nav.returnFocusTo(button);
+    nav.saveRecapScroll();
+    actions.onComposter(id);
+  }
+
+  return (
+    <section
+      hidden={!visible}
+      inert={!visible}
+      className={`${visible ? 'flex' : 'hidden'} min-h-0 min-w-0 flex-1 flex-col bg-stone-50 ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] dark:bg-stone-950`}
+    >
+      {!notesEditing && (
+        <div hidden={!mainVisible} inert={!mainVisible} className="shrink-0 pt-[env(safe-area-inset-top)]">
+          <PhoneMainHeader
+            tab={tab}
+            gardenName={gardenName}
+            headingRef={refs.heading}
+            user={user}
+            onChooseGarden={actions.onChooseGarden}
+            onCalendar={actions.onCalendar}
+            onRecap={() => nav.chooseTab('recap')}
+          />
+        </div>
+      )}
+      <PhoneRecapTab
+        shown={mainVisible && tab === 'recap'}
+        scrollRef={refs.recapScroll}
+        place={place}
+        status={status}
+        plantStatistics={work.plantStatistics}
+        notices={{ saved: savedNotice, retry: retryWork, recent: recentWork }}
+        onNotes={nav.openNotes}
+        handlers={{
+          onBed: (bedId) => nav.openDetail({ bedId }),
+          onComposter: openComposter,
+          onMap: showMap,
+          onGardenActions: () => setGardenActionsOpen(true),
+          onRefresh: actions.onRefresh,
+        }}
+      />
+      <PhoneAgendaTab
+        shown={mainVisible && tab === 'activities'}
+        scrollRef={refs.agendaScroll}
+        status={status}
+        entries={entries}
+        filter={{ completed, onFilter: setCompleted }}
+        retry={retryWork}
+        onOpen={(item) => nav.openDetail({ activityId: item.id })}
+        onRefresh={actions.onRefresh}
+      />
+      {nav.notesVisited && (
+        <PhoneNotesTab
+          shown={notesVisible}
+          notes={noteProps}
+          active={active}
+          revision={noteRevision + work.externalNoteRevision}
+          onScreenChange={setNotesEditing}
+          onClose={() => nav.chooseTab('recap')}
+        />
+      )}
+      {mainVisible && !notesEditing && <PhoneTabBar tab={tab} onTab={nav.chooseTab} />}
+      {detail && (
+        <PhoneDetailScreen
+          nav={nav}
+          user={user}
+          place={place}
+          status={status}
+          work={work}
+          actions={actions}
+          savedNotice={savedNotice}
+          onMap={showMap}
+        />
+      )}
+      {noteView && (
+        <PhoneNoteOverlay
+          view={noteView}
+          notes={noteProps}
+          active={active && visible}
+          revision={work.externalNoteRevision}
+          backLabel={notesBackLabel(bed, detail, t)}
+          onClose={nav.closeNotes}
+          onChange={() => setNoteRevision((value) => value + 1)}
+          onSaved={noteSaved}
+        />
+      )}
+      {gardenActionsOpen && visible && (
+        <PhoneGardenActionsSheet
+          onClose={() => setGardenActionsOpen(false)}
+          onDrafts={() => {
+            setGardenActionsOpen(false);
+            actions.onDrafts();
+          }}
+          onSettings={() => {
+            setGardenActionsOpen(false);
+            setSettingsOpen(true);
+          }}
+        />
+      )}
+      {settingsOpen && visible && (
+        <GardenSettingsPanel
+          phone
+          settings={place.settings}
+          onClose={() => setSettingsOpen(false)}
+          onPendingChange={() => {}}
+        />
+      )}
+    </section>
+  );
+}

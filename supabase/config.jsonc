@@ -69,7 +69,7 @@
     "migrations": {
       // If disabled, migrations will be skipped during a db push or reset.
       // Myco keeps its migrations in db/migrations and applies them with
-      // scripts/db/migrate.mjs, which works on any PostgreSQL provider.
+      // scripts/db/migrate.mjs (docs/deployment.md, "Migrations").
       "enabled": false,
       // Specifies an ordered list of schema files, directories, or glob patterns that describe your database.
       // Supports paths relative to supabase directory: "./schemas/*.sql", "./database".

@@ -1,0 +1,208 @@
+/*
+ * The crop editor's draft and what is saved from it. Only rows that differ from the loaded
+ * draft become changes, in the shape the save_crop function reads; cropDraft.ts builds the draft.
+ * See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ */
+
+import type { CompanionTarget } from '@/domain/catalogue/catalogue';
+import { orderedTargets } from '@/domain/catalogue/catalogue';
+import { referenceSections, seedbedGrowingDayKeys, seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
+
+export type RelationshipTable = Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;
+
+export type EditorTable =
+  | 'plant_guidance'
+  | 'plant_depths'
+  | 'companion_rules'
+  | 'rotation_rules'
+  | 'plant_calendar_entries';
+
+export type EditorRow = {
+  key: string;
+  table: EditorTable;
+  values: Record<string, string>;
+  original?: ReferenceRow;
+  source?: ReferenceRow;
+  inherited: boolean;
+  removed: boolean;
+  windows: readonly { start_month: number; end_month: number }[];
+};
+
+/** The other crop a relationship row points at, and how the two relate. */
+export type RelationshipLink = { readonly target: string; readonly relationship: string };
+
+// What a change is saved for: the entry, and the crop it belongs to.
+type ChangeScope = { readonly owner: CompanionTarget; readonly cropId: string; readonly cultivarId?: string };
+
+export type CropDraft = { details: Record<string, string>; rows: readonly EditorRow[] };
+
+export type CropChange = {
+  table: EditorTable;
+  id: string | null;
+  version: number | null;
+  details: Record<string, unknown>;
+  remove: boolean;
+  source_id?: string;
+  source_version?: number;
+  windows: EditorRow['windows'];
+};
+
+export const editorOwner = (cropId: string, cultivarId?: string): CompanionTarget => ({
+  kind: cultivarId ? 'cultivar' : 'plant',
+  id: cultivarId ?? cropId,
+});
+
+/**
+ * A saved value as form text: empty for none. Catalogue columns hold text, numbers and yes/no
+ * values; anything else would be a bug, and shows as JSON rather than "[object Object]".
+ */
+export function formText(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return JSON.stringify(value);
+}
+
+export function cropDetailsPayload(draft: CropDraft): Record<string, string | number | boolean | null> {
+  return Object.fromEntries(Object.entries(draft.details).map(([key, value]) => [key, detailValue(key, value)]));
+}
+
+export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string, cultivarId?: string): CropChange[] {
+  const scope: ChangeScope = { owner: editorOwner(cropId, cultivarId), cropId, cultivarId };
+  return draft.rows.flatMap((row) => {
+    const before = initial.rows.find((item) => item.key === row.key);
+    if (JSON.stringify(before) === JSON.stringify(row) || (row.removed && !row.original)) return [];
+    return rowChange(row, before, scope);
+  });
+}
+
+export function linkCropRelationship(
+  draft: CropDraft,
+  initial: CropDraft,
+  table: RelationshipTable,
+  { target, relationship }: RelationshipLink,
+): CropDraft {
+  const existing = draft.rows.find((row) => row.table === table && row.values.target === target);
+  if (existing) {
+    const before = initial.rows.find((row) => row.key === existing.key);
+    const next =
+      existing.inherited && before?.values.relationship === relationship
+        ? structuredClone(before)
+        : {
+            ...existing,
+            removed: false,
+            values: { ...existing.values, relationship, ...(!existing.original ? { notes: '' } : {}) },
+          };
+    return { ...draft, rows: draft.rows.map((row) => (row.key === existing.key ? next : row)) };
+  }
+  return {
+    ...draft,
+    rows: [
+      ...draft.rows,
+      {
+        key: crypto.randomUUID(),
+        table,
+        values: { target, relationship, notes: '' },
+        inherited: false,
+        removed: false,
+        windows: [],
+      },
+    ],
+  };
+}
+
+export function removeCropRelationship(draft: CropDraft, initial: CropDraft, key: string): CropDraft {
+  const row = draft.rows.find((item) => item.key === key);
+  if (!row) return draft;
+  if (row.original)
+    return { ...draft, rows: draft.rows.map((item) => (item.key === key ? { ...item, removed: true } : item)) };
+  const before = initial.rows.find((item) => item.key === key);
+  return {
+    ...draft,
+    rows: before
+      ? draft.rows.map((item) => (item.key === key ? structuredClone(before) : item))
+      : draft.rows.filter((item) => item.key !== key),
+  };
+}
+
+// A detail as save_crop reads it: numbers and yes/no values from their form text.
+function detailValue(key: string, value: string): string | number | boolean | null {
+  if (key.endsWith('_cm')) return value === '' ? null : Number(value);
+  if (key === 'moon_preference') return value || null;
+  if (key === 'living_mulch_enabled') return value === '' ? null : value === 'true';
+  return value.trim();
+}
+
+function rowChange(row: EditorRow, before: EditorRow | undefined, scope: ChangeScope): CropChange[] {
+  let details: Record<string, unknown> = { ...row.values };
+  let remove = row.removed;
+  if (row.table === 'plant_guidance') details = guidanceDetails(row, before);
+  else if (row.table === 'plant_depths') {
+    remove ||= row.values.depth_cm === '' && row.values.notes === '';
+    if (remove && !row.original) return [];
+    details.depth_cm = Number(row.values.depth_cm || row.source?.depth_cm);
+  } else if (row.table === 'companion_rules' || row.table === 'rotation_rules')
+    details = relationshipDetails(row, scope.owner);
+  if (['plant_guidance', 'plant_depths', 'plant_calendar_entries'].includes(row.table))
+    Object.assign(details, { plant_type_id: scope.cropId, cultivar_id: scope.cultivarId ?? null });
+  return [
+    {
+      table: row.table,
+      id: row.original?.id ?? null,
+      version: row.original?.version ?? null,
+      details,
+      remove,
+      ...(row.source ? { source_id: row.source.id, source_version: row.source.version } : {}),
+      windows: row.windows,
+    },
+  ];
+}
+
+// The care fields to save. Growing days go only when one of them changed, and the seedbed
+// survival rate only when it changed itself.
+function guidanceDetails(row: EditorRow, before: EditorRow | undefined): Record<string, unknown> {
+  const growingDaysChanged = seedbedGrowingDayKeys.some((key) => row.values[key] !== before?.values[key]);
+  return Object.fromEntries(
+    referenceSections.plant_guidance.fields
+      .filter(
+        (field) =>
+          !field.reference &&
+          (growingDaysChanged || !seedbedGrowingDayKeys.some((key) => key === field.key)) &&
+          (field.key !== seedbedSurvivalKey || row.values[field.key] !== before?.values[field.key]),
+      )
+      .map((field) => [field.key, fieldValue(field.type, row.values[field.key])]),
+  );
+}
+
+function fieldValue(type: Field['type'], value: string): unknown {
+  if (value === '') return null;
+  if (type === 'boolean') return value === 'true';
+  return type === 'number' ? Number(value) : value;
+}
+
+// A relationship row as its table stores it: one id column set per side, the others null.
+function relationshipDetails(row: EditorRow, owner: CompanionTarget): Record<string, unknown> {
+  const [kind, id] = row.values.target.split(':');
+  const other = { kind, id } as CompanionTarget;
+  const companion = row.table === 'companion_rules';
+  const targets = companion ? orderedTargets(owner, other) : [owner, other];
+  const details: Record<string, unknown> = { relationship: row.values.relationship, notes: row.values.notes };
+  targets.forEach((target, index) => {
+    const keys = companion ? companionColumns(index) : rotationColumns(index);
+    ['family', 'plant', 'cultivar'].forEach((type, i) => {
+      details[keys[i]] = target.kind === type ? target.id : null;
+    });
+  });
+  return details;
+}
+
+function companionColumns(index: number): string[] {
+  const side = index ? 'b' : 'a';
+  return [`family_${side}_id`, `plant_type_${side}_id`, `cultivar_${side}_id`];
+}
+
+function rotationColumns(index: number): string[] {
+  const side = index ? 'previous' : 'current';
+  return [`${side}_family_id`, `${side}_plant_type_id`, `${side}_cultivar_id`];
+}

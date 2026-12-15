@@ -1,0 +1,189 @@
+/*
+ * Oxlint plugin for the React rules that no built-in rule covers: how many
+ * props a component takes, how many useState calls a component or hook holds
+ * (warnings counted by scripts/lint/baseline.mjs), and which components may
+ * share a file (an error). See docs/code-style.md, "React".
+ */
+
+const DEFAULT_MAX_PROPS = 8;
+const DEFAULT_MAX_USE_STATE = 6;
+const DEFAULT_MAX_HELPER_LINES = 30;
+
+const isComponentName = (name) => /^[A-Z]/.test(name ?? '');
+const isHookName = (name) => /^use[A-Z0-9]/.test(name ?? '');
+
+function functionName(node) {
+  if (node.id?.name) return node.id.name;
+  const parent = node.parent;
+  return parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier' ? parent.id.name : undefined;
+}
+
+const optionsSchema = [
+  { type: 'object', properties: { max: { type: 'integer', minimum: 0 } }, additionalProperties: false },
+];
+
+const maxProps = {
+  meta: { type: 'suggestion', schema: optionsSchema },
+  create(context) {
+    const max = context.options[0]?.max ?? DEFAULT_MAX_PROPS;
+    const typeAliases = new Map();
+    const components = [];
+
+    // Counts the members of an inline props type, or of a type declared in the
+    // same file. A type from elsewhere cannot be counted and is skipped.
+    function memberCount(type, seen = new Set()) {
+      if (!type) return undefined;
+      if (type.type === 'TSTypeLiteral') return type.members.length;
+      if (type.type === 'TSIntersectionType') {
+        const counts = type.types.map((part) => memberCount(part, seen));
+        return counts.includes(undefined) ? undefined : counts.reduce((sum, count) => sum + count, 0);
+      }
+      if (type.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && !type.typeArguments) {
+        const name = type.typeName.name;
+        if (seen.has(name)) return undefined;
+        return memberCount(typeAliases.get(name), new Set(seen).add(name));
+      }
+      return undefined;
+    }
+
+    function propCount(props) {
+      if (props.type === 'ObjectPattern') return props.properties.length;
+      return memberCount(props.typeAnnotation?.typeAnnotation);
+    }
+
+    function collect(node) {
+      const name = functionName(node);
+      if (isComponentName(name) && node.params.length > 0) components.push({ node, name });
+    }
+
+    return {
+      TSTypeAliasDeclaration(node) {
+        typeAliases.set(node.id.name, node.typeAnnotation);
+      },
+      FunctionDeclaration: collect,
+      FunctionExpression: collect,
+      ArrowFunctionExpression: collect,
+      // Checked at the end, so a props type declared below its component is known.
+      'Program:exit'() {
+        for (const { node, name } of components) {
+          const count = propCount(node.params[0]);
+          if (count === undefined || count <= max) continue;
+          context.report({
+            node: node.id ?? node,
+            message: `Component '${name}' takes ${count} props. Maximum allowed is ${max}.`,
+          });
+        }
+      },
+    };
+  },
+};
+
+const maxUseState = {
+  meta: { type: 'suggestion', schema: optionsSchema },
+  create(context) {
+    const max = context.options[0]?.max ?? DEFAULT_MAX_USE_STATE;
+    const functions = [];
+
+    function enter(node) {
+      functions.push({ node, name: functionName(node), count: 0 });
+    }
+
+    function exit() {
+      const { node, name, count } = functions.pop();
+      if (count <= max || !(isComponentName(name) || isHookName(name))) return;
+      context.report({
+        node: node.id ?? node,
+        message: `'${name}' holds ${count} useState calls. Maximum allowed is ${max}.`,
+      });
+    }
+
+    return {
+      FunctionDeclaration: enter,
+      FunctionExpression: enter,
+      ArrowFunctionExpression: enter,
+      'FunctionDeclaration:exit': exit,
+      'FunctionExpression:exit': exit,
+      'ArrowFunctionExpression:exit': exit,
+      CallExpression(node) {
+        const callee = node.callee;
+        const called = callee.type === 'MemberExpression' ? callee.property.name : callee.name;
+        // Hooks run at the top level of their component, so the innermost function owns the call.
+        if (called === 'useState' && functions.length > 0) functions.at(-1).count += 1;
+      },
+    };
+  },
+};
+
+// The components declared at the top level of a file, exported or not.
+function topLevelComponents(program) {
+  const components = [];
+  for (const statement of program.body) {
+    const exported = statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration';
+    const declaration = exported ? statement.declaration : statement;
+    if (!declaration) continue;
+    if (declaration.type === 'FunctionDeclaration' && isComponentName(declaration.id?.name)) {
+      components.push({ node: declaration, name: declaration.id.name, exported });
+    }
+    if (declaration.type !== 'VariableDeclaration') continue;
+    for (const declarator of declaration.declarations) {
+      const init = declarator.init;
+      const isFunction = init?.type === 'ArrowFunctionExpression' || init?.type === 'FunctionExpression';
+      if (isFunction && declarator.id.type === 'Identifier' && isComponentName(declarator.id.name)) {
+        components.push({ node: declarator, name: declarator.id.name, exported });
+      }
+    }
+  }
+  return components;
+}
+
+const componentFile = {
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { maxHelperLines: { type: 'integer', minimum: 0 } },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    // Components live in .tsx files; a .ts file is logic, whatever its names.
+    if (!context.filename.endsWith('.tsx')) return {};
+    const maxHelperLines = context.options[0]?.maxHelperLines ?? DEFAULT_MAX_HELPER_LINES;
+    const fileName = context.filename
+      .split(/[\\/]/)
+      .at(-1)
+      .replace(/\.tsx$/, '');
+    return {
+      Program(program) {
+        const lineOf = (offset) => context.sourceCode.text.slice(0, offset).split('\n').length;
+        for (const { node, name, exported } of topLevelComponents(program)) {
+          const reportAt = node.id ?? node;
+          if (exported && name !== fileName) {
+            context.report({
+              node: reportAt,
+              message: `Move '${name}' to ${name}.tsx: a file exports one component, named like the file.`,
+            });
+            continue;
+          }
+          const lines = lineOf(node.end) - lineOf(node.start) + 1;
+          if (!exported && lines > maxHelperLines) {
+            context.report({
+              node: reportAt,
+              message: `Move '${name}' to a file of its own: it has ${lines} lines, and a component that shares a file has at most ${maxHelperLines}.`,
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
+const plugin = {
+  meta: { name: 'react-budgets' },
+  rules: { 'component-file': componentFile, 'max-props': maxProps, 'max-use-state': maxUseState },
+};
+
+/** Oxlint loads a plugin through its default export. */
+export default plugin;

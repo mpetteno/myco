@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { after, test } from 'node:test';
+
+import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { gardensFixture } from '../../support/stand-ins/fixtureBuilders.ts';
+import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
+import { act, createElement, createRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
+const entry = join(directory, 'entry.ts');
+writeFileSync(entry, `export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/hooks/useGardens.ts'))}`);
+
+const { useGardens } = await loadModule(entry, 'store', {
+  plugins: [standInPlugin(['gardenRepository'])],
+  external: ['react', 'react/jsx-runtime'],
+});
+
+after(cleanupModules);
+
+test('failed deletion keeps the active garden; success and late refreshes cannot restore a deleted garden', async () => {
+  const first = {
+      id: 'first',
+      ownerId: 'owner',
+      name: 'Garden',
+      dimensions: { widthCm: 500, lengthCm: 500 },
+      beds: [],
+      version: 3,
+      updatedAt: '2026-11-24',
+    },
+    second = { ...first, id: 'second', name: 'Other' };
+  globalThis.__fixture = gardensFixture({ gardens: [first, second], gardenDeletions: [] });
+  let store;
+  function Probe() {
+    store = useGardens('owner');
+    return null;
+  }
+  const root = setRoot(createRoot(document.getElementById('root')));
+  await act(async () => root.render(createElement(Probe)));
+  assert.equal(store.active.id, 'first');
+  assert.equal(store.gardens.length, 2);
+  globalThis.__fixture.failing('deleteGarden', Error('Offline'));
+  await act(async () => assert.rejects(store.remove(store.active), /Offline/));
+  assert.equal(store.active.id, 'first');
+  assert.equal(store.gardens.length, 2);
+  let finish;
+  globalThis.__fixture.gardenListGate = new Promise((resolve) => {
+    finish = resolve;
+  });
+  let refreshing;
+  await act(async () => {
+    refreshing = store.refresh();
+  });
+  globalThis.__fixture.gardenDelete = async () => {};
+  await act(async () => store.remove(store.active));
+  assert.equal(store.active, null);
+  assert.deepEqual(
+    store.gardens.map((g) => g.id),
+    ['second'],
+  );
+  await act(async () => {
+    finish([first, second]);
+    await refreshing;
+  });
+  assert.deepEqual(
+    store.gardens.map((g) => g.id),
+    ['second'],
+  );
+  await act(async () => store.remember(first));
+  assert.deepEqual(
+    store.gardens.map((g) => g.id),
+    ['second'],
+  );
+  await act(async () => store.choose('second'));
+  assert.equal(store.active.id, 'second');
+});
+
+test('reload restores the chosen garden for that user and falls back when access is lost', async () => {
+  window.sessionStorage.clear();
+  const first = { id: 'first', name: 'Garden', beds: [] };
+  const second = { id: 'second', name: 'Other garden', beds: [] };
+  globalThis.__fixture = gardensFixture({ gardens: [first, second] });
+  let store;
+  function Probe({ owner }) {
+    store = useGardens(owner);
+    return null;
+  }
+  async function mount(owner) {
+    await unmount();
+    const root = setRoot(createRoot(document.getElementById('root')));
+    await act(async () => root.render(createElement(Probe, { owner })));
+  }
+
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
+  await act(async () => store.choose(second.id));
+  await mount('someone-else');
+  assert.equal(store.active.id, first.id);
+  await mount('owner');
+  assert.equal(store.active.id, second.id);
+  globalThis.__fixture.gardens = [second, first];
+  globalThis.__fixture.deniedGardenId = second.id;
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
+  assert.deepEqual(
+    store.gardens.map((garden) => garden.id),
+    [first.id],
+  );
+  globalThis.__fixture.deniedGardenId = undefined;
+  await act(async () => store.choose(second.id));
+  globalThis.__fixture.gardens = [first];
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
+});

@@ -1,27 +1,45 @@
-// Builds a test database the way a fresh environment is built: the platform
-// contract for plain PostgreSQL, then every migration in order. Every database
-// test starts here, so they all run against the schema that is deployed.
+/*
+ * Builds a test database the way a fresh environment is built: the Supabase
+ * stand-in (supabase-stand-in.sql), then every migration in order. Every
+ * database test starts here, so they all run against the schema that is deployed.
+ *
+ * `npm test` builds that database once per run (global-setup.mjs) and each file
+ * opens a copy of it; a file run on its own builds it itself.
+ */
+
+import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+
 import { PGlite } from '@electric-sql/pglite';
 
-let sources;
+/** The environment variable that names the dump global-setup.mjs wrote for this run. */
+export const MIGRATED_DATABASE_DUMP = 'MYCO_TEST_MIGRATED_DATABASE';
+
+let sources, dump;
+
 async function schemaSources() {
   const names = (await readdir('db/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  return Promise.all(['db/platform/postgres.sql', ...names.map((name) => `db/migrations/${name}`)]
-    .map((path) => readFile(path, 'utf8')));
+  return Promise.all(
+    ['tests/support/supabase-stand-in.sql', ...names.map((name) => `db/migrations/${name}`)].map((path) =>
+      readFile(path, 'utf8'),
+    ),
+  );
 }
 
 /**
  * Creates a database. `users` and `unconfirmedUsers` map user ids to email
  * addresses: accounts that confirmed their address and accounts that did not.
- * The session starts as the superuser: call `actAs` to act as one of the users
- * through the same role and claim PostgREST sets.
+ * The session starts as the superuser: call `db.as(userId)` to act as one of the
+ * users through the same role and claim PostgREST sets.
  */
 export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {}) {
-  const db = new PGlite();
-  sources ??= schemaSources();
-  for (const sql of await sources) await db.exec(sql);
-  const accounts = [[users, new Date()], [unconfirmedUsers, null]];
+  const path = process.env[MIGRATED_DATABASE_DUMP];
+  if (path) dump ??= readFile(path).then((bytes) => new Blob([bytes]));
+  const db = path ? withSession(await PGlite.create({ loadDataDir: await dump })) : await migratedDatabase();
+  const accounts = [
+    [users, new Date()],
+    [unconfirmedUsers, null],
+  ];
   for (const [group, confirmedAt] of accounts) {
     for (const [id, email] of Object.entries(group)) {
       await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)', [id, email, confirmedAt]);
@@ -31,12 +49,54 @@ export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {})
 }
 
 /**
- * Chooses who the session acts as. A user id alone is a signed-in user. No user
- * and no role is the superuser. A role with no user is that role without an
- * account: `anon` for a visitor, `service_role` for an Edge Function.
+ * A new database with the Supabase stand-in and every migration applied.
+ * `platform` is SQL run between the two, for a test of what a hosting
+ * platform adds to the stand-in.
  */
-export async function actAs(db, userId, role = userId ? 'authenticated' : null) {
-  await db.exec('reset role');
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [userId ?? '']);
-  if (role) await db.exec(`set role ${role}`);
+export async function migratedDatabase({ platform } = {}) {
+  const db = new PGlite();
+  sources ??= schemaSources();
+  const [standIn, ...migrations] = await sources;
+  for (const sql of [standIn, platform ?? '', ...migrations]) await db.exec(sql);
+  return withSession(db);
+}
+
+/**
+ * Builds a database once with `build`, which returns `{ db, ...values }`, and gives
+ * each call its own copy of that database with a copy of the values. A copy is opened
+ * from a dump kept in this process, so it cannot go stale. Settings of the build's
+ * session (`db.as`) are not copied: each copy starts as the superuser.
+ */
+export function databaseCopies(build) {
+  let template;
+  return async () => {
+    template ??= build().then(async ({ db, ...values }) => {
+      const dump = await db.dumpDataDir('none');
+      await db.close();
+      return { dump, values };
+    });
+    const { dump, values } = await template;
+    return { db: withSession(await PGlite.create({ loadDataDir: dump })), ...structuredClone(values) };
+  };
+}
+
+/** Fails unless `promise` rejects with the SQL error `code`; reports the code and message it got instead. */
+export async function rejectsWith(promise, code) {
+  await assert.rejects(promise, (error) => {
+    assert.equal(error.code, code, `expected SQL error ${code}, got ${error.code}: ${error.message}`);
+    return true;
+  });
+}
+
+// Gives a database `as(userId, role)`, which chooses who its session acts as. A user
+// id alone is a signed-in user. No user and no role is the superuser. A role with no
+// user is that role without an account: `anon` for a visitor, `service_role` for an
+// Edge Function.
+function withSession(db) {
+  db.as = async (userId, role = userId ? 'authenticated' : null) => {
+    await db.exec('reset role');
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [userId ?? '']);
+    if (role) await db.exec(`set role ${role}`);
+  };
+  return db;
 }

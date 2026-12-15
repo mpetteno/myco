@@ -1,4 +1,4 @@
-# Validates every pull request, then deploys in order: migrations, Edge Functions,
+# Validates and lints every pull request, then deploys in order: migrations, Edge Functions,
 # then (prod only) the frontend Worker. A failing step stops everything after it.
 #   push to dev  -> GitHub Environment "dev"  (myco-dev; no hosted frontend)
 #   push to main -> GitHub Environment "prod" (myco-prod, waits for a required reviewer)
@@ -20,16 +20,6 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      postgres:
-        # Keep in step with production's Postgres major version and docs/deployment.md ("Plain Postgres check").
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -37,20 +27,35 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm test
+      # How many cores the runner has, to choose how many test files run at once.
+      - run: nproc
+      # The migrations are applied once to a fresh database, and each database test file opens a copy.
+      # Tests run in a new random order each time, so one that needs another test's data fails here.
+      # To repeat a failing order, pass the printed seed: --test-random-seed=<seed>.
+      - run: npm run test:random
       - run: npm run typecheck
       - run: npm run build
-      - name: Migrations apply to plain Postgres
-        env:
-          MYCO_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-          MYCO_PLATFORM: postgres
-        run: |
-          npm run --silent db:migrate
-          echo "A second look must find nothing pending and no warnings:"
-          npm run --silent db:status -- --strict
+
+  # Style checks in their own job, so they report without waiting for the tests.
+  # CI never rewrites code: fix locally with `npm run format`, and see
+  # docs/deployment.md, "Continuous deployment", for the lint baseline.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Formatting (fix with npm run format)
+        run: npm run format:check
+      - name: Lint (errors fail; a rule's warning count may only go down)
+        run: npm run lint
 
   deploy:
-    needs: validate
+    needs: [validate, lint]
     if: github.event_name != 'pull_request' && (github.ref_name == 'dev' || github.ref_name == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -62,7 +67,6 @@ jobs:
       cancel-in-progress: false
     env:
       MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      MYCO_PLATFORM: supabase
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
       FRONTEND: ${{ github.ref_name == 'main' }}

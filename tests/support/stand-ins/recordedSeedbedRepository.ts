@@ -1,0 +1,70 @@
+/*
+ * The stand-in for recordedSeedbedRepository in the UI tests: seedbed events live in the
+ * fixture's `seedbedEvents`, and a loss or discard adds a completed activity to `tasks` as the
+ * database would. `addSeedbedEvent` is shared with the activity stand-in.
+ */
+
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import type * as Real from '@/features/seedbed/api/recordedSeedbedRepository';
+import { errorCodes } from '@/shared/supabase/errorCodes';
+
+import { clone, fixture, passGate, refusal, standsInFor } from './fixture';
+import type { FixtureTask } from './fixture';
+
+/** Adds `event` to the seedbed, after the events already there. */
+export function addSeedbedEvent(event: Omit<SeedbedEvent, 'order'> & { gardenId?: string }): void {
+  const data = fixture();
+  data.seedbedEvents ??= [];
+  data.seedbedEvents.push({ ...event, changes: [...event.changes], order: data.seedbedEvents.length + 1 });
+}
+
+export const loadRecordedSeedbed: typeof Real.loadRecordedSeedbed = async (gardenId) => {
+  await passGate(fixture().seedbedLoad, timelineError);
+  return clone((fixture().seedbedEvents ?? []).filter((event) => !event.gardenId || event.gardenId === gardenId));
+};
+
+export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = async (gardenId, requestId, details) => {
+  const data = fixture();
+  await passGate(data.adjustmentSave, timelineError);
+  const plant = (data.seedbedEvents ?? [])
+    .flatMap((event) => event.changes)
+    .find((change) => plantSelectionKey(change.plant) === details.cropKey)?.plant;
+  if (!plant) throw timelineError(refusal(errorCodes.invalidInput));
+  const task = {
+    id: requestId,
+    gardenId,
+    bedId: '',
+    status: 'completed',
+    version: 1,
+    order: (data.tasks?.length ?? 0) + 1,
+    plannedDate: details.date,
+    completedDate: details.date,
+    completedNotes: details.notes,
+    notes: details.notes,
+    title: details.title,
+    activityType: `seedbed_${details.kind}`,
+  } as FixtureTask;
+  addSeedbedEvent({
+    id: requestId,
+    gardenId,
+    taskId: task.id,
+    date: details.date,
+    notes: details.notes,
+    kind: details.kind,
+    changes: [
+      {
+        plant,
+        sown: 0,
+        transplanted: 0,
+        lost: details.kind === 'loss' ? details.count : 0,
+        discarded: details.kind === 'discard' ? details.count : 0,
+      },
+    ],
+  });
+  (data.tasks ??= []).push(task);
+  return clone(task);
+};
+
+standsInFor<typeof Real>({ loadRecordedSeedbed, recordSeedbedAdjustment });

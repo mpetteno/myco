@@ -1,0 +1,50 @@
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
+import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
+import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
+import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+
+import { PhoneBedAreas } from './PhoneBedAreas';
+
+type Props = {
+  bed: SavedGarden['beds'][number];
+  garden: SavedGarden;
+  plantStatistics: PhoneWork['plantStatistics'];
+  onNotes: (target: NoteTarget, mode: PhoneNoteMode, origin: HTMLElement) => void;
+  onEditBed: () => void;
+  onMap: () => void;
+};
+
+export function PhoneBedDetail({ bed, garden, plantStatistics, onNotes, onEditBed, onMap }: Props) {
+  const { t } = useI18n();
+  return (
+    <>
+      <PhoneNoteActions target={{ kind: 'bed', id: bed.id, label: bed.name }} onOpen={onNotes} />
+      <GardenRecap
+        garden={{ ...garden, name: bed.name, dimensions: bed, beds: [bed] }}
+        scope="bed"
+        phone
+        afterCrops={
+          <>
+            {plantStatistics?.(bed.id)}
+            <PhoneBedAreas
+              key={bed.id}
+              bed={bed}
+              onNotes={onNotes}
+              areaStatistics={(areaId) => plantStatistics?.(bed.id, areaId)}
+            />
+          </>
+        }
+      />
+      <Button variant="secondary" onClick={onEditBed}>
+        {t('editor.editBed')}
+      </Button>
+      <Button variant="secondary" onClick={onMap}>
+        {t('phone.viewBedMap')}
+      </Button>
+    </>
+  );
+}

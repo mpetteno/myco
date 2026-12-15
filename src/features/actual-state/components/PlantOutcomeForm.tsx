@@ -1,0 +1,181 @@
+import { useId, useRef, useState } from 'react';
+
+import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { dayKey, parseDay } from '@/domain/records/gardenHistory';
+import { MAX_HARVEST_GRAMS } from '@/domain/records/plantOutcomes';
+import type {
+  PlantOutcomeGroupInput,
+  PlantOutcomeInput,
+  PlantOutcomeKind,
+  OutcomeLayout,
+} from '@/domain/records/plantOutcomes';
+import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
+import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { ErrorText } from '@/shared/ui/ErrorText';
+import { Sheet } from '@/shared/ui/Sheet';
+import { TextField } from '@/shared/ui/TextField';
+
+export const outcomeActionLabels = {
+  picked: 'plants.recordPicking',
+  harvested: 'plants.markHarvested',
+  dead: 'plants.markDead',
+} as const;
+
+export type OutcomeFields = { date: string; notes: string; weights: Record<string, string> };
+
+export function PlantOutcomeForm({
+  kind,
+  layout,
+  positions,
+  fields,
+  onFields,
+  onClose,
+  onSave,
+  onReload,
+}: {
+  kind: PlantOutcomeKind;
+  layout: OutcomeLayout;
+  positions: ReadonlySet<string>;
+  fields: OutcomeFields;
+  onFields: (fields: OutcomeFields) => void;
+  onClose: () => void;
+  onSave: (outcome: PlantOutcomeInput) => Promise<void>;
+  onReload: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const display = useCatalogueText();
+  const commentId = useId();
+  const groups = new Map<string, { plant: SeedbedPlant; positions: string[] }>();
+  for (const point of layout.points) {
+    if (!positions.has(point.positionId)) continue;
+    const key = plantSelectionKey(point.plant);
+    const group = groups.get(key) ?? { plant: point.plant, positions: [] };
+    group.positions.push(point.positionId);
+    groups.set(key, group);
+  }
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [conflict, setConflict] = useState(false);
+  const pending = useRef(false);
+  const label = t(outcomeActionLabels[kind]);
+  const today = dayKey();
+
+  async function save() {
+    if (pending.current || conflict || !groups.size) return;
+    if (!parseDay(fields.date) || fields.date > dayKey()) {
+      setError(t('plants.invalidDate'));
+      return;
+    }
+    const selected: PlantOutcomeGroupInput[] = [];
+    for (const [cropKey, group] of groups) {
+      const field = fields.weights[cropKey]?.trim();
+      const weightGrams = kind !== 'dead' && field ? Number(field) : null;
+      if (
+        weightGrams !== null &&
+        (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > MAX_HARVEST_GRAMS)
+      ) {
+        setError(t('plants.weightInvalid'));
+        return;
+      }
+      selected.push({ cropKey, positions: group.positions, weightGrams });
+    }
+    pending.current = true;
+    setSaving(true);
+    setError('');
+    try {
+      await onSave({ kind, areaId: layout.area.id, occurredOn: fields.date, notes: fields.notes, groups: selected });
+    } catch (problem) {
+      const failure = timelineError(problem);
+      setError(storageErrorText(failure, t));
+      setConflict(failure.conflict);
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Sheet title={label} dismissible={!saving} onClose={onClose} phone={{ full: true }}>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <p className="text-sm">{t(kind === 'picked' ? 'plants.keepPlants' : 'plants.retirePlants')}</p>
+        <ul className="space-y-2 text-sm">
+          {[...groups.entries()].map(([key, group], index) => {
+            const crop = display.plant(group.plant);
+            const count = group.positions.length;
+            return (
+              <li key={key} className="space-y-1">
+                <p>
+                  {crop} ·{' '}
+                  {count === 1
+                    ? t('plants.recordedPlant')
+                    : t('plants.recordedCount', { count: count.toLocaleString(locale) })}
+                </p>
+                {kind !== 'dead' && (
+                  <TextField
+                    id={`harvest-weight-${index}`}
+                    label={t('plants.cropWeight', { crop })}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAX_HARVEST_GRAMS}
+                    step={1}
+                    value={fields.weights[key] ?? ''}
+                    disabled={saving}
+                    onChange={(event) =>
+                      onFields({ ...fields, weights: { ...fields.weights, [key]: event.target.value } })
+                    }
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <TextField
+          id="plant-outcome-date"
+          label={t('plants.occurrenceDate')}
+          type="date"
+          min="0001-01-01"
+          max={today}
+          value={fields.date}
+          required
+          disabled={saving}
+          onChange={(event) => onFields({ ...fields, date: event.target.value })}
+        />
+        <label htmlFor={commentId} className="block space-y-2 text-sm font-medium">
+          <span>{t('plants.comment')}</span>
+          <textarea
+            id={commentId}
+            rows={3}
+            maxLength={MAX_NOTES_LENGTH}
+            value={fields.notes}
+            disabled={saving}
+            onChange={(event) => onFields({ ...fields, notes: event.target.value })}
+            className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base outline-none focus-visible:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600/30 dark:border-stone-700 dark:bg-stone-950"
+          />
+        </label>
+        {error && <ErrorText role="alert">{error}</ErrorText>}
+        {conflict ? (
+          <Button type="button" onClick={onReload}>
+            {t('plants.reloadPositions')}
+          </Button>
+        ) : (
+          <Button type="submit" variant={kind === 'dead' ? 'danger' : 'primary'} disabled={saving || !groups.size}>
+            {label}
+          </Button>
+        )}
+      </form>
+    </Sheet>
+  );
+}
