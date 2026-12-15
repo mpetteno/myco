@@ -225,15 +225,11 @@ test('the plan is edited once a row is new or saves differently; a transplant ed
   assert.equal(transplantEditsPending([{ task, batch: batch(['a', 'b'], { seedbedCount: 1 }) }]), true);
 });
 
-test(
-  'a transplant edit that only reorders its positions is not pending',
-  { todo: 'red: reordered positions count as an unsaved edit (Stage 2)' },
-  () => {
-    const task = { transplantBatch: batch(['a', 'b', 'c']) };
-    assert.equal(transplantEditsPending([{ task, batch: batch(['c', 'a', 'b']) }]), false);
-    assert.equal(transplantEditsPending([{ task, batch: batch(['c', 'a', 'd']) }]), true);
-  },
-);
+test('a transplant edit that only reorders its positions is not pending', () => {
+  const task = { transplantBatch: batch(['a', 'b', 'c']) };
+  assert.equal(transplantEditsPending([{ task, batch: batch(['c', 'a', 'b']) }]), false);
+  assert.equal(transplantEditsPending([{ task, batch: batch(['c', 'a', 'd']) }]), true);
+});
 
 test('cards stand once in the list; a transplant card has work left while a draft has or can take positions', () => {
   const draft = (id, details = {}) => ({ id, kind: 'draft', row: row(id, details) });
