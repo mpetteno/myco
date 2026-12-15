@@ -686,26 +686,22 @@ test('a new save failure shows its own message, not the text of an earlier faile
   assert.match(banner().textContent, /access was removed/);
 });
 
-test(
-  'Back from the calendar names Actual state after a bed was edited in a draft',
-  { todo: 'red: Back says "Back to bed" while it returns to Actual state (Stage 2)' },
-  async () => {
-    await open();
-    await editDraft();
-    await click('Select fixture bed');
-    await click('Edit bed');
-    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-    await switchPage('inspect');
-    await click('App menu');
-    await click('Calendar');
-    assert.equal(button('Back to bed'), undefined);
-    await click('Back to garden');
-    assert.equal(selectedPage(), 'inspect');
-    await switchPage('drafts');
-    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-    await click('App menu');
-    await click('Calendar');
-    await click('Back to bed');
-    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-  },
-);
+test('Back from the calendar names Actual state after a bed was edited in a draft', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  await switchPage('inspect');
+  await click('App menu');
+  await click('Calendar');
+  assert.equal(button('Back to bed'), undefined);
+  await click('Back to garden');
+  assert.equal(selectedPage(), 'inspect');
+  await switchPage('drafts');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+  await click('App menu');
+  await click('Calendar');
+  await click('Back to bed');
+  assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+});
