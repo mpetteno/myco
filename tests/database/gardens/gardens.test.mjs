@@ -1,20 +1,23 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
-let db, gardenId;
+let db;
 
-before(async () => {
-  db = await createDatabase({ users: { [owner]: 'owner@example.test', [other]: 'other@example.test' } });
+// Two accounts and the catalogue; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({ users: { [owner]: 'owner@example.test', [other]: 'other@example.test' } });
   await seedCatalogue(db);
+  return { db };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db } = await setup()));
+afterEach(() => db.close());
 const bed = { id: 'bed-1', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
 
 async function insert(id, name = 'Kitchen garden', place = location) {
@@ -24,7 +27,13 @@ async function insert(id, name = 'Kitchen garden', place = location) {
   );
 }
 
-const saveDraft = (beds, dimensions = { widthCm: 500, lengthCm: 300 }) =>
+// A new garden of the owner's, with the session acting as the owner.
+async function kitchenGarden() {
+  await db.as(owner);
+  return (await insert(owner)).rows[0].id;
+}
+
+const saveDraft = (gardenId, beds, dimensions = { widthCm: 500, lengthCm: 300 }) =>
   db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
     gardenId,
     crypto.randomUUID(),
@@ -36,7 +45,6 @@ const saveDraft = (beds, dimensions = { widthCm: 500, lengthCm: 300 }) =>
 test('supports multiple independent named gardens per owner', async () => {
   await db.as(owner);
   const first = (await insert(owner)).rows[0];
-  gardenId = first.id;
   await insert(owner, 'Front garden');
   assert.equal(first.version, 1);
   assert.deepEqual(first.location, location);
@@ -49,6 +57,7 @@ test('supports multiple independent named gardens per owner', async () => {
 });
 
 test('RLS prevents reading, updating or creating a garden for a different owner', async () => {
+  const gardenId = await kitchenGarden();
   await db.as(other);
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
   assert.equal(
@@ -61,6 +70,7 @@ test('RLS prevents reading, updating or creating a garden for a different owner'
 });
 
 test('database revision increments atomically and stale saves cannot overwrite newer changes', async () => {
+  const gardenId = await kitchenGarden();
   await db.as(owner);
   const updated = await db.query("update public.gardens set name='Renamed' where id=$1 and version=1 returning *", [
     gardenId,
@@ -86,6 +96,7 @@ test('database revision increments atomically and stale saves cannot overwrite n
 });
 
 test('rejects invalid names, dimensions and regions at the database boundary', async () => {
+  const gardenId = await kitchenGarden();
   await db.as(owner);
   await rejectsWith(insert(owner, '   '), '23514');
   for (const width of [0, 12, 9007199254741000])
@@ -127,6 +138,7 @@ test('rejects invalid names, dimensions and regions at the database boundary', a
 });
 
 test('rejects invalid layouts and overlapping beds wherever a layout is saved', async () => {
+  const gardenId = await kitchenGarden();
   await db.as(owner);
   for (const beds of [
     null,
@@ -141,7 +153,7 @@ test('rejects invalid layouts and overlapping beds wherever a layout is saved', 
     [bed, { ...bed }],
     [bed, { ...bed, id: 'bed-2', xCm: 50 }],
   ]) {
-    await assert.rejects(saveDraft(beds), (error) => error.code === '22023', JSON.stringify(beds));
+    await assert.rejects(saveDraft(gardenId, beds), (error) => error.code === '22023', JSON.stringify(beds));
   }
   for (const dimensions of [
     null,
@@ -149,8 +161,8 @@ test('rejects invalid layouts and overlapping beds wherever a layout is saved', 
     { widthCm: 12, lengthCm: 300 },
     { widthCm: 9007199254741000, lengthCm: 300 },
   ])
-    await rejectsWith(saveDraft([], dimensions), '22023');
-  const touching = await saveDraft([bed, { ...bed, id: 'bed-2', xCm: 100 }]);
+    await rejectsWith(saveDraft(gardenId, [], dimensions), '22023');
+  const touching = await saveDraft(gardenId, [bed, { ...bed, id: 'bed-2', xCm: 100 }]);
   assert.equal(touching.rows[0].document.beds.length, 2);
   // Tables are written only through the functions above.
   await rejectsWith(db.query('update public.garden_drafts set title=$1', ['Direct']), '42501');

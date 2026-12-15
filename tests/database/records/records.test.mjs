@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -17,9 +17,10 @@ const backdatedId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const layer = { id: 'straw-layer', material: { id: 'straw', name: 'Straw', version: 1, notes: '' } };
 const planted = { ...bed, areaPlan: patternPlan(patternArea('single', { mulch: [layer] })) };
 const layout = (beds = [planted]) => ({ name: 'Existing garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
-let db, gardenId, firstDraft, movedDraft;
+let db, gardenId, firstDraft;
 
-before(async () => {
+// A garden shared with the editor and its first draft; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'outsider@example.test' },
   });
@@ -33,9 +34,11 @@ before(async () => {
   ).rows[0].id;
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
   firstDraft = await saveDraft(layout());
+  return { db, gardenId, firstDraft };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db, gardenId, firstDraft } = await setup()));
+afterEach(() => db.close());
 
 const saveDraft = async (document, current) =>
   (
@@ -50,6 +53,18 @@ const saveDraft = async (document, current) =>
   ).rows[0];
 
 // The record id doubles as the request id, as a client retrying a lost response would send it.
+// The owner records the first draft as the first record.
+async function recordFirst() {
+  await db.as(owner);
+  return (await record(firstId, firstDraft, '2026-02-10', ' Prepared beds ', ' First layout ')).rows[0];
+}
+
+// The editor moves the bed in the first draft, which makes its version 1 stale.
+async function moveDraft() {
+  await db.as(editor);
+  return saveDraft(layout([{ ...planted, xCm: 20 }]), firstDraft);
+}
+
 const record = (id, draft, date = '2026-02-10', title = 'Layout update', notes = '') =>
   db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
     gardenId,
@@ -66,7 +81,7 @@ const record = (id, draft, date = '2026-02-10', title = 'Layout update', notes =
 test('history starts empty, explicitly records the complete draft layout and leaves the draft unchanged', async () => {
   await db.as(owner);
   assert.equal((await db.query('select count(*) from public.garden_records')).rows[0].count, 0);
-  const event = (await record(firstId, firstDraft, '2026-02-10', ' Prepared beds ', ' First layout ')).rows[0];
+  const event = await recordFirst();
   assert.equal(event.title, 'Prepared beds');
   assert.equal(event.notes, 'First layout');
   assert.equal(event.actor_id, owner);
@@ -83,8 +98,8 @@ test('history starts empty, explicitly records the complete draft layout and lea
 });
 
 test('shared editors record several records on one day and backdated ones without rewriting earlier or later states', async () => {
-  await db.as(editor);
-  movedDraft = await saveDraft(layout([{ ...planted, xCm: 20 }]), firstDraft);
+  await recordFirst();
+  const movedDraft = await moveDraft();
   assert.equal(
     (await db.query('select count(*) from public.garden_records')).rows[0].count,
     1,
@@ -111,6 +126,8 @@ test('shared editors record several records on one day and backdated ones withou
 });
 
 test('records cannot be forged, edited or deleted through the browser and stale drafts are rejected', async () => {
+  await recordFirst();
+  const movedDraft = await moveDraft();
   await db.as(owner);
   await rejectsWith(
     db.query(
@@ -134,11 +151,14 @@ test('records cannot be forged, edited or deleted through the browser and stale 
 });
 
 test('retrying a committed request returns the original record without duplicates, even after later saves', async () => {
+  await recordFirst();
+  const movedDraft = await moveDraft();
   await db.as(owner);
+  await record(secondId, movedDraft, '2026-02-10', 'Moved bed');
   const replay = (await record(firstId, firstDraft, '2026-02-10', 'Prepared beds', 'First layout')).rows[0];
   assert.equal(replay.source_draft_version, 1);
   assert.equal(replay.scene.beds[0].xCm, 0);
-  assert.equal((await db.query('select count(*) from public.garden_records')).rows[0].count, 3);
+  assert.equal((await db.query('select count(*) from public.garden_records')).rows[0].count, 2);
   await rejectsWith(record(firstId, firstDraft, '2026-02-10', 'Different request'), '40001');
   await rejectsWith(record(firstId, movedDraft, '2026-02-10', 'Prepared beds', 'First layout'), '40001');
   // Another member cannot take over the request.
@@ -147,6 +167,8 @@ test('retrying a committed request returns the original record without duplicate
 });
 
 test('outsiders, anonymous users and revoked members cannot read or append garden history', async () => {
+  await recordFirst();
+  const movedDraft = await moveDraft();
   await db.as(outsider);
   assert.equal((await db.query('select id from public.garden_records')).rows.length, 0);
   assert.equal((await db.query('select id from public.garden_record_summaries')).rows.length, 0);
