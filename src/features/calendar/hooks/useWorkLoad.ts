@@ -48,14 +48,20 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
   const [loading, setLoading] = useState(false),
     [error, setError] = useState('');
   const generation = useRef(0);
-  usePlanRequest({ visible, request: plan.request, loading, loaded: data.loaded, onPlan: plan.onPlan });
+  const dropPlan = usePlanRequest({
+    visible,
+    request: plan.request,
+    loading,
+    loaded: data.loaded,
+    onPlan: plan.onPlan,
+  });
   // The timeline and translator of the render that starts a load, without making them triggers.
-  const loadContext = useEffectEvent(() => ({ current: timeline, translate: t }));
+  const loadContext = useEffectEvent(() => ({ current: timeline, translate: t, dropPlan }));
   useEffect(() => {
     if (!visible) return;
     const token = ++generation.current;
     let active = true;
-    const { current, translate } = loadContext();
+    const { current, translate, dropPlan: drop } = loadContext();
     // Reset here, not in render: a plan request sent with the switch to this view must not wait
     // for a load that render would mark as started one update early. The lint no longer flags
     // this reset because it follows an effect-event call; it is kept on purpose.
@@ -77,7 +83,10 @@ export function useWorkLoad({ garden, visible, scope, selectedKey, timeline, pla
           setData({ ...result, loaded: true });
         });
       } catch (problem) {
-        settle(() => setError(storageErrorText(taskError(problem), translate)));
+        settle(() => {
+          setError(storageErrorText(taskError(problem), translate));
+          drop();
+        });
       } finally {
         settle(() => setLoading(false));
       }
