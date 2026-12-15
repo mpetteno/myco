@@ -54,6 +54,7 @@ export const plantingValidationMessages = {
   'planting.validation.bedGrid': 'Bed dimensions must use the 5 cm grid.',
   'planting.validation.resizeFit': 'The areas need more space for their plants and the 5 cm grid. {error}',
   'planting.validation.eachFit': 'Each planting area must still fit its plants.',
+  'planting.validation.resizePlanted': 'Prepare the partly planted area before resizing the bed.',
   'planting.validation.smallSplit': 'This area is too small to split.',
   'planting.validation.splitFit': 'Both halves must fit their planting settings. {error}',
 } as const;
@@ -114,6 +115,7 @@ export const italianPlantingValidationMessages = {
   'planting.validation.bedGrid': 'Le dimensioni della proda devono rispettare la griglia di 5 cm.',
   'planting.validation.resizeFit': 'Le aree richiedono più spazio per le piante e la griglia di 5 cm. {error}',
   'planting.validation.eachFit': 'Ogni area di impianto deve mantenere spazio sufficiente per le piante.',
+  'planting.validation.resizePlanted': 'Prepara l’area piantata in parte prima di ridimensionare l’aiuola.',
   'planting.validation.smallSplit': 'Questa area è troppo piccola per essere divisa.',
   'planting.validation.splitFit': 'Entrambe le metà devono rispettare le proprie impostazioni di impianto. {error}',
 } satisfies Record<keyof typeof plantingValidationMessages, string>;

@@ -178,6 +178,9 @@ edges and attached mulch. Garden handles and numeric bed settings use the same
 rules. Plant snapshots, IDs, chosen row counts, spacing and sowing density stay
 unchanged; plant counts and seed quantities follow the resized areas. Resizing
 stops before an area loses the minimum space for its plants and chosen rows.
+Areas are judged by their full layout, not by what is in the ground: a row area
+whose layout holds no plants does not stop a resize. A row area that records which
+positions are planted keeps its size; prepare it before resizing the bed.
 The bed and area geometry save together and Undo/Redo restores the full snapshot.
 In the bed editor, a resize from Settings is one Undo step: Undo restores the
 size and the areas together, and earlier steps stay available. A resize that
