@@ -16,16 +16,9 @@ const productMessages: CodeMessages = {
   [errorCodes.checkFailed]: 'ground.invalid',
 };
 
-const rateMessages: CodeMessages = { [errorCodes.duplicate]: 'phase.duplicateRate' };
-
 /** The message for a product or category the database did not save. */
 export function groundSaveError(problem: unknown): TranslationKey {
   return photoError(problem) ?? messageForCode(problem, productMessages) ?? otherFailure(problem);
-}
-
-/** The message for a preparation rate the database did not save. */
-export function rateSaveError(problem: unknown): TranslationKey {
-  return messageForCode(problem, rateMessages) ?? otherFailure(problem);
 }
 
 // A failure the repository named itself, a refusal with no message of its own, or no answer.

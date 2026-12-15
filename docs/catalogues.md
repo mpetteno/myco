@@ -413,8 +413,9 @@ ground work and crop care. Products can carry notes, dose information and
 preparation guidance. Signed-in users can browse these references. Catalogue
 administrators can edit, archive and restore products, configure product
 categories, and manage translations and photos. Archived products remain
-visible on existing work that references them. Use a crop or cultivar's
-preparation rates to configure a category or product rate for that selection.
+visible on existing work that references them. A crop or cultivar's
+preparation rates arrive with a catalogue import; the app reads them and does
+not edit them.
 
 Products, their categories and preparation rates are stored in `products`,
 `product_categories` and `preparation_rates`. A category can carry a

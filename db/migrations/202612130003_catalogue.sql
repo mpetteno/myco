@@ -643,8 +643,8 @@ begin
     execute format('grant select on public.%I to authenticated', t);
     execute format('create policy %I on public.%I for select to authenticated using (true)', t || '_read', t);
     -- Tables written only by the functions below have no column grant, so no write policy.
-    if t not in ('plant_calendar_entries', 'calendar_windows', 'seed_mixtures', 'seed_mixture_components',
-      'catalogue_translations') then
+    if t not in ('preparation_rates', 'plant_calendar_entries', 'calendar_windows', 'seed_mixtures',
+      'seed_mixture_components', 'catalogue_translations') then
       execute format('create policy %I on public.%I for insert to authenticated
         with check ((select private.is_catalogue_admin()))', t || '_insert', t);
       execute format('create policy %I on public.%I for update to authenticated
@@ -663,12 +663,10 @@ begin
 end;
 $$;
 
-create policy preparation_rates_delete on public.preparation_rates for delete to authenticated
-  using ((select private.is_catalogue_admin()));
-
 -- Columns an administrator's client writes directly. Identity, version and
 -- timestamps belong to the database. Calendar entries with their windows, seed
--- mixtures and translations are written only by the functions below.
+-- mixtures and translations are written only by the functions below, and
+-- preparation rates only by a catalogue import.
 grant insert (name, notes, plant_spacing_cm, row_spacing_cm),
   update (name, notes, plant_spacing_cm, row_spacing_cm)
   on public.plant_families to authenticated;
@@ -687,9 +685,6 @@ grant insert (name, rate_amount, rate_unit), update (name, rate_amount, rate_uni
 grant insert (category_id, name, notes, rate_amount, rate_unit, archived, photo_path),
   update (category_id, name, notes, rate_amount, rate_unit, archived, photo_path)
   on public.products to authenticated;
-grant insert (plant_type_id, cultivar_id, category_id, product_id, rate_amount, rate_unit),
-  update (category_id, product_id, rate_amount, rate_unit), delete
-  on public.preparation_rates to authenticated;
 grant insert (code, name, notes), update (code, name, notes) on public.mulch_categories to authenticated;
 grant insert (category_id, name, notes, estimate_mode, default_depth_cm),
   update (category_id, name, notes, estimate_mode, default_depth_cm)

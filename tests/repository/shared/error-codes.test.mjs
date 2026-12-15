@@ -63,7 +63,6 @@ const cases = {
     23514: 'mulch.invalidMaterial',
   },
   groundSaveError: { 23505: 'ground.invalid', 23514: 'ground.invalid' },
-  rateSaveError: { 23505: 'phase.duplicateRate' },
   translationError: {
     40001: 'translation.conflict',
     42501: 'translation.permission',
