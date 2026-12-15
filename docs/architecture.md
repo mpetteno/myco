@@ -235,6 +235,9 @@ this is the work, in the order it would be done:
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
 `npm run format` applies the one code format; the pre-commit hook and format on save do the same.
+`npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
+makes the data it reads, so it passes alone and in any order. Repeat an order with
+`--test-random-seed=<seed>` placed before the file pattern.
 What lint and the architecture tests hold, and how a lint count is lowered, is in [Code style](code-style.md#the-checks).
 
 Tests are grouped by what they need to run, then by app area:

@@ -30,7 +30,9 @@ jobs:
       # How many cores the runner has, to choose how many test files run at once.
       - run: nproc
       # The migrations are applied once to a fresh database, and each database test file opens a copy.
-      - run: npm test
+      # Tests run in a new random order each time, so one that needs another test's data fails here.
+      # To repeat a failing order, pass the printed seed: --test-random-seed=<seed>.
+      - run: npm run test:random
       - run: npm run typecheck
       - run: npm run build
 
