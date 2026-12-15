@@ -1,20 +1,22 @@
 /*
  * The stand-in for historyEditingRepository in the UI tests: an edit or a deletion is logged in
  * `historyEdits` or `historyDeletes`, applied to `historyEvents`, and refused as a conflict,
- * through the app's own history errors, when the record's version moved on.
+ * through the app's own history errors, when the record's version moved on. A deletion first
+ * awaits the `historyDelete` gate.
  */
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type * as Real from '@/features/actual-state/api/historyEditingRepository';
 import { historyError } from '@/features/actual-state/api/historyErrors';
 
-import { clone, fixture, logTo, refusal, standsInFor } from './fixture';
+import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 
 const stale = () => historyError(refusal('40001'));
 
 export const deleteHistoryEntry: typeof Real.deleteHistoryEntry = async (gardenId, eventId, version, requestId) => {
   const data = fixture();
   logTo('historyDeletes', { gardenId, eventId, version, requestId });
+  await passGate(data.historyDelete, historyError);
   const event = data.historyEvents?.find((item) => item.id === eventId);
   if (event && (event.eventVersion ?? 1) !== version) throw stale();
   data.historyEvents = data.historyEvents?.filter((item) => item.id !== eventId);

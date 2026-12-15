@@ -118,6 +118,7 @@ export type StandInFixture = {
   suggestionReads?: number;
   historyEdits?: Record<string, unknown>[];
   historyDeletes?: Record<string, unknown>[];
+  historyDelete?: Gate;
   outcomeSave?: Gate;
   seedbedEvents?: (Mutable<SeedbedEvent> & { gardenId?: string })[];
   seedbedLoad?: Gate;
