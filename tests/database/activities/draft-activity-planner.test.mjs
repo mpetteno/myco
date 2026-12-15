@@ -326,6 +326,171 @@ test('one draft produces independent area activities and each completion applies
   }
 });
 
+test('completing an activity after its area changed under it is refused and leaves the activity planned', async () => {
+  const garden = await createGarden(layout([cropArea]));
+  const draft = await save(garden, layout([{ ...cropArea, mulch: [] }]));
+  const [unmulch] = await schedule(draft, await review(draft), [work('mulch', mulchDate, areaScope)]);
+  // Meanwhile the area is recorded with other mulch than the activity expects to remove.
+  const chips = [{ id: 'chips-layer', material: { id: 'chips', name: 'Wood chips', version: 1, notes: '' } }];
+  await record(await save(garden, layout([{ ...cropArea, mulch: chips }])), plantingDate);
+  await rejectsWith(done(unmulch, mulchDate), 'P4510');
+  assert.equal((await one('select status from public.garden_activities where id=$1', [unmulch.id])).status, 'planned');
+});
+
+// A garden whose prepared area is drafted with a crop to transplant from outside.
+const transplantDraft = async () => {
+  const { pattern, ...bounds } = cropArea;
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }]));
+  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.plant.id }];
+  const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
+  const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 6 };
+  const seedbedPlan = [{ plant: pattern.plant, planned: 6, buffer: 0, sources: [source] }];
+  const batch = { positions: ['0:0:0'], cropKey: pattern.plant.id, source: 'external', seedbedCount: 0 };
+  const scheduleBatch = async (value) =>
+    schedule(draft, await review(draft), [
+      work('transplant', plantingDate, { ...areaScope, seedbedPlan, transplantBatch: value }),
+    ]);
+  return { garden, batch, seedbedPlan, scheduleBatch };
+};
+
+// A transplant batch is scheduled, then a different crop is recorded in its area.
+const transplantAfterOtherCrop = async () => {
+  const { garden, batch, scheduleBatch } = await transplantDraft();
+  const [transplant] = await scheduleBatch(batch);
+  const otherCrop = { ...cropArea.pattern, plant: { ...cropArea.pattern.plant, id: 'other-crop', name: 'Other crop' } };
+  await record(await save(garden, layout([{ ...cropArea, pattern: otherCrop }])), '2026-03-02');
+  return { garden, transplant, batch };
+};
+
+test('a transplant batch without whole seedling counts, positions or a seedling source cannot be scheduled', async () => {
+  const { garden, batch, scheduleBatch } = await transplantDraft();
+  const withoutCount = { positions: batch.positions, cropKey: batch.cropKey };
+  for (const [value, code] of [
+    [{ ...batch, seedbedCount: 'none' }, 'P4525'],
+    [{ ...batch, seedbedCount: 1.5 }, 'P4525'],
+    [{ ...withoutCount, source: 'garden-centre' }, 'P4525'],
+    [{ ...batch, positions: [] }, 'P4525'],
+    [{ ...batch, sowingBatchId: null }, 'P4502'],
+  ]) {
+    await rejectsWith(scheduleBatch(value), code);
+  }
+  assert.equal(
+    (await one('select count(*)::int as n from public.garden_activities where garden_id=$1', [garden])).n,
+    0,
+  );
+});
+
+test('a transplant cannot be completed without its planted positions or with a broken seedling count', async () => {
+  const { garden, batch, scheduleBatch } = await transplantDraft();
+  const [transplant] = await scheduleBatch(batch);
+  const planted = { actual: 1, positions: batch.positions, lost: 0, discarded: 0 };
+  for (const given of [
+    [planted, planted],
+    [{ ...planted, seedbedCount: 'one' }],
+    [{ ...planted, seedbedCount: 0.5 }],
+  ]) {
+    await rejectsWith(
+      one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+        garden,
+        transplant.id,
+        transplant.version,
+        id(),
+        plantingDate,
+        '',
+        given,
+      ]),
+      'P4525',
+    );
+  }
+  assert.equal(
+    (await one('select status from public.garden_activities where id=$1', [transplant.id])).status,
+    'planned',
+  );
+});
+
+test('positions already transplanted cannot be scheduled again', async () => {
+  const { garden, batch, scheduleBatch } = await transplantDraft();
+  const [first] = await scheduleBatch(batch);
+  await one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+    garden,
+    first.id,
+    first.version,
+    id(),
+    plantingDate,
+    '',
+    [{ actual: 1, positions: batch.positions, lost: 0, discarded: 0 }],
+  ]);
+  await rejectsWith(scheduleBatch({ ...batch, positions: ['0:0:0', '0:0:1'] }), 'P4513');
+  assert.equal(
+    (
+      await one("select count(*)::int as n from public.garden_activities where garden_id=$1 and status='planned'", [
+        garden,
+      ])
+    ).n,
+    0,
+  );
+});
+
+test('the rest of a partly transplanted area cannot be scheduled with a different row layout', async () => {
+  const { garden, batch, seedbedPlan, scheduleBatch } = await transplantDraft();
+  const [first] = await scheduleBatch(batch);
+  await one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+    garden,
+    first.id,
+    first.version,
+    id(),
+    plantingDate,
+    '',
+    [{ actual: 1, positions: batch.positions, lost: 0, discarded: 0 }],
+  ]);
+  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: batch.cropKey }];
+  const wider = await save(garden, layout([{ ...cropArea, rowSpacingCm: 50 }], { seedbed: { links, manual: [] } }));
+  await rejectsWith(
+    schedule(wider, await review(wider), [
+      work('transplant', mulchDate, { ...areaScope, seedbedPlan, transplantBatch: { ...batch, positions: ['0:0:1'] } }),
+    ]),
+    'P4510',
+  );
+});
+
+test('revising a transplant after another crop was recorded in its area is refused and keeps the batch', async () => {
+  const { garden, transplant, batch } = await transplantAfterOtherCrop();
+  await rejectsWith(
+    one('select * from public.revise_garden_transplant($1,$2,$3,$4,$5,$6)', [
+      garden,
+      transplant.id,
+      transplant.version,
+      id(),
+      plantingDate,
+      { ...batch, positions: ['0:0:0', '0:0:1'] },
+    ]),
+    'P4510',
+  );
+  const kept = await one('select version, activity_changes from public.garden_activities where id=$1', [transplant.id]);
+  assert.equal(kept.version, transplant.version);
+  assert.deepEqual(kept.activity_changes[0].transplantBatch, batch);
+});
+
+test('completing a transplant after another crop was recorded in its area is refused and leaves it planned', async () => {
+  const { garden, transplant } = await transplantAfterOtherCrop();
+  await rejectsWith(
+    one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+      garden,
+      transplant.id,
+      transplant.version,
+      id(),
+      plantingDate,
+      '',
+      [{ actual: 1, positions: ['0:0:0'], lost: 0, discarded: 0 }],
+    ]),
+    'P4510',
+  );
+  assert.equal(
+    (await one('select status from public.garden_activities where id=$1', [transplant.id])).status,
+    'planned',
+  );
+});
+
 test('recording one draft activity atomically applies only its change and retries return the same task', async () => {
   const garden = await createGarden(layout([neighbour]));
   const draft = await save(garden, layout([neighbour, cropArea]));

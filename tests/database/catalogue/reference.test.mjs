@@ -635,6 +635,36 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
   }
 });
 
+test('a crop saved with a stale crop version is refused and left as it was', async () => {
+  await db.as(admin);
+  const current = (await db.query('select * from public.plant_types where id=$1', [crop])).rows[0];
+  const details = Object.fromEntries(
+    [
+      'name',
+      'notes',
+      'family_id',
+      'scientific_name',
+      'plant_spacing_cm',
+      'row_spacing_cm',
+      'border_distance_cm',
+      'living_mulch_enabled',
+    ].map((key) => [key, current[key]]),
+  );
+  const save = (version, parentVersion) =>
+    db.query('select public.save_crop($1,null,$2,$3,$4,$5)', [
+      crop,
+      version,
+      parentVersion,
+      { ...details, name: 'Stale edit' },
+      JSON.stringify([]),
+    ]);
+  // The crop's own version, then the parent version every crop editor save also checks.
+  await rejectsWith(save(current.version - 1, current.version), '40001');
+  await rejectsWith(save(current.version, current.version - 1), '40001');
+  const after = (await db.query('select name,version from public.plant_types where id=$1', [crop])).rows[0];
+  assert.deepEqual(after, { name: current.name, version: current.version });
+});
+
 test('catalogue moon preferences default, override and clear through the same revision-checked editor', async () => {
   await db.as(admin);
   await db.exec('begin');
