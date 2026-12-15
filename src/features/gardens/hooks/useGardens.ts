@@ -24,7 +24,7 @@ export type GardenList = {
   editorVersion: number;
   remember: (garden: SavedGarden) => void;
   choose: (id: string) => Promise<void>;
-  create: (document: GardenDocument) => Promise<void>;
+  create: (document: GardenDocument, id: string) => Promise<void>;
   remove: (garden: SavedGarden) => Promise<void>;
   refresh: () => Promise<void>;
   retry: () => void;
@@ -88,8 +88,8 @@ export function useGardens(ownerId: string): GardenList {
     setActive(garden);
     setEditorVersion((value) => value + 1);
   }
-  async function create(document: GardenDocument) {
-    const garden = await createGarden(ownerId, document);
+  async function create(document: GardenDocument, id: string) {
+    const garden = await createGarden(ownerId, document, id);
     remember(garden);
     setActive(garden);
   }

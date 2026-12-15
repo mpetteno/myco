@@ -16,7 +16,8 @@ type GardensPickerProps = {
   gardens: readonly GardenSummary[];
   currentId?: string;
   onChoose: (id: string) => Promise<void>;
-  onCreate: (document: GardenDocument) => Promise<void>;
+  /** Creates the garden under `id`, which a retry of the same form repeats. */
+  onCreate: (document: GardenDocument, id: string) => Promise<void>;
   onPendingChange: (pending: boolean) => void;
   userId: string;
   onRefresh: () => Promise<void>;
@@ -96,7 +97,7 @@ export function GardensPicker({
       <div className="space-y-4">
         {gardens.length > 0 && <CreateGardenBack disabled={pending} onBack={() => setCreating(false)} />}
         <ErrorText role="alert">{error}</ErrorText>
-        <GardenCreateForm onCreate={(document) => run(() => onCreate(document))} />
+        <GardenCreateForm onCreate={(document, id) => run(() => onCreate(document, id))} />
       </div>
     );
   return (

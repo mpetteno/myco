@@ -55,14 +55,19 @@ export async function loadGarden(id: string): Promise<SavedGarden> {
   return saved(data);
 }
 
-export async function createGarden(ownerId: string, document: GardenDocument): Promise<SavedGarden> {
+/**
+ * Creates a garden under `id`, made by the form and repeated when the same form retries. A retry
+ * whose first insert went through, with its answer lost, finds the id taken and opens that garden.
+ */
+export async function createGarden(ownerId: string, document: GardenDocument, id: string): Promise<SavedGarden> {
   const body = payload(document);
   if (!validGardenLocation(document.location)) throw storageError('editor.requiredRegion');
   const { data, error } = await getSupabaseClient()
     .from('gardens')
-    .insert({ ...body, owner_id: ownerId, location: document.location })
+    .insert({ id, ...body, owner_id: ownerId, location: document.location })
     .select(columns)
     .single();
+  if (error?.code === errorCodes.duplicate) return loadGarden(id);
   if (error) throw gardenStorageError(error);
   return saved(data);
 }

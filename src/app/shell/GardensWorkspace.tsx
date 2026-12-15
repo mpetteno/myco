@@ -138,8 +138,8 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                   await store.choose(id);
                   setPicking(false);
                 }}
-                onCreate={async (document) => {
-                  await store.create(document);
+                onCreate={async (document, id) => {
+                  await store.create(document, id);
                   setPicking(false);
                 }}
               />

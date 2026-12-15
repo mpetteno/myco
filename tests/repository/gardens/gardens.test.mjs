@@ -32,9 +32,16 @@ const document = { name: row.name, dimensions: { widthCm: 500, lengthCm: 300 }, 
 test('creates empty gardens, lists owned and shared gardens through RLS and reloads the garden', async () => {
   const shared = { ...row, id: 'garden-shared', owner_id: 'someone-else' };
   const { requests } = fakeSupabase([{ data: row }, { data: [row, shared] }, { data: [row] }]);
-  const created = await repository.createGarden('owner-1', { ...document, name: ' Kitchen garden ' });
+  const created = await repository.createGarden('owner-1', { ...document, name: ' Kitchen garden ' }, row.id);
   assert.equal(created.name, 'Kitchen garden');
-  assert.deepEqual(requests[0].body, { owner_id: 'owner-1', name: row.name, width_cm: 500, length_cm: 300, location });
+  assert.deepEqual(requests[0].body, {
+    id: row.id,
+    owner_id: 'owner-1',
+    name: row.name,
+    width_cm: 500,
+    length_cm: 300,
+    location,
+  });
   const gardens = await repository.listGardens();
   assert.equal(gardens.length, 2);
   assert.equal(gardens[1].ownerId, 'someone-else');
@@ -43,23 +50,19 @@ test('creates empty gardens, lists owned and shared gardens through RLS and relo
   assert.deepEqual(await repository.loadGarden(created.id), created);
 });
 
-test(
-  'a garden is created under the id the form made, and a retry whose first answer was lost opens that garden',
-  { todo: 'red: creating a garden again after a lost answer makes two gardens (Stage 2)' },
-  async () => {
-    const { requests } = fakeSupabase([
-      { data: row },
-      { data: { code: '23505', message: 'duplicate key value' }, status: 409 },
-      { data: row },
-    ]);
-    await repository.createGarden('owner-1', document, row.id);
-    assert.equal(requests[0].body.id, row.id);
-    const again = await repository.createGarden('owner-1', document, row.id);
-    assert.equal(again.id, row.id);
-    assert.equal(requests.length, 3);
-    assert.equal(requests[2].url.searchParams.get('id'), `eq.${row.id}`);
-  },
-);
+test('a garden is created under the id the form made, and a retry whose first answer was lost opens that garden', async () => {
+  const { requests } = fakeSupabase([
+    { data: row },
+    { data: { code: '23505', message: 'duplicate key value' }, status: 409 },
+    { data: row },
+  ]);
+  await repository.createGarden('owner-1', document, row.id);
+  assert.equal(requests[0].body.id, row.id);
+  const again = await repository.createGarden('owner-1', document, row.id);
+  assert.equal(again.id, row.id);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].url.searchParams.get('id'), `eq.${row.id}`);
+});
 
 test('validates before sending writes and exposes storage, network and unavailable-garden errors', async () => {
   const { requests } = fakeSupabase([

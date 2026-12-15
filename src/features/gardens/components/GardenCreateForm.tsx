@@ -16,7 +16,7 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { GardenLocationFields } from './GardenLocationFields';
 
-export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument) => Promise<void> }) {
+export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
   const { t } = useI18n();
   const [location, setLocation] = useState<GardenLocation>();
   const [name, setName] = useState('');
@@ -25,6 +25,8 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const busy = useRef(false);
+  // One id for every press until a garden is made, so a retry after a lost answer cannot make a second one.
+  const gardenId = useRef(crypto.randomUUID());
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +45,8 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
     setPending(true);
     setError('');
     try {
-      await onCreate({ name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location });
+      await onCreate({ name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location }, gardenId.current);
+      gardenId.current = crypto.randomUUID();
     } catch (problem) {
       setError(storageErrorText(gardenStorageError(problem), t));
     } finally {
