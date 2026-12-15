@@ -32,7 +32,9 @@ export function AdjustmentForm({
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const [date, setDate] = useState(initialDay <= dayKey() ? initialDay : dayKey());
+  // A later day starts the form on today; the form is changed only when the date moves from there.
+  const [startDay] = useState(() => (initialDay <= dayKey() ? initialDay : dayKey()));
+  const [date, setDate] = useState(startDay);
   const [kind, setKind] = useState<SeedbedAdjustment>('loss');
   const [cropKey, setCropKey] = useState('');
   const [count, setCount] = useState('');
@@ -40,7 +42,7 @@ export function AdjustmentForm({
   const { error, saving, save } = useAdjustmentSave(onSave, onClose);
   const plants = remainingInSeedbed(events, date);
   const selected = plants.find((plant) => plant.key === cropKey);
-  const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'loss' || date !== initialDay;
+  const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'loss' || date !== startDay;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
