@@ -238,20 +238,16 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   assert.equal(f().planWrites, undefined);
 });
 
-test(
-  'Actual state keeps the selected bed through Refresh calendar, and a change of day clears it',
-  { todo: 'red: a refresh builds a new inspection object, which clears the selection (Stage 2)' },
-  async () => {
-    await open({ historyEvents: [record('existing', '2026-01-01', garden)] });
-    await calendar();
-    await click('Select fixture bed');
-    assert.ok(button('Inspect bed'));
-    await click('Refresh calendar');
-    assert.ok(button('Inspect bed'), 'the refresh kept the selection');
-    const otherDay = visible('button[aria-label$=" activities"]').find(
-      (item) => !item.getAttribute('aria-label').startsWith(day()),
-    );
-    await act(async () => otherDay.click());
-    assert.equal(button('Inspect bed'), undefined);
-  },
-);
+test('Actual state keeps the selected bed through Refresh calendar, and a change of day clears it', async () => {
+  await open({ historyEvents: [record('existing', '2026-01-01', garden)] });
+  await calendar();
+  await click('Select fixture bed');
+  assert.ok(button('Inspect bed'));
+  await click('Refresh calendar');
+  assert.ok(button('Inspect bed'), 'the refresh kept the selection');
+  const otherDay = visible('button[aria-label$=" activities"]').find(
+    (item) => !item.getAttribute('aria-label').startsWith(day()),
+  );
+  await act(async () => otherDay.click());
+  assert.equal(button('Inspect bed'), undefined);
+});
