@@ -94,6 +94,25 @@ test('garden size: a rounded size stays open and says so, and Undo with the form
   assert.equal(document.getElementById('garden-width').value, '500');
 });
 
+test(
+  'garden size: Undo with the form open clears the rounding message',
+  { todo: 'red: the message stays after the fields reset (Stage 2)' },
+  async () => {
+    await open();
+    await editDraft();
+    await click('Select fixture bed');
+    await click('Garden settings');
+    await click('Garden size');
+    await change(document.getElementById('garden-width'), '623');
+    await click('Update garden');
+    const status = () => document.getElementById('garden-settings-panel').querySelector('[role="status"]').textContent;
+    assert.match(status(), /rounded to the nearest 5 cm/);
+    await click('Undo');
+    assert.equal(document.getElementById('garden-width').value, '500');
+    assert.equal(status(), '');
+  },
+);
+
 test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
   await open();
   for (const activityTool of ['Calendar', 'History']) {
