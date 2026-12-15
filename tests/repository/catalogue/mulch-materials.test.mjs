@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/mulch.ts', 'mulch-repository');
 after(cleanupModules);
@@ -175,3 +175,13 @@ test('repository refresh builds eligible living choices without manual rows and 
   data = await repository.loadMulchCatalogue('reader');
   assert.equal(data.types.filter((item) => item.available).length, 0);
 });
+
+test(
+  'the mulch catalogue reads every material past the 1,000 rows of one answer',
+  { todo: 'red: a whole-list read stops at 1,000 rows (Stage 2)' },
+  async () => {
+    const types = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `mulch-${index}`, name: `M${index}` }));
+    fakeSupabase(cappedTables({ mulch_types: types }));
+    assert.equal((await repository.loadMulchCatalogue('reader-a')).types.length, 1001);
+  },
+);

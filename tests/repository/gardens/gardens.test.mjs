@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/gardens.ts', 'repository');
 after(cleanupModules);
@@ -144,3 +144,13 @@ test('renaming a garden that changed meanwhile is a conflict', async () => {
   fakeSupabase([{ data: [] }]);
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
 });
+
+test(
+  'the garden list reads every garden past the 1,000 rows of one answer',
+  { todo: 'red: a whole-list read stops at 1,000 rows (Stage 2)' },
+  async () => {
+    const gardens = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `garden-${index}` }));
+    fakeSupabase(cappedTables({ gardens }));
+    assert.equal((await repository.listGardens()).length, 1001);
+  },
+);
