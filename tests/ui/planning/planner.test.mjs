@@ -974,3 +974,18 @@ test('Actual state shows work recorded from the planner without a reload', async
   assert.doesNotMatch(document.body.textContent, /No completed garden state/);
   assert.ok(button('Select fixture bed'));
 });
+
+test(
+  'Cancel with an unsaved date asks before closing the plan',
+  { todo: 'red: Cancel closes the plan without asking and drops the edit (Stage 2)' },
+  async () => {
+    await open({ historyEvents: [] });
+    await editDraft();
+    await click('Plan draft');
+    await choosePlanDate(activityRow('Layout work'), day());
+    await click('Cancel');
+    for (const label of ['Save and leave', 'Discard and leave', 'Stay']) assert.ok(button(label), label);
+    await click('Stay');
+    assert.ok(activityRow('Layout work'));
+  },
+);
