@@ -1093,3 +1093,19 @@ test('Unplan follows one rule on a transplant card and on any other card', async
   await act(async () => rowButton(sowing, 'Remove from schedule').click());
   assert.deepEqual(unplans(), [true, true], 'a staged removal holds both');
 });
+
+test(
+  'a planner left open past midnight takes the new day on window focus',
+  { todo: 'red: the planner keeps the day it was opened on (Stage 2)' },
+  async (t) => {
+    const evening = new Date(2026, 2, 10, 23, 30);
+    t.mock.timers.enable({ apis: ['Date'], now: evening });
+    await open();
+    await editDraft();
+    await manualPlan();
+    t.mock.timers.setTime(evening.getTime() + 60 * 60 * 1000);
+    await act(async () => window.dispatchEvent(new window.Event('focus')));
+    await act(async () => rowButton(planRows()[0], 'Record done').click());
+    assert.equal(field('Date').value, '2026-03-11');
+  },
+);
