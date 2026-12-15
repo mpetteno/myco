@@ -66,6 +66,17 @@ const plantColumns = `${familyColumns},family_id,border_distance_cm,scientific_n
 const ruleColumns =
   'id,family_a_id,plant_type_a_id,family_b_id,plant_type_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
 
+/** Whether the user administers the catalogue: one cheap read, for screens that need only that. */
+export async function isCatalogueAdmin(userId: string): Promise<boolean> {
+  const { data, error } = await getSupabaseClient()
+    .from('catalogue_administrators')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw catalogueError(error);
+  return !!data;
+}
+
 export async function loadCatalogue(userId: string): Promise<Catalogue> {
   const client = getSupabaseClient();
   const results = await Promise.all([

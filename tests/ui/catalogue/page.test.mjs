@@ -616,23 +616,19 @@ test('saving a product without a connection says so, not that the entry changed'
   assert.doesNotMatch(alert, /changed/);
 });
 
-test(
-  'a failed administrator check says the administrator sections are hidden, and Try again shows them',
-  { todo: 'red: the page swallows the failure of the reference load it reads isAdmin from (Stage 2)' },
-  async () => {
-    const data = fixture();
-    data.adminCheckError = true;
-    data.referenceLoadError = true;
-    await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-    const sections = () => [...document.querySelectorAll('[aria-label="Catalogue sections"] button')];
-    assert.equal(
-      sections().some((item) => item.textContent === 'Data'),
-      false,
-    );
-    assert.match(document.body.textContent, /administrator sections are hidden/);
-    data.adminCheckError = false;
-    data.referenceLoadError = false;
-    await click('Try again');
-    assert.doesNotMatch(document.body.textContent, /administrator sections are hidden/);
-  },
-);
+test('a failed administrator check says the administrator sections are hidden, and Try again shows them', async () => {
+  const data = fixture();
+  data.adminCheckError = true;
+  data.referenceLoadError = true;
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  const sections = () => [...document.querySelectorAll('[aria-label="Catalogue sections"] button')];
+  assert.equal(
+    sections().some((item) => item.textContent === 'Data'),
+    false,
+  );
+  assert.match(document.body.textContent, /administrator sections are hidden/);
+  data.adminCheckError = false;
+  data.referenceLoadError = false;
+  await click('Try again');
+  assert.doesNotMatch(document.body.textContent, /administrator sections are hidden/);
+});
