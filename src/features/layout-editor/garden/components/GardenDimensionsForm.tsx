@@ -25,13 +25,18 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
   const [width, setWidth] = useState(dimensions ? String(dimensions.widthCm) : '');
   const [length, setLength] = useState(dimensions ? String(dimensions.lengthCm) : '');
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  // Undo, Redo or another editor can change the size while the form is open: show the size now in force.
+  // What the last apply says, with the size it applied.
+  const [applied, setApplied] = useState<{ text: string; size: string }>();
+  const size = dimensions ? `${dimensions.widthCm}×${dimensions.lengthCm}` : '';
+  // Undo, Redo or another editor can change the size while the form is open: show the size now in
+  // force, and drop the message of a size no longer in force.
   if (useChanged([dimensions?.widthCm, dimensions?.lengthCm])) {
     setWidth(dimensions ? String(dimensions.widthCm) : '');
     setLength(dimensions ? String(dimensions.lengthCm) : '');
     setError('');
+    if (applied && applied.size !== size) setApplied(undefined);
   }
+  const message = applied?.text ?? '';
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,20 +44,23 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
     const lengthCm = parseDimensionCm(length);
     if (widthCm === null || lengthCm === null) {
       setError(t('editor.dimensionsInvalid'));
-      setMessage('');
+      setApplied(undefined);
       return;
     }
     const wasSnapped = widthCm !== Number(width) || lengthCm !== Number(length);
     const problem = onApply({ widthCm, lengthCm });
     if (problem) {
       setError(problem);
-      setMessage('');
+      setApplied(undefined);
       return;
     }
     setWidth(String(widthCm));
     setLength(String(lengthCm));
     setError('');
-    setMessage(wasSnapped ? t('editor.dimensionsRounded') : t('editor.gardenApplied'));
+    setApplied({
+      text: wasSnapped ? t('editor.dimensionsRounded') : t('editor.gardenApplied'),
+      size: `${widthCm}×${lengthCm}`,
+    });
     if (!wasSnapped) onApplied?.();
   }
 
