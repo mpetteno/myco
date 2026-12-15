@@ -120,3 +120,26 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
   const count = model.previewPlanting(loaded, size).points.length;
   assert.equal(areas.getGardenRecap([{ ...size, areaPlan: loaded }]).totalPlants, count);
 });
+
+test(
+  'a row gap in an alternating pattern with a crop waiting is judged by the crops of the rows on each side',
+  { todo: 'red: row-gap warnings compare against the wrong crop when a row is pending or cleared (Stage 2)' },
+  () => {
+    const entry = (id, rowSpacingCm) => ({
+      id,
+      plant: { ...snapshot, id: `type-${id}`, rowSpacingCm },
+      plantSpacingCm: 30,
+    });
+    // Rows A, B, A, 20 cm apart; B waits for its transplant, so the gap drawn is A to A, 40 cm.
+    const area = rows({
+      rowCount: 3,
+      rowSpacingCm: 20,
+      pattern: { kind: 'alternating', entries: [entry('a', 30), entry('b', 60)] },
+      pendingTransplantCropKeys: ['type-b'],
+    });
+    const gaps = model.getAreaMeasurements(areaPlan(area), area, bed).filter((item) => item.kind === 'row-gap');
+    assert.equal(gaps.length, 1);
+    assert.equal(gaps[0].recommendedCm, 30);
+    assert.equal(gaps[0].warning, false);
+  },
+);
