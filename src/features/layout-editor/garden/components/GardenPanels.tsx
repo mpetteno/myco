@@ -67,14 +67,7 @@ export function GardenPanels({
     <Sheet key={panel} title={titles[panel]} onClose={close}>
       {panel === 'garden' && (
         <fieldset disabled={locked} className="contents">
-          <GardenDimensionsForm
-            dimensions={layout.dimensions}
-            onApply={(dimensions) => {
-              const error = layout.applyDimensions(dimensions);
-              if (!error) close();
-              return error;
-            }}
-          />
+          <GardenDimensionsForm dimensions={layout.dimensions} onApply={layout.applyDimensions} onApplied={close} />
         </fieldset>
       )}
       {panel === 'actions' && (

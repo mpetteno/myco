@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 
 import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -13,9 +14,11 @@ import { NumberField } from '@/shared/ui/NumberField';
 type GardenDimensionsFormProps = {
   onApply: (dimensions: GardenDimensions) => string | null;
   dimensions: GardenDimensions | null;
+  /** Called after a size is applied exactly as typed. A rounded size keeps the form open so its message is seen. */
+  onApplied?: () => void;
 };
 
-export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFormProps) {
+export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenDimensionsFormProps) {
   const { t } = useI18n();
   const helpId = useScopedId('dimension-help'),
     errorId = useScopedId('dimension-error');
@@ -23,6 +26,12 @@ export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFo
   const [length, setLength] = useState(dimensions ? String(dimensions.lengthCm) : '');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  // Undo, Redo or another editor can change the size while the form is open: show the size now in force.
+  if (useChanged([dimensions?.widthCm, dimensions?.lengthCm])) {
+    setWidth(dimensions ? String(dimensions.widthCm) : '');
+    setLength(dimensions ? String(dimensions.lengthCm) : '');
+    setError('');
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +53,7 @@ export function GardenDimensionsForm({ onApply, dimensions }: GardenDimensionsFo
     setLength(String(lengthCm));
     setError('');
     setMessage(wasSnapped ? t('editor.dimensionsRounded') : t('editor.gardenApplied'));
+    if (!wasSnapped) onApplied?.();
   }
 
   return (
