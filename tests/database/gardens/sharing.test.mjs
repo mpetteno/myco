@@ -64,19 +64,12 @@ test('owner shares by exact, case-insensitive confirmed email and duplicate shar
   await rejectsWith(share(gardenId, null), '22023');
 });
 
-test('editor sees the shared garden and can change its name, region and drafts with version protection', async () => {
+test('editor sees the shared garden and saves its drafts', async () => {
   await db.as(owner);
   await share(gardenId, 'editor@example.test');
   await db.as(editor);
   assert.deepEqual((await db.query('select id from public.gardens')).rows, [{ id: gardenId }]);
   assert.deepEqual((await db.query('select user_id from public.garden_members')).rows, [{ user_id: editor }]);
-  const saved = await db.query(
-    "update public.gardens set name='Edited', location=$1 where id=$2 and version=1 returning name,location,version",
-    [{ ...location, regionCode: 'IT-21', displayName: 'Piemonte' }, gardenId],
-  );
-  assert.equal(saved.rows[0].name, 'Edited');
-  assert.equal(saved.rows[0].location.regionCode, 'IT-21');
-  assert.equal(saved.rows[0].version, 2);
   await rejectsWith(db.query('update public.gardens set width_cm=600 where id=$1', [gardenId]), '42501');
   const bed = { id: 'herbs', name: 'Herbs', xCm: 5, yCm: 10, widthCm: 100, lengthCm: 50 };
   const draft = (
@@ -101,43 +94,31 @@ test('editor sees the shared garden and can change its name, region and drafts w
     '42501',
   );
   await db.as(owner);
-  assert.equal(
-    (
-      await db.query("update public.gardens set name='Stale owner edit' where id=$1 and version=1 returning id", [
-        gardenId,
-      ])
-    ).rows.length,
-    0,
-  );
   assert.equal((await db.query('select id from public.garden_drafts where garden_id=$1', [gardenId])).rows.length, 1);
 });
 
-test(
-  "only the owner renames the garden or changes its region; an editor's change is refused, not ignored",
-  { todo: 'red: an owner-only save refuses an editor with 42501 (Stage 4)' },
-  async () => {
-    const rename = (version, name) =>
-      db.query('select name, version from public.save_garden_name($1,$2,$3)', [gardenId, version, name]);
-    const relocate = (version, place) =>
-      db.query('select location, version from public.save_garden_location($1,$2,$3)', [gardenId, version, place]);
-    const piemonte = { ...location, regionCode: 'IT-21', displayName: 'Piemonte' };
-    await db.as(owner);
-    await share(gardenId, 'editor@example.test');
-    await db.as(editor);
-    await rejectsWith(rename(1, 'Edited'), '42501');
-    await rejectsWith(relocate(1, piemonte), '42501');
-    await db.as(outsider);
-    await rejectsWith(rename(1, 'Edited'), '42501');
-    await db.as(owner);
-    assert.deepEqual((await rename(1, 'Renamed')).rows, [{ name: 'Renamed', version: 2 }]);
-    await rejectsWith(rename(1, 'Stale'), '40001');
-    assert.equal((await relocate(2, piemonte)).rows[0].location.regionCode, 'IT-21');
-    await rejectsWith(rename(3, ' '), '23514');
-    await db.as(editor);
-    for (const change of ["name='Direct'", 'location=location'])
-      await rejectsWith(db.query(`update public.gardens set ${change} where id=$1`, [gardenId]), '42501');
-  },
-);
+test("only the owner renames the garden or changes its region; an editor's change is refused, not ignored", async () => {
+  const rename = (version, name) =>
+    db.query('select name, version from public.save_garden_name($1,$2,$3)', [gardenId, version, name]);
+  const relocate = (version, place) =>
+    db.query('select location, version from public.save_garden_location($1,$2,$3)', [gardenId, version, place]);
+  const piemonte = { ...location, regionCode: 'IT-21', displayName: 'Piemonte' };
+  await db.as(owner);
+  await share(gardenId, 'editor@example.test');
+  await db.as(editor);
+  await rejectsWith(rename(1, 'Edited'), '42501');
+  await rejectsWith(relocate(1, piemonte), '42501');
+  await db.as(outsider);
+  await rejectsWith(rename(1, 'Edited'), '42501');
+  await db.as(owner);
+  assert.deepEqual((await rename(1, 'Renamed')).rows, [{ name: 'Renamed', version: 2 }]);
+  await rejectsWith(rename(1, 'Stale'), '40001');
+  assert.equal((await relocate(2, piemonte)).rows[0].location.regionCode, 'IT-21');
+  await rejectsWith(rename(3, ' '), '23514');
+  await db.as(editor);
+  for (const change of ["name='Direct'", 'location=location'])
+    await rejectsWith(db.query(`update public.gardens set ${change} where id=$1`, [gardenId]), '42501');
+});
 
 test('editors cannot manage sharing, enumerate users, transfer ownership or change revisions', async () => {
   await shareWithDraft();
@@ -166,10 +147,8 @@ test('outsiders and anonymous clients cannot view or edit shared gardens or use 
   assert.equal((await db.query('select id from public.gardens')).rows.length, 0);
   assert.equal((await db.query('select user_id from public.garden_members')).rows.length, 0);
   assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 0);
-  assert.equal(
-    (await db.query("update public.gardens set name='Stolen' where id=$1 returning id", [gardenId])).rows.length,
-    0,
-  );
+  await rejectsWith(db.query('select public.save_garden_name($1,1,$2)', [gardenId, 'Stolen']), '42501');
+  await rejectsWith(db.query("update public.gardens set name='Stolen' where id=$1", [gardenId]), '42501');
   await rejectsWith(share(privateId, 'editor@example.test'), '42501');
   await rejectsWith(share(gardenId, 'missing@example.test'), '42501');
   await rejectsWith(unshare(gardenId, editor), '42501');
@@ -191,11 +170,7 @@ test('owner can revoke access immediately and later share again while retaining 
   assert.deepEqual((await members(gardenId)).rows, []);
   await db.as(editor);
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
-  assert.equal(
-    (await db.query("update public.gardens set name='Revoked edit' where id=$1 and version=1 returning id", [gardenId]))
-      .rows.length,
-    0,
-  );
+  await rejectsWith(db.query('select public.save_garden_name($1,1,$2)', [gardenId, 'Revoked edit']), '42501');
   assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 0);
   assert.equal((await db.query('select user_id from public.garden_members')).rows.length, 0);
   await db.as(owner);

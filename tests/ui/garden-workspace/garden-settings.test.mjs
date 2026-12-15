@@ -20,6 +20,7 @@ test('the owner adds an editor from Garden settings', async () => {
   const { requests } = privateGarden();
   await open();
   await click('Garden settings');
+  assert.ok(button('Rename garden') && button('Garden location'), 'the owner renames and relocates the garden');
   await click('Share garden');
   await act(tick);
   assert.match(text(), /This garden is currently private/);
@@ -43,17 +44,13 @@ test('an editor of a shared garden reads who may share it, and cannot delete it'
   assert.equal(button('Add editor'), undefined);
 });
 
-test(
-  'an editor of a shared garden is offered neither Rename garden nor Location',
-  { todo: 'red: only the owner renames a garden or changes its region (Stage 4)' },
-  async () => {
-    privateGarden();
-    await open({ garden: { ...garden, ownerId: 'someone-else' } });
-    await click('Garden settings');
-    assert.equal(button('Rename garden'), undefined);
-    assert.equal(button('Location'), undefined);
-  },
-);
+test('an editor of a shared garden is offered neither Rename garden nor Garden location', async () => {
+  privateGarden();
+  await open({ garden: { ...garden, ownerId: 'someone-else' } });
+  await click('Garden settings');
+  assert.equal(button('Rename garden'), undefined);
+  assert.equal(button('Garden location'), undefined);
+});
 
 test('Delete garden names the garden, can be kept, and deletes it once confirmed', async () => {
   await open({ gardenDeletions: [] });

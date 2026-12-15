@@ -20,8 +20,8 @@ table or function is closed until a migration grants it. The rules:
 - Nothing is granted to `anon`. Every read and write needs a signed-in user.
 - Every table in `public` has row level security. Users read through policies.
 - Users write through `security definer` functions in `public`, which check
-  access themselves. The exceptions are creating and renaming a garden and
-  editing catalogue tables, which use column grants and policies.
+  access themselves. The exceptions are creating a garden and editing catalogue
+  tables, which use column grants and policies.
 - A function in `private` is granted to `authenticated` only when a policy runs
   it under the caller's rights (`is_catalogue_admin`, `my_garden_ids`,
   `can_upload_note_photo`, `can_upload_catalogue_photo`).

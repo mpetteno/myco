@@ -94,7 +94,6 @@ alter table public.garden_members enable row level security;
 
 grant select on public.gardens to authenticated;
 grant insert (id, owner_id, name, width_cm, length_cm, location) on public.gardens to authenticated;
-grant update (name, location) on public.gardens to authenticated;
 grant select on public.garden_members to authenticated;
 
 create policy garden_members_read_self on public.garden_members for select to authenticated
@@ -106,9 +105,6 @@ create policy gardens_read on public.gardens for select to authenticated
   using (owner_id = (select auth.uid()) or id = any (array(select private.my_garden_ids())));
 create policy gardens_create on public.gardens for insert to authenticated
   with check (owner_id = (select auth.uid()));
-create policy gardens_update on public.gardens for update to authenticated
-  using (id = any (array(select private.my_garden_ids())))
-  with check (id = any (array(select private.my_garden_ids())));
 
 -- Entry check of every garden write: the caller must be the owner or a member.
 -- The row lock makes writes to one garden run one after another.
@@ -122,6 +118,53 @@ begin
   for update;
   if not found then raise exception 'Garden is unavailable' using errcode = '42501'; end if;
   return result;
+end;
+$$;
+
+-- The caller's own garden at the version they loaded, locked for a change only
+-- its owner may make.
+create function private.lock_own_garden(p_garden_id uuid, p_expected_version bigint) returns public.gardens
+language plpgsql set search_path = '' as $$
+declare
+  garden public.gardens;
+begin
+  if p_garden_id is null or p_expected_version is null then
+    raise exception 'A garden and its expected version are required' using errcode = '22023';
+  end if;
+  select g.* into garden from public.gardens g where g.id = p_garden_id for no key update;
+  if not found then raise exception 'Garden not found' using errcode = 'P0002'; end if;
+  if garden.owner_id is distinct from (select auth.uid()) then
+    raise exception 'Only the garden owner can change its name or region' using errcode = '42501';
+  end if;
+  if garden.version <> p_expected_version then
+    raise exception 'Garden version changed' using errcode = '40001';
+  end if;
+  return garden;
+end;
+$$;
+
+-- Renaming a garden and changing its region are the owner's: the region sets
+-- the planting calendar for everyone in the garden. The table checks the name
+-- and the location trigger the region.
+create function public.save_garden_name(p_garden_id uuid, p_expected_version bigint, p_name text)
+returns public.gardens
+language plpgsql security definer set search_path = '' as $$
+declare
+  garden public.gardens := private.lock_own_garden(p_garden_id, p_expected_version);
+begin
+  update public.gardens set name = btrim(p_name) where id = garden.id returning * into garden;
+  return garden;
+end;
+$$;
+
+create function public.save_garden_location(p_garden_id uuid, p_expected_version bigint, p_location jsonb)
+returns public.gardens
+language plpgsql security definer set search_path = '' as $$
+declare
+  garden public.gardens := private.lock_own_garden(p_garden_id, p_expected_version);
+begin
+  update public.gardens set location = p_location where id = garden.id returning * into garden;
+  return garden;
 end;
 $$;
 
@@ -203,5 +246,7 @@ begin
 end;
 $$;
 
+grant execute on function public.save_garden_name(uuid, bigint, text),
+  public.save_garden_location(uuid, bigint, jsonb) to authenticated;
 grant execute on function public.delete_garden(uuid, bigint), public.share_garden(uuid, text),
   public.unshare_garden(uuid, uuid), public.list_garden_members(uuid) to authenticated;

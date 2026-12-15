@@ -7,12 +7,13 @@ type Props = {
   /** The garden's size can be changed on this screen. */
   canResize: boolean;
   garden: SavedGarden | undefined;
-  canDelete: boolean;
+  /** The signed-in user owns the garden: only the owner renames, relocates and deletes it. */
+  owner: boolean;
   onSection: (section: SettingsSection) => void;
   onRename: (garden: SavedGarden) => void;
 };
 
-export function GardenSettingsMenu({ canResize, garden, canDelete, onSection, onRename }: Props) {
+export function GardenSettingsMenu({ canResize, garden, owner, onSection, onRename }: Props) {
   const { t } = useI18n();
   return (
     <div className="space-y-3">
@@ -23,16 +24,20 @@ export function GardenSettingsMenu({ canResize, garden, canDelete, onSection, on
       )}
       {garden && (
         <>
-          <Button variant="secondary" onClick={() => onRename(garden)}>
-            {t('editor.renameGarden')}
-          </Button>
-          <Button variant="secondary" onClick={() => onSection('location')}>
-            {t('location.title')}
-          </Button>
+          {owner && (
+            <>
+              <Button variant="secondary" onClick={() => onRename(garden)}>
+                {t('editor.renameGarden')}
+              </Button>
+              <Button variant="secondary" onClick={() => onSection('location')}>
+                {t('location.title')}
+              </Button>
+            </>
+          )}
           <Button variant="secondary" onClick={() => onSection('share')}>
             {t('editor.shareGarden')}
           </Button>
-          {canDelete && (
+          {owner && (
             <Button variant="danger" onClick={() => onSection('delete')}>
               {t('editor.deleteGarden')}
             </Button>

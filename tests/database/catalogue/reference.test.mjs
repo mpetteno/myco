@@ -285,14 +285,22 @@ test('gardens require a supported region, and revoked living-mulch eligibility p
   await db.as(reader);
   version = (await save(version, 'layer')).rows[0].version;
   await rejectsWith(save(version, 'new-layer'), '23514');
-  await rejectsWith(db.query('update public.gardens set location=null where id=$1', [garden]), '23514');
+  await rejectsWith(
+    db.query('select public.save_garden_location(g.id, g.version, null) from public.gardens g where g.id=$1', [garden]),
+    '23514',
+  );
   await rejectsWith(
     db.query("insert into public.plant_types(name,family_id) values('Reader cannot edit',$1)", [family]),
     '42501',
   );
 });
 
-test('manual region and optional city work for owners and shared editors', async () => {
+test("manual region and optional city work for owners; a shared editor's change is refused", async () => {
+  const relocate = (id, place) =>
+    db.query('select public.save_garden_location(g.id, g.version, $2) from public.gardens g where g.id=$1', [
+      id,
+      place,
+    ]);
   await db.as(reader);
   const region = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
   const garden = (
@@ -313,24 +321,20 @@ test('manual region and optional city work for owners and shared editors', async
     { ...region, city: 'a'.repeat(101) },
     { ...region, latitude: 45, longitude: 9 },
   ]) {
-    await rejectsWith(db.query('update public.gardens set location=$1 where id=$2', [value, garden]), '23514');
+    await rejectsWith(relocate(garden, value), '23514');
   }
+  const city = { ...region, city: 'Milano', displayName: 'Milano, Lombardia' };
   await db.as();
   await db.query('insert into public.garden_members(garden_id,user_id) values($1,$2)', [garden, admin]);
   await db.as(admin);
-  const city = { ...region, city: 'Milano', displayName: 'Milano, Lombardia' };
-  assert.equal(
-    (await db.query('update public.gardens set location=$1 where id=$2 returning id', [city, garden])).rows.length,
-    1,
-  );
+  await rejectsWith(relocate(garden, city), '42501');
+  // A catalogue administrator has no additional access to an unshared garden.
+  await rejectsWith(db.query('select public.save_garden_location($1,1,$2)', [unshared, city]), '42501');
+  await db.as(reader);
+  await relocate(garden, city);
   assert.deepEqual(
     (await db.query('select location from public.gardens where id=$1', [garden])).rows[0].location,
     city,
-  );
-  // A catalogue administrator has no additional access to an unshared garden.
-  assert.equal(
-    (await db.query('update public.gardens set location=$1 where id=$2 returning id', [city, unshared])).rows.length,
-    0,
   );
 });
 

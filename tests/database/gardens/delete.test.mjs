@@ -200,7 +200,7 @@ test('only the owner can delete; direct writes and anonymous calls remain blocke
 
 test('stale revisions preserve all garden data and invalid revision inputs are rejected', async () => {
   await db.as(owner);
-  await db.query('update public.gardens set name=$1 where id=$2', ['Latest name', garden]);
+  await db.query('select public.save_garden_name($1,1,$2)', [garden, 'Latest name']);
   await rejectsWith(remove(1), '40001');
   await rejectsWith(remove(null), '22023');
   assert.equal(Number((await one('select count(*) from public.gardens where id=$1', [garden])).count), 1);

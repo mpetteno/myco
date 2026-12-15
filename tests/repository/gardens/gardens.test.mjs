@@ -83,8 +83,9 @@ test('manual regions create and update location independently from the layout wi
   const city = { ...region, city: 'Milano', displayName: 'Milano, Lombardia' };
   const { requests } = fakeSupabase([
     { data: { ...row, location: region } },
-    { data: [{ ...row, version: 2, location: city }] },
-    { data: [] },
+    { data: functionRow('gardens', { id: row.id, version: 2, location: city }) },
+    { data: { code: '40001' }, status: 409 },
+    { data: { code: '42501' }, status: 403 },
   ]);
   await assert.rejects(repository.createGarden('owner-1', { ...document, location: undefined }), /region/);
   assert.equal(requests.length, 0);
@@ -92,10 +93,10 @@ test('manual regions create and update location independently from the layout wi
   assert.deepEqual(created.location, region);
   const saved = await repository.saveGardenLocation(created, city);
   assert.deepEqual(saved.location, city);
-  assert.deepEqual(requests[1].body, { location: city });
-  assert.equal(requests[1].url.searchParams.get('version'), 'eq.1');
+  assert.equal(requests[1].url.pathname, '/rest/v1/rpc/save_garden_location');
+  assert.deepEqual(requests[1].body, { p_garden_id: row.id, p_expected_version: 1, p_location: city });
   await assert.rejects(repository.saveGardenLocation(created, city), (error) => error.conflict === true);
-  assert.ok(requests.every((request) => request.url.pathname === '/rest/v1/gardens'));
+  await assert.rejects(repository.saveGardenLocation(created, city), /Only the garden owner can rename/);
 });
 
 test('sharing repository calls scoped RPCs and maps member emails without exposing auth administration', async () => {
@@ -149,19 +150,25 @@ test('garden deletion uses the owner-only revision-checked RPC and reports permi
 test('renaming a garden sends the version that was loaded', async () => {
   fakeSupabase([{ data: row }]);
   const current = await repository.loadGarden(row.id);
-  const { requests } = fakeSupabase([{ data: { ...row, name: 'Orchard', version: 2 } }]);
+  const { requests } = fakeSupabase([{ data: functionRow('gardens', { id: row.id, name: 'Orchard', version: 2 }) }]);
   const renamed = await repository.saveGardenName(current, ' Orchard ');
   assert.equal(renamed.version, 2);
-  assert.equal(requests[0].method, 'PATCH');
-  assert.equal(requests[0].url.searchParams.get('version'), 'eq.1');
-  assert.deepEqual(requests[0].body, { name: 'Orchard' });
+  assert.equal(renamed.name, 'Orchard');
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_name');
+  assert.deepEqual(requests[0].body, { p_garden_id: row.id, p_expected_version: 1, p_name: 'Orchard' });
 });
 
-test('renaming a garden that changed meanwhile is a conflict', async () => {
+test('renaming a garden that changed meanwhile is a conflict, and only its owner may rename it', async () => {
   fakeSupabase([{ data: row }]);
   const current = await repository.loadGarden(row.id);
-  fakeSupabase([{ data: [] }]);
+  fakeSupabase([
+    { data: { code: '40001' }, status: 409 },
+    { data: { code: '42501' }, status: 403 },
+    { data: { code: 'P0002' }, status: 404 },
+  ]);
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
+  await assert.rejects(repository.saveGardenName(current, 'Orchard'), /Only the garden owner can rename/);
+  await assert.rejects(repository.saveGardenName(current, 'Orchard'), /no longer available/);
 });
 
 test('the garden list reads every garden past the 1,000 rows of one answer', async () => {

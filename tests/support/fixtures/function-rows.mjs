@@ -14,6 +14,17 @@ const draft = '0f6f1c6e-1a39-4c4a-9a0e-6c1c7b1c0004';
 const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [] };
 
 export const functionRows = {
+  gardens: {
+    id: garden,
+    owner_id: user,
+    name: 'Garden',
+    width_cm: 500,
+    length_cm: 300,
+    location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
+    version: 1,
+    created_at: '2026-04-01T08:00:00+00:00',
+    updated_at: '2026-04-01T08:00:00+00:00',
+  },
   garden_activities: {
     id: '0f6f1c6e-1a39-4c4a-9a0e-6c1c7b1c0010',
     garden_id: garden,

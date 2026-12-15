@@ -60,7 +60,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
         <GardenSettingsMenu
           canResize={!!size}
           garden={garden}
-          canDelete={isOwner}
+          owner={isOwner}
           onSection={setSection}
           onRename={(current) => {
             setName(current.name);

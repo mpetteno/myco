@@ -35,6 +35,7 @@ export const editorMessages = {
   'editor.locationConflict': 'Garden changed; reload before changing its location.',
   'editor.deleteConflict': 'This garden changed in another session. Reload it before deleting.',
   'editor.deleteOwner': 'Only the garden owner can delete this garden.',
+  'editor.settingsOwner': 'Only the garden owner can rename it or change its location.',
   'editor.unknownEmail': 'No confirmed account uses this email. Ask them to sign up and confirm their email first.',
   'editor.ownerEmail': 'Enter another user’s email address. The owner already has access.',
   'editor.sharingPermission': 'Only the garden owner can manage sharing.',
@@ -358,6 +359,7 @@ export const italianEditorMessages = {
   'editor.locationConflict': 'L’orto è cambiato: ricaricalo prima di modificarne la posizione.',
   'editor.deleteConflict': 'Questo orto è stato modificato in un’altra sessione. Ricaricalo prima di eliminarlo.',
   'editor.deleteOwner': 'Solo il proprietario può eliminare questo orto.',
+  'editor.settingsOwner': 'Solo il proprietario può rinominare questo orto o cambiarne la posizione.',
   'editor.unknownEmail':
     'Nessun account confermato usa questa email. Chiedi alla persona di registrarsi e confermare prima la propria email.',
   'editor.ownerEmail': 'Inserisci l’email di un altro utente. Il proprietario ha già accesso.',
