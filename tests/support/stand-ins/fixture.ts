@@ -53,8 +53,6 @@ export type StandInFixture = {
   historyDocument?: GardenDocument;
   /** `loadGarden` of this id is refused: the person lost access. Other ids are found in `gardens`. */
   deniedGardenId?: string;
-  /** `loadGarden` fails as with no connection. */
-  gardenLoadError?: boolean;
   /** Every garden `deleteGarden` was asked to delete. */
   gardenDeletions?: FixtureGarden[];
   gardenDelete?: Gate;
@@ -92,7 +90,6 @@ export type StandInFixture = {
   // historyRepository, historyEditingRepository).
   drafts?: Mutable<GardenDraft>[];
   draftListLoad?: Gate;
-  draftLoad?: (id: string) => unknown;
   draftSave?: Gate;
   draftWrites?: Record<string, unknown>[];
   tasks?: FixtureTask[];
@@ -102,6 +99,7 @@ export type StandInFixture = {
   /** What `reviewDraftActivities` proposes, or a function of the draft. */
   activityProposals?: Activities.ReviewedDraft['review']['proposals'] | ((source: unknown) => unknown);
   reviseWrites?: Record<string, unknown>[];
+  reviseSave?: Gate;
   unplanSave?: Gate;
   unplanResponse?: Gate;
   completionSave?: Gate;
@@ -111,15 +109,15 @@ export type StandInFixture = {
   suggestionHistoryLoad?: () => unknown;
   suggestionReads?: number;
   historyEdits?: Record<string, unknown>[];
-  historyEditSave?: Gate;
   historyDeletes?: Record<string, unknown>[];
-  historyDelete?: Gate;
   outcomeSave?: Gate;
   seedbedEvents?: (Mutable<SeedbedEvent> & { gardenId?: string })[];
   seedbedLoad?: Gate;
+  adjustmentSave?: Gate;
   composterSave?: Gate;
   fillReadings?: (FillReading & { gardenId: string; binId: string })[];
   fillWrites?: Record<string, unknown>[];
+  fillSave?: Gate;
 
   // The layout editor mounted on its own (tests/support/standalone-garden.tsx).
   /** Every garden document the editor saved. */
@@ -131,7 +129,7 @@ export type StandInFixture = {
   notes?: Note[];
   noteQueries?: Record<string, unknown>[];
   noteWrites?: Record<string, unknown>[];
-  noteSave?: Gate;
+  noteDelete?: Gate;
   photoUpload?: (file: File) => unknown;
 };
 

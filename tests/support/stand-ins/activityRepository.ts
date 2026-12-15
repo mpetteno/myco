@@ -73,6 +73,7 @@ export const revisePlan: typeof Real.revisePlan = async (current, details, reque
 
 export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (current, batch, date, request) => {
   const task = plannedTask(current);
+  await passGate(fixture().reviseSave, timelineError);
   const saved: FixtureTask = {
     ...task,
     transplantBatch: clone(batch),

@@ -64,6 +64,7 @@ export const recordFillReading: typeof Real.recordFillReading = async (
   { expected, requestId, percent },
 ) => {
   const data = fixture();
+  await passGate(data.fillSave, (problem) => problem);
   logTo('fillWrites', { gardenId, binId, layout, expected, requestId, percent });
   const reading = {
     id: requestId,

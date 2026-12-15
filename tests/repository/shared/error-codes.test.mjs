@@ -85,3 +85,9 @@ test('a stale version is a conflict for every mapper that returns an error', () 
   for (const mapper of ['timelineError', 'historyError', 'taskError', 'catalogueError', 'translationError'])
     assert.equal(mappers[mapper]({ code: '40001', message: 'Changed' }).conflict, true, mapper);
 });
+
+test('a timeline failure the app raised itself keeps its own message', () => {
+  const failure = mappers.timelineError(new Error('This activity is no longer pending.'));
+  assert.equal(failure.message, 'This activity is no longer pending.');
+  assert.equal(failure.translationKey, undefined);
+});

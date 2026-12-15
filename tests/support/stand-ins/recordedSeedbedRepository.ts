@@ -27,6 +27,7 @@ export const loadRecordedSeedbed: typeof Real.loadRecordedSeedbed = async (garde
 
 export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = async (gardenId, requestId, details) => {
   const data = fixture();
+  await passGate(data.adjustmentSave, timelineError);
   const plant = (data.seedbedEvents ?? [])
     .flatMap((event) => event.changes)
     .find((change) => plantSelectionKey(change.plant) === details.cropKey)?.plant;

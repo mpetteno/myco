@@ -16,7 +16,6 @@ const gardenKeys = [
   'currentGarden',
   'historyDocument',
   'deniedGardenId',
-  'gardenLoadError',
   'gardenDeletions',
   'gardenDelete',
 ] as const satisfies readonly (keyof StandInFixture)[];
@@ -45,7 +44,6 @@ const catalogueKeys = [
 const recordKeys = [
   'drafts',
   'draftListLoad',
-  'draftLoad',
   'draftSave',
   'draftWrites',
   'tasks',
@@ -54,6 +52,7 @@ const recordKeys = [
   'planWrites',
   'activityProposals',
   'reviseWrites',
+  'reviseSave',
   'unplanSave',
   'unplanResponse',
   'completionSave',
@@ -63,15 +62,15 @@ const recordKeys = [
   'suggestionHistoryLoad',
   'suggestionReads',
   'historyEdits',
-  'historyEditSave',
   'historyDeletes',
-  'historyDelete',
   'outcomeSave',
   'seedbedEvents',
   'seedbedLoad',
+  'adjustmentSave',
   'composterSave',
   'fillReadings',
   'fillWrites',
+  'fillSave',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
 const editorKeys = ['saves', 'save'] as const satisfies readonly (keyof StandInFixture)[];
@@ -80,7 +79,7 @@ const noteKeys = [
   'notes',
   'noteQueries',
   'noteWrites',
-  'noteSave',
+  'noteDelete',
   'photoUpload',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
@@ -99,13 +98,14 @@ const requestGates = {
   loadTimeline: 'timelineLoad',
   savePlan: 'planSave',
   unplan: 'unplanSave',
+  reviseTransplant: 'reviseSave',
   recordCompletion: 'completionSave',
-  editRecord: 'historyEditSave',
-  deleteRecord: 'historyDelete',
   saveOutcome: 'outcomeSave',
   loadSeedbed: 'seedbedLoad',
+  saveSeedbedAdjustment: 'adjustmentSave',
   saveComposter: 'composterSave',
-  saveNote: 'noteSave',
+  saveFillReading: 'fillSave',
+  deleteNote: 'noteDelete',
   saveGarden: 'save',
 } as const satisfies Record<string, GateKey>;
 

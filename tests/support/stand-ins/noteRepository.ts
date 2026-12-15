@@ -1,14 +1,14 @@
 /*
  * The stand-in for noteRepository in the UI tests: the notes are the fixture's `notes`, filtered
  * as the database would, with each query logged in `noteQueries` and each save in `noteWrites`.
- * `noteSave` and `photoUpload` let a test hold or fail a save or an upload.
+ * `noteDelete` and `photoUpload` let a test hold or fail a delete or an upload.
  */
 
 import { targetKey } from '@/domain/notes/noteModel';
 import type { Note } from '@/domain/notes/noteModel';
 import type * as Real from '@/features/notes/api/noteRepository';
 
-import { clone, fixture, logTo, standsInFor } from './fixture';
+import { clone, fixture, logTo, passGate, standsInFor } from './fixture';
 
 export const listNotes: typeof Real.listNotes = async (gardenId, filters) => {
   const data = fixture();
@@ -28,13 +28,13 @@ export const listNotes: typeof Real.listNotes = async (gardenId, filters) => {
 export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedRevision, requestId) => {
   const data = fixture();
   logTo('noteWrites', clone({ gardenId, note, expectedRevision, requestId }));
-  await data.noteSave?.();
   const saved = { ...clone(note), revision: (expectedRevision ?? 0) + 1, createdAt: new Date().toISOString() } as Note;
   data.notes = [saved, ...(data.notes ?? []).filter((item) => item.id !== note.id)];
 };
 
 export const deleteNote: typeof Real.deleteNote = async (_gardenId, note) => {
   const data = fixture();
+  await passGate(data.noteDelete, (problem) => problem);
   data.notes = data.notes?.filter((item) => item.id !== note.id);
 };
 

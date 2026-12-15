@@ -682,6 +682,122 @@ test('a returned manual activity keeps its editable type and checklist after a l
   assert.equal(f().planWrites, undefined);
 });
 
+// A draft with one manual activity already scheduled, and nothing else to plan.
+function scheduledCareFixture() {
+  const fixture = transplantReadinessFixture();
+  fixture.activityProposals = [];
+  fixture.tasks = [
+    {
+      id: 'existing',
+      gardenId: garden.id,
+      sourceDraftId: 'draft-a',
+      bedId: '',
+      activityType: 'care',
+      status: 'planned',
+      title: 'Water seedlings',
+      notes: '',
+      version: 1,
+      order: 1,
+      plannedDate: '2026-03-21',
+    },
+  ];
+  return fixture;
+}
+
+test('Unplan of an activity that is no longer pending says so and changes nothing', async () => {
+  await open(scheduledCareFixture());
+  await editDraft();
+  await click('Plan draft');
+  f().tasks[0].status = 'completed';
+  let requested = false;
+  f().unplanSave = () => {
+    requested = true;
+  };
+  await click('Unplan · Water seedlings');
+  assert.match(currentForm().textContent, /This activity is no longer pending/);
+  assert.equal(requested, false);
+  assert.equal(f().tasks.length, 1);
+  assert.equal(planRows().length, 0);
+});
+
+test('Unplan when the browser cannot store the plan says so and sends no request', async (t) => {
+  await open(scheduledCareFixture());
+  await editDraft();
+  await click('Plan draft');
+  let requested = false;
+  f().unplanSave = () => {
+    requested = true;
+  };
+  t.mock.method(window.Storage.prototype, 'setItem', () => {
+    throw new Error('Quota exceeded');
+  });
+  await click('Unplan · Water seedlings');
+  assert.match(currentForm().textContent, /This browser could not save your Plan edits/);
+  assert.equal(requested, false);
+  assert.equal(f().tasks.length, 1);
+});
+
+test('after Unplan the draft no longer reads as saved', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const fixture = transplantReadinessFixture();
+  fixture.drafts[0].document.seedbed.manual.push({ plant: fixture.plant, seeds: 3 });
+  fixture.tasks = scheduledCareFixture().tasks;
+  await open(fixture);
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Seedbed sowing'), 'Remove from schedule').click());
+  await click('Save draft changes');
+  assert.match(currentForm().textContent, /Draft changes saved/);
+  await click('Unplan · Water seedlings');
+  assert.doesNotMatch(currentForm().textContent, /Draft changes saved/);
+});
+
+test('after Unplan of a transplant its positions can be planned again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(transplantReadinessFixture());
+  await editDraft();
+  await click('Plan draft');
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  await assignTransplant(planCards('Transplant')[0], '2026-04-25');
+  await submit();
+  const scheduled = structuredClone(f().tasks.find((task) => task.activityType === 'transplant'));
+  await click('Plan draft');
+  const card = () => planCards('Transplant')[0];
+  if (!card().open) await act(async () => card().querySelector('summary').click());
+  await act(async () => rowButton(card(), 'Unplan').click());
+  assert.equal(
+    f().tasks.some((task) => task.id === scheduled.id),
+    false,
+  );
+  await assignTransplant(card(), '2026-04-26');
+  await submit();
+  const again = f().tasks.find((task) => task.activityType === 'transplant');
+  assert.deepEqual(again.transplantBatch.positions, scheduled.transplantBatch.positions);
+});
+
+test('a scheduled transplant edit that fails to save says why and stays open', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(transplantReadinessFixture());
+  await editDraft();
+  await click('Plan draft');
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  await assignTransplant(planCards('Transplant')[0], '2026-04-25');
+  await submit();
+  const scheduled = structuredClone(f().tasks.find((task) => task.activityType === 'transplant'));
+  await click('Plan draft');
+  const card = () => planCards('Transplant')[0];
+  if (!card().open) await act(async () => card().querySelector('summary').click());
+  await act(async () => rowButton(card(), 'Edit scheduled batch').click());
+  const chosen = card().querySelector('button[aria-label^="Type A, row"][aria-pressed="true"]');
+  await act(async () => chosen.click());
+  f().failing('reviseTransplant');
+  await act(async () => rowButton(card(), 'Save scheduled batch').click());
+  assert.match(document.body.textContent, /The garden version could not be loaded or saved/);
+  assert.ok(rowButton(card(), 'Save scheduled batch'));
+  assert.equal(chosen.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(f().tasks.find((task) => task.id === scheduled.id).transplantBatch, scheduled.transplantBatch);
+});
+
 // Opens the form that records the whole draft, with one activity already scheduled.
 async function openRecordWholeDraft(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });

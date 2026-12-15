@@ -8,7 +8,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type * as Real from '@/features/gardens/api/gardenRepository';
 import { gardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 
-import { clone, fixture, logTo, offline, refusal, standsInFor } from './fixture';
+import { clone, fixture, logTo, refusal, standsInFor } from './fixture';
 
 export const listGardens: typeof Real.listGardens = async () => {
   const data = fixture();
@@ -18,7 +18,6 @@ export const listGardens: typeof Real.listGardens = async () => {
 
 export const loadGarden: typeof Real.loadGarden = async (id) => {
   const data = fixture();
-  if (data.gardenLoadError) throw gardenStorageError(offline);
   if (id === data.deniedGardenId) throw gardenStorageError(refusal('42501'));
   if (data.currentGarden) return clone(data.currentGarden);
   if (data.historyDocument)

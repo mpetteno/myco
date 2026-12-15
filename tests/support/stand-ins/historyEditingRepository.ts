@@ -15,7 +15,6 @@ const stale = () => historyError(refusal('40001'));
 export const deleteHistoryEntry: typeof Real.deleteHistoryEntry = async (gardenId, eventId, version, requestId) => {
   const data = fixture();
   logTo('historyDeletes', { gardenId, eventId, version, requestId });
-  await data.historyDelete?.();
   const event = data.historyEvents?.find((item) => item.id === eventId);
   if (event && (event.eventVersion ?? 1) !== version) throw stale();
   data.historyEvents = data.historyEvents?.filter((item) => item.id !== eventId);
@@ -25,7 +24,6 @@ export const saveHistoricalEvent: typeof Real.saveHistoricalEvent = async (garde
   const { eventId, document, details } = change;
   const data = fixture();
   logTo('historyEdits', clone({ gardenId, draft, document, details: { ...details }, eventId, requestId }));
-  await data.historyEditSave?.();
   const stored = data.historyEvents?.find((item) => item.id === eventId);
   if (stored && (stored.eventVersion ?? 1) !== (draft.event?.eventVersion ?? 1)) throw stale();
   const event = {

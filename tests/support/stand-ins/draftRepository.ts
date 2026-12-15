@@ -16,7 +16,6 @@ export const listDrafts: typeof Real.listDrafts = async () => {
 };
 
 export const loadDraft: typeof Real.loadDraft = async (id) => {
-  await passGate(() => fixture().draftLoad?.(id), timelineError);
   const draft = fixture().drafts?.find((value) => value.id === id);
   if (!draft) throw timelineError(refusal(errorCodes.notAllowed));
   return clone(draft);
