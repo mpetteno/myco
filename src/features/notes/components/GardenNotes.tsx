@@ -99,7 +99,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
       >
         <div className="mx-auto w-full max-w-5xl">
           {deletion || composer}
-          {/* Kept mounted behind a form once shown, so the feed keeps the pages it has loaded. */}
+          {/* Kept mounted behind a form, so the feed keeps the pages it has loaded. */}
           {notes.listShown && (
             <div className="space-y-5" hidden={!!screen} inert={!!screen}>
               {filterFields}
