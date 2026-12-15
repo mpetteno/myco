@@ -280,6 +280,24 @@ test('an area where no row fits gives "does not fit"', () => {
   assert.ok(codes(crop).includes('suggestions.noFit'));
 });
 
+test(
+  'a crop whose own border distance does not fit the row, or is above the row\'s clearances, gets "does not fit"',
+  { todo: 'red: suggestions offer a crop whose border distance does not fit (Stage 2)' },
+  () => {
+    const noFit = (selected, borderDistanceCm) => {
+      const catalogue = input().catalogue;
+      catalogue.plants[0].borderDistanceCm = borderDistanceCm;
+      const [crop] = suggest(input({ catalogue, plan: plan(selected) })).candidates;
+      return codes(crop).includes('suggestions.noFit');
+    };
+    const other = area({ plant: plant('other') });
+    assert.equal(noFit(other, 15), false, 'the border distance of the crop in the row fits');
+    assert.equal(noFit(other, 50), true, 'two rows do not fit 50 cm from each border of 100 cm');
+    const cleared = { ...other, clearancesCm: { top: 20, right: 20, bottom: 20, left: 20 } };
+    assert.equal(noFit(cleared, 30), true, 'the row keeps 20 cm, below the 30 cm the crop needs');
+  },
+);
+
 test('care inheritance preserves false overrides and harvest advice never establishes ripeness', () => {
   const selected = area({ plant: { ...plant(), cultivarId: 'cultivar', cultivarName: 'Cultivar' } });
   const data = references({
