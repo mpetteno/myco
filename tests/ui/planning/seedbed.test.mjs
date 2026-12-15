@@ -102,32 +102,26 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
   assert.equal(f().drafts.find((item) => item.title === 'Altra bozza').document.seedbed.manual[0].seeds, 9);
 });
 
-test(
-  "the leave prompt's Save waits for a manual sowing and stays when it is not saved",
-  { todo: "red: the manual sowing form answers 'saved' before its save runs (Stage 2)" },
-  async () => {
-    const family = { id: 'family', name: 'Family', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
-    const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Tomato' };
-    await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false } });
-    await editDraft();
-    await click('Plan draft');
-    await click('Seedbed planning');
-    await click('Add manual sowing');
-    await change(document.getElementById('seedbed-crop'), tomato.id);
-    await change(document.getElementById('seedbed-manual-quantity'), '7');
-    f().failing('saveDraft');
-    // The sheet is modal, so no screen opens the leave prompt over it today; the menu behind it is
-    // pressed directly to reach the prompt's Save.
-    const press = (label) =>
-      act(async () =>
-        [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === label).click(),
-      );
-    await act(async () => document.querySelector('button[aria-label="App menu"]').click());
-    await press('Catalogue');
-    await press('Save and leave');
-    assert.match(document.body.textContent, /Unable to leave/);
-    await press('Stay');
-    assert.equal(document.getElementById('seedbed-manual-quantity').value, '7');
-    assert.notEqual(document.querySelector('h1')?.textContent, 'Catalogue');
-  },
-);
+test("the leave prompt's Save waits for a manual sowing and stays when it is not saved", async () => {
+  const family = { id: 'family', name: 'Family', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
+  const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Tomato' };
+  await open({ catalogue: { families: [family], plants: [tomato], cultivars: [], rules: [], isAdmin: false } });
+  await editDraft();
+  await click('Plan draft');
+  await click('Seedbed planning');
+  await click('Add manual sowing');
+  await change(document.getElementById('seedbed-crop'), tomato.id);
+  await change(document.getElementById('seedbed-manual-quantity'), '7');
+  f().failing('saveDraft');
+  // The sheet is modal, so no screen opens the leave prompt over it today; the menu behind it is
+  // pressed directly to reach the prompt's Save.
+  const press = (label) =>
+    act(async () => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === label).click());
+  await act(async () => document.querySelector('button[aria-label="App menu"]').click());
+  await press('Catalogue');
+  await press('Save and leave');
+  assert.match(document.body.textContent, /Unable to leave/);
+  await press('Stay');
+  assert.equal(document.getElementById('seedbed-manual-quantity').value, '7');
+  assert.notEqual(document.querySelector('h1')?.textContent, 'Catalogue');
+});

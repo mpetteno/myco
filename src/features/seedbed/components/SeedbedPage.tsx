@@ -22,7 +22,8 @@ type Props = {
   location?: GardenLocation;
   userId: string;
   disabled: boolean;
-  onSave: (plant: SeedbedPlant, seeds: number) => void | Promise<boolean>;
+  /** Answers whether the sowing was saved. */
+  onSave: (plant: SeedbedPlant, seeds: number) => Promise<boolean>;
 };
 
 export function SeedbedPage({ draft, references, location, userId, disabled, onSave }: Props) {
@@ -116,7 +117,9 @@ export function SeedbedPage({ draft, references, location, userId, disabled, onS
             disabled={disabled}
             onCancel={() => setEditing(undefined)}
             onSave={async (plant, count) => {
-              if ((await onSave(plant, count)) !== false) setEditing(undefined);
+              const saved = await onSave(plant, count);
+              if (saved) setEditing(undefined);
+              return saved;
             }}
           />
         </Sheet>
