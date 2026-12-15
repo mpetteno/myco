@@ -22,12 +22,11 @@ type Props = {
   /** Sits in the notes tab under the workspace header, so the list has no header of its own. */
   embedded: boolean | undefined;
   /** Opened on a new note, so the list is not kept behind it. */
-  startInForm: boolean | undefined;
   subtitle: string;
 };
 
 /** The notes screen on the phone: the list with its filter sheet, and a form over it. */
-export function PhoneNotesPage({ notes, parts, embedded, startInForm, subtitle }: Props) {
+export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
   const { t } = useI18n();
   const { screen, screenOpen, pending, filters } = notes;
 
@@ -43,7 +42,7 @@ export function PhoneNotesPage({ notes, parts, embedded, startInForm, subtitle }
           {parts.deletion}
         </Sheet>
       )}
-      {(!startInForm || !screen) && (
+      {notes.listShown && (
         <div
           ref={notes.scroll}
           hidden={screenOpen}

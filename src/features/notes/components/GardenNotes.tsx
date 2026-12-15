@@ -86,7 +86,6 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
         notes={notes}
         parts={{ header, composer, deletion, filters: filterFields, feed }}
         embedded={display.embedded}
-        startInForm={opening.startInForm}
         subtitle={subtitle}
       />
     );
@@ -100,9 +99,8 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
       >
         <div className="mx-auto w-full max-w-5xl">
           {deletion || composer}
-          {/* Kept mounted behind a form, so the feed keeps the pages it has loaded; not read when
-              the notes open on a new note. */}
-          {(!opening.startInForm || !screen) && (
+          {/* Kept mounted behind a form once shown, so the feed keeps the pages it has loaded. */}
+          {notes.listShown && (
             <div className="space-y-5" hidden={!!screen} inert={!!screen}>
               {filterFields}
               {feed}

@@ -56,18 +56,14 @@ test('on a computer, the list read again after a delete keeps the notes that wer
   assert.deepEqual(shown(), ['Note of day 4', 'Note of day 3', 'Note of day 2', 'Note of day 1']);
 });
 
-test(
-  'on a computer, notes opened on a new note keep the loaded notes after a delete',
-  { todo: 'red: the list behind a form is not kept when the notes opened on a new note (Stage 2)' },
-  async () => {
-    await open({ notes: structuredClone(notes), notesPageSize: 2 });
-    await click('Add note');
-    await change(currentForm().querySelector('textarea'), 'Note of day 6');
-    await submit();
-    await click('Load more');
-    assert.deepEqual(shown(), ['Note of day 6', 'Note of day 5', 'Note of day 4', 'Note of day 3']);
-    await click('Delete note');
-    await click('Delete note');
-    assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4', 'Note of day 3', 'Note of day 2']);
-  },
-);
+test('on a computer, notes opened on a new note keep the loaded notes after a delete', async () => {
+  await open({ notes: structuredClone(notes), notesPageSize: 2 });
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Note of day 6');
+  await submit();
+  await click('Load more');
+  assert.deepEqual(shown(), ['Note of day 6', 'Note of day 5', 'Note of day 4', 'Note of day 3']);
+  await click('Delete note');
+  await click('Delete note');
+  assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4', 'Note of day 3', 'Note of day 2']);
+});
