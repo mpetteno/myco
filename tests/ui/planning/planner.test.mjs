@@ -610,12 +610,33 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
     [replacement.plannedDate, replacement.title, replacement.notes],
     ['2026-03-25', 'Seedbed first batch', 'Keep the tray indoors.'],
   );
-  // The returned batch takes the proposal's unbuffered count (6) instead of the saved 8, so seed counts are not compared.
+  // Seed counts are compared in the todo test below.
   const destinations = (plan) =>
     plan.map((line) => [line.plant, line.buffer, line.sources.map(({ bedId, areaId }) => [bedId, areaId])]);
   assert.deepEqual(destinations(replacement.seedbedPlan), destinations(original.seedbedPlan));
   assert.deepEqual(f().tasks[0], partner);
 });
+
+test(
+  'a sowing scheduled again after Unplan keeps its saved seed plan',
+  { todo: "red: Unplan restores the proposal's seed plan, from before the survival buffer (Stage 2)" },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+    await open(transplantReadinessFixture());
+    await editDraft();
+    await click('Plan draft');
+    await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+    await assignTransplant(planCards('Transplant')[0], '2026-04-25');
+    await submit();
+    const original = structuredClone(f().tasks.find((task) => task.activityType === 'seedbed_sowing'));
+    await click('Plan draft');
+    await click('Unplan · Seedbed sowing · Type A');
+    await submit();
+    const replacement = f().tasks.find((task) => task.activityType === 'seedbed_sowing');
+    assert.notEqual(replacement.id, original.id);
+    assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
+  },
+);
 
 test('a returned manual activity keeps its editable type and checklist after a lost response and reload', async () => {
   const fixture = transplantReadinessFixture();

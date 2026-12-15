@@ -26,11 +26,7 @@ test('two rows keep the requested spacing and maximise balanced border gaps unti
     assert.equal(layout.error, null);
     const preview = model.previewPlanting(draft, size);
     assert.equal(preview.counts[0].rows, 2);
-    // A tight gap is flagged on the first of its two rows.
-    assert.deepEqual(
-      preview.rowGuides.map((row) => row.warning),
-      [widthCm < 70, false],
-    );
+    assert.equal(preview.rowGuides[0].warning, widthCm < 70);
     assert.ok(
       model
         .getAreaMeasurements(draft, area, size)
@@ -97,14 +93,30 @@ test('tight rows produce warning measurements and guides while the plan remains 
   assert.equal(preview.counts[0].rows, 4);
   assert.ok(measurements.filter((item) => item.kind === 'row-gap').every((item) => item.warning));
   assert.deepEqual(
-    preview.rowGuides.map((row) => row.warning),
-    [true, true, true, false],
-    'a tight gap is flagged on the first of its two rows',
+    preview.rowGuides.slice(0, 3).map((row) => row.warning),
+    [true, true, true],
   );
   assert.ok(measurements.filter((item) => item.kind === 'border').every((item) => !item.warning));
   const safe = row({ rowCount: 2 });
   assert.ok(model.getAreaMeasurements(areaPlan(safe), safe, bed).every((item) => !item.warning));
 });
+
+test(
+  'a tight gap flags both of its rows',
+  { todo: 'red: a tight gap marks only the first of its two rows (Stage 2)' },
+  () => {
+    const tightPair = row({ widthCm: 60, rowCount: 2 });
+    assert.deepEqual(
+      model.previewPlanting(areaPlan(tightPair), { ...bed, widthCm: 60 }).rowGuides.map((guide) => guide.warning),
+      [true, true],
+    );
+    const tightFour = row({ rowCount: 4 });
+    assert.deepEqual(
+      model.previewPlanting(areaPlan(tightFour), bed).rowGuides.map((guide) => guide.warning),
+      [true, true, true, true],
+    );
+  },
+);
 
 test('measurements remain bounded and malformed spacing does not produce invalid drawing coordinates', () => {
   const area = row({ widthCm: 100, lengthCm: 200, rowCount: 13 });
