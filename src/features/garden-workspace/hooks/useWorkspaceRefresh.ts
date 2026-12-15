@@ -98,6 +98,8 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     if (work.status === 'rejected') return;
     ws.setTasks(work.value.tasks);
     ws.setEvents(work.value.events);
+    // Every refresh reads the recorded garden again, so a failed read is retried by any of them.
+    ws.setActualAttempt((value) => value + 1);
     if (!updateInspection || inspectionRequest !== ws.inspectionRequest()) return;
     const selected = ws.inspectionRef.current;
     if (inspectCurrentLayout) await inspect(() => readDate(metadata.id, dayKey(), work.value.events));
@@ -112,7 +114,8 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   }
 
   const currentEvent = latestRecorded(events);
-  // Read once when a load of the recorded garden starts; only the values listed below start one.
+  // Read once when a load of the recorded garden starts; only the values listed below start one,
+  // and every successful refresh bumps the attempt.
   const actualContext = useEffectEvent(() => ({
     eventId: currentEvent?.id,
     ws,
@@ -154,7 +157,6 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
   ]);
 
   function refreshPhone() {
-    ws.setActualAttempt((value) => value + 1);
     void refresh();
   }
 
