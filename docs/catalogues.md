@@ -9,7 +9,7 @@ of growing windows. Resolve an unsaved entry before leaving its form.
 Opening the catalogue keeps the garden editor mounted and preserves its draft.
 
 There is one catalogue for the whole app. All signed-in users may browse and
-search its families, plant types and companion rules. Administrators may add and
+search its families and plant types. Administrators may add and
 edit entries. Garden ownership or editor access does not grant this role.
 A fresh database starts with an empty catalogue: migrations add no entries.
 Import production's catalogue ([Catalogue transfer](deployment.md#catalogue-transfer))
@@ -122,7 +122,8 @@ spacing inheritance, companion precedence and Supabase repository requests.
 Tests create no live users and populate no live catalogue data.
 
 For browser review, open the catalogue as an administrator, add two families and
-plant types, set defaults and overrides, and add a companion or caution rule.
+plant types, set defaults and overrides, and add a companion or caution rule in a
+crop's editor.
 Open it in an ordinary account to verify browsing without editing controls.
 
 ## Crops, cultivars and reference guidance
@@ -387,8 +388,7 @@ inspect them without write controls. The original entry form stays mounted and
 keeps its unsaved fields. Save new or changed original text before translating it.
 Scientific names, codes, numeric fields and search inputs remain canonical.
 Supported editable fields show a translated preview beneath the original.
-Relationship options use translated labels where available. Companion rule
-search matches the displayed labels and notes as well as saved source text.
+Relationship options use translated labels where available.
 
 The interface language is chosen in **Menu → Account** and stored in the current
 user's Supabase Auth metadata. English, Italian and browser-language mode are

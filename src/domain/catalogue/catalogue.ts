@@ -68,8 +68,6 @@ export type FamilyDetails = Omit<PlantFamily, 'id' | 'version'>;
 
 export type PlantDetails = Omit<PlantType, 'id' | 'version'>;
 
-export type RuleDetails = Omit<CompanionRule, 'id' | 'version'>;
-
 /** How two crops stand as neighbours; unknown when no rule names the pair. */
 export type CompanionVerdict = CompanionRule['relationship'] | 'unknown';
 

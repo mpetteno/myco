@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { Catalogue, CompanionRule, CompanionTarget, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
+import type { Catalogue, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -8,8 +8,8 @@ import { Hint } from '@/shared/ui/Hint';
 
 import { CatalogueEntryRow } from './CatalogueEntryRow';
 
-export type CatalogueSection = 'families' | 'plants' | 'companions';
-export type CatalogueSelection = PlantFamily | PlantType | CompanionRule;
+export type CatalogueSection = 'families' | 'plants';
+export type CatalogueSelection = PlantFamily | PlantType;
 
 type CatalogueEntriesProps = {
   data: Catalogue;
@@ -63,18 +63,6 @@ export function CatalogueEntries({
       }
     />
   );
-  const targetName = (target: CompanionTarget) => {
-    if (target.kind === 'family') {
-      const item = data.families.find((row) => row.id === target.id);
-      return `${item ? familyName(item) : t('catalogue.unknownFamily')} (${t('catalogue.label.family')})`;
-    }
-    if (target.kind === 'cultivar') {
-      const item = data.cultivars?.find((row) => row.id === target.id);
-      return `${item ? display.name('plant_cultivars', item) : t('catalogue.unknownCultivar')} (${t('catalogue.label.cultivar')})`;
-    }
-    const item = data.plants.find((row) => row.id === target.id);
-    return `${item ? cropName(item) : t('catalogue.unknownPlant')} (${t('catalogue.label.crop')})`;
-  };
   let cards: readonly ReactNode[];
   if (section === 'families') {
     const matches = data.families
@@ -85,7 +73,7 @@ export function CatalogueEntries({
       )
       .sort((a, b) => familyName(a).localeCompare(familyName(b), locale));
     cards = matches.map((item) => card(item, familyName(item), onOpen ? () => onOpen(item, matches) : undefined));
-  } else if (section === 'plants') {
+  } else {
     const matches = data.plants
       .filter((item) =>
         match(
@@ -99,18 +87,6 @@ export function CatalogueEntries({
       return onGuidance && (() => onGuidance(item));
     };
     cards = matches.map((item) => card(item, cropName(item), openCrop(item)));
-  } else {
-    cards = data.rules
-      .map((entry) => ({ entry, title: `${targetName(entry.first)} + ${targetName(entry.second)}` }))
-      .filter(({ entry, title }) => {
-        const relationship = t(
-          entry.relationship === 'companion' ? 'catalogue.companionSuggestion' : 'translation.caution',
-        );
-        const notes = display.field('companion_rules', { id: entry.id, version: entry.version }, 'notes', entry.notes);
-        return match(`${title} ${relationship} ${entry.relationship} ${notes} ${entry.notes}`);
-      })
-      .sort((a, b) => a.title.localeCompare(b.title, locale))
-      .map(({ entry, title }) => card(entry, title));
   }
   return cards.length ? (
     <ul className="space-y-3">{cards}</ul>

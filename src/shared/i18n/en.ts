@@ -101,7 +101,6 @@ export const en = {
   'location.save': 'Save location',
   'location.calendarFailed': 'Could not load calendar guidance. Try again.',
 
-  'catalogue.companionSuggestion': 'Companion suggestion',
   'catalogue.unsavedOverride': 'Unsaved override',
   'catalogue.suggestedCompanions': 'Suggestions',
   'catalogue.favourablePredecessors': 'Favourable after',
@@ -126,7 +125,6 @@ export const en = {
   'catalogue.rotationException': 'Exception to the automatic family rule',
   'catalogue.automaticRotationHint':
     'Own family is avoided automatically. Explicit rules take precedence; rotation intervals still apply.',
-  'catalogue.companionTarget': 'Companion crop, cultivar or family',
   'catalogue.addCalendarActivity': 'Add calendar activity',
   'catalogue.willRemove': 'Will be removed when you save.',
   'catalogue.undo': 'Undo',
