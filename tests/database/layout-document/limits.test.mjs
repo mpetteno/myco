@@ -59,7 +59,6 @@ const seedbed = {
 };
 
 const plant = { id: 'type-a', name: 'Type A', typeVersion: 1 };
-const link = (values) => ({ links: [{ bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a:', ...values }], manual: [] });
 
 const cases = [
   ['the name of an area', 'MAX_NAME_LENGTH', plans, (n) => [rows({ name: text(n) })]],
@@ -125,8 +124,6 @@ const cases = [
     seedbed,
     (n) => ({ links: [], manual: [{ plant: { ...plant, name: text(n) }, seeds: 1 }] }),
   ],
-  ['the plants a seedbed row is for', 'MAX_PREVIEW_PLANTS', seedbed, (n) => link({ sowTarget: n })],
-  ['the seeds a seedbed row sows', 'MAX_DESTINATION_SEEDS', seedbed, (n) => link({ sowCount: n })],
 ];
 
 for (const [what, constant, side, build] of cases)

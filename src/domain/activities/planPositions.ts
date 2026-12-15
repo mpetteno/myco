@@ -11,7 +11,7 @@ import { positionReservations } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, Scope } from './draftActivityPlan';
 import { positionCropKey, positionCropScopeKey, positionScopeKey } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
-import { defaultTransplantSource, plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
+import { plantedPositions, positionsForCrop, transplantArea } from './transplantPositions';
 import type { TransplantArea, TransplantBatch } from './transplantPositions';
 
 /** The batch a transplant row plants, and the positions still free for it. */
@@ -76,7 +76,7 @@ export function transplantPositionPlans(
       const preferred = choices.find((other) => !other.transplantBatch);
       const batch = row.transplantBatch ?? {
         cropKey,
-        source: defaultTransplantSource(garden, row, cropKey),
+        source: 'external',
         positions: preferred?.id === row.id && row.plannedDate ? available : [],
       };
       return [[row.id, { batch, available }] as const];

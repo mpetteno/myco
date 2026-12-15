@@ -490,16 +490,6 @@ begin
       if jsonb_typeof(item->field) is distinct from 'string' or btrim(item->>field) = ''
         or length(item->>field) > 257 then return false; end if;
     end loop;
-    if item ? 'sowTarget' then
-      if jsonb_typeof(item->'sowTarget') is distinct from 'number' then return false; end if;
-      quantity := (item->>'sowTarget')::numeric;
-      if quantity <> trunc(quantity) or quantity not between 1 and 20000 then return false; end if;
-    end if;
-    if item ? 'sowCount' then
-      if jsonb_typeof(item->'sowCount') is distinct from 'number' then return false; end if;
-      quantity := (item->>'sowCount')::numeric;
-      if quantity <> trunc(quantity) or quantity not between 1 and 2000000 then return false; end if;
-    end if;
   end loop;
 
   for item in select value from jsonb_array_elements(seedbed->'manual') loop

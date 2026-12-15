@@ -11,13 +11,11 @@ import {
 import { CountField } from '@/features/planning/components/CountField';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
 
 /** The seeds a sowing takes: a count per destination area, or one quantity for a sowing with no destination. */
 export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
-  const { review, garden, reference, seedbedLinks, transplantOptionsByLink, changeRow, overrideSowingCount } =
-    usePlanner();
+  const { review, garden, reference, changeRow } = usePlanner();
   const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
   return (
     <>
@@ -30,12 +28,8 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
               cropKey: plantSelectionKey(line.plant),
             };
             const key = seedbedLinkKey(link);
-            const currentLink = seedbedLinks.get(key);
-            const target =
-              destination.transplantTarget ??
-              (!row.sowingBatchId ? (currentLink?.sowTarget ?? transplantOptionsByLink.get(key)?.planned) : undefined);
+            const target = destination.transplantTarget;
             const recommendation = target && seedbedRecommendation(target, line.plant, reference.references);
-            const editable = reference.loaded && (!!row.sowingBatchId || !!currentLink);
             return (
               <div key={key} className="space-y-1 text-sm">
                 <CountField
@@ -43,31 +37,24 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
                   count={destination.count}
                   minimum={1}
                   maximum={MAX_DESTINATION_SEEDS}
-                  disabled={!editable}
-                  onCount={(count) => {
-                    if (row.sowingBatchId)
-                      changeRow(row.id, {
-                        seedbedPlan: row.seedbedPlan?.map((value) =>
-                          value === line
-                            ? {
-                                ...line,
-                                planned: line.planned - destination.count + count,
-                                sources: line.sources.map((value) =>
-                                  value === destination ? { ...value, count } : value,
-                                ),
-                              }
-                            : value,
-                        ),
-                      });
-                    else overrideSowingCount(link, count);
-                  }}
+                  disabled={!reference.loaded}
+                  onCount={(count) =>
+                    changeRow(row.id, {
+                      seedbedPlan: row.seedbedPlan?.map((value) =>
+                        value === line
+                          ? {
+                              ...line,
+                              planned: line.planned - destination.count + count,
+                              sources: line.sources.map((value) =>
+                                value === destination ? { ...value, count } : value,
+                              ),
+                            }
+                          : value,
+                      ),
+                    })
+                  }
                 />
                 {reference.loaded && recommendation && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
-                {editable && !row.sowingBatchId && currentLink?.sowCount !== undefined && (
-                  <Button type="button" width="auto" variant="secondary" onClick={() => overrideSowingCount(link)}>
-                    {t('seedbed.useSuggestedQuantity')}
-                  </Button>
-                )}
               </div>
             );
           }),

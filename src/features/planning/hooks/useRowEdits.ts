@@ -6,35 +6,20 @@
 
 import { draftRowKey, savedRow } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import type { SeedbedLink } from '@/domain/seedbed/seedbed';
-import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 
 import type { Planner } from './plannerContext';
 
 export type RowEdits = Pick<
   Planner,
-  'overrideSowingCount' | 'clearTransplantDay' | 'addRow' | 'changeRow' | 'revealActivity' | 'stageRemoval'
+  'clearTransplantDay' | 'addRow' | 'changeRow' | 'revealActivity' | 'stageRemoval'
 > & { undoRemoval: (id: string) => void };
 
 /** Edits the rows. */
 export function useRowEdits(plan: Plan): RowEdits {
-  const { setRows, setInitialRows, setSeedbedChanges, setSaved, setError, setActivityStatus, setUnplannedTitle } = plan;
+  const { setRows, setInitialRows, setSaved, setError, setActivityStatus, setUnplannedTitle } = plan;
   const { initialRows, hiddenRows, visibleRows, allRows, visibleIds, cardForItem, sowingCardForItem } = plan;
   const { stagedRemovals, setStagedRemovals, openPlannerActivity, focusAfterUpdate } = plan;
-
-  function overrideSowingCount(link: SeedbedLink, sowCount?: number) {
-    const key = seedbedLinkKey(link);
-    setSeedbedChanges((current) => {
-      const change = current.get(key);
-      return new Map(current).set(key, {
-        ...(change ?? { countOnly: true }),
-        link: { ...(change?.link ?? link), sowCount },
-      });
-    });
-    setSaved(false);
-    setError('');
-  }
 
   // A suggested row stays, without its date and positions; a row added for this day goes.
   function clearTransplantDay(row: PlannerRow) {
@@ -106,14 +91,11 @@ export function useRowEdits(plan: Plan): RowEdits {
     }
   }
 
-  function stageRemoval(
-    row: PlannerRow,
-    { removeCrops = false, positionsOnly = false }: { removeCrops?: boolean; positionsOnly?: boolean } = {},
-  ) {
+  function stageRemoval(row: PlannerRow, { positionsOnly = false }: { positionsOnly?: boolean } = {}) {
     setSaved(false);
     setActivityStatus('');
     focusAfterUpdate(plan.removalReviewId);
-    setStagedRemovals((current) => [...current, { row, removeCrops, positionsOnly }]);
+    setStagedRemovals((current) => [...current, { row, positionsOnly }]);
     setRows((current) => current.filter((value) => value.id !== row.id));
     setError('');
   }
@@ -128,5 +110,5 @@ export function useRowEdits(plan: Plan): RowEdits {
     setError('');
   }
 
-  return { overrideSowingCount, clearTransplantDay, addRow, changeRow, revealActivity, stageRemoval, undoRemoval };
+  return { clearTransplantDay, addRow, changeRow, revealActivity, stageRemoval, undoRemoval };
 }

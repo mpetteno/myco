@@ -977,7 +977,7 @@ test('seedbed sowing can store a quantity above the transplant position limit', 
     garden,
     layout([cropArea, neighbour], {
       seedbed: {
-        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, sowCount: 25000 }],
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
         manual: [],
       },
     }),

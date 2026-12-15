@@ -34,52 +34,26 @@ const keyOf = ({ bedId, areaId, cropKey }) => JSON.stringify([bedId, areaId, cro
 const saved = (...links) => new Map(links.map((item) => [keyOf(item), item]));
 const garden = (...links) => ({ id: 'garden', beds: [], seedbed: { links, manual: [] } });
 
-test('without a change that applies, the garden is the same object', () => {
-  const draft = garden(link({ sowCount: 12 }));
-  const links = saved(...draft.seedbed.links);
-
-  assert.equal(gardenWithSeedbedChanges(draft, links, new Map()), draft);
-  const sameCount = new Map([[keyOf(link()), { countOnly: true, link: link({ sowCount: 12 }) }]]);
-  assert.equal(gardenWithSeedbedChanges(draft, links, sameCount), draft);
-  const unknownLink = new Map([
-    [keyOf(link({ cropKey: 'kale' })), { countOnly: true, link: link({ cropKey: 'kale' }) }],
-  ]);
-  assert.equal(gardenWithSeedbedChanges(draft, links, unknownLink), draft);
+test('without a change, the garden is the same object', () => {
+  const draft = garden(link({ transplantOnly: true }));
+  assert.equal(gardenWithSeedbedChanges(draft, saved(...draft.seedbed.links), new Map()), draft);
 });
 
-test('a count override replaces or clears the number of seeds of a saved link', () => {
-  const draft = garden(link({ sowCount: 12 }), link({ cropKey: 'chard' }));
-  const links = saved(...draft.seedbed.links);
-  const change = (sowCount) => new Map([[keyOf(link()), { countOnly: true, link: link({ sowCount }) }]]);
-
-  assert.deepEqual(gardenWithSeedbedChanges(draft, links, change(20)).seedbed.links, [
-    link({ sowCount: 20 }),
-    link({ cropKey: 'chard' }),
-  ]);
-  assert.deepEqual(gardenWithSeedbedChanges(draft, links, change(undefined)).seedbed.links, [
-    link(),
-    link({ cropKey: 'chard' }),
-  ]);
-});
-
-test('a transplant added by hand takes its link over: managed by the plan, for transplanting only', () => {
-  const draft = garden(link({ sowCount: 12, sowTarget: 10 }));
+test('a transplant added by hand adds its link, managed by the plan and for transplanting only', () => {
+  const draft = garden(link({ transplantOnly: true }));
   const links = saved(...draft.seedbed.links);
   const taken = { sowingManagedInPlanner: true, transplantOnly: true };
-
-  const existing = new Map([[keyOf(link()), { link: link(), manualTransplantId: 'row' }]]);
-  assert.deepEqual(gardenWithSeedbedChanges(draft, links, existing).seedbed.links, [link(taken)]);
 
   const added = new Map([
     [keyOf(link({ cropKey: 'kale' })), { link: link({ cropKey: 'kale' }), manualTransplantId: 'row' }],
   ]);
   assert.deepEqual(gardenWithSeedbedChanges(draft, links, added).seedbed.links, [
-    link({ sowCount: 12, sowTarget: 10 }),
+    link({ transplantOnly: true }),
     link({ cropKey: 'kale', ...taken }),
   ]);
 
-  const already = garden(link({ transplantOnly: true }));
-  assert.equal(gardenWithSeedbedChanges(already, saved(...already.seedbed.links), existing), already);
+  const existing = new Map([[keyOf(link()), { link: link(), manualTransplantId: 'row' }]]);
+  assert.equal(gardenWithSeedbedChanges(draft, links, existing), draft);
 });
 
 const leek = { id: 'leek', name: 'Leek' };

@@ -32,14 +32,13 @@ import {
   rowButton,
   submit,
   transplantReadinessFixture,
+  withManualSowing,
   visible,
 } from '../../support/ui/workspace.mjs';
 
-async function stageSowingCropRemoval(row = planRows().find((item) => rowButton(item, 'Remove crops from draft'))) {
-  const action = rowButton(row, 'Remove crops from draft');
-  const details = action.closest('details');
-  if (!details.open) await act(async () => details.querySelector('summary').click());
-  await act(async () => action.click());
+// Stages the removal of a sowing, by default the first one in the plan.
+async function stageSowingRemoval(row = activityRow('Seedbed sowing')) {
+  await act(async () => rowButton(row, 'Remove from schedule').click());
 }
 
 test('saving a removed sowing updates its draft object and keeps the transplant activity', async (t) => {
@@ -91,7 +90,7 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
 
 test('removing the only activity in focused Plan can save and leave', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Advice');
   const card = visible('#garden-advice article').find((item) =>
@@ -116,7 +115,7 @@ test('removing the only activity in focused Plan can save and leave', async (t) 
 
 test('saved sowing removals survive a reload and apply only to their draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   fixture.drafts.push({ ...structuredClone(fixture.drafts[0]), id: 'draft-b', title: 'Summer' });
   await open(fixture);
   await editDraft();
@@ -145,7 +144,7 @@ test('saved sowing removals survive a reload and apply only to their draft', asy
 
 test('a dated transplant can be scheduled separately after saving its sowing removal', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   const transplant = () => planCards('Transplant')[0];
@@ -230,7 +229,10 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
   const row = patternArea('single', { lengthCm: 100 });
   const newBed = { ...garden.beds[0], id: 'new-bed', name: 'New bed', xCm: 150, areaPlan: patternPlan(row) };
   const saved = draft('draft-a', 'Spring', { ...garden, beds: [...garden.beds, newBed] });
-  saved.document.seedbed = { links: [{ bedId: newBed.id, areaId: row.id, cropKey: row.pattern.plant.id }], manual: [] };
+  saved.document.seedbed = {
+    links: [{ bedId: newBed.id, areaId: row.id, cropKey: row.pattern.plant.id, transplantOnly: true }],
+    manual: [],
+  };
   await open({
     drafts: [saved],
     activityProposals: ({ garden: current }) =>
@@ -253,7 +255,7 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
   const layout = activityRow('Layout work');
   assert.deepEqual(
     planCards('').map((card) => card.querySelector(':scope > summary > span > span').textContent),
-    ['Transplant · Type A · Area 1', 'Seedbed sowing · Type A', 'Layout work'],
+    ['Transplant · Type A · Area 1', 'Layout work'],
   );
   assert.equal(layout.querySelector('legend').textContent, 'Layout work');
   await act(async () => rowButton(layout, 'Remove from schedule').click());
@@ -393,7 +395,7 @@ test('removing a manual activity with no editor object preserves the selected be
 
 test('save and leave saves a removal and keeps an edited, unscheduled transplant in Plan', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   const transplant = () => planCards('Transplant')[0];
@@ -422,7 +424,7 @@ test('save and leave saves a removal and keeps an edited, unscheduled transplant
 
 test('save and leave keeps draft dates and manual activities without scheduling either', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   await open(fixture);
   await editDraft();
   await click('Plan draft');
@@ -453,29 +455,17 @@ test('save and leave keeps draft dates and manual activities without scheduling 
   assert.equal(document.querySelector('dialog[open]'), null);
 });
 
-test('staged sowing removal can be undone or discarded, and save and leave clears the crop in the draft', async (t) => {
+test('staged sowing removal can be undone or discarded, and save and leave takes its seeds out of the draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
-  const original = fixture.drafts[0].document.beds[0].areaPlan.areas[0];
-  original.mulch = mulchArea().layers;
+  const fixture = withManualSowing(transplantReadinessFixture());
   const initialDocument = structuredClone(fixture.drafts[0].document);
-  fixture.activityProposals = (source) => [
-    ...plantingProposalsFor(source),
-    {
-      type: 'mulch',
-      bedId: fixture.bed.id,
-      areaId: original.id,
-      changes: [{ facet: 'mulch', bed: fixture.bed.id, area: original.id, before: [], after: original.mulch }],
-    },
-  ];
   await open(fixture);
   await editDraft();
   await click('Plan draft');
   await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
-  assert.equal(rowButton(activityRow('Seedbed sowing'), 'Remove crops from draft').closest('details').open, false);
-  await stageSowingCropRemoval();
+  await stageSowingRemoval();
   const summary = currentForm().querySelector('section[aria-labelledby]');
-  assert.match(summary.textContent, /Pending sowing removals.*Type A.*Herbs · Area 1/s);
+  assert.match(summary.textContent, /Pending sowing removals.*Type A.*Extra seeds to remove · 8/s);
   assert.equal(document.activeElement, summary);
   assert.equal(button('Schedule activities').disabled, true);
   assert.equal(f().draftWrites, undefined);
@@ -484,14 +474,14 @@ test('staged sowing removal can be undone or discarded, and save and leave clear
   assert.ok(restored.open);
   assert.equal(document.activeElement, restored.querySelector(':scope > summary'));
   assert.equal(planDay(restored, '2026-03-20').getAttribute('aria-pressed'), 'true');
-  await stageSowingCropRemoval();
+  await stageSowingRemoval();
   await click('Back to draft');
   await click('Discard and leave');
   assert.deepEqual(f().drafts[0].document, initialDocument);
   assert.equal(f().draftWrites, undefined);
 
   await click('Plan draft');
-  await stageSowingCropRemoval();
+  await stageSowingRemoval();
   await click('Back to draft');
   await click('Save and leave');
   assert.equal(currentForm(), undefined);
@@ -499,88 +489,11 @@ test('staged sowing removal can be undone or discarded, and save and leave clear
   assert.equal(f().draftWrites[0].version, 1);
   assert.equal(f().planWrites, undefined);
   const updated = f().drafts[0].document;
-  const { pattern, rowCount, rowSpacingCm, rowDirection, ...area } = original;
-  assert.deepEqual(updated.beds[0].areaPlan.areas, [{ ...area, kind: 'unplanted', prepared: true }]);
-  assert.deepEqual(updated.seedbed, { links: [], manual: [] });
+  assert.deepEqual(updated.beds, initialDocument.beds);
+  assert.deepEqual(updated.seedbed, { ...initialDocument.seedbed, manual: [] });
   await click('Plan draft');
   assert.match(visible('section[aria-label="Seedbed"]')[0].textContent, /Plan a sowing from a transplant card/);
-  assert.deepEqual(
-    planRows().map((row) => row.querySelector('legend').textContent),
-    ['Mulch · Area 1'],
-  );
-});
-
-test('saving a shared sowing removal preserves other cultivars, mulch, and unaffected activity edits', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
-  const early = { ...fixture.plant, cultivarId: 'early', cultivarName: 'Early', cultivarVersion: 1 };
-  const late = { ...fixture.plant, cultivarId: 'late', cultivarName: 'Late', cultivarVersion: 1 };
-  const mixed = patternArea('alternating', { mulch: mulchArea().layers });
-  mixed.pattern.entries[0].plant = early;
-  mixed.pattern.entries[1].plant = late;
-  const second = patternArea('single', { id: 'second', yCm: 200, lengthCm: 100 });
-  second.pattern.plant = early;
-  const third = patternArea('single', { id: 'third', yCm: 300, lengthCm: 100 });
-  const bed = { ...fixture.bed, lengthCm: 400, areaPlan: patternPlan(mixed, second, third) };
-  fixture.garden.beds = [bed];
-  fixture.drafts[0].document.beds = [bed];
-  const earlyLinks = [mixed, second].map((area) => ({ bedId: bed.id, areaId: area.id, cropKey: `${early.id}:early` }));
-  const lateLink = { bedId: bed.id, areaId: mixed.id, cropKey: `${late.id}:late` };
-  fixture.drafts[0].document.seedbed = {
-    links: [...earlyLinks, lateLink],
-    manual: [
-      { plant: early, seeds: 4 },
-      { plant: late, seeds: 3 },
-    ],
-  };
-  fixture.activityProposals = (source) => [
-    ...plantingProposalsFor(source),
-    {
-      type: 'mulch',
-      bedId: bed.id,
-      areaId: third.id,
-      changes: [{ facet: 'mulch', bed: bed.id, area: third.id, before: [], after: mulchArea().layers }],
-    },
-  ];
-  await open(fixture);
-  await editDraft();
-  await click('Plan draft');
-  const earlySowing = planRows().find(
-    (row) => row.querySelector('legend').textContent === 'Seedbed sowing · Type A · Early',
-  );
-  const mulch = planRows().find((row) => row.querySelector('legend').textContent.startsWith('Mulch'));
-  await choosePlanDate(mulch, '2026-03-25');
-  await change(mulch.querySelector('textarea'), 'Cover the paths first.');
-  await stageSowingCropRemoval(earlySowing);
-  const summary = currentForm().querySelector('section[aria-labelledby]');
-  assert.match(summary.textContent, /Early.*Herbs · Area 1.*Herbs · Area 2.*Extra seeds to remove · 4/s);
-  assert.doesNotMatch(summary.textContent, /Late/);
-  await click('Back to draft');
-  assert.equal(button('Save and leave').disabled, false);
-  await click('Stay');
-  await click('Save draft changes');
-  assert.equal(f().draftWrites.length, 1);
-  assert.equal(f().planWrites, undefined);
-  const saved = f().drafts[0].document;
-  assert.deepEqual(saved.seedbed, { links: [lateLink], manual: [{ plant: late, seeds: 3 }] });
-  const [trimmed, unplanted, untouched] = saved.beds[0].areaPlan.areas;
-  const { pattern: oldPattern, ...mixedSettings } = mixed;
-  assert.deepEqual(trimmed, { ...mixedSettings, pattern: { kind: 'single', plant: late, plantSpacingCm: 30 } });
-  assert.equal(unplanted.kind, 'unplanted');
-  assert.equal(unplanted.id, second.id);
-  assert.deepEqual(untouched, third);
-  const headings = planRows().map((row) => row.querySelector('legend').textContent);
-  assert.ok(headings.some((title) => title.startsWith('Seedbed sowing') && title.includes('Late')));
-  assert.ok(headings.every((title) => !title.includes('Early') && title !== 'Transplant · Area 2'));
-  assert.equal(planDay(mulch, '2026-03-25').getAttribute('aria-pressed'), 'true');
-  assert.equal(mulch.querySelector('textarea').value, 'Cover the paths first.');
-  for (const row of planRows().filter((row) => row !== mulch)) await choosePlanDate(row, '2026-03-28');
-  await submit();
-  assert.ok(f().planWrites.every((write) => write.source.version === 2));
-  assert.equal(
-    f().planWrites.find((write) => write.details.activityType === 'mulch').details.notes,
-    'Cover the paths first.',
-  );
+  assert.equal(planCards('Seedbed sowing').length, 0);
 });
 
 test('removing a manually added extras-only sowing clears the extra seeds and keeps the bed', async (t) => {
@@ -593,7 +506,7 @@ test('removing a manually added extras-only sowing clears the extra seeds and ke
   await editDraft();
   await manualPlan();
   await change(field('Activity'), 'seedbed_sowing');
-  await stageSowingCropRemoval(planRows().find((row) => row.querySelector('select')));
+  await stageSowingRemoval(planRows().find((row) => row.querySelector('select')));
   assert.match(currentForm().textContent, /Extra seeds to remove · 7/);
   await click('Save draft changes');
   assert.equal(f().draftWrites.length, 1);
@@ -604,10 +517,10 @@ test('removing a manually added extras-only sowing clears the extra seeds and ke
 
 test('a stale draft leaves the removal staged and preserves the newer draft', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
-  await stageSowingCropRemoval();
+  await stageSowingRemoval();
   f().drafts[0].version += 1;
   f().drafts[0].document.seedbed.manual.push({ plant: f().plant, seeds: 5 });
   const latest = structuredClone(f().drafts[0]);
@@ -619,34 +532,9 @@ test('a stale draft leaves the removal staged and preserves the newer draft', as
   assert.equal(f().planWrites, undefined);
 });
 
-test('a removal that produces invalid planting geometry keeps the existing draft intact', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
-  const area = patternArea('in-row', { widthCm: 500, lengthCm: 1500, rowCount: 90, rowSpacingCm: 5 });
-  area.pattern.entries[0].plantSpacingCm = 5;
-  area.pattern.entries[1].plantSpacingCm = 80;
-  const bed = { ...fixture.bed, widthCm: 500, lengthCm: 1500, areaPlan: patternPlan(area) };
-  fixture.garden.beds = [bed];
-  fixture.garden.dimensions = { widthCm: 500, lengthCm: 1500 };
-  fixture.drafts[0].document.beds = [bed];
-  fixture.drafts[0].document.dimensions = fixture.garden.dimensions;
-  fixture.drafts[0].document.seedbed.links[0].cropKey = area.pattern.entries[1].plant.id;
-  fixture.activityProposals = plantingProposalsFor;
-  const initial = structuredClone(fixture.drafts[0]);
-  await open(fixture);
-  await editDraft();
-  await click('Plan draft');
-  await stageSowingCropRemoval();
-  await click('Save draft changes');
-  assert.match(currentForm().querySelector('[role=alert]').textContent, /exceeds 20,000 candidate plants/);
-  assert.equal(f().draftWrites, undefined);
-  assert.deepEqual(f().drafts[0], initial);
-  assert.match(currentForm().textContent, /Pending sowing removals/);
-});
-
 test('retrying a failed review after saving a crop removal reads the updated draft without writing it again', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   let canRead = false;
   fixture.activityProposals = (source) => {
     if (source.version > 1 && !canRead) throw Error('Review unavailable');
@@ -655,7 +543,7 @@ test('retrying a failed review after saving a crop removal reads the updated dra
   await open(fixture);
   await editDraft();
   await click('Plan draft');
-  await stageSowingCropRemoval();
+  await stageSowingRemoval();
   await click('Save draft changes');
   assert.equal(f().draftWrites.length, 1);
   assert.equal(button('Schedule activities').disabled, true);

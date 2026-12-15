@@ -6,7 +6,6 @@
 
 import { useMemo } from 'react';
 
-import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { sowingCardsByItem, transplantCardsByItem } from '@/domain/activities/planCards';
@@ -19,7 +18,7 @@ import {
   storedProposal,
 } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { bufferedSowing, seedbedProjection } from '@/domain/activities/plannerSeedbed';
+import { seedbedProjection } from '@/domain/activities/plannerSeedbed';
 import { rowsReadyToSchedule, transplantPositionPlans } from '@/domain/activities/planPositions';
 import { listedPlan, reviewedWork, sowingDate } from '@/domain/activities/planReview';
 import { pairedCut, withDraftDetails } from '@/domain/activities/planRowFactory';
@@ -33,7 +32,6 @@ import {
   transplantSupplyPlans,
 } from '@/domain/activities/planTransplants';
 import { preparationAmendmentScope } from '@/domain/activities/preparationAmendments';
-import type { TransplantSupply } from '@/domain/activities/transplantReadiness';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
@@ -91,18 +89,10 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
         ),
       ]
     : [];
-  const sowingProposals = useMemo(
-    () =>
-      (seedbedChanges.size ? activitySuggestions(garden, review) : proposals).filter(
-        (proposal) => proposal.type === 'seedbed_sowing',
-      ),
-    [garden, review, proposals, seedbedChanges.size],
-  );
-  const projectSeedbed = seedbedProjection(garden, seedbedChanges, sowingProposals, [...rows, ...overviewRows]);
+  const projectSeedbed = seedbedProjection(garden, seedbedChanges);
   const seedbedLinks = new Map(garden.seedbed?.links.map((link) => [seedbedLinkKey(link), link]));
-  const applySowingBuffer = (row: PlannerRow) => bufferedSowing(row, seedbedLinks, reference.references);
-  const editableRows = rows.flatMap(projectSeedbed).map(applySowingBuffer);
-  const hiddenRows = overviewRows.flatMap(projectSeedbed).map(applySowingBuffer);
+  const editableRows = rows.map(projectSeedbed);
+  const hiddenRows = overviewRows.map(projectSeedbed);
   const baseRows = [...editableRows, ...hiddenRows];
   const positionPlans = transplantPositionPlans(baseRows, garden, review);
   const withCut = (row: PlannerRow) => [row, ...pairedCut(row, context, { t, locale, display })];
@@ -183,12 +173,6 @@ export function usePlanTransplantView(plan: PlanState & PlanRowsView): PlanTrans
   );
   const visibleSowings = sowings.filter((sowing) => !hiddenSowingIds.has(sowing.id));
   const hiddenSowings = sowings.filter((sowing) => hiddenSowingIds.has(sowing.id));
-  function usesDraftSeedbed(batch: TransplantSupply) {
-    const { destination, plant } = batch;
-    const link =
-      destination && plan.seedbedLinks.get(seedbedLinkKey({ ...destination, cropKey: plantSelectionKey(plant) }));
-    return !!link && !link.transplantOnly;
-  }
 
   const transplantPlans = transplantSupplyPlans(outdoor, {
     options: transplantOptions,
@@ -222,7 +206,6 @@ export function usePlanTransplantView(plan: PlanState & PlanRowsView): PlanTrans
     amendmentTransplants,
     sowings,
     editableSowings,
-    usesDraftSeedbed,
     transplantPlans,
     windowsBySowing: sowingWindows.windowsBySowing,
     sowingDateForCut,

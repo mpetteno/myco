@@ -68,7 +68,6 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
         </summary>
         <SeedbedPage
           draft={garden}
-          references={screen.reference.references}
           location={garden.location}
           userId={screen.userId}
           disabled={screen.disabled}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { listedPlan, reviewedWork, sowingDate } = await loadModule('src/domain/activities/planReview.ts', 'plan-review');
@@ -17,10 +18,7 @@ const { calendarItems, groupedPlanItems, groupStatus, visibleGroups } = await lo
 
 const { rowsReadyToSchedule } = await loadModule('src/domain/activities/planPositions.ts', 'plan-ready');
 
-const { bufferedSowing, seedbedProjection } = await loadModule(
-  'src/domain/activities/plannerSeedbed.ts',
-  'plan-projection',
-);
+const { seedbedProjection } = await loadModule('src/domain/activities/plannerSeedbed.ts', 'plan-projection');
 
 const { newPlannerRow, pairedCut, withDraftDetails } = await loadModule(
   'src/domain/activities/planRowFactory.ts',
@@ -303,31 +301,29 @@ test('a transplant into an area the planner cannot lay out asks to fix the area 
   );
 });
 
-test('rows are left alone without seedbed changes, and a proposed sowing of a changed crop follows the new proposal', () => {
-  const garden = { id: 'garden', beds: [] };
-  const line = (planned) => ({ plant: leek, planned, buffer: 0, sources: [] });
-  const proposal = (planned) => ({ type: 'seedbed_sowing', seedbedPlan: [line(planned)] });
-  const proposed = row('proposed', { activityType: 'seedbed_sowing', suggestion: proposal(4), seedbedPlan: [line(4)] });
-  const batchRow = { ...proposed, id: 'batch', sowingBatchId: 'batch' };
-  const other = row('other');
-  const changes = new Map([['key', { countOnly: true, link: { bedId: 'bed', areaId: 'rows', cropKey: 'leek' } }]]);
+test('rows are left alone without seedbed changes, and a transplant added by hand takes the lines its links give', () => {
+  const area = patternArea('single', { id: 'rows' });
+  const garden = {
+    id: 'garden',
+    beds: [{ ...bed, areaPlan: patternPlan(area) }],
+    seedbed: {
+      links: [{ bedId: bed.id, areaId: 'rows', cropKey: area.pattern.plant.id, transplantOnly: true }],
+      manual: [],
+    },
+  };
+  const manual = row('manual', { activityType: 'transplant', bedId: bed.id, areaId: 'rows' });
+  const batchRow = { ...manual, id: 'batch', sowingBatchId: 'batch' };
+  const sowing = row('sowing', { activityType: 'seedbed_sowing' });
+  const changes = new Map([['key', { manualTransplantId: 'manual', link: garden.seedbed.links[0] }]]);
 
-  const untouched = seedbedProjection(garden, new Map(), [proposal(9)], [proposed]);
-  assert.deepEqual(untouched(proposed), [proposed]);
-
-  const project = seedbedProjection(garden, changes, [proposal(9)], [proposed, other]);
-  assert.deepEqual(project(other), [other]);
-  assert.deepEqual(project(batchRow), [batchRow]);
-  assert.equal(project(proposed)[0].seedbedPlan[0].planned, 9);
-  assert.equal(project(proposed)[0].suggestion.seedbedPlan[0].planned, 9);
-
-  assert.deepEqual(seedbedProjection(garden, changes, [], [proposed])(proposed), []);
-  const manual = row('manual', { activityType: 'seedbed_sowing', seedbedPlan: [line(2)] });
-  assert.deepEqual(seedbedProjection(garden, changes, [proposal(9)], [proposed, manual])(proposed), []);
-
-  assert.equal(bufferedSowing(other, new Map(), null), other);
-  assert.equal(bufferedSowing(batchRow, new Map(), null), batchRow);
-  assert.notEqual(bufferedSowing(proposed, new Map(), null), proposed);
+  assert.equal(seedbedProjection(garden, new Map())(manual), manual);
+  const project = seedbedProjection(garden, changes);
+  assert.equal(project(sowing), sowing);
+  assert.equal(project(batchRow), batchRow);
+  assert.deepEqual(
+    project(manual).seedbedPlan.map((line) => [line.plant.id, line.sources.map((source) => source.areaId)]),
+    [[area.pattern.plant.id, ['rows']]],
+  );
 });
 
 const language = { t: (key) => key, locale: 'en', display: { plant: (plant) => plant.name } };

@@ -40,7 +40,7 @@ export function TransplantBatchForm({
   renderSowing,
 }: Props) {
   const { t } = useI18n();
-  const { layout, available, assigned, scheduled, planted, cropKey, defaultHomeGrown } = positions;
+  const { layout, available, assigned, scheduled, planted, cropKey } = positions;
   const { activeDraft, editing, draftNotes } = selection;
   const batchKey = activeScheduled?.id ?? day;
   const batch =
@@ -68,14 +68,7 @@ export function TransplantBatchForm({
         selected={batch.positions}
         selectable={available}
         taken={{ assigned, scheduled, planted }}
-        onChange={(chosen) =>
-          updateBatch(
-            chosen,
-            defaultHomeGrown && homeGrown === batch.positions.length
-              ? chosen.length
-              : Math.min(homeGrown, chosen.length),
-          )
-        }
+        onChange={(chosen) => updateBatch(chosen, Math.min(homeGrown, chosen.length))}
       />
       {batch.positions.length > 0 && (
         <>

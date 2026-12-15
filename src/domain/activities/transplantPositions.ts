@@ -96,17 +96,6 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
   return current.area.occupiedPlantPositions ?? current.points.map((point) => point.positionId);
 }
 
-export function defaultTransplantSource(
-  garden: GardenDocument,
-  scope: TransplantScope,
-  cropKey: string,
-): TransplantSource {
-  const link = garden.seedbed?.links.find(
-    (link) => link.bedId === scope.bedId && link.areaId === scope.areaId && link.cropKey === cropKey,
-  );
-  return link && !link.transplantOnly ? 'seedbed' : 'external';
-}
-
 export function transplantBatchLines(
   lines: readonly SeedbedPlanLine[] | undefined,
   batch: TransplantBatch,

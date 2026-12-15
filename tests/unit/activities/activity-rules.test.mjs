@@ -15,7 +15,7 @@ const { needsGroundPreparation, preparationTiming, seedbedShortages, seedbedTimi
 
 const { greenManureCutWindow } = await loadModule('src/domain/activities/greenManurePlan.ts', 'rules-green-manure');
 
-const { defaultTransplantSource, isTransplantBatch, transplantSourceCounts } = await loadModule(
+const { isTransplantBatch, transplantSourceCounts } = await loadModule(
   'src/domain/activities/transplantPositions.ts',
   'rules-transplant',
 );
@@ -103,15 +103,6 @@ test('an autumn green manure sown from April on is cut the next spring; one sown
 
 test('a spring green manure is cut six to nine weeks after sowing', () => {
   assert.deepEqual(greenManureCutWindow('spring', '2026-04-01'), { start: '2026-05-13', end: '2026-06-03' });
-});
-
-test('a crop linked to the seedbed is transplanted from it, unless it is grown elsewhere', () => {
-  const garden = (links) => ({ seedbed: { links, manual: [] } });
-  const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'leek' };
-  const scope = { bedId: 'bed-a', areaId: 'area-a' };
-  assert.equal(defaultTransplantSource(garden([link]), scope, 'leek'), 'seedbed');
-  assert.equal(defaultTransplantSource(garden([{ ...link, transplantOnly: true }]), scope, 'leek'), 'external');
-  assert.equal(defaultTransplantSource(garden([]), scope, 'leek'), 'external');
 });
 
 test('a transplant batch may not repeat a position or take more seedlings than positions', () => {

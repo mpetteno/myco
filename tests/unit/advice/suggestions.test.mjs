@@ -25,7 +25,6 @@ const {
   groundHistory,
   seedbedWindow,
   summarizeSeedbed,
-  setSeedbedLink,
   setManualSowing,
   previewAreaPlan,
   regionalGrowingWindow,
@@ -122,7 +121,7 @@ test('seedbed advice uses only regional seedbed sowing windows and respects cult
   assert.equal(seedbedWindow(data, undefined, plant(), 11).season, 'unknown');
 });
 
-test('draft seedbeds sum marked row counts by cultivar and keep manual seeds when a source disappears', () => {
+test('linked areas sum their row counts by cultivar, and a manual sowing is kept or removed on its own', () => {
   const mixed = patternArea('in-row');
   const [first, second] = mixed.pattern.entries;
   second.plant = { ...first.plant, cultivarId: 'cultivar', cultivarName: 'Cultivar', cultivarVersion: 1 };
@@ -139,28 +138,28 @@ test('draft seedbeds sum marked row counts by cultivar and keep manual seeds whe
     densityUnit: 'g_m2',
   };
   const chosen = bed({ widthCm: 200, lengthCm: 200, areaPlan: patternPlan(broadcast, mixed) });
-  const link = { bedId: chosen.id, areaId: mixed.id, cropKey: first.plant.id };
+  const link = { bedId: chosen.id, areaId: mixed.id, cropKey: first.plant.id, transplantOnly: true };
   const cultivarLink = { ...link, cropKey: first.plant.id + ':cultivar' };
-  const state = setManualSowing(setSeedbedLink({ links: [cultivarLink], manual: [] }, link, true), first.plant, 4);
-  assert.equal(setSeedbedLink(state, link, true), state);
-  const results = summarizeSeedbed([chosen, { ...chosen, id: 'other' }], state);
+  const state = setManualSowing({ links: [cultivarLink, link], manual: [] }, first.plant, 4);
+  const results = summarizeSeedbed([chosen, { ...chosen, id: 'other' }], state, 'linked');
   const points = previewAreaPlan(chosen.areaPlan, chosen).points;
+  const counted = (item) => item.sources.reduce((total, source) => total + source.count, 0);
   assert.ok(points.length > 0);
   assert.equal(results.length, 2);
   assert.ok(results.every((item) => item.sources.length === 1 && item.sources[0].areaNumber === 2));
   assert.equal(
-    results.find((item) => !item.plant.cultivarId).linked,
+    counted(results.find((item) => !item.plant.cultivarId)),
     points.filter((point) => !point.plant.cultivarId).length,
   );
   assert.equal(
-    results.find((item) => item.plant.cultivarId).linked,
+    counted(results.find((item) => item.plant.cultivarId)),
     points.filter((point) => point.plant.cultivarId).length,
   );
   assert.deepEqual(
-    summarizeSeedbed([], state).map((item) => [item.linked, item.manual]),
-    [[0, 4]],
+    state.manual.map((entry) => [entry.plant.id, entry.seeds]),
+    [[first.plant.id, 4]],
   );
-  assert.equal(summarizeSeedbed([chosen], setManualSowing(state, first.plant, 0))[0].manual, 0);
+  assert.deepEqual(setManualSowing(state, first.plant, 0).manual, []);
 });
 
 test('row fit, missing spacing, missing region and failed history remain explicit', () => {

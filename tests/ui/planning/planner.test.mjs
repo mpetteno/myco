@@ -34,6 +34,7 @@ import {
   planCards,
   planDay,
   planRows,
+  planTransplantSowing,
   record,
   root,
   rowButton,
@@ -41,6 +42,7 @@ import {
   submit,
   switchPage,
   transplantReadinessFixture,
+  withManualSowing,
   visible,
 } from '../../support/ui/workspace.mjs';
 
@@ -241,7 +243,7 @@ test('both calendars show scheduled titles as saved and the location separately'
 
 test('Plan groups work by bed, puts transplants first and shows remaining and total activities', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   const { bed, area, plant } = fixture;
   const secondArea = patternArea('single', { id: 'second-area', lengthCm: 100 });
   const secondBed = { ...bed, id: 'bed-b', name: 'Greens', xCm: 150, areaPlan: patternPlan(secondArea) };
@@ -339,7 +341,7 @@ test('Plan groups work by bed, puts transplants first and shows remaining and to
 
 test('the draft calendar keeps readable activity labels, compact counts and full agenda titles', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   const sowing = activityRow('Seedbed sowing');
@@ -365,7 +367,7 @@ test('the phone planner lists activities above bed groups and schedules one with
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const restore = emulatePhone();
   try {
-    const fixture = transplantReadinessFixture();
+    const fixture = withManualSowing(transplantReadinessFixture());
     fixture.activityProposals.push({
       type: 'layout',
       bedId: fixture.bed.id,
@@ -413,7 +415,7 @@ test('the phone planner lists activities above bed groups and schedules one with
 
 test('Record done confirms seedbed quantities and keeps the planner open through a failed write and retry', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   const sowing = activityRow('Seedbed sowing');
@@ -446,7 +448,7 @@ test('Record done confirms seedbed quantities and keeps the planner open through
 
 test('the draft calendar can reveal the outdoor activity from a focused sowing without setting its date', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   await open(fixture);
   await editDraft();
   await click('Advice');
@@ -535,7 +537,7 @@ for (const recorded of [false, true]) {
 
 test('Unplan returns one activity to the editable draft and leaves the matching transplant scheduled', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   const before = structuredClone(fixture.drafts[0]);
   await open(fixture);
   await editDraft();
@@ -594,7 +596,7 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
 
 test('a sowing scheduled again after Unplan keeps its saved seed plan', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
@@ -611,7 +613,7 @@ test('a sowing scheduled again after Unplan keeps its saved seed plan', async (t
 
 test('a sowing returned by Unplan keeps its saved seed plan after another activity is recorded', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   const { bed, area } = fixture;
   fixture.activityProposals = [
     ...fixture.activityProposals,
@@ -765,7 +767,7 @@ test('after Unplan the draft no longer reads as saved', async (t) => {
 
 test('after Unplan of a transplant its positions can be planned again', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
@@ -788,7 +790,7 @@ test('after Unplan of a transplant its positions can be planned again', async (t
 
 test('a scheduled transplant edit that fails to save says why and stays open', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
@@ -812,7 +814,7 @@ test('a scheduled transplant edit that fails to save says why and stays open', a
 // Opens the form that records the whole draft, with one activity already scheduled.
 async function openRecordWholeDraft(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  const fixture = transplantReadinessFixture();
+  const fixture = withManualSowing(transplantReadinessFixture());
   fixture.tasks = [
     {
       id: 'existing',
@@ -1078,7 +1080,7 @@ test('after recording from the plan, a new proposal for the same place gets its 
 
 test('a failed planting-method save leaves no focus behind for the next save', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-  await open(transplantReadinessFixture());
+  await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');
   const transplant = planCards('Transplant')[0];
@@ -1089,7 +1091,7 @@ test('a failed planting-method save leaves no focus behind for the next save', a
   f().draftSave = undefined;
   const sowing = planCards('Seedbed sowing')[0];
   if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
-  await act(async () => rowButton(sowing, 'Remove crops from draft').click());
+  await act(async () => rowButton(sowing, 'Remove from schedule').click());
   button('Save draft changes').focus();
   await click('Save draft changes');
   assert.equal(f().draftWrites.length, 1, 'the second save went through');
@@ -1110,7 +1112,7 @@ test('Unplan follows one rule on a transplant card and on any other card', async
   await editDraft();
   await click('Plan draft');
   const transplant = () => planCards('Transplant')[0];
-  await assignTransplant(transplant(), '2026-05-05');
+  await planTransplantSowing(transplant(), '2026-05-05', 6);
   await act(async () => rowButton(transplant(), 'Schedule').click());
   const layout = activityRow('Layout work');
   await choosePlanDate(layout, '2026-04-19');
@@ -1144,6 +1146,7 @@ test('a seed count field can be emptied while typing a new count', async (t) => 
   await open(transplantReadinessFixture());
   await editDraft();
   await click('Plan draft');
+  await planTransplantSowing(planCards('Transplant')[0], '2026-05-05', 6);
   const sowing = planCards('Seedbed sowing')[0];
   if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
   const seeds = () => field('Seeds for Herbs · Area 1');

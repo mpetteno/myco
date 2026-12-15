@@ -8,16 +8,13 @@ import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFiel
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
 import { plainInput } from '@/shared/ui/classNames';
 
-/** The folded details of a draft activity: title, notes, the work to do, and removing a sowing's crops from the draft. */
+/** The folded details of a draft activity: title, notes and the work to do. */
 export function DraftRowDetails({ row }: { row: PlannerRow }) {
   const { t } = useI18n();
-  const { source, pending, workFor, changeRow, stageRemoval } = usePlanner();
+  const { pending, workFor, changeRow } = usePlanner();
   const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
-  const canRemoveCrops =
-    seedbed === 'seedbed_sowing' && !row.sowingBatchId && !!source.draftId && !!row.seedbedPlan?.length;
   const activity = rowActivity(row);
   return (
     <details className="text-sm">
@@ -56,13 +53,6 @@ export function DraftRowDetails({ row }: { row: PlannerRow }) {
               changeRow(row.id, retainAmendmentTodos(work, row.workItems ?? []));
             }}
           />
-        )}
-        {canRemoveCrops && (
-          <div className="inline-block">
-            <Button type="button" variant="danger" onClick={() => stageRemoval(row, { removeCrops: true })}>
-              {t('timeline.removeSowingCropsFromDraft')}
-            </Button>
-          </div>
         )}
       </div>
     </details>

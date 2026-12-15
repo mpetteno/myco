@@ -17,7 +17,7 @@ import type { TransplantPlan } from '@/domain/activities/planTransplants';
 import type { AmendmentScope } from '@/domain/activities/preparationAmendments';
 import type { TaskWork } from '@/domain/activities/taskWork';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
-import type { PlannedSowing, SowingWindow, TransplantSupply } from '@/domain/activities/transplantReadiness';
+import type { PlannedSowing, SowingWindow } from '@/domain/activities/transplantReadiness';
 import type { ActivityType } from '@/domain/activities/workModel';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -81,7 +81,6 @@ export type Planner = {
   transplantPlans: ReadonlyMap<string, TransplantPlan>;
   manualTransplants: ReadonlySet<string>;
   windowsBySowing: ReadonlyMap<string, ReadonlyMap<string, SowingWindow>>;
-  usesDraftSeedbed: (batch: TransplantSupply) => boolean;
   scopedTransplantOptions: (scope: Suggestion) => SeedbedPlanLine[];
   transplantTimingActivity: (row: PlannerRow) => Suggestion;
   newDatedSowing: (line: SeedbedPlanLine, date?: string) => PlannerRow;
@@ -106,8 +105,7 @@ export type Planner = {
   changeScope: (row: PlannerRow, type: ActivityType, bedId: string, areaId?: string) => void;
   chooseEstablishment: (scope: Suggestion, method: 'direct' | 'transplant') => void;
   chooseManualTransplant: (row: PlannerRow, scope: Scope | Suggestion, line?: SeedbedPlanLine) => void;
-  stageRemoval: (row: PlannerRow, options?: { removeCrops?: boolean; positionsOnly?: boolean }) => void;
-  overrideSowingCount: (link: SeedbedLink, sowCount?: number) => void;
+  stageRemoval: (row: PlannerRow, options?: { positionsOnly?: boolean }) => void;
   planCutAgain: (row: RelatedActivity, cut: GreenManureCutInput & { readonly sowingId: string }) => void;
   /** Shows the activity, adding its row when it was hidden, and fills in `date` when the row has none. */
   revealActivity: (id: string, date?: string) => void;
