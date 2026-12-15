@@ -6,6 +6,7 @@ import {
   GardensWorkspace,
   I18nProvider,
   act,
+  adviceReferences,
   announced,
   button,
   calendar,
@@ -720,3 +721,31 @@ test('after deleting the open garden with another left, the empty screen offers 
   await click('Create a garden');
   assert.equal(document.querySelector('dialog[open] h2').textContent, 'Create garden');
 });
+
+test(
+  'a seasonal Plan pressed while the work cannot load is dropped, not passed on after a later load',
+  { todo: 'red: the waiting request opens the planner after a later successful load (Stage 2)' },
+  async () => {
+    const located = { ...garden, location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' } };
+    await open({
+      garden: located,
+      references: adviceReferences(),
+      timelineLoad: async () => {
+        throw Error('Could not load work');
+      },
+    });
+    await click('App menu');
+    await click('Calendar');
+    await click('Seasonal guidance');
+    await click('Annual view');
+    await click('Plan an activity');
+    const screen = () => visible('[data-workspace-screen="calendar"]')[0];
+    assert.match(screen().querySelector('[role="alert"]').textContent, /Could not load work/);
+    f().timelineLoad = undefined;
+    const refresh = [...screen().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar');
+    await act(async () => refresh.click());
+    for (let turn = 0; turn < 5; turn++) await act(async () => {});
+    assert.ok(screen(), 'the calendar stays open');
+    assert.equal(screen().querySelector('[role="alert"]'), null);
+  },
+);
