@@ -520,7 +520,7 @@ begin
   for item in select value from jsonb_array_elements(p_rows) loop
     item_type := item->>'activityType'; item_bed := nullif(item->>'bedId',''); item_area := nullif(item->>'areaId','');
     planned := (item->>'plannedDate')::date;
-    if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant','apply_product','prepare_ground')
+    if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
       or planned is null or planned not between date '0001-01-01' and date '9999-12-31'
       or coalesce(length(btrim(item->>'title')),0) not between 1 and 120
       or length(coalesce(item->>'notes',''))>2000 or length(coalesce(item->>'workRecap',''))>4000
