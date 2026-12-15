@@ -1020,29 +1020,25 @@ test('a schedule retried after another request keeps its request id', async () =
   assert.equal(requests[2], requests[0], 'the retry sends the first id again');
 });
 
-test(
-  'after recording from the plan, a new proposal for the same place gets its row',
-  { todo: 'red: the refresh matches the proposals from before the adoption (Stage 2)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-    const fixture = transplantReadinessFixture();
-    const { bed, area } = fixture;
-    // The review keeps proposing this layout work, as it would a second change of the same place.
-    fixture.activityProposals = [
-      {
-        type: 'layout',
-        bedId: bed.id,
-        areaId: area.id,
-        changes: [{ facet: 'area', bed: bed.id, area: area.id, before: null, after: area }],
-      },
-    ];
-    await open(fixture);
-    await editDraft();
-    await click('Plan draft');
-    await act(async () => rowButton(activityRow('Layout work'), 'Record done').click());
-    await act(async () => field('I confirm').click());
-    await submit();
-    assert.equal(f().tasks[0].status, 'completed');
-    assert.ok(activityRow('Layout work'), 'the new proposal has its row');
-  },
-);
+test('after recording from the plan, a new proposal for the same place gets its row', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const fixture = transplantReadinessFixture();
+  const { bed, area } = fixture;
+  // The review keeps proposing this layout work, as it would a second change of the same place.
+  fixture.activityProposals = [
+    {
+      type: 'layout',
+      bedId: bed.id,
+      areaId: area.id,
+      changes: [{ facet: 'area', bed: bed.id, area: area.id, before: null, after: area }],
+    },
+  ];
+  await open(fixture);
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Layout work'), 'Record done').click());
+  await act(async () => field('I confirm').click());
+  await submit();
+  assert.equal(f().tasks[0].status, 'completed');
+  assert.ok(activityRow('Layout work'), 'the new proposal has its row');
+});
