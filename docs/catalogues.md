@@ -38,7 +38,9 @@ editing the catalogue does not rewrite saved plans or history.
 Companion rules connect families, crops or cultivars. They can record a
 companion suggestion or a caution, with optional explanatory notes. The same
 pair applies in both directions, so reversed duplicates are rejected. Rules
-between the same family are also supported. Missing rules mean unknown.
+between the same family are also supported; they judge different crops of that
+family, since bed advice never pairs two areas of the same crop selection.
+Missing rules mean unknown.
 
 Specificity determines advice: cultivar rules take priority over crop and family rules.
 Among crop/family rules, plant/plant rules take priority over plant/family

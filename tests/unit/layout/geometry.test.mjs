@@ -68,38 +68,33 @@ test('companion cautions are advice and never block a plan', () => {
   assert.equal(model.previewPlanting(draft, bed).error, null);
 });
 
-test(
-  'two areas of the same crop give no companion advice, with or without a mixed area elsewhere',
-  { todo: 'red: same-crop companion cautions vanish once any area of the bed is mixed (Stage 2)' },
-  () => {
-    const first = row({ widthCm: 30 }),
-      second = row({ id: 'area-b', xCm: 30, widthCm: 30 });
-    const other = (id, familyId) => ({ id, plant: { ...snapshot, id: `type-${id}`, familyId }, plantSpacingCm: 30 });
-    const mixed = row({
-      id: 'area-c',
-      xCm: 60,
-      widthCm: 40,
-      pattern: { kind: 'alternating', entries: [other('c', 'family-c'), other('d', 'family-d')] },
-    });
-    const catalogue = {
-      families: [],
-      plants: [],
-      isAdmin: false,
-      rules: [
-        {
-          first: { kind: 'family', id: 'family-a' },
-          second: { kind: 'family', id: 'family-a' },
-          relationship: 'caution',
-          notes: 'Not with itself',
-        },
-      ],
-    };
-    const sameCrop = (advice) =>
-      advice.filter((item) => item.firstAreaId === 'area-a' && item.secondAreaId === 'area-b');
-    assert.deepEqual(sameCrop(model.planAdvice(areaPlan(first, second), catalogue)), []);
-    assert.deepEqual(sameCrop(model.planAdvice(areaPlan(first, second, mixed), catalogue)), []);
-  },
-);
+test('two areas of the same crop give no companion advice, with or without a mixed area elsewhere', () => {
+  const first = row({ widthCm: 30 }),
+    second = row({ id: 'area-b', xCm: 30, widthCm: 30 });
+  const other = (id, familyId) => ({ id, plant: { ...snapshot, id: `type-${id}`, familyId }, plantSpacingCm: 30 });
+  const mixed = row({
+    id: 'area-c',
+    xCm: 60,
+    widthCm: 40,
+    pattern: { kind: 'alternating', entries: [other('c', 'family-c'), other('d', 'family-d')] },
+  });
+  const catalogue = {
+    families: [],
+    plants: [],
+    isAdmin: false,
+    rules: [
+      {
+        first: { kind: 'family', id: 'family-a' },
+        second: { kind: 'family', id: 'family-a' },
+        relationship: 'caution',
+        notes: 'Not with itself',
+      },
+    ],
+  };
+  const sameCrop = (advice) => advice.filter((item) => item.firstAreaId === 'area-a' && item.secondAreaId === 'area-b');
+  assert.deepEqual(sameCrop(model.planAdvice(areaPlan(first, second), catalogue)), []);
+  assert.deepEqual(sameCrop(model.planAdvice(areaPlan(first, second, mixed), catalogue)), []);
+});
 
 test('invalid inputs and oversized plans fail promptly without partial counts or enormous allocations', () => {
   for (const bad of [

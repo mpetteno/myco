@@ -1,6 +1,6 @@
 /*
- * Companion advice for a bed plan: each pair of crops in its row areas, judged by the
- * catalogue's companion rules. Broadcast sowings take no part.
+ * Companion advice for a bed plan: each pair of different crops in its row areas, judged by
+ * the catalogue's companion rules. Broadcast sowings take no part.
  * See docs/catalogues.md, "Using the catalogue".
  */
 
@@ -16,29 +16,11 @@ const MAX_ADVICE_NOTES_LENGTH = 4000;
 
 type AreaCrop = { readonly area: { readonly id: string }; readonly plant: PlantSnapshot };
 
+/** Each pair of different crops once per pair of areas, naming both crops. Two areas of one crop are not a pair. */
 export function planAdvice(plan: BedAreaPlan, catalogue: Catalogue): PlantingAdvice[] {
-  const rows = rowAreas(plan);
-  if (rows.some((area) => area.pattern.kind !== 'single')) {
-    const entries = rows
-      .flatMap((area) => patternComponents(area.pattern).map((entry) => ({ area, plant: entry.plant })))
-      .filter((entry) => entry.plant.id);
-    return mixedAdvice(entries, catalogue);
-  }
-  // Every row holds one crop here.
-  const crops = rows.map((area) => ({ id: area.id, plant: patternComponents(area.pattern)[0].plant }));
-  return pairs(crops).map(([first, second]) => {
-    const result = companionAdvice(first.plant, second.plant, catalogue.rules);
-    return {
-      firstAreaId: first.id,
-      secondAreaId: second.id,
-      relationship: result.relationship,
-      notes: adviceNotes(result.rules),
-    };
-  });
-}
-
-// Each pair of different crops once per pair of areas, naming both crops.
-function mixedAdvice(entries: readonly AreaCrop[], catalogue: Catalogue): PlantingAdvice[] {
+  const entries: AreaCrop[] = rowAreas(plan)
+    .flatMap((area) => patternComponents(area.pattern).map((entry) => ({ area, plant: entry.plant })))
+    .filter((entry) => entry.plant.id);
   const advice: PlantingAdvice[] = [];
   const seen = new Set<string>();
   for (const [first, second] of pairs(entries)) {
