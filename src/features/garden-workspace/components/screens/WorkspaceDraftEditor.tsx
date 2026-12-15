@@ -2,7 +2,7 @@ import type { GardenDraft } from '@/domain/activities/gardenTimeline';
 import { DraftHistoryPanel } from '@/features/drafts/components/DraftHistoryPanel';
 import { renderWorkspaceHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { WorkspaceScreen } from '@/features/garden-workspace/hooks/useWorkspaceController';
-import { GardenPage } from '@/features/layout-editor/garden/components/GardenPage';
+import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 
 type Props = { screen: WorkspaceScreen; draft: GardenDraft };
@@ -48,7 +48,7 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
     },
   };
   return (
-    <GardenPage
+    <GardenEditor
       key={`${draft.id}:${screen.editorRevision}`}
       garden={{ ...metadata, ...draft.document, version: draft.version }}
       session={session}

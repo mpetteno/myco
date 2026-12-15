@@ -64,7 +64,15 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-export const { CataloguePage, GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = built;
+export const { GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = built;
+
+/** The catalogue page as the app shows it: its content inside the app's navigation, which Back leaves. */
+export const CataloguePage = (props) =>
+  createElement(
+    built.WorkspaceNavigation,
+    { destination: 'catalogue', onNavigate: props.onBack },
+    createElement(built.CatalogueContent, props),
+  );
 
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell: built.WorkspaceShell });
 

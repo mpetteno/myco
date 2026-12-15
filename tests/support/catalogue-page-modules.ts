@@ -1,4 +1,5 @@
-export { CataloguePage } from '@/features/catalogue/components/CataloguePage';
+export { CatalogueContent } from '@/features/catalogue/components/CatalogueContent';
+export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
 
 export { GrowingCalendar } from '@/features/catalogue/reference/components/GrowingCalendar';

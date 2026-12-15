@@ -4,7 +4,7 @@
  * can be put together without importing each other.
  */
 
-import type { ComponentProps, Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 import type { GardenDraft, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
@@ -17,10 +17,10 @@ import type { TimelineAction } from '@/features/actual-state/types/timelineActio
 import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
-import type { GardenPage } from '@/features/layout-editor/garden/components/GardenPage';
+import type { GardenEditorProps } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 
-export type WorkspaceProps = Omit<ComponentProps<typeof GardenPage>, 'session' | 'actions'> &
+export type WorkspaceProps = Omit<GardenEditorProps, 'session' | 'actions'> &
   GardenEditorActions & {
     onChooseGardens: () => void;
     onDeleteGarden?: (current: SavedGarden) => Promise<void>;

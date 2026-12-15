@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/account/components/AuthShell';
-import { CataloguePage } from '@/features/catalogue/components/CataloguePage';
+import { CatalogueContent } from '@/features/catalogue/components/CatalogueContent';
 import { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
@@ -155,7 +155,12 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}>
         <div data-workspace-screen="catalogue" hidden={destination !== 'catalogue'} inert={destination !== 'catalogue'}>
           {catalogueVisited && (
-            <CataloguePage userId={user.id} backLabel={backLabel} onBack={back} garden={calendarGarden ?? undefined} />
+            <CatalogueContent
+              userId={user.id}
+              backLabel={backLabel}
+              onBack={back}
+              garden={calendarGarden ?? undefined}
+            />
           )}
         </div>
       </FieldScope>
