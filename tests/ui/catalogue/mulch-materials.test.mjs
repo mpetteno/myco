@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { after, afterEach, test } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { act, createElement, createRoot, root, setRoot } from '../../support/ui/dom.mjs';
 
 const repository = join(directory, 'repository.mjs');
 
@@ -47,34 +46,8 @@ const loadPanel = () =>
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
 
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
-
-for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event', 'MouseEvent'])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement } = await import('react');
-const { createRoot } = await import('react-dom/client');
 const { MulchCataloguePanel } = await loadPanel();
-let root;
-
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const button = (label) =>
   [...document.querySelectorAll('button')].find(
@@ -98,7 +71,7 @@ async function type(id, value) {
 
 async function open(data, loadError = null) {
   globalThis.__mulchFixture = { data, loadError, writes: [], removals: [], save: async () => {} };
-  root = createRoot(document.getElementById('root'));
+  setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(MulchCataloguePanel, { userId: 'user-a' })));
 }
 

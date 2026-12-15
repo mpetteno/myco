@@ -1,27 +1,18 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
-const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
+import {
+  act,
+  createElement as h,
+  createRoot as createReactRoot,
+  root,
+  setRoot,
+  unmount,
+} from '../../support/ui/dom.mjs';
 
-for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'HTMLSelectElement', 'Event'])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-const { act, createElement: h, useEffect } = await import('react'),
-  { createRoot: createReactRoot } = await import('react-dom/client');
+const { useEffect } = await import('react');
 
 const m = await loadModule('tests/ui/account/user-language-modules.ts', 'language', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -29,17 +20,9 @@ const m = await loadModule('tests/ui/account/user-language-modules.ts', 'languag
 });
 
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
-let root, fixture, renderUser;
+let fixture, renderUser;
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const user = (id = 'gardener', language = 'en') => ({
   id,
@@ -91,7 +74,7 @@ function Editor() {
 }
 
 async function render(current = fixture.user, menu = false) {
-  root ??= createRoot(document.getElementById('root'));
+  if (!root) setRoot(createRoot(document.getElementById('root')));
   renderUser = (account = current) => {
     const value = m.toAppUser(account);
     root.render(
@@ -146,8 +129,7 @@ test('Account offers English, Italian and browser language and saves a per-user 
   assert.equal(fixture.user.user_metadata.display_name, 'Existing name');
   await click('Undo fixture');
   assert.equal(document.getElementById('editor-field').value, 'Initial');
-  await act(async () => root.unmount());
-  root = null;
+  await unmount();
   await render(fixture.user);
   assert.equal(document.documentElement.lang, 'it');
   assert.equal(document.getElementById('account-interface-language').value, 'it');

@@ -1,22 +1,18 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { after, test } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after, afterEach, test } from 'node:test';
 
 import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { act, createElement, createRoot as createReactRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
 
-const dom = new JSDOM('<div id="root"></div>');
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-dom.window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text) => ({ width: text.length * 7 }) });
-const { act, createElement } = await import('react');
-const { createRoot } = await import('react-dom/client');
+window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text) => ({ width: text.length * 7 }) });
+
+// A root the page unmounts after each test, even one that fails.
+const createRoot = (container) => setRoot(createReactRoot(container));
 const stub = join(directory, 'surfaces.mjs');
 
 writeFileSync(
@@ -129,10 +125,26 @@ const groupAreaProps = ({
   focus: focus && { area: focus, zoom: focusZoom },
 });
 
-after(() => {
-  dom.window.close();
-  cleanupModules();
+// What the stand-in canvas parts left on globalThis, put back so no test reads another's.
+afterEach(() => {
+  for (const name of [
+    '__cameraAreas',
+    '__cameraShape',
+    '__composterGroup',
+    '__composterLabel',
+    '__focusLayer',
+    '__focusOpen',
+    '__focusRect',
+    '__focusShown',
+    '__focusSize',
+  ])
+    delete globalThis[name];
+  globalThis.__cameraDragNodes = [];
+  globalThis.__focusHandles = [];
+  globalThis.__focusDark = false;
 });
+
+after(cleanupModules);
 
 test('current area canvas shows resize handles only in explicit Resize mode', async () => {
   globalThis.__focusSize = { width: 1000, height: 600 };
@@ -152,7 +164,6 @@ test('current area canvas shows resize handles only in explicit Resize mode', as
     root.render(createElement(AreaPlanCanvas, { ...props, mode: { resizing: true, readOnly: true } })),
   );
   assert.equal(globalThis.__focusHandles.length, 0);
-  await act(async () => root.unmount());
 });
 
 const cameraSnapshot = () => ({
@@ -197,7 +208,6 @@ test('area canvas distinguishes clicks from drags and supports selecting and ope
     [second.id, { activate: true }],
     [null],
   ]);
-  await act(async () => root.unmount());
 });
 
 test('the read-only bed canvas supports keyboard selection in the workspace without enabling edits', async () => {
@@ -243,7 +253,6 @@ test('the read-only bed canvas supports keyboard selection in the workspace with
   assert.equal(globalThis.__focusHandles.length, 0);
   await render(null, false);
   assert.equal(surface(), null);
-  await act(async () => root.unmount());
 });
 
 function touch(type, points) {
@@ -306,7 +315,6 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
     root.render(createElement(FlatAreaPlanCanvas, { ...props, cameraCommand: { action: 'fit', revision: 2 } })),
   );
   assert.ok(cameraSnapshot().scale < focused.scale);
-  await act(async () => root.unmount());
 });
 
 test('wheel and touch zoom and mouse pan change only the camera, including cancelling an area drag before a pinch', async () => {
@@ -370,7 +378,6 @@ test('wheel and touch zoom and mouse pan change only the camera, including cance
   assert.equal(cameraSnapshot().y, beforePan.y + 30);
   assert.deepEqual(commits, []);
   assert.deepEqual(selections, []);
-  await act(async () => root.unmount());
 });
 
 test('garden handles keep their preview across a drag and resize their areas and stop below minimum planting space', async () => {
@@ -434,7 +441,6 @@ test('garden handles keep their preview across a drag and resize their areas and
   await act(async () => handle.onDragEnd({ target: node }));
   assert.equal(commits.at(-1).widthCm, 130);
   assert.equal(commits.at(-1).areaPlan.areas[0].widthCm, 130);
-  await act(async () => root.unmount());
 });
 
 test('garden canvas shows dimensions only for the selected bed in both editing and read-only views', async () => {
@@ -465,7 +471,6 @@ test('garden canvas shows dimensions only for the selected bed in both editing a
     await render(null, readOnly);
     assert.deepEqual(labels(), [bed.name, other.name]);
   }
-  await act(async () => root.unmount());
 });
 
 test('garden canvas selects and moves composter footprints without bed handles in either theme', async () => {
@@ -558,8 +563,6 @@ test('garden canvas selects and moves composter footprints without bed handles i
     }
     if (!turn) assert.ok(globalThis.__composterLabel.y > outside.sideCm, 'the label sits below an unrotated footprint');
   }
-  await act(async () => root.unmount());
-  globalThis.__focusDark = false;
 });
 
 test('opening a composter sidebar shortens its label without shifting the label center', async () => {
@@ -601,7 +604,6 @@ test('opening a composter sidebar shortens its label without shifting the label 
     assert.ok(widths[1] < widths[0]);
     assert.equal(widths[2], widths[0]);
   }
-  await act(async () => root.unmount());
 });
 
 test('garden keyboard selection replaces the removed bed list and respects read-only and scoped editing', async () => {
@@ -660,7 +662,6 @@ test('garden keyboard selection replaces the removed bed list and respects read-
   const count = selected.length;
   await key('ArrowRight', { altKey: true });
   assert.equal(selected.length, count);
-  await act(async () => root.unmount());
 });
 
 test('garden dimensions match the displayed axes and update with the layout', async () => {
@@ -691,7 +692,6 @@ test('garden dimensions match the displayed axes and update with the layout', as
 
   await render({ dimensions: null });
   assert.deepEqual(labels(), []);
-  await act(async () => root.unmount());
 });
 
 test('garden focus, zoom and fit retain the chosen bed, stable camera and model geometry in either rotation', async () => {
@@ -740,7 +740,7 @@ test('garden focus, zoom and fit retain the chosen bed, stable camera and model 
     await render({ cameraCommand: { action: 'fit', revision: 3 } });
     assert.deepEqual(cameraSnapshot(), fitted);
     assert.deepEqual(writes, []);
-    await act(async () => root.unmount());
+    await unmount();
   }
 });
 
@@ -819,7 +819,6 @@ test('garden wheel, pinch and Pan never move or resize beds, including an interr
   assert.deepEqual(cameraSnapshot(), fitted);
   assert.equal(globalThis.__focusHandles.length, 0);
   assert.deepEqual(writes, []);
-  await act(async () => root.unmount());
 });
 
 test('mixed canvas resizing preserves camera and patterns, shrinks neighbours and stops before rows fail', async () => {
@@ -874,6 +873,6 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
     await act(async () => handle.onDragEnd({ target: node }));
     assert.equal(commits.at(-1).widthCm, 110);
     assert.deepEqual(plan.areas[0].pattern, patternArea('in-row').pattern);
-    await act(async () => root.unmount());
+    await unmount();
   }
 });

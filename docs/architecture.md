@@ -268,8 +268,12 @@ What the tests share lives in `tests/support/`:
   `standalone-garden.tsx`, which saves into the test's fixture.
 - `async.mjs` holds `tick`, which waits for one turn of the event loop.
 - `shell.mjs` mounts a screen inside the app shell, as the app does.
-- `ui/` holds what the UI tests of one screen share: the jsdom page, the screen
-  built with its stand-ins, and the helpers that drive it. `workspace.mjs` serves
+- `ui/dom.mjs` is the jsdom page every UI test runs in: the browser globals,
+  what jsdom lacks (dialogs), React, the page's root (`setRoot`, `render`,
+  `unmount`) and `labelled`, which finds a field by its label. After each
+  test it unmounts the root and clears browser storage.
+- `ui/` also holds what the UI tests of one screen share: the screen built
+  with its stand-ins, and the helpers that drive it. `workspace.mjs` serves
   the garden workspace tests, `layout-editor.mjs` the layout editor tests and
   `catalogue.mjs` the catalogue page tests, in whichever area folder a test
   sits. The first two build `editor-modules.ts` through `editor.mjs`;

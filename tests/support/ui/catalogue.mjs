@@ -8,9 +8,7 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { after, afterEach } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../loader.mjs';
 import { shellRoot } from '../shell.mjs';
@@ -124,19 +122,9 @@ for (const [name, source] of Object.entries(fixtures)) {
   await writeFile(aliases[name], source);
 }
 
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
+import { act, createElement, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
 
-for (const key of [
-  'window',
-  'document',
-  'HTMLElement',
-  'Element',
-  'HTMLInputElement',
-  'HTMLSelectElement',
-  'HTMLTextAreaElement',
-  'Event',
-])
-  globalThis[key] = dom.window[key];
+export { act, createElement, root };
 
 globalThis.requestAnimationFrame = (callback) => {
   callback();
@@ -144,18 +132,6 @@ globalThis.requestAnimationFrame = (callback) => {
 };
 
 window.HTMLElement.prototype.scrollIntoView = function () {};
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-export const { act, createElement } = await import('react');
-const { createRoot: createReactRoot } = await import('react-dom/client');
 
 const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', {
   plugins: [
@@ -173,18 +149,8 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
 export const { CataloguePage, GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = built;
 
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell: built.WorkspaceShell });
-export let root;
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-  window.sessionStorage.clear();
-});
-
-after(async () => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 export const button = (text) =>
   [...document.querySelectorAll('button')].find(
@@ -365,7 +331,7 @@ export function fixture(isAdmin = true) {
 
 export async function open(Component, props, data = fixture()) {
   globalThis.__page = data;
-  root = createRoot(document.getElementById('root'));
+  setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Component, props)));
 }
 

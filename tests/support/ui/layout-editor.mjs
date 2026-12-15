@@ -6,42 +6,16 @@
  */
 
 import assert from 'node:assert/strict';
-import { after, afterEach } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after } from 'node:test';
 
 import { loadEditor, cleanupEditor } from '../editor.mjs';
 import { straw, chips } from '../fixtures/mulch.mjs';
 import { patternArea } from '../fixtures/patterns.mjs';
 import { bed, snapshot } from '../fixtures/planting.mjs';
 import { shellRoot } from '../shell.mjs';
+import { act, createElement, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
 
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
-
-for (const key of [
-  'window',
-  'document',
-  'HTMLElement',
-  'Element',
-  'HTMLInputElement',
-  'HTMLSelectElement',
-  'Event',
-  'MouseEvent',
-  'KeyboardEvent',
-])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-export const { act, createElement } = await import('react');
-const { createRoot: createReactRoot } = await import('react-dom/client');
+export { act, createElement, root, setRoot };
 
 export const {
   CatalogueTranslationsProvider,
@@ -62,22 +36,14 @@ export const {
 } = await loadEditor();
 
 export const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
-export let root, renderEditorLocale, currentTranslations;
+export let renderEditorLocale, currentTranslations;
 
 function TranslationCapture() {
   currentTranslations = useCatalogueTranslations();
   return null;
 }
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupEditor();
-});
+after(cleanupEditor);
 
 export const button = (label) =>
   [...document.querySelectorAll('button')].find(
@@ -171,7 +137,7 @@ export async function openBed(currentBed = bed, options = {}) {
     },
     ...options,
   };
-  root = createRoot(document.getElementById('root'));
+  setRoot(createRoot(document.getElementById('root')));
   const editorPage = createElement(GardenPage, {
     user: { id: 'owner-a' },
     garden: {
@@ -292,8 +258,3 @@ export const replacementArea = (kind = 'alternating') => {
   });
   return area;
 };
-
-/** Tests replace `root` through this: an imported binding cannot be assigned. */
-export function setRoot(value) {
-  root = value;
-}

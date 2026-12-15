@@ -3,17 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { after, test } from 'node:test';
 
-import { JSDOM } from 'jsdom';
-
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
-const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-const { act, createElement } = await import('react'),
-  { createRoot } = await import('react-dom/client');
-
+import { act, createElement, createRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
 const stub = join(directory, 'repository.mjs');
 
 writeFileSync(
@@ -40,10 +31,7 @@ const { useGardens } = await loadModule(entry, 'store', {
   external: ['react', 'react/jsx-runtime'],
 });
 
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 test('failed deletion keeps the active garden; success and late refreshes cannot restore a deleted garden', async () => {
   const first = {
@@ -62,7 +50,7 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
     store = useGardens('owner');
     return null;
   }
-  const root = createRoot(document.getElementById('root'));
+  const root = setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Probe)));
   assert.equal(store.active.id, 'first');
   assert.equal(store.gardens.length, 2);
@@ -102,7 +90,6 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
   );
   await act(async () => store.choose('second'));
   assert.equal(store.active.id, 'second');
-  await act(async () => root.unmount());
 });
 
 test('reload restores the chosen garden for that user and falls back when access is lost', async () => {
@@ -111,39 +98,34 @@ test('reload restores the chosen garden for that user and falls back when access
   const second = { id: 'second', name: 'Other garden', beds: [] };
   globalThis.__gardens = { documents: [first, second] };
   let store;
-  let root;
   function Probe({ owner }) {
     store = useGardens(owner);
     return null;
   }
   async function mount(owner) {
-    if (root) await act(async () => root.unmount());
-    root = createRoot(document.getElementById('root'));
+    await unmount();
+    const root = setRoot(createRoot(document.getElementById('root')));
     await act(async () => root.render(createElement(Probe, { owner })));
   }
-  try {
-    await mount('owner');
-    assert.equal(store.active.id, first.id);
-    await act(async () => store.choose(second.id));
-    await mount('someone-else');
-    assert.equal(store.active.id, first.id);
-    await mount('owner');
-    assert.equal(store.active.id, second.id);
-    globalThis.__gardens.documents = [second, first];
-    globalThis.__gardens.deniedId = second.id;
-    await mount('owner');
-    assert.equal(store.active.id, first.id);
-    assert.deepEqual(
-      store.gardens.map((garden) => garden.id),
-      [first.id],
-    );
-    globalThis.__gardens.deniedId = undefined;
-    await act(async () => store.choose(second.id));
-    globalThis.__gardens.documents = [first];
-    await mount('owner');
-    assert.equal(store.active.id, first.id);
-  } finally {
-    await act(async () => root.unmount());
-    window.sessionStorage.clear();
-  }
+
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
+  await act(async () => store.choose(second.id));
+  await mount('someone-else');
+  assert.equal(store.active.id, first.id);
+  await mount('owner');
+  assert.equal(store.active.id, second.id);
+  globalThis.__gardens.documents = [second, first];
+  globalThis.__gardens.deniedId = second.id;
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
+  assert.deepEqual(
+    store.gardens.map((garden) => garden.id),
+    [first.id],
+  );
+  globalThis.__gardens.deniedId = undefined;
+  await act(async () => store.choose(second.id));
+  globalThis.__gardens.documents = [first];
+  await mount('owner');
+  assert.equal(store.active.id, first.id);
 });

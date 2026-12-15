@@ -1,25 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 
-import { JSDOM } from 'jsdom';
-
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
-
-for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event'])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement: h } = await import('react');
-const { createRoot } = await import('react-dom/client');
+import { act, createElement as h, createRoot, root, setRoot } from '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/catalogue/transfer-modules.ts', 'transfer', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -27,19 +10,14 @@ const m = await loadModule('tests/ui/catalogue/transfer-modules.ts', 'transfer',
 });
 
 const { createObjectURL, revokeObjectURL } = URL;
-let root, fixture;
+let fixture;
 
 afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
   URL.createObjectURL = createObjectURL;
   URL.revokeObjectURL = revokeObjectURL;
 });
 
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const catalogue = {
   format: 'myco-catalogue',
@@ -74,7 +52,7 @@ function setup({ enabled = true, results = {} } = {}) {
 }
 
 async function render(locale = 'en') {
-  root ??= createRoot(document.getElementById('root'));
+  if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(
       h(

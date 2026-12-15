@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { test, after, afterEach } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { test, after } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { act, createElement, createRoot, root, setRoot, unmount } from '../../support/ui/dom.mjs';
 const repository = join(directory, 'repository.mjs');
 
 await writeFile(
@@ -45,24 +44,6 @@ await writeFile(
   `export const saveCropEditor=async(...args)=>{globalThis.__referenceUI.writes.push(args);if(globalThis.__referenceUI.error)throw globalThis.__referenceUI.error;};`,
 );
 
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
-
-for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'HTMLSelectElement', 'Event'])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-const { act, createElement } = await import('react'),
-  { createRoot } = await import('react-dom/client');
-
 const {
   ReferenceCataloguePanel,
   GrowingCalendar,
@@ -85,17 +66,7 @@ const {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-let root;
-
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(async () => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const button = (text) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === text);
 
@@ -135,7 +106,7 @@ const empty = () =>
 
 async function open(Component, props, data) {
   globalThis.__referenceUI = { data, writes: [], removals: [], locations: [] };
-  root = createRoot(document.getElementById('root'));
+  setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Component, props)));
 }
 
@@ -163,8 +134,7 @@ test('readers browse cultivar guidance without management controls; admin errors
   assert.equal(button('Add entry'), undefined);
   assert.equal(button('Edit'), undefined);
   assert.equal(button('Remove'), undefined);
-  await act(async () => root.unmount());
-  root = null;
+  await unmount();
   await open(ReferenceCataloguePanel, { userId: 'admin' }, { ...data, isAdmin: true });
   await click('Edit');
   await change('details-plant_spacing_cm', '130');
@@ -320,7 +290,7 @@ test('changing the session language updates cultivar details, inherited guidance
     })),
   };
   globalThis.__referenceUI = { data, writes: [], removals: [] };
-  root = createRoot(document.getElementById('root'));
+  setRoot(createRoot(document.getElementById('root')));
   const render = (locale, Component = ReferenceCataloguePanel, key = 'catalogue') =>
     act(async () =>
       root.render(

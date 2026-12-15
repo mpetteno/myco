@@ -4,20 +4,14 @@
  */
 
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
-const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost:5173/' });
+import { act, createElement as h, createRoot as createReactRoot, dom, root, setRoot } from '../../support/ui/dom.mjs';
 
-for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'Event'])
-  globalThis[key] = dom.window[key];
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement: h } = await import('react');
-const { createRoot: createReactRoot } = await import('react-dom/client');
+// The sign-up confirmation link leads back to the page the app was opened on.
+dom.reconfigure({ url: 'http://localhost:5173/' });
 
 const m = await loadModule('tests/ui/account/auth-port-modules.ts', 'auth-port', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -25,17 +19,7 @@ const m = await loadModule('tests/ui/account/auth-port-modules.ts', 'auth-port',
 });
 
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
-let root;
-
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const account = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
 
@@ -91,7 +75,7 @@ function Probe() {
 }
 
 async function render(fake) {
-  root ??= createRoot(document.getElementById('root'));
+  if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe)))),
   );

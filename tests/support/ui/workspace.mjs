@@ -6,47 +6,19 @@
  */
 
 import assert from 'node:assert/strict';
-import { afterEach, after } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after } from 'node:test';
 
 import { loadEditor, cleanupEditor } from '../editor.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
 import { shellRoot } from '../shell.mjs';
+import { act, createElement as h, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
 
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
-
-for (const key of [
-  'window',
-  'document',
-  'HTMLElement',
-  'Element',
-  'HTMLInputElement',
-  'HTMLTextAreaElement',
-  'HTMLSelectElement',
-  'Event',
-  'MouseEvent',
-  'KeyboardEvent',
-])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
+export { act, h, root, setRoot };
 
 globalThis.ResizeObserver = class {
   observe() {}
   disconnect() {}
 };
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-export const { act, createElement: h } = await import('react'),
-  { createRoot: createReactRoot } = await import('react-dom/client');
 
 export const {
   GardenTimelinePage,
@@ -60,19 +32,8 @@ export const {
 } = await loadEditor();
 
 export const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell });
-export let root;
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-  window.localStorage.clear();
-  window.sessionStorage.clear();
-});
-
-after(() => {
-  dom.window.close();
-  cleanupEditor();
-});
+after(cleanupEditor);
 
 export const day = () => {
   const d = new Date();
@@ -319,7 +280,7 @@ export async function open(options = {}) {
     catalogue: { families: [], plants: [], rules: [], isAdmin: false },
     ...options,
   };
-  root = createRoot(document.getElementById('root'));
+  setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(
       h(
@@ -458,8 +419,3 @@ export function plantingProposalsFor({ garden: { beds } }) {
 }
 
 export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
-
-/** Tests replace `root` through this: an imported binding cannot be assigned. */
-export function setRoot(value) {
-  root = value;
-}

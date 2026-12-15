@@ -1,72 +1,29 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
+import { afterEach, test } from 'node:test';
 
-import { JSDOM } from 'jsdom';
-
-import { assertNoHistoryWrite, cleanupEditor, historySnapshot, loadEditor } from '../../support/editor.mjs';
+import { assertNoHistoryWrite, historySnapshot } from '../../support/editor.mjs';
 import { rows, broadcast, areaPlan } from '../../support/fixtures/areas.mjs';
 import { straw, chips } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
-import { shellRoot } from '../../support/shell.mjs';
+import {
+  GardenPage,
+  act,
+  button,
+  click,
+  createElement,
+  createRoot,
+  root,
+  setRoot,
+} from '../../support/ui/layout-editor.mjs';
 
-const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
-
-for (const key of [
-  'window',
-  'document',
-  'HTMLElement',
-  'Element',
-  'HTMLInputElement',
-  'HTMLSelectElement',
-  'Event',
-  'KeyboardEvent',
-])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement } = await import('react');
-const { createRoot: createReactRoot } = await import('react-dom/client');
-const { GardenPage, WorkspaceShell } = await loadEditor();
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
-let root;
-
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-  window.getSelection().removeAllRanges();
-});
-
-after(() => {
-  dom.window.close();
-  cleanupEditor();
-});
+afterEach(() => window.getSelection().removeAllRanges());
 
 const openSelectedArea = () =>
   act(async () => globalThis.__editorCanvas.onSelect(globalThis.__editorCanvas.plan.areas[0].id));
 
 const selectedArea = () =>
   globalThis.__editorCanvas.plan.areas.find((area) => area.id === globalThis.__editorCanvas.selectedId);
-
-const button = (label) =>
-  [...document.querySelectorAll('button')].find(
-    (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
-  );
-
-async function click(label) {
-  const target = button(label);
-  assert.ok(target, `Missing ${label}`);
-  assert.equal(target.disabled, false);
-  await act(async () => target.click());
-}
 
 async function key(value, modifiers = { ctrlKey: true }, target = window) {
   const event = new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true, ...modifiers });
@@ -101,7 +58,7 @@ async function open(beds = [bed], options = {}) {
     },
     ...options,
   };
-  root = createRoot(globalThis.document.getElementById('root'));
+  setRoot(createRoot(globalThis.document.getElementById('root')));
   await act(async () =>
     root.render(
       createElement(GardenPage, {

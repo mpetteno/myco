@@ -1,35 +1,16 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
-const dom = new JSDOM('<html lang="en"><div id="root"></div></html>', { url: 'http://localhost/' });
-
-for (const key of [
-  'window',
-  'document',
-  'HTMLElement',
-  'Element',
-  'HTMLInputElement',
-  'HTMLTextAreaElement',
-  'HTMLSelectElement',
-  'Event',
-])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement: h } = await import('react');
-const { createRoot: createReactRoot } = await import('react-dom/client');
+import {
+  act,
+  createElement as h,
+  createRoot as createReactRoot,
+  root,
+  setRoot,
+  unmount,
+} from '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/catalogue/translation-modules.ts', 'translation', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -37,17 +18,9 @@ const m = await loadModule('tests/ui/catalogue/translation-modules.ts', 'transla
 });
 
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
-let root, fixture;
+let fixture;
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const family = { id: 'family-a', name: 'Apiaceae', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
 
@@ -183,7 +156,7 @@ function Probe() {
 }
 
 async function render(locale = 'it', extras = {}) {
-  root ??= createRoot(document.getElementById('root'));
+  if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(
       h(
@@ -376,8 +349,7 @@ test('readers can view field languages without write controls; a failed load lea
   await openName();
   assert.equal(element('translation-name').disabled, true);
   assert.equal(button('Salva traduzioni'), undefined);
-  await act(async () => root.unmount());
-  root = null;
+  await unmount();
   setup();
   fixture.loadError = { code: 'PGRST205' };
   await render('it', { provider: { initial: undefined } });
@@ -398,8 +370,7 @@ test('new entries and changed original text explain that the source must be save
   assert.equal(button('Salva traduzioni'), undefined);
   assert.equal(fixture.calls.length, 0);
   await click('Chiudi');
-  await act(async () => root.unmount());
-  root = null;
+  await unmount();
   await render();
   await type('catalogue-entry-name', 'Original renamed but not saved');
   await openName();
