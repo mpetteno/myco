@@ -50,7 +50,8 @@ export function useWorkspaceSaves(
   };
 
   async function savePlantOutcome(layout: GardenEventSnapshot, bedId: string, outcome: PlantOutcomeInput) {
-    if (ws.isBusy()) throw storageError('timeline.conflict', { conflict: true });
+    // Another request is running: nothing changed elsewhere, so this is no conflict.
+    if (ws.isBusy()) throw storageError('workspace.busy');
     const title = t(outcomeTitleKey(outcome.kind));
     const selection = {
       ...outcome,
@@ -98,7 +99,8 @@ export function useWorkspaceSaves(
     const details = { date, ...describeComposterChange(change, t, locale) };
     const key = JSON.stringify(['composters', layout, details, composters]);
     const inspected = ws.inspectionRequest();
-    let problem: string | null = t('history.conflict');
+    // Stays when run skips the save because another request is running.
+    let problem: string | null = t('workspace.busy');
     await run(async () => {
       try {
         const event = await saveActualComposters({ gardenId: metadata.id, layout }, token(key), details, composters);

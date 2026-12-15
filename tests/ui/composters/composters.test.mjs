@@ -401,31 +401,27 @@ test('a failing composter save shows its error once, under the form', async () =
   assert.ok(composterForm().closest('aside').contains(alerts[0]));
 });
 
-test(
-  'a composter save that starts while another save runs asks to try again, not to reload',
-  { todo: 'red: a save refused because the workspace is busy reads as a change in another session (Stage 2)' },
-  async () => {
-    await open();
-    await click('Add composter');
-    const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
-    await change(document.getElementById('composter-side'), '100');
-    await act(async () => composterForm().requestSubmit());
-    const bin = f().historyEvents.at(-1).document.composters[0];
-    const move = canvasProps('garden').handlers.onMoveComposter;
-    await click('Add composter');
-    await change(document.getElementById('composter-side'), '100');
-    let release;
-    f().composterSave = () => new Promise((resolve) => (release = resolve));
-    // The drag's save starts, and the form is sent before the busy state is drawn.
-    await act(async () => {
-      move(bin.id, { xCm: 300, yCm: 300 });
-      composterForm().requestSubmit();
-    });
-    const alert = visible('[role="alert"]')
-      .map((item) => item.textContent)
-      .join(' ');
-    assert.doesNotMatch(alert, /another session/);
-    assert.match(alert, /still being saved/);
-    await act(async () => release());
-  },
-);
+test('a composter save that starts while another save runs asks to try again, not to reload', async () => {
+  await open();
+  await click('Add composter');
+  const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
+  await change(document.getElementById('composter-side'), '100');
+  await act(async () => composterForm().requestSubmit());
+  const bin = f().historyEvents.at(-1).document.composters[0];
+  const move = canvasProps('garden').handlers.onMoveComposter;
+  await click('Add composter');
+  await change(document.getElementById('composter-side'), '100');
+  let release;
+  f().composterSave = () => new Promise((resolve) => (release = resolve));
+  // The drag's save starts, and the form is sent before the busy state is drawn.
+  await act(async () => {
+    move(bin.id, { xCm: 300, yCm: 300 });
+    composterForm().requestSubmit();
+  });
+  const alert = visible('[role="alert"]')
+    .map((item) => item.textContent)
+    .join(' ');
+  assert.doesNotMatch(alert, /another session/);
+  assert.match(alert, /still being saved/);
+  await act(async () => release());
+});
