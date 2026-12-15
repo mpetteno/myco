@@ -192,7 +192,6 @@ export function usePlanTransplantView(plan: PlanState & PlanRowsView): PlanTrans
 
   const transplantPlans = transplantSupplyPlans(outdoor, {
     options: transplantOptions,
-    selections: plan.sowingSelections,
     visibleSowings,
     hiddenSowings,
     references: reference.references,

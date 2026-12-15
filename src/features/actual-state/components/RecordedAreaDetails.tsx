@@ -137,7 +137,6 @@ export function RecordedAreaDetails({
           <ol className="mt-1 space-y-1">
             {plantedPatternComponents(
               pattern,
-              'pendingTransplantCropKeys' in area ? area.pendingTransplantCropKeys : undefined,
               'occupiedPlantPositions' in area ? area.occupiedPlantPositions : undefined,
             ).map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2">

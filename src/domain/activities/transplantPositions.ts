@@ -65,7 +65,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: Transp
   if (!bed || !areaId) return;
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
   if (!saved || saved.kind !== 'rows') return;
-  const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = saved;
+  const { occupiedPlantPositions: _occupied, ...template } = saved;
   const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
   if (!preview.error) return { area: saved, points: preview.points };
 }
@@ -93,12 +93,7 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
     );
   });
   if (!matches) return [];
-  return (
-    current.area.occupiedPlantPositions ??
-    current.points
-      .filter((point) => !current.area.pendingTransplantCropKeys?.includes(plantSelectionKey(point.plant)))
-      .map((point) => point.positionId)
-  );
+  return current.area.occupiedPlantPositions ?? current.points.map((point) => point.positionId);
 }
 
 export function defaultTransplantSource(

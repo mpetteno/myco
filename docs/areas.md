@@ -136,7 +136,7 @@ row direction. Each uses 5 cm increments and defaults to the saved crop minimum
 (15 cm when the snapshot has none). Overrides cannot go below that minimum.
 The controls show actual gaps, which may be larger after balanced placement.
 They and the bed recap measure the planned layout, every position, whether
-planted, waiting or cleared; when a row of the bed cannot be laid out, neither
+planted or cleared; when a row of the bed cannot be laid out, neither
 shows a value.
 Reset clearances removes all overrides. Broadcast sowing still uses the full area.
 

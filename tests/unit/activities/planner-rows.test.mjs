@@ -106,17 +106,6 @@ test('rows added by hand come back for the beds that still exist; proposals come
   assert.equal('activityKey' in rows[0], false);
 });
 
-test('a transplant of one crop finds the row saved for its whole area, under an id of its own', () => {
-  const area = { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedPlan: [line(leek), line({ id: 'chard' })] };
-  const saved = [row({ id: 'area', activityType: 'transplant', areaId: 'rows', activityKey: activityKey(area) })];
-  const crop = (transplantCropKey) => ({ type: 'transplant', bedId: 'bed', areaId: 'rows', transplantCropKey });
-
-  assert.equal(storedProposal(saved, crop('leek')).id, 'area-leek');
-  assert.equal(storedProposal(saved, crop('kale')), undefined);
-  assert.equal(storedProposal(saved, { ...crop('leek'), areaId: 'other' }), undefined);
-  assert.equal(storedProposal([{ ...saved[0], activityKey: 'not a key' }], crop('leek')), undefined);
-});
-
 test('a group of plan items is scheduled before it is completed, and cancelled only when nothing else is left', () => {
   const kinds = (...list) => list.map((kind) => ({ kind }));
   assert.equal(committedGroupStatus(kinds('completed', 'scheduled', 'cancelled')), 'scheduled');

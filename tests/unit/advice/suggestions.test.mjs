@@ -503,8 +503,8 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
     sowing('unassigned', '2026-03-20', [line(variety, [], 5)]),
     sowing('exact', '2026-04-01', [line(variety, [target])]),
   ];
-  const getBatches = (sowings = linked, selections = {}) =>
-    transplantBatches([line(variety, [target])], sowings, data, { selections, referencesLoaded: true });
+  const getBatches = (sowings = linked) =>
+    transplantBatches([line(variety, [target])], sowings, data, { referencesLoaded: true });
   let [batch] = getBatches();
   assert.equal(batch.selected.id, 'exact');
   assert.deepEqual(batch.window, { start: '2026-05-13', end: '2026-05-27' });
@@ -516,7 +516,6 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
     ['unassigned'],
   );
   assert.equal(transplantReadiness(unassigned), undefined);
-  assert.equal(getBatches(linked.slice(0, 4), { [batch.key]: 'unassigned' })[0].selected.id, 'unassigned');
 
   data.plant_guidance.push({
     plant_type_id: 'crop',
@@ -529,10 +528,10 @@ test('transplant readiness matches the exact cultivar and area and inherits or o
 
   const withSecondBatch = [...linked, sowing('second', '', [line(variety, [target])])];
   [batch] = getBatches(withSecondBatch);
-  assert.equal(batch.issue, 'chooseBatch');
-  assert.equal(getBatches(withSecondBatch, { [batch.key]: 'second' })[0].issue, 'undated');
+  assert.equal(batch.requiresSelection, true);
+  assert.equal(batch.selected, undefined);
   data.plant_guidance = [];
-  assert.equal(getBatches()[0].issue, 'missingRange');
+  assert.equal(getBatches()[0].window, undefined);
   assert.deepEqual(transplantReadiness(getBatches()), { pending: true, windows: [] });
 });
 

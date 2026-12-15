@@ -245,9 +245,6 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
   assert.deepEqual(editing.scheduled, []);
   assert.deepEqual(editing.available, all);
   assert.equal(editing.counts.scheduled, 1);
-
-  const wholeArea = review({ transplantReservations: [{ ...reservation, changes: [{ bed: bed.id, area: area.id }] }] });
-  assert.deepEqual(transplantCardPositions(target, cropKey, wholeArea, use()).available, []);
 });
 
 test('an area has transplant work once one is scheduled or done there, or a draft row has taken positions', () => {
@@ -379,7 +376,6 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
   ];
   const input = {
     options: [],
-    selections: {},
     visibleSowings: [sowingOf('visible', leek)],
     hiddenSowings: [sowingOf('hidden-leek', leek), sowingOf('hidden-chard', chard, '')],
     references: null,
@@ -394,8 +390,8 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
     ['visible'],
   );
   assert.deepEqual(
-    plans.get('chards').batches.map((batch) => [batch.selected.id, batch.issue]),
-    [['hidden-chard', 'undated']],
+    plans.get('chards').batches.map((batch) => [batch.selected.id, batch.window]),
+    [['hidden-chard', undefined]],
   );
   assert.deepEqual([...plans.get('leeks').plants.keys()], ['leek']);
 

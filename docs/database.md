@@ -171,8 +171,8 @@ so no write can store an invalid one.
 
 A draft becomes history through **changes**. `private.scene_changes` compares
 two scenes and returns a list of changes, each with a facet (`garden`, `bed`,
-`area`, `prepare-area`, `crop`, `mulch`, `transplant-crop`,
-`transplant-positions`, `green-manure-cut`). Scheduling freezes the changes an
+`area`, `prepare-area`, `crop`, `mulch`, `transplant-positions`,
+`green-manure-cut`). Scheduling freezes the changes an
 activity will make; completing it applies them to the latest record with
 `private.apply_changes` and stores the result as a new record.
 

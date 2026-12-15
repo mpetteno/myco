@@ -718,7 +718,7 @@ $$;
 -- A crop without its transplant progress, for comparing with a planned crop.
 create function private.position_crop(crop jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
-  select crop - array['pendingTransplantCropKeys', 'occupiedPlantPositions']
+  select crop - 'occupiedPlantPositions'
 $$;
 
 -- Every plant position of a rows area with the crop that belongs there.
@@ -785,15 +785,13 @@ begin
 end; $$;
 
 -- Positions of an area that hold a plant of the given crop. An area without
--- `occupiedPlantPositions` is fully planted, except for the crops still waiting
--- in `pendingTransplantCropKeys`.
+-- `occupiedPlantPositions` is fully planted.
 create function private.occupied_positions(area jsonb, target_crop jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select case when private.position_crop(private.area_crop(area)) is distinct from target_crop then '[]'::jsonb
     when area ? 'occupiedPlantPositions' then area->'occupiedPlantPositions'
     else coalesce((select jsonb_agg(p.position_id order by p.position_id)
-      from private.transplant_positions(area) p
-      where not coalesce(area->'pendingTransplantCropKeys' ? p.crop_key, false)), '[]'::jsonb) end
+      from private.transplant_positions(area) p), '[]'::jsonb) end
 $$;
 
 -- The garden before anything is recorded.
@@ -850,7 +848,6 @@ $$;
 --   prepare-area           a resize that clears the area's crop
 --   crop                   what grows in an area
 --   mulch                  an area's mulch layers
---   transplant-crop        one crop of a mixed area, planted while the others wait
 --   transplant-positions   some positions of a crop, planted as a dated batch
 --   green-manure-cut       placeholder; resolved when the cut is recorded
 
@@ -944,7 +941,7 @@ declare
   change jsonb; facet text; bed_id text; area_id text;
   bed jsonb; areas jsonb; area jsonb;
   old_value jsonb; new_value jsonb; current_value jsonb;
-  current_crop jsonb; target_crop jsonb; completed jsonb; occupied jsonb; pending jsonb;
+  current_crop jsonb; target_crop jsonb; completed jsonb; occupied jsonb;
   resolved jsonb := '[]';
 begin
   -- Transplant batches are resolved against the scene as it is now: the
@@ -982,8 +979,7 @@ begin
           'after',target_crop || jsonb_build_object('occupiedPlantPositions',occupied));
       end if;
     elsif area ? 'occupiedPlantPositions' then
-      if change->>'facet'='transplant-crop' or (change->>'facet'='crop'
-        and private.position_crop(current_crop) = change->'after') then
+      if change->>'facet'='crop' and private.position_crop(current_crop) = change->'after' then
         raise exception 'Record the remaining transplant positions separately' using errcode='P4510';
       end if;
       if change->>'facet'='area' and nullif(change->'after','null') is not null
@@ -999,28 +995,6 @@ begin
     bed := private.scene_bed(scene,bed_id);
     areas := private.bed_areas(bed);
     select value into area from jsonb_array_elements(areas) where value->>'id'=area_id;
-
-    -- One crop of a mixed area: the others stay pending until their own transplant.
-    if facet='transplant-crop' then
-      current_crop := private.area_crop(area);
-      target_crop := change->'after';
-      pending := current_crop->'pendingTransplantCropKeys';
-      if pending is not null and current_crop - 'pendingTransplantCropKeys' = target_crop then
-        if not pending ? (change->>'cropKey') then
-          raise exception 'This crop has already been transplanted' using errcode='P4513';
-        end if;
-      elsif current_crop is not distinct from nullif(change->'before','null') then
-        pending := change->'cropKeys';
-      else
-        raise exception 'The affected garden state changed' using errcode='P4510';
-      end if;
-      pending := pending - (change->>'cropKey');
-      if jsonb_array_length(pending)>0 then
-        target_crop := target_crop || jsonb_build_object('pendingTransplantCropKeys',pending);
-      end if;
-      change := change || jsonb_build_object('facet','crop','before',current_crop,'after',target_crop);
-      facet := 'crop';
-    end if;
 
     old_value := nullif(change->'before','null'); new_value := nullif(change->'after','null');
     if facet='garden' then

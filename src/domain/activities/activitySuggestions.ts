@@ -6,8 +6,6 @@
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { patternComponents } from '@/domain/layout/rowPattern';
-import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 
@@ -86,7 +84,8 @@ function transplantProposals(
   if (!seedbedPlan.length) return [row];
   const layout = transplantArea(garden, row);
   if (layout) return positionTransplants(review, row, seedbedPlan, layout);
-  return cropTransplants(row, seedbedPlan);
+  // The planner asks to fix an area it cannot lay out before its transplant is planned.
+  return seedbedPlan.map((line) => ({ ...row, type: 'transplant', seedbedPlan: [line] }));
 }
 
 // Transplants onto planned positions: a crop with no free position left gets none.
@@ -96,38 +95,24 @@ function positionTransplants(
   seedbedPlan: readonly SeedbedPlanLine[],
   layout: TransplantLayout,
 ): Suggestion[] {
-  const { positions, legacy } = positionReservations(review, row);
-  if (legacy) return [];
+  const { positions } = positionReservations(review, row);
   const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, row))]);
   return seedbedPlan.flatMap((line) => {
     const cropKey = plantSelectionKey(line.plant);
     if (!positionsForCrop(layout.points, cropKey).some((position) => !unavailable.has(position))) return [];
-    return [cropTransplant(row, line, cropKey, 'transplant-positions')];
+    return [positionTransplant(row, line, cropKey)];
   });
 }
 
-// One transplant for a single crop; otherwise one per crop still waiting for its transplant.
-function cropTransplants(row: Suggestion, seedbedPlan: readonly SeedbedPlanLine[]): Suggestion[] {
-  const change = row.changes?.find((change) => change.facet === 'crop');
-  const pending = (change?.before as { pendingTransplantCropKeys?: readonly string[] } | null)
-    ?.pendingTransplantCropKeys;
-  const pattern = (change?.after as { pattern?: RowPattern } | null)?.pattern;
-  const mixed = pattern && new Set(patternComponents(pattern).map(({ plant }) => plantSelectionKey(plant))).size > 1;
-  if (seedbedPlan.length === 1 && !pending && !mixed) return [{ ...row, type: 'transplant', seedbedPlan }];
-  return seedbedPlan.flatMap((line) => {
-    const cropKey = plantSelectionKey(line.plant);
-    if (pending && !pending.includes(cropKey)) return [];
-    return [cropTransplant(row, line, cropKey, 'transplant-crop')];
-  });
-}
-
-function cropTransplant(row: Suggestion, line: SeedbedPlanLine, cropKey: string, facet: string): Suggestion {
+function positionTransplant(row: Suggestion, line: SeedbedPlanLine, cropKey: string): Suggestion {
   return {
     ...row,
     type: 'transplant',
     transplantCropKey: cropKey,
     seedbedPlan: [line],
-    changes: row.changes?.map((change) => (change.facet === 'crop' ? { ...change, facet, cropKey } : change)),
+    changes: row.changes?.map((change) =>
+      change.facet === 'crop' ? { ...change, facet: 'transplant-positions', cropKey } : change,
+    ),
   };
 }
 
@@ -139,7 +124,6 @@ function seedbedSowingProposals(
   proposals: readonly Suggestion[],
 ): Suggestion[] {
   const changing = changingDestinations(review, proposals);
-  const partiallyPlanted = partiallyPlantedAreas(review);
   const managed = garden.seedbed?.links.filter((link) => link.sowingManagedInPlanner && !link.transplantOnly) ?? [];
   const managedSowings = new Set(managed.map(seedbedLinkKey));
   const managedCrops = new Set(managed.map((link) => link.cropKey));
@@ -149,10 +133,7 @@ function seedbedSowingProposals(
     const cropKey = plantSelectionKey(line.plant);
     const destinations = line.sources.filter((source) => {
       const scope = JSON.stringify([source.bedId, source.areaId]);
-      return (
-        (partiallyPlanted.get(scope)?.has(cropKey) ?? true) &&
-        (changing.has(scope) || managedSowings.has(seedbedLinkKey({ ...source, cropKey })))
-      );
+      return changing.has(scope) || managedSowings.has(seedbedLinkKey({ ...source, cropKey }));
     });
     const sources = managedCrops.has(cropKey)
       ? destinations.filter((source) => !savedDestinations.has(seedbedLinkKey({ ...source, cropKey })))
@@ -174,21 +155,6 @@ function changingDestinations(review: ActivityReview, proposals: readonly Sugges
           row.status === 'planned' && row.changes?.some((change) => change.transplantBatch?.source === 'seedbed'),
       ),
     ].map((row) => JSON.stringify([row.bedId, row.areaId])),
-  );
-}
-
-// The crops still waiting for their transplant, by [bed, area] key.
-function partiallyPlantedAreas(review: ActivityReview): Map<string, Set<string>> {
-  return new Map(
-    review.proposals.flatMap((proposal) =>
-      (proposal.changes ?? []).flatMap((change) => {
-        const pending = (change.before as { pendingTransplantCropKeys?: readonly string[] } | null)
-          ?.pendingTransplantCropKeys;
-        return change.facet === 'crop' && pending
-          ? [[JSON.stringify([change.bed, change.area]), new Set(pending)] as const]
-          : [];
-      }),
-    ),
   );
 }
 

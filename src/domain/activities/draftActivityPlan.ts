@@ -72,7 +72,6 @@ export type ScheduleRow = Omit<TaskDetails, 'gardenId'> & {
   readonly areaId?: string;
   readonly seedbedPlan?: readonly SeedbedPlanLine[];
   readonly sowingBatchId?: string;
-  readonly transplantCropKey?: string;
   readonly transplantBatch?: TransplantBatch;
   readonly greenManureCut?: GreenManureCutInput;
   readonly greenManureSowing?: boolean;
@@ -98,9 +97,6 @@ const activityPhase: Record<ActivityType, number> = {
   harvest: 6,
   other: 7,
 };
-
-/** Where `activityKey` puts the seedbed lines of a proposal that has no transplant crop. */
-export const ACTIVITY_KEY_SEEDBED_PLAN_INDEX = 4;
 
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
@@ -220,16 +216,13 @@ export function positionReservations(
   review: ActivityReview,
   scope: Scope,
   exceptId?: string,
-): { positions: readonly string[]; legacy: boolean } {
+): { positions: readonly string[] } {
   const changes = review.transplantReservations.flatMap((row) =>
     row.id === exceptId
       ? []
       : (row.changes ?? []).filter((change) => change.bed === scope.bedId && change.area === scope.areaId),
   );
-  return {
-    positions: changes.flatMap((change) => change.transplantBatch?.positions ?? []),
-    legacy: changes.some((change) => !change.transplantBatch),
-  };
+  return { positions: changes.flatMap((change) => change.transplantBatch?.positions ?? []) };
 }
 
 export function suggestionInstructions(

@@ -6,8 +6,6 @@
 import type { PatternRowArea } from './areaPlan';
 import { GRID_SIZE_CM } from './garden';
 import type { PatternPreview, PatternPoint, PatternRegion } from './patternGeometry';
-import { plantSelectionKey } from './plantingPlan';
-import { patternComponents } from './rowPattern';
 
 // A plant stands in the middle of the grid cell it takes.
 const HALF_CELL_CM = GRID_SIZE_CM / 2;
@@ -17,21 +15,17 @@ type PlantKey = { readonly areaId: string; readonly componentId: string };
 type OccupiedCount = { rows: Set<number>; components: Map<string, number> };
 
 /**
- * Drops what is not in the ground: crops still waiting for their transplant, and positions
- * not recorded as occupied. A crop with only some positions left keeps a region per plant.
+ * Drops what is not in the ground: positions not recorded as occupied. A crop with only some
+ * positions left keeps a region per plant.
  */
 export function withoutUnplanted(result: PatternPreview, areas: readonly PatternRowArea[]): PatternPreview {
-  const pending = pendingComponents(areas);
   const occupied = new Map(
     areas.flatMap((area) =>
       area.occupiedPlantPositions === undefined ? [] : [[area.id, new Set(area.occupiedPlantPositions)] as const],
     ),
   );
-  if (!pending.size && !occupied.size) return result;
-  const planted = ({ areaId, componentId }: PlantKey) => !pending.get(areaId)?.has(componentId);
-  const points = result.points.filter(
-    (point) => planted(point) && (occupied.get(point.areaId)?.has(point.positionId) ?? true),
-  );
+  if (!occupied.size) return result;
+  const points = result.points.filter((point) => occupied.get(point.areaId)?.has(point.positionId) ?? true);
   const occupiedCounts = countOccupied(points, occupied);
   const fullCounts = new Map(
     result.counts.map((count) => [
@@ -40,9 +34,8 @@ export function withoutUnplanted(result: PatternPreview, areas: readonly Pattern
     ]),
   );
   const fullComponent = ({ areaId, componentId }: PlantKey) =>
-    planted({ areaId, componentId }) &&
-    (!occupied.has(areaId) ||
-      fullCounts.get(areaId)?.get(componentId) === occupiedCounts.get(areaId)?.components.get(componentId));
+    !occupied.has(areaId) ||
+    fullCounts.get(areaId)?.get(componentId) === occupiedCounts.get(areaId)?.components.get(componentId);
   const partial = points.filter((point) => occupied.has(point.areaId) && !fullComponent(point));
   return {
     ...result,
@@ -52,29 +45,10 @@ export function withoutUnplanted(result: PatternPreview, areas: readonly Pattern
     warnings: result.warnings.filter(({ areaId, componentIds }) =>
       componentIds.every((componentId) => fullComponent({ areaId, componentId })),
     ),
-    counts: result.counts.map((count) => {
-      if (occupied.has(count.areaId)) return occupiedCount(count, occupiedCounts.get(count.areaId));
-      if (!pending.has(count.areaId)) return count;
-      const components = count.components.filter(({ componentId }) => planted({ areaId: count.areaId, componentId }));
-      return { ...count, components, plants: components.reduce((total, component) => total + component.plants, 0) };
-    }),
+    counts: result.counts.map((count) =>
+      occupied.has(count.areaId) ? occupiedCount(count, occupiedCounts.get(count.areaId)) : count,
+    ),
   };
-}
-
-// The crops of each area still waiting to be transplanted.
-function pendingComponents(areas: readonly PatternRowArea[]): Map<string, Set<string>> {
-  return new Map(
-    areas
-      .filter((area) => area.pendingTransplantCropKeys?.length)
-      .map((area) => [
-        area.id,
-        new Set(
-          patternComponents(area.pattern)
-            .filter(({ plant }) => area.pendingTransplantCropKeys?.includes(plantSelectionKey(plant)))
-            .map(({ id }) => id),
-        ),
-      ]),
-  );
 }
 
 function countOccupied(

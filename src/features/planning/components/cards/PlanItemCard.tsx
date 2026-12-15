@@ -6,8 +6,6 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
-import { TransplantSowing } from './TransplantSowing';
-
 // The badge of an activity that is no longer a draft.
 const statusKeys = {
   scheduled: 'timeline.activityScheduled',
@@ -103,7 +101,6 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
         </p>
       )}
       {kind === 'scheduled' && waitingForSowing && <p>{t('greenManure.waitForSowing')}</p>}
-      {kind === 'scheduled' && <TransplantSowing id={row.id} scheduled />}
     </div>
   );
 }

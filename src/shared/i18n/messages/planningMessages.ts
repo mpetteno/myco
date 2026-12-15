@@ -86,19 +86,6 @@ export const planningMessages = {
   'planning.seedbedGrowingMaxDays': 'Maximum days from sowing to transplant',
   'planning.seedbedGrowingDaysInvalid':
     'Enter both growing times as positive whole days, with the maximum at least as large as the minimum.',
-  'planning.seedbedTiming': 'Seedbed timing',
-  'planning.seedbedBatchFor': 'Sowing batch for {crop}',
-  'planning.chooseSowingBatch': 'Choose a sowing batch',
-  'planning.noLinkedSowing': 'No linked sowing',
-  'planning.sowingDateUnset': 'Date to choose',
-  'planning.unassignedSowing': 'Unassigned seeds',
-  'planning.linkedSowingDate': 'Sowing date · {date}',
-  'planning.seedlingReadyWindow': 'Estimated seedling readiness · {range}',
-  'planning.transplantBatch.chooseBatch': 'Choose the sowing batch to estimate when these seedlings will be ready.',
-  'planning.transplantBatch.undated': 'Choose a sowing date to estimate when these seedlings will be ready.',
-  'planning.transplantBatch.missingRange':
-    'The catalogue has no growing-time estimate for this crop. Check seedling readiness before choosing a day.',
-  'planning.transplantBatch.outsideCalendar': 'The estimated readiness period falls outside the calendar.',
   'planning.fixTransplantArea':
     'The rows of this area cannot be laid out. Fix the area with Edit bed before planning its transplant.',
   'planning.transplantNoOverlap':
@@ -204,19 +191,6 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.seedbedGrowingMaxDays': 'Giorni massimi dalla semina al trapianto',
   'planning.seedbedGrowingDaysInvalid':
     'Indica entrambi i tempi in giorni interi positivi, con un massimo uguale o superiore al minimo.',
-  'planning.seedbedTiming': 'Tempi del semenzaio',
-  'planning.seedbedBatchFor': 'Lotto di semina per {crop}',
-  'planning.chooseSowingBatch': 'Scegli un lotto di semina',
-  'planning.noLinkedSowing': 'Nessuna semina collegata',
-  'planning.sowingDateUnset': 'Data da scegliere',
-  'planning.unassignedSowing': 'Semi senza destinazione',
-  'planning.linkedSowingDate': 'Data di semina · {date}',
-  'planning.seedlingReadyWindow': 'Periodo stimato per il trapianto · {range}',
-  'planning.transplantBatch.chooseBatch': 'Scegli il lotto di semina per stimare quando le piantine saranno pronte.',
-  'planning.transplantBatch.undated': 'Scegli la data di semina per stimare quando le piantine saranno pronte.',
-  'planning.transplantBatch.missingRange':
-    'Il catalogo non indica un tempo di crescita per questa coltura. Verifica le piantine prima di scegliere una data.',
-  'planning.transplantBatch.outsideCalendar': 'Il periodo stimato per il trapianto è fuori dal calendario.',
   'planning.fixTransplantArea':
     'Le file di quest’area non si possono disporre. Correggi l’area con Modifica proda prima di pianificarne il trapianto.',
   'planning.transplantNoOverlap':

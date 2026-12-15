@@ -8,7 +8,6 @@ import { transplantReadiness } from '@/domain/activities/transplantReadiness';
 import { formatPlanningRange, isRecommendedDay } from '@/domain/advice/activityTiming';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
-import { TransplantSowing } from '@/features/planning/components/cards/TransplantSowing';
 import { ActivityDateAdvice } from '@/features/planning/components/timing/ActivityDateAdvice';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';
@@ -96,7 +95,6 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       {row.activityType === 'transplant' && row.areaId && !positionPlans.has(row.id) && (
         <p className={warningText}>{t('planning.fixTransplantArea')}</p>
       )}
-      <TransplantSowing id={row.id} />
       {!!sowingWindows.length && <SowingWindowAdvice windows={sowingWindows} showTransplantDate />}
       {greenArea && (
         <GreenManureSowing

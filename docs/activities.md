@@ -35,7 +35,9 @@ Open an activity card to see its dates and controls. For a row-area transplant,
 open the crop’s card, choose a day on its calendar, and select positions on the
 map. Enter the home-grown count and the app shows how many are purchased.
 Schedule the date or select another day in the same card. You can return later
-to schedule the remaining positions or edit a scheduled batch in place.
+to schedule the remaining positions or edit a scheduled batch in place. A
+transplant always goes in by positions: when the rows of its area cannot be laid
+out, Plan asks you to fix the area with **Edit bed** first.
 
 Each home-grown transplant date shows its own suggested sowing date. Use **Plan
 sowing** to add a batch in the crop’s **Seedbed sowing** card. Choose its date

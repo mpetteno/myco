@@ -84,14 +84,10 @@ test('removing a transplant whose area no longer holds the crop is refused', () 
   assert.throws(() => removeDraftPlanting(document, [transplant(source('rows-1', 6))], context), changed);
 });
 
-test('removing one crop of a mixed row drops its waiting mark and the positions the new row does not have', () => {
+test('removing one crop of a mixed row drops the positions the new row does not have', () => {
   const crop = component('b').plant;
-  // Row 0 holds crop a, planted; row 1 holds crop b, waiting for its transplant.
-  const area = patternArea('alternating', {
-    id: 'rows-1',
-    pendingTransplantCropKeys: [crop.id],
-    occupiedPlantPositions: ['0:0:0', '1:1:0'],
-  });
+  // Row 0 holds crop a, row 1 crop b, one position of each planted.
+  const area = patternArea('alternating', { id: 'rows-1', occupiedPlantPositions: ['0:0:0', '1:1:0'] });
   const document = garden([area], {
     links: [{ bedId: bed.id, areaId: 'rows-1', cropKey: crop.id, sowCount: 4 }],
     manual: [],
@@ -102,17 +98,15 @@ test('removing one crop of a mixed row drops its waiting mark and the positions 
   };
   const [left] = areasOf(removeDraftPlanting(document, [removal], context));
   assert.equal(left.pattern.kind, 'single');
-  assert.equal(left.pendingTransplantCropKeys, undefined);
   assert.deepEqual(left.occupiedPlantPositions, ['0:0:0']);
 });
 
 test('removing the first crop of a mixed row keeps the planted positions of the crop after it', () => {
   const crop = component('b').plant;
-  // Row 0 holds crop b, waiting for its transplant; row 1 holds crop a, planted.
+  // Row 0 holds crop b, not planted yet; row 1 holds crop a, planted.
   const area = patternArea('alternating', {
     id: 'rows-1',
     pattern: { kind: 'alternating', entries: [component('b'), component('a')] },
-    pendingTransplantCropKeys: [crop.id],
     occupiedPlantPositions: ['1:1:0', '1:1:1'],
   });
   const document = garden([area], {

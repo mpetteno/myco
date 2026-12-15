@@ -32,16 +32,6 @@ export const sowingWindowIssueMessages = {
 
 export type SowingWindowIssue = keyof typeof sowingWindowIssueMessages;
 
-/** Why a transplant cannot be linked to a sowing yet, with the message for each reason. */
-export const transplantBatchIssueMessages = {
-  chooseBatch: 'planning.transplantBatch.chooseBatch',
-  undated: 'planning.transplantBatch.undated',
-  missingRange: 'planning.transplantBatch.missingRange',
-  outsideCalendar: 'planning.transplantBatch.outsideCalendar',
-} as const satisfies Record<string, TranslationKey>;
-
-export type TransplantBatchIssue = keyof typeof transplantBatchIssueMessages;
-
 export type SowingWindow = {
   readonly plant: SeedbedPlanLine['plant'];
   readonly transplantDate: string;
@@ -49,9 +39,8 @@ export type SowingWindow = {
   readonly issue?: SowingWindowIssue;
 };
 
-/** What the person chose for a transplant: a sowing per destination key, or one batch for all. */
+/** The sowing batch the transplant names, if any. */
 export type BatchChoice = {
-  readonly selections: Readonly<Record<string, string>>;
   readonly referencesLoaded: boolean;
   readonly explicitBatchId?: string;
 };
@@ -67,7 +56,6 @@ export type TransplantSupply = {
   readonly selected?: SowingOption;
   readonly requiresSelection: boolean;
   readonly window?: DateRange;
-  readonly issue?: TransplantBatchIssue;
 };
 
 export const seedbedDestinationKey = (plant: SeedbedPlanLine['plant'], destination?: Destination): string =>
@@ -84,7 +72,7 @@ export function transplantBatches(
     const growingTime = references && seedbedGrowingDays(references, plant.id, plant.cultivarId);
     return (sources.length ? sources : [undefined]).flatMap((destination) => {
       const key = seedbedDestinationKey(plant, destination);
-      const { options, selected, requiresSelection } = chooseSowing(sowings, { plant, destination, key }, choice);
+      const { options, selected, requiresSelection } = chooseSowing(sowings, { plant, destination }, choice);
       if (!options.length) return [];
       const batch = { key, plant, destination, options, selected, requiresSelection };
       return [withWindow(batch, growingTime, choice.referencesLoaded)];
@@ -147,11 +135,11 @@ function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, desti
 }
 
 // The sowings that can supply one crop at one destination, and the one chosen: the named batch,
-// the only linked sowing, or the person's selection.
+// else the only linked sowing.
 function chooseSowing(
   sowings: readonly PlannedSowing[],
-  { plant, destination, key }: { plant: SeedbedPlanLine['plant']; destination: Destination | undefined; key: string },
-  { selections, explicitBatchId }: BatchChoice,
+  { plant, destination }: { plant: SeedbedPlanLine['plant']; destination: Destination | undefined },
+  { explicitBatchId }: BatchChoice,
 ): { options: readonly SowingOption[]; selected?: SowingOption; requiresSelection: boolean } {
   const cropKey = plantSelectionKey(plant);
   const { linked, unassigned } = sowingOptions(sowings, cropKey, destination);
@@ -161,7 +149,7 @@ function chooseSowing(
     return { options, selected: options[0], requiresSelection };
   }
   const options = linked.length ? linked : unassigned;
-  const selected = linked.length === 1 ? linked[0] : options.find((option) => option.id === selections[key]);
+  const selected = linked.length === 1 ? linked[0] : undefined;
   return { options, selected, requiresSelection };
 }
 
@@ -176,18 +164,15 @@ function batchOptions(sowings: readonly PlannedSowing[], cropKey: string, batchI
     );
 }
 
-// The chosen sowing's window, or why there is none yet.
+// The chosen sowing's window, when it can be worked out.
 function withWindow(
   batch: TransplantSupply,
   growingTime: ReturnType<typeof seedbedGrowingDays> | null,
   referencesLoaded: boolean,
 ): TransplantSupply {
   const { selected } = batch;
-  if (!selected) return { ...batch, issue: batch.requiresSelection ? 'chooseBatch' : undefined };
-  if (!parseDay(selected.date)) return { ...batch, issue: 'undated' };
-  if (!referencesLoaded) return batch;
-  if (!growingTime) return { ...batch, issue: 'missingRange' };
+  if (!selected || !parseDay(selected.date) || !referencesLoaded || !growingTime) return batch;
   const start = offsetDate(selected.date, growingTime.minDays);
-  if (!start) return { ...batch, issue: 'outsideCalendar' };
+  if (!start) return batch;
   return { ...batch, window: { start, end: offsetDate(selected.date, growingTime.maxDays) ?? LAST_DAY } };
 }

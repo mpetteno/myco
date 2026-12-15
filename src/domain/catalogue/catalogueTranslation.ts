@@ -210,11 +210,9 @@ function areaName(
 // The crops still in the ground, in pattern order, after the kind of pattern when there are several.
 function rowAreaName(value: Extract<PlanArea, { kind: 'rows' }>, field: FieldText, t: Translator): string {
   if (value.occupiedPlantPositions?.length === 0) return t('editor.unplanted');
-  const names = plantedPatternComponents(
-    value.pattern,
-    value.pendingTransplantCropKeys,
-    value.occupiedPlantPositions,
-  ).map((entry) => (entry.plant.id ? plantLabel(field, entry.plant) : t('editor.chooseCrop')));
+  const names = plantedPatternComponents(value.pattern, value.occupiedPlantPositions).map((entry) =>
+    entry.plant.id ? plantLabel(field, entry.plant) : t('editor.chooseCrop'),
+  );
   if (!names.length) return t('editor.unplanted');
   if (value.pattern.kind === 'single') return names[0];
   return `${t(value.pattern.kind === 'alternating' ? 'editor.alternatingRows' : 'editor.alternatingPlants')} · ${names.join(' → ')}`;

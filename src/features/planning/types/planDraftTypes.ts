@@ -146,8 +146,6 @@ export type PlanCards = Pick<
   Planner,
   'activeSowings' | 'setActiveSowings' | 'transplantDays' | 'setTransplantDays' | 'scheduledEdits' | 'setScheduledEdits'
 > & {
-  sowingSelections: Record<string, Record<string, string>>;
-  setSowingSelections: Setter<Record<string, Record<string, string>>>;
   initiallyOpenBed: string | null | undefined;
   removalReviewId: string;
 };

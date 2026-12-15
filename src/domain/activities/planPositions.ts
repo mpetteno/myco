@@ -30,7 +30,7 @@ export type CardPositions = {
   readonly scheduled: readonly string[];
   /** Taken by the card's draft days other than the active one. */
   readonly assigned: readonly string[];
-  /** Free for the day being edited. None while a reservation without positions holds the area. */
+  /** Free for the day being edited. */
   readonly available: readonly string[];
   readonly counts: { readonly scheduled: number; readonly planted: number; readonly remaining: number };
 };
@@ -70,11 +70,9 @@ export function transplantPositionPlans(
       const occupiedByOtherRows = new Set(
         choices.filter((other) => other.id !== row.id).flatMap((other) => other.transplantBatch?.positions ?? []),
       );
-      const available = model.reserved.legacy
-        ? []
-        : positionsForCrop(model.layout.points, cropKey).filter(
-            (position) => !model.unavailable.has(position) && !occupiedByOtherRows.has(position),
-          );
+      const available = positionsForCrop(model.layout.points, cropKey).filter(
+        (position) => !model.unavailable.has(position) && !occupiedByOtherRows.has(position),
+      );
       const preferred = choices.find((other) => !other.transplantBatch);
       const batch = row.transplantBatch ?? {
         cropKey,
@@ -98,7 +96,7 @@ export function transplantCardPositions(
   const reserved = positionReservations(review, scope, editedTaskId);
   const assigned = drafts.flatMap((draft) => (draft.id !== activeDraftId ? draft.positions : []));
   const unavailable = new Set([...planted, ...reserved.positions, ...assigned, ...otherEdits]);
-  const available = reserved.legacy ? [] : targetPositions.filter((position) => !unavailable.has(position));
+  const available = targetPositions.filter((position) => !unavailable.has(position));
   const targetSet = new Set(targetPositions);
   const allReserved = positionReservations(review, scope).positions;
   const occupied = new Set([...planted, ...allReserved, ...drafts.flatMap((draft) => draft.positions)]);

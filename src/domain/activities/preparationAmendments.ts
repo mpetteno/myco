@@ -18,7 +18,6 @@ import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { patternComponents } from '@/domain/layout/rowPattern';
 import { compareEvents } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
@@ -113,13 +112,7 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
     if (area.purpose === 'crop' && area.kind === 'rows') {
-      const plants = patternComponents(area.pattern).map((entry) => entry.plant);
       crops.push(...areaPlants(area).map((plant) => ({ plant, transplant: false })));
-      crops.push(
-        ...plants
-          .filter((plant) => area.pendingTransplantCropKeys?.includes(plantSelectionKey(plant)))
-          .map((plant) => ({ plant, transplant: true })),
-      );
       crops.push(...seedbedTransplants(transplants, bed.id, area.id));
     } else if (area.purpose === 'crop' && area.kind === 'broadcast' && area.sowing.kind === 'crop') {
       crops.push({ plant: area.sowing.plant, transplant: false });

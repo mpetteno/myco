@@ -95,7 +95,6 @@ export type Planner = {
   setTransplantDays: Dispatch<SetStateAction<Record<string, string>>>;
   scheduledEdits: Readonly<Record<string, ScheduledTransplantEdit>>;
   setScheduledEdits: Dispatch<SetStateAction<Record<string, ScheduledTransplantEdit>>>;
-  setSowingSelections: Dispatch<SetStateAction<Record<string, Record<string, string>>>>;
 
   // Changes to the rows.
   setError: Dispatch<SetStateAction<string>>;

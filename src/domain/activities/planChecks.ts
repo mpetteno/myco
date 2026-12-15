@@ -37,14 +37,10 @@ export function scheduleRowOf(
   positionPlan: PositionPlan | undefined,
   batchIds: ReadonlySet<string> = new Set(),
 ): ScheduleRow {
-  const { id: _id, suggestion: _suggestion, greenManureDraft, cutParentId, ...details } = row;
+  const { id: _id, suggestion: _suggestion, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
   if (positionPlan) {
     const batch = positionPlan.batch;
-    return {
-      ...details,
-      transplantCropKey: batch.cropKey,
-      transplantBatch: { ...batch, seedbedCount: homeGrownCount(batch) },
-    };
+    return { ...details, transplantBatch: { ...batch, seedbedCount: homeGrownCount(batch) } };
   }
   if (greenManureDraft) return { ...details, greenManureSowing: true };
   if (cutParentId && batchIds.has(cutParentId) && details.greenManureCut) {

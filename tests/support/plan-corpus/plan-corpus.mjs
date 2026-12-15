@@ -267,18 +267,11 @@ export function planCorpus() {
     each(kind, 'short area, length', [30, 35, 50, 70], (lengthCm) =>
       patternPlan(patternArea(kind, { lengthCm, rowCount: null })),
     );
-    each(
-      kind,
-      'waiting for transplant',
-      [[], ['crop-a'], ['crop-b'], ['crop-a', 'crop-b'], ['crop-z'], 'crop-a', [7]],
-      (keys) => patternPlan(patternArea(kind, { pendingTransplantCropKeys: keys })),
-    );
   }
   each('in-row', 'sequence', ['repeat', 'shifted', 'mirrored', 'other', undefined, 1], (sequence) =>
     patternPlan(withPattern('in-row', { sequence, entries: entries(3) }, { rowCount: 4, rowSpacingCm: 20 })),
   );
   add('alternating/sequence given', patternPlan(withPattern('alternating', { sequence: 'repeat' })));
-  add('single/waiting for transplant', patternPlan(single({ pendingTransplantCropKeys: ['type-a'] })));
   add('pattern/on a sown area', patternPlan(broadcast({ pattern: patternArea('single').pattern })));
   add('pattern/on an unplanted area', patternPlan(prepared({ pattern: patternArea('single').pattern })));
 
@@ -308,10 +301,6 @@ export function planCorpus() {
       patternPlan(
         patternArea(kind, { occupiedPlantPositions: Array.from({ length: 20001 }, (_, index) => `${index}:0:0`) }),
       ),
-    );
-    add(
-      `planted/${kind} one position, one crop waiting`,
-      patternPlan(patternArea(kind, { occupiedPlantPositions: ['0:0:0'], pendingTransplantCropKeys: ['crop-b'] })),
     );
   }
   add(

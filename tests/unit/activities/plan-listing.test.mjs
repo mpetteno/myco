@@ -122,7 +122,7 @@ test('the day of a sowing is the day it was done, else its calendar day, else th
   assert.equal(sowingDate(undefined, byId, rows), '');
 });
 
-test('a row goes to the calendar without its id and suggestion, with the batch of its position plan', () => {
+test('a row goes to the calendar without its id, suggestion and crop key, with the batch of its position plan', () => {
   const plain = scheduleRowOf(row('plain', { suggestion: { type: 'other' } }), undefined);
   assert.equal('id' in plain || 'suggestion' in plain, false);
   assert.equal(plain.title, 'plain');
@@ -131,7 +131,7 @@ test('a row goes to the calendar without its id and suggestion, with the batch o
     batch: batch(['a', 'b']),
     available: ['a', 'b'],
   });
-  assert.equal(transplant.transplantCropKey, 'leek');
+  assert.equal('transplantCropKey' in transplant, false);
   assert.deepEqual(transplant.transplantBatch, { ...batch(['a', 'b']), seedbedCount: 2 });
 
   const sowing = scheduleRowOf(row('sowing', { greenManureDraft: { profile: 'autumn', cutDate: '' } }), undefined);

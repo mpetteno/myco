@@ -202,9 +202,8 @@ function removeFromArea(area: PatternRowArea, crops: ReadonlySet<string>, bed: B
   return keptPlanting(area, { ...area, pattern: next }, bed, crops);
 }
 
-// What a row keeps of its planting once crops leave it: the waiting marks of the crops it still
-// holds, and each planted position of a kept crop under its id in the new pattern, when the new
-// pattern has the same crop at the same place. A position's id holds its crop's index in the
+// What a row keeps of its planting once crops leave it: each planted position of a kept crop under
+// its id in the new pattern, when the new pattern has the same crop at the same place. A position's id holds its crop's index in the
 // pattern, so it changes when a crop before it leaves.
 function keptPlanting(
   before: PatternRowArea,
@@ -212,8 +211,7 @@ function keptPlanting(
   bed: Bed,
   removed: ReadonlySet<string>,
 ): PatternRowArea {
-  const { pendingTransplantCropKeys: pending, occupiedPlantPositions: occupied, ...rest } = after;
-  const waiting = pending?.filter((cropKey) => !removed.has(cropKey));
+  const { occupiedPlantPositions: occupied, ...rest } = after;
   let planted: string[] | undefined;
   if (occupied) {
     const previous = new Map(patternPoints(before, bed).map((point) => [point.positionId, point]));
@@ -224,16 +222,12 @@ function keptPlanting(
       return id === undefined ? [] : [id];
     });
   }
-  return {
-    ...rest,
-    ...(waiting?.length ? { pendingTransplantCropKeys: waiting } : {}),
-    ...(planted ? { occupiedPlantPositions: planted } : {}),
-  };
+  return { ...rest, ...(planted ? { occupiedPlantPositions: planted } : {}) };
 }
 
 // Every position of a row's pattern, planted or not, with its crop, and its crop and place as one key.
 function patternPoints(area: PatternRowArea, bed: Bed): { positionId: string; crop: string; place: string }[] {
-  const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...template } = area;
+  const { occupiedPlantPositions: _occupied, ...template } = area;
   const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
   const at = (cm: number) => Math.round(cm * PLACE_STEPS_PER_CM) / PLACE_STEPS_PER_CM;
   return preview.points.map((point) => {

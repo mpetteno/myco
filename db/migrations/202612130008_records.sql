@@ -348,8 +348,7 @@ begin
   if slots is null then raise exception 'Choose a recorded crop' using errcode = '22023'; end if;
 
   select coalesce(jsonb_object_agg(id, key), '{}') into occupied from jsonb_each_text(slots) as slot(id, key)
-    where (not area ? 'occupiedPlantPositions' or area->'occupiedPlantPositions' ? id)
-      and not coalesce(area->'pendingTransplantCropKeys' ? key, false);
+    where not area ? 'occupiedPlantPositions' or area->'occupiedPlantPositions' ? id;
   for entry in select value from jsonb_array_elements(p_groups) loop
     crop_key := entry->>'cropKey';
     positions := entry->'positions';

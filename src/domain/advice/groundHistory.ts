@@ -30,7 +30,7 @@ type GroundCrop = { plant: PlantSnapshot; bounds: BedBounds };
 export function areaPlants(area: PlanArea): PlantSnapshot[] {
   if (area.kind === 'rows') {
     if (area.occupiedPlantPositions?.length === 0) return [];
-    return plantedPatternComponents(area.pattern, area.pendingTransplantCropKeys, area.occupiedPlantPositions)
+    return plantedPatternComponents(area.pattern, area.occupiedPlantPositions)
       .map((entry) => entry.plant)
       .filter((plant) => plant.id);
   }
