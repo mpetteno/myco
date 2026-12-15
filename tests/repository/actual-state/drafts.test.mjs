@@ -75,3 +75,16 @@ test('closing a draft sends the time it was last loaded and returns it closed', 
   assert.equal(requests[0].body.p_closed, true);
   assert.equal(closed.closedAt, '2026-03-03T08:00:00Z');
 });
+
+test(
+  'a draft with an empty name is refused with a message key, not English text alone',
+  { todo: 'red: the repository throws the validator English text without its key (Stage 2)' },
+  async () => {
+    const { requests } = fakeSupabase([]);
+    await assert.rejects(
+      repository.saveDraft('garden-1', { id: 'draft-1', title: 'Plan', document: { ...document, name: ' ' } }, 'r'),
+      { translationKey: 'editor.gardenNameInvalid' },
+    );
+    assert.equal(requests.length, 0);
+  },
+);
