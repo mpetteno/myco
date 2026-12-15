@@ -184,3 +184,17 @@ test('discard drops the document a refused save left waiting, so leaving sends n
   await queue.flush();
   assert.equal(calls, 1);
 });
+
+test('a keyed error from the save keeps its key, so the banner words it in the reader language', async () => {
+  const queue = new GardenSaveQueue(
+    initial,
+    async () => {
+      throw new GardenStorageError('No drafts yet.', { translationKey: 'workspace.noDrafts' });
+    },
+    () => {},
+  );
+  queue.enqueue(document('Autosaved'));
+  await assert.rejects(queue.flush());
+  assert.equal(queue.getSnapshot().state, 'error');
+  assert.equal(queue.getSnapshot().translationKey, 'workspace.noDrafts');
+});

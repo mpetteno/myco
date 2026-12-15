@@ -13,7 +13,8 @@ const { undoDraftActivityChanges } = await loadModule(
 
 after(cleanupModules);
 
-const t = (key) => key;
+// The refusal carries its message key, so any screen words it in the reader's language.
+const changed = { translationKey: 'timeline.sowingRemovalChanged' };
 const leek = { id: 'leek', name: 'Leek', typeVersion: 1 };
 const context = { savedSowings: [], references: null };
 
@@ -39,7 +40,7 @@ const areasOf = (document) => document.beds[0].areaPlan.areas;
 
 test('a removed transplant takes its crop out and deletes the area it leaves empty', () => {
   const document = garden([leekArea('rows-1')], { links: [link('rows-1', { sowCount: 6 })], manual: [] });
-  const removed = removeDraftPlanting(document, [transplant(source('rows-1', 6))], context, t);
+  const removed = removeDraftPlanting(document, [transplant(source('rows-1', 6))], context);
   assert.deepEqual(areasOf(removed), []);
   assert.deepEqual(removed.seedbed.links, []);
 });
@@ -53,7 +54,6 @@ test('two removed transplants of one crop give back the seeds of both to the man
     document,
     [transplant(source('rows-1', 6)), transplant(source('rows-2', 8))],
     context,
-    t,
   );
   assert.deepEqual(removed.seedbed.manual, [{ plant: leek, seeds: 14 }]);
 });
@@ -64,28 +64,33 @@ test('a sowing removed on its own keeps its crop in place, to be transplanted fr
     activityType: 'seedbed_sowing',
     seedbedPlan: [{ plant: leek, planned: 6, buffer: 0, sources: [source('rows-1', 6)] }],
   };
-  const removed = removeDraftPlanting(document, [sowing], context, t);
+  const removed = removeDraftPlanting(document, [sowing], context);
   assert.equal(areasOf(removed).length, 1);
   assert.deepEqual(removed.seedbed.links, [link('rows-1', { sowCount: 6, transplantOnly: true })]);
 });
 
-test('removing a sowing whose spare seeds were changed elsewhere is refused', () => {
-  const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [{ plant: leek, seeds: 3 }] });
-  const sowing = {
-    activityType: 'seedbed_sowing',
-    seedbedPlan: [{ plant: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
-  };
-  assert.throws(() => removeDraftPlanting(document, [sowing], context, t), /timeline\.sowingRemovalChanged/);
-});
+test(
+  'removing a sowing whose spare seeds were changed elsewhere is refused',
+  { todo: 'red: the refusal is translated text without a key (Stage 2)' },
+  () => {
+    const document = garden([leekArea('rows-1')], { links: [link('rows-1')], manual: [{ plant: leek, seeds: 3 }] });
+    const sowing = {
+      activityType: 'seedbed_sowing',
+      seedbedPlan: [{ plant: leek, planned: 8, buffer: 2, sources: [source('rows-1', 6)] }],
+    };
+    assert.throws(() => removeDraftPlanting(document, [sowing], context), changed);
+  },
+);
 
-test('removing a transplant whose area no longer holds the crop is refused', () => {
-  const other = patternArea('single', { id: 'rows-1' });
-  const document = garden([other], { links: [link('rows-1', { sowCount: 6 })], manual: [] });
-  assert.throws(
-    () => removeDraftPlanting(document, [transplant(source('rows-1', 6))], context, t),
-    /timeline\.sowingRemovalChanged/,
-  );
-});
+test(
+  'removing a transplant whose area no longer holds the crop is refused',
+  { todo: 'red: the refusal is translated text without a key (Stage 2)' },
+  () => {
+    const other = patternArea('single', { id: 'rows-1' });
+    const document = garden([other], { links: [link('rows-1', { sowCount: 6 })], manual: [] });
+    assert.throws(() => removeDraftPlanting(document, [transplant(source('rows-1', 6))], context), changed);
+  },
+);
 
 test('removing one crop of a mixed row drops its waiting mark and the positions the new row does not have', () => {
   const crop = component('b').plant;
@@ -103,7 +108,7 @@ test('removing one crop of a mixed row drops its waiting mark and the positions 
     activityType: 'transplant',
     seedbedPlan: [{ plant: crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
   };
-  const [left] = areasOf(removeDraftPlanting(document, [removal], context, t));
+  const [left] = areasOf(removeDraftPlanting(document, [removal], context));
   assert.equal(left.pattern.kind, 'single');
   assert.equal(left.pendingTransplantCropKeys, undefined);
   assert.deepEqual(left.occupiedPlantPositions, ['0:0:0']);
