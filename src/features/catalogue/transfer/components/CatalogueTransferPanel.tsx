@@ -7,6 +7,7 @@ import {
   summarizeCatalogue,
 } from '@/domain/catalogue/catalogueTransfer';
 import type { CatalogueExport, CatalogueFileSummary } from '@/domain/catalogue/catalogueTransfer';
+import { useCatalogueTranslations } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import {
   catalogueTransferError,
   exportCatalogue,
@@ -27,6 +28,7 @@ type Pending = { data: CatalogueExport; summary: CatalogueFileSummary };
 export function CatalogueTransferPanel({ onImported }: { onImported: () => void }) {
   const { t, locale } = useI18n();
   const importEnabled = useCatalogueImportEnabled();
+  const translations = useCatalogueTranslations();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [pending, setPending] = useState<Pending>();
@@ -92,6 +94,8 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
       setStatus(
         [t('catalogueTransfer.imported', { rows: importedRows(result).toLocaleString(locale) }), ...notes].join(' '),
       );
+      // The import replaced the catalogue translations with the other tables.
+      void translations.refresh();
       onImported();
     } catch (problem) {
       setDialogError(message(problem));

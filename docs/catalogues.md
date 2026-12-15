@@ -91,7 +91,9 @@ and imports it in local or dev, where import is enabled. The import replaces all
 catalogue tables at once and keeps production's IDs, so saved snapshots in new
 gardens reference the same entries as production. Administrators, gardens and
 accounts are not part of the file. Photo paths are cleared. The file carries
-`formatVersion: 2`, and the import refuses any other version.
+`formatVersion: 2`, and the import refuses any other version. After an import the
+app loads the catalogue translations again, so names in other languages are the
+imported ones.
 
 `private.catalogue_tables()` lists the transferred tables in dependency order. Any
 new catalogue table goes there and in the lists in

@@ -232,52 +232,48 @@ test('error codes map to transfer messages', () => {
   assert.equal(m.catalogueFileName('not a date').startsWith('myco-catalogue-'), true);
 });
 
-test(
-  'after an import, a translated name comes from the imported translations',
-  { todo: 'red: the translations provider keeps what it loaded at sign-in (Stage 2)' },
-  async () => {
-    setup();
-    const translation = (name) => ({
-      entries: [],
-      isAdmin: true,
-      translations: [
-        {
-          entity: 'plant_types',
-          entry_id: 'crop-a',
-          locale: 'it',
-          source_version: 1,
-          version: 1,
-          fields: { name },
-        },
-      ],
-    });
-    const loader = async () =>
-      translation(fixture.calls.some((call) => call.name === 'import_catalogue') ? 'Pomodoro' : 'Vecchio');
-    function CropName() {
-      return h(
-        'p',
-        { id: 'crop-name' },
-        m.useCatalogueText().name('plant_types', { id: 'crop-a', version: 1, name: 'Tomato' }),
-      );
-    }
-    if (!root) setRoot(createRoot(document.getElementById('root')));
-    await act(async () =>
-      root.render(
+test('after an import, a translated name comes from the imported translations', async () => {
+  setup();
+  const translation = (name) => ({
+    entries: [],
+    isAdmin: true,
+    translations: [
+      {
+        entity: 'plant_types',
+        entry_id: 'crop-a',
+        locale: 'it',
+        source_version: 1,
+        version: 1,
+        fields: { name },
+      },
+    ],
+  });
+  const loader = async () =>
+    translation(fixture.calls.some((call) => call.name === 'import_catalogue') ? 'Pomodoro' : 'Vecchio');
+  function CropName() {
+    return h(
+      'p',
+      { id: 'crop-name' },
+      m.useCatalogueText().name('plant_types', { id: 'crop-a', version: 1, name: 'Tomato' }),
+    );
+  }
+  if (!root) setRoot(createRoot(document.getElementById('root')));
+  await act(async () =>
+    root.render(
+      h(
+        m.I18nProvider,
+        { locale: 'it' },
         h(
-          m.I18nProvider,
-          { locale: 'it' },
-          h(
-            m.CatalogueTranslationsProvider,
-            { userId: 'admin', loader },
-            h(CropName),
-            h(m.CatalogueTransferPanel, { onImported() {} }),
-          ),
+          m.CatalogueTranslationsProvider,
+          { userId: 'admin', loader },
+          h(CropName),
+          h(m.CatalogueTransferPanel, { onImported() {} }),
         ),
       ),
-    );
-    assert.equal(text('#crop-name'), 'Vecchio');
-    await upload(JSON.stringify(catalogue));
-    await click('Sostituisci catalogo');
-    assert.equal(text('#crop-name'), 'Pomodoro');
-  },
-);
+    ),
+  );
+  assert.equal(text('#crop-name'), 'Vecchio');
+  await upload(JSON.stringify(catalogue));
+  await click('Sostituisci catalogo');
+  assert.equal(text('#crop-name'), 'Pomodoro');
+});
