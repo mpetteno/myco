@@ -30,6 +30,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
           source: editor.adviceSource,
           saving: !active || persistence.status.state === 'saving',
           saveFailed: persistence.status.state === 'error',
+          saveConflict: persistence.status.state === 'error' && persistence.status.conflict,
         },
         draftHistory: draftHistory && {
           open: view.historyOpen,

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { click, emulatePhone, open } from '../../support/ui/workspace.mjs';
+import { change, click, currentForm, emulatePhone, open, submit } from '../../support/ui/workspace.mjs';
 
 // Five notes, one a day, newest last.
 const notes = [1, 2, 3, 4, 5].map((day) => ({
@@ -54,4 +54,16 @@ test('on a phone, the list read again after a delete keeps the notes that were l
 test('on a computer, the list read again after a delete keeps the notes that were loaded', async () => {
   await deleteAfterLoadMore();
   assert.deepEqual(shown(), ['Note of day 4', 'Note of day 3', 'Note of day 2', 'Note of day 1']);
+});
+
+test('on a computer, notes opened on a new note keep the loaded notes after a delete', async () => {
+  await open({ notes: structuredClone(notes), notesPageSize: 2 });
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Note of day 6');
+  await submit();
+  await click('Load more');
+  assert.deepEqual(shown(), ['Note of day 6', 'Note of day 5', 'Note of day 4', 'Note of day 3']);
+  await click('Delete note');
+  await click('Delete note');
+  assert.deepEqual(shown(), ['Note of day 5', 'Note of day 4', 'Note of day 3', 'Note of day 2']);
 });

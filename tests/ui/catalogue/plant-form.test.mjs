@@ -42,6 +42,19 @@ test('a border distance off the 5 cm grid shows the app message', async () => {
   assert.match(document.body.textContent, /steps of 5 cm/);
 });
 
+test('a spacing the browser cannot read refuses the save with the app message and focus', async () => {
+  const saved = [];
+  await render('family', saved);
+  await type('catalogue-entry-name', 'Brassicaceae');
+  // A browser that cannot read `30cm` reports an empty value and marks the field.
+  const spacing = document.getElementById('catalogue-plant-spacing');
+  Object.defineProperty(spacing, 'validity', { value: { badInput: true, valid: false } });
+  await act(async () => document.querySelector('form').requestSubmit());
+  assert.equal(saved.length, 0, 'nothing is saved');
+  assert.match(document.querySelector('form [role="alert"]')?.textContent ?? '', /spacing/i);
+  assert.equal(document.activeElement, spacing);
+});
+
 test('the plant-type catalogue form loads, validates and submits its border-distance property', async () => {
   const saved = [];
   await render('plant', saved);

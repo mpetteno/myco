@@ -24,6 +24,8 @@ export type AdviceDraft = {
   saving: boolean;
   /** The draft's last save failed: upcoming work waits for the save retry. */
   saveFailed?: boolean;
+  /** That failure is a conflict, so it waits for the saved garden to be reloaded instead. */
+  saveConflict?: boolean;
 };
 
 export type GardenAdviceProps = {

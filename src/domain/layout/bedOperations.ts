@@ -1,10 +1,11 @@
 /*
  * A pasted bed: a copy at the first free position of the garden, under a name no other bed
- * has, in the language it is given. Its areas, pattern entries and mulch layers get identifiers
+ * has, in the language it is given, cut so it fits the name limit. Its areas, pattern entries and mulch layers get identifiers
  * of their own. Null when the garden has no room for it.
  * See docs/planting.md, "Lay out the garden".
  */
 
+import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
@@ -24,10 +25,9 @@ export function getPastedBed(
     t = english,
   }: { readonly id: string; readonly obstacles?: readonly LayoutFootprint[]; readonly t?: Translator },
 ): Bed | null {
-  const baseName = t('editor.bedCopyName', { name: copied.name });
-  let name = baseName;
+  let name = copyName(copied.name, '', t);
   let suffix = 2;
-  while (beds.some((bed) => bed.name === name)) name = `${baseName} ${suffix++}`;
+  while (beds.some((bed) => bed.name === name)) name = copyName(copied.name, ` ${suffix++}`, t);
 
   const details = { ...copied, name };
   const position = findFreePosition(details, garden, obstacles);
@@ -39,4 +39,11 @@ export function getPastedBed(
     ...(copied.areaPlan ? { areaPlan: copyAreaPlan(copied.areaPlan) } : {}),
   };
   return canResizeBed(pasted, garden, obstacles) ? pasted : null;
+}
+
+// The copy's name with its suffix, the source name cut at the end when the whole would pass the limit.
+function copyName(source: string, suffix: string, t: Translator): string {
+  const named = (name: string) => `${t('editor.bedCopyName', { name })}${suffix}`;
+  const over = named(source).length - MAX_NAME_LENGTH;
+  return over > 0 ? named(source.slice(0, Math.max(0, source.length - over)).trimEnd()) : named(source);
 }

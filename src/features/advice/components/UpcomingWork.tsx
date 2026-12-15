@@ -24,6 +24,7 @@ export function UpcomingWork({
   revision,
   saving,
   saveFailed,
+  saveConflict,
   session,
   scope,
 }: {
@@ -32,6 +33,7 @@ export function UpcomingWork({
   revision: string;
   saving: boolean;
   saveFailed?: boolean;
+  saveConflict?: boolean;
   session: GardenAdviceSession;
   scope?: Scope;
 }) {
@@ -77,7 +79,8 @@ export function UpcomingWork({
       </p>
     );
   const review = state?.key === key ? state?.review : undefined;
-  if (!source && saveFailed) return <p className="text-sm">{t('planning.saveForUpcoming')}</p>;
+  if (!source && saveFailed)
+    return <p className="text-sm">{t(saveConflict ? 'planning.reloadForUpcoming' : 'planning.saveForUpcoming')}</p>;
   if (!source || !review)
     return (
       <div className="space-y-2 text-sm">

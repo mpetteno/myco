@@ -47,6 +47,7 @@ export function GardenAdvice({
           revision={revision}
           saving={draft.saving}
           saveFailed={draft.saveFailed}
+          saveConflict={draft.saveConflict}
           session={draft.session}
         />
       ) : (

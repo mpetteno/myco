@@ -896,3 +896,20 @@ test('a crop missing from the loaded data opens as unavailable, with Back and no
   assert.equal(button('Retry'), undefined);
   assert.ok(button('Back to catalogue'));
 });
+
+test('a crop removed while its save reloads it leaves on Back without a prompt', async () => {
+  const data = fixture();
+  // Another administrator removes the crop as the save completes.
+  data.afterCropSave = () => {
+    data.references.plant_types = [];
+  };
+  await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
+  await showCatalogueSection('plants');
+  await click('Edit');
+  await change('details-name', 'Saved draft');
+  await click('Save');
+  assert.match(document.body.textContent, /This entry is no longer available/);
+  await click('Back to catalogue');
+  assert.equal(document.querySelector('dialog[open]'), null, 'no leave prompt');
+  assert.equal(button('Save and leave'), undefined);
+});

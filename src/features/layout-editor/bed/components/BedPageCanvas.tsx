@@ -69,7 +69,7 @@ export function BedPageCanvas({ bed, editor, locked, tools, onSelectArea }: Prop
         <AreaPlanCanvas
           bed={bed}
           plan={draft.plan}
-          selection={{ selectedId: draft.selectedId, onSelect: onSelectArea }}
+          selection={{ selectedId: draft.selectedId, onSelect: onSelectArea, keyboard: true }}
           handlers={{ onBounds: draft.bounds, onOpenArea: focusArea }}
           camera={{ command: cameraCommand, panning }}
           mode={{ resizing: editor.resizing && !locked, readOnly: locked }}

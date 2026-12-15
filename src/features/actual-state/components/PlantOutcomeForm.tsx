@@ -65,11 +65,11 @@ export function PlantOutcomeForm({
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const pending = useRef(false);
-  const [opened] = useState(fields);
-  const dirty = saving || JSON.stringify(fields) !== JSON.stringify(opened);
+  const today = dayKey();
+  // The fields outlive the sheet, so a value brought back by reopening it counts as a change too.
+  const dirty = saving || !blankFields(fields, today);
   const form = useFormLeave({ dirty, pending: saving, submit: save, discard: onClose });
   const label = t(outcomeActionLabels[kind]);
-  const today = dayKey();
 
   async function save() {
     if (pending.current || conflict || !groups.size) return false;
@@ -198,4 +198,9 @@ function outcomeGroups(
     selected.push({ cropKey, positions: group.positions, weightGrams });
   }
   return selected;
+}
+
+// Fields as a new form has them: today's date, no comment and no weight.
+function blankFields({ date, notes, weights }: OutcomeFields, today: string): boolean {
+  return date === today && !notes.trim() && Object.values(weights).every((weight) => !weight.trim());
 }

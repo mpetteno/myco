@@ -41,6 +41,11 @@ export type NotesScreenState = {
   readonly screenOpen: boolean;
   /** The new note was opened directly, so leaving it closes the notes screen. */
   readonly direct: boolean;
+  /**
+   * The list is mounted, hidden behind any form, so it keeps the pages it has loaded. Notes opened
+   * on a new note read no list until that first form closes.
+   */
+  readonly listShown: boolean;
   readonly pending: boolean;
   /** The open form was changed. */
   readonly dirty: boolean;
@@ -165,6 +170,7 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     scroll,
     filters,
     screen,
+    listShown: !direct,
     note,
     initialTarget,
     screenOpen,
