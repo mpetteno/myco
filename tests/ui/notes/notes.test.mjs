@@ -118,6 +118,34 @@ test('garden Notes retains the draft and retries the same image after an upload 
   assert.match(document.querySelector('[data-notes-page]').textContent, /First tomato/);
 });
 
+test(
+  'a large phone photo or a HEIC photo can be chosen, as it is checked once shrunk; a huge file cannot',
+  { todo: 'red: photos are checked before they are shrunk (Stage 2)' },
+  async () => {
+    await open();
+    await click('Notes');
+    await click('Add note');
+    await change(currentForm().querySelector('textarea'), 'Seedlings');
+    const input = currentForm().querySelector('input[type="file"]:not([capture])');
+    const selectFile = (file) =>
+      act(async () => {
+        Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    const sized = (type, bytes) => {
+      const file = new File(['photo'], 'photo', { type });
+      Object.defineProperty(file, 'size', { value: bytes });
+      return file;
+    };
+    await selectFile(sized('image/jpeg', 12 * 1024 * 1024));
+    assert.equal(button('Save note').disabled, false, 'a 12 MiB phone photo');
+    await selectFile(sized('image/heic', 3 * 1024 * 1024));
+    assert.equal(button('Save note').disabled, false, 'a HEIC photo');
+    await selectFile(sized('image/jpeg', 200 * 1024 * 1024));
+    assert.equal(button('Save note').disabled, true, 'a 200 MiB file');
+  },
+);
+
 test('garden Notes stays in the top bar when reviewing the calendar or working in a draft', async () => {
   await open();
   const topBarNotes = () =>
