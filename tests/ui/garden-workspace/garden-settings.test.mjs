@@ -1,0 +1,60 @@
+/*
+ * Sharing and deleting a garden from the workspace's Garden settings, the only place the app
+ * offers them. Sharing goes through the real sharing repository behind a fake Supabase client.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { tick } from '../../support/async.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
+import { act, button, change, click, f, garden, open } from '../../support/ui/workspace.mjs';
+
+const rpc = (request) => request.url.pathname.replace('/rest/v1/rpc/', '');
+const text = () => document.getElementById('root').textContent;
+
+// Answers the member list with nobody, and every other call with nothing.
+const privateGarden = () => fakeSupabase((request) => ({ data: rpc(request) === 'list_garden_members' ? [] : null }));
+
+test('the owner adds an editor from Garden settings', async () => {
+  const { requests } = privateGarden();
+  await open();
+  await click('Garden settings');
+  await click('Share garden');
+  await act(tick);
+  assert.match(text(), /This garden is currently private/);
+  const email = document.querySelector('input[type="email"]');
+  await change(email, 'editor@example.test');
+  await click('Add editor');
+  await act(tick);
+  assert.deepEqual(
+    requests.filter((request) => rpc(request) === 'share_garden').map((request) => request.body),
+    [{ p_garden_id: 'garden-a', p_email: 'editor@example.test' }],
+  );
+});
+
+test('an editor of a shared garden reads who may share it, and cannot delete it', async () => {
+  privateGarden();
+  await open({ garden: { ...garden, ownerId: 'someone-else' } });
+  await click('Garden settings');
+  assert.equal(button('Delete garden'), undefined);
+  await click('Share garden');
+  assert.match(text(), /Only the owner can add or remove people/);
+  assert.equal(button('Add editor'), undefined);
+});
+
+test('Delete garden names the garden, can be kept, and deletes it once confirmed', async () => {
+  await open({ gardenDeletions: [] });
+  await click('Garden settings');
+  await click('Delete garden');
+  assert.match(text(), /Delete “Garden”/);
+  await click('Keep garden');
+  assert.deepEqual(f().gardenDeletions, []);
+  assert.ok(button('Share garden'), 'Keep garden returns to the settings menu');
+  await click('Delete garden');
+  await click('Delete garden');
+  assert.deepEqual(
+    f().gardenDeletions.map((item) => [item.id, item.version]),
+    [['garden-a', 1]],
+  );
+});
