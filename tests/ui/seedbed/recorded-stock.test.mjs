@@ -45,7 +45,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     },
   };
   await open({ drafts: [withSeedbed], historyEvents: [] });
-  const stock = () => document.querySelector('[data-recorded-seedbed]');
+  const stock = () => document.querySelector('section[aria-label="Recorded seedbed"]');
   const setDay = async (date) => change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);
   const schedule = async (type, title, date) => {
     await editDraft();

@@ -86,7 +86,7 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   await click('Back to draft');
   assert.equal(document.querySelector('dialog[open]'), null);
   await click('Plan draft');
-  assert.match(visible('[data-draft-seedbed]')[0].textContent, /0 seeds to sow/);
+  assert.match(visible('section[aria-label="Seedbed"]')[0].textContent, /0 seeds to sow/);
 });
 
 test('removing the only activity in focused Plan can save and leave', async (t) => {
@@ -503,7 +503,7 @@ test('staged sowing removal can be undone or discarded, and save and leave clear
   assert.deepEqual(updated.beds[0].areaPlan.areas, [{ ...area, kind: 'unplanted', prepared: true }]);
   assert.deepEqual(updated.seedbed, { links: [], manual: [] });
   await click('Plan draft');
-  assert.match(visible('[data-draft-seedbed]')[0].textContent, /Plan a sowing from a transplant card/);
+  assert.match(visible('section[aria-label="Seedbed"]')[0].textContent, /Plan a sowing from a transplant card/);
   assert.deepEqual(
     planRows().map((row) => row.querySelector('legend').textContent),
     ['Mulch · Area 1'],

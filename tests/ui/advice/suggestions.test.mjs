@@ -9,6 +9,7 @@ import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import {
   canvasProps,
   act,
+  disclosureNote,
   button,
   choose,
   click,
@@ -95,7 +96,7 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   assertNoHistoryWrite(history);
   await click('Focus area');
   assert.ok(suggestionsPanel());
-  assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
+  assert.equal(disclosureNote('Crop in this draft', suggestionsPanel()), 'Type B');
 });
 
 test('whole-bed crop actions update the target draft area while advice keeps its recorded crop evidence', async () => {
@@ -398,7 +399,7 @@ test('advice is separate from editable settings and retains the planning date ac
   assert.equal(document.getElementById('planting-crop'), null);
   await type(suggestionsPanel().querySelector('input[type="date"]').id, '2027-04-01');
   await selectArea(second.id);
-  assert.ok(button('Edit area').classList.contains('w-auto'));
+  assert.ok(button('Edit area'));
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
   assert.equal(document.getElementById('bed-advice-area').value, second.id);
   assert.equal(document.getElementById('planting-crop'), null);

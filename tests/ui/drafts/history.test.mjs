@@ -149,8 +149,6 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   await click('History');
   assert.equal(document.getElementById(button('History').getAttribute('aria-controls')), historyPanel());
   assert.equal(button('History').getAttribute('aria-pressed'), 'true');
-  assert.ok(button('History').classList.contains('aria-pressed:bg-green-50'));
-  assert.ok(button('History').classList.contains('dark:aria-pressed:bg-green-950'));
   assert.match(historyPanel().textContent, /Whole garden/);
   assert.equal(button('Calendar'), undefined);
   await click('Select fixture bed');

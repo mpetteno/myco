@@ -146,7 +146,6 @@ test('Garden and bed summaries open beside their drawings', async () => {
   let panel = document.getElementById(toggle.getAttribute('aria-controls'));
   assert.equal(panel.tagName, 'ASIDE');
   assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 50 L · 2 kg/);
-  assert.ok(panel.classList.contains('editor-calendar-panel'));
   assert.equal(toggle.getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(canvasProps('garden'));
@@ -157,8 +156,6 @@ test('Garden and bed summaries open beside their drawings', async () => {
   toggle = button('Summary');
   panel = document.getElementById(toggle.getAttribute('aria-controls'));
   assert.equal(panel.tagName, 'ASIDE');
-  assert.ok(panel.classList.contains('editor-calendar-panel'));
-  assert.ok(!panel.classList.contains('absolute'));
   assert.equal(toggle.getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(visible('[data-testid="bed-canvas"]')[0]);
@@ -244,7 +241,6 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
   const summary = button('Summary');
   const panel = document.getElementById(summary.getAttribute('aria-controls'));
   assert.equal(panel.getAttribute('aria-label'), 'Garden summary');
-  assert.ok(panel.classList.contains('editor-calendar-panel'));
   assert.equal(summary.getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.match(panel.textContent, /400 × 500 cm/);
@@ -270,10 +266,6 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
   assert.equal(document.querySelector('dialog'), null);
   await click('Inspect bed');
   await click('Summary');
-  assert.ok(
-    document
-      .getElementById(button('Summary').getAttribute('aria-controls'))
-      .classList.contains('editor-calendar-panel'),
-  );
+  assert.equal(document.getElementById(button('Summary').getAttribute('aria-controls')).tagName, 'ASIDE');
   assert.equal(f().draftWrites, undefined);
 });

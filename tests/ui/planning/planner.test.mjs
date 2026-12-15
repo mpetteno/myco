@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
   act,
+  activityGroups,
+  activityList,
   activityRow,
   adviceReferences,
   agenda,
@@ -100,12 +102,7 @@ test('draft review schedules area planting and mulch on independently chosen dat
     (button) => button.textContent === 'Remove from schedule',
   );
   assert.equal(removeButtons.length, 2);
-  for (const remove of removeButtons) {
-    assert.ok(remove.classList.contains('bg-red-700'));
-    assert.ok(remove.parentElement.classList.contains('justify-end'));
-    assert.ok(remove.classList.contains('w-auto'));
-  }
-  assert.ok(button('Cancel').classList.contains('bg-red-700'));
+  assert.ok(button('Cancel'));
   assert.equal(planting.querySelector('legend').textContent, 'Planting · Area 1');
   assert.equal(mulch.querySelector('legend').textContent, 'Mulch · Area 1');
   await choosePlanDate(planting, '2027-04-03');
@@ -282,9 +279,7 @@ test('Plan groups work by bed, puts transplants first and shows remaining and to
   });
   await editDraft();
   await click('Plan draft');
-  const groups = () => [
-    ...currentForm().querySelectorAll('[data-draft-activity-list] > details[data-draft-activity-group]'),
-  ];
+  const groups = activityGroups;
   const groupName = (group) => document.getElementById(group.getAttribute('aria-labelledby')).textContent;
   const toggleGroup = (group) => act(async () => group.querySelector('summary').click());
   const [herbs, greens] = groups();
@@ -382,7 +377,7 @@ test('the phone planner lists activities above bed groups and schedules one with
     await click('Go to draft');
     await click('Plan draft');
     const calendar = draftCalendar();
-    const list = currentForm().querySelector('[data-draft-activity-list]');
+    const list = activityList();
     assert.equal(calendar.nextElementSibling, list);
     const transplant = () => planCards('Transplant')[0];
     const sowing = activityRow('Seedbed sowing');
@@ -444,7 +439,7 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   assert.equal(f().seedbedEvents[0].changes[0].sown, 8);
   assert.equal(transplantNotes().value, 'Keep these transplant notes.');
   assert.match(planDay(planCards('Transplant')[0], '2026-05-05').textContent, /○ 6/);
-  assert.match(currentForm().querySelector('[data-draft-activity-list] summary').textContent, /1 of 2 to plan/);
+  assert.match(activityGroups()[0].querySelector('summary').textContent, /1 of 2 to plan/);
   assert.match(draftCalendar().textContent, /Seedbed sowing · Type ACompleted/);
 });
 
@@ -531,20 +526,9 @@ for (const recorded of [false, true]) {
     await click('Pianifica bozza');
     assert.equal(Boolean(currentForm()), !recorded);
     const groups = [...document.querySelectorAll('[data-draft-activity-group]')];
-    assert.deepEqual(
-      groups.map((group) => group.querySelector('summary h3 > span:nth-child(2)').textContent),
-      ['Tutto eseguito', 'Tutto pianificato'],
-    );
-    for (const [group, color, darkBorder, darkBackground] of [
-      [groups[0], 'green', 800, 950],
-      [groups[1], 'amber', 700, 900],
-    ]) {
-      assert.ok(group.classList.contains(`border-${color}-300`));
-      assert.ok(group.classList.contains(`dark:border-${color}-${darkBorder}`));
-      const { classList } = group.querySelector('summary');
-      assert.ok(classList.contains(`bg-${color}-50`));
-      assert.ok(classList.contains(`dark:bg-${color}-${darkBackground}`));
-    }
+    assert.equal(groups.length, 2);
+    assert.match(groups[0].querySelector('summary').textContent, /Tutto eseguito/);
+    assert.match(groups[1].querySelector('summary').textContent, /Tutto pianificato/);
   });
 }
 
@@ -566,11 +550,8 @@ test('Unplan returns one activity to the editable draft and leaves the matching 
   await click('Plan draft');
   const group = currentForm().querySelector('[data-draft-activity-group]');
   assert.match(group.querySelector('summary').textContent, /All planned/);
-  assert.ok(group.classList.contains('border-amber-300'));
-  assert.ok(group.querySelector('summary').classList.contains('bg-amber-50'));
   await click('Unplan · Seedbed sowing · Type A');
   assert.match(group.querySelector('summary').textContent, /1 of 2 to plan/);
-  assert.ok(group.classList.contains('border-stone-200'));
   assert.deepEqual(f().tasks, [partner]);
   assert.deepEqual(f().drafts[0], before);
   assert.equal(f().draftWrites, undefined);

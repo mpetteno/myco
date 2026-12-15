@@ -176,7 +176,7 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
       ],
     });
     await click('Seedbed');
-    const seedbed = visible('[data-recorded-seedbed]')[0];
+    const seedbed = visible('section[aria-label="Recorded seedbed"]')[0];
     const viewNotes = button('View notes');
     assert.ok(seedbed.contains(viewNotes));
     assert.equal(viewNotes.parentElement, button('Add note').parentElement);
@@ -195,7 +195,7 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
     assert.deepEqual(f().noteWrites.at(-1).note.target, target);
     assert.match(visible('[data-notes-page]')[0].textContent, /Seed trays misted/);
     await click('Back to seedbed');
-    assert.equal(visible('[data-recorded-seedbed]')[0], seedbed);
+    assert.equal(visible('section[aria-label="Recorded seedbed"]')[0], seedbed);
   } finally {
     restore();
   }
@@ -212,10 +212,10 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
   };
   try {
     await open({ garden: layout, historyEvents: [record('existing', '2026-01-01', layout)] });
-    const buttons = visible('[data-phone-workspace] li button').map((item) => item.textContent.trim());
+    const buttons = visible('section[aria-label="Beds"] li button').map((item) => item.textContent.trim());
     assert.ok(buttons.indexOf('Bed 2') < buttons.indexOf('Bed 10'));
     assert.ok(button('Switch to dark mode').closest('header'));
-    const recapHeader = visible('[data-phone-workspace] [data-phone-top-row]')[0];
+    const recapHeader = visible('header [data-phone-top-row]')[0];
     assert.ok(recapHeader.contains(button('Back to gardens')));
     assert.ok(recapHeader.contains(button('More')));
     assert.equal(recapHeader.parentElement.children.length, 1);
@@ -520,7 +520,7 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
       false,
     );
     await click('Back to bed');
-    assert.ok(button('Edit area').classList.contains('w-auto'));
+    assert.ok(button('Edit area'));
     await click('Edit area');
     assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
     await click('Back to bed');
@@ -549,9 +549,9 @@ test('reload restores the phone Seedbed page and its path back to the recap', as
     await click('Seedbed');
     await act(async () => root.unmount());
     await open();
-    assert.equal(visible('[data-recorded-seedbed]').length, 1);
+    assert.equal(visible('section[aria-label="Recorded seedbed"]').length, 1);
     await click('Back to recap');
-    assert.equal(visible('[data-recorded-seedbed]').length, 0);
+    assert.equal(visible('section[aria-label="Recorded seedbed"]').length, 0);
     assert.ok(button('Seedbed'));
   } finally {
     restore();

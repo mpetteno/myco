@@ -12,9 +12,17 @@ import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { patternArea, patternPlan } from '../fixtures/patterns.mjs';
 import { shellRoot } from '../shell.mjs';
 import { workspaceFixture } from '../stand-ins/fixtureBuilders.ts';
-import { act, createElement as h, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
+import {
+  act,
+  announced,
+  createElement as h,
+  createRoot as createReactRoot,
+  disclosureNote,
+  root,
+  setRoot,
+} from './dom.mjs';
 
-export { act, canvasProps, h, root, setRoot, workspaceFixture };
+export { act, announced, canvasProps, disclosureNote, h, root, setRoot, workspaceFixture };
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -213,11 +221,12 @@ export const field = (label) =>
     .find((item) => item.textContent.startsWith(label))
     ?.querySelector('input,textarea,select');
 
-export const planRows = () => [
-  ...currentForm().querySelectorAll(
-    '[data-draft-activity-list] > details[data-draft-activity-group] > ul > li fieldset[id]',
-  ),
-];
+export const activityList = () => currentForm().querySelector('section[aria-label="Draft activities"]');
+
+/** The draft's activity groups, one per bed and one for the seedbed. */
+export const activityGroups = () => [...activityList().querySelectorAll('details[data-draft-activity-group]')];
+
+export const planRows = () => activityGroups().flatMap((group) => [...group.querySelectorAll('li fieldset[id]')]);
 
 export const activityRow = (prefix) =>
   planRows().find((row) => row.querySelector('legend').textContent.startsWith(prefix));
@@ -226,7 +235,7 @@ export const draftCalendar = () => currentForm().querySelector('section[aria-lab
 export const planCard = (row) => row.closest('details[data-draft-activity-card]');
 
 export const planCards = (prefix) =>
-  [...currentForm().querySelectorAll('[data-draft-activity-list] details[data-draft-activity-card]')].filter((card) =>
+  [...activityList().querySelectorAll('details[data-draft-activity-card]')].filter((card) =>
     card.querySelector(':scope > summary').textContent.startsWith(prefix),
   );
 

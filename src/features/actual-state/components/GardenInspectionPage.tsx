@@ -61,7 +61,7 @@ export function GardenInspectionPage(props: Props) {
         disabled: settingsPending || (!!bedFocus && screen.busy),
         back: bedFocus ? () => navigation.onBedFocus() : undefined,
       })}
-      <span data-inspection-kind={inspection.kind} className="sr-only" aria-live="polite">
+      <span className="sr-only" aria-live="polite">
         {inspection.kind === 'planned'
           ? t('timeline.planned', { date: inspection.date })
           : t(inspection.date === dayKey() ? 'workspace.current' : 'workspace.past', { date: inspection.date })}

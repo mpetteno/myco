@@ -16,8 +16,6 @@ export function SeedbedGrid({ linked, manual }: { linked: number; manual: number
   return (
     <div
       aria-hidden="true"
-      data-linked-cells={linked}
-      data-manual-cells={manual}
       className="relative overflow-hidden rounded-sm bg-stone-100 ring-1 ring-stone-200 dark:bg-stone-800 dark:ring-stone-700"
       style={{ width: columns * cell, height: rows * cell }}
     >

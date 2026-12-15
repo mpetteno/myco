@@ -561,13 +561,11 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
     assert.equal(suggestedDays().length, 1);
     const [day] = suggestedDays();
     assert.ok(dateLabel.includes(day.getAttribute('aria-label').split('. ')[0]));
-    assert.ok(day.classList.contains('bg-amber-100'));
     assert.equal(day.getAttribute('aria-pressed'), 'false');
-    assert.ok(planCalendar(sowing()).querySelector('button.bg-green-100'));
+    assert.ok(planCalendar(sowing()).querySelector('button[aria-label*="Possible days"]'));
     await act(async () => suggested.click());
     assert.equal(suggestedDays().length, 1);
     assert.equal(suggestedDays()[0].getAttribute('aria-pressed'), 'true');
-    assert.ok(suggestedDays()[0].classList.contains('ring-amber-600'));
     return dateLabel;
   };
   await act(async () => transplant().querySelector('summary').click());

@@ -8,6 +8,7 @@ import { bed } from '../../support/fixtures/planting.mjs';
 import {
   canvasProps,
   act,
+  disclosureNote,
   choose,
   click,
   createElement,
@@ -46,7 +47,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   assert.equal(document.getElementById('suggestion-component').value, 'a');
   await choose('suggestion-component', 'b');
   assert.equal(globalThis.__fixture.saves.length, 0, 'selecting the advice target is write-free');
-  assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
+  assert.equal(disclosureNote('Crop in this draft', suggestionsPanel()), 'Type B');
   await replaceWith('Type C');
   const updated = structuredClone(latestPlan()),
     expected = structuredClone(patternPlan(area));

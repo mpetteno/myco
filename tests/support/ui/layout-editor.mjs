@@ -14,9 +14,9 @@ import { patternArea } from '../fixtures/patterns.mjs';
 import { bed, snapshot } from '../fixtures/planting.mjs';
 import { shellRoot } from '../shell.mjs';
 import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
-import { act, createElement, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
+import { act, createElement, createRoot as createReactRoot, disclosureNote, root, setRoot } from './dom.mjs';
 
-export { act, canvasProps, createElement, layoutEditorFixture, root, setRoot };
+export { act, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
 
 export const {
   CatalogueTranslationsProvider,

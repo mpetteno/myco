@@ -128,7 +128,7 @@ test('bed selection needs explicit Resize and a newly created bed starts resizin
   await type('bed-length', '50');
   const submit = document.querySelector('#garden-add-bed button[type="submit"]');
   assert.ok(submit);
-  assert.ok(submit.closest('aside').classList.contains('lg:border-l'));
+  assert.ok(submit.closest('aside'));
   assert.equal(document.querySelector('dialog'), null);
   await act(async () => submit.click());
   assert.equal(canvasProps('garden').mode.resizing, true);

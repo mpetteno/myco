@@ -115,6 +115,22 @@ export function labelled(text, within = document) {
   return control;
 }
 
+/**
+ * Whether a shown live region (`aria-live`, `status` or `alert`) says something matching `pattern`:
+ * what a screen reader announces, including text shown only to it.
+ */
+export const announced = (pattern) =>
+  [...document.querySelectorAll('[aria-live], [role="status"], [role="alert"]')].some(
+    (item) => !item.closest('[hidden]') && pattern.test(item.textContent),
+  );
+
+/** What the disclosure titled `title` says under its title, inside `within`. */
+export function disclosureNote(title, within = document) {
+  const summary = [...within.querySelectorAll('summary')].find((item) => item.textContent.startsWith(title));
+  if (!summary) throw new Error(`No disclosure titled "${title}"`);
+  return summary.textContent.slice(title.length);
+}
+
 /** Unmounts the page's React root, as when a person leaves the app. */
 export async function unmount() {
   if (root) await act(async () => root.unmount());

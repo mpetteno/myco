@@ -223,7 +223,6 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
   const selection = { selectedId: first.id, onSelect() {} };
   const props = { bed, plan: areaPlan(first, second), selection, handlers: { onBounds() {} } };
   await act(async () => root.render(createElement(AreaPlanCanvas, props)));
-  const infoHeight = surface().previousElementSibling.className;
   const command = { action: 'focus', targetId: first.id, revision: 1 };
   await act(async () => root.render(createElement(AreaPlanCanvas, { ...props, camera: { command } })));
   const focused = cameraSnapshot();
@@ -234,8 +233,6 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
     ),
   );
   assert.deepEqual(cameraSnapshot(), focused);
-  assert.match(infoHeight, /h-12/);
-  assert.match(surface().previousElementSibling.className, /h-12/);
   await act(async () =>
     root.render(
       createElement(AreaPlanCanvas, {

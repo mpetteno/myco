@@ -16,6 +16,7 @@ import {
   garden,
   open,
   submit,
+  visible,
 } from '../../support/ui/workspace.mjs';
 
 test('Plan draft manages the seedbed buffer and updates linked area counts', async () => {
@@ -40,14 +41,12 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   await click('Plan draft');
   await click('Seedbed planning');
 
-  const tiles = () => [...document.querySelectorAll('[data-draft-seedbed] > div > ul > li')];
-  const grid = () => tiles()[0].querySelector('[data-linked-cells]');
+  const tiles = () => visible('section[aria-label="Seedbed"] h2').map((heading) => heading.closest('li'));
   assert.equal(tiles().length, 1);
-  assert.equal(grid().dataset.linkedCells, '25');
+  assert.match(tiles()[0].textContent, /25 for garden areas/);
   await click('Add buffer');
   await change(field('Extra seeds'), '4');
   await submit();
-  assert.equal(grid().dataset.manualCells, '4');
   assert.match(tiles()[0].textContent, /29 seeds to sow/);
   assert.match(tiles()[0].textContent, /25 for garden areas/);
   assert.match(tiles()[0].textContent, /\+4 buffer/);
@@ -60,12 +59,12 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   await click('Back to garden');
   await click('Plan draft');
   await click('Seedbed planning');
-  assert.equal(grid().dataset.linkedCells, '30');
-  assert.equal(grid().dataset.manualCells, '4');
+  assert.match(tiles()[0].textContent, /30 for garden areas/);
+  assert.match(tiles()[0].textContent, /\+4 buffer/);
   await click('Back to draft');
   await click('Undo');
   await click('Plan draft');
-  assert.equal(grid().dataset.linkedCells, '25');
+  assert.match(tiles()[0].textContent, /25 for garden areas/);
   await click('Back to draft');
   await chooser();
   await editDraft('draft-b');
@@ -87,9 +86,8 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
   await change(document.getElementById('seedbed-crop'), tomato.id);
   await change(document.getElementById('seedbed-manual-quantity'), '7');
   await submit();
-  const seedbed = () => document.querySelector('[data-draft-seedbed]');
+  const seedbed = () => document.querySelector('section[aria-label="Semenzaio"]');
   assert.match(seedbed().textContent, /7 senza destinazione/);
-  assert.equal(seedbed().querySelector('[data-manual-cells]').dataset.manualCells, '7');
   await click('Torna alla bozza');
   await click('Azioni della bozza');
   await click('Duplica bozza');

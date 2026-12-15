@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
   act,
+  announced,
   agenda,
   button,
   calendar,
@@ -116,11 +117,12 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   await click('Inspect bed');
   const inspector = () => visible('aside#bed-inspector')[0];
   assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
-  assert.match(inspector().className, /^hidden .*lg:static lg:flex/);
+  // Shown beside the plan on a computer, closed on a phone until Summary.
+  assert.ok(inspector().classList.contains('hidden'));
   assert.equal(canvasProps().selection.selectedId, null);
   assert.equal(visible('#recorded-bed-area').length, 0);
   await click('Summary');
-  assert.match(inspector().className, /^flex /);
+  assert.ok(!inspector().classList.contains('hidden'));
   await act(async () => canvasProps().selection.onSelect(rows.id));
   const details = inspector();
   assert.equal(details.getAttribute('aria-label'), 'Area details');
@@ -134,7 +136,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   assert.equal(canvasProps().selection.selectedId, rows.id);
   assert.equal(document.activeElement.id, 'bed-area-canvas');
   await act(async () => canvasProps().selection.onSelect(rows.id));
-  assert.match(inspector().className, /^flex /);
+  assert.ok(!inspector().classList.contains('hidden'));
   await act(async () => canvasProps().selection.onSelect(broadcast.id));
   assert.equal(canvasProps().selection.selectedId, 'seeds');
   assert.match(details.textContent, /Broadcast sowing/);
@@ -222,7 +224,7 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   await click('Cancel');
   await selectArea(area.id);
   assert.equal(calendarPanel(), undefined);
-  assert.equal(visible('[data-inspection-kind]')[0].dataset.inspectionKind, 'planned');
+  assert.ok(announced(/^Planned · /));
   assert.match(details().textContent, /Saved row spacing30 cm/);
   await calendar();
   await openEntry(areaTask.title);

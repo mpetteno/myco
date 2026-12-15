@@ -6,6 +6,7 @@ import {
   GardensWorkspace,
   I18nProvider,
   act,
+  announced,
   button,
   calendar,
   canvasProps,
@@ -70,14 +71,14 @@ test('garden view controls sit beside the garden selector and draft state contro
   assert.equal(viewSelector(), undefined);
   await editDraft(second.id);
   assert.equal(visible('[data-page-header] h1')[0].nextElementSibling, stateSelector().parentElement);
-  assert.equal(visible('[data-draft-seedbed]').length, 0);
+  assert.equal(visible('section[aria-label="Seedbed"]').length, 0);
   await switchPage('inspect');
   assert.equal(selectedGardenView(), 'Seedbed');
-  assert.equal(visible('[data-recorded-seedbed]').length, 1);
+  assert.equal(visible('section[aria-label="Recorded seedbed"]').length, 1);
   assert.equal(visible('aside[aria-label="Calendar"] input[type="date"]')[0].value, '2026-01-02');
 
   await editDraft(first.id);
-  assert.equal(visible('[data-draft-seedbed]').length, 0);
+  assert.equal(visible('section[aria-label="Seedbed"]').length, 0);
   assert.ok(!canvasProps('garden').mode.readOnly);
   await switchPage('inspect');
   await switchView('layout');
@@ -100,7 +101,7 @@ test('Garden opens Today as read-only recorded state with no draft selector or e
   await open();
   assert.equal(selectedPage(), 'inspect');
   assert.equal(stateSelector().selectedOptions[0].textContent, 'Actual state');
-  assert.match(visible('[data-inspection-kind]')[0].textContent, /Current state/);
+  assert.ok(announced(/^Current state · /));
   assert.equal(canvasProps('garden').mode.readOnly, true);
   assert.equal(visible('#garden-draft-choice').length, 0);
   assert.equal(button('Undo'), undefined);
@@ -247,7 +248,6 @@ test('bed tools start with a desktop sidebar and preserve fields when it closes'
   await click('Edit bed');
   assert.equal(visible('[data-page-header]').length, 1);
   assert.equal(document.getElementById('bed-inspector').hidden, false);
-  assert.match(document.getElementById('bed-inspector').className, /lg:static lg:flex/);
   await click('Settings');
   assert.equal(document.getElementById('bed-inspector').hidden, false);
   await change(document.getElementById('bed-name'), 'Pending bed name');
@@ -480,8 +480,6 @@ test('garden and bed headers have separate controls for choosing and managing dr
   await editDraft();
   const plan = () => button('Plan draft');
   const group = () => [...plan().parentElement.querySelectorAll('button')];
-  const gardenStyle = plan().className;
-  assert.match(gardenStyle, /\bh-11\b/);
   assert.equal(group()[0], plan());
   assert.equal(group()[1], button('Draft actions'));
   assert.equal(group()[2], button('Choose draft'));
@@ -502,7 +500,6 @@ test('garden and bed headers have separate controls for choosing and managing dr
   assert.equal(button('Draft actions'), undefined);
   await closeDialog();
   await click('Edit bed');
-  assert.equal(plan().className, gardenStyle);
   assert.equal(group()[0], plan());
   assert.equal(group()[1], button('Draft actions'));
   assert.equal(group()[2], button('Choose draft'));

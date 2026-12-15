@@ -39,11 +39,7 @@ export function RecordedSeedbed({
   );
   const selected = events?.find((event) => event.taskId === selectedTaskId);
   return (
-    <section
-      data-recorded-seedbed
-      aria-label={t('seedbed.recorded')}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-    >
+    <section aria-label={t('seedbed.recorded')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold">

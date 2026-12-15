@@ -36,6 +36,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
             tone,
             label: [
               formatPlanningDay(locale, date),
+              ...(tone ? [t('planning.possibleDays')] : []),
               ...batches.map((entry) => `${t(dayStatus(entry.status))} · ${dayCount(entry)}`),
             ].join('. '),
           };
