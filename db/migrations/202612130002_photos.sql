@@ -36,7 +36,7 @@ $$;
 -- usable. Returns whether the file is already in Storage, so a retry after a
 -- lost response does not upload it twice.
 create function private.stage_photo(p_path text, p_garden_id uuid) returns boolean
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 declare
   upload public.photo_uploads;
 begin
@@ -55,7 +55,7 @@ $$;
 
 -- Marks the caller's staged, uploaded photo as in use.
 create function private.attach_photo(p_path text, p_garden_id uuid) returns void
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 begin
   update public.photo_uploads set state = 'attached', collect_after = null
   where path = p_path and garden_id is not distinct from p_garden_id
@@ -69,7 +69,7 @@ end;
 $$;
 
 create function private.retire_photo(p_path text) returns void
-language sql security definer set search_path = '' as $$
+language sql set search_path = '' as $$
   update public.photo_uploads set state = 'retired', collect_after = now() where path = p_path;
 $$;
 

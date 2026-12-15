@@ -106,16 +106,31 @@ create policy gardens_read on public.gardens for select to authenticated
 create policy gardens_create on public.gardens for insert to authenticated
   with check (owner_id = (select auth.uid()));
 
--- Entry check of every garden write: the caller must be the owner or a member.
--- The row lock makes writes to one garden run one after another.
-create function private.lock_garden(p_garden_id uuid) returns public.gardens
-language plpgsql security definer set search_path = '' as $$
+-- Entry check of every garden function: the caller must be the owner or a
+-- member. A function that only reads, such as a review, stops here.
+create function private.garden_for(p_garden_id uuid) returns public.gardens
+language plpgsql stable set search_path = '' as $$
 declare
   result public.gardens;
 begin
   select g.* into result from public.gardens g
-  where g.id = p_garden_id and g.id = any (array(select private.my_garden_ids()))
-  for update;
+  where g.id = p_garden_id and g.id = any (array(select private.my_garden_ids()));
+  if not found then raise exception 'Garden is unavailable' using errcode = '42501'; end if;
+  return result;
+end;
+$$;
+
+-- Entry check of every garden write: `garden_for`, then the garden row locked,
+-- so writes to one garden run one after another. `for no key update` does not
+-- block the foreign-key checks of rows other tables add for the garden.
+create function private.lock_garden(p_garden_id uuid) returns public.gardens
+language plpgsql set search_path = '' as $$
+declare
+  result public.gardens;
+begin
+  select g.* into result from public.gardens g
+  where g.id = (private.garden_for(p_garden_id)).id
+  for no key update;
   if not found then raise exception 'Garden is unavailable' using errcode = '42501'; end if;
   return result;
 end;

@@ -492,7 +492,7 @@ $$;
 -- Translations have no foreign key to their entry, because the entry's table
 -- varies; they are removed with it here.
 create function private.delete_catalogue_translations() returns trigger
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 begin
   delete from public.catalogue_translations where entity = tg_table_name and entry_id = old.id;
   return null;
@@ -751,7 +751,7 @@ create policy catalogue_photo_read on storage.objects for select to authenticate
 -- still at the version they loaded. Leaves the entry locked.
 create function private.lock_catalogue_entry(p_table text, p_entry_id uuid, p_expected_version bigint)
 returns void
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 declare
   loaded_version bigint;
 begin
@@ -911,7 +911,7 @@ $$;
 create function private.save_calendar_entry(
   p_entry_id uuid, p_expected_version bigint, p_details jsonb, p_windows jsonb
 ) returns public.plant_calendar_entries
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 declare
   saved public.plant_calendar_entries;
   merged_windows jsonb;

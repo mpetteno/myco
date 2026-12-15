@@ -25,6 +25,15 @@ table or function is closed until a migration grants it. The rules:
 - A function in `private` is granted to `authenticated` only when a policy runs
   it under the caller's rights (`is_catalogue_admin`, `my_garden_ids`,
   `can_upload_note_photo`, `can_upload_catalogue_photo`).
+- A function in `private` runs with raised rights (`security definer`) only
+  where the caller's own rights would not reach: under a policy, at commit (the
+  seed-mixture check), or in a trigger on a catalogue table administrators
+  write directly. Every other helper runs inside a public function that already
+  has them. `database-surface.test.mjs` names the ones that do.
+- Every garden function starts with `private.garden_for` (the caller may open
+  the garden) or, to write, `private.lock_garden`, which also locks the garden
+  row `for no key update` so writes to one garden run one after another. A
+  review only reads and takes no lock.
 - Every garden table is read through one list, `private.my_garden_ids()`: the
   gardens the caller owns or is a member of. A policy reads it as
   `garden_id = any (array(select private.my_garden_ids()))`, which the primary

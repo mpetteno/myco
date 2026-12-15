@@ -383,31 +383,29 @@ test('signed-in users reach private functions only through policies and constrai
   );
 });
 
-test(
-  "private functions run with raised rights only where the caller's own rights would not reach",
-  { todo: 'red: helpers reached only from functions with raised rights keep theirs (Stage 4)' },
-  async () => {
-    assert.deepEqual(
-      await column(`select p.proname as name from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'private' and p.prosecdef order by 1`),
-      [
-        // Run by policies, under the caller's rights, on tables the caller cannot read.
-        'can_upload_catalogue_photo',
-        'can_upload_note_photo',
-        // Fires at commit, after the function that wrote the mixture has returned.
-        'check_mixture_total',
-        'is_catalogue_admin',
-        // Triggers on catalogue tables that administrators write directly.
-        'link_catalogue_photo',
-        'my_garden_ids',
-        'touch_calendar_profile',
-        'touch_guidance_owner',
-        'touch_relationship_owners',
-      ],
-    );
-  },
-);
+test("private functions run with raised rights only where the caller's own rights would not reach", async () => {
+  // Policies run the photo checks, is_catalogue_admin and my_garden_ids under the caller's
+  // rights, on tables the caller cannot read. check_mixture_total fires at commit, after the
+  // function that wrote the mixture has returned. link_catalogue_photo and the touch triggers
+  // fire on catalogue tables that administrators write directly. Every other helper runs
+  // inside a function that already has raised rights.
+  assert.deepEqual(
+    await column(`select p.proname as name from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private' and p.prosecdef order by 1`),
+    [
+      'can_upload_catalogue_photo',
+      'can_upload_note_photo',
+      'check_mixture_total',
+      'is_catalogue_admin',
+      'link_catalogue_photo',
+      'my_garden_ids',
+      'touch_calendar_profile',
+      'touch_guidance_owner',
+      'touch_relationship_owners',
+    ],
+  );
+});
 
 test("every public table has row level security and every view runs with the reader's rights", async () => {
   assert.deepEqual(

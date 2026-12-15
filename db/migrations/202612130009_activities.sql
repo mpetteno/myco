@@ -217,13 +217,14 @@ $$;
 
 -- The garden as recorded up to `p_today`, the work that leads from it to the
 -- draft, the draft's activities so far and the positions that planned
--- transplants have reserved.
+-- transplants have reserved. A review only reads, so it takes no garden lock:
+-- scheduling checks the base and the draft version again under the lock.
 create function public.review_garden_draft(p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; latest public.garden_records; base jsonb; target jsonb;
 begin
-  garden := private.lock_garden(p_garden_id);
+  garden := private.garden_for(p_garden_id);
   if p_today is null then raise exception 'Review a saved draft' using errcode = '22023'; end if;
   target := private.draft_scene(garden, p_draft_id, p_version);
   latest := private.latest_record(garden.id, p_today);

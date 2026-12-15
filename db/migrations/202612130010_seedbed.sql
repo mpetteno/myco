@@ -50,7 +50,7 @@ $$;
 
 -- Correcting or deleting the record of a transplant moves its seedbed event.
 create function private.sync_seedbed_transplant() returns trigger
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 begin
   if old.record_date is not distinct from new.record_date and old.deleted_at is not distinct from new.deleted_at then
     return new;
