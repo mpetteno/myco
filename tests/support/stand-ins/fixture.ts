@@ -94,6 +94,8 @@ export type StandInFixture = {
   // historyRepository, historyEditingRepository).
   drafts?: Mutable<GardenDraft>[];
   draftListLoad?: Gate;
+  /** The creator labels are missing from the draft list, as when their request fails. */
+  draftLabelsMissing?: boolean;
   draftSave?: Gate;
   draftWrites?: Record<string, unknown>[];
   tasks?: FixtureTask[];

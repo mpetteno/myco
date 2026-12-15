@@ -464,3 +464,18 @@ test('the draft picker keeps a chosen author whose last draft was closed elsewhe
   assert.equal(author().selectedOptions[0].textContent, 'Bob');
   assert.match(document.body.textContent, /No drafts from this user/);
 });
+
+test(
+  'when the creator labels cannot be loaded, the picker lists the drafts and says the names are missing',
+  { todo: 'red: a failed labels request is ignored without a word (Stage 2)' },
+  async () => {
+    await open({
+      drafts: [draft(), { ...draft('draft-b', 'Bob plan'), createdBy: 'editor-b', creatorLabel: 'Bob' }],
+      draftLabelsMissing: true,
+    });
+    await switchPage('drafts');
+    await change(document.getElementById('garden-draft-author'), 'all');
+    assert.equal(document.getElementById('garden-draft-choice').options.length, 3);
+    assert.match(document.body.textContent, /Creator names could not be loaded/);
+  },
+);

@@ -46,6 +46,7 @@ const catalogueKeys = [
 const recordKeys = [
   'drafts',
   'draftListLoad',
+  'draftLabelsMissing',
   'draftSave',
   'draftWrites',
   'tasks',
