@@ -127,3 +127,46 @@ test('a member list that fails to load offers to read it again', async () => {
   await act(tick);
   assert.match(text(), /Editors \(1\)/);
 });
+
+test(
+  'a member list read for a garden left behind does not replace the list of the garden shown now',
+  { todo: 'red: the list read again after a change keeps whichever answer arrives last (Stage 2)' },
+  async () => {
+    let release;
+    const held = new Promise((resolve) => {
+      release = resolve;
+    });
+    let firstGardenReads = 0;
+    const other = { user_id: 'editor-2', email: 'other@example.test' };
+    fakeSupabase((request) => {
+      if (request.body.p_garden_id === 'garden-2') return { data: [other] };
+      firstGardenReads += 1;
+      return firstGardenReads === 1 ? { data: [] } : held.then(() => ({ data: [editor] }));
+    });
+    let list;
+    function Probe({ gardenId }) {
+      list = m.useGardenMembers(gardenId, true);
+      return null;
+    }
+    await render(h(Probe, { gardenId: 'garden-1' }));
+    await act(tick);
+    let reading;
+    await act(async () => {
+      reading = list.reload();
+    });
+    await render(h(Probe, { gardenId: 'garden-2' }));
+    await act(tick);
+    assert.deepEqual(
+      list.members.map((member) => member.email),
+      ['other@example.test'],
+    );
+    await act(async () => {
+      release();
+      await reading;
+    });
+    assert.deepEqual(
+      list.members.map((member) => member.email),
+      ['other@example.test'],
+    );
+  },
+);
