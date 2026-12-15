@@ -20,6 +20,7 @@ import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { dayKey } from '@/domain/records/gardenHistory';
 import { bufferedSowingPlan, isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
@@ -47,11 +48,11 @@ export type DraftRefresh = {
 /** Rebuilds the plan after a save. */
 export function useDraftRefresh(plan: Plan): DraftRefresh {
   const { t } = useI18n();
-  const { today, userId, initialRows, proposals, seedbedChanges, savedSeedbedLinks, newRow } = plan;
+  const { userId, initialRows, proposals, seedbedChanges, savedSeedbedLinks, newRow } = plan;
   const { setRows, setContext, setSeedbedChanges, setInitialRows, setSaved, setError } = plan;
 
   async function refreshPlan({ source: nextSource, keepSowings, removedKeys, editedRows, focus }: RefreshContext) {
-    const nextReview = await reviewDraftActivities(nextSource, today);
+    const nextReview = await reviewDraftActivities(nextSource, dayKey());
     const nextContext = {
       source: nextSource,
       review: nextReview,

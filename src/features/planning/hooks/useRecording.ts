@@ -7,6 +7,7 @@
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, matchesActivityScope } from '@/domain/activities/draftActivityPlan';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
+import { dayKey } from '@/domain/records/gardenHistory';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import {
@@ -37,12 +38,12 @@ export type ActivityRecording = {
 /** Records activities as done, and follows the review. */
 export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecording {
   const { t } = useI18n();
-  const { source, review, context, garden, today, activityFocus, isSaving, setSaving, setPending, setError } = plan;
+  const { source, review, context, garden, activityFocus, isSaving, setSaving, setPending, setError } = plan;
   const { setContext, setRows, setInitialRows, setReviewRefreshNeeded, newRow, missingPositionRows } = plan;
 
   async function refreshAfterRecording(previous: ReviewContext = context) {
     try {
-      const nextReview = await reviewDraftActivities(source, today);
+      const nextReview = await reviewDraftActivities(source, dayKey());
       const next = { ...previous, review: nextReview, proposals: activitySuggestions(garden, nextReview) };
       const nextByKey = new Map(next.proposals.map((proposal) => [activityKey(proposal), proposal]));
       const reviewedProposals = new Map(
@@ -119,7 +120,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     try {
       const completedTask = await plan.request(key, (id) =>
         payload
-          ? recordDraftActivity({ source, today, review }, { row: payload, details, actual }, id)
+          ? recordDraftActivity({ source, today: dayKey(), review }, { row: payload, details, actual }, id)
           : completePlan(task, details, id, { actual, actualProductAmount }),
       );
       const adopted = calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
