@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 
@@ -102,7 +103,7 @@ test('a bed record loads its own scene in one read', async () => {
 });
 
 test('historical writes send an explicit document, revision, scope and retry identity without updating the live garden', async () => {
-  const { requests } = fakeSupabase(() => ({ data: { ...row, version: 2 } }));
+  const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
   const draft = {
     event: { id: 'event-a', eventVersion: 1 },
     kind: 'layout',
@@ -175,7 +176,7 @@ test('drafts are listed in pages with their creator labels and closed state', as
   };
   const { requests } = fakeSupabase(({ url }) => {
     if (url.pathname.endsWith('list_garden_draft_creators'))
-      return { data: [{ user_id: 'owner-a', display_label: 'Owner' }] };
+      return { data: [functionRow('list_garden_draft_creators', { user_id: 'owner-a', display_label: 'Owner' })] };
     if (url.searchParams.has('id')) return { data: [{ ...draftRow, document }] };
     return {
       data:

@@ -332,9 +332,13 @@ What the tests share lives in `tests/support/`:
   the SQL error a call ends with.
 - `supabase-client.mjs` gives the repository tests a real Supabase client
   whose requests are answered in the test (`fakeSupabase`).
-- `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
+- `fixtures/` holds the beds, plans and catalogue used by
   more than one test file. `fixtures/activities.mjs` holds the database call helpers
-  the activities and records tests share.
+  the activities and records tests share. `fixtures/function-rows.mjs` holds
+  one row for each kind of row a database function returns; repository tests
+  answer function calls with `functionRow`, which refuses a column the row
+  lacks, and `tests/architecture/database-surface.test.mjs` checks each row's
+  columns and values against the schema.
 - `modules/` lists the app modules that tests of more than one category load
   together. A list only one test file loads sits beside it as `*-modules.ts`.
 - `plan-corpus/` holds the plan corpus and its recorded results; see

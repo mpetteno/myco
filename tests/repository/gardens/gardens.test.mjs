@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 
@@ -80,7 +81,7 @@ test('manual regions create and update location independently from the layout wi
 
 test('sharing repository calls scoped RPCs and maps member emails without exposing auth administration', async () => {
   const { requests } = fakeSupabase([
-    { data: [{ user_id: 'editor-1', email: 'editor@example.test' }] },
+    { data: [functionRow('list_garden_members', { user_id: 'editor-1', email: 'editor@example.test' })] },
     { data: null },
     { data: null },
   ]);
@@ -124,4 +125,22 @@ test('garden deletion uses the owner-only revision-checked RPC and reports permi
     (error) => error.conflict === true && /Reload/.test(error.message),
   );
   await assert.rejects(repository.deleteGarden(current), /Only the garden owner/);
+});
+
+test('renaming a garden sends the version that was loaded', async () => {
+  fakeSupabase([{ data: row }]);
+  const current = await repository.loadGarden(row.id);
+  const { requests } = fakeSupabase([{ data: { ...row, name: 'Orchard', version: 2 } }]);
+  const renamed = await repository.saveGardenName(current, ' Orchard ');
+  assert.equal(renamed.version, 2);
+  assert.equal(requests[0].method, 'PATCH');
+  assert.equal(requests[0].url.searchParams.get('version'), 'eq.1');
+  assert.deepEqual(requests[0].body, { name: 'Orchard' });
+});
+
+test('renaming a garden that changed meanwhile is a conflict', async () => {
+  fakeSupabase([{ data: row }]);
+  const current = await repository.loadGarden(row.id);
+  fakeSupabase([{ data: [] }]);
+  await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
 });

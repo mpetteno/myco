@@ -13,6 +13,7 @@ import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 
 import { migratedDatabase } from '../support/database.mjs';
+import { functionRows } from '../support/fixtures/function-rows.mjs';
 
 const root = new URL('../../', import.meta.url).pathname;
 let db;
@@ -238,6 +239,99 @@ test('the column check catches a misspelt column and one the reader cannot read'
     'src/probeRepository.ts: select names gardens.colour, which does not exist',
     'src/probeRepository.ts: order names gardens.updated, which does not exist',
   ]);
+});
+
+// The columns of each kind of row the called functions return: a table's row,
+// keyed by the table, or the function's own columns, keyed by the function.
+async function returnedRows(database, names) {
+  const { rows } = await database.query(
+    `select case when t.typrelid <> 0 then t.typname else p.proname end as kind,
+      case when t.typrelid <> 0 then
+        (select json_agg(json_build_array(a.attname, format_type(a.atttypid, a.atttypmod)) order by a.attnum)
+        from pg_attribute a where a.attrelid = t.typrelid and a.attnum > 0 and not a.attisdropped)
+      else
+        (select json_agg(json_build_array(arg.name, format_type(arg.type, null)) order by arg.position)
+        from unnest(p.proargnames, p.proallargtypes, p.proargmodes::text[])
+          with ordinality as arg(name, type, mode, position) where arg.mode = 't')
+      end as columns
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_type t on t.oid = p.prorettype
+    where n.nspname = 'public' and p.proname = any($1)`,
+    [names],
+  );
+  return new Map(rows.filter((row) => row.columns).map((row) => [row.kind, row.columns]));
+}
+
+// How PostgREST sends a value of each type: numbers and booleans as JSON, JSON as
+// itself, everything else as text. The cast below checks the text.
+const sentAs = (type) =>
+  /^(smallint|integer|bigint|numeric|double precision|real)/.test(type)
+    ? 'number'
+    : type === 'boolean'
+      ? 'boolean'
+      : type === 'jsonb' || type === 'json'
+        ? 'json'
+        : 'string';
+
+// Rows of the fixture that differ from what the functions return.
+async function functionRowProblems(database, fixture, names) {
+  const returned = await returnedRows(database, names);
+  const problems = Object.keys(fixture)
+    .filter((kind) => !returned.has(kind))
+    .map((kind) => `${kind}: no called function returns this row`);
+  for (const [kind, columns] of returned) {
+    const row = fixture[kind];
+    if (!row) {
+      problems.push(`${kind}: no row in tests/support/fixtures/function-rows.mjs`);
+      continue;
+    }
+    const names = columns.map(([name]) => name);
+    for (const name of names.filter((name) => !Object.hasOwn(row, name))) problems.push(`${kind}: no ${name}`);
+    for (const key of Object.keys(row).filter((key) => !names.includes(key)))
+      problems.push(`${kind}: no column ${key}`);
+    for (const [name, type] of columns) {
+      const value = row[name];
+      if (value === null || value === undefined) continue;
+      const kindOfValue = Array.isArray(value) ? 'array' : typeof value;
+      const expected = sentAs(type);
+      const fits = expected === 'json' || (type.endsWith('[]') ? kindOfValue === 'array' : kindOfValue === expected);
+      if (!fits) problems.push(`${kind}: ${name} is sent as ${type.endsWith('[]') ? 'an array' : `a ${expected}`}`);
+    }
+    const shape = columns.map(([name, type]) => `${name} ${type}`).join(', ');
+    try {
+      await database.query(`select * from jsonb_to_record($1::jsonb) as row(${shape})`, [row]);
+    } catch (error) {
+      problems.push(`${kind}: ${error.message}`);
+    }
+  }
+  return problems.sort();
+}
+
+const calledFunctions = [
+  ...new Set(callers.flatMap(({ source }) => [...source.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((match) => match[1]))),
+];
+
+test('the rows repository tests answer function calls with match what the functions return', async () => {
+  assert.deepEqual(await functionRowProblems(db, functionRows, calledFunctions), []);
+});
+
+test('the function row check catches a renamed column, a wrong type and a missing row', async () => {
+  const { title, ...rest } = functionRows.garden_drafts;
+  const fixture = {
+    garden_drafts: { ...rest, name: title, version: '1' },
+    garden_notes: { ...functionRows.garden_notes, observed_on: 'soon' },
+    garden_beds: {},
+  };
+  assert.deepEqual(
+    await functionRowProblems(db, fixture, ['save_garden_draft', 'save_garden_note', 'list_garden_members']),
+    [
+      'garden_beds: no called function returns this row',
+      'garden_drafts: no column name',
+      'garden_drafts: no title',
+      'garden_drafts: version is sent as a number',
+      'garden_notes: invalid input syntax for type date: "soon"',
+      'list_garden_members: no row in tests/support/fixtures/function-rows.mjs',
+    ],
+  );
 });
 
 test('nothing in public or private can be run or read without signing in', async () => {
