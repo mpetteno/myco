@@ -583,24 +583,20 @@ test('a family added in Families is offered by Add crop when Crops is shown agai
   );
 });
 
-test(
-  'coverage added in Calendar settings covers the region after Back',
-  { todo: 'red: Back from settings keeps the profiles and coverage loaded before (Stage 2)' },
-  async () => {
-    const data = fixture();
-    const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
-    await open(GrowingCalendar, { userId: 'admin', location }, data);
-    assert.match(document.body.textContent, /No calendar covers this garden/);
-    await click('Regional coverage');
-    // What the database shows once the administrator's coverage is saved.
-    data.references.calendar_coverage.push({
-      id: 'added',
-      calendar_profile_id: 'calendar',
-      country_code: 'IT',
-      region_code: 'missing',
-      version: 1,
-    });
-    await click('Back to seasonal guidance');
-    assert.doesNotMatch(document.body.textContent, /No calendar covers this garden/);
-  },
-);
+test('coverage added in Calendar settings covers the region after Back', async () => {
+  const data = fixture();
+  const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
+  await open(GrowingCalendar, { userId: 'admin', location }, data);
+  assert.match(document.body.textContent, /No calendar covers this garden/);
+  await click('Regional coverage');
+  // What the database shows once the administrator's coverage is saved.
+  data.references.calendar_coverage.push({
+    id: 'added',
+    calendar_profile_id: 'calendar',
+    country_code: 'IT',
+    region_code: 'missing',
+    version: 1,
+  });
+  await click('Back to seasonal guidance');
+  assert.doesNotMatch(document.body.textContent, /No calendar covers this garden/);
+});

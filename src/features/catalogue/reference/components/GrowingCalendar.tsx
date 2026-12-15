@@ -56,7 +56,17 @@ export function GrowingCalendar({ userId, location, garden, onPlan }: Props) {
     data.calendar_profiles.find((row) => row.id === (profileId || coverage?.calendar_profile_id)) ??
     data.calendar_profiles[0];
   if (configuration)
-    return <CalendarConfiguration userId={userId} section={configuration} onBack={() => setConfiguration(undefined)} />;
+    return (
+      <CalendarConfiguration
+        userId={userId}
+        section={configuration}
+        onBack={() => {
+          setConfiguration(undefined);
+          // As after a crop detail: what was saved there shows here; the rows stay on screen.
+          reload();
+        }}
+      />
+    );
   if (detail)
     return (
       <CropGuidancePanel
