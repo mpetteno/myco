@@ -75,6 +75,29 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   assert.equal(canvasProps('garden').dimensions.widthCm, 500);
 });
 
+test(
+  'garden size: a rounded size stays open and says so, and Undo with the form open shows the restored size',
+  { todo: 'red: the rounding message is never seen and the form ignores Undo (Stage 2)' },
+  async () => {
+    await open();
+    await editDraft();
+    await click('Select fixture bed');
+    await click('Garden settings');
+    await click('Garden size');
+    const width = document.getElementById('garden-width');
+    await change(width, '623');
+    await click('Update garden');
+    assert.equal(canvasProps('garden').dimensions.widthCm, 625);
+    const panel = document.getElementById('garden-settings-panel');
+    assert.ok(panel, 'the size form stays open after rounding');
+    assert.match(panel.querySelector('[role="status"]').textContent, /rounded to the nearest 5 cm/);
+    assert.equal(document.getElementById('garden-width').value, '625');
+    await click('Undo');
+    assert.equal(canvasProps('garden').dimensions.widthCm, 500);
+    assert.equal(document.getElementById('garden-width').value, '500');
+  },
+);
+
 test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
   await open();
   for (const activityTool of ['Calendar', 'History']) {
