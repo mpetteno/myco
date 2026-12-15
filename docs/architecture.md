@@ -235,6 +235,8 @@ this is the work, in the order it would be done:
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
 `npm run format` applies the one code format; the pre-commit hook and format on save do the same.
+`npm run typecheck` also checks the TypeScript files under `tests/` (the `*-modules.ts` entries and the
+stand-ins) through `tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
 `npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
 makes the data it reads, so it passes alone and in any order. Repeat an order with
 `--test-random-seed=<seed>` placed before the file pattern.
