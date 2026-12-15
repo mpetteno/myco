@@ -341,3 +341,24 @@ test('a resize from the bed settings is one Undo step, and the area added before
   assert.equal(saved().widthCm, 95, 'Redo resizes again');
   assert.equal(canvasProps().plan.areas[0].widthCm, 95);
 });
+
+test(
+  'with a save conflict, every bed edit waits for Reload while the camera still moves',
+  { todo: 'red: a conflict still lets area edits through and stops the camera (Stage 2)' },
+  async () => {
+    await openBed();
+    globalThis.__fixture.gardenConflict = true;
+    await click('Add area');
+    assert.match(document.body.textContent, /changed in another session/);
+    const saved = globalThis.__fixture.saves.length;
+    for (const label of ['Add area', 'Split selected area', 'Remove selected area', 'Add mulch layer', 'Resize area'])
+      assert.equal(button(label)?.disabled ?? true, true, `${label} waits for Reload`);
+    assert.equal(document.getElementById('planting-row-count').disabled, true, 'area fields wait for Reload');
+    assert.equal(canvasProps().mode.readOnly, true, 'areas cannot be moved on the drawing');
+    for (const label of ['Zoom in', 'Zoom out', 'Fit bed', 'Pan view'])
+      assert.equal(button(label).disabled, false, label);
+    await click('Zoom in');
+    assert.equal(canvasProps().camera.command.action, 'zoom-in');
+    assert.equal(globalThis.__fixture.saves.length, saved, 'nothing more is sent');
+  },
+);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  act,
   button,
   calendar,
   canvasProps,
@@ -125,3 +126,21 @@ test('record actions in the full calendar close it only once they start, and sho
     assert.ok(button(label), `${label}: the record stays selected`);
   }
 });
+
+test(
+  'while a correction reloads, Delete keeps the selected bed',
+  { todo: 'red: Delete removes a bed while a correction is busy (Stage 2)' },
+  async () => {
+    await open();
+    await inspectAction('Correct record');
+    f().historyLoad = () => new Promise(() => {});
+    await click('More');
+    await click('Reload version');
+    assert.equal(button('Save correction').disabled, true, 'the workspace is busy');
+    await click('Select fixture bed');
+    await act(async () =>
+      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+    );
+    assert.equal(canvasProps('garden').beds.length, 1);
+  },
+);

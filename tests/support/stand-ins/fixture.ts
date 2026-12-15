@@ -126,6 +126,8 @@ export type StandInFixture = {
   saves?: GardenDocument[];
   /** Awaited after each editor save is logged. */
   save?: Gate;
+  /** Set to refuse every editor save from then on as a conflict: the garden changed elsewhere. */
+  gardenConflict?: boolean;
 
   // The calendar subscription (calendarSyncRepository).
   /** The garden's feed: what a load answers, replaced by what each change answers. Null when there is none. */
