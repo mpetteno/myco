@@ -100,21 +100,6 @@ test('care overrides preserve explicit false and missing activity overrides inhe
   );
 });
 
-test('living mulch eligibility follows crop and cultivar without preventing saved layers from being displayed', () => {
-  const categories = [{ id: 'living', code: 'living' }];
-  const material = { categoryId: 'living', plantTypeId: crop.id, cultivarId: cultivar.id };
-  assert.equal(model.materialAvailable(material, categories, catalogue), true);
-  assert.equal(
-    model.materialAvailable(material, categories, {
-      ...catalogue,
-      cultivars: [{ ...cultivar, livingMulchEnabled: false }],
-    }),
-    false,
-  );
-  assert.equal(model.materialAvailable({ ...material, cultivarId: 'missing' }, categories, catalogue), false);
-  assert.equal(model.materialAvailable({ categoryId: null }, categories, catalogue), true);
-});
-
 test('manual region locations allow an optional trimmed city and retain legacy coordinate validation', () => {
   const location = {
     enteredLocation: 'Milano',

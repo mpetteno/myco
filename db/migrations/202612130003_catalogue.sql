@@ -158,12 +158,10 @@ create table public.mulch_categories (
 
 create table public.mulch_types (
   id uuid primary key default gen_random_uuid(),
-  category_id uuid references public.mulch_categories(id),
+  -- Never the living category: living mulch is chosen as a plant; see private.refuse_living_material.
+  category_id uuid not null references public.mulch_categories(id),
   name text not null check (length(btrim(name)) between 1 and 100),
   notes text not null default '' check (length(notes) <= 2000),
-  -- Only living mulch names a plant; see private.check_living_material.
-  plant_type_id uuid references public.plant_types(id),
-  cultivar_id uuid,
   -- How quantities are estimated: by volume from a depth, or by covered surface.
   estimate_mode text,
   default_depth_cm numeric,
@@ -173,12 +171,9 @@ create table public.mulch_types (
   version bigint not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint mulch_cultivar_requires_crop check (cultivar_id is null or plant_type_id is not null),
-  constraint mulch_estimate_mode check (estimate_mode is null or (
-    plant_type_id is null and estimate_mode in ('bulk', 'sheet'))),
+  constraint mulch_estimate_mode check (estimate_mode is null or estimate_mode in ('bulk', 'sheet')),
   constraint mulch_default_depth check (default_depth_cm is null or (
-    estimate_mode is not distinct from 'bulk' and default_depth_cm > 0 and default_depth_cm <= 9007199254740991)),
-  foreign key (cultivar_id, plant_type_id) references public.plant_cultivars(id, plant_type_id)
+    estimate_mode is not distinct from 'bulk' and default_depth_cm > 0 and default_depth_cm <= 9007199254740991))
 );
 create unique index mulch_types_name_idx on public.mulch_types(lower(btrim(name)));
 
@@ -552,33 +547,13 @@ begin
 end;
 $$;
 
--- Living mulch is a plant whose catalogue entry allows it; other mulch names no
--- plant. A row that was valid stays editable after eligibility is revoked.
-create function private.check_living_material() returns trigger
+-- Living mulch is chosen as a plant, from the crops and cultivars that allow it,
+-- so no stored material is of the living category.
+create function private.refuse_living_material() returns trigger
 language plpgsql set search_path = '' as $$
-declare
-  category text;
-  eligible boolean;
 begin
-  if tg_op = 'INSERT' and new.category_id is null then
-    raise exception 'Choose a mulch category' using errcode = '23514';
-  end if;
-  select code into category from public.mulch_categories where id = new.category_id;
-  if category = 'living' then
-    if tg_op = 'UPDATE' then
-      if new.plant_type_id is not distinct from old.plant_type_id
-        and new.cultivar_id is not distinct from old.cultivar_id
-        and new.category_id is not distinct from old.category_id then return new; end if;
-    end if;
-    select coalesce(c.living_mulch_enabled, p.living_mulch_enabled) into eligible
-    from public.plant_types p
-    left join public.plant_cultivars c on c.id = new.cultivar_id and c.plant_type_id = p.id
-    where p.id = new.plant_type_id;
-    if eligible is distinct from true then
-      raise exception 'Living mulch requires an eligible plant' using errcode = '23514';
-    end if;
-  elsif new.plant_type_id is not null or new.cultivar_id is not null then
-    raise exception 'Only living mulch can reference plants' using errcode = '23514';
+  if exists (select 1 from public.mulch_categories where id = new.category_id and code = 'living') then
+    raise exception 'Living mulch is chosen as a plant' using errcode = '23514';
   end if;
   return new;
 end;
@@ -640,8 +615,8 @@ create trigger companion_rules_touch_owners after insert or delete or update on 
 for each row execute function private.touch_relationship_owners();
 create trigger rotation_rules_touch_owners after insert or delete or update on public.rotation_rules
 for each row execute function private.touch_relationship_owners();
-create trigger mulch_types_living_material before insert or update on public.mulch_types
-for each row execute function private.check_living_material();
+create trigger mulch_types_living_material before insert or update of category_id on public.mulch_types
+for each row execute function private.refuse_living_material();
 create constraint trigger seed_mixtures_total after insert or update on public.seed_mixtures
 deferrable initially deferred for each row execute function private.check_mixture_total();
 create constraint trigger seed_mixture_components_total after insert or delete or update on public.seed_mixture_components
@@ -711,8 +686,8 @@ grant insert (plant_type_id, cultivar_id, category_id, product_id, rate_amount, 
   update (category_id, product_id, rate_amount, rate_unit), delete
   on public.preparation_rates to authenticated;
 grant insert (code, name, notes), update (code, name, notes) on public.mulch_categories to authenticated;
-grant insert (category_id, name, notes, plant_type_id, cultivar_id, estimate_mode, default_depth_cm),
-  update (category_id, name, notes, plant_type_id, cultivar_id, estimate_mode, default_depth_cm)
+grant insert (category_id, name, notes, estimate_mode, default_depth_cm),
+  update (category_id, name, notes, estimate_mode, default_depth_cm)
   on public.mulch_types to authenticated;
 grant insert (plant_type_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
     feed_in_planting_hole, monthly_feed, reduce_water_before_harvest, stop_water_before_harvest, watering_notes,
@@ -803,7 +778,7 @@ end;
 $$;
 
 -- Removes a crop with its guidance, depths, calendar entries and rules. Refused
--- while cultivars, seed mixtures or living mulch use it.
+-- while cultivars or seed mixtures use it.
 create function public.remove_plant_type(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -811,9 +786,8 @@ declare
 begin
   perform private.lock_catalogue_entry('plant_types', p_entry_id, p_expected_version);
   if exists (select 1 from public.plant_cultivars where plant_type_id = p_entry_id)
-    or exists (select 1 from public.seed_mixture_components where plant_type_id = p_entry_id)
-    or exists (select 1 from public.mulch_types where plant_type_id = p_entry_id) then
-    raise exception 'Crop is used by cultivars, seed mixtures or living mulch' using errcode = '23503';
+    or exists (select 1 from public.seed_mixture_components where plant_type_id = p_entry_id) then
+    raise exception 'Crop is used by cultivars or seed mixtures' using errcode = '23503';
   end if;
   select array_agg(distinct calendar_profile_id) into affected_calendars
   from public.plant_calendar_entries where plant_type_id = p_entry_id;
@@ -831,16 +805,13 @@ end;
 $$;
 
 -- Removes a cultivar with its guidance, depths and calendar entries; its rules
--- and preparation rates go by foreign key. Refused while living mulch uses it.
+-- and preparation rates go by foreign key.
 create function public.remove_cultivar(p_entry_id uuid, p_expected_version bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   affected_calendars uuid[];
 begin
   perform private.lock_catalogue_entry('plant_cultivars', p_entry_id, p_expected_version);
-  if exists (select 1 from public.mulch_types where cultivar_id = p_entry_id) then
-    raise exception 'Cultivar is referenced by a living mulch type' using errcode = '23503';
-  end if;
   select array_agg(distinct calendar_profile_id) into affected_calendars
   from public.plant_calendar_entries where cultivar_id = p_entry_id;
   delete from public.calendar_windows where calendar_entry_id in (

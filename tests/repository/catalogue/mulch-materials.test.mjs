@@ -6,7 +6,7 @@ import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/mulch.ts', 'mulch-repository');
 after(cleanupModules);
-const row = { id: 'mulch-a', name: 'Straw', notes: 'Dry material', version: 1 };
+const row = { id: 'mulch-a', name: 'Straw', notes: 'Dry material', version: 1, category_id: 'organic' };
 
 test('loads global mulch types and only the current account administrator membership', async () => {
   const { requests } = fakeSupabase(({ url }) => ({
@@ -18,9 +18,8 @@ test('loads global mulch types and only the current account administrator member
   }));
   const loaded = await repository.loadMulchCatalogue('admin-a');
   assert.equal(loaded.isAdmin, true);
-  assert.deepEqual(loaded.types, [
-    { ...row, categoryId: null, plantTypeId: null, cultivarId: null, categoryCode: undefined, available: true },
-  ]);
+  const { category_id: categoryId, ...fields } = row;
+  assert.deepEqual(loaded.types, [{ ...fields, categoryId, categoryCode: undefined }]);
   assert.deepEqual(loaded.categories, []);
   const request = (table) => requests.find((item) => item.url.pathname.endsWith(table));
   assert.equal(request('mulch_types').url.searchParams.get('order'), 'name.asc,id.asc');
@@ -31,15 +30,9 @@ test('loads global mulch types and only the current account administrator member
 
 test('saves only trimmed details and checks the loaded revision on edits', async () => {
   const { requests } = fakeSupabase(({ method }) => ({ data: method === 'PATCH' ? [{ ...row, version: 2 }] : row }));
-  const details = { name: ' Straw ', notes: ' Dry material ' };
+  const details = { name: ' Straw ', notes: ' Dry material ', categoryId: 'organic' };
   const created = await repository.saveMulchType(details);
-  assert.deepEqual(requests[0].body, {
-    name: 'Straw',
-    notes: 'Dry material',
-    category_id: null,
-    plant_type_id: null,
-    cultivar_id: null,
-  });
+  assert.deepEqual(requests[0].body, { name: 'Straw', notes: 'Dry material', category_id: 'organic' });
   const updated = await repository.saveMulchType(details, created);
   assert.equal(updated.version, 2);
   assert.equal(requests[1].url.searchParams.get('id'), 'eq.mulch-a');
@@ -147,11 +140,11 @@ test('living choices derive automatically from flags, inherit cultivar eligibili
   assert.ok(repository.livingMulchTypes(plants, categories)[0].name.length <= 100);
 });
 
-test('repository refresh builds eligible living choices without manual rows and excludes legacy duplicates', async () => {
+test('repository refresh builds eligible living choices from the plants', async () => {
   let enabled = true;
   const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('mulch_types')
-      ? [{ ...row, id: 'legacy-living', category_id: 'living', plant_type_id: 'crop' }]
+      ? []
       : url.pathname.endsWith('mulch_categories')
         ? [{ id: 'living', code: 'living', name: 'Living', version: 1 }]
         : url.pathname.endsWith('plant_types')
@@ -159,12 +152,11 @@ test('repository refresh builds eligible living choices without manual rows and 
           : [],
   }));
   let data = await repository.loadMulchCatalogue('reader');
-  assert.equal(data.types.find((item) => item.id === 'legacy-living').available, false);
   assert.deepEqual(
-    data.types.filter((item) => item.available).map((item) => item.name),
+    data.types.map((item) => item.name),
     ['Basil'],
   );
-  const living = data.types.find((item) => item.available);
+  const [living] = data.types;
   const count = requests.length;
   await assert.rejects(
     repository.saveMulchType({ name: 'Changed', notes: '' }, living),
@@ -174,7 +166,7 @@ test('repository refresh builds eligible living choices without manual rows and 
   assert.equal(requests.length, count);
   enabled = false;
   data = await repository.loadMulchCatalogue('reader');
-  assert.equal(data.types.filter((item) => item.available).length, 0);
+  assert.equal(data.types.length, 0);
 });
 
 test('the mulch catalogue reads every material past the 1,000 rows of one answer', async () => {

@@ -7,7 +7,7 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
 
-let db, family, crop, otherCrop, cultivar, calendar, living, organic, material;
+let db, family, crop, otherCrop, cultivar, calendar, living, organic;
 
 const location = {
   enteredLocation: 'Milano',
@@ -18,7 +18,7 @@ const location = {
   regionCode: 'IT-25',
 };
 
-// An administrator, two crops of one family, a cultivar and its living mulch; each test gets its own copy.
+// An administrator, two crops of one family, one of them living mulch, and a cultivar; each test gets its own copy.
 const setup = databaseCopies(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
@@ -42,18 +42,10 @@ const setup = databaseCopies(async () => {
   calendar = (await db.query('select id from public.calendar_profiles')).rows[0].id;
   living = (await db.query("select id from public.mulch_categories where code='living'")).rows[0].id;
   organic = (await db.query("select id from public.mulch_categories where code='organic'")).rows[0].id;
-  material = (
-    await db.query(
-      "insert into public.mulch_types(name,category_id,plant_type_id,cultivar_id) values('Living watermelon',$1,$2,$3) returning id",
-      [living, crop, cultivar],
-    )
-  ).rows[0].id;
-  return { db, family, crop, otherCrop, cultivar, calendar, living, organic, material };
+  return { db, family, crop, otherCrop, cultivar, calendar, living, organic };
 });
 
-beforeEach(
-  async () => ({ db, family, crop, otherCrop, cultivar, calendar, living, organic, material } = await setup()),
-);
+beforeEach(async () => ({ db, family, crop, otherCrop, cultivar, calendar, living, organic } = await setup()));
 
 afterEach(() => db.close());
 
@@ -193,7 +185,7 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
   );
 });
 
-test('rotation rules preserve direction and living material references require eligibility and cultivar ownership', async () => {
+test('rotation rules preserve direction, and no stored material is living mulch', async () => {
   await db.as(admin);
   await db.query(
     "insert into public.rotation_rules(current_plant_type_id,previous_plant_type_id,relationship) values($1,$2,'avoid_after'),($2,$1,'favourable_after')",
@@ -201,26 +193,13 @@ test('rotation rules preserve direction and living material references require e
   );
   assert.equal((await db.query('select * from public.rotation_rules')).rows.length, 2);
   await rejectsWith(
-    db.query("insert into public.mulch_types(name,category_id,plant_type_id) values('Ineligible',$1,$2)", [
-      living,
-      otherCrop,
-    ]),
+    db.query("insert into public.mulch_types(name,category_id) values('Living cover',$1)", [living]),
     '23514',
   );
-  await rejectsWith(
-    db.query("insert into public.mulch_types(name,category_id,plant_type_id) values('Not living',$1,$2)", [
-      organic,
-      crop,
-    ]),
-    '23514',
-  );
-  await assert.rejects(
-    db.query(
-      "insert into public.mulch_types(name,category_id,plant_type_id,cultivar_id) values('Wrong owner',$1,$2,$3)",
-      [living, otherCrop, cultivar],
-    ),
-    (e) => ['23503', '23514'].includes(e.code),
-  );
+  const straw = (
+    await db.query("insert into public.mulch_types(name,category_id) values('Straw',$1) returning id", [organic])
+  ).rows[0].id;
+  await rejectsWith(db.query('update public.mulch_types set category_id=$1 where id=$2', [living, straw]), '23514');
 });
 
 test('gardens require a supported region, and revoked living-mulch eligibility preserves existing layers only', async () => {
@@ -273,7 +252,7 @@ test('gardens require a supported region, and revoked living-mulch eligibility p
                 {
                   id: layerId,
                   material: {
-                    id: material,
+                    id: `living:cultivar:${cultivar}`,
                     name: 'Living watermelon',
                     notes: '',
                     version: 1,

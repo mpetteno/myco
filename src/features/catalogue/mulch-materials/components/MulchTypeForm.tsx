@@ -34,7 +34,14 @@ export function MulchTypeForm({
 }: MulchTypeFormProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const material = useMulchTypeForm({ current, readOnly, onSave, onCancel });
+  const categories = catalogue.categories?.filter((category) => category.code !== 'living') ?? [];
+  const material = useMulchTypeForm({
+    current,
+    defaultCategoryId: categories[0]?.id ?? '',
+    readOnly,
+    onSave,
+    onCancel,
+  });
   const { fields, change, pending } = material;
   const { categoryId, name, notes, estimateMode, depth } = fields;
   return (
@@ -68,18 +75,15 @@ export function MulchTypeForm({
         id="mulch-category"
         label={t('catalogue.category')}
         value={categoryId}
-        required={!current || !!current.categoryId}
+        required
         disabled={pending || readOnly}
         onChange={(e) => change({ categoryId: e.target.value })}
       >
-        <option value="">{t('catalogue.unclassified')}</option>
-        {catalogue.categories
-          ?.filter((category) => category.code !== 'living')
-          .map((item) => (
-            <option key={item.id} value={item.id}>
-              {display.name('mulch_categories', item)}
-            </option>
-          ))}
+        {categories.map((item) => (
+          <option key={item.id} value={item.id}>
+            {display.name('mulch_categories', item)}
+          </option>
+        ))}
       </SelectField>
       <SelectField
         id="mulch-estimate-mode"

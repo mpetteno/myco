@@ -465,7 +465,6 @@ function mulchNavigationFixture(admin = true) {
       categoryId: 'living',
       categoryCode: 'living',
       plantTypeId: 'crop',
-      available: true,
     },
   );
   return data;
@@ -560,7 +559,6 @@ function livingLinkFixture(admin = true) {
       categoryId: 'living',
       categoryCode: 'living',
       plantTypeId: crop.id,
-      available: true,
     },
     {
       id: `living:cultivar:${cultivar.id}`,
@@ -571,7 +569,6 @@ function livingLinkFixture(admin = true) {
       categoryCode: 'living',
       plantTypeId: crop.id,
       cultivarId: cultivar.id,
-      available: true,
     },
   );
   return data;

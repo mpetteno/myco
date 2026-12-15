@@ -26,7 +26,6 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
     catalogue = editor.mulchCatalogue;
   if (!area) return null;
   const materials = catalogue?.types
-    .filter((type) => type.available !== false)
     .map((type) => ({ id: type.id, name: display.material(type, { captured: false }) }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
   return (
@@ -37,7 +36,7 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
       <ol className="space-y-3">
         {area.mulch.map((layer, index) => {
           const settings = mulchEstimateSettings(layer.material);
-          const current = catalogue?.types.find((type) => type.id === layer.material.id && type.available !== false);
+          const current = catalogue?.types.find((type) => type.id === layer.material.id);
           const currentSettings = current && mulchEstimateSettings(current);
           const canAdoptSettings =
             settings &&
@@ -56,7 +55,7 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
                 value={layer.material.id}
                 onChange={(event) => editor.chooseMaterial(layer.id, event.target.value)}
               >
-                {!catalogue?.types.some((type) => type.id === layer.material.id && type.available !== false) && (
+                {!catalogue?.types.some((type) => type.id === layer.material.id) && (
                   <option value={layer.material.id}>
                     {t('editor.savedReference', { name: display.material(layer.material) })}
                   </option>
@@ -151,9 +150,7 @@ export function AreaMulchLayers({ editor }: { editor: BedEditor }) {
       </ol>
       <Button
         variant="secondary"
-        disabled={
-          editor.draft.loading || !catalogue?.types.some((type) => type.available !== false) || area.mulch.length >= 8
-        }
+        disabled={editor.draft.loading || !catalogue?.types.length || area.mulch.length >= 8}
         onClick={editor.addLayer}
       >
         {t('editor.addMulch')}

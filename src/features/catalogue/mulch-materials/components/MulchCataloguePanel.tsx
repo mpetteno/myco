@@ -114,7 +114,7 @@ export function MulchCataloguePanel({
     );
   const query = search.trim().toLocaleLowerCase(locale);
   const matches = matchingMaterials({ data, query, display, locale });
-  const groups = mulchGroups(data, matches, { display, unclassifiedName: t('catalogue.unclassified') });
+  const groups = mulchGroups(data, matches, display);
   return (
     <div className="space-y-4">
       {data.isAdmin && removing && (

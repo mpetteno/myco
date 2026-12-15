@@ -32,7 +32,7 @@ export const saveMulchType: typeof Real.saveMulchType = async (details, current)
 };
 
 export const removeMulchType: typeof Real.removeMulchType = async (current) => {
-  if (isLivingMulch(current) || current.plantTypeId) throw storageError('mulch.livingFromPlants');
+  if (isLivingMulch(current)) throw storageError('mulch.livingFromPlants');
   return removeCatalogueEntry('mulch_type', current);
 };
 

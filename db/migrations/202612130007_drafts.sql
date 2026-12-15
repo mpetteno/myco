@@ -61,29 +61,17 @@ begin
         where b->>'id' = bed->>'id' and known->>'id' = layer->>'id' and known->'material' = layer->'material'
       ) then continue; end if;
       material := layer->'material'; eligible := null;
-      if material->>'id' like 'living:%' then
-        -- A crop used directly as living mulch.
-        if material->>'id' = 'living:crop:' || (material->>'plantTypeId') and material->>'cultivarId' is null then
-          select p.living_mulch_enabled into eligible from public.plant_types p where p.id::text = material->>'plantTypeId';
-        elsif material->>'id' = 'living:cultivar:' || (material->>'cultivarId') then
-          select coalesce(c.living_mulch_enabled, p.living_mulch_enabled) into eligible
-          from public.plant_cultivars c join public.plant_types p on p.id = c.plant_type_id
-          where c.id::text = material->>'cultivarId' and p.id::text = material->>'plantTypeId';
-        end if;
-        if eligible is distinct from true then
-          raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';
-        end if;
-      else
-        -- A catalogue material of the living category.
-        select coalesce(c.living_mulch_enabled, p.living_mulch_enabled, false) into eligible
-        from public.mulch_types m
-        join public.mulch_categories category on category.id = m.category_id and category.code = 'living'
-        join public.plant_types p on p.id = m.plant_type_id
-        left join public.plant_cultivars c on c.id = m.cultivar_id
-        where m.id::text = material->>'id';
-        if eligible is false then
-          raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';
-        end if;
+      -- Only a crop or cultivar used as living mulch can stop being eligible.
+      if coalesce(material->>'id', '') not like 'living:%' then continue; end if;
+      if material->>'id' = 'living:crop:' || (material->>'plantTypeId') and material->>'cultivarId' is null then
+        select p.living_mulch_enabled into eligible from public.plant_types p where p.id::text = material->>'plantTypeId';
+      elsif material->>'id' = 'living:cultivar:' || (material->>'cultivarId') then
+        select coalesce(c.living_mulch_enabled, p.living_mulch_enabled) into eligible
+        from public.plant_cultivars c join public.plant_types p on p.id = c.plant_type_id
+        where c.id::text = material->>'cultivarId' and p.id::text = material->>'plantTypeId';
+      end if;
+      if eligible is distinct from true then
+        raise exception 'This plant is no longer eligible for new living mulch layers' using errcode = '23514';
       end if;
     end loop;
   end loop;

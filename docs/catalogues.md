@@ -362,7 +362,7 @@ activity does not apply; it is not converted to missing guidance.
 
 Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision. Readers have no removal controls. Each kind of entry has its own function: `remove_plant_family`, `remove_plant_type`, `remove_cultivar`, `remove_seed_mixture`, `remove_mulch_category`, `remove_mulch_type` and `remove_product_category`. Direct table deletes remain unavailable to clients.
 
-Families with crops or relationship references cannot be removed. Crops used by cultivars, seed mixtures or stored living materials must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
+Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
 
 Saved garden, activity and history snapshots remain unchanged. Removed seed mixtures remain visible as saved references in existing bed plans. Failed or stale requests keep the confirmation open with a recoverable error; duplicate submission and dismissal are blocked while pending.
 

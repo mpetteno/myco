@@ -1,7 +1,6 @@
 /*
- * The mulch material list: the materials a search finds, grouped by category with the
- * unclassified ones last, the plant page a living material opens, and a saved material put in
- * its place. See docs/mulch.md, "Categories and living mulch".
+ * The mulch material list: the materials a search finds, grouped by category, the plant page a
+ * living material opens, and a saved material put in its place. See docs/mulch.md, "Categories and living mulch".
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
@@ -17,41 +16,26 @@ export type MulchListOptions = {
   readonly locale: string;
 };
 
-/** The available materials the search finds, by name in the reader's language. */
+/** The materials the search finds, by name in the reader's language. */
 export function matchingMaterials({ data, query, display, locale }: MulchListOptions): MulchType[] {
   const name = (item: MulchType) => display.material(item, { captured: false });
   return data.types
-    .filter(
-      (item) =>
-        item.available !== false &&
-        `${item.name} ${name(item)} ${display.field('mulch_types', { id: item.id }, 'notes', item.notes)}`
-          .toLocaleLowerCase(locale)
-          .includes(query),
+    .filter((item) =>
+      `${item.name} ${name(item)} ${display.field('mulch_types', { id: item.id }, 'notes', item.notes)}`
+        .toLocaleLowerCase(locale)
+        .includes(query),
     )
     .sort((a, b) => name(a).localeCompare(name(b), locale));
 }
 
-/** A group for each category, then one named `unclassifiedName` for materials without a known category. */
-export function mulchGroups(
-  data: MulchCatalogue,
-  matches: readonly MulchType[],
-  { display, unclassifiedName }: { display: CatalogueText; unclassifiedName: string },
-): MulchGroup[] {
-  const categories = data.categories ?? [];
-  return [
-    ...categories.map((category) => ({
-      id: category.id,
-      name: display.name('mulch_categories', category),
-      living: category.code === 'living',
-      items: matches.filter((item) => item.categoryId === category.id),
-    })),
-    {
-      id: 'unclassified',
-      name: unclassifiedName,
-      living: false,
-      items: matches.filter((item) => !categories.some((category) => category.id === item.categoryId)),
-    },
-  ];
+/** A group for each category. */
+export function mulchGroups(data: MulchCatalogue, matches: readonly MulchType[], display: CatalogueText): MulchGroup[] {
+  return (data.categories ?? []).map((category) => ({
+    id: category.id,
+    name: display.name('mulch_categories', category),
+    living: category.code === 'living',
+    items: matches.filter((item) => item.categoryId === category.id),
+  }));
 }
 
 /** The plant page a material grown as living mulch opens: its cultivar, else its crop. */

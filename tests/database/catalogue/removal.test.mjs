@@ -246,34 +246,6 @@ test('removal cleans cultivar-owned guidance atomically and preserves parent gui
   }
 });
 
-test('a living mulch reference blocks cultivar removal until that material is removed', async () => {
-  const { db, crop, cultivar } = await setup();
-  try {
-    const category = (await db.query("select id from public.mulch_categories where code='living'")).rows[0].id;
-    const living = (
-      await db.query(
-        "insert into public.mulch_types(name,category_id,plant_type_id,cultivar_id) values('Living cover',$1,$2,$3) returning *",
-        [category, crop.id, cultivar.id],
-      )
-    ).rows[0];
-    await db.as(admin);
-    await rejectsWith(db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]), '23503');
-    assert.equal(
-      (await db.query('select id from public.plant_guidance where cultivar_id=$1', [cultivar.id])).rows.length,
-      1,
-    );
-    assert.equal(
-      (await db.query('select id from public.plant_depths where cultivar_id=$1', [cultivar.id])).rows.length,
-      1,
-    );
-    await db.query('select public.remove_mulch_type($1,$2)', [living.id, living.version]);
-    await db.query('select public.remove_cultivar($1,$2)', [cultivar.id, cultivar.version]);
-    assert.equal((await db.query('select id from public.plant_cultivars')).rows.length, 0);
-  } finally {
-    await db.close();
-  }
-});
-
 test('unexpected foreign-key failures roll back all child cleanup and calendar revisions', async () => {
   const { db, cultivar, profile, entry } = await setup();
   try {

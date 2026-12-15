@@ -35,6 +35,9 @@ async function type(id, value) {
   });
 }
 
+// Every saved material has a category.
+const organic = { id: 'organic', name: 'Organic mulch', code: 'organic' };
+
 async function open(data, loadError = false) {
   globalThis.__fixture = catalogueFixture({
     mulchCatalogue: data,
@@ -49,9 +52,10 @@ async function open(data, loadError = false) {
 test('readers can search names and notes without seeing editing controls', async () => {
   await open({
     isAdmin: false,
+    categories: [organic],
     types: [
-      { id: 'straw', name: 'Straw', notes: 'Dry material', version: 1 },
-      { id: 'chips', name: 'Wood chips', notes: '', version: 1 },
+      { id: 'straw', name: 'Straw', notes: 'Dry material', version: 1, categoryId: 'organic' },
+      { id: 'chips', name: 'Wood chips', notes: '', version: 1, categoryId: 'organic' },
     ],
   });
   assert.equal(button('Add mulch type'), undefined);
@@ -65,7 +69,7 @@ test('readers can search names and notes without seeing editing controls', async
 });
 
 test('administrators add and edit types; failed writes preserve the form and allow a retry', async () => {
-  await open({ isAdmin: true, types: [], categories: [{ id: 'organic', name: 'Organic mulch', code: 'organic' }] });
+  await open({ isAdmin: true, types: [], categories: [organic] });
   assert.match(document.body.textContent, /No mulch types yet/);
   await click('Add mulch type');
   await type('mulch-type-name', ' Straw ');
@@ -95,7 +99,11 @@ test('administrators add and edit types; failed writes preserve the form and all
 });
 
 test('load retry and refreshed administrator revocation remove editing controls', async () => {
-  const data = { isAdmin: true, types: [{ id: 'straw', name: 'Straw', notes: '', version: 1 }] };
+  const data = {
+    isAdmin: true,
+    categories: [organic],
+    types: [{ id: 'straw', name: 'Straw', notes: '', version: 1, categoryId: 'organic' }],
+  };
   await open(data, true);
   assert.match(document.body.textContent, /Could not reach the mulch catalogue/);
   globalThis.__fixture.mulchLoadError = false;
@@ -117,9 +125,10 @@ test('load retry and refreshed administrator revocation remove editing controls'
 test('admin removal confirms the selected material, supports cancellation, and retains it after failed requests', async () => {
   await open({
     isAdmin: true,
+    categories: [organic],
     types: [
-      { id: 'straw', name: 'Straw', notes: '', version: 3 },
-      { id: 'chips', name: 'Wood chips', notes: '', version: 1 },
+      { id: 'straw', name: 'Straw', notes: '', version: 3, categoryId: 'organic' },
+      { id: 'chips', name: 'Wood chips', notes: '', version: 1, categoryId: 'organic' },
     ],
   });
   await click('Remove Straw');
@@ -145,7 +154,11 @@ test('admin removal confirms the selected material, supports cancellation, and r
 });
 
 test('removal prevents duplicate submission and dismissal while the request is pending', async () => {
-  await open({ isAdmin: true, types: [{ id: 'straw', name: 'Straw', notes: '', version: 1 }] });
+  await open({
+    isAdmin: true,
+    categories: [organic],
+    types: [{ id: 'straw', name: 'Straw', notes: '', version: 1, categoryId: 'organic' }],
+  });
   let finish;
   globalThis.__fixture.removalWait = () =>
     new Promise((resolve) => {
@@ -191,7 +204,7 @@ test('living mulch is shown without material-management controls and cannot be c
   await click('Add mulch type');
   assert.deepEqual(
     [...document.getElementById('mulch-category').options].map((option) => option.value),
-    ['', 'organic'],
+    ['organic'],
   );
   assert.equal(document.getElementById('mulch-living-plant'), null);
 });

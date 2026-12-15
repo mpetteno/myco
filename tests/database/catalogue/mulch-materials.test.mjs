@@ -75,17 +75,13 @@ test('administrators can create and revise mulch types with stale-save protectio
     )
   ).rows[0];
   assert.deepEqual(row, { notes: '', version: 1 });
-  await rejectsWith(db.query("insert into public.mulch_types(name) values ('No category')"), '23514');
+  await rejectsWith(db.query("insert into public.mulch_types(name) values ('No category')"), '23502');
 });
 
-test(
-  'a material keeps its category: clearing it is refused',
-  { todo: 'red: an update can clear the category (Stage 3)' },
-  async () => {
-    await db.as(admin);
-    await rejectsWith(db.query('update public.mulch_types set category_id=null where id=$1', [mulchId]), '23502');
-  },
-);
+test('a material keeps its category: clearing it is refused', async () => {
+  await db.as(admin);
+  await rejectsWith(db.query('update public.mulch_types set category_id=null where id=$1', [mulchId]), '23502');
+});
 
 test('mulch catalogue rejects blank, oversized and case-insensitive duplicate names', async () => {
   await db.as(admin);
