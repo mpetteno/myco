@@ -40,7 +40,8 @@ const timelineMessages: CodeMessages = {
 };
 
 export function timelineError(problem: unknown): GardenStorageError {
+  // Only the app's own errors keep their text; any other error without a code, a programming
+  // fault included, reads as a lost connection.
   if (problem instanceof GardenStorageError) return problem;
-  if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
   return storageErrorForCode(problem, timelineMessages) ?? storageError('timeline.connection');
 }

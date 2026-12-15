@@ -21,6 +21,6 @@ export function taskError(problem: unknown): GardenStorageError {
   if (problem instanceof GardenStorageError) return problem;
   const refused = storageErrorForCode(problem, taskMessages);
   if (refused) return refused;
-  if (problem instanceof Error && !(problem instanceof TypeError)) return new GardenStorageError(problem.message);
+  // Only the app's own errors keep their text; any other error reads as a lost connection.
   return storageError('calendar.connection');
 }

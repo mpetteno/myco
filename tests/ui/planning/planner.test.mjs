@@ -52,7 +52,7 @@ test('failed planning keeps reviewed fields and blocks duplicate submissions whi
   await change(field('Title'), 'Reviewed plan');
   f().failing('savePlan', Error('Planning unavailable'));
   await submit();
-  assert.match(currentForm().textContent, /Planning unavailable/);
+  assert.match(currentForm().textContent, /Check your connection/);
   assert.equal(field('Title').value, 'Reviewed plan');
   let release;
   f().planSave = () =>
@@ -427,7 +427,7 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
   f().failing('recordCompletion', Error('Recording unavailable'));
   await click('Record done');
-  assert.match(currentForm().textContent, /Recording unavailable/);
+  assert.match(currentForm().textContent, /Check your connection/);
   assert.equal(f().tasks.length, 0);
   assert.equal(field('Notes').value, 'Sowed the nursery tray.');
   delete f().completionSave;
@@ -1008,7 +1008,7 @@ test('a schedule retried after another request keeps its request id', async () =
   await choosePlanDate(second, day());
   f().failing('savePlan', Error('Answer lost'));
   await act(async () => rowButton(first, 'Schedule').click());
-  assert.match(currentForm().textContent, /Answer lost/);
+  assert.match(currentForm().textContent, /Check your connection/);
   f().planSave = undefined;
   await act(async () => rowButton(second, 'Record done').click());
   await act(async () => field('I confirm').click());
@@ -1052,7 +1052,7 @@ test('a failed planting-method save leaves no focus behind for the next save', a
   await act(async () => transplant.querySelector('summary').click());
   f().failing('saveDraft', Error('Save refused'));
   await change(transplant.querySelector('select'), 'direct');
-  assert.match(currentForm().textContent, /Save refused/);
+  assert.match(currentForm().textContent, /Check your connection/);
   f().draftSave = undefined;
   const sowing = planCards('Seedbed sowing')[0];
   if (!sowing.open) await act(async () => sowing.querySelector('summary').click());

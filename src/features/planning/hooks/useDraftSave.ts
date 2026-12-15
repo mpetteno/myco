@@ -17,7 +17,7 @@ import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import { saveDraft } from '@/features/actual-state/api/draftRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
-import { storageErrorText } from '@/shared/errors/gardenErrors';
+import { storageErrorText, validationError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { DraftRefresh } from './useDraftRefresh';
@@ -90,8 +90,8 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
         setSaved(true);
         return true;
       }
-      const problem = validateGarden(document, t);
-      if (problem) throw new Error(problem);
+      const problem = validationError((check) => validateGarden(document, check));
+      if (problem) throw problem;
       const key = JSON.stringify(['save-draft-plan', source.version, document]);
       const draft = { id: source.draftId, currentVersion: source.version, title: source.title, document };
       const saved = await plan.request(key, (id) => saveDraft(garden.id, draft, id));

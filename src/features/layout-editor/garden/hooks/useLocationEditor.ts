@@ -34,7 +34,7 @@ export function useLocationEditor(persistence: GardenPersistence): LocationEdito
     void (async () => {
       try {
         const failure = await persistence.beforeLeaving();
-        if (failure) throw new Error(failure);
+        if (failure) throw new GardenStorageError(failure);
         const updated = await saveGardenLocation(persistence.getCurrent(), location);
         persistence.adopt(updated);
         setOpen(false);

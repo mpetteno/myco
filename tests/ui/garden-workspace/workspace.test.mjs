@@ -631,7 +631,7 @@ test('choosing a draft after a failed work load keeps the work error and its Ref
       throw Error('Could not load work');
     },
   });
-  const workError = () => visible('[role="alert"]').find((item) => /Could not load work/.test(item.textContent));
+  const workError = () => visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
   assert.ok(workError(), 'the work error shows');
   await editDraft();
   assert.ok(workError(), 'the work error stays');
@@ -651,7 +651,7 @@ test('on a desktop, Refresh reads the recorded garden again after its first read
       return structuredClone(f().historyEvents.find((item) => item.id === id));
     },
   });
-  const failure = () => visible('[role="alert"]').find((item) => /Could not read/.test(item.textContent));
+  const failure = () => visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
   assert.ok(failure(), 'the failed read shows');
   reachable = true;
   await act(async () =>
@@ -737,7 +737,7 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
   await click('Annual view');
   await click('Plan an activity');
   const screen = () => visible('[data-workspace-screen="calendar"]')[0];
-  assert.match(screen().querySelector('[role="alert"]').textContent, /Could not load work/);
+  assert.match(screen().querySelector('[role="alert"]').textContent, /Check your connection/);
   f().timelineLoad = undefined;
   const refresh = [...screen().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar');
   await act(async () => refresh.click());

@@ -8,6 +8,7 @@ import { loadDraft } from '@/features/actual-state/api/draftRepository';
 import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
+import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -61,7 +62,7 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
       () =>
         void run(async () => {
           const problem = await corrector.current?.beforeLeaving();
-          if (problem) throw new Error(problem);
+          if (problem) throw new GardenStorageError(problem);
           const event = correctionRef.current?.event;
           const current = corrector.current?.getCurrent();
           if (event && current)

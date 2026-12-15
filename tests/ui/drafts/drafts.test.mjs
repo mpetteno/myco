@@ -385,7 +385,7 @@ test('a failed draft list can be retried while the seedbed is still loading', as
     });
     await switchPage('drafts');
     const chooser = () => visible('section[aria-labelledby="garden-draft-heading"]')[0];
-    assert.match(chooser().querySelector('[role="alert"]').textContent, /Could not load drafts/);
+    assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
     assert.doesNotMatch(chooser().textContent, /Loading drafts/);
     f().draftListLoad = undefined;
     await click('Try again');
@@ -442,7 +442,7 @@ test('a remembered draft that opens after a failed work load keeps the work erro
       throw Error('Could not load work');
     },
   });
-  const workError = () => visible('[role="alert"]').find((item) => /Could not load work/.test(item.textContent));
+  const workError = () => visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
   assert.ok(workError(), 'the work error shows');
   await act(async () => release());
   for (let turn = 0; turn < 5; turn++) await act(async () => {});

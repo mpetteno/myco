@@ -84,7 +84,7 @@ test('storage errors preserve conflicts, permission failures and connection mess
   const conflict = api.taskError({ code: '40001' });
   assert.equal(conflict.conflict, true);
   assert.match(conflict.message, /Reload/);
-  assert.match(api.taskError(new Error('This task is no longer planned.')).message, /no longer planned/);
+  assert.match(api.taskError(new Error('This task is no longer planned.')).message, /task storage/);
   assert.match(api.taskError(new TypeError('Failed to fetch')).message, /task storage/);
   assert.match(api.taskError({ code: '42501' }).message, /access|permission/i);
 });
