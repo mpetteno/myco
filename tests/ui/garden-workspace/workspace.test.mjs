@@ -603,3 +603,28 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   await act(async () => canvasProps().selection.onSelect(area.id));
   assert.equal(button('Select plants'), undefined);
 });
+
+test(
+  'after a save refused for good, discarding changes leaves for the gardens still available',
+  { todo: 'red: discard only reloads the refused draft (Stage 2)' },
+  async () => {
+    const other = { ...garden, id: 'garden-b', name: 'Orchard' };
+    await open({ gardens: [garden, other] });
+    await editDraft();
+    f().failing('saveDraft', { code: '42501' });
+    await move(75);
+    assert.ok(visible('[role="alert"]').some((item) => item.textContent.includes('not saved')));
+    f().gardens = [other];
+    f().drafts = [];
+    f().deniedGardenId = garden.id;
+    await click('Discard changes and reload gardens');
+    for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
+    assert.equal(visible('[role="alert"]').length, 0);
+    const selector = visible('button[title="Choose garden"]')[0];
+    assert.ok(selector, 'The garden selector must show');
+    assert.match(selector.textContent, /Orchard/);
+    await act(async () => selector.click());
+    for (let turn = 0; turn < 5; turn++) await act(async () => {});
+    assert.ok(document.querySelector('dialog[open]'), 'Choose garden must open the picker');
+  },
+);
