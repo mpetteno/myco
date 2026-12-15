@@ -230,20 +230,16 @@ test('after the draft failed to save, Upcoming work asks to save it first instea
   assert.match(panel, /Save the draft to see upcoming work/);
 });
 
-test(
-  'after a save conflict, Upcoming work points to the reload the banner offers',
-  { todo: 'red: it points to Retry save, which a conflict does not offer (Stage 2)' },
-  async () => {
-    await open();
-    await editDraft();
-    // The draft changed in another session.
-    f().failing('saveDraft', { code: '40001' });
-    await move(75);
-    assert.ok(button('Discard changes and reload saved garden'), 'the banner offers the reload');
-    assert.equal(button('Retry save'), undefined);
-    await click('Advice');
-    const panel = document.getElementById('garden-advice').textContent;
-    assert.doesNotMatch(panel, /Retry save/);
-    assert.match(panel, /Discard changes and reload saved garden/);
-  },
-);
+test('after a save conflict, Upcoming work points to the reload the banner offers', async () => {
+  await open();
+  await editDraft();
+  // The draft changed in another session.
+  f().failing('saveDraft', { code: '40001' });
+  await move(75);
+  assert.ok(button('Discard changes and reload saved garden'), 'the banner offers the reload');
+  assert.equal(button('Retry save'), undefined);
+  await click('Advice');
+  const panel = document.getElementById('garden-advice').textContent;
+  assert.doesNotMatch(panel, /Retry save/);
+  assert.match(panel, /Discard changes and reload saved garden/);
+});
