@@ -818,36 +818,32 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
   }
 });
 
-test(
-  'a camera command is applied once: a canvas that mounts again, or comes back from zero size, starts fitted',
-  { todo: 'red: the camera replays its last command (Stage 2)' },
-  async () => {
-    globalThis.__focusSize = { width: 1000, height: 600 };
-    const props = {
-      dimensions: { widthCm: 1000, lengthCm: 500 },
-      handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
-      beds: [bed],
-      selection: { selectedId: bed.id, onSelect() {} },
-    };
-    const render = (command) =>
-      act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { command } })));
-    let root = createRoot(document.getElementById('root'));
-    await render(undefined);
-    const fitted = cameraSnapshot();
-    const command = { action: 'focus', targetId: bed.id, revision: 1 };
-    await render(command);
-    assert.ok(cameraSnapshot().scale > fitted.scale);
-    await unmount();
-    root = createRoot(document.getElementById('root'));
-    await render(command);
-    assert.deepEqual(cameraSnapshot(), fitted, 'a new canvas starts fitted');
-    await render({ action: 'zoom-in', revision: 2 });
-    const zoomed = cameraSnapshot();
-    globalThis.__focusSize = { width: 0, height: 0 };
-    await render({ action: 'zoom-in', revision: 2 });
-    globalThis.__focusSize = { width: 1000, height: 600 };
-    await render({ action: 'zoom-in', revision: 2 });
-    assert.deepEqual(cameraSnapshot(), zoomed, 'coming back from zero size does not zoom again');
-    await unmount();
-  },
-);
+test('a camera command is applied once: a canvas that mounts again, or comes back from zero size, starts fitted', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const props = {
+    dimensions: { widthCm: 1000, lengthCm: 500 },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    beds: [bed],
+    selection: { selectedId: bed.id, onSelect() {} },
+  };
+  const render = (command) =>
+    act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { command } })));
+  let root = createRoot(document.getElementById('root'));
+  await render(undefined);
+  const fitted = cameraSnapshot();
+  const command = { action: 'focus', targetId: bed.id, revision: 1 };
+  await render(command);
+  assert.ok(cameraSnapshot().scale > fitted.scale);
+  await unmount();
+  root = createRoot(document.getElementById('root'));
+  await render(command);
+  assert.deepEqual(cameraSnapshot(), fitted, 'a new canvas starts fitted');
+  await render({ action: 'zoom-in', revision: 2 });
+  const zoomed = cameraSnapshot();
+  globalThis.__focusSize = { width: 0, height: 0 };
+  await render({ action: 'zoom-in', revision: 2 });
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  await render({ action: 'zoom-in', revision: 2 });
+  assert.deepEqual(cameraSnapshot(), zoomed, 'coming back from zero size does not zoom again');
+  await unmount();
+});

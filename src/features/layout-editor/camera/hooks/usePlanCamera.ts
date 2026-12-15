@@ -78,6 +78,9 @@ export function usePlanCamera(
   const [gesturing, setGesturing] = useState(false);
   const blocked = useRef(false);
   const suppressClickUntil = useRef(0);
+  // Each command applies once. A canvas that mounts again, or comes back from zero size, keeps
+  // its view instead of replaying the last command; the one present at mount is already spent.
+  const applied = useRef(command?.revision);
   // Preserve the viewed world point when the available canvas changes size.
   const view = camera
     ? panCamera(camera.view, { x: (size.width - camera.size.width) / 2, y: (size.height - camera.size.height) / 2 })
@@ -94,7 +97,8 @@ export function usePlanCamera(
   }
   useEffect(() => {
     const { view, fit, size, targets } = current.current;
-    if (!command || !fit || !view) return;
+    if (!command || !fit || !view || command.revision === applied.current) return;
+    applied.current = command.revision;
     if (command.action === 'fit') {
       update(null);
       return;
