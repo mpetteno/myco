@@ -124,19 +124,15 @@ test('a pasted bed is named in the language it is given, and a bed clearance nam
   assert.ok(model.getBedClearances(first, garden, []).every((guide) => !('target' in guide)));
 });
 
-test(
-  'a pasted copy of a long-named bed has a name within the limit, still unique',
-  { todo: 'red: the copy name is not cut to the limit (Stage 2)' },
-  () => {
-    const garden = { widthCm: 500, lengthCm: 500 };
-    const copied = { name: 'B'.repeat(98), widthCm: 100, lengthCm: 100 };
-    const first = model.getPastedBed(copied, garden, [], { id: 'copy-1' });
-    assert.equal(first.name, `${'B'.repeat(95)} copy`);
-    const second = model.getPastedBed(copied, garden, [first], { id: 'copy-2' });
-    assert.equal(second.name, `${'B'.repeat(93)} copy 2`);
-    for (const pasted of [first, second]) assert.ok(pasted.name.length <= 100, pasted.name);
-  },
-);
+test('a pasted copy of a long-named bed has a name within the limit, still unique', () => {
+  const garden = { widthCm: 500, lengthCm: 500 };
+  const copied = { name: 'B'.repeat(98), widthCm: 100, lengthCm: 100 };
+  const first = model.getPastedBed(copied, garden, [], { id: 'copy-1' });
+  assert.equal(first.name, `${'B'.repeat(95)} copy`);
+  const second = model.getPastedBed(copied, garden, [first], { id: 'copy-2' });
+  assert.equal(second.name, `${'B'.repeat(93)} copy 2`);
+  for (const pasted of [first, second]) assert.ok(pasted.name.length <= 100, pasted.name);
+});
 
 test('mixture catalogue validates complete weight composition and cultivar-specific components', () => {
   const details = {
