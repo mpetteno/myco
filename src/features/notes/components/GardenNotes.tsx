@@ -97,8 +97,11 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8"
       >
         <div className="mx-auto w-full max-w-5xl">
-          {deletion || composer || (
-            <div className="space-y-5">
+          {deletion || composer}
+          {/* Kept mounted behind a form, so the feed keeps the pages it has loaded; not read when
+              the notes open on a new note. */}
+          {(!opening.startInForm || !screen) && (
+            <div className="space-y-5" hidden={!!screen} inert={!!screen}>
               {filterFields}
               {feed}
             </div>
