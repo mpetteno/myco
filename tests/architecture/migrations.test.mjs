@@ -4,7 +4,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { migrationNameProblems } from '../../scripts/db/migration-names.mjs';
@@ -28,3 +28,17 @@ test('the naming rule refuses a short version, an upper-case name and a reused v
     'Two migration files use version 202612130001.',
   ]);
 });
+
+test(
+  'no migration file opens or ends its own transaction',
+  { todo: 'red: the runner applies each file in one transaction with its history row (Stage 4)' },
+  async () => {
+    const { transactionProblems } = await import('../../scripts/db/migration-runs.mjs');
+    const files = readdirSync(migrations)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
+      .map((name) => ({ name, sql: readFileSync(new URL(name, migrations), 'utf8') }));
+
+    assert.deepEqual(transactionProblems(files), []);
+  },
+);
