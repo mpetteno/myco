@@ -1,7 +1,7 @@
 /*
  * Makes the browser's Back button close an open note screen: while `open`, it adds one history
  * entry and, when Back removes it, calls onBack. If onBack answers false the entry is put back
- * and the screen stays. While `dirty` it also warns before the page unloads.
+ * and the screen stays. Closing the page is guarded by the note form's leave registration.
  */
 
 import { useEffect } from 'react';
@@ -10,7 +10,7 @@ import { useLatest } from '@/shared/hooks/useLatest';
 
 let nextEntry = 0;
 
-export function useNoteBrowserBack(open: boolean, dirty: boolean, onBack: () => boolean): void {
+export function useNoteBrowserBack(open: boolean, onBack: () => boolean): void {
   const back = useLatest(onBack);
 
   useEffect(() => {
@@ -29,11 +29,4 @@ export function useNoteBrowserBack(open: boolean, dirty: boolean, onBack: () => 
       if (window.history.state?.mycoNote === noteEntry) window.history.back();
     };
   }, [open, back]);
-
-  useEffect(() => {
-    if (!open || !dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [open, dirty]);
 }

@@ -16,8 +16,7 @@ import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening, Screen } from '@/features/notes/types/gardenNotes';
 import type { TranslationKey } from '@/shared/i18n/i18n';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';
+import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 
 /** What the notes screen is opened with. */
 export type NotesScreenOptions = {
@@ -43,6 +42,8 @@ export type NotesScreenState = {
   /** The new note was opened directly, so leaving it closes the notes screen. */
   readonly direct: boolean;
   readonly pending: boolean;
+  /** The open form was changed. */
+  readonly dirty: boolean;
   readonly error: TranslationKey | undefined;
   /** The phone shows that a note was saved. */
   readonly saved: boolean;
@@ -52,15 +53,19 @@ export type NotesScreenState = {
   readonly markDirty: () => void;
   readonly reload: () => void;
   readonly openScreen: (next: Screen) => void;
-  /** Leaves the open screen unless a change is kept; answers whether it left. */
+  /** Leaves the open screen; a changed form is asked about first. Answers whether it left at once. */
   readonly goBack: () => boolean;
+  /** Before the menu leaves the notes: closes an unchanged screen. A changed form is asked about by the
+   * leave prompt the menu opens. Answers false while a save or delete runs. */
+  readonly beforeMenu: () => boolean;
+  /** Drops the form's changes and shows the list, when the leave prompt's Discard is chosen. */
+  readonly discard: () => void;
   readonly noteSaved: () => void;
   readonly remove: () => Promise<void>;
   readonly applyFilters: () => void;
 };
 
 export function useGardenNotes({ garden, opening, display, onClose, events }: NotesScreenOptions): NotesScreenState {
-  const { t } = useI18n();
   const { phone, active = true } = display;
   const { onScreenChange, onSaved, onChange } = events;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -81,11 +86,8 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   const screenOpen = !!screen && (!phone || screen.kind !== 'delete');
   const direct = screen?.kind === 'new' && !!screen.direct;
 
-  useNoteBrowserBack(!!phone && active && screenOpen, dirty, goBack);
-
-  useWorkspaceBeforeSignOut(async () =>
-    active && screenOpen && (dirty || pending) ? t('translation.signoutDraft') : null,
-  );
+  useNoteBrowserBack(!!phone && active && screenOpen, goBack);
+  const guardedClose = useGuardedBack(closeScreen);
   useLayoutEffect(() => {
     if (!phone && scroll.current) scroll.current.scrollTop = 0;
     if (!active) return;
@@ -109,10 +111,25 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     setError(undefined);
   }
 
-  function goBack() {
-    if (pending || (dirty && !window.confirm(t('notes.discard')))) return false;
+  function closeScreen() {
     if (direct) onClose();
     else showFeed();
+  }
+
+  function goBack() {
+    if (pending) return false;
+    if (!dirty) {
+      closeScreen();
+      return true;
+    }
+    // The form is registered with the leave prompt: its Save or Discard closes the screen.
+    guardedClose();
+    return false;
+  }
+
+  function beforeMenu() {
+    if (pending) return false;
+    if (!dirty) closeScreen();
     return true;
   }
 
@@ -153,6 +170,7 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     screenOpen,
     direct,
     pending,
+    dirty,
     error,
     saved,
     refresh,
@@ -161,6 +179,8 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     reload: () => setRefresh((value) => value + 1),
     openScreen,
     goBack,
+    beforeMenu,
+    discard: showFeed,
     noteSaved,
     remove,
     applyFilters: () => {

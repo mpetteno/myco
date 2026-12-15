@@ -305,16 +305,28 @@ test('a garden without a recorded layout can start a Whole garden note from the 
   assert.equal(field('Location').value, 'garden');
 });
 
-test(
-  'on a computer, the browser warns before closing the page while a note is half written',
-  { todo: 'red: notes guard themselves only on a phone (Stage 2)' },
-  async () => {
-    await open();
-    await click('Notes');
-    await click('Add note');
-    await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
-    const warning = new window.Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(warning);
-    assert.equal(warning.defaultPrevented, true);
-  },
-);
+test('on a computer, the browser warns before closing the page while a note is half written', async () => {
+  await open();
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
+  const warning = new window.Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(warning);
+  assert.equal(warning.defaultPrevented, true);
+});
+
+test('Back to notes from a half-written note asks with the leave prompt, and Stay keeps the text', async () => {
+  await open();
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
+  await click('Back to notes');
+  for (const label of ['Save and leave', 'Discard and leave', 'Stay']) assert.ok(button(label), label);
+  await click('Stay');
+  assert.equal(currentForm().querySelector('textarea').value, 'Aphids on the beans');
+  await click('Back to notes');
+  await click('Discard and leave');
+  assert.equal(button('Discard and leave'), undefined);
+  assert.ok(button('Add note'));
+  assert.equal(f().noteWrites?.length ?? 0, 0);
+});

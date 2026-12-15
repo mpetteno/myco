@@ -45,7 +45,7 @@ export function NotesHeader({ notes, subtitle, backLabel, phone, onClose, onChoo
               phoneMenu
               onChooseGardens={onChooseGardens}
               disabled={pending}
-              beforeNavigate={screenOpen ? goBack : undefined}
+              beforeNavigate={screenOpen ? notes.beforeMenu : undefined}
             />
           </>
         ) : (

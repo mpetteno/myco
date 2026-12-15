@@ -48,11 +48,13 @@ export function GardenNotes({ garden, opening = {}, display = {}, revision = 0, 
       note={notes.note}
       initialTarget={notes.initialTarget}
       pending={pending}
+      dirty={notes.dirty}
       events={{
         onPending: notes.setPending,
         onDirty: notes.markDirty,
         onSaved: notes.noteSaved,
         onCancel: notes.goBack,
+        onDiscard: notes.discard,
       }}
       phone={phone}
     />
