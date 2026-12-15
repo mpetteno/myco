@@ -628,7 +628,8 @@ for each row execute function private.link_catalogue_photo();
 
 -- Access ---------------------------------------------------------------------------
 -- The same rules for every catalogue table: everyone reads, administrators
--- write, each change increments the version, translations go with their entry.
+-- write what their client may write, each change increments the version,
+-- translations go with their entry.
 do $$
 declare
   t text;
@@ -641,11 +642,15 @@ begin
     execute format('alter table public.%I enable row level security', t);
     execute format('grant select on public.%I to authenticated', t);
     execute format('create policy %I on public.%I for select to authenticated using (true)', t || '_read', t);
-    execute format('create policy %I on public.%I for insert to authenticated
-      with check ((select private.is_catalogue_admin()))', t || '_insert', t);
-    execute format('create policy %I on public.%I for update to authenticated
-      using ((select private.is_catalogue_admin())) with check ((select private.is_catalogue_admin()))',
-      t || '_update', t);
+    -- Tables written only by the functions below have no column grant, so no write policy.
+    if t not in ('plant_calendar_entries', 'calendar_windows', 'seed_mixtures', 'seed_mixture_components',
+      'catalogue_translations') then
+      execute format('create policy %I on public.%I for insert to authenticated
+        with check ((select private.is_catalogue_admin()))', t || '_insert', t);
+      execute format('create policy %I on public.%I for update to authenticated
+        using ((select private.is_catalogue_admin())) with check ((select private.is_catalogue_admin()))',
+        t || '_update', t);
+    end if;
     if t not in ('seed_mixture_components', 'catalogue_translations') then
       execute format('create trigger %I before update on public.%I
         for each row execute function private.version_catalogue_entry()', t || '_version', t);
@@ -866,16 +871,6 @@ begin
 end;
 $$;
 
-create function private.calendar_range_text(p_windows jsonb) returns text
-language sql immutable set search_path = '' as $$
-  select coalesce(string_agg(
-    (array['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])[(item->>'start_month')::integer]
-    || case when item->>'start_month' = item->>'end_month' then '' else '-' ||
-      (array['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])[(item->>'end_month')::integer] end,
-    '; ' order by (item->>'start_month')::integer, (item->>'end_month')::integer), '')
-  from jsonb_array_elements(p_windows) item;
-$$;
-
 -- Merges overlapping and adjacent month windows, across the new year too.
 create function private.normalize_calendar_windows(p_windows jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
@@ -931,7 +926,6 @@ declare
 begin
   perform private.require_catalogue_admin();
   merged_windows := private.normalize_calendar_windows(p_windows);
-  if entry_notes = private.calendar_range_text(p_windows) then entry_notes := ''; end if;
   if p_entry_id is null then
     insert into public.plant_calendar_entries(plant_type_id, cultivar_id, calendar_profile_id, activity,
       planting_method, notes)
