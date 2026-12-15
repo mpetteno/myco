@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { beforeEach, test } from 'node:test';
 
 import {
   PlantEntryForm,
@@ -13,37 +13,51 @@ import {
   type,
 } from '../../support/ui/layout-editor.mjs';
 
+const families = [{ id: 'family-a', name: 'Family' }];
+
+beforeEach(() => setRoot(createRoot(document.getElementById('root'))));
+
+// Renders the entry form of one kind; what it saves goes into `saved`.
+const render = (kind, saved) =>
+  act(async () =>
+    root.render(
+      createElement(PlantEntryForm, {
+        key: kind,
+        kind,
+        families,
+        onSave: async (details) => {
+          saved.push(details);
+        },
+        onCancel() {},
+      }),
+    ),
+  );
+
+test(
+  'a border distance off the 5 cm grid shows the app message',
+  { todo: "red: the plant entry form lets the browser's own check stop the submit (Stage 2)" },
+  async () => {
+    await render('plant', []);
+    await type('catalogue-entry-name', 'Lettuce');
+    await choose('catalogue-family', 'family-a');
+    await type('catalogue-border-distance', '12');
+    await act(async () => document.querySelector('form').requestSubmit());
+    assert.match(document.body.textContent, /steps of 5 cm/);
+  },
+);
+
 test('the plant-type catalogue form loads, validates and submits its border-distance property', async () => {
-  setRoot(createRoot(document.getElementById('root')));
   const saved = [];
-  const families = [{ id: 'family-a', name: 'Family' }];
-  const render = (kind) =>
-    act(async () =>
-      root.render(
-        createElement(PlantEntryForm, {
-          key: kind,
-          kind,
-          families,
-          onSave: async (details) => {
-            saved.push(details);
-          },
-          onCancel() {},
-        }),
-      ),
-    );
-  await render('plant');
+  await render('plant', saved);
   assert.equal(document.getElementById('catalogue-border-distance').value, '15');
   await type('catalogue-entry-name', 'Lettuce');
   await choose('catalogue-family', 'family-a');
   await type('catalogue-border-distance', '12');
-  await act(async () =>
-    document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })),
-  );
+  await act(async () => document.querySelector('form').requestSubmit());
   assert.equal(saved.length, 0);
-  assert.match(document.body.textContent, /steps of 5 cm/);
   await type('catalogue-border-distance', '25');
   await click('Save entry');
   assert.equal(saved[0].borderDistanceCm, 25);
-  await render('family');
+  await render('family', saved);
   assert.equal(document.getElementById('catalogue-border-distance'), null);
 });

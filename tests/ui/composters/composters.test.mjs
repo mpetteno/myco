@@ -32,14 +32,14 @@ test('composter geometry and fill are saved in Actual State without changing the
   const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
   assert.doesNotMatch(composterForm().textContent, /steps/);
   await change(document.getElementById('composter-side'), '101');
-  await act(async () => composterForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  await act(async () => composterForm().requestSubmit());
   assert.match(visible('aside [role="alert"]')[0].textContent, /5 cm steps/);
   assert.equal(f().historyEvents.length, 1);
   await change(document.getElementById('composter-side'), '105');
   assert.match(composterForm().querySelector('output').textContent, /^1,158\s*L \(154\s*kg\)$/);
   await change(document.getElementById('composter-side'), '100');
   assert.match(composterForm().querySelector('output').textContent, /1,000/);
-  await act(async () => composterForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  await act(async () => composterForm().requestSubmit());
   const actual = () => f().historyEvents.at(-1).document;
   const bin = actual().composters[0];
   assert.deepEqual([bin.xCm, bin.yCm, bin.shape, bin.sideCm], [100, 0, 'cube', 100]);

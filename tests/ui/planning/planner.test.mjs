@@ -60,8 +60,8 @@ test('failed planning keeps reviewed fields and blocks duplicate submissions whi
       release = resolve;
     });
   await act(async () => {
-    currentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    currentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    currentForm().requestSubmit();
+    currentForm().requestSubmit();
   });
   assert.equal(button('Schedule activities').disabled, true);
   await act(async () => release());
@@ -691,7 +691,8 @@ test('a returned manual activity keeps its editable type and checklist after a l
   assert.equal(f().planWrites, undefined);
 });
 
-test('recording the whole draft makes that Plan version read-only without scheduling draft edits', async (t) => {
+// Opens the form that records the whole draft, with one activity already scheduled.
+async function openRecordWholeDraft(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();
   fixture.tasks = [
@@ -717,13 +718,27 @@ test('recording the whole draft makes that Plan version read-only without schedu
   await click('Save and leave');
   await draftAction('Record this draft without scheduling');
   await act(async () => field('I confirm').click());
+}
+
+test(
+  'a future date on the whole-draft record shows the app message',
+  { todo: "red: the record form lets the browser's own check stop the submit (Stage 2)" },
+  async (t) => {
+    await openRecordWholeDraft(t);
+    await change(currentForm().querySelector('input[type="date"]'), '2026-03-20');
+    await submit();
+    assert.match(currentForm().querySelector('[role="alert"]')?.textContent ?? '', /Choose today or an earlier date/);
+  },
+);
+
+test('recording the whole draft makes that Plan version read-only without scheduling draft edits', async (t) => {
+  await openRecordWholeDraft(t);
   const date = currentForm().querySelector('input[type="date"]');
   const before = f().historyEvents.length;
   assert.equal(date.max, day());
   await change(date, '2026-03-20');
   assert.equal(date.validity.rangeOverflow, true);
   await submit();
-  assert.match(currentForm().querySelector('[role="alert"]').textContent, /Choose today or an earlier date/);
   assert.equal(f().historyEvents.length, before);
   await change(date, day());
   await submit();

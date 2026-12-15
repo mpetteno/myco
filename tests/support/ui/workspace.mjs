@@ -303,7 +303,7 @@ export async function assignTransplant(card, date) {
 
 export async function submit() {
   assert.ok(currentForm(), 'Missing form');
-  await act(async () => currentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  await act(async () => currentForm().requestSubmit());
 }
 
 export const canvas = () => visible('button').find((item) => item.textContent === 'Select fixture bed')?.fixtureProps;

@@ -68,18 +68,14 @@ test('a saved position is shown as saved, and a refused one stays as typed with 
     return null;
   });
   await type('xCm', '15');
-  await act(async () =>
-    document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })),
-  );
+  await act(async () => document.querySelector('form').requestSubmit());
   assert.deepEqual(saved, { ...place, xCm: 15 });
   await render(saved);
   assert.equal(field('xCm').value, '15');
   assert.equal(document.querySelector('[role="status"]').textContent, 'Position updated.');
 
   await type('xCm', '12');
-  await act(async () =>
-    document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })),
-  );
+  await act(async () => document.querySelector('form').requestSubmit());
   assert.equal(field('xCm').value, '12');
   assert.notEqual(document.querySelector('[role="alert"]').textContent, '');
 });

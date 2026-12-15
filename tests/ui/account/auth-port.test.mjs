@@ -114,9 +114,7 @@ async function type(id, value) {
 }
 
 async function submit() {
-  await act(async () =>
-    document.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
-  );
+  await act(async () => document.querySelector('form').requestSubmit());
 }
 
 test('sign-in, the session and sign-out all go through the injected AuthPort', async () => {
