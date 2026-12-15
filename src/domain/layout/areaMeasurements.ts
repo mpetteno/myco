@@ -52,9 +52,11 @@ export function getAreaMeasurements(plan: BedAreaPlan, area: PatternRowArea, bed
   if (preview.error || !points.length) return [];
   const frame = areaFrame(area);
   const across = [...new Set(points.map((point) => (frame.alongWidth ? point.yCm : point.xCm)))].sort((a, b) => a - b);
+  // The real index of each drawn row: a row waiting or cleared leaves a gap in the drawing, not in the pattern.
+  const rowIndexAt = new Map(points.map((point) => [frame.alongWidth ? point.yCm : point.xCm, point.rowIndex]));
   return [
     ...borderMeasurements(area, frame, points, across),
-    ...rowGapMeasurements(area, frame, across),
+    ...rowGapMeasurements(area, frame, across, (position) => rowIndexAt.get(position) ?? 0),
     ...plantGapMeasurements(area, points),
   ];
 }
@@ -165,14 +167,19 @@ function borderMeasurements(
 }
 
 // The gap between each pair of neighbouring rows, against the crops in those rows.
-function rowGapMeasurements(area: PatternRowArea, frame: AreaFrame, across: readonly number[]): AreaMeasurement[] {
+function rowGapMeasurements(
+  area: PatternRowArea,
+  frame: AreaFrame,
+  across: readonly number[],
+  rowIndex: (position: number) => number,
+): AreaMeasurement[] {
   const entries = patternComponents(area.pattern);
   const centre = frame.alongOrigin + frame.alongSize / 2;
   const measurements: AreaMeasurement[] = [];
   for (let row = 1; row < across.length; row++) {
     const adjacent =
       area.pattern.kind === 'alternating'
-        ? [entries[(row - 1) % entries.length], entries[row % entries.length]]
+        ? [entries[rowIndex(across[row - 1]) % entries.length], entries[rowIndex(across[row]) % entries.length]]
         : entries;
     measurements.push(
       measurement({
