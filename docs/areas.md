@@ -179,6 +179,9 @@ rules. Plant snapshots, IDs, chosen row counts, spacing and sowing density stay
 unchanged; plant counts and seed quantities follow the resized areas. Resizing
 stops before an area loses the minimum space for its plants and chosen rows.
 The bed and area geometry save together and Undo/Redo restores the full snapshot.
+In the bed editor, a resize from Settings is one Undo step: Undo restores the
+size and the areas together, and earlier steps stay available. A resize that
+leaves the plan unchanged (a bed with no areas) is undone from the garden.
 
 ## Persistence and history
 

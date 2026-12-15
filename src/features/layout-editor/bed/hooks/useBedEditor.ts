@@ -19,6 +19,7 @@ import { areaPlanFromBed, rowAreas } from '@/domain/layout/areaPlan';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed, BedBounds, BedPlans } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import type { GroundWork } from '@/domain/layout/groundWork';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import { previewPlanting } from '@/domain/layout/plantingGeometry';
@@ -29,6 +30,7 @@ import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useUndoState } from '@/shared/hooks/useUndoState';
+import type { UndoState } from '@/shared/hooks/useUndoState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useAreaChanges } from './useAreaChanges';
@@ -104,7 +106,8 @@ export type BedEditor = {
   back: () => void;
   discardAndBack: () => void;
   discardDraft: () => void;
-  resetFromBed: (next: Bed) => void;
+  /** Takes the bed resized from its settings as one Undo step; Undo and Redo restore the size too. */
+  recordResize: (next: Bed) => void;
   removeAllAreas: () => void;
 };
 
@@ -112,12 +115,20 @@ export type BedEditor = {
 export type BedEditorOptions = {
   bed: Bed;
   userId: string;
-  onSavePlan: (plans: BedPlans) => string | null;
+  onSavePlan: (plans: BedPlans, size?: GardenDimensions) => string | null;
   beforeLeaving: () => Promise<string | null>;
   onBack: () => void;
   suggestionContext?: SuggestionContext;
   gardenBeds?: readonly Bed[];
   initialAreaId?: string;
+};
+
+// What the resize steps need: the bed, the plan history, and how a plan is saved.
+type ResizeStepOptions = {
+  readonly bed: Bed;
+  readonly edits: UndoState<BedAreaPlan>;
+  readonly onSavePlan: (plans: BedPlans, size?: GardenDimensions) => string | null;
+  readonly markSaved: (plan: BedAreaPlan) => void;
 };
 
 export function useBedEditor({
@@ -190,12 +201,19 @@ export function useBedEditor({
     forgetAttempt();
     setError('');
   }
+  const resizes = useResizeSteps({ bed, edits, onSavePlan, markSaved });
+  function recordResize(next: Bed) {
+    setResizingId(null);
+    resizes.record(next);
+    forgetAttempt();
+    setError('');
+  }
   function restoreEdit(next: BedAreaPlan | null) {
     if (!next) return;
     setResizingId(null);
     forgetAttempt();
     setSelectedId(next.areas.some((area) => area.id === selectedId) ? selectedId : null);
-    setError('');
+    setError(resizes.restore(next) ?? '');
   }
   const discardDraft = () => resetFromBed(bed);
   const { setGroundWork, applySuggestion, ...areaChanges } = changes;
@@ -251,7 +269,30 @@ export function useBedEditor({
       void leave.returnToGarden();
     },
     discardDraft,
-    resetFromBed,
+    recordResize,
     removeAllAreas,
+  };
+}
+
+// A resize from the settings as one step of the plan history. The bed size of the plans on either
+// side of a resize is kept; any other plan has the size of the bed. Across a resize, Undo and Redo
+// save the plan with its bed size in one change, and return why that failed, or null.
+function useResizeSteps({ bed, edits, onSavePlan, markSaved }: ResizeStepOptions) {
+  const [sizes] = useState(() => new WeakMap<BedAreaPlan, GardenDimensions>());
+  return {
+    record(next: Bed) {
+      const value = areaPlanFromBed(next);
+      sizes.set(edits.current.current, { widthCm: bed.widthCm, lengthCm: bed.lengthCm });
+      sizes.set(value, { widthCm: next.widthCm, lengthCm: next.lengthCm });
+      edits.setValue(value);
+      markSaved(value);
+    },
+    restore(next: BedAreaPlan): string | null {
+      const size = sizes.get(next);
+      if (!size || (size.widthCm === bed.widthCm && size.lengthCm === bed.lengthCm)) return null;
+      const problem = onSavePlan({ areaPlan: next }, size);
+      if (!problem) markSaved(next);
+      return problem;
+    },
   };
 }

@@ -318,30 +318,26 @@ test('after an area is removed, the arrow keys to another area keep the bed summ
   assert.equal(document.getElementById('planting-search'), null, 'the arrow keys do not change the panel');
 });
 
-test(
-  'a resize from the bed settings is one Undo step, and the area added before it can still be undone',
-  { todo: 'red: a resize wipes the bed editor’s Undo (Stage 2)' },
-  async () => {
-    await openBed();
-    const before = canvasProps().plan.areas.length;
-    await click('Add area');
-    assert.equal(canvasProps().plan.areas.length, before + 1);
-    const added = structuredClone(canvasProps().plan);
-    await click('Settings');
-    await type('bed-width', '95');
-    await click('Save bed');
-    const saved = () => globalThis.__fixture.saves.at(-1).beds[0];
-    assert.equal(saved().widthCm, 95);
-    assert.equal(button('Undo').disabled, false, 'the resize can be undone');
-    await click('Undo');
-    assert.equal(saved().widthCm, bed.widthCm, 'Undo restores the size');
-    assert.deepEqual(saved().areaPlan, added, 'and the plan from before the resize');
-    assert.deepEqual(canvasProps().plan, added);
-    await click('Undo');
-    assert.equal(canvasProps().plan.areas.length, before, 'the added area can be undone too');
-    await click('Redo');
-    await click('Redo');
-    assert.equal(saved().widthCm, 95, 'Redo resizes again');
-    assert.equal(canvasProps().plan.areas[0].widthCm, 95);
-  },
-);
+test('a resize from the bed settings is one Undo step, and the area added before it can still be undone', async () => {
+  await openBed();
+  const before = canvasProps().plan.areas.length;
+  await click('Add area');
+  assert.equal(canvasProps().plan.areas.length, before + 1);
+  const added = structuredClone(canvasProps().plan);
+  await click('Settings');
+  await type('bed-width', '95');
+  await click('Save bed');
+  const saved = () => globalThis.__fixture.saves.at(-1).beds[0];
+  assert.equal(saved().widthCm, 95);
+  assert.equal(button('Undo').disabled, false, 'the resize can be undone');
+  await click('Undo');
+  assert.equal(saved().widthCm, bed.widthCm, 'Undo restores the size');
+  assert.deepEqual(saved().areaPlan, added, 'and the plan from before the resize');
+  assert.deepEqual(canvasProps().plan, added);
+  await click('Undo');
+  assert.equal(canvasProps().plan.areas.length, before, 'the added area can be undone too');
+  await click('Redo');
+  await click('Redo');
+  assert.equal(saved().widthCm, 95, 'Redo resizes again');
+  assert.equal(canvasProps().plan.areas[0].widthCm, 95);
+});
