@@ -15,6 +15,7 @@ import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
@@ -64,32 +65,36 @@ export function PlantOutcomeForm({
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const pending = useRef(false);
-  const form = useRef<HTMLFormElement>(null);
+  const [opened] = useState(fields);
+  const dirty = saving || JSON.stringify(fields) !== JSON.stringify(opened);
+  const form = useFormLeave({ dirty, pending: saving, submit: save, discard: onClose });
   const label = t(outcomeActionLabels[kind]);
   const today = dayKey();
 
   async function save() {
-    if (pending.current || conflict || !groups.size) return;
+    if (pending.current || conflict || !groups.size) return false;
     if (!parseDay(fields.date) || fields.date > dayKey()) {
       setError(t('plants.invalidDate'));
       focusFirstInvalid(form.current);
-      return;
+      return false;
     }
     const selected = outcomeGroups(groups, fields.weights, kind);
     if (!selected) {
       setError(t('plants.weightInvalid'));
       focusFirstInvalid(form.current);
-      return;
+      return false;
     }
     pending.current = true;
     setSaving(true);
     setError('');
     try {
       await onSave({ kind, areaId: layout.area.id, occurredOn: fields.date, notes: fields.notes, groups: selected });
+      return true;
     } catch (problem) {
       const failure = timelineError(problem);
       setError(storageErrorText(failure, t));
       setConflict(failure.conflict);
+      return false;
     } finally {
       pending.current = false;
       setSaving(false);
