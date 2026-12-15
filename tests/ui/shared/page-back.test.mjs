@@ -33,18 +33,14 @@ function Host({ pageLabel, detail }) {
   );
 }
 
-test(
-  'a page whose Back label changes does not take Back from a nested detail of equal priority',
-  { todo: 'red: equal priorities are ordered by their last change (Stage 2)' },
-  async () => {
-    const shown = () => document.querySelector('output').textContent;
-    await render(h(Host, { pageLabel: 'Back to garden' }));
-    assert.equal(shown(), 'Back to garden');
-    await act(async () => render(h(Host, { pageLabel: 'Back to garden', detail: true })));
-    assert.equal(shown(), 'Back to detail list');
-    await act(async () => render(h(Host, { pageLabel: 'Back to bed', detail: true })));
-    assert.equal(shown(), 'Back to detail list');
-    await act(async () => render(h(Host, { pageLabel: 'Back to bed' })));
-    assert.equal(shown(), 'Back to bed');
-  },
-);
+test('a page whose Back label changes does not take Back from a nested detail of equal priority', async () => {
+  const shown = () => document.querySelector('output').textContent;
+  await render(h(Host, { pageLabel: 'Back to garden' }));
+  assert.equal(shown(), 'Back to garden');
+  await act(async () => render(h(Host, { pageLabel: 'Back to garden', detail: true })));
+  assert.equal(shown(), 'Back to detail list');
+  await act(async () => render(h(Host, { pageLabel: 'Back to bed', detail: true })));
+  assert.equal(shown(), 'Back to detail list');
+  await act(async () => render(h(Host, { pageLabel: 'Back to bed' })));
+  assert.equal(shown(), 'Back to bed');
+});
