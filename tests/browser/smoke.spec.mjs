@@ -65,7 +65,6 @@ test('recorded layout work puts the bed in the actual state', async ({ page, acc
 });
 
 test('the actual state shows recorded work without a reload', async ({ page, account }) => {
-  test.fail(true, 'red: after recording from the planner, Actual state keeps the view from before (Stage 2)');
   await signIn(page, account);
   await createGarden(page);
   await newDraft(page);
