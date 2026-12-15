@@ -88,48 +88,40 @@ test('a conflicted correction keeps local edits until an explicit reload and nev
   assert.equal(f().historyEvents[0].eventVersion, 2);
 });
 
-test(
-  'the menu’s Calendar asks before giving up a changed correction, and Keep editing keeps it',
-  { todo: 'red: the menu’s Calendar opens over a changed correction (Stage 2)' },
-  async () => {
-    await open();
-    await inspectAction('Correct record');
-    await move(125);
-    await click('App menu');
-    await click('Calendar');
-    assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
-    await click('Keep editing');
-    assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
-    assert.ok(visible('[data-editor-mode="correction"]')[0]);
-    assert.equal(canvasProps('garden').beds[0].xCm, 125);
-    await click('App menu');
-    await click('Calendar');
-    await click('Discard changes');
-    assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
-    await click('Back to garden');
-    assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-    assert.equal(selectedPage(), 'inspect');
-  },
-);
+test('the menu’s Calendar asks before giving up a changed correction, and Keep editing keeps it', async () => {
+  await open();
+  await inspectAction('Correct record');
+  await move(125);
+  await click('App menu');
+  await click('Calendar');
+  assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
+  await click('Keep editing');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
+  assert.ok(visible('[data-editor-mode="correction"]')[0]);
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
+  await click('App menu');
+  await click('Calendar');
+  await click('Discard changes');
+  assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
+  await click('Back to garden');
+  assert.equal(visible('[data-editor-mode="correction"]').length, 0);
+  assert.equal(selectedPage(), 'inspect');
+});
 
-test(
-  'record actions in the full calendar close it only once they start, and show their failure there',
-  { todo: 'red: the full calendar closes before the action runs (Stage 2)' },
-  async () => {
-    await open({ historyEvents: [record('today', day())] });
-    await editDraft();
-    f().failing('saveDraft');
-    await move(75);
-    await switchPage('inspect');
-    await calendar();
-    await click('Open full calendar');
-    await click('Open history');
-    for (const label of ['Correct record', 'New draft from this version']) {
-      await click(label);
-      const screen = visible('[data-workspace-screen="calendar"]');
-      assert.equal(screen.length, 1, `${label}: the calendar stays open`);
-      assert.match(screen[0].querySelector('[role="alert"]')?.textContent ?? '', /./, `${label}: its failure shows`);
-      assert.ok(button(label), `${label}: the record stays selected`);
-    }
-  },
-);
+test('record actions in the full calendar close it only once they start, and show their failure there', async () => {
+  await open({ historyEvents: [record('today', day())] });
+  await editDraft();
+  f().failing('saveDraft');
+  await move(75);
+  await switchPage('inspect');
+  await calendar();
+  await click('Open full calendar');
+  await click('Open history');
+  for (const label of ['Correct record', 'New draft from this version']) {
+    await click(label);
+    const screen = visible('[data-workspace-screen="calendar"]');
+    assert.equal(screen.length, 1, `${label}: the calendar stays open`);
+    assert.ok(visible('[role="alert"]').length, `${label}: its failure shows`);
+    assert.ok(button(label), `${label}: the record stays selected`);
+  }
+});

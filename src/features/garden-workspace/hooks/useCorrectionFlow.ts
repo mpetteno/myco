@@ -14,7 +14,8 @@ import { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigati
 export type CorrectionFlow = {
   /** Runs `next` once a correction with changes has been given up, or at once when there is none. */
   leaveCorrection: (next: () => void) => void;
-  startCorrection: (selection: GardenInspection) => void;
+  /** `onStart` runs once the correction has started: after any question and the save of the open draft. */
+  startCorrection: (selection: GardenInspection, onStart?: () => void) => void;
   reviewCorrection: () => void;
   /** Loads the corrected record, or the open draft, again. */
   reloadDraft: () => Promise<void>;
@@ -42,10 +43,11 @@ export function useCorrectionFlow(ws: Workspace): CorrectionFlow {
     });
   }
 
-  function startCorrection(selection: GardenInspection) {
+  function startCorrection(selection: GardenInspection, onStart?: () => void) {
     if (selection.kind !== 'recorded') return;
     guarded(async () => {
       const { event } = selection;
+      onStart?.();
       restartCorrection();
       ws.setInspection(selection);
       ws.setActivityReturn(undefined);

@@ -1,7 +1,7 @@
 /*
  * Moves between the screens of the garden workspace: Actual state, the drafts, the phone
  * recap, the full calendar and the gardens list. A move away from a correction or an open
- * dialog asks first, and a bed carried over opens in the draft when the draft has it.
+ * dialog asks first (the full calendar too), and a bed carried over opens in the draft when the draft has it.
  */
 
 import { dayKey } from '@/domain/records/gardenHistory';
@@ -150,11 +150,20 @@ export function useWorkspaceMoves(ws: Workspace, { inspection, choice, correctio
   }
 
   function openCalendarFromMenu() {
-    void ws.run(async () => {
-      await ws.flushDraft();
-      ws.setAction(undefined);
-      ws.openFullCalendar();
-    });
+    const openCalendar = () =>
+      void ws.run(async () => {
+        await ws.flushDraft();
+        ws.setAction(undefined);
+        ws.openFullCalendar();
+      });
+    // Like a page switch, the calendar asks before a changed correction is given up.
+    if (correctionRef.current)
+      leaveCorrection(() => {
+        clearCorrection();
+        setPage('inspect');
+        openCalendar();
+      });
+    else openCalendar();
   }
 
   return {

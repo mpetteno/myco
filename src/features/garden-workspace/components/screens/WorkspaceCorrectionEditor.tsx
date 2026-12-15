@@ -55,7 +55,7 @@ export function WorkspaceCorrectionEditor({ screen, correction }: Props) {
         onReload: screen.reloadDraft,
         onDiscardChanges: cancel,
         onEditorContextChange: props.onEditorContextChange,
-        onOpenCalendar: props.onOpenCalendar,
+        onOpenCalendar: screen.openCalendarFromMenu,
         onDeleteGarden: props.onDeleteGarden,
       }}
     />

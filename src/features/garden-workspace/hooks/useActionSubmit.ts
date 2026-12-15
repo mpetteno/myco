@@ -98,13 +98,17 @@ export function useActionSubmit(ws: Workspace, { drafts, records, choice, correc
     surface?: WorkspaceAction['surface'],
     garden = metadata,
   ) {
-    if (surface === 'full' && (kind === 'copy' || kind === 'startCorrection')) ws.closeFullCalendar();
-    if (kind === 'copy') {
-      choice.beginCopy(selection);
-      return;
-    }
-    if (kind === 'startCorrection') {
-      correction.startCorrection(selection);
+    if (kind === 'copy' || kind === 'startCorrection') {
+      // The full calendar closes once the step has started, so a Stay or a failure keeps it open.
+      const onStart = surface === 'full' ? ws.closeFullCalendar : undefined;
+      const begin = () =>
+        kind === 'copy' ? choice.beginCopy(selection, { onStart }) : correction.startCorrection(selection, onStart);
+      if (ws.correctionRef.current)
+        correction.leaveCorrection(() => {
+          ws.clearCorrection();
+          begin();
+        });
+      else begin();
       return;
     }
     const task = selection.kind === 'planned' ? selection.task : undefined;
