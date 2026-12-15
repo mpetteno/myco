@@ -5,16 +5,18 @@ import { Button } from '@/shared/ui/Button';
 type Props = {
   error: string;
   onBack: () => void;
-  onRetry: () => void;
+  /** Left out when trying again cannot help, as for an entry that was removed. */
+  onRetry?: () => void;
 };
 
+/** The crop editor while it loads, or why it could not. */
 export function CropLoading({ error, onBack, onRetry }: Props) {
   const { t } = useI18n();
   return (
     <div className="space-y-3">
       <p role={error ? 'alert' : 'status'}>{error || t('catalogue.loadingReference')}</p>
       <CatalogueBack onBack={onBack} />
-      {error && <Button onClick={onRetry}>{t('catalogue.refresh')}</Button>}
+      {error && onRetry && <Button onClick={onRetry}>{t('catalogue.refresh')}</Button>}
     </div>
   );
 }

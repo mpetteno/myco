@@ -48,16 +48,20 @@ type RowSource = {
   readonly source?: ReferenceRow;
 };
 
-/** The editor's draft of a crop, or of one of its cultivars when cultivarId is given. */
+/**
+ * The editor's draft of a crop, or of one of its cultivars when cultivarId is given; nothing when
+ * the entry is not in the data (removed since the list was read).
+ */
 export function createCropDraft(
   data: ReferenceData,
   catalogue: Catalogue,
   cropId: string,
   cultivarId?: string,
-): CropDraft {
-  const crop = data.plant_types.find((row) => row.id === cropId)!;
+): CropDraft | undefined {
+  const crop = data.plant_types.find((row) => row.id === cropId);
+  const current = cultivarId ? data.plant_cultivars.find((row) => row.id === cultivarId) : crop;
+  if (!crop || !current) return undefined;
   const scope: DraftScope = { data, cropId, cultivarId, crop, ownerKey: targetKey(editorOwner(cropId, cultivarId)) };
-  const current = cultivarId ? data.plant_cultivars.find((row) => row.id === cultivarId)! : crop;
   const rows: EditorRow[] = [
     careRow(scope),
     ...depthRows(scope),

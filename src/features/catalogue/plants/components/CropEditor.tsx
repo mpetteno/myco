@@ -72,6 +72,7 @@ export function CropEditor({ userId, cropId, cultivarId, name, onBack, onEditing
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+  if (load.missing) return <CropLoading error={t('catalogue.entryUnavailable')} onBack={onBack} />;
   if (!scope) return <CropLoading error={load.error} onBack={onBack} onRetry={load.retry} />;
   const editor = { ...scope, pending: save.pending, locked: save.pending || save.needsRefresh };
   const edits = draftEdits(setDraft, save.clearMessage);
