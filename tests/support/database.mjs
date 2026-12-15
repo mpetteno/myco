@@ -1,7 +1,8 @@
 /*
  * Builds a test database the way a fresh environment is built: the Supabase
- * stand-in (supabase-stand-in.sql), then every migration in order. Every
- * database test starts here, so they all run against the schema that is deployed.
+ * stand-in (supabase-stand-in.sql), then every migration in order, applied and
+ * recorded by the migration runner's own code. Every database test starts here,
+ * so they all run against the schema that is deployed.
  *
  * `npm test` builds that database once per run (global-setup.mjs) and each file
  * opens a copy of it; a file run on its own builds it itself.
@@ -12,6 +13,8 @@ import { readFile, readdir } from 'node:fs/promises';
 
 import { PGlite } from '@electric-sql/pglite';
 
+import { HISTORY_TABLE, applyMigration, migrationFile } from '../../scripts/db/migration-runs.mjs';
+
 /** The environment variable that names the dump global-setup.mjs wrote for this run. */
 export const MIGRATED_DATABASE_DUMP = 'MYCO_TEST_MIGRATED_DATABASE';
 
@@ -19,11 +22,12 @@ let sources, dump;
 
 async function schemaSources() {
   const names = (await readdir('db/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  return Promise.all(
-    ['tests/support/supabase-stand-in.sql', ...names.map((name) => `db/migrations/${name}`)].map((path) =>
-      readFile(path, 'utf8'),
+  return {
+    standIn: await readFile('tests/support/supabase-stand-in.sql', 'utf8'),
+    migrations: await Promise.all(
+      names.map(async (name) => migrationFile(name, await readFile(`db/migrations/${name}`, 'utf8'))),
     ),
-  );
+  };
 }
 
 /**
@@ -56,8 +60,16 @@ export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {})
 export async function migratedDatabase({ platform } = {}) {
   const db = new PGlite();
   sources ??= schemaSources();
-  const [standIn, ...migrations] = await sources;
-  for (const sql of [standIn, platform ?? '', ...migrations]) await db.exec(sql);
+  const { standIn, migrations } = await sources;
+  await db.exec(standIn);
+  if (platform) await db.exec(platform);
+  // The runner's one method: a text runs as a script, a { text, values } as a query.
+  const runner = {
+    query: (statement) =>
+      typeof statement === 'string' ? db.exec(statement) : db.query(statement.text, statement.values),
+  };
+  await runner.query(HISTORY_TABLE);
+  for (const file of migrations) await applyMigration(runner, file);
   return withSession(db);
 }
 

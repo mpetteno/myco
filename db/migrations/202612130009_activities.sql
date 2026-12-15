@@ -9,7 +9,6 @@
 -- An activity is frozen once scheduled: only its date, title, notes and
 -- checklist can be revised. The exception is a planned transplant batch, whose
 -- positions can be changed.
-begin;
 
 create table public.garden_activities (
   id uuid primary key,
@@ -693,5 +692,3 @@ grant execute on function
   public.revise_garden_transplant(uuid, uuid, bigint, uuid, date, jsonb),
   public.unplan_garden_activity(uuid, uuid, bigint, uuid, bigint)
 to authenticated;
-
-commit;

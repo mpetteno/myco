@@ -31,5 +31,7 @@ if (counter > 9999) throw new Error('The 4-digit migration counter is exhausted.
 if (version <= latest) throw new Error(`New version ${version} would not sort after ${latest}. Check the system date.`);
 
 const file = `${version}_${name}.sql`;
-await writeFile(new URL(file, directory), `-- ${name.replaceAll('_', ' ')}\nbegin;\n\n\n\ncommit;\n`, { flag: 'wx' });
+
+// No begin or commit: the runner applies the file in one transaction with its history row.
+await writeFile(new URL(file, directory), `-- ${name.replaceAll('_', ' ')}\n\n`, { flag: 'wx' });
 console.log(`Created db/migrations/${file}`);

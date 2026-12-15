@@ -1,6 +1,6 @@
 /*
- * The migration files follow the runner's naming rule, so a bad name or a reused version fails before merge
- * instead of at the next deploy. See docs/deployment.md, "Migrations".
+ * The migration files follow the runner's rules, so a bad name, a reused version or a file that opens its own
+ * transaction fails before merge instead of at the next deploy. See docs/deployment.md, "Migrations".
  */
 
 import assert from 'node:assert/strict';
@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { migrationNameProblems } from '../../scripts/db/migration-names.mjs';
+import { transactionProblems } from '../../scripts/db/migration-runs.mjs';
 
 const migrations = new URL('../../db/migrations/', import.meta.url);
 
@@ -29,16 +30,11 @@ test('the naming rule refuses a short version, an upper-case name and a reused v
   ]);
 });
 
-test(
-  'no migration file opens or ends its own transaction',
-  { todo: 'red: the runner applies each file in one transaction with its history row (Stage 4)' },
-  async () => {
-    const { transactionProblems } = await import('../../scripts/db/migration-runs.mjs');
-    const files = readdirSync(migrations)
-      .filter((name) => name.endsWith('.sql'))
-      .sort()
-      .map((name) => ({ name, sql: readFileSync(new URL(name, migrations), 'utf8') }));
+test('no migration file opens or ends its own transaction', () => {
+  const files = readdirSync(migrations)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()
+    .map((name) => ({ name, sql: readFileSync(new URL(name, migrations), 'utf8') }));
 
-    assert.deepEqual(transactionProblems(files), []);
-  },
-);
+  assert.deepEqual(transactionProblems(files), []);
+});

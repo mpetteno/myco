@@ -6,7 +6,6 @@
 --
 --   garden-note-images   <garden id>/<photo id>   readable while a note uses it
 --   catalogue-images     catalogue/<photo id>     readable while an entry uses it
-begin;
 
 create table public.photo_uploads (
   path text primary key,
@@ -95,5 +94,3 @@ language sql security definer set search_path = '' as $$
 $$;
 
 grant execute on function public.claim_expired_photos(), public.finish_photo_cleanup(text[]) to service_role;
-
-commit;

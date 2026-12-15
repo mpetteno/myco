@@ -73,7 +73,9 @@ To change the schema:
 
 1. `npm run db:new <name>` creates `db/migrations/<date><counter>_<name>.sql`.
    The four-digit counter continues the sequence of the existing files.
-2. Write the SQL between the generated `begin;` and `commit;`.
+2. Write the SQL in it, without `begin;` or `commit;`: the runner applies each
+   file in one transaction with its history row, and refuses a file that opens
+   or ends its own.
 3. `npm run db:migrate` applies only pending files. Your account, catalogue and
    gardens stay.
 4. Add or extend the PGlite tests in `tests/database/`, in the folder named
@@ -102,9 +104,13 @@ and allowed redirect to `http://localhost:5173/`. See [authentication](authentic
 `scripts/db/migrate.mjs` applies `db/migrations` to a Supabase database. It records each applied file in
 `myco_meta.schema_migrations` with a SHA-256 checksum, and takes an advisory
 lock so two runs never overlap. Each file runs once, as one multi-statement
-query, so its own `begin;` and `commit;` hold. A file without them is wrapped
-in a transaction with its history row. A failing file rolls back and stops the
-run; files already applied stay applied. `lock_timeout` defaults to 15 s, set
+query in one transaction with its history row, so a file is never applied
+without its record. A file must not open, end or mark a transaction of its own
+(`begin`, `commit`, `end`, `rollback`, `savepoint`): the runner refuses the
+whole folder before it applies anything, and `tests/architecture/migrations.test.mjs`
+refuses it before merge. A statement that cannot run inside a transaction is
+not supported. A failing file rolls back and stops the run; files already
+applied stay applied. The test database applies the files with the same code. `lock_timeout` defaults to 15 s, set
 `MYCO_LOCK_TIMEOUT` to change it.
 
 | Command | Does |

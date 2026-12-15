@@ -5,7 +5,6 @@
 -- harvested, a composter was moved. The garden on a given day is the scene of
 -- the latest record up to that day, by (record_date, record_order). A record is
 -- corrected or deleted in place; the previous row is kept as a revision.
-begin;
 
 create table public.garden_records (
   id uuid primary key,
@@ -480,5 +479,3 @@ grant execute on function
   public.save_garden_composters(uuid, uuid, bigint, uuid, date, text, jsonb, text),
   public.record_garden_composter_fill(uuid, uuid, uuid, bigint, uuid, uuid, integer, date, text)
 to authenticated;
-
-commit;

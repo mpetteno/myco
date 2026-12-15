@@ -3,7 +3,6 @@
 --   public     tables, views and the functions the app calls: the API
 --   private    validators, helpers and trigger functions; not exposed by the API
 --   myco_meta  migration history and environment settings
-begin;
 
 create schema if not exists private;
 revoke all on schema private from public;
@@ -36,5 +35,3 @@ create function private.request_hash(p_payload jsonb) returns text
 language sql immutable set search_path = '' as $$
   select encode(sha256(convert_to(p_payload::text, 'UTF8')), 'hex')
 $$;
-
-commit;

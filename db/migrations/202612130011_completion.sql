@@ -5,7 +5,6 @@
 -- seedling stock.
 -- An activity can also be recorded as done straight from a draft, without
 -- having been scheduled first.
-begin;
 
 -- The changes of a green manure cut, worked out when it is recorded: the
 -- sown mixture leaves the area and its cuttings stay as a mulch layer. The
@@ -277,5 +276,3 @@ grant execute on function
   public.complete_garden_activity(uuid, uuid, bigint, uuid, date, text, boolean, jsonb),
   public.record_garden_activity(uuid, uuid, bigint, date, uuid, bigint, uuid, jsonb, date, text, boolean, jsonb, text)
 to authenticated;
-
-commit;

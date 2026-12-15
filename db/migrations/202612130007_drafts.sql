@@ -3,7 +3,6 @@
 -- A draft holds the garden someone wants to reach, as one layout document. It
 -- is edited freely, then turned into scheduled activities or recorded as done.
 -- Closing a draft freezes it once its work is complete.
-begin;
 
 create table public.garden_drafts (
   id uuid primary key,
@@ -227,5 +226,3 @@ grant execute on function
   public.set_garden_draft_closed(uuid, uuid, timestamptz, boolean),
   public.list_garden_draft_creators(uuid)
 to authenticated;
-
-commit;

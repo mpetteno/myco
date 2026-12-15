@@ -1,6 +1,5 @@
 -- Notes: dated observations about the garden, a bed, an area, a composter,
 -- the seedbed or one of its crops, with an optional photo.
-begin;
 
 create table public.garden_notes (
   id uuid primary key,
@@ -172,5 +171,3 @@ grant execute on function
   public.save_garden_note(uuid, uuid, integer, uuid, text, text, text, text, date, text, text, text, text),
   public.delete_garden_note(uuid, uuid, integer)
 to authenticated;
-
-commit;

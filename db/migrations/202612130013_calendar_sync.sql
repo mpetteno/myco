@@ -3,7 +3,6 @@
 -- The owner of a garden can create one subscription. Its id is the secret part
 -- of the feed address; resetting it replaces the id and so revokes the old
 -- address. The calendar-feed Edge Function reads the feed with the service role.
-begin;
 
 create table public.garden_calendar_subscriptions (
   garden_id uuid primary key references public.gardens(id) on delete cascade,
@@ -111,5 +110,3 @@ $$;
 
 grant execute on function public.manage_garden_calendar_subscription(uuid, text, uuid, text[], text[]) to authenticated;
 grant execute on function public.read_garden_calendar_subscription(uuid) to service_role;
-
-commit;

@@ -6,7 +6,6 @@
 -- Import replaces the whole catalogue and is refused unless
 -- myco_meta.settings enables it, which production never does outside a
 -- deliberate one-time load.
-begin;
 
 -- Catalogue tables in dependency order: every foreign key points to an earlier
 -- table or to the table itself. Environment data stays out: administrators,
@@ -168,5 +167,3 @@ $$;
 
 grant execute on function public.catalogue_import_enabled(), public.export_catalogue(),
   public.import_catalogue(jsonb) to authenticated;
-
-commit;

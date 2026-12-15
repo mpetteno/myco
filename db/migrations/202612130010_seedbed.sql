@@ -3,7 +3,6 @@
 -- Each event adds to or takes from the stock of one or more crops: a sowing,
 -- a transplant into a bed, a loss or a discard. The stock of a crop on a day is
 -- the running total of its events, and it may never go below zero.
-begin;
 
 create table public.garden_seedbed_events (
   id uuid primary key,
@@ -117,5 +116,3 @@ $$;
 grant execute on function
   public.record_garden_seedbed_adjustment(uuid, uuid, text, date, text, bigint, text, text)
 to authenticated;
-
-commit;

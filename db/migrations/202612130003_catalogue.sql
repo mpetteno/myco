@@ -9,7 +9,6 @@
 --
 -- Every entry carries a version that the database increments on each change;
 -- clients send the version they loaded and a stale save is refused.
-begin;
 
 create table public.catalogue_administrators (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -1252,5 +1251,3 @@ grant execute on function
   public.save_catalogue_translations(text, uuid, bigint, jsonb),
   public.save_crop(uuid, uuid, bigint, bigint, jsonb, jsonb, text, boolean)
 to authenticated;
-
-commit;

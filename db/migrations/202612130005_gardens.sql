@@ -3,7 +3,6 @@
 -- A garden row is the identity, name, region and initial size. Its layout lives
 -- in drafts and records. Every other garden table is readable through this
 -- table's read policy, so access is decided in one place.
-begin;
 
 create table public.gardens (
   id uuid primary key default gen_random_uuid(),
@@ -200,5 +199,3 @@ $$;
 
 grant execute on function public.delete_garden(uuid, bigint), public.share_garden(uuid, text),
   public.unshare_garden(uuid, uuid), public.list_garden_members(uuid) to authenticated;
-
-commit;

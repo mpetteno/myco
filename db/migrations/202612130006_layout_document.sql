@@ -18,7 +18,6 @@
 -- seedlings).
 --
 -- Every measure is in centimetres on a 5 cm grid.
-begin;
 
 -- ---------------------------------------------------------------------------
 -- Validation
@@ -971,5 +970,3 @@ begin
 exception when sqlstate 'P4510' or sqlstate 'P4511' then return false;
 end;
 $$;
-
-commit;

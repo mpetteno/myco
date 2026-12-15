@@ -2,8 +2,34 @@
  * What the migration runner decides and does with each file, apart from the command line, so it
  * can be tested: which files are pending, changed or unknown against the recorded history, and
  * how one file is applied and recorded. migrate.mjs connects, reports and exits on failure;
- * tests/unit/shared/migration-runner.test.mjs runs these against PGlite.
+ * tests/support/database.mjs applies the files of the test database with the same code, and
+ * tests/unit/shared/migration-runner.test.mjs runs it against PGlite.
  */
+
+import { createHash } from 'node:crypto';
+
+import { MIGRATION_FILE_NAME } from './migration-names.mjs';
+
+/** The runner's history table, created before the first file runs. */
+export const HISTORY_TABLE = `
+  create schema if not exists myco_meta;
+  revoke all on schema myco_meta from public;
+  create table if not exists myco_meta.schema_migrations (
+    version text primary key,
+    name text not null,
+    checksum text not null,
+    applied_at timestamptz not null default now()
+  );`;
+
+/** One file of db/migrations as the runner applies it: its version, name, text and checksum. */
+export function migrationFile(name, sql) {
+  return {
+    version: MIGRATION_FILE_NAME.exec(name)[1],
+    name,
+    sql,
+    checksum: createHash('sha256').update(sql).digest('hex'),
+  };
+}
 
 /**
  * The files against the history recorded in the database (version to row): files not applied
@@ -19,30 +45,55 @@ export function compare(files, history) {
   };
 }
 
-/** Whether a file manages its own transaction: it starts with `begin;`. */
-export const ownsTransaction = (sql) => /^\s*begin\s*;/im.test(sql);
+// Comments, quoted text and dollar-quoted bodies, which hold no statement of the file itself.
+const notStatements = /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$([A-Za-z_]\w*)?\$[\s\S]*?\$\1\$/g;
+
+// The start of a statement that opens, ends or marks a transaction.
+const transactionControl =
+  /^(?:begin|start\s+transaction|commit|end|rollback|abort|savepoint|release|prepare\s+transaction)\b/i;
 
 /**
- * Runs one file and records its version. Files that manage their own transaction run as
- * written, and their version is recorded right after; other files run in one transaction with
- * the record. On failure the transaction is rolled back and the error is thrown.
- * `client` needs only `query(text | { text, values })`.
+ * The first statement of a file that opens, ends or marks a transaction, with its spacing
+ * collapsed, or null. A top-level `end;` is a commit; the `end;` of a function body is not.
+ */
+export function transactionStatement(sql) {
+  const statement = sql
+    .replace(notStatements, ' ')
+    .split(';')
+    .map((text) => text.trim().replace(/\s+/g, ' '))
+    .find((text) => transactionControl.test(text));
+  return statement ?? null;
+}
+
+/** What is wrong with these files ({ name, sql }), in the runner's words: each file that controls its own transaction. */
+export function transactionProblems(files) {
+  return files.flatMap(({ name, sql }) => {
+    const statement = transactionStatement(sql);
+    return statement === null
+      ? []
+      : [
+          `${name} opens or ends its own transaction (${statement}). The runner applies each file in one transaction with its history row: remove it.`,
+        ];
+  });
+}
+
+/**
+ * Runs one file and records its version, both in one transaction: a file is never applied
+ * without its record, or recorded without being applied. A file that controls its own
+ * transaction is refused before it runs. On failure the transaction is rolled back and the
+ * error is thrown. `client` needs only `query(text | { text, values })`.
  */
 export async function applyMigration(client, file) {
-  const record = {
-    text: 'insert into myco_meta.schema_migrations(version, name, checksum) values ($1, $2, $3)',
-    values: [file.version, file.name, file.checksum],
-  };
+  const [problem] = transactionProblems([file]);
+  if (problem) throw new Error(problem);
   try {
-    if (ownsTransaction(file.sql)) {
-      await client.query(file.sql);
-      await client.query(record);
-    } else {
-      await client.query('begin');
-      await client.query(file.sql);
-      await client.query(record);
-      await client.query('commit');
-    }
+    await client.query('begin');
+    await client.query(file.sql);
+    await client.query({
+      text: 'insert into myco_meta.schema_migrations(version, name, checksum) values ($1, $2, $3)',
+      values: [file.version, file.name, file.checksum],
+    });
+    await client.query('commit');
   } catch (error) {
     await client.query('rollback').catch(() => {});
     throw error;
