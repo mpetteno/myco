@@ -23,9 +23,21 @@ const signingKey = secret && /^[0-9a-f]{64}$/i.test(secret) ? importCalendarSign
 const supabaseUrl = Deno.env.get('SUPABASE_URL');
 const auth = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
+// The `default` key of a JSON key map, or the older single-key variable. A map that does not parse,
+// or has no string `default`, counts as missing, so the function answers 503 instead of failing to load.
 function projectKey(mapVariable: string, legacyVariable: string): string | undefined {
-  const keys = Deno.env.get(mapVariable);
-  return (keys ? JSON.parse(keys).default : undefined) ?? Deno.env.get(legacyVariable);
+  return defaultKey(Deno.env.get(mapVariable)) ?? Deno.env.get(legacyVariable);
+}
+
+function defaultKey(keys: string | undefined): string | undefined {
+  if (!keys) return undefined;
+  try {
+    const map: unknown = JSON.parse(keys);
+    const key = map && typeof map === 'object' ? (map as { default?: unknown }).default : undefined;
+    return typeof key === 'string' ? key : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const publishableKey = projectKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');

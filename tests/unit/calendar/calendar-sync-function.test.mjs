@@ -119,11 +119,7 @@ test('without a signing key every request is unavailable', async () => {
 });
 
 for (const malformed of ['{x', 'null'])
-  test(
-    `a malformed key map ${malformed} leaves the function unavailable, not broken`,
-    { todo: 'red: the function fails to load (Stage 2)' },
-    async () => {
-      const { send } = await deployed({ SUPABASE_PUBLISHABLE_KEYS: malformed });
-      assert.equal((await send('POST', '/calendar-sync', { body: manageBody })).status, 503);
-    },
-  );
+  test(`a malformed key map ${malformed} leaves the function unavailable, not broken`, async () => {
+    const { send } = await deployed({ SUPABASE_PUBLISHABLE_KEYS: malformed });
+    assert.equal((await send('POST', '/calendar-sync', { body: manageBody })).status, 503);
+  });
