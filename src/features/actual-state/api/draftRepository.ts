@@ -26,21 +26,24 @@ const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_b
 
 export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]> {
   const client = getSupabaseClient();
-  const labelsRequest = client.rpc('list_garden_draft_creators', { p_garden_id: gardenId });
-  const read = await readAll((from, to) =>
-    client
-      .from('garden_drafts')
-      .select(draftColumns)
-      .eq('garden_id', gardenId)
-      .order('created_at')
-      .order('id')
-      .range(from, to),
-  );
+  // The labels go out beside the pages; a failure there leaves the list without names, marked.
+  const [labelsAnswer, read] = await Promise.all([
+    client.rpc('list_garden_draft_creators', { p_garden_id: gardenId }).then((answer) => answer),
+    readAll((from, to) =>
+      client
+        .from('garden_drafts')
+        .select(draftColumns)
+        .eq('garden_id', gardenId)
+        .order('created_at')
+        .order('id')
+        .range(from, to),
+    ),
+  ]);
   if (read.error) throw timelineError(read.error);
   const rows: GardenDraftSummary[] = (read.data as unknown as readonly Row[]).map(summary);
-  const { data } = await labelsRequest;
+  if (labelsAnswer.error) return rows.map((row) => ({ ...row, creatorLabelMissing: true }));
   const labels = new Map(
-    ((data as readonly { user_id: string; display_label: string | null }[] | null) ?? []).map((row) => [
+    ((labelsAnswer.data as readonly { user_id: string; display_label: string | null }[] | null) ?? []).map((row) => [
       row.user_id,
       row.display_label ?? undefined,
     ]),

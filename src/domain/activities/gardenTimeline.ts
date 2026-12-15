@@ -23,6 +23,8 @@ export type GardenDraftSummary = {
   readonly closedAt?: string;
   readonly createdBy?: string;
   readonly creatorLabel?: string;
+  /** The creator labels could not be read with the list: the picker says so. */
+  readonly creatorLabelMissing?: boolean;
 };
 
 export type GardenDraft = GardenDraftSummary & { readonly document: GardenDocument };

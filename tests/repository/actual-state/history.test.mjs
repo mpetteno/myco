@@ -214,29 +214,25 @@ test('a refused activity request shows the message for its code, and only a chan
   assert.equal(unknown.translationKey, 'timeline.connection');
 });
 
-test(
-  'the creator labels are asked for beside the draft pages, and a failed labels request still lists the drafts',
-  { todo: 'red: the labels request is sent after the pages and its failure is ignored (Stage 2)' },
-  async () => {
-    const draftRow = {
-      id: 'draft-a',
-      garden_id: 'garden-a',
-      created_by: 'editor-b',
-      title: 'Spring',
-      version: 2,
-      created_at: '2026-03-01',
-      updated_at: '2026-03-09',
-      closed_at: null,
-    };
-    const { requests } = fakeSupabase(({ url }) =>
-      url.pathname.endsWith('list_garden_draft_creators')
-        ? { data: { code: '57014', message: 'timeout' }, status: 500 }
-        : { data: [draftRow] },
-    );
-    const drafts = await repository.listDrafts('garden-a');
-    assert.ok(requests[0].url.pathname.endsWith('list_garden_draft_creators'), 'the labels request goes out first');
-    assert.equal(drafts.length, 1);
-    assert.equal(drafts[0].creatorLabel, undefined);
-    assert.equal(drafts[0].creatorLabelMissing, true);
-  },
-);
+test('the creator labels are asked for beside the draft pages, and a failed labels request still lists the drafts', async () => {
+  const draftRow = {
+    id: 'draft-a',
+    garden_id: 'garden-a',
+    created_by: 'editor-b',
+    title: 'Spring',
+    version: 2,
+    created_at: '2026-03-01',
+    updated_at: '2026-03-09',
+    closed_at: null,
+  };
+  const { requests } = fakeSupabase(({ url }) =>
+    url.pathname.endsWith('list_garden_draft_creators')
+      ? { data: { code: '57014', message: 'timeout' }, status: 500 }
+      : { data: [draftRow] },
+  );
+  const drafts = await repository.listDrafts('garden-a');
+  assert.ok(requests[0].url.pathname.endsWith('list_garden_draft_creators'), 'the labels request goes out first');
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].creatorLabel, undefined);
+  assert.equal(drafts[0].creatorLabelMissing, true);
+});
