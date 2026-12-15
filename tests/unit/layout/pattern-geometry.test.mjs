@@ -134,7 +134,6 @@ test('malformed patterns, impossible fits and aggregate candidate limits fail wi
     (a) => (a.rowCount = 1),
     (a) => (a.rowCount = undefined),
     (a) => (a.rowSpacingCm = NaN),
-    (a) => (a.plant = {}),
     (a) => (a.clearancesCm = { left: 10 }),
     (a) => (a.widthCm = 25),
   ]) {

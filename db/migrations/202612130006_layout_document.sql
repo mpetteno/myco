@@ -154,7 +154,7 @@ declare
   row_count numeric; chosen_rows numeric; count numeric; candidates numeric := 0;
   gap numeric;
 begin
-  if jsonb_typeof(area) is distinct from 'object' or area ?| array['plant','plantSpacingCm'] then return -1; end if;
+  if jsonb_typeof(area) is distinct from 'object' then return -1; end if;
   pattern := area->'pattern'; kind := pattern->>'kind';
   if jsonb_typeof(pattern) is distinct from 'object' or coalesce(kind,'') not in ('single','alternating','in-row') then return -1; end if;
   if kind='single' then
@@ -257,7 +257,6 @@ declare
 begin
   if jsonb_typeof(beds) is distinct from 'array' then return false; end if;
   for bed in select jsonb_array_elements(beds) loop
-    if bed ? 'plantingPlan' or bed ? 'mulchPlan' then return false; end if;
     if not (bed ? 'areaPlan') then continue; end if;
     plan := bed->'areaPlan';
     if jsonb_typeof(plan) is distinct from 'object'
@@ -401,8 +400,7 @@ begin
       or jsonb_typeof(bin->'name') is distinct from 'string'
       or length(btrim(bin->>'name')) not between 1 and 100
       or jsonb_typeof(bin->'xCm') is distinct from 'number'
-      or jsonb_typeof(bin->'yCm') is distinct from 'number'
-      or bin ?| array['areaPlan','plantingPlan','mulchPlan'] then
+      or jsonb_typeof(bin->'yCm') is distinct from 'number' then
       return false;
     end if;
     if bin->>'shape'='cube' and jsonb_typeof(bin->'sideCm')='number' then

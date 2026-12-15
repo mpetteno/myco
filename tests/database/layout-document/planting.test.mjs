@@ -4,7 +4,7 @@ import { after, afterEach, beforeEach, test } from 'node:test';
 import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
-import { bed, planV5, snapshot } from '../../support/fixtures/planting.mjs';
+import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/patterns.ts', 'planting-db');
@@ -147,22 +147,11 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
   const huge = { widthCm: 1000, lengthCm: 1000 };
   const oversized = cropPlan(area({ ...huge, rowCount: null, plantSpacingCm: 0.5, rowSpacingCm: 0.5 }));
   assert.equal(await agree(oversized, huge), false);
-  // Plans from before version 6, stored on the bed or as an older area plan, are not accepted.
-  for (const legacy of [1, 2, 3, 4, 5].map((version) => planV5({ version }))) {
-    assert.equal(
-      (
-        await db.query('select private.valid_area_plans($1) as valid', [
-          JSON.stringify([{ ...bed, plantingPlan: legacy }]),
-        ])
-      ).rows[0].valid,
-      false,
-    );
-    assert.equal(await serverValid({ ...cropPlan(), version: legacy.version }), false);
-  }
+  // Area plans from before version 6 are not accepted.
+  for (const version of [1, 2, 3, 4, 5]) assert.equal(await serverValid({ ...cropPlan(), version }), false);
   const { version } = await startDraft();
   for (const value of [cropPlan(area({ xCm: 1 })), oversized, { ...cropPlan(), version: 5 }])
     await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], version), '22023');
-  await rejectsWith(saveBeds([{ ...bed, plantingPlan: planV5() }], version), '22023');
   const loaded = await stored();
   assert.equal(loaded.version, version);
   assert.equal(loaded.document.beds[0].xCm, 20, 'failed saves leave the previous layout intact');

@@ -79,7 +79,6 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
     { ...bin, radiusCm: 28 },
     { ...bin, heightCm: 0 },
     { ...bin, id: bed.id },
-    { ...bin, areaPlan: {} },
   ])
     await rejectsWith(save(garden, { ...base, composters: [invalid] }), '22023');
   await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, id: id() }] }), '22023');

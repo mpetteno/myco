@@ -118,8 +118,6 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
     (a) => (a.clearancesCm = { left: 10 }),
     (a) => (a.clearancesCm = { left: 16 }),
     (a) => (a.clearancesCm = { unknown: 20 }),
-    (a) => (a.plant = {}),
-    (a) => (a.plantSpacingCm = 20),
     (a) => (a.purpose = 'green_manure'),
     (a) => (a.mulch = null),
   ];
@@ -151,7 +149,7 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
   );
 });
 
-test('pattern rows sit beside broadcast areas; legacy fields and overlapping bounds are rejected', async () => {
+test('pattern rows sit beside broadcast areas; older plans and overlapping bounds are rejected', async () => {
   const document = {
     ...bed,
     widthCm: 200,
@@ -159,7 +157,6 @@ test('pattern rows sit beside broadcast areas; legacy fields and overlapping bou
   };
   assert.equal(model.validateAreaPlan(document.areaPlan, document), null);
   assert.equal(await serverValid(document), true);
-  assert.equal(await serverValid({ ...document, plantingPlan: {} }), false);
   // Plans saved before patterns existed describe a row with plain crop fields.
   assert.equal(await serverValid({ ...bed, areaPlan: plainPlan(plainRows()) }), false);
   assert.equal(await serverValid({ ...bed, areaPlan: { ...plainPlan(plainRows()), version: 6 } }), false);

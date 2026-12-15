@@ -4,7 +4,6 @@ import { after, before, test } from 'node:test';
 import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { rows, broadcast, areaPlan, plainPlan, plainRows, bed } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
-import { planV5, areaV2 } from '../../support/fixtures/planting.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/areas.ts', 'clearances-db');
 
@@ -100,7 +99,6 @@ test('database rejects malformed overrides, crop-minimum violations, unsupported
     { ...bed, areaPlan: areaPlan(broadcast({ clearancesCm: { top: 20 } })) },
     { ...bed, areaPlan: plainPlan(plainRows({ clearancesCm: {} })) },
     { ...bed, areaPlan: { ...areaPlan(rows({ clearancesCm: {} })), version: 4 } },
-    { ...bed, plantingPlan: planV5({ version: 3, areas: [areaV2({ clearancesCm: {} })] }) },
     {
       ...bed,
       widthCm: 200,

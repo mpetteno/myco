@@ -192,10 +192,7 @@ export function validateComposters(
       !bin.name.trim() ||
       bin.name.trim().length > MAX_NAME_LENGTH ||
       !validComposterShape(bin) ||
-      !validPosition(bin, footprintSize(bin)) ||
-      'areaPlan' in bin ||
-      'plantingPlan' in bin ||
-      'mulchPlan' in bin
+      !validPosition(bin, footprintSize(bin))
     )
       return t('composter.invalidDetails');
     const bounds = composterBounds(bin);

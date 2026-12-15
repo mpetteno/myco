@@ -47,8 +47,6 @@ export function validateAreaPlan(value: unknown, bed: GardenDimensions, t: Trans
 }
 
 function validateRow(area: PatternRowArea, t: Translator): string | null {
-  // A row names its crops in its pattern only.
-  if ('plant' in area || 'plantSpacingCm' in area) return t('planting.validation.patternSelections');
   const invalid = validateRowPattern(area.pattern, t);
   if (invalid) return invalid;
   const occupied = area.occupiedPlantPositions;

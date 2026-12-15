@@ -5,7 +5,6 @@ import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { areaPlan, rows, broadcast, unplanted, plainPlan, plainRows, bed } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
-import { planV5 } from '../../support/fixtures/planting.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/areas.ts', 'areas-db');
 
@@ -172,13 +171,6 @@ test('the database accepts only version 6 area plans', async () => {
     for (const plan of [plainPlan(plainRows()), areaPlan(rows())])
       assert.equal(await serverValid({ ...plan, version }), false);
   assert.equal(await serverValid(areaPlan(rows())), true);
-  for (const key of ['plantingPlan', 'mulchPlan']) {
-    const beds = [{ ...bed, areaPlan: areaPlan(unplanted({ prepared: true })), [key]: planV5() }];
-    assert.equal(
-      (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify(beds)])).rows[0].valid,
-      false,
-    );
-  }
 });
 
 test('area plans are checked when a draft is saved and when it is recorded', async () => {

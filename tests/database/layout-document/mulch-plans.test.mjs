@@ -4,7 +4,7 @@ import { after, afterEach, beforeEach, test } from 'node:test';
 import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { areaPlan, bed, rows, unplanted } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
-import { chips, mulchPlan, straw } from '../../support/fixtures/mulch.mjs';
+import { chips, straw } from '../../support/fixtures/mulch.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/areas.ts', 'mulch-plans-db');
@@ -120,14 +120,11 @@ test('database and client reject off-grid, cropped, overlapping, duplicate and m
   const narrow = { ...bed, widthCm: 95 };
   assert.ok(model.validateAreaPlan(areaPlan(covered()), narrow));
   assert.equal(await serverValid([{ ...narrow, areaPlan: areaPlan(covered()) }]), false);
-  // Mulch saved beside the plan, as older versions of the app did, is not accepted.
-  assert.equal(await serverValid([{ ...bed, mulchPlan: mulchPlan() }]), false);
   await startDraft();
   const before = await stored();
   for (const beds of [
     [{ ...bed, areaPlan: areaPlan(covered({ xCm: 1 })) }],
     [{ ...narrow, areaPlan: areaPlan(covered()) }],
-    [{ ...bed, mulchPlan: mulchPlan() }],
   ])
     await rejectsWith(save(beds, before.version), '22023');
   assert.deepEqual(await stored(), before);

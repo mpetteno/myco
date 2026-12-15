@@ -152,8 +152,6 @@ export function planCorpus() {
   each('single', 'pattern kind', ['sections', 'other', undefined, 1], (kind) =>
     patternPlan(withPattern('single', { kind })),
   );
-  add('single/crop fields on the row', patternPlan(single({ plant: { ...snapshot } })));
-  add('single/spacing on the row', patternPlan(single({ plantSpacingCm: 30 })));
   each('crop', 'value', [null, 'crop', 7, {}], (plant) => patternPlan(withPattern('single', { plant })));
   for (const field of ['id', 'name', 'familyId', 'familyName'])
     each('crop', field, ['', ' ', 'c'.repeat(128), 'c'.repeat(129), 7, undefined], (value) =>
@@ -259,7 +257,6 @@ export function planCorpus() {
       ),
     );
     add(`${kind}/extra field`, patternPlan(withPattern(kind, { plantSpacingCm: 30 })));
-    add(`${kind}/crop fields on the row`, patternPlan(patternArea(kind, { plant: { ...snapshot } })));
     each(kind, 'row count', [null, 1, 2, 3, 15, 16], (rowCount) => patternPlan(patternArea(kind, { rowCount })));
     each(kind, 'narrow area, width', [30, 35, 40, 50], (widthCm) =>
       patternPlan(patternArea(kind, { widthCm, rowCount: null })),
