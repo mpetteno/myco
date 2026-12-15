@@ -27,6 +27,7 @@ import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCo
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -112,6 +113,7 @@ export function TimelineDialog({
     );
     if (checked.error !== null) {
       save.setError(checked.error);
+      focusFirstInvalid(form.current);
       return false;
     }
     const { event: record, actual, actualProductAmount } = checked;
@@ -130,7 +132,7 @@ export function TimelineDialog({
   }
 
   const content = (
-    <form data-timeline-form ref={form} onSubmit={(event) => void submit(event)} className="space-y-4">
+    <form data-timeline-form ref={form} noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
       {inline && <h3 className="font-semibold">{label}</h3>}
       <Hint size="sm">{t(actionHelpKey(action, !!task?.draftActivity))}</Hint>
       {save.error && <ErrorText role="alert">{save.error}</ErrorText>}

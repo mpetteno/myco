@@ -33,18 +33,14 @@ const render = (kind, saved) =>
     ),
   );
 
-test(
-  'a border distance off the 5 cm grid shows the app message',
-  { todo: "red: the plant entry form lets the browser's own check stop the submit (Stage 2)" },
-  async () => {
-    await render('plant', []);
-    await type('catalogue-entry-name', 'Lettuce');
-    await choose('catalogue-family', 'family-a');
-    await type('catalogue-border-distance', '12');
-    await act(async () => document.querySelector('form').requestSubmit());
-    assert.match(document.body.textContent, /steps of 5 cm/);
-  },
-);
+test('a border distance off the 5 cm grid shows the app message', async () => {
+  await render('plant', []);
+  await type('catalogue-entry-name', 'Lettuce');
+  await choose('catalogue-family', 'family-a');
+  await type('catalogue-border-distance', '12');
+  await act(async () => document.querySelector('form').requestSubmit());
+  assert.match(document.body.textContent, /steps of 5 cm/);
+});
 
 test('the plant-type catalogue form loads, validates and submits its border-distance property', async () => {
   const saved = [];

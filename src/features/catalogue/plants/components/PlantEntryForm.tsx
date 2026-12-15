@@ -19,6 +19,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -81,6 +82,7 @@ export function PlantEntryForm({
     const problem = kind === 'plant' ? validatePlantDetails(plantDetails, t) : validateDetails(details, t);
     if (problem) {
       save.fail(problem);
+      focusFirstInvalid(formRef.current);
       return;
     }
     return save.run(async () => {
@@ -89,7 +91,7 @@ export function PlantEntryForm({
     });
   }
   return (
-    <form ref={formRef} onSubmit={submit} className="space-y-4">
+    <form ref={formRef} noValidate onSubmit={submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
       <h3 className="font-semibold">{current ? display.name(table, current) : t(newEntryHeading(kind, readOnly))}</h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}

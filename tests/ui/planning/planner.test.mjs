@@ -804,16 +804,12 @@ async function openRecordWholeDraft(t) {
   await act(async () => field('I confirm').click());
 }
 
-test(
-  'a future date on the whole-draft record shows the app message',
-  { todo: "red: the record form lets the browser's own check stop the submit (Stage 2)" },
-  async (t) => {
-    await openRecordWholeDraft(t);
-    await change(currentForm().querySelector('input[type="date"]'), '2026-03-20');
-    await submit();
-    assert.match(currentForm().querySelector('[role="alert"]')?.textContent ?? '', /Choose today or an earlier date/);
-  },
-);
+test('a future date on the whole-draft record shows the app message', async (t) => {
+  await openRecordWholeDraft(t);
+  await change(currentForm().querySelector('input[type="date"]'), '2026-03-20');
+  await submit();
+  assert.match(currentForm().querySelector('[role="alert"]')?.textContent ?? '', /Choose today or an earlier date/);
+});
 
 test('recording the whole draft makes that Plan version read-only without scheduling draft edits', async (t) => {
   await openRecordWholeDraft(t);

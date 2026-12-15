@@ -36,8 +36,6 @@ type FormLeave = {
   discard: () => void;
   /** Why the form cannot be saved now. The leave prompt shows it and turns Save off. */
   saveUnavailable?: string;
-  /** Whether the browser checks the fields before a save from the leave prompt. On unless false. */
-  validateForm?: boolean;
   /** Shown in the leave prompt in place of the general explanation. */
   help?: string;
 };
@@ -57,7 +55,6 @@ export function useFormLeave({
   submit,
   discard,
   saveUnavailable,
-  validateForm = true,
   help,
 }: FormLeave): RefObject<HTMLFormElement | null> {
   const navigation = useWorkspaceNavigation();
@@ -72,11 +69,13 @@ export function useFormLeave({
       help,
       discard: () => latest.current.discard(),
       save: async () => {
-        if (latest.current.pending || (validateForm && !form.current?.reportValidity())) return false;
+        // A form that sets noValidate checks its fields in its own submit; any other is checked by the browser.
+        const element = form.current;
+        if (latest.current.pending || (element && !element.noValidate && !element.reportValidity())) return false;
         return (await latest.current.submit({ preventDefault() {} } as FormEvent<HTMLFormElement>)) === true;
       },
     });
-  }, [register, latest, dirty, pending, saveUnavailable, validateForm, help]);
+  }, [register, latest, dirty, pending, saveUnavailable, help]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();

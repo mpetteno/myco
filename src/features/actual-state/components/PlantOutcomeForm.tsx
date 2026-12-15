@@ -17,6 +17,7 @@ import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -63,6 +64,7 @@ export function PlantOutcomeForm({
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const pending = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
   const label = t(outcomeActionLabels[kind]);
   const today = dayKey();
 
@@ -70,20 +72,14 @@ export function PlantOutcomeForm({
     if (pending.current || conflict || !groups.size) return;
     if (!parseDay(fields.date) || fields.date > dayKey()) {
       setError(t('plants.invalidDate'));
+      focusFirstInvalid(form.current);
       return;
     }
-    const selected: PlantOutcomeGroupInput[] = [];
-    for (const [cropKey, group] of groups) {
-      const field = fields.weights[cropKey]?.trim();
-      const weightGrams = kind !== 'dead' && field ? Number(field) : null;
-      if (
-        weightGrams !== null &&
-        (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > MAX_HARVEST_GRAMS)
-      ) {
-        setError(t('plants.weightInvalid'));
-        return;
-      }
-      selected.push({ cropKey, positions: group.positions, weightGrams });
+    const selected = outcomeGroups(groups, fields.weights, kind);
+    if (!selected) {
+      setError(t('plants.weightInvalid'));
+      focusFirstInvalid(form.current);
+      return;
     }
     pending.current = true;
     setSaving(true);
@@ -103,6 +99,8 @@ export function PlantOutcomeForm({
   return (
     <Sheet title={label} dismissible={!saving} onClose={onClose} phone={{ full: true }}>
       <form
+        ref={form}
+        noValidate
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -178,4 +176,21 @@ export function PlantOutcomeForm({
       </form>
     </Sheet>
   );
+}
+
+// The groups to save with their weights in grams, or null when a weight is not a whole number in range.
+function outcomeGroups(
+  groups: ReadonlyMap<string, { positions: string[] }>,
+  weights: Readonly<Record<string, string>>,
+  kind: PlantOutcomeKind,
+): PlantOutcomeGroupInput[] | null {
+  const selected: PlantOutcomeGroupInput[] = [];
+  for (const [cropKey, group] of groups) {
+    const field = weights[cropKey]?.trim();
+    const weightGrams = kind !== 'dead' && field ? Number(field) : null;
+    if (weightGrams !== null && (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > MAX_HARVEST_GRAMS))
+      return null;
+    selected.push({ cropKey, positions: group.positions, weightGrams });
+  }
+  return selected;
 }

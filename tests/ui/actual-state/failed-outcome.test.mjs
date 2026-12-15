@@ -36,22 +36,19 @@ test('a plant outcome that fails to save keeps the form as filled in and says wh
   assert.equal(f().historyEvents.length, 1);
 });
 
-test(
-  'a plant outcome dated tomorrow shows the app message',
-  { todo: "red: the outcome form lets the browser's own check stop the submit (Stage 2)" },
-  async () => {
-    const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
-    const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-    await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
-    await click('Select fixture bed');
-    await click('Inspect bed');
-    await act(async () => canvasProps().selection.onSelect(area.id));
-    await click('Select plants');
-    await click('Select all');
-    await click('Mark dead');
-    await change(field('Date of harvest or loss'), shiftDay(day(), 1));
-    await submit();
-    assert.match(currentForm().querySelector('[role="alert"]')?.textContent ?? '', /Choose today or an earlier date/);
-    assert.equal(f().historyEvents.length, 1);
-  },
-);
+test('a plant outcome dated tomorrow shows the app message', async () => {
+  const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
+  const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({ historyEvents: [record('plants', shiftDay(day(), -1), recorded)] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  await act(async () => canvasProps().selection.onSelect(area.id));
+  await click('Select plants');
+  await click('Select all');
+  await click('Mark dead');
+  await change(field('Date of harvest or loss'), shiftDay(day(), 1));
+  await submit();
+  assert.match(currentForm().querySelector('[role="alert"]')?.textContent ?? '', /Choose today or an earlier date/);
+  assert.equal(document.activeElement, field('Date of harvest or loss'));
+  assert.equal(f().historyEvents.length, 1);
+});
