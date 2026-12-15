@@ -42,6 +42,25 @@ export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {})
 }
 
 /**
+ * Builds a database once with `build`, which returns `{ db, ...values }`, and gives
+ * each call its own copy of that database with a copy of the values. A copy is opened
+ * from a dump kept in this process, so it cannot go stale. Settings of the build's
+ * session (`actAs`) are not copied: each copy starts as the superuser.
+ */
+export function databaseCopies(build) {
+  let template;
+  return async () => {
+    template ??= build().then(async ({ db, ...values }) => {
+      const dump = await db.dumpDataDir('none');
+      await db.close();
+      return { dump, values };
+    });
+    const { dump, values } = await template;
+    return { db: await PGlite.create({ loadDataDir: dump }), ...structuredClone(values) };
+  };
+}
+
+/**
  * Chooses who the session acts as. A user id alone is a signed-in user. No user
  * and no role is the superuser. A role with no user is that role without an
  * account: `anon` for a visitor, `service_role` for an Edge Function.

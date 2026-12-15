@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { actAs, createDatabase, databaseCopies } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 
@@ -19,7 +19,8 @@ const location = {
   regionCode: 'IT-25',
 };
 
-async function setup() {
+// The catalogue every test starts from, built once; each test gets its own copy.
+const setup = databaseCopies(async () => {
   const db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
@@ -65,7 +66,7 @@ async function setup() {
   ).rows[0];
   const loaded = (await db.query('select * from public.plant_cultivars where id=$1', [cultivar.id])).rows[0];
   return { db, crop, cultivar: loaded, material, profile, entry, parentCare, family };
-}
+});
 
 // A garden whose draft and record both hold snapshots of the crop, cultivar and material.
 async function documents(fixture, areas) {
