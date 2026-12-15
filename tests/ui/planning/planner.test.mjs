@@ -1106,23 +1106,19 @@ test('a planner left open past midnight takes the new day on window focus', asyn
   assert.equal(field('Date').value, '2026-03-11');
 });
 
-test(
-  'a seed count field can be emptied while typing a new count',
-  { todo: 'red: Backspace on the last digit puts the count back (Stage 2)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-    await open(transplantReadinessFixture());
-    await editDraft();
-    await click('Plan draft');
-    const sowing = planCards('Seedbed sowing')[0];
-    if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
-    const seeds = () => field('Seeds for Herbs · Area 1');
-    assert.equal(seeds().value, '8');
-    await change(seeds(), '');
-    assert.equal(seeds().value, '', 'the field stays empty');
-    await change(seeds(), '1');
-    await change(seeds(), '12');
-    assert.equal(seeds().value, '12');
-    assert.match(activityRow('Seedbed sowing').textContent, /12 planned seeds/);
-  },
-);
+test('a seed count field can be emptied while typing a new count', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(transplantReadinessFixture());
+  await editDraft();
+  await click('Plan draft');
+  const sowing = planCards('Seedbed sowing')[0];
+  if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
+  const seeds = () => field('Seeds for Herbs · Area 1');
+  assert.equal(seeds().value, '8');
+  await change(seeds(), '');
+  assert.equal(seeds().value, '', 'the field stays empty');
+  await change(seeds(), '1');
+  await change(seeds(), '12');
+  assert.equal(seeds().value, '12');
+  assert.match(activityRow('Seedbed sowing').textContent, /12 seeds to sow/);
+});
