@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { assertNoHistoryWrite, historySnapshot } from '../../support/editor.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
@@ -38,6 +39,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   area.mulch = [{ id: 'kept-layer', material: straw }];
   area.clearancesCm = { left: 20 };
   await openBed({ ...bed, areaPlan: patternPlan(area) }, replacementOptions());
+  const history = historySnapshot();
   await click('Suggestions');
   assert.equal(document.getElementById('suggestion-component').value, 'a');
   await choose('suggestion-component', 'b');
@@ -64,7 +66,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   assert.deepEqual(latestPlan(), patternPlan(area));
   await click('Redo');
   assert.deepEqual(latestPlan(), updated);
-  assert.equal((globalThis.__editorFixture.eventWrites ?? []).length, 0);
+  assertNoHistoryWrite(history);
   await click('Back to garden');
   await click('Edit bed');
   await selectArea();

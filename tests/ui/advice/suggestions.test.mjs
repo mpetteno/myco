@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { assertNoHistoryWrite, historySnapshot } from '../../support/editor.mjs';
 import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
@@ -76,6 +77,7 @@ async function useSuggested(label) {
 test('automatic suggestions are read-only until chosen and apply atomically with geometry and mulch preserved', async () => {
   const original = rows({ mulch: [{ id: 'layer', material: straw }] });
   await openBed({ ...bed, areaPlan: areaPlan(original) }, suggestionOptions());
+  const history = historySnapshot();
   await click('Suggestions');
   assert.ok(suggestionsPanel());
   assert.match(suggestionsPanel().textContent, /Lombardia/);
@@ -89,7 +91,7 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   assert.deepEqual(saved.mulch, original.mulch);
   assert.equal(globalThis.__editorFixture.saves.length, 1);
   assert.equal(globalThis.__editorFixture.suggestionReads, reads, 'plan edits recompute locally');
-  assert.equal(globalThis.__editorFixture.eventWrites, undefined);
+  assertNoHistoryWrite(history);
   await click('Focus area');
   assert.ok(suggestionsPanel());
   assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
@@ -130,6 +132,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
       },
     ],
   });
+  const history = historySnapshot();
   await click('Suggestions');
   const preview = [...suggestionsPanel().querySelectorAll('details')].find((item) =>
     item.querySelector('summary').textContent.startsWith('Area 1'),
@@ -149,7 +152,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   assert.equal(fixture.saves.at(-1).beds[0].areaPlan.areas[1].pattern.plant.id, neighbor.pattern.plant.id);
   assert.equal(card().textContent, recommendation);
   assert.match(preview.textContent, /Last recorded crops · Recorded lettuce/);
-  assert.equal(fixture.eventWrites, undefined);
+  assertNoHistoryWrite(history);
 
   await selectArea(neighbor.id);
   await click('Edit area');

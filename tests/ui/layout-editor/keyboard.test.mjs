@@ -3,7 +3,7 @@ import { after, afterEach, test } from 'node:test';
 
 import { JSDOM } from 'jsdom';
 
-import { loadEditor, cleanupEditor } from '../../support/editor.mjs';
+import { assertNoHistoryWrite, cleanupEditor, historySnapshot, loadEditor } from '../../support/editor.mjs';
 import { rows, broadcast, areaPlan } from '../../support/fixtures/areas.mjs';
 import { straw, chips } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
@@ -80,7 +80,6 @@ async function open(beds = [bed], options = {}) {
     saves: [],
     save: async () => {},
     historyEvents: [],
-    eventWrites: [],
     historyDocument: document,
     seedMixtures: [],
     mulchCatalogue: { isAdmin: false, types: [straw, chips] },
@@ -133,6 +132,7 @@ const source = () =>
 test('garden copy/paste, undo and both redo shortcuts restore complete beds through autosave', async () => {
   const original = { ...bed, areaPlan: areaPlan(source()) };
   await open([original]);
+  const history = historySnapshot();
   await key('c', { metaKey: true });
   await key('v', { metaKey: true });
   assert.equal(globalThis.__gardenCanvas.beds.length, 2);
@@ -146,7 +146,7 @@ test('garden copy/paste, undo and both redo shortcuts restore complete beds thro
   await key('y');
   assert.deepEqual(globalThis.__gardenCanvas.beds[1], copied);
   assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[1], copied);
-  assert.equal(globalThis.__editorFixture.eventWrites.length, 0);
+  assertNoHistoryWrite(history);
 });
 
 test('a no-op move preserves redo while a new real edit discards it', async () => {

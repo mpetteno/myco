@@ -3,6 +3,7 @@
  * and, unless a test asks for the real one, for the canvas.
  */
 
+import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
@@ -190,3 +191,15 @@ export const loadEditor = () =>
   });
 
 export const cleanupEditor = cleanupModules;
+
+/** A copy of the history records the editor stand-ins hold now, for `assertNoHistoryWrite`. */
+export const historySnapshot = () => structuredClone(globalThis.__editorFixture.historyEvents ?? []);
+
+/** Fails when the screen recorded, edited or deleted history, or wrote a draft, since `before` was taken. */
+export function assertNoHistoryWrite(before) {
+  const fixture = globalThis.__editorFixture;
+  assert.deepEqual(fixture.historyEvents ?? [], before, 'no history record was written');
+  assert.equal(fixture.historyEdits, undefined, 'no history record was edited');
+  assert.equal(fixture.historyDeletes, undefined, 'no history record was deleted');
+  assert.equal(fixture.draftWrites, undefined, 'no draft was written');
+}

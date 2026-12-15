@@ -39,33 +39,54 @@ test('broadcast quantities use the entire surface and weight composition, in gra
   assert.match(model.validateAreaPlan(areaPlan(broadcast({ densityUnit: 'seeds_m2' })), bed), /grams/);
 });
 
-test('malformed snapshots, invalid density, overlapping areas and duplicated mulch are rejected', () => {
-  const mix = mixture();
-  mix.components[0].percentage = 59;
-  const malformed = [
-    null,
-    {},
-    areaPlan(null),
-    areaPlan(unplanted({ xCm: 1 })),
-    areaPlan(unplanted({ widthCm: 105 })),
-    areaPlan(rows(), unplanted({ id: 'another' })),
-    areaPlan(broadcast({ density: 0 })),
-    areaPlan(broadcast({ density: Infinity })),
-    areaPlan(broadcast({ sowing: { kind: 'mixture', mixture: mix } })),
+// Returns the message key, so a case fails when another rule refuses the plan first.
+const keyOf = (key) => key;
+const fiftyNinePercent = mixture();
+fiftyNinePercent.components[0].percentage = 59;
+
+for (const [name, plan, key] of [
+  ['a missing plan', null, 'planting.validation.invalidPlan'],
+  ['a plan with no fields', {}, 'planting.validation.invalidPlan'],
+  ['a missing area', areaPlan(null), 'planting.validation.invalidArea'],
+  ['an area off the 5 cm grid', areaPlan(rows({ xCm: 1 })), 'planting.validation.areaFields'],
+  ['an area wider than the bed', areaPlan(rows({ widthCm: 105 })), 'planting.validation.areaInside'],
+  ['two areas that overlap', areaPlan(rows(), rows({ id: 'another' })), 'planting.validation.areaOverlap'],
+  [
+    'two areas with one id',
+    areaPlan(rows({ lengthCm: 100 }), rows({ yCm: 100, lengthCm: 100 })),
+    'planting.validation.areaFields',
+  ],
+  ['a sowing density of 0', areaPlan(broadcast({ density: 0 })), 'planting.validation.density'],
+  ['an endless sowing density', areaPlan(broadcast({ density: Infinity })), 'planting.validation.density'],
+  [
+    'a mixture whose shares add up to 99%',
+    areaPlan(broadcast({ sowing: { kind: 'mixture', mixture: fiftyNinePercent } })),
+    'planting.validation.percentages',
+  ],
+  [
+    'green manure with no mixture',
     areaPlan(broadcast({ sowing: null, mulch: [{ id: 'layer', material: straw }] })),
+    'planting.validation.greenMixture',
+  ],
+  [
+    'a row crop with missing snapshot fields',
     areaPlan(rows({ plant: { name: 'Missing snapshot fields' } })),
-    areaPlan(unplanted({ purpose: 'invalid' })),
+    'planting.validation.invalidSingle',
+  ],
+  ['an unknown purpose', areaPlan(rows({ purpose: 'invalid' })), 'planting.validation.areaFields'],
+  [
+    'one mulch layer id in two areas',
     areaPlan(
-      unplanted({
-        mulch: [
-          { id: 'same', material: straw },
-          { id: 'same', material: straw },
-        ],
-      }),
+      rows({ lengthCm: 100, mulch: [{ id: 'same', material: straw }] }),
+      rows({ id: 'another', yCm: 100, lengthCm: 100, mulch: [{ id: 'same', material: straw }] }),
     ),
-  ];
-  for (const plan of malformed) assert.ok(model.validateAreaPlan(plan, bed), JSON.stringify(plan));
-});
+    'planting.validation.layerIds',
+  ],
+]) {
+  test(`a plan is refused for ${name}`, () => {
+    assert.equal(model.validateAreaPlan(plan, bed, keyOf), key);
+  });
+}
 
 test('resizing and copying keep mixed-area content and give areas and mulch independent identities', () => {
   const source = areaPlan(
