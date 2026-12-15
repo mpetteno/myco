@@ -961,6 +961,45 @@ test('a focused transplant offers the sowing batches of its crop and links the c
   assert.equal(f().tasks.filter((task) => task.activityType === 'seedbed_sowing').length, 4);
 });
 
+test(
+  'a scheduled transplant whose area the draft can no longer lay out asks to fix the area',
+  { todo: 'red: the card says nothing of the area (Stage 3)' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+    const fixture = transplantReadinessFixture();
+    const { bed, plant } = fixture;
+    fixture.activityProposals = [];
+    const destination = { bedId: bed.id, areaId: 'removed', count: 1, bedName: bed.name, areaNumber: 2 };
+    await open({
+      ...fixture,
+      tasks: [
+        {
+          id: 'scheduled-transplant',
+          gardenId: garden.id,
+          sourceDraftId: 'draft-a',
+          bedId: bed.id,
+          areaId: 'removed',
+          title: 'Transplant into a removed area',
+          notes: '',
+          workItems: [],
+          version: 1,
+          order: 1,
+          status: 'planned',
+          activityType: 'transplant',
+          plannedDate: '2026-05-04',
+          transplantBatch: { cropKey: plant.id, source: 'external', positions: ['0:0:0'], seedbedCount: 0 },
+          seedbedPlan: [{ plant, planned: 1, buffer: 0, sources: [destination] }],
+        },
+      ],
+    });
+    await editDraft();
+    await click('Plan draft');
+    const [card] = planCards('Transplant into a removed area');
+    assert.match(card.textContent, /The rows of this area cannot be laid out\. Fix the area with Edit bed/);
+    assert.ok(rowButton(card, 'Unplan'));
+  },
+);
+
 test('in a plan opened for one transplant, clearing a saved transplant day takes it off the card', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(transplantReadinessFixture());

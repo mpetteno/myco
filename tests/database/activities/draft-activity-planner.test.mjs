@@ -1130,6 +1130,36 @@ test('crops in one area can be scheduled and recorded independently without plan
   );
 });
 
+test(
+  'a transplant without chosen positions cannot be scheduled or recorded',
+  { todo: 'red: a whole-area or whole-crop transplant is accepted (Stage 3)' },
+  async () => {
+    const { pattern: _pattern, ...bounds } = cropArea;
+    const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+    const mixed = { ...cropArea, pattern: patternArea('alternating').pattern };
+    const plants = mixed.pattern.entries.map(({ plant }) => plant);
+    const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 4 };
+    const links = plants.map(({ id }) => ({ bedId: bed.id, areaId: cropArea.id, cropKey: id, transplantOnly: true }));
+    const draft = await save(garden, layout([mixed, neighbour], { seedbed: { links, manual: [] } }));
+    const info = await review(draft);
+    const lines = plants.map((plant) => ({ plant, planned: 4, buffer: 0, sources: [source] }));
+    await rejectsWith(
+      schedule(draft, info, [work('transplant', plantingDate, { ...areaScope, seedbedPlan: lines })]),
+      'P4525',
+    );
+    await rejectsWith(
+      schedule(draft, info, [
+        work('transplant', plantingDate, { ...areaScope, transplantCropKey: plants[0].id, seedbedPlan: [lines[0]] }),
+      ]),
+      'P4525',
+    );
+    await rejectsWith(
+      recordActivity(draft, info, work('transplant', '', { ...areaScope, seedbedPlan: [lines[0]] }), plantingDate),
+      'P4525',
+    );
+  },
+);
+
 test('a second crop can be added after recording the first transplant directly', async () => {
   const { pattern: _pattern, ...bounds } = cropArea;
   const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));

@@ -281,6 +281,32 @@ test('a transplant is ready for the calendar once it has a date and positions; o
   );
 });
 
+test(
+  'a transplant into an area the planner cannot lay out asks to fix the area and stays off the calendar',
+  { todo: 'red: it goes to the calendar without positions (Stage 3)' },
+  () => {
+    const transplant = row('unplaced', {
+      activityType: 'transplant',
+      areaId: 'rows',
+      seedbedPlan: [{ plant: leek, planned: 2, buffer: 0, sources: [] }],
+    });
+    const check = {
+      gardenId: 'garden',
+      referencesLoaded: true,
+      positionPlan: undefined,
+      batchIds: new Set(),
+      relatedById: new Map(),
+      sowingDate: () => '',
+    };
+
+    assert.equal(rowProblem(transplant, check), 'planning.fixTransplantArea');
+    assert.deepEqual(
+      rowsReadyToSchedule([transplant, row('plain')], new Map()).map((item) => item.id),
+      ['plain'],
+    );
+  },
+);
+
 test('rows are left alone without seedbed changes, and a proposed sowing of a changed crop follows the new proposal', () => {
   const garden = { id: 'garden', beds: [] };
   const line = (planned) => ({ plant: leek, planned, buffer: 0, sources: [] });
