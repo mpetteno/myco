@@ -1,67 +1,10 @@
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
-import { resolve, join } from 'node:path';
-import { test, after, afterEach } from 'node:test';
+import { test, after } from 'node:test';
 
-import { JSDOM } from 'jsdom';
-
-import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
-const repository = join(directory, 'repository.mjs');
-
-await writeFile(
-  repository,
-  `import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
-export const loadReferenceData=async()=>structuredClone(globalThis.__referenceUI.data);
-export const removeCultivar=async(current)=>{
-  const fixture=globalThis.__referenceUI;fixture.removals.push(current);
-  if(fixture.removeError)throw new GardenStorageError('Removal failed',{translationKey:fixture.removeError==='23503'?'catalogue.cultivarInUse':'catalogue.removalStale'});
-  fixture.data.plant_cultivars=fixture.data.plant_cultivars.filter(item=>item.id!==current.id);
-};
-export const saveReference=async(...args)=>{globalThis.__referenceUI.writes.push(args);if(globalThis.__referenceUI.error)throw globalThis.__referenceUI.error;};`,
-);
-
-const catalogueRepository = join(directory, 'catalogue.mjs');
-
-await writeFile(
-  catalogueRepository,
-  `
-  export const loadCatalogue=async()=>{
-    const data=globalThis.__referenceUI.data;
-    return { isAdmin:data.isAdmin, rules:[],
-      families:data.plant_families.map(row=>({...row,plantSpacingCm:row.plant_spacing_cm ?? null,rowSpacingCm:row.row_spacing_cm ?? null})),
-      plants:data.plant_types.map(row=>({...row,familyId:row.family_id,plantSpacingCm:row.plant_spacing_cm ?? null,rowSpacingCm:row.row_spacing_cm ?? null})),
-      cultivars:data.plant_cultivars.map(row=>({...row,plantTypeId:row.plant_type_id,plantSpacingCm:row.plant_spacing_cm ?? null,rowSpacingCm:row.row_spacing_cm ?? null,borderDistanceCm:row.border_distance_cm ?? null,livingMulchEnabled:row.living_mulch_enabled ?? null})) };
-  };
-  export const saveFamily=async()=>{};
-  export const savePlant=async()=>{};
-  export const saveRule=async()=>{};
-`,
-);
-
-const cropEditorRepository = join(directory, 'crop-editor.mjs');
-
-await writeFile(
-  cropEditorRepository,
-  `export const saveCropEditor=async(...args)=>{globalThis.__referenceUI.writes.push(args);if(globalThis.__referenceUI.error)throw globalThis.__referenceUI.error;};`,
-);
-
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
-
-for (const key of ['window', 'document', 'HTMLElement', 'Element', 'HTMLInputElement', 'HTMLSelectElement', 'Event'])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-const { act, createElement } = await import('react'),
-  { createRoot } = await import('react-dom/client');
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { catalogueFixture } from '../../support/stand-ins/fixtureBuilders.ts';
+import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
+import { act, createElement, createRoot, root, setRoot, unmount } from '../../support/ui/dom.mjs';
 
 const {
   ReferenceCataloguePanel,
@@ -71,31 +14,11 @@ const {
   I18nProvider,
   CatalogueTranslationsProvider,
 } = await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
-  plugins: [
-    {
-      name: 'reference-fixtures',
-      enforce: 'pre',
-      resolveId(source) {
-        if (source.endsWith('/referenceRepository')) return repository;
-        if (source.endsWith('/catalogueRepository')) return catalogueRepository;
-        if (source.endsWith('/cropEditorRepository')) return cropEditorRepository;
-      },
-    },
-  ],
+  plugins: [standInPlugin()],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-let root;
-
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(async () => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const button = (text) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === text);
 
@@ -133,9 +56,45 @@ const empty = () =>
     ].map((key) => [key, []]),
   );
 
+// The catalogue as loadCatalogue reads it from the reference rows, so both stay in step.
+const catalogueOf = (data) => ({
+  isAdmin: data.isAdmin,
+  rules: [],
+  families: data.plant_families.map((row) => ({
+    ...row,
+    plantSpacingCm: row.plant_spacing_cm ?? null,
+    rowSpacingCm: row.row_spacing_cm ?? null,
+  })),
+  plants: data.plant_types.map((row) => ({
+    ...row,
+    familyId: row.family_id,
+    plantSpacingCm: row.plant_spacing_cm ?? null,
+    rowSpacingCm: row.row_spacing_cm ?? null,
+  })),
+  cultivars: data.plant_cultivars.map((row) => ({
+    ...row,
+    plantTypeId: row.plant_type_id,
+    plantSpacingCm: row.plant_spacing_cm ?? null,
+    rowSpacingCm: row.row_spacing_cm ?? null,
+    borderDistanceCm: row.border_distance_cm ?? null,
+    livingMulchEnabled: row.living_mulch_enabled ?? null,
+  })),
+});
+
+// The stand-ins' fixture for the reference rows `data`.
+const referenceFixture = (data) =>
+  catalogueFixture({
+    references: data,
+    get catalogue() {
+      return catalogueOf(this.references);
+    },
+    writes: [],
+    removals: [],
+  });
+
 async function open(Component, props, data) {
-  globalThis.__referenceUI = { data, writes: [], removals: [], locations: [] };
-  root = createRoot(document.getElementById('root'));
+  globalThis.__fixture = referenceFixture(data);
+  setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Component, props)));
 }
 
@@ -163,17 +122,19 @@ test('readers browse cultivar guidance without management controls; admin errors
   assert.equal(button('Add entry'), undefined);
   assert.equal(button('Edit'), undefined);
   assert.equal(button('Remove'), undefined);
-  await act(async () => root.unmount());
-  root = null;
+  await unmount();
   await open(ReferenceCataloguePanel, { userId: 'admin' }, { ...data, isAdmin: true });
   await click('Edit');
   await change('details-plant_spacing_cm', '130');
-  globalThis.__referenceUI.error = { code: '40001' };
+  globalThis.__fixture.saveError = '40001';
   await click('Save');
   assert.match(document.body.textContent, /changed/);
   assert.equal(document.getElementById('details-plant_spacing_cm').value, '130');
-  assert.equal(globalThis.__referenceUI.writes[0][1].draft.details.row_spacing_cm, '');
-  assert.equal(globalThis.__referenceUI.writes[0][0].version, 1);
+  // A refused save writes nothing; the next one sends the kept overrides.
+  globalThis.__fixture.saveError = null;
+  await click('Save');
+  assert.equal(globalThis.__fixture.writes[0].draft.details.row_spacing_cm, '');
+  assert.equal(globalThis.__fixture.writes[0].version, 1);
 });
 
 test('cultivar removal is admin-only, reports living-mulch dependencies and is unavailable in other sections', async () => {
@@ -188,15 +149,15 @@ test('cultivar removal is admin-only, reports living-mulch dependencies and is u
   await click('Remove');
   assert.match(document.querySelector('dialog').textContent, /Remove Datterini\?/);
   await click('Cancel');
-  assert.equal(globalThis.__referenceUI.removals.length, 0);
+  assert.equal(globalThis.__fixture.removals.length, 0);
   await click('Remove');
-  globalThis.__referenceUI.removeError = '23503';
+  globalThis.__fixture.removalError = '23503';
   await click('Remove from catalogue');
   assert.match(document.querySelector('dialog').textContent, /used by a living mulch type/);
-  assert.equal(globalThis.__referenceUI.removals[0].id, 'datterini');
-  assert.equal(globalThis.__referenceUI.removals[0].version, 4);
+  assert.equal(globalThis.__fixture.removals[0].current.id, 'datterini');
+  assert.equal(globalThis.__fixture.removals[0].current.version, 4);
   assert.ok(button('Edit'));
-  globalThis.__referenceUI.removeError = null;
+  globalThis.__fixture.removalError = null;
   await click('Remove from catalogue');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(button('Remove'), undefined);
@@ -319,8 +280,8 @@ test('changing the session language updates cultivar details, inherited guidance
       fields: { [field]: value },
     })),
   };
-  globalThis.__referenceUI = { data, writes: [], removals: [] };
-  root = createRoot(document.getElementById('root'));
+  globalThis.__fixture = referenceFixture(data);
+  setRoot(createRoot(document.getElementById('root')));
   const render = (locale, Component = ReferenceCataloguePanel, key = 'catalogue') =>
     act(async () =>
       root.render(
@@ -366,6 +327,6 @@ test('changing the session language updates cultivar details, inherited guidance
   assert.match(document.querySelector('dialog').textContent, /Varietà di gombo/);
   await render('en', ReferenceCataloguePanel, 'admin');
   assert.match(document.querySelector('dialog').textContent, /Okra variety/);
-  assert.deepEqual(globalThis.__referenceUI.writes, []);
-  assert.deepEqual(globalThis.__referenceUI.removals, []);
+  assert.deepEqual(globalThis.__fixture.writes, []);
+  assert.deepEqual(globalThis.__fixture.removals, []);
 });

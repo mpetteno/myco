@@ -18,12 +18,21 @@ mkdirSync('node_modules/.tmp', { recursive: true });
 export const moduleDirectory = mkdtempSync(resolve('node_modules/.tmp/myco-tests-'));
 
 // The app reaches Supabase through one file. A built module never gets that file:
-// it gets a stand-in that hands out whatever `client` evaluates to when asked.
+// it gets a stand-in that hands out whatever `client` evaluates to when asked. When that
+// is nothing, it hands out a client whose every call is noted in
+// `globalThis.__mycoUnstubbedCalls` and throws "no stand-in for this call", so a
+// repository a test forgot to replace fails loudly (tests/support/ui/dom.mjs checks).
 const supabaseClientFile = resolve('src/shared/supabase/client');
+
+const missingClient = `new Proxy({}, { get: (_, call) => (...args) => {
+  const name = [String(call), typeof args[0] === 'string' ? args[0] : ''].filter(Boolean).join(' ');
+  (globalThis.__mycoUnstubbedCalls ??= []).push(name);
+  throw new Error('No stand-in for this call: ' + name);
+} })`;
 
 function standInForSupabase(name, client) {
   const standIn = join(moduleDirectory, `supabase-client-${name}.mjs`);
-  writeFileSync(standIn, `export const getSupabaseClient = () => (${client});`);
+  writeFileSync(standIn, `export const getSupabaseClient = () => (${client}) ?? ${missingClient};`);
   return {
     name: 'supabase-client-stand-in',
     enforce: 'pre',

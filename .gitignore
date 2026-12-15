@@ -150,3 +150,7 @@ vite.config.ts.timestamp-*
 
 # Local database backups (may contain personal data)
 backups/
+
+# Playwright results and reports (npm run test:browser)
+test-results/
+playwright-report/

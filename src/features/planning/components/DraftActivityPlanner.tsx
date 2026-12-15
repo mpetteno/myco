@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { PlanDraftProps } from '@/features/planning/types/planDraftTypes';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';

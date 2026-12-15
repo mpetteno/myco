@@ -9,7 +9,8 @@ import type { FormEvent } from 'react';
 
 import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
-import { noteError, saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
+import { noteError } from '@/features/notes/api/noteErrors';
+import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';

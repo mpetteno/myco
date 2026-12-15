@@ -1,112 +1,27 @@
 /*
  * The harness of the catalogue page UI tests: a jsdom page, the catalogue page and the
- * gardens workspace built with stand-in repositories, a fixture that the stand-ins read
- * through `globalThis.__page`, and the helpers the tests drive the page with. Importing
+ * gardens workspace built with the repository stand-ins of tests/support/stand-ins, a fixture they read
+ * through `globalThis.__fixture`, and the helpers the tests drive the page with. Importing
  * this file sets all of that up and registers the clean-up after each test.
  */
 
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { after, afterEach } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../loader.mjs';
 import { shellRoot } from '../shell.mjs';
+import { catalogueFixture } from '../stand-ins/fixtureBuilders.ts';
+import { standInPlugin } from '../stand-ins/plugin.mjs';
 
 const fixtures = {
-  cataloguePhotoRepository: `
-    export const stageCataloguePhoto = async (id, file) => {
-      const fixture=globalThis.__page;
-      (fixture.photos ??= []).push({id, type:file.type});
-      return 'catalogue/'+id;
-    };`,
-  photoRepository: `
-    export const downloadPhoto = async () => new Blob(['photo'], {type:'image/webp'});`,
-  preparePhoto: `export const preparePhoto = async file => new File([file], 'photo.webp', {type:'image/webp'});`,
-  groundRepository: `
-    export const useGroundCatalogue = () => ({ data: globalThis.__page.ground, retry() {} });
-    export const saveGroundCatalogue = async (table, details, current) => {
-      const fixture=globalThis.__page;
-      fixture.writes.push({table, details, current});
-      const saved = {...current,...details,id:current?.id??'new-product',version:(current?.version??0)+1};
-      fixture.ground.products = [...fixture.ground.products.filter(item=>item.id!==saved.id),saved];
-      return saved;
-    };
-    export const removePreparationRate = async () => {};`,
-  catalogueRemovalRepository: `
-    import { GardenStorageError } from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
-    export const removeCatalogueEntry = async (kind, current) => {
-      const data = globalThis.__page; data.removals ??= []; data.removals.push({ kind, current });
-      if (data.removalError) throw new GardenStorageError('Dependency', { translationKey: data.removalErrorKey ?? 'catalogue.removalInUse' });
-      if (data.removalWait) await data.removalWait;
-      if (kind === 'seed_mixture') data.mixtures = data.mixtures.filter(item => item.id !== current.id);
-      else if (kind === 'mulch_category') data.references.mulch_categories = data.references.mulch_categories.filter(item => item.id !== current.id);
-      else { const table = kind === 'plant_family' ? 'families' : 'plants'; data.catalogue[table] = data.catalogue[table].filter(item => item.id !== current.id); }
-    };`,
-  catalogueRepository: `
-    export const loadCatalogue = async () => structuredClone(globalThis.__page.catalogue);
-    const save = async (table, details, current) => {
-      globalThis.__page.writes.push({ table, details, current });
-      const saved = { ...details, id: current?.id ?? 'new', version: (current?.version ?? 0) + 1 };
-      if (table === 'families') {
-        const data = globalThis.__page;
-        data.catalogue.families = [...data.catalogue.families.filter(item => item.id !== saved.id), saved];
-        data.references.plant_families = [...data.references.plant_families.filter(item => item.id !== saved.id), { ...saved, plant_spacing_cm: saved.plantSpacingCm, row_spacing_cm: saved.rowSpacingCm }];
-      }
-      return saved;
-    };
-    export const saveFamily = (...args) => save('families', ...args);
-    export const savePlant = (...args) => save('plants', ...args);
-    export const saveRule = (...args) => save('rules', ...args);`,
-  cropEditorRepository: `
-    import { cropChanges,cropDetailsPayload } from ${JSON.stringify(resolve('src/features/catalogue/plants/utils/cropEditor.ts'))};
-    export const saveCropEditor=async({cropId,cultivarId,version,cropVersion},{draft,initial},photoPath)=>{
-      if(globalThis.__page.saveWait) await globalThis.__page.saveWait;
-      if(globalThis.__page.saveError) throw {code:'40001'};
-      globalThis.__page.writes.push({table:'crop_editor',cropId,cultivarId,version,cropVersion,details:cropDetailsPayload(draft),changes:cropChanges(draft,initial,cropId,cultivarId),...(photoPath === undefined ? {} : {photoPath})});
-      if (photoPath !== undefined) globalThis.__page.references.plant_cultivars.find(row=>row.id===cultivarId).photo_path=photoPath;
-      globalThis.__page.afterCropSave?.(draft);
-    };`,
-  seedMixtureRepository: `
-    export const loadSeedMixtures = async () => { if(globalThis.__page.mixtureLoadError) throw Error('Offline'); return structuredClone(globalThis.__page.mixtures); };
-    export const saveSeedMixture = async (details, current) => {
-      if (globalThis.__page.saveError) throw { code: '40001' };
-      globalThis.__page.writes.push({ table: 'seed_mixtures', details, current });
-      const row = { ...details, id: current?.id ?? 'new-mix', version: (current?.version ?? 0) + 1 };
-      globalThis.__page.mixtures = [...globalThis.__page.mixtures.filter(item => item.id !== row.id), row];
-      globalThis.__page.afterMixtureSave?.(); return row.id;
-    };`,
-  referenceRepository: `
-    export const loadReferenceData = async () => { if(globalThis.__page.referenceError) throw new Error('Offline'); return structuredClone(globalThis.__page.references); };
-    export const saveReference = async (table, details, current, windows) => {
-      if (globalThis.__page.saveError) throw { code: '40001' };
-      globalThis.__page.writes.push({ table, details, current, windows });
-      return { ...details, id: current?.id ?? 'new-reference', version: (current?.version ?? 0) + 1 };
-    };
-    export const removeCultivar = async () => {};`,
-  mulchCatalogueRepository: `
-    export const loadMulchCatalogue = async () => structuredClone(globalThis.__page.mulch);
-    export const saveMulchType = async (details, current) => {
-      if (globalThis.__page.saveWait) await globalThis.__page.saveWait;
-      if (globalThis.__page.saveError) throw { code: '40001' };
-      globalThis.__page.writes.push({ table: 'mulch', details, current });
-      return { ...details, id: current?.id ?? 'new', version: (current?.version ?? 0) + 1 };
-    };
-    export const removeMulchType = async () => {};`,
-  useGardens: 'export const useGardens = () => globalThis.__page.store;',
-  gardenRepository: `export const listGardens=async()=>structuredClone(globalThis.__page.store?.gardens??[]);
-    export const loadGarden=async id=>{const data=globalThis.__page;if(data.gardenLoadError)throw Error('Garden unavailable');return structuredClone(data.documents?.[id]??data.store.active)};`,
-  historyRepository: `export const loadGardenEvent=async(gardenId,id)=>{const p=globalThis.__page;return {...p.workEvents.find(e=>e.id===id),document:p.documents?.[gardenId]??p.store.active}};`,
-  taskRepository: `import {GardenStorageError} from ${JSON.stringify(resolve('src/shared/errors/gardenErrors.ts'))};
-    export const taskError=error=>error instanceof Error?error:new GardenStorageError('Task request failed');
-    export const loadWork=async ids=>{const p=globalThis.__page;p.workReads??=[];p.workReads.push(ids);if(p.workGate)await p.workGate;if(p.workError)throw Error('Work unavailable');return structuredClone({tasks:(p.tasks??[]).filter(t=>ids.includes(t.gardenId)),events:(p.workEvents??[]).filter(e=>ids.includes(e.gardenId)),planningAvailable:p.planningAvailable??true,checklistAvailable:p.checklistAvailable??true})};`,
+  useGardens: 'export const useGardens = () => globalThis.__fixture.store;',
   GardenPage: `import { createElement, useEffect, useState } from 'react';
     import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNav.tsx'))};
     export function GardenPage({ pickerOpen, onChooseGardens, onOpenCalendar }) {
       const [draft, setDraft] = useState(0);
-      useEffect(() => { globalThis.__page.mounts++; }, []);
+      useEffect(() => { globalThis.__fixture.mounts++; }, []);
       return createElement('main', { 'data-testid': 'garden', 'data-paused': pickerOpen },
         createElement('p', { id: 'draft-value' }, String(draft)),
         createElement('button', { onClick: () => setDraft(draft + 1) }, 'Edit fixture plan'),
@@ -124,19 +39,9 @@ for (const [name, source] of Object.entries(fixtures)) {
   await writeFile(aliases[name], source);
 }
 
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
+import { act, createElement, createRoot as createReactRoot, root, setRoot } from './dom.mjs';
 
-for (const key of [
-  'window',
-  'document',
-  'HTMLElement',
-  'Element',
-  'HTMLInputElement',
-  'HTMLSelectElement',
-  'HTMLTextAreaElement',
-  'Event',
-])
-  globalThis[key] = dom.window[key];
+export { act, createElement, root };
 
 globalThis.requestAnimationFrame = (callback) => {
   callback();
@@ -144,18 +49,6 @@ globalThis.requestAnimationFrame = (callback) => {
 };
 
 window.HTMLElement.prototype.scrollIntoView = function () {};
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-export const { act, createElement } = await import('react');
-const { createRoot: createReactRoot } = await import('react-dom/client');
 
 const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', {
   plugins: [
@@ -166,6 +59,7 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
         return Object.entries(aliases).find(([name]) => source.endsWith('/' + name))?.[1];
       },
     },
+    standInPlugin(),
   ],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
@@ -173,18 +67,8 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
 export const { CataloguePage, GardensWorkspace, GrowingCalendar, CatalogueTranslationsProvider, I18nProvider } = built;
 
 const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell: built.WorkspaceShell });
-export let root;
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-  window.sessionStorage.clear();
-});
-
-after(async () => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 export const button = (text) =>
   [...document.querySelectorAll('button')].find(
@@ -193,38 +77,41 @@ export const button = (text) =>
   );
 
 export async function click(text) {
-  if (!button(text) && ['Gardens', 'Catalogue', 'Calendar'].includes(text) && button('Menu'))
-    await act(async () => button('Menu').click());
   assert.ok(button(text), 'Missing ' + text);
   await act(async () => button(text).click());
 }
 
+/** Opens the app's Menu, then the destination `text` in it. */
+export async function openFromMenu(text) {
+  await click('Menu');
+  await click(text);
+}
+
+const sectionLabels = {
+  families: ['Plants', 'Families'],
+  plants: ['Plants', 'Crops'],
+  plant_cultivars: ['Plants', 'Cultivars'],
+  seed_mixtures: ['Plants', 'Seed mixtures'],
+  calendar_profiles: ['Calendar', 'Configure calendars'],
+  calendar_coverage: ['Calendar', 'Configure calendar coverage'],
+  plant_calendar_entries: ['Calendar', 'Growing calendar'],
+  materials: ['Mulch', 'Mulch materials'],
+  mulch_categories: ['Mulch', 'Configure mulch categories'],
+};
+
+/** Shows a catalogue section: clicks its group (Plants, Calendar or Mulch), then the section. */
+export async function showCatalogueSection(section) {
+  assert.ok(sectionLabels[section], 'Unknown catalogue section ' + section);
+  const [group, label] = sectionLabels[section];
+  await click(group);
+  const target = [...document.querySelectorAll('[aria-label="Catalogue sections"] button')].find(
+    (item) => item.textContent.trim() === label,
+  );
+  assert.ok(target, `Missing section ${label} in ${group}`);
+  await act(async () => target.click());
+}
+
 export async function change(id, value) {
-  if (id === 'catalogue-section') {
-    const labels = {
-      families: 'Families',
-      plants: 'Crops',
-      plant_cultivars: 'Cultivars',
-      seed_mixtures: 'Seed mixtures',
-      calendar_profiles: 'Configure calendars',
-      calendar_coverage: 'Configure calendar coverage',
-      plant_calendar_entries: 'Growing calendar',
-      materials: 'Mulch materials',
-      mulch_categories: 'Configure mulch categories',
-    };
-    const group = ['families', 'plants', 'plant_cultivars', 'seed_mixtures'].includes(value)
-      ? 'Plants'
-      : ['materials', 'mulch_categories'].includes(value)
-        ? 'Mulch'
-        : 'Calendar';
-    await click(group);
-    const target = [...document.querySelectorAll('[aria-label="Catalogue sections"] button')].find(
-      (item) => item.textContent.trim() === labels[value],
-    );
-    assert.ok(target, 'Missing section ' + value);
-    await act(async () => target.click());
-    return;
-  }
   const element = document.getElementById(id);
   assert.ok(element, 'Missing ' + id);
   await act(async () => {
@@ -322,7 +209,7 @@ export function fixture(isAdmin = true) {
     mulch_categories: [{ id: 'category', name: 'Organic', code: 'organic', notes: '', version: 1 }],
   });
   return {
-    ground: {
+    groundCatalogue: {
       isAdmin,
       categories: [{ id: 'products-organic', name: 'Organic', version: 1 }],
       products: [
@@ -344,12 +231,12 @@ export function fixture(isAdmin = true) {
       rules: [],
     },
     references,
-    mulch: {
+    mulchCatalogue: {
       isAdmin,
       categories: references.mulch_categories,
       types: [{ id: 'straw', name: 'Straw', notes: '', categoryId: 'category', version: 1 }],
     },
-    mixtures: [
+    seedMixtures: [
       {
         id: 'mix',
         name: 'Cover mix',
@@ -364,8 +251,8 @@ export function fixture(isAdmin = true) {
 }
 
 export async function open(Component, props, data = fixture()) {
-  globalThis.__page = data;
-  root = createRoot(document.getElementById('root'));
+  globalThis.__fixture = catalogueFixture(data);
+  setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(createElement(Component, props)));
 }
 

@@ -18,7 +18,7 @@ export function PhoneRecapPlaces({ garden, onBed, onComposter }: Props) {
   return (
     <>
       {garden.beds.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2" aria-label={t('editor.beds')}>
           <h2 className="font-semibold">{t('editor.beds')}</h2>
           <ul className="space-y-2">
             {bedsByName.map((item) => (

@@ -1,4 +1,5 @@
 export * from '@/domain/advice/suggestionEngine';
+export { sortCandidates } from '@/domain/advice/suggestionCandidates';
 export * from '@/domain/advice/groundHistory';
 export * from '@/domain/advice/patternReplacement';
 export { previewAreaPlan } from '@/domain/layout/patternGeometry';

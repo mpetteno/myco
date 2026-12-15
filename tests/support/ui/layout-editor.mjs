@@ -6,42 +6,17 @@
  */
 
 import assert from 'node:assert/strict';
-import { after, afterEach } from 'node:test';
+import { after } from 'node:test';
 
-import { JSDOM } from 'jsdom';
-
-import { loadEditor, cleanupEditor } from '../editor.mjs';
+import { canvasProps, loadEditor, cleanupEditor } from '../editor.mjs';
 import { straw, chips } from '../fixtures/mulch.mjs';
 import { patternArea } from '../fixtures/patterns.mjs';
 import { bed, snapshot } from '../fixtures/planting.mjs';
 import { shellRoot } from '../shell.mjs';
+import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
+import { act, createElement, createRoot as createReactRoot, disclosureNote, root, setRoot } from './dom.mjs';
 
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/' });
-
-for (const key of [
-  'window',
-  'document',
-  'HTMLElement',
-  'Element',
-  'HTMLInputElement',
-  'HTMLSelectElement',
-  'Event',
-  'MouseEvent',
-  'KeyboardEvent',
-])
-  globalThis[key] = dom.window[key];
-
-window.HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-
-window.HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-export const { act, createElement } = await import('react');
-const { createRoot: createReactRoot } = await import('react-dom/client');
+export { act, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
 
 export const {
   CatalogueTranslationsProvider,
@@ -62,22 +37,14 @@ export const {
 } = await loadEditor();
 
 export const createRoot = shellRoot({ createRoot: createReactRoot, createElement, WorkspaceShell });
-export let root, renderEditorLocale, currentTranslations;
+export let renderEditorLocale, currentTranslations;
 
 function TranslationCapture() {
   currentTranslations = useCatalogueTranslations();
   return null;
 }
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupEditor();
-});
+after(cleanupEditor);
 
 export const button = (label) =>
   [...document.querySelectorAll('button')].find(
@@ -86,19 +53,25 @@ export const button = (label) =>
   );
 
 export const click = async (label) => {
-  if (
-    ['Summary', 'Add bed', 'Garden settings'].includes(label) &&
-    !button(label) &&
-    !document.querySelector('[data-testid="bed-canvas"]')
-  ) {
-    await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
-    if (label === 'Garden settings') await act(async () => button('More').click());
-  }
   const item = button(label);
   assert.ok(item, `Missing button: ${label}`);
   assert.equal(item.disabled, false, `${label} is disabled`);
   await act(async () => item.click());
 };
+
+/** Clears the selection on the garden canvas, as a tap on empty ground does. */
+export async function deselectBed() {
+  const garden = canvasProps('garden');
+  assert.ok(garden, 'deselectBed needs the garden canvas on screen');
+  await act(async () => garden.selection.onSelect(null, { activate: false }));
+}
+
+/** Opens Garden settings from the garden's More menu. */
+export async function openGardenSettings() {
+  assert.ok(button('More'), 'openGardenSettings needs the More menu of the garden, with no bed selected');
+  await click('More');
+  await click('Garden settings');
+}
 
 export async function type(id, value) {
   const input = document.getElementById(id);
@@ -118,11 +91,9 @@ export async function choose(id, value) {
   });
 }
 
-export async function selectArea(
-  id = globalThis.__editorCanvas.selectedId ?? globalThis.__editorCanvas.plan.areas[0]?.id,
-) {
+export async function selectArea(id = canvasProps().selection.selectedId ?? canvasProps().plan.areas[0]?.id) {
   assert.ok(id, 'The fixture needs an area to select on the bed');
-  await act(async () => globalThis.__editorCanvas.onSelect(id));
+  await act(async () => canvasProps().selection.onSelect(id));
 }
 
 export async function refreshAreaReferences() {
@@ -139,8 +110,24 @@ export async function confirmDeleteAllAreas() {
   await act(async () => confirm.click());
 }
 
+/**
+ * Opens `currentBed` in the bed editor of a one-garden layout editor. The options that are not
+ * the harness's own (below) are fixture keys, checked by layoutEditorFixture.
+ */
 export async function openBed(currentBed = bed, options = {}) {
-  globalThis.__editorFixture = {
+  const {
+    prepare,
+    otherBeds,
+    location,
+    onReload,
+    onOpenCalendar,
+    onDeleteGarden,
+    translationData,
+    locale,
+    selectArea: selectFirst,
+    ...values
+  } = options;
+  globalThis.__fixture = layoutEditorFixture({
     saves: [],
     save: async () => {},
     seedMixtures: [
@@ -169,9 +156,11 @@ export async function openBed(currentBed = bed, options = {}) {
       ],
       rules: [],
     },
-    ...options,
-  };
-  root = createRoot(document.getElementById('root'));
+    ...values,
+  });
+  // The stand-ins hand out copies, so a test changes the catalogue before the editor reads it.
+  prepare?.(globalThis.__fixture);
+  setRoot(createRoot(document.getElementById('root')));
   const editorPage = createElement(GardenPage, {
     user: { id: 'owner-a' },
     garden: {
@@ -179,31 +168,31 @@ export async function openBed(currentBed = bed, options = {}) {
       ownerId: 'owner-a',
       name: 'Garden',
       dimensions: { widthCm: 500, lengthCm: 500 },
-      beds: [currentBed, ...(options.otherBeds ?? [])],
+      beds: [currentBed, ...(otherBeds ?? [])],
       version: 1,
       updatedAt: '2026-01-01',
-      location: options.location,
+      location,
     },
     pickerOpen: false,
     actions: {
       onSaved: () => {},
       onChooseGardens: () => {},
-      onReload: options.onReload ?? (async () => {}),
+      onReload: onReload ?? (async () => {}),
       onDiscardChanges: () => {},
-      onOpenCalendar: options.onOpenCalendar,
-      onDeleteGarden: options.onDeleteGarden,
+      onOpenCalendar,
+      onDeleteGarden,
     },
   });
-  renderEditorLocale = async (locale) =>
+  renderEditorLocale = async (shownLocale) =>
     act(async () =>
       root.render(
         createElement(
           I18nProvider,
-          { locale },
-          options.translationData
+          { locale: shownLocale },
+          translationData
             ? createElement(
                 CatalogueTranslationsProvider,
-                { userId: 'owner-a', initial: options.translationData },
+                { userId: 'owner-a', initial: translationData },
                 createElement(TranslationCapture),
                 editorPage,
               )
@@ -211,10 +200,10 @@ export async function openBed(currentBed = bed, options = {}) {
         ),
       ),
     );
-  await renderEditorLocale(options.locale ?? 'en');
+  await renderEditorLocale(locale ?? 'en');
   await click('Select fixture bed');
-  await click(options.locale?.startsWith('it') ? 'Modifica proda' : 'Edit bed');
-  if (options.selectArea !== false && globalThis.__editorCanvas.plan.areas.length) await selectArea();
+  await click(locale?.startsWith('it') ? 'Modifica proda' : 'Edit bed');
+  if (selectFirst !== false && canvasProps().plan.areas.length) await selectArea();
 }
 
 export const suggestionsPanel = () => document.querySelector('section[aria-label="Suggestions"]');
@@ -248,9 +237,9 @@ export const mixedOptions = () => ({
 });
 
 export const currentArea = () =>
-  globalThis.__editorCanvas.plan.areas.find((area) => area.id === globalThis.__editorCanvas.selectedId);
+  canvasProps().plan.areas.find((area) => area.id === canvasProps().selection.selectedId);
 
-export const latestPlan = () => globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+export const latestPlan = () => globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
 
 export const replacementOptions = () => {
   const options = mixedOptions();
@@ -292,8 +281,3 @@ export const replacementArea = (kind = 'alternating') => {
   });
   return area;
 };
-
-/** Tests replace `root` through this: an imported binding cannot be assigned. */
-export function setRoot(value) {
-  root = value;
-}

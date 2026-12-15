@@ -204,9 +204,11 @@ into `dev`, and `dev` merges into `main`.
 fresh PGlite database with the Supabase stand-in, so a migration that fails, or
 uses more of Supabase than the stand-in holds, fails `validate`;
 `tests/architecture/migrations.test.mjs` checks the file names and versions
-with the runner's own rule. The runner's history, checksums and transactions
-first run against a real database in `deploy`, which shows `db:status` before
-`db:migrate`.
+with the runner's own rule. `tests/unit/shared/migration-runner.test.mjs` checks
+how the runner compares files with its history (`scripts/db/migration-runs.mjs`)
+and applies one file against PGlite: a failing file is rolled back and not
+recorded. The connection, the lock and the Supabase check first run against a
+real database in `deploy`, which shows `db:status` before `db:migrate`.
 
 `lint` runs `npm run format:check` and `npm run lint`, and `deploy` waits for
 both jobs. CI never rewrites code: run `npm run format` locally and commit the
@@ -441,6 +443,11 @@ Configure the production URL in the production Supabase Auth settings.
 [Custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 
 ## Release smoke checks
+
+Run `npm run test:browser` on the local stack first: it signs in, creates a
+garden, draws a bed in a draft, schedules and records its layout work, and
+reads the recorded garden on a computer and on a phone (see
+[Verify changes](architecture.md#verify-changes)). Then check by hand:
 
 - Sign up/sign in, test confirmation redirects when enabled, and reload the app.
 - Use two test accounts to verify owner/editor access, a stale draft save, and

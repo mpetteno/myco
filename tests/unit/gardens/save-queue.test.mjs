@@ -90,9 +90,11 @@ test('a failed save retains the newest layout and explicit retry uses the last s
 });
 
 test('a version conflict keeps unsaved edits and exposes reload feedback', async () => {
+  const sent = [];
   const queue = new GardenSaveQueue(
     initial,
-    async () => {
+    async (_current, next) => {
+      sent.push(next.name);
       throw new GardenStorageError('Changed elsewhere', { conflict: true });
     },
     () => {},
@@ -102,6 +104,49 @@ test('a version conflict keeps unsaved edits and exposes reload feedback', async
   assert.equal(queue.getSnapshot().state, 'error');
   assert.equal(queue.getSnapshot().conflict, true);
   assert.equal(queue.getSnapshot().message, 'Changed elsewhere');
+  await assert.rejects(queue.flush());
+  assert.deepEqual(sent, ['Local', 'Local']);
+});
+
+test('the current garden cannot be replaced while a save is in flight', async () => {
+  const request = deferred();
+  const queue = new GardenSaveQueue(
+    initial,
+    () => request.promise,
+    () => {},
+  );
+  queue.enqueue(document('Local'));
+  assert.throws(() => queue.adopt({ ...initial, version: 5 }), /Finish saving/);
+  assert.equal(queue.getCurrent(), initial);
+  request.resolve({ ...initial, version: 2 });
+  await queue.flush();
+});
+
+test('the current garden cannot be replaced while an edit waits after a failure', async () => {
+  const queue = new GardenSaveQueue(
+    initial,
+    async () => {
+      throw new GardenStorageError('Offline');
+    },
+    () => {},
+  );
+  queue.enqueue(document('Local'));
+  await assert.rejects(queue.flush());
+  assert.throws(() => queue.adopt({ ...initial, version: 5 }), /Finish saving/);
+  assert.equal(queue.getCurrent(), initial);
+});
+
+test('replacing the current garden reports it as saved', () => {
+  const saved = [];
+  const queue = new GardenSaveQueue(
+    initial,
+    async () => initial,
+    (garden) => saved.push(garden),
+  );
+  const adopted = { ...initial, version: 5, name: 'Renamed' };
+  queue.adopt(adopted);
+  assert.deepEqual(saved, [adopted]);
+  assert.equal(queue.getSnapshot().state, 'saved');
 });
 
 test('a completed work result advances the save base before subsequent edits', async () => {

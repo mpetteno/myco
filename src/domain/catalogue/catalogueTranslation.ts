@@ -36,7 +36,7 @@ export const contentLanguages = ['en', 'it'] as const;
 
 export type ContentLanguage = (typeof contentLanguages)[number];
 
-export type TranslatedFields = Record<string, string | null>;
+export type TranslatedFields = Readonly<Record<string, string | null>>;
 
 export type CatalogueTranslation = {
   readonly entity: CatalogueEntity;
@@ -54,7 +54,7 @@ export type TranslationEntry = {
   readonly source_version: number;
   readonly source: TranslatedFields;
   readonly label: string;
-  readonly context: Record<string, string | null>;
+  readonly context: Readonly<Record<string, string | null>>;
 };
 
 export type TranslationData = {

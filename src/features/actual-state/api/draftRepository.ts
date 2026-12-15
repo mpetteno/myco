@@ -11,7 +11,8 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 
-import { timelineError, type Row } from './timelineRepository';
+import { timelineError } from './timelineErrors';
+import { type Row } from './timelineRepository';
 
 /** The draft as the person saved it: `currentVersion` is the one they saw, none for a new draft. */
 export type DraftChange = {

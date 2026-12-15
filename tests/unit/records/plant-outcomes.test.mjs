@@ -126,3 +126,72 @@ test('scoped statistics count recorded destinations, use the occurrence date and
   assert.equal(picked.activityType, 'harvest');
   assert.equal(picked.event.date, '2026-07-15');
 });
+
+const day = '2026-07-14';
+const record = (id, fields = {}) => ({ id, date: day, bedId: 'bed', ...fields });
+const otherCrop = { ...snapshot, id: 'other' };
+
+const harvest = (count) => ({
+  kind: 'harvested',
+  areaId: 'area',
+  occurredOn: day,
+  groups: [{ plant: snapshot, count, weightGrams: null }],
+});
+
+const transplantTask = (values = {}) => ({
+  id: 'task',
+  activityType: 'transplant',
+  status: 'completed',
+  completionEventId: 'transplant',
+  bedId: 'bed',
+  areaId: 'area',
+  completedTransplantCount: 4,
+  seedbedPlan: [{ plant: snapshot }],
+  ...values,
+});
+
+test('a planned record is not counted', () => {
+  const events = [record('planned', { status: 'planned', plantOutcome: harvest(3) })];
+  assert.equal(lifecycleStatistics(day, events, [], []).totals.harvested, 0);
+});
+
+test('a picking counts once in the totals and once for each crop', () => {
+  const groups = [
+    { plant: snapshot, count: 2, weightGrams: null },
+    { plant: otherCrop, count: 5, weightGrams: null },
+  ];
+  const events = [record('picked', { plantOutcome: { kind: 'picked', areaId: 'area', occurredOn: day, groups } })];
+  const result = lifecycleStatistics(day, events, [], []);
+  assert.equal(result.totals.picked, 1);
+  assert.deepEqual(
+    result.crops.map((crop) => [crop.plant.id, crop.picked]),
+    [
+      [snapshot.id, 1],
+      ['other', 1],
+    ],
+  );
+});
+
+test('on a day before a transplant was completed, nothing is transplanted', () => {
+  const events = [record('transplant', { date: '2026-07-15' })];
+  assert.equal(lifecycleStatistics(day, events, [], [transplantTask()]).totals.transplanted, 0);
+  assert.equal(lifecycleStatistics('2026-07-15', events, [], [transplantTask()]).totals.transplanted, 4);
+});
+
+test('on a day before a sowing, nothing is sown', () => {
+  const sowing = { plant: snapshot, sown: 10, transplanted: 0, lost: 0, discarded: 0 };
+  const seedbed = [{ date: '2026-07-15', kind: 'seedbed_sowing', changes: [sowing] }];
+  assert.equal(lifecycleStatistics(day, [], seedbed, []).totals.sown, 0);
+  assert.equal(lifecycleStatistics('2026-07-15', [], seedbed, []).totals.sown, 10);
+});
+
+test("a seedbed line with two destinations counts only in the task's own bed and area", () => {
+  const sources = [
+    { bedId: 'bed', areaId: 'area' },
+    { bedId: 'second', areaId: 'area' },
+  ];
+  const task = transplantTask({ seedbedPlan: [{ plant: snapshot, sources }] });
+  const result = lifecycleStatistics(day, [record('transplant')], [], [task]);
+  assert.equal(result.forScope('bed', 'area').totals.transplanted, 4);
+  assert.equal(result.forScope('second', 'area').totals.transplanted, 0);
+});

@@ -10,13 +10,26 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { after, before, test } from 'node:test';
 
-import { createDatabase } from '../support/database.mjs';
+import { PGlite } from '@electric-sql/pglite';
+
+import { migratedDatabase } from '../support/database.mjs';
+import { functionRows } from '../support/fixtures/function-rows.mjs';
 
 const root = new URL('../../', import.meta.url).pathname;
 let db;
 
+// What hosted Supabase grants on a new project before any migration runs: the API
+// roles reach every table, function and sequence later created in public. The
+// stand-in leaves this out, so the test applies it: the migrations must close it.
+const hostedDefaults = `
+  grant usage on schema public to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+`;
+
 before(async () => {
-  db = await createDatabase();
+  db = await migratedDatabase({ platform: hostedDefaults });
 });
 
 after(() => db.close());
@@ -109,6 +122,218 @@ test('every RPC call names parameters the function has and passes the required o
   assert.deepEqual(problems, []);
 });
 
+// The text of a string the source writes: a literal, a template whose parts are such
+// strings, or a top-level constant holding one. Null when it is built any other way.
+function stringText(source, expression) {
+  const text = expression.trim();
+  if (/^'[^']*'$/.test(text)) return text.slice(1, -1);
+  if (/^`[^`]*`$/.test(text)) {
+    let unknown = false;
+    const value = text.slice(1, -1).replace(/\$\{([^}]*)\}/g, (_, part) => {
+      const resolved = stringText(source, part);
+      if (resolved === null) unknown = true;
+      return resolved ?? '';
+    });
+    return unknown ? null : value;
+  }
+  if (/^[A-Za-z_$][\w$]*$/.test(text)) {
+    const constant = source.match(new RegExp(`^\\s*const ${text.replace('$', '\\$')}\\s*=\\s*([^;]+);`, 'm'));
+    return constant ? stringText(source, constant[1]) : null;
+  }
+  return null;
+}
+
+// The arguments of a call, split at the commas that are not inside brackets or quotes.
+function argumentList(text) {
+  const parts = [''];
+  let depth = 0;
+  let quote = null;
+  for (const character of text) {
+    if (quote) {
+      if (character === quote) quote = null;
+    } else if (`'"\``.includes(character)) quote = character;
+    else if ('([{'.includes(character)) depth += 1;
+    else if (')]}'.includes(character)) depth -= 1;
+    else if (character === ',' && depth === 0) {
+      parts.push('');
+      continue;
+    }
+    parts[parts.length - 1] += character;
+  }
+  return parts;
+}
+
+// The column a select item or filter names: `alias:column::type`, `column->field` and
+// `column!hint` all name `column`. Embedded tables such as `plants(name)` are skipped.
+function columnOf(item) {
+  const name = item.trim();
+  if (!name || name === '*' || name.includes('(')) return null;
+  return name
+    .replace(/^[\w]+:/, '')
+    .replace(/::\w+$/, '')
+    .replace(/->.*$/, '')
+    .replace(/!.*$/, '')
+    .trim();
+}
+
+// Every column a query names through `.from('table')` and the calls chained to it.
+function namedColumns(source) {
+  const named = [];
+  for (const match of source.matchAll(/(?<!storage)\.from\(\s*'([a-z_]+)'\s*\)/g)) {
+    // The chain runs to the end of the statement or of the expression around it.
+    let depth = 0;
+    let end = match.index + match[0].length;
+    for (; end < source.length; end += 1) {
+      const character = source[end];
+      if ('([{'.includes(character)) depth += 1;
+      else if (')]}'.includes(character) && (depth -= 1) < 0) break;
+      else if ((character === ';' || character === ',') && depth === 0) break;
+    }
+    const chain = source.slice(match.index + match[0].length, end);
+    for (const call of chain.matchAll(/\.(select|eq|neq|gt|gte|lt|lte|in|is|like|ilike|contains|order)(?=\()/g)) {
+      const [first] = argumentList(callArguments(chain, call.index + call[0].length));
+      const text = stringText(source, first);
+      if (text === null) continue;
+      const items = call[1] === 'select' ? argumentList(text) : [text];
+      for (const column of items.map(columnOf).filter(Boolean)) named.push({ table: match[1], column, call: call[1] });
+    }
+  }
+  return named;
+}
+
+// Columns the callers name that do not exist, or that the role they run as cannot read.
+// Repositories run as a signed-in user, Edge Functions as the service role.
+async function columnProblems(database, sources) {
+  const readable = new Map(
+    (
+      await database.query(`select c.relname || '.' || a.attname as name,
+        has_column_privilege('authenticated', c.oid, a.attname, 'select') as authenticated,
+        has_column_privilege('service_role', c.oid, a.attname, 'select') as service_role
+      from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'v') and a.attnum > 0 and not a.attisdropped`)
+    ).rows.map((row) => [row.name, row]),
+  );
+  return sources.flatMap(({ path, source }) => {
+    const role = path.startsWith('supabase/') ? 'service_role' : 'authenticated';
+    return namedColumns(source).flatMap(({ table, column, call }) => {
+      const found = readable.get(`${table}.${column}`);
+      if (!found) return [`${path}: ${call} names ${table}.${column}, which does not exist`];
+      return found[role] ? [] : [`${path}: ${call} names ${table}.${column}, which ${role} cannot read`];
+    });
+  });
+}
+
+test('every column a query names exists and can be read by the role that runs it', async () => {
+  assert.deepEqual(await columnProblems(db, callers), []);
+});
+
+test('the column check catches a misspelt column and one the reader cannot read', async () => {
+  const source = `
+    const columns = 'id,garden_id';
+    await client.from('garden_composter_readings').select(\`\${columns},actor_id\`).eq('garden', id).order('reading_order');
+    await client.from('gardens').select('id, size:width_cm, colour').order('updated');
+  `;
+  assert.deepEqual(await columnProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
+    'src/probeRepository.ts: select names garden_composter_readings.actor_id, which authenticated cannot read',
+    'src/probeRepository.ts: eq names garden_composter_readings.garden, which does not exist',
+    'src/probeRepository.ts: select names gardens.colour, which does not exist',
+    'src/probeRepository.ts: order names gardens.updated, which does not exist',
+  ]);
+});
+
+// The columns of each kind of row the called functions return: a table's row,
+// keyed by the table, or the function's own columns, keyed by the function.
+async function returnedRows(database, names) {
+  const { rows } = await database.query(
+    `select case when t.typrelid <> 0 then t.typname else p.proname end as kind,
+      case when t.typrelid <> 0 then
+        (select json_agg(json_build_array(a.attname, format_type(a.atttypid, a.atttypmod)) order by a.attnum)
+        from pg_attribute a where a.attrelid = t.typrelid and a.attnum > 0 and not a.attisdropped)
+      else
+        (select json_agg(json_build_array(arg.name, format_type(arg.type, null)) order by arg.position)
+        from unnest(p.proargnames, p.proallargtypes, p.proargmodes::text[])
+          with ordinality as arg(name, type, mode, position) where arg.mode = 't')
+      end as columns
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_type t on t.oid = p.prorettype
+    where n.nspname = 'public' and p.proname = any($1)`,
+    [names],
+  );
+  return new Map(rows.filter((row) => row.columns).map((row) => [row.kind, row.columns]));
+}
+
+// How PostgREST sends a value of each type: numbers and booleans as JSON, JSON as
+// itself, everything else as text. The cast below checks the text.
+const sentAs = (type) =>
+  /^(smallint|integer|bigint|numeric|double precision|real)/.test(type)
+    ? 'number'
+    : type === 'boolean'
+      ? 'boolean'
+      : type === 'jsonb' || type === 'json'
+        ? 'json'
+        : 'string';
+
+// Rows of the fixture that differ from what the functions return.
+async function functionRowProblems(database, fixture, names) {
+  const returned = await returnedRows(database, names);
+  const problems = Object.keys(fixture)
+    .filter((kind) => !returned.has(kind))
+    .map((kind) => `${kind}: no called function returns this row`);
+  for (const [kind, columns] of returned) {
+    const row = fixture[kind];
+    if (!row) {
+      problems.push(`${kind}: no row in tests/support/fixtures/function-rows.mjs`);
+      continue;
+    }
+    const names = columns.map(([name]) => name);
+    for (const name of names.filter((name) => !Object.hasOwn(row, name))) problems.push(`${kind}: no ${name}`);
+    for (const key of Object.keys(row).filter((key) => !names.includes(key)))
+      problems.push(`${kind}: no column ${key}`);
+    for (const [name, type] of columns) {
+      const value = row[name];
+      if (value === null || value === undefined) continue;
+      const kindOfValue = Array.isArray(value) ? 'array' : typeof value;
+      const expected = sentAs(type);
+      const fits = expected === 'json' || (type.endsWith('[]') ? kindOfValue === 'array' : kindOfValue === expected);
+      if (!fits) problems.push(`${kind}: ${name} is sent as ${type.endsWith('[]') ? 'an array' : `a ${expected}`}`);
+    }
+    const shape = columns.map(([name, type]) => `${name} ${type}`).join(', ');
+    try {
+      await database.query(`select * from jsonb_to_record($1::jsonb) as row(${shape})`, [row]);
+    } catch (error) {
+      problems.push(`${kind}: ${error.message}`);
+    }
+  }
+  return problems.sort();
+}
+
+const calledFunctions = [
+  ...new Set(callers.flatMap(({ source }) => [...source.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((match) => match[1]))),
+];
+
+test('the rows repository tests answer function calls with match what the functions return', async () => {
+  assert.deepEqual(await functionRowProblems(db, functionRows, calledFunctions), []);
+});
+
+test('the function row check catches a renamed column, a wrong type and a missing row', async () => {
+  const { title, ...rest } = functionRows.garden_drafts;
+  const fixture = {
+    garden_drafts: { ...rest, name: title, version: '1' },
+    garden_notes: { ...functionRows.garden_notes, observed_on: 'soon' },
+    garden_beds: {},
+  };
+  assert.deepEqual(
+    await functionRowProblems(db, fixture, ['save_garden_draft', 'save_garden_note', 'list_garden_members']),
+    [
+      'garden_beds: no called function returns this row',
+      'garden_drafts: no column name',
+      'garden_drafts: no title',
+      'garden_drafts: version is sent as a number',
+      'garden_notes: invalid input syntax for type date: "soon"',
+      'list_garden_members: no row in tests/support/fixtures/function-rows.mjs',
+    ],
+  );
+});
+
 test('nothing in public or private can be run or read without signing in', async () => {
   assert.deepEqual(
     await column(`select n.nspname || '.' || p.proname as name from pg_proc p
@@ -122,6 +347,30 @@ test('nothing in public or private can be run or read without signing in', async
     where grantee in ('anon', 'PUBLIC') and table_schema in ('public', 'private', 'myco_meta') order by 1`),
     [],
   );
+});
+
+test('the check catches a function and a table that hosted Supabase opens to visitors', async () => {
+  const bare = new PGlite();
+  try {
+    await bare.exec(readFileSync(join(root, 'tests/support/supabase-stand-in.sql'), 'utf8'));
+    await bare.exec(hostedDefaults);
+    await bare.exec(
+      'create table public.probe(id int); create function public.probe() returns int language sql as $$ select 1 $$;',
+    );
+    const reached = async (sql) => (await bare.query(sql)).rows.map((row) => row.name);
+    assert.deepEqual(
+      await reached(`select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')`),
+      ['probe'],
+    );
+    assert.deepEqual(
+      await reached(`select distinct table_name as name from information_schema.role_table_grants
+        where grantee = 'anon' and table_schema = 'public'`),
+      ['probe'],
+    );
+  } finally {
+    await bare.close();
+  }
 });
 
 test('signed-in users reach private functions only through policies and constraints', async () => {

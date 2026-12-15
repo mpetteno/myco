@@ -13,6 +13,8 @@ import {
   GrowingCalendar,
   open,
   root,
+  openFromMenu,
+  showCatalogueSection,
 } from '../../support/ui/catalogue.mjs';
 
 function withStore(active) {
@@ -29,6 +31,9 @@ function withStore(active) {
     async refresh() {},
     retry() {},
   };
+  // The repository stand-ins read the same gardens the stubbed useGardens hands out.
+  data.gardens = data.store.gardens;
+  if (active) data.currentGarden = active;
   return data;
 }
 
@@ -49,21 +54,21 @@ test('workspace opens a dedicated catalogue and returns without remounting or lo
   );
   assert.equal(document.querySelectorAll('dialog button[aria-label^="Switch to"]').length, 0);
   await click('Close');
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   assert.equal(document.querySelector('dialog'), null);
   const editor = document.querySelector('[data-testid="garden"]');
   assert.ok(editor.closest('[hidden]'));
   assert.ok(editor.closest('[inert]'));
   assert.equal(editor.dataset.paused, 'true');
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
-  await change('catalogue-section', 'materials');
+  await showCatalogueSection('materials');
   await click('Back to garden');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.querySelector('[data-testid="garden"]'), editor);
   assert.equal(editor.closest('[hidden]'), null);
   assert.equal(editor.dataset.paused, 'false');
   assert.equal(document.getElementById('draft-value').textContent, '1');
-  assert.equal(globalThis.__page.mounts, 1);
+  assert.equal(globalThis.__fixture.mounts, 1);
 });
 
 test('catalogue is available before creating a garden', async () => {
@@ -72,7 +77,7 @@ test('catalogue is available before creating a garden', async () => {
   assert.equal(button('Mulch catalogue'), undefined);
   assert.equal(button('Catalogue'), undefined);
   assert.ok(button('App menu'));
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   assert.ok(document.querySelector('[aria-label="Catalogue groups"]'));
   await click('Back to gardens');
   assert.ok(button('Create a garden'));
@@ -89,7 +94,7 @@ test('reload reopens Catalogue and Back returns to the garden', async () => {
   };
   const props = { user: { id: 'admin' } };
   await open(GardensWorkspace, props, withStore(active));
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   await act(async () => root.unmount());
   await open(GardensWorkspace, props, withStore(active));
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
@@ -179,13 +184,13 @@ test('direct garden catalogue navigation returns straight to the preserved draft
   await open(GardensWorkspace, { user: { id: 'admin' } }, withStore(active));
   await click('Edit fixture plan');
   const editor = document.querySelector('[data-testid="garden"]');
-  await click('Catalogue');
+  await openFromMenu('Catalogue');
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
   await click('Back to garden');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.querySelector('[data-testid="garden"]'), editor);
   assert.equal(document.getElementById('draft-value').textContent, '1');
-  assert.equal(globalThis.__page.mounts, 1);
+  assert.equal(globalThis.__fixture.mounts, 1);
 });
 
 test('garden creation uses the sheet header Back to return to its list without closing the picker', async () => {
@@ -217,20 +222,20 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
     [...document.querySelectorAll('[aria-label="Catalogue groups"] button')].map((item) => item.textContent),
     ['Plants', 'Mulch', 'Products', 'Data'],
   );
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Edit');
   await change('details-name', 'Changed');
   await click('Back to catalogue');
   assert.equal(backs, 0);
   await click('Stay');
   assert.equal(document.getElementById('details-name').value, 'Changed');
-  data.saveError = true;
+  data.saveError = '40001';
   await click('Back to catalogue');
   await click('Save and leave');
   assert.equal(backs, 0);
   assert.equal(document.getElementById('details-name').value, 'Changed');
   await click('Stay');
-  data.saveError = false;
+  data.saveError = null;
   await click('Back to catalogue');
   await click('Save and leave');
   assert.equal(backs, 0);
@@ -242,7 +247,7 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
   await click('Mulch');
   await click('Discard and leave');
   assert.ok(button('Add mulch type'));
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   assert.equal(document.getElementById('details-name').value, 'Watermelon');
 });
 
@@ -264,13 +269,13 @@ test('ordinary users browse groups without administrator configuration or editin
       false,
     );
   }
-  assert.equal(globalThis.__page.writes.length, 0);
+  assert.equal(globalThis.__fixture.writes.length, 0);
 });
 
 test('readers see the whole page without editing or saving controls', async () => {
   await open(CataloguePage, { userId: 'reader', onBack: () => {} }, fixture(false));
-  await change('catalogue-section', 'plants');
-  await click(globalThis.__page.catalogue.isAdmin ? 'Edit' : 'View');
+  await showCatalogueSection('plants');
+  await click(globalThis.__fixture.catalogue.isAdmin ? 'Edit' : 'View');
   assert.equal(document.querySelectorAll('h4').length, 6);
   assert.equal(button('Save'), undefined);
   assert.equal(button('Add companion'), undefined);
@@ -335,14 +340,14 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
 
 test('calendar load failures allow retry and missing regional coverage remains explicit', async () => {
   const data = fixture();
-  data.referenceError = true;
+  data.referenceLoadError = true;
   await open(
     GrowingCalendar,
     { userId: 'admin', location: { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' } },
     data,
   );
   assert.ok(document.querySelector('[role="alert"]'));
-  data.referenceError = false;
+  data.referenceLoadError = false;
   await click('Try again');
   assert.ok(document.querySelector('#growing-activity option[value="seedbed_sowing"]'));
   assert.match(document.body.textContent, /No calendar covers this garden/);
@@ -355,7 +360,7 @@ test('calendar load failures allow retry and missing regional coverage remains e
 
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
   await open(CataloguePage, { userId: 'admin', onBack: () => {} });
-  await change('catalogue-section', 'families');
+  await showCatalogueSection('families');
   await click('Edit');
   await change('catalogue-entry-name', 'Changed family');
   await click('Back to catalogue');
@@ -363,7 +368,7 @@ test('family form Back uses the same Save, Discard and Stay protection', async (
   assert.equal(document.getElementById('catalogue-entry-name').value, 'Changed family');
   await click('Back to catalogue');
   await click('Save and leave');
-  assert.equal(globalThis.__page.writes.at(-1).details.name, 'Changed family');
+  assert.equal(globalThis.__fixture.writes.at(-1).details.name, 'Changed family');
   assert.equal(document.querySelector('form'), null);
 });
 
@@ -386,7 +391,7 @@ test('catalogue starts at Families, uses compact lists and retains saved family 
   await change('catalogue-entry-name', 'Updated family');
   await click('Save entry');
   assert.equal(document.querySelector('form'), form);
-  const write = globalThis.__page.writes.at(-1);
+  const write = globalThis.__fixture.writes.at(-1);
   assert.equal(write.current.id, 'new');
   assert.equal(write.current.version, 1);
   await click('Back to catalogue');
@@ -397,14 +402,14 @@ test('catalogue starts at Families, uses compact lists and retains saved family 
 test('read-only family, mixture and mulch details preserve access without save actions', async () => {
   await open(CataloguePage, { userId: 'reader', onBack() {} }, fixture(false));
   for (const section of ['families', 'seed_mixtures', 'materials']) {
-    await change('catalogue-section', section);
+    await showCatalogueSection(section);
     await click('View');
     assert.ok(document.querySelector('form'));
     assert.equal(document.querySelector('button[type="submit"]'), null);
     assert.ok([...document.querySelectorAll('form input, form select')].every((field) => field.matches(':disabled')));
     await click('Back to catalogue');
   }
-  assert.equal(globalThis.__page.writes.length, 0);
+  assert.equal(globalThis.__fixture.writes.length, 0);
 });
 
 for (const admin of [true, false])
@@ -422,7 +427,7 @@ for (const admin of [true, false])
       ...(admin ? ['mulch_categories'] : []),
     ];
     for (const section of sections) {
-      await change('catalogue-section', section);
+      await showCatalogueSection(section);
       const messages = [...document.querySelectorAll('p')].filter(
         (item) => !item.closest('[hidden]') && item.textContent.startsWith('Shared across all gardens.'),
       );
@@ -470,14 +475,13 @@ test('families offer confirmed removal beside Edit and preserve entries on depen
   assert.match(document.querySelector('dialog').textContent, /Unused family/);
   await click('Cancel');
   assert.equal(data.removals, undefined);
-  data.removalError = true;
-  data.removalErrorKey = 'catalogue.familyInUse';
+  data.removalError = '23503';
   await click('Remove Cucurbitaceae');
   await click('Remove from catalogue');
   assert.match(document.querySelector('dialog').textContent, /used by crops or relationship rules/);
   assert.ok(button('Edit Cucurbitaceae'));
   await click('Cancel');
-  data.removalError = false;
+  data.removalError = null;
   await click('Remove Unused family');
   await click('Remove from catalogue');
   assert.equal(button('Edit Unused family'), undefined);
@@ -491,15 +495,14 @@ test('crops explain guidance cleanup and keep their Remove action after a failed
   data.catalogue.cultivars = [];
   data.references.plant_cultivars = [];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'plants');
+  await showCatalogueSection('plants');
   await click('Remove Watermelon');
   assert.match(document.querySelector('dialog').textContent, /care, planting depths, companion rules/);
-  data.removalError = true;
-  data.removalErrorKey = 'catalogue.cropInUse';
+  data.removalError = '23503';
   await click('Remove from catalogue');
   assert.ok(button('Edit Watermelon'));
   assert.match(document.querySelector('dialog').textContent, /used by cultivars, seed mixtures or living mulch/);
-  data.removalError = false;
+  data.removalError = null;
   await click('Remove from catalogue');
   assert.equal(button('Edit Watermelon'), undefined);
   assert.equal(data.removals.at(-1).kind, 'plant_type');
@@ -508,27 +511,27 @@ test('crops explain guidance cleanup and keep their Remove action after a failed
 
 test('seed mixtures and mulch categories have confirmed removal with pending-request protection', async () => {
   const data = fixture();
-  data.mulch.types = [];
+  data.mulchCatalogue.types = [];
   await open(CataloguePage, { userId: 'admin', onBack() {} }, data);
-  await change('catalogue-section', 'seed_mixtures');
+  await showCatalogueSection('seed_mixtures');
   await click('Remove Cover mix');
   let release;
-  data.removalWait = new Promise((resolve) => {
+  const held = new Promise((resolve) => {
     release = resolve;
   });
+  data.removalWait = () => held;
   await click('Remove from catalogue');
   assert.equal(button('Removing…').disabled, true);
   assert.equal(button('Cancel').disabled, true);
   await act(async () => release());
   assert.equal(button('Remove Cover mix'), undefined);
   assert.equal(data.removals.at(-1).kind, 'seed_mixture');
-  await change('catalogue-section', 'mulch_categories');
+  await showCatalogueSection('mulch_categories');
   await click('Remove Organic');
-  data.removalError = true;
-  data.removalErrorKey = 'catalogue.categoryInUse';
+  data.removalError = '23503';
   await click('Remove from catalogue');
   assert.match(document.querySelector('dialog').textContent, /used by materials or enabled living-mulch plants/);
-  data.removalError = false;
+  data.removalError = null;
   await click('Remove from catalogue');
   assert.equal(button('Remove Organic'), undefined);
   assert.equal(data.removals.at(-1).kind, 'mulch_category');
@@ -537,7 +540,7 @@ test('seed mixtures and mulch categories have confirmed removal with pending-req
 test('readers have no Remove actions in any plant section or mulch category configuration', async () => {
   await open(CataloguePage, { userId: 'reader', onBack() {} }, fixture(false));
   for (const section of ['families', 'plants', 'plant_cultivars', 'seed_mixtures', 'materials']) {
-    await change('catalogue-section', section);
+    await showCatalogueSection(section);
     assert.equal(button('Remove'), undefined);
   }
   assert.equal(button('Configure mulch categories'), undefined);

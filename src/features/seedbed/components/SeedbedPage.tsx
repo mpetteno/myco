@@ -40,7 +40,7 @@ export function SeedbedPage({ draft, references, location, userId, disabled, onS
   const groups = [...summary].sort((a, b) => display.plant(a.plant).localeCompare(display.plant(b.plant), locale));
   const seeds = groups.reduce((total, group) => total + group.linked + group.manual, 0);
   return (
-    <section data-draft-seedbed className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <section aria-label={t('seedbed.title')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto max-w-6xl space-y-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">{t('seedbed.total', { count: seeds })}</p>

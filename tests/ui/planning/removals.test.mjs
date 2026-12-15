@@ -86,7 +86,7 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   await click('Back to draft');
   assert.equal(document.querySelector('dialog[open]'), null);
   await click('Plan draft');
-  assert.match(visible('[data-draft-seedbed]')[0].textContent, /0 seeds to sow/);
+  assert.match(visible('section[aria-label="Seedbed"]')[0].textContent, /0 seeds to sow/);
 });
 
 test('removing the only activity in focused Plan can save and leave', async (t) => {
@@ -265,6 +265,52 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
   await click('Plan draft');
   assert.equal(planCards('').length, 0);
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
+});
+
+test('removing an activity whose change added an area leaves no such area in the saved draft', async () => {
+  const added = patternArea('single', { id: 'added', lengthCm: 100 });
+  const bed = { ...garden.beds[0], areaPlan: patternPlan(added) };
+  await open({
+    drafts: [draft('draft-a', 'Spring', { ...garden, beds: [bed] })],
+    activityProposals: ({ garden: current }) =>
+      current.beds[0].areaPlan?.areas.length
+        ? [
+            {
+              type: 'layout',
+              bedId: bed.id,
+              changes: [{ facet: 'area', bed: bed.id, area: added.id, before: null, after: added }],
+            },
+          ]
+        : [],
+  });
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Layout work'), 'Remove from schedule').click());
+  await click('Back to draft');
+  await click('Save and leave');
+  assert.deepEqual(f().drafts[0].document.beds[0].areaPlan?.areas ?? [], []);
+});
+
+test('removing an activity that resized the garden saves the earlier size', async () => {
+  const larger = { widthCm: garden.dimensions.widthCm + 100, lengthCm: garden.dimensions.lengthCm };
+  await open({
+    drafts: [draft('draft-a', 'Spring', { ...garden, dimensions: larger })],
+    activityProposals: ({ garden: current }) =>
+      current.dimensions.widthCm === larger.widthCm
+        ? [
+            {
+              type: 'layout',
+              changes: [{ facet: 'garden', bed: null, area: null, before: garden.dimensions, after: larger }],
+            },
+          ]
+        : [],
+  });
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Layout work'), 'Remove from schedule').click());
+  await click('Back to draft');
+  await click('Save and leave');
+  assert.deepEqual(f().drafts[0].document.dimensions, garden.dimensions);
 });
 
 test('removing planting and mulch activities restores only those editor objects', async () => {
@@ -457,7 +503,7 @@ test('staged sowing removal can be undone or discarded, and save and leave clear
   assert.deepEqual(updated.beds[0].areaPlan.areas, [{ ...area, kind: 'unplanted', prepared: true }]);
   assert.deepEqual(updated.seedbed, { links: [], manual: [] });
   await click('Plan draft');
-  assert.match(visible('[data-draft-seedbed]')[0].textContent, /Plan a sowing from a transplant card/);
+  assert.match(visible('section[aria-label="Seedbed"]')[0].textContent, /Plan a sowing from a transplant card/);
   assert.deepEqual(
     planRows().map((row) => row.querySelector('legend').textContent),
     ['Mulch · Area 1'],
@@ -567,7 +613,7 @@ test('a stale draft leaves the removal staged and preserves the newer draft', as
   const latest = structuredClone(f().drafts[0]);
   await click('Save draft changes');
   assert.deepEqual(f().drafts[0], latest);
-  assert.match(currentForm().querySelector('[role=alert]').textContent, /Draft changed/);
+  assert.match(currentForm().querySelector('[role=alert]').textContent, /This version changed/);
   assert.match(currentForm().textContent, /Pending sowing removals/);
   assert.equal(button('Schedule activities').disabled, true);
   assert.equal(f().planWrites, undefined);

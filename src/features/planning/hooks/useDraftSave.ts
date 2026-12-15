@@ -15,7 +15,7 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import { saveDraft } from '@/features/actual-state/api/draftRepository';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';

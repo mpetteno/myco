@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111';
 let db, crop, cultivar, living, gardenId;
 
-before(async () => {
-  db = await createDatabase({ users: { [admin]: 'admin@example.test' } });
+// A living-mulch crop and variety, and the administrator's garden; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({ users: { [admin]: 'admin@example.test' } });
   await seedCatalogue(db);
   const family = (await db.query("insert into public.plant_families(name) values('Family') returning id")).rows[0].id;
   crop = (
@@ -24,16 +25,22 @@ before(async () => {
   ).rows[0].id;
   living = (await db.query("select id from public.mulch_categories where code='living'")).rows[0].id;
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
-  await actAs(db, admin);
+  await db.as(admin);
   gardenId = (
     await db.query(
       'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
       [admin, 'Living test', { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
     )
   ).rows[0].id;
+  return { db, crop, cultivar, living, gardenId };
 });
 
-after(() => db.close());
+beforeEach(async () => {
+  ({ db, crop, cultivar, living, gardenId } = await setup());
+  await db.as(admin);
+});
+
+afterEach(() => db.close());
 
 // A crop used directly as living mulch: the material is derived from the crop, not a catalogue row.
 const material = (variety = false) => ({
@@ -92,8 +99,6 @@ const save = async (document, draftId = crypto.randomUUID(), version = null, tit
     ])
   ).rows[0];
 
-const ineligible = (promise) => assert.rejects(promise, (error) => error.code === '23514');
-
 const enable = (table, id, enabled) =>
   db.query(`update public.${table} set living_mulch_enabled=$1 where id=$2`, [enabled, id]);
 
@@ -104,14 +109,14 @@ test('derived living material is accepted only while eligible and existing snaps
   const renamed = await save(original, draft.id, draft.version, 'Preserved');
   assert.equal(renamed.title, 'Preserved');
   assert.deepEqual(renamed.document, original);
-  await ineligible(save(original));
-  await ineligible(save(scene(material(), 'new-layer'), draft.id, renamed.version));
+  await rejectsWith(save(original), '23514');
+  await rejectsWith(save(scene(material(), 'new-layer'), draft.id, renamed.version), '23514');
   assert.deepEqual(
     (await db.query('select document from public.garden_drafts where id=$1', [draft.id])).rows[0].document,
     original,
   );
   // A living material carries no depth or estimate settings.
-  await actAs(db);
+  await db.as();
   for (const layer of [{ depthCm: 2 }, { material: { ...material(), estimateMode: 'bulk' } }]) {
     assert.equal(
       (
@@ -122,17 +127,15 @@ test('derived living material is accepted only while eligible and existing snaps
       false,
     );
   }
-  await actAs(db, admin);
 });
 
 test('cultivar eligibility follows overrides and prevents forged derived identifiers', async () => {
-  await enable('plant_types', crop, true);
   await save(scene(material(true)));
   await enable('plant_cultivars', cultivar, false);
-  await ineligible(save(scene(material(true))));
+  await rejectsWith(save(scene(material(true))), '23514');
   await enable('plant_cultivars', cultivar, true);
   await enable('plant_types', crop, false);
   await save(scene(material(true)));
-  await ineligible(save(scene({ ...material(true), id: 'living:crop:forged' })));
-  await ineligible(save(scene({ ...material(true), id: `living:cultivar:${crypto.randomUUID()}` })));
+  await rejectsWith(save(scene({ ...material(true), id: 'living:crop:forged' })), '23514');
+  await rejectsWith(save(scene({ ...material(true), id: `living:cultivar:${crypto.randomUUID()}` })), '23514');
 });

@@ -1,18 +1,18 @@
 /*
- * Records a draft or a plant outcome in a garden's history, and turns the refusal codes of every
- * draft and activity function into the app's error (timelineError). Each write checks the caller
- * and what the person last saw. See docs/database.md, "Functions the app calls".
+ * Records a draft or a plant outcome in a garden's history. A refusal of any draft or activity
+ * function becomes the app's error through timelineError (timelineErrors.ts). Each write checks
+ * the caller and what the person last saw. See docs/database.md, "Functions the app calls".
  */
 
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
-import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
 
 import { parseHistorySnapshot } from './historyRepository';
+import { timelineError } from './timelineErrors';
 
 export type Row = Record<string, unknown>;
 
@@ -21,42 +21,6 @@ export type OutcomeRecord = { readonly bedId: string; readonly outcome: PlantOut
 
 /** Where a draft is recorded: one bed, or the whole garden when `bedId` is empty. */
 export type DraftRecordTarget = { readonly bedId: string; readonly recordId: string; readonly requestId: string };
-
-const timelineMessages: CodeMessages = {
-  [errorCodes.activityPrerequisite]: 'timeline.activityPrerequisite',
-  [errorCodes.activityGeometry]: 'timeline.activityGeometry',
-  [errorCodes.activityBackdated]: 'timeline.activityBackdated',
-  [errorCodes.activityAlreadyPlanned]: 'timeline.activityPlanned',
-  [errorCodes.draftVersionRecorded]: 'timeline.draftVersionRecorded',
-  [errorCodes.greenManureNotSown]: 'greenManure.waitForSowing',
-  [errorCodes.greenManureCutLinked]: 'greenManure.removeCutFirst',
-  [errorCodes.greenManureLayerLimit]: 'greenManure.layerLimit',
-  [errorCodes.greenManureCutUnavailable]: 'greenManure.cutUnavailable',
-  [errorCodes.greenManureCutBeforeSowing]: 'greenManure.cutDateOrder',
-  [errorCodes.productUnavailable]: 'ground.chooseActive',
-  [errorCodes.footprintChanged]: 'ground.footprintChanged',
-  [errorCodes.recordDateInFuture]: 'timeline.recordFutureDate',
-  [errorCodes.draftHasOpenActivities]: 'workspace.draftClosePending',
-  [errorCodes.draftClosed]: 'workspace.draftReopenRequired',
-  [errorCodes.transplantPositionsInvalid]: 'timeline.invalidTransplantPositions',
-  [errorCodes.transplantAlreadyScheduled]: 'timeline.transplantDateAlreadyScheduled',
-  [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',
-  [errorCodes.seedbedQuantitiesInvalid]: 'seedbed.checkQuantities',
-  [errorCodes.rowChanged]: 'timeline.conflict',
-  [errorCodes.notAllowed]: 'timeline.denied',
-  [errorCodes.notFound]: 'timeline.denied',
-  [errorCodes.bedConflict]: 'history.bedConflict',
-  [errorCodes.invalidInput]: 'timeline.invalid',
-  [errorCodes.checkFailed]: 'timeline.invalid',
-  [errorCodes.numberOutOfRange]: 'timeline.invalid',
-  [errorCodes.malformedValue]: 'timeline.invalid',
-};
-
-export function timelineError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  if (problem instanceof Error && !('code' in problem)) return new GardenStorageError(problem.message);
-  return storageErrorForCode(problem, timelineMessages) ?? storageError('timeline.connection');
-}
 
 /** `layout` is the record on screen: the database refuses the outcome when the garden has a newer one. */
 export async function recordPlantOutcome(

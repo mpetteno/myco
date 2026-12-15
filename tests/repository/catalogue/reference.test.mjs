@@ -1,30 +1,13 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 
-import { createClient } from '@supabase/supabase-js';
-
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
 const repo = await loadModule('tests/support/modules/reference.ts', 'reference-repository');
 after(cleanupModules);
 
-function fixture(handler) {
-  const requests = [];
-  globalThis.__mycoAuthClient = createClient('https://reference-test.supabase.co', 'fixture', {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: async (input, init) => {
-        const request = { url: new URL(input), method: init.method, body: init.body ? JSON.parse(init.body) : null };
-        requests.push(request);
-        const { data, status = 200 } = handler(request);
-        return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-      },
-    },
-  });
-  return requests;
-}
-
 test('reference reads remain available to non-admins and role checks are scoped to the signed-in user', async () => {
-  const requests = fixture(() => ({ data: [] }));
+  const { requests } = fakeSupabase(() => ({ data: [] }));
   const data = await repo.loadReferenceData('reader');
   assert.equal(data.isAdmin, false);
   assert.deepEqual(data.plant_cultivars, []);
@@ -35,7 +18,7 @@ test('reference reads remain available to non-admins and role checks are scoped 
 });
 
 test('reference guidance loads all pages with a stable order', async () => {
-  const requests = fixture(({ url }) => ({
+  const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('calendar_windows')
       ? url.searchParams.get('offset') === '0'
         ? Array.from({ length: 200 }, (_, i) => ({ id: `window-${i}` }))
@@ -51,7 +34,7 @@ test('reference guidance loads all pages with a stable order', async () => {
 });
 
 test('ordinary entry edits condition on revision and calendar edits send all windows atomically', async () => {
-  const requests = fixture(() => ({ data: { id: 'saved' } }));
+  const { requests } = fakeSupabase(() => ({ data: { id: 'saved' } }));
   await repo.saveReference('plant_cultivars', { name: 'Crimson Sweet' }, { id: 'cultivar', version: 3 });
   assert.equal(requests[0].method, 'PATCH');
   assert.equal(requests[0].url.searchParams.get('version'), 'eq.3');
@@ -68,19 +51,19 @@ test('ordinary entry edits condition on revision and calendar edits send all win
     p_details: { activity: 'harvest' },
     p_windows: windows,
   });
-  fixture(() => ({ data: [] }));
+  fakeSupabase(() => ({ data: [] }));
   await assert.rejects(
     repo.saveReference('plant_guidance', { monthly_feed: false }, { id: 'entry', version: 4 }),
     /changed|access/,
   );
-  fixture(() => ({ data: { code: '42501' }, status: 403 }));
+  fakeSupabase(() => ({ data: { code: '42501' }, status: 403 }));
   await assert.rejects(repo.saveReference('plant_depths', {}), /Only catalogue administrators/);
-  fixture(() => ({ data: { code: '40001' }, status: 409 }));
+  fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
   await assert.rejects(repo.saveReference('plant_calendar_entries', {}), /changed/);
 });
 
 test('cultivar removal passes the selected ID and revision and explains dependency and permission errors', async () => {
-  const requests = fixture(() => ({ data: null }));
+  const { requests } = fakeSupabase(() => ({ data: null }));
   await repo.removeCultivar({ id: 'datterini', version: 4 });
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/remove_cultivar');
   assert.deepEqual(requests[0].body, { p_entry_id: 'datterini', p_expected_version: 4 });
@@ -89,7 +72,7 @@ test('cultivar removal passes the selected ID and revision and explains dependen
     ['42501', /Only catalogue administrators/],
     ['40001', /changed or was already removed/],
   ]) {
-    fixture(() => ({ data: { code }, status: 400 }));
+    fakeSupabase(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repo.removeCultivar({ id: 'datterini', version: 4 }), message);
   }
 });
@@ -110,7 +93,7 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   };
   const draft = structuredClone(initial);
   draft.details.name = 'Renamed';
-  const requests = fixture(() => ({ data: null }));
+  const { requests } = fakeSupabase(() => ({ data: null }));
   await repo.saveCropEditor({ cropId: 'crop', version: 4, cropVersion: 4 }, { draft, initial });
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_crop');
@@ -121,12 +104,12 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   assert.equal(requests[0].body.p_details.living_mulch_enabled, false);
   assert.deepEqual(requests[0].body.p_changes, []);
   assert.equal('p_set_photo' in requests[0].body, false, 'saving without a photo choice leaves the stored photo alone');
-  fixture(() => ({ data: { code: '40001' }, status: 409 }));
+  fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
   await assert.rejects(
     repo.saveCropEditor({ cropId: 'crop', version: 4, cropVersion: 4 }, { draft, initial }),
     /changed/,
   );
-  fixture(() => ({ data: { code: '42501' }, status: 403 }));
+  fakeSupabase(() => ({ data: { code: '42501' }, status: 403 }));
   await assert.rejects(
     repo.saveCropEditor({ cropId: 'crop', version: 4, cropVersion: 4 }, { draft, initial }),
     /Only catalogue administrators/,

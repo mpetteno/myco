@@ -90,6 +90,8 @@ test('same-day event ordering and planned exclusion retain saved crop identity',
   );
   assert.equal(precedingCrops(observations, bounds).crops[0].observation.plant.id, 'new');
   assert.equal(observations.find((o) => o.plant.id === 'crop').endedAt, '2025-01-01');
+  // A planned event with an empty garden would end the crop if it counted.
+  assert.equal(observations.find((o) => o.plant.id === 'new').endedAt, undefined);
 });
 
 test('rotation rules are directional, prefer cultivar specificity, and resolve ties to caution', () => {
@@ -108,6 +110,30 @@ test('rotation rules are directional, prefer cultivar specificity, and resolve t
     'avoid_after',
   );
   assert.equal(rotationAdvice(previous, current, [broad]).relationship, 'unknown');
+});
+
+test('a rule naming the variety on one side beats a rule naming the crop on both', () => {
+  const current = { ...plant(), cultivarId: 'cultivar' },
+    previous = plant('old', 'old-family');
+  const variety = rotation({
+    id: 'variety',
+    current_family_id: null,
+    current_cultivar_id: 'cultivar',
+    relationship: 'favourable_after',
+  });
+  const crops = rotation({
+    id: 'crops',
+    current_family_id: null,
+    current_plant_type_id: 'crop',
+    previous_family_id: null,
+    previous_plant_type_id: 'old',
+  });
+  const advice = rotationAdvice(current, previous, [crops, variety]);
+  assert.equal(advice.relationship, 'favourable_after');
+  assert.deepEqual(
+    advice.rules.map((rule) => rule.id),
+    ['variety'],
+  );
 });
 
 test('rotation intervals use removal upper bounds and never invent removal of ongoing crops', () => {

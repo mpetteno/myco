@@ -1,32 +1,15 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { createClient } from '@supabase/supabase-js';
-
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/mulch.ts', 'mulch-repository');
 after(cleanupModules);
 const row = { id: 'mulch-a', name: 'Straw', notes: 'Dry material', version: 1 };
 
-function fixture(handler) {
-  const requests = [];
-  globalThis.__mycoAuthClient = createClient('https://mulch-test.supabase.co', 'sb_publishable_fixture', {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: {
-      fetch: async (input, init) => {
-        const request = { url: new URL(input), method: init.method, body: init.body ? JSON.parse(init.body) : null };
-        requests.push(request);
-        const { data, status = 200 } = handler(request);
-        return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-      },
-    },
-  });
-  return requests;
-}
-
 test('loads global mulch types and only the current account administrator membership', async () => {
-  const requests = fixture(({ url }) => ({
+  const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('mulch_types')
       ? [row]
       : url.pathname.endsWith('catalogue_administrators')
@@ -41,12 +24,12 @@ test('loads global mulch types and only the current account administrator member
   assert.deepEqual(loaded.categories, []);
   assert.equal(requests[0].url.searchParams.get('order'), 'name.asc');
   assert.equal(requests[1].url.searchParams.get('user_id'), 'eq.admin-a');
-  fixture(({ url }) => ({ data: url.pathname.endsWith('mulch_types') ? [row] : [] }));
+  fakeSupabase(({ url }) => ({ data: url.pathname.endsWith('mulch_types') ? [row] : [] }));
   assert.equal((await repository.loadMulchCatalogue('reader-a')).isAdmin, false);
 });
 
 test('saves only trimmed details and checks the loaded revision on edits', async () => {
-  const requests = fixture(({ method }) => ({ data: method === 'PATCH' ? [{ ...row, version: 2 }] : row }));
+  const { requests } = fakeSupabase(({ method }) => ({ data: method === 'PATCH' ? [{ ...row, version: 2 }] : row }));
   const details = { name: ' Straw ', notes: ' Dry material ' };
   const created = await repository.saveMulchType(details);
   assert.deepEqual(requests[0].body, {
@@ -64,7 +47,7 @@ test('saves only trimmed details and checks the loaded revision on edits', async
 });
 
 test('catalogue settings round-trip and changing to sheet clears a previously saved depth', async () => {
-  const requests = fixture(({ method, body }) => ({
+  const { requests } = fakeSupabase(({ method, body }) => ({
     data:
       method === 'PATCH'
         ? [{ ...row, estimate_mode: body.estimate_mode, default_depth_cm: body.default_depth_cm }]
@@ -82,7 +65,7 @@ test('catalogue settings round-trip and changing to sheet clears a previously sa
 });
 
 test('validates before writing and reports duplicates, revoked access and conflicts', async () => {
-  const requests = fixture(() => ({ data: row }));
+  const { requests } = fakeSupabase(() => ({ data: row }));
   for (const details of [
     { name: '  ', notes: '' },
     { name: 'x'.repeat(101), notes: '' },
@@ -94,17 +77,17 @@ test('validates before writing and reports duplicates, revoked access and confli
     ['23505', /already exists/],
     ['42501', /Only catalogue administrators/],
   ]) {
-    fixture(() => ({ data: { code }, status: 400 }));
+    fakeSupabase(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repository.saveMulchType(row), message);
   }
-  fixture(() => ({ data: [] }));
+  fakeSupabase(() => ({ data: [] }));
   await assert.rejects(repository.saveMulchType(row, row), /entry changed/);
-  fixture(() => ({ data: { code: 'PGRST205' }, status: 404 }));
+  fakeSupabase(() => ({ data: { code: 'PGRST205' }, status: 404 }));
   await assert.rejects(repository.loadMulchCatalogue('admin-a'), /Could not reach the mulch catalogue/);
 });
 
 test('removes mulch through the admin RPC with the loaded revision and reports failures', async () => {
-  const requests = fixture(() => ({ data: null }));
+  const { requests } = fakeSupabase(() => ({ data: null }));
   await repository.removeMulchType(row);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/remove_mulch_type');
   assert.deepEqual(requests[0].body, { p_entry_id: row.id, p_expected_version: row.version });
@@ -113,7 +96,7 @@ test('removes mulch through the admin RPC with the loaded revision and reports f
     ['40001', /changed or was already removed/],
     ['unknown', /Could not remove/],
   ]) {
-    fixture(() => ({ data: { code }, status: 400 }));
+    fakeSupabase(() => ({ data: { code }, status: 400 }));
     await assert.rejects(repository.removeMulchType(row), message);
   }
 });
@@ -165,7 +148,7 @@ test('living choices derive automatically from flags, inherit cultivar eligibili
 
 test('repository refresh builds eligible living choices without manual rows and excludes legacy duplicates', async () => {
   let enabled = true;
-  const requests = fixture(({ url }) => ({
+  const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('mulch_types')
       ? [{ ...row, id: 'legacy-living', category_id: 'living', plant_type_id: 'crop' }]
       : url.pathname.endsWith('mulch_categories')

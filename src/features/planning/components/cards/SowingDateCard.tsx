@@ -80,6 +80,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
             label: [
               formatPlanningDay(locale, date),
               date === suggestedDay && t('timeline.sowingCalendarSuggestion'),
+              date !== suggestedDay && timing && isRecommendedDay(timing, date) && t('planning.possibleDays'),
               ...(byDay.get(date) ?? []).map(
                 (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
               ),

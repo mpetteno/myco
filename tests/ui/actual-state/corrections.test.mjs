@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import {
   button,
   calendar,
-  canvas,
+  canvasProps,
   change,
   click,
   editDraft,
@@ -47,9 +47,9 @@ test('corrections use explicit editor mode, preserve normal draft Undo, and chan
   );
   assert.equal(f().drafts[0].document.beds[0].xCm, 50);
   await editDraft();
-  assert.equal(canvas().beds[0].xCm, 50);
+  assert.equal(canvasProps('garden').beds[0].xCm, 50);
   await click('Undo');
-  assert.equal(canvas().beds[0].xCm, 0);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
 });
 
 test('cancelling a local correction discards only that correction and restores the unchanged named draft', async () => {
@@ -66,7 +66,7 @@ test('cancelling a local correction discards only that correction and restores t
   assert.equal(selectedPage(), 'inspect');
   assert.deepEqual(f().historyEvents, before);
   await editDraft();
-  assert.equal(canvas().beds[0].xCm, 50);
+  assert.equal(canvasProps('garden').beds[0].xCm, 50);
 });
 
 test('a conflicted correction keeps local edits until an explicit reload and never overwrites a newer record', async () => {
@@ -77,12 +77,12 @@ test('a conflicted correction keeps local edits until an explicit reload and nev
   f().historyEvents[0].document.beds[0].xCm = 225;
   await click('Save correction');
   await submit();
-  assert.match(document.querySelector('dialog').textContent, /History record changed/);
+  assert.match(document.querySelector('dialog').textContent, /changed in another session/);
   await click('Cancel');
-  assert.equal(canvas().beds[0].xCm, 125);
+  assert.equal(canvasProps('garden').beds[0].xCm, 125);
   await click('More');
   await click('Reload version');
   await click('Discard changes');
-  assert.equal(canvas().beds[0].xCm, 225);
+  assert.equal(canvasProps('garden').beds[0].xCm, 225);
   assert.equal(f().historyEvents[0].eventVersion, 2);
 });

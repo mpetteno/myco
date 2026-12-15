@@ -379,7 +379,14 @@ deleted, not kept. When something has to stay for a while, mark it
 - A test file sits in the folder of what it needs to run, then of the app area
   it covers; see [Verify changes](architecture.md#verify-changes).
   [`test-layout.test.mjs`]
-- A test checks one behaviour and its name says which.
+- A test checks one behaviour and its name says which. A new test starts from
+  a prepared fixture rather than from the end of another scenario. An older
+  test that joins several behaviours is cut at its natural steps when a change
+  touches it, not all at once.
+- A test compares what a person can see or a screen reader announces: a
+  role, a label, `aria-pressed`, `disabled`, a labelled region. It does not
+  check class names, walk the DOM tree or read attributes that exist only for
+  tests; a class is checked only where it is the behaviour (`hidden`).
 - A UI test finds a control by the label a person reads, so tests keep that
   text and are exempt from the text rule.
 - A helper only one test file uses stays in that file. What the tests of one
@@ -388,3 +395,16 @@ deleted, not kept. When something has to stay for a while, mark it
 - When a rule is written as a test, add a second test that shows the check
   catching a violation ("the check catches …"), so a check that stopped
   looking fails.
+- A bug fix is two commits. The first adds the test that shows the bug,
+  marked `{ todo: 'red: …' }` so the suite stays green; the second removes
+  `todo` and changes the code. A known bug that is not being fixed yet keeps
+  its `todo` test, and an assertion never pins the wrong result.
+- A new feature may come in one commit with its tests. A commit that changes
+  what a person sees or what is saved, with no test, says so in an
+  `Untested:` line of its message, with the reason; restructuring commits
+  too. Frame timing is not backfilled with tests: lint guards it.
+- A commit that deletes tests lists them in its message, each with the code
+  it covered.
+- Keep merge commits rather than squashing. Before any history is squashed,
+  copy the evidence that matters (a red-then-green pair, a list of deleted
+  tests) into [follow-ups](follow-ups.md).

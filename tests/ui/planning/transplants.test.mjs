@@ -7,7 +7,7 @@ import {
   activityRow,
   adviceReferences,
   assignTransplant,
-  canvas,
+  canvasProps,
   change,
   choosePlanDate,
   click,
@@ -223,7 +223,7 @@ test('one transplant card schedules multiple dates, edits in place and confirms 
   t.after(emulatePhone());
   await open(stored);
   assert.equal(selectedPage(), 'drafts');
-  assert.ok(!canvas().readOnly);
+  assert.ok(!canvasProps('garden').mode.readOnly);
   await click('Plan draft');
   await act(async () => card().querySelector(':scope > summary').click());
   await choosePlanDate(card(), '2026-03-09');
@@ -561,13 +561,11 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
     assert.equal(suggestedDays().length, 1);
     const [day] = suggestedDays();
     assert.ok(dateLabel.includes(day.getAttribute('aria-label').split('. ')[0]));
-    assert.ok(day.classList.contains('bg-amber-100'));
     assert.equal(day.getAttribute('aria-pressed'), 'false');
-    assert.ok(planCalendar(sowing()).querySelector('button.bg-green-100'));
+    assert.ok(planCalendar(sowing()).querySelector('button[aria-label*="Possible days"]'));
     await act(async () => suggested.click());
     assert.equal(suggestedDays().length, 1);
     assert.equal(suggestedDays()[0].getAttribute('aria-pressed'), 'true');
-    assert.ok(suggestedDays()[0].classList.contains('ring-amber-600'));
     return dateLabel;
   };
   await act(async () => transplant().querySelector('summary').click());

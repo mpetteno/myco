@@ -12,7 +12,7 @@ import { dayKey } from '@/domain/records/gardenHistory';
 import { loadTimelineWork } from '@/features/actual-state/api/activityRepository';
 import { listDrafts, loadDraft } from '@/features/actual-state/api/draftRepository';
 import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { readDate, readTask } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';

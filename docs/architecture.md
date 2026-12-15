@@ -235,17 +235,33 @@ this is the work, in the order it would be done:
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
 `npm run format` applies the one code format; the pre-commit hook and format on save do the same.
+`npm run typecheck` also checks the TypeScript files under `tests/` (the `*-modules.ts` entries and the
+stand-ins) through `tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
+`npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
+makes the data it reads, so it passes alone and in any order. Repeat an order with
+`--test-random-seed=<seed>` placed before the file pattern.
 What lint and the architecture tests hold, and how a lint count is lowered, is in [Code style](code-style.md#the-checks).
 
 Tests are grouped by what they need to run, then by app area:
 
 | Folder | Holds | Run alone with |
 | --- | --- | --- |
-| `tests/unit/` | pure functions, nothing but Node | `npm run test:unit` |
+| `tests/unit/` | pure functions, nothing but Node | `npm run test:unit` (all files in one process) |
 | `tests/ui/` | React components and hooks in jsdom, repositories replaced by stand-ins | `npm run test:ui` |
 | `tests/repository/` | repositories against a Supabase client with mocked HTTP | `npm run test:repository` |
 | `tests/database/` | migrations, row security and RPCs in PGlite, one folder per migration | `npm run test:database` |
 | `tests/architecture/` | static rules about the code and the tests | `npm run test:architecture` |
+| `tests/browser/` | smoke tests of the real app in Chromium, on a computer and a phone, against the local Supabase stack | `npm run test:browser` (not part of `npm test`) |
+
+The browser smoke tests need the local stack (`npm run db:start`, with the
+migrations applied) and start the dev server themselves. Each test signs in as
+a new confirmed account it makes through the local stack's admin API and
+deletes afterwards with its gardens; `tests/browser/support/local-stack.mjs`
+refuses any stack that is not on this machine. They are run before each
+release, not on every push. A phone test carries the `@phone` tag; the phone
+shows a garden's recap, so a phone test does the editing in a computer's
+browser first (`onComputer`). A known bug is marked with `test.fail(true,
+'red: …')`, which keeps the run green and fails once the bug is fixed.
 
 `tests/architecture/test-layout.test.mjs` fails when a test file sits outside
 these folders or uses another category's harness. It also checks the name of
@@ -261,25 +277,82 @@ What the tests share lives in `tests/support/`:
 - `loader.mjs` builds a piece of the app with Vite and imports it; every test
   that needs app code goes through it. Built code never gets the real Supabase
   client: the loader swaps in a stand-in, found by the file an import leads to,
-  so it holds wherever a module is moved.
-- `editor.mjs` loads the garden workspace with stand-ins for its repositories
-  and, unless a test asks for the real one, for the canvas. Its build,
-  `editor-modules.ts`, also mounts the garden editor on its own through
-  `standalone-garden.tsx`, which saves into the test's fixture.
+  so it holds wherever a module is moved. The stand-in hands out the client a
+  test put in `globalThis.__mycoAuthClient`; without one, every call throws "No
+  stand-in for this call" and is noted, so a repository a UI test forgot to
+  replace fails the test instead of showing a lost connection.
+- `stand-ins/` holds one stand-in per repository a UI test replaces, in
+  TypeScript. Each one imports the real module's type, types every export as
+  the real one and ends with `standsInFor<typeof Real>({ ... })`, so a missing,
+  extra or changed export fails `npm run typecheck`. A refusal is the error the
+  real repository throws: a database code (`refusal('40001')`) passed through
+  the app's own mapper (`timelineError`, `historyError`, `catalogueError`,
+  `catalogueRemovalError`, ...), never a plain `Error`. The stand-ins read and
+  write one object, `globalThis.__fixture`, whose keys are typed in
+  `stand-ins/fixture.ts`: the data each repository returns, the lists a
+  write is logged in (`writes`, `draftWrites`, `removals`, ...), the
+  database code a save or removal is refused with (`saveError`,
+  `removalError`) and gates a test holds open or makes fail (`draftSave`,
+  `saveWait`, ...). A stand-in hands out copies, so a test changes the data
+  before the screen reads it. `stand-ins/plugin.mjs` is the Vite plugin a
+  harness adds to swap the repositories for them. A test never fills
+  `globalThis.__fixture` by hand: `stand-ins/fixtureBuilders.ts` has one
+  builder per screen (`workspaceFixture`, `layoutEditorFixture`,
+  `catalogueFixture`, `gardensFixture`) that lists the keys its screen's
+  stand-ins read and refuses any other, so a misspelt key fails the test.
+  `failing('saveDraft')` on a built fixture makes that request fail, by
+  default as with no connection. The harnesses import the builders straight
+  from the `.ts` file, which Node runs by stripping the types.
+- `editor.mjs` loads the garden workspace with the stand-ins and, unless a
+  test asks for the real one, a stand-in for the canvas. The canvas stand-in
+  keeps the props it was given, grouped as the real canvas takes them, and
+  `canvasProps()` returns them: `canvasProps().selection.onSelect(id)` for
+  the bed's area drawing, `canvasProps('garden')` for the garden drawing on
+  screen. Its build, `editor-modules.ts`, also mounts the garden editor on
+  its own through `standalone-garden.tsx`, which saves into the fixture's
+  `saves`.
 - `async.mjs` holds `tick`, which waits for one turn of the event loop.
 - `shell.mjs` mounts a screen inside the app shell, as the app does.
-- `ui/` holds what the UI tests of one screen share: the jsdom page, the screen
-  built with its stand-ins, and the helpers that drive it. `workspace.mjs` serves
+- `ui/dom.mjs` is the jsdom page every UI test runs in: the browser globals,
+  what jsdom lacks (dialogs), React, the page's root (`setRoot`, `render`,
+  `unmount`) and `labelled`, which finds a field by its label. After each
+  test it unmounts the root, clears browser storage and fails the test if it
+  reached Supabase without a stand-in. It also makes `assert.equal`,
+  `deepEqual` and their kin compare page nodes themselves and report a failure
+  as `<button "Plan sowing">`: left to `assert`, a failed comparison diffs the
+  whole document and runs for minutes.
+- `ui/` also holds what the UI tests of one screen share: the screen built
+  with the stand-ins (and, for the catalogue page, stubs of the screens around
+  it), and the helpers that drive it. `workspace.mjs` serves
   the garden workspace tests, `layout-editor.mjs` the layout editor tests and
   `catalogue.mjs` the catalogue page tests, in whichever area folder a test
   sits. The first two build `editor-modules.ts` through `editor.mjs`;
-  `catalogue.mjs` builds `catalogue-page-modules.ts`. A helper only one test
-  file uses stays in that file.
+  `catalogue.mjs` builds `catalogue-page-modules.ts`. `workspace.mjs` opens a
+  garden through the app's `GardensWorkspace`, signed in, as the app does,
+  so the app's shell owns the full calendar there too; `openPageAlone` mounts
+  the garden's page without the shell, for the one test that watches what the
+  page reports to it. A helper does what its name says and nothing more, and
+  fails naming the step that is missing: `click(label)` only clicks, and a
+  test that needs more says so (`deselectBed()`, `openGardenSettings()`,
+  `openFromMenu('Catalogue')`, `showCatalogueSection('plants')`). A helper
+  only one test file uses stays in that file.
 - `database.mjs` builds a database from the Supabase stand-in
-  (`supabase-stand-in.sql`) and every migration.
-- `fixtures/` holds the beds, plans, catalogue and repository stand-ins used by
+  (`supabase-stand-in.sql`) and every migration. `npm test` builds it once
+  per run (`global-setup.mjs`, through Node's `--test-global-setup`) and
+  each file opens a copy; a file run on its own builds it itself.
+  `databaseCopies` does the same inside one file: it builds a prepared
+  database once and gives each test its own copy. A database's `db.as(user)`
+  chooses who its session acts as, and `rejectsWith(promise, code)` checks
+  the SQL error a call ends with.
+- `supabase-client.mjs` gives the repository tests a real Supabase client
+  whose requests are answered in the test (`fakeSupabase`).
+- `fixtures/` holds the beds, plans and catalogue used by
   more than one test file. `fixtures/activities.mjs` holds the database call helpers
-  the activities and records tests share.
+  the activities and records tests share. `fixtures/function-rows.mjs` holds
+  one row for each kind of row a database function returns; repository tests
+  answer function calls with `functionRow`, which refuses a column the row
+  lacks, and `tests/architecture/database-surface.test.mjs` checks each row's
+  columns and values against the schema.
 - `modules/` lists the app modules that tests of more than one category load
   together. A list only one test file loads sits beside it as `*-modules.ts`.
 - `plan-corpus/` holds the plan corpus and its recorded results; see

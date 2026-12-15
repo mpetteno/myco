@@ -1,34 +1,13 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { act, createElement, render } from '../../support/ui/dom.mjs';
 
-const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement, useLayoutEffect, useState } = await import('react');
-const { createRoot } = await import('react-dom/client');
+const { useLayoutEffect, useState } = await import('react');
 const { useChanged } = await loadModule('src/shared/hooks/useChanged.ts', 'changed', { external: ['react'] });
 
-let root;
-
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
-
-async function render(element) {
-  root ??= createRoot(document.getElementById('root'));
-  await act(async () => root.render(element));
-}
+after(cleanupModules);
 
 // A note that belongs to its owner: it is emptied when the owner changes. `shown` lists what reached the page.
 function Note({ owner, shown }) {

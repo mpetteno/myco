@@ -8,7 +8,8 @@
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { parseDay } from '@/domain/records/gardenHistory';
-import { historyError, parseHistorySnapshot } from '@/features/actual-state/api/historyRepository';
+import { historyError } from '@/features/actual-state/api/historyErrors';
+import { parseHistorySnapshot } from '@/features/actual-state/api/historyRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };

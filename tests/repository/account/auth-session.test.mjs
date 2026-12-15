@@ -58,7 +58,7 @@ test('a late restore cannot overwrite a newer sign-in', async () => {
   assert.deepEqual(sessions, [mapped]);
 });
 
-test('restore failures reach the retry screen and disposed observers ignore them', async () => {
+test('a failed restore is reported, and a stopped observer ignores later answers', async () => {
   let client = pendingClient(),
     failures = 0;
   let stop = observeAuthSession(

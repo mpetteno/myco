@@ -1,0 +1,109 @@
+/*
+ * The first screen: App.tsx shows the session check, the session error with
+ * Retry, sign-in or the forced password change before the workspace opens.
+ * The account service is a fake AuthPort whose answers each test controls.
+ */
+
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { editorFixturePlugin } from '../../support/editor.mjs';
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { shellRoot } from '../../support/shell.mjs';
+import { act, createElement as h, createRoot as createReactRoot, root, setRoot } from '../../support/ui/dom.mjs';
+
+// The workspace behind the gate is built with the stand-ins the workspace tests use, canvas included.
+const m = await loadModule('tests/ui/account/app-gate-modules.ts', 'app-gate', {
+  plugins: [editorFixturePlugin()],
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+  supabaseClient: '(() => {throw new Error("The Supabase client must not be used");})()',
+});
+
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
+after(cleanupModules);
+
+// An account service that answers the session check when a test says so, or fails it.
+function service({ failAtOnce = false } = {}) {
+  const observers = [];
+  return {
+    observers,
+    observeSession(onSession, onError) {
+      if (failAtOnce) throw new Error('Fixture: the account service is unreachable');
+      observers.push({ onSession, onError });
+      return () => {};
+    },
+    async signIn() {},
+    async signUp() {
+      return { needsConfirmation: false };
+    },
+    async signOut() {},
+    async updateLanguage() {},
+    async changePassword() {},
+  };
+}
+
+async function render(fake) {
+  if (!root) setRoot(createRoot(document.getElementById('root')));
+  await act(async () =>
+    root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake }, h(m.App)))),
+  );
+}
+
+const status = () => document.querySelector('[role="status"]')?.textContent;
+const alert = () => document.querySelector('[role="alert"]')?.textContent;
+const retry = () => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'Try again');
+
+test('while the session is checked, the app says so', async () => {
+  await render(service());
+  assert.equal(status(), 'Checking your session…');
+});
+
+test('a failed session check shows the error with Retry', async () => {
+  const fake = service();
+  await render(fake);
+  await act(async () => fake.observers[0].onError());
+  assert.equal(alert(), 'The account service is unavailable. Check your connection and try again.');
+  assert.ok(retry());
+});
+
+test('Retry checks the session again', async () => {
+  const fake = service();
+  await render(fake);
+  await act(async () => fake.observers[0].onError());
+  await act(async () => retry().click());
+  assert.equal(fake.observers.length, 2);
+  assert.equal(status(), 'Checking your session…');
+});
+
+test('a Retry that fails at once keeps the error screen and its focus, with no "Checking" flash', async () => {
+  await render(service({ failAtOnce: true }));
+  const button = retry();
+  button.focus();
+  const shown = [];
+  const observer = new window.MutationObserver(() => shown.push(document.body.textContent));
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  await act(async () => button.click());
+  observer.disconnect();
+  assert.equal(
+    shown.some((text) => text.includes('Checking your session')),
+    false,
+  );
+  assert.equal(retry(), button);
+  assert.equal(document.activeElement, button);
+});
+
+test('without a session the sign-in form shows', async () => {
+  const fake = service();
+  await render(fake);
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'));
+});
+
+test('an account that must change its password sees only the password screen', async () => {
+  const fake = service();
+  await render(fake);
+  const user = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: true };
+  await act(async () => fake.observers[0].onSession({ user }));
+  assert.ok(document.getElementById('auth-new-password'));
+  assert.equal(document.getElementById('auth-email'), null);
+});

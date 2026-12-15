@@ -36,7 +36,7 @@ import type { PlantingSuggestion } from './suggestionCandidates';
 
 export type CareReference = {
   readonly plant: PlantSnapshot;
-  readonly guidance: Record<string, unknown>;
+  readonly guidance: Readonly<Record<string, unknown>>;
   readonly reasons: readonly SuggestionReason[];
 };
 

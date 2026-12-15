@@ -1,40 +1,19 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
-
-import { JSDOM } from 'jsdom';
+import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-
-const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement } = await import('react');
-const { createRoot } = await import('react-dom/client');
+import { act, createElement, render as mount } from '../../support/ui/dom.mjs';
 
 const { GeometryForm } = await loadModule('src/shared/ui/GeometryForm.tsx', 'geometry-form', {
   external: ['react', 'react/jsx-runtime'],
 });
 
-let root;
-
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const place = { xCm: 10, yCm: 20, widthCm: 100, lengthCm: 200 };
 
 async function render(value, onSave = () => null) {
-  root ??= createRoot(document.getElementById('root'));
-  await act(async () =>
-    root.render(createElement(GeometryForm, { id: 'bed', value, container: 'garden', gridCm: 5, onSave })),
-  );
+  await mount(createElement(GeometryForm, { id: 'bed', value, container: 'garden', gridCm: 5, onSave }));
 }
 
 const field = (key) => document.getElementById(`bed-${key}`);
@@ -68,18 +47,14 @@ test('a saved position is shown as saved, and a refused one stays as typed with 
     return null;
   });
   await type('xCm', '15');
-  await act(async () =>
-    document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })),
-  );
+  await act(async () => document.querySelector('form').requestSubmit());
   assert.deepEqual(saved, { ...place, xCm: 15 });
   await render(saved);
   assert.equal(field('xCm').value, '15');
   assert.equal(document.querySelector('[role="status"]').textContent, 'Position updated.');
 
   await type('xCm', '12');
-  await act(async () =>
-    document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })),
-  );
+  await act(async () => document.querySelector('form').requestSubmit());
   assert.equal(field('xCm').value, '12');
   assert.notEqual(document.querySelector('[role="alert"]').textContent, '');
 });

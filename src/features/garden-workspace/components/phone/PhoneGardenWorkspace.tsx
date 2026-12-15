@@ -87,7 +87,6 @@ export function PhoneGardenWorkspace({ display, user, place, status, work, actio
 
   return (
     <section
-      data-phone-workspace
       hidden={!visible}
       inert={!visible}
       className={`${visible ? 'flex' : 'hidden'} min-h-0 min-w-0 flex-1 flex-col bg-stone-50 ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] dark:bg-stone-950`}

@@ -45,14 +45,7 @@ export function AdviceContent({
         )}
       />
       {result.current && (
-        <Disclosure
-          title={t('planning.draftCrop')}
-          description={
-            <span data-draft-crop>
-              <CropName candidate={result.current} />
-            </span>
-          }
-        >
+        <Disclosure title={t('planning.draftCrop')} description={<CropName candidate={result.current} />}>
           <CropWindows candidate={result.current} {...context} />
           <AdviceReasons items={result.current.reasons} />
         </Disclosure>

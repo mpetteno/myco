@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { plainPlan, plainRows, broadcast } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan, component, bed } from '../../support/fixtures/patterns.mjs';
@@ -14,7 +14,6 @@ const owner = '11111111-1111-4111-8111-111111111111',
 
 const draftId = crypto.randomUUID();
 let db, garden;
-const asUser = (id) => actAs(db, id);
 const scene = (beds) => ({ name: 'Pattern test', dimensions: { widthCm: 500, lengthCm: 500 }, beds });
 
 const save = async (beds, version) =>
@@ -41,7 +40,7 @@ before(async () => {
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
   });
   await seedCatalogue(db);
-  await asUser(owner);
+  await db.as(owner);
   garden = (
     await db.query(
       'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
@@ -49,7 +48,7 @@ before(async () => {
     )
   ).rows[0].id;
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
-  await actAs(db);
+  await db.as();
 });
 
 after(async () => {
@@ -211,24 +210,23 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
 });
 
 test('owners and editors save and record pattern plans; invalid, stale, outsider and anonymous writes fail', async () => {
-  const rejected = (promise, code) => assert.rejects(promise, (e) => e.code === code);
-  await asUser(owner);
+  await db.as(owner);
   const beds = [{ ...bed, areaPlan: patternPlan(patternArea('in-row')) }];
   const first = await save(beds, null);
   assert.equal(first.version, 1);
   assert.deepEqual(first.document.beds, beds);
   const invalid = structuredClone(beds);
   invalid[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
-  await rejected(save(invalid, 1), '22023');
-  await rejected(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '22023');
+  await rejectsWith(save(invalid, 1), '22023');
+  await rejectsWith(save([{ ...bed, areaPlan: plainPlan(plainRows()) }], 1), '22023');
   assert.equal((await db.query('select version from public.garden_drafts where id=$1', [draftId])).rows[0].version, 1);
-  await asUser(editor);
+  await db.as(editor);
   const changed = structuredClone(beds);
   changed[0].areaPlan.areas[0].rowCount = 3;
   const second = await save(changed, 1);
   assert.equal(second.version, 2);
   assert.deepEqual(second.document.beds, changed);
-  await rejected(save(beds, 1), '40001');
+  await rejectsWith(save(beds, 1), '40001');
   const record = (
     await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
       garden,
@@ -277,22 +275,22 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   );
   const badRecord = structuredClone(historical);
   badRecord.beds[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
-  await rejected(correct(badRecord, corrected.version), '22023');
+  await rejectsWith(correct(badRecord, corrected.version), '22023');
   assert.deepEqual(
     (await db.query('select document from public.garden_drafts where id=$1', [draftId])).rows[0].document.beds,
     changed,
     'correcting a record does not replace the draft',
   );
-  await asUser(outsider);
-  await rejected(save(beds, 2), '42501');
+  await db.as(outsider);
+  await rejectsWith(save(beds, 2), '42501');
   assert.equal((await db.query('select id from public.garden_drafts where id=$1', [draftId])).rows.length, 0);
-  await rejected(db.query('select private.pattern_row_candidates($1)', [JSON.stringify(patternArea())]), '42501');
-  await actAs(db, null, 'anon');
-  await rejected(save(beds, 2), '42501');
-  await rejected(db.query('select private.pattern_row_candidates($1)', [JSON.stringify(patternArea())]), '42501');
-  await asUser(owner);
+  await rejectsWith(db.query('select private.pattern_row_candidates($1)', [JSON.stringify(patternArea())]), '42501');
+  await db.as(null, 'anon');
+  await rejectsWith(save(beds, 2), '42501');
+  await rejectsWith(db.query('select private.pattern_row_candidates($1)', [JSON.stringify(patternArea())]), '42501');
+  await db.as(owner);
   assert.equal((await save([], 2)).version, 3, 'deleting a bed remains possible');
-  await actAs(db);
+  await db.as();
 });
 
 test('within-row sequence schemas, chosen gaps, partial cycles and candidate counts agree with PostgreSQL', async () => {

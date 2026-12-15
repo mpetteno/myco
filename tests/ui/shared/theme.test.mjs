@@ -1,35 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, afterEach, test } from 'node:test';
+import { after, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
 
 import { buildModule, cleanupModules } from '../../support/loader.mjs';
-
-const dom = new JSDOM('<meta name="theme-color"><div id="root"></div>', { url: 'http://localhost/' });
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const { act, createElement } = await import('react');
-const { createRoot } = await import('react-dom/client');
+import { act, createElement, render as mount, unmount } from '../../support/ui/dom.mjs';
 
 const file = await buildModule('tests/ui/shared/theme-modules.ts', 'theme', {
   external: ['react', 'react/jsx-runtime'],
 });
 
-let root,
-  version = 0;
+let version = 0;
 
-afterEach(async () => {
-  if (root) await act(async () => root.unmount());
-  root = null;
-});
-
-after(() => {
-  dom.window.close();
-  cleanupModules();
-});
+after(cleanupModules);
 
 const fresh = () => import(`${pathToFileURL(file).href}?instance=${version++}`);
 
@@ -59,10 +44,7 @@ async function render(module) {
       module.canvasPalette(dark).garden,
     );
   }
-  root ??= createRoot(document.getElementById('root'));
-  await act(async () =>
-    root.render(createElement('div', null, createElement(module.ThemeToggle), createElement(CanvasTheme))),
-  );
+  await mount(createElement('div', null, createElement(module.ThemeToggle), createElement(CanvasTheme)));
 }
 
 const click = async (label) => {
@@ -91,8 +73,7 @@ test('system preference, manual toggle and reload keep the interface and canvas 
   await system(true);
   await system(false);
   expectTheme('dark');
-  await act(async () => root.unmount());
-  root = null;
+  await unmount();
   module = await fresh();
   await render(module);
   expectTheme('dark');

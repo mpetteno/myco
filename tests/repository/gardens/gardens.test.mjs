@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { createClient } from '@supabase/supabase-js';
-
+import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/gardens.ts', 'repository');
 after(cleanupModules);
@@ -29,24 +29,9 @@ const location = {
 
 const document = { name: row.name, dimensions: { widthCm: 500, lengthCm: 300 }, beds: [], location };
 
-function fixture(replies) {
-  const requests = [];
-  globalThis.__mycoAuthClient = createClient('https://garden-test.supabase.co', 'sb_publishable_fixture', {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: {
-      fetch: async (input, init) => {
-        requests.push({ url: new URL(input), method: init.method, body: init.body ? JSON.parse(init.body) : null });
-        const { data, status = 200 } = replies.shift() ?? assert.fail('Unexpected storage request');
-        return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-      },
-    },
-  });
-  return requests;
-}
-
 test('creates empty gardens, lists owned and shared gardens through RLS and reloads the garden', async () => {
   const shared = { ...row, id: 'garden-shared', owner_id: 'someone-else' };
-  const requests = fixture([{ data: row }, { data: [row, shared] }, { data: [row] }]);
+  const { requests } = fakeSupabase([{ data: row }, { data: [row, shared] }, { data: [row] }]);
   const created = await repository.createGarden('owner-1', { ...document, name: ' Kitchen garden ' });
   assert.equal(created.name, 'Kitchen garden');
   assert.deepEqual(requests[0].body, { owner_id: 'owner-1', name: row.name, width_cm: 500, length_cm: 300, location });
@@ -59,7 +44,7 @@ test('creates empty gardens, lists owned and shared gardens through RLS and relo
 });
 
 test('validates before sending writes and exposes storage, network and unavailable-garden errors', async () => {
-  const requests = fixture([
+  const { requests } = fakeSupabase([
     { data: { code: 'PGRST205' }, status: 404 },
     { data: [] },
     { data: { message: 'Unavailable' }, status: 503 },
@@ -77,7 +62,7 @@ test('validates before sending writes and exposes storage, network and unavailab
 test('manual regions create and update location independently from the layout with revision protection', async () => {
   const region = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
   const city = { ...region, city: 'Milano', displayName: 'Milano, Lombardia' };
-  const requests = fixture([
+  const { requests } = fakeSupabase([
     { data: { ...row, location: region } },
     { data: [{ ...row, version: 2, location: city }] },
     { data: [] },
@@ -95,8 +80,8 @@ test('manual regions create and update location independently from the layout wi
 });
 
 test('sharing repository calls scoped RPCs and maps member emails without exposing auth administration', async () => {
-  const requests = fixture([
-    { data: [{ user_id: 'editor-1', email: 'editor@example.test' }] },
+  const { requests } = fakeSupabase([
+    { data: [functionRow('list_garden_members', { user_id: 'editor-1', email: 'editor@example.test' })] },
     { data: null },
     { data: null },
   ]);
@@ -112,7 +97,7 @@ test('sharing repository calls scoped RPCs and maps member emails without exposi
 });
 
 test('sharing reports missing accounts, owner-only access and storage failures', async () => {
-  fixture([
+  fakeSupabase([
     { data: { code: 'P0002' }, status: 404 },
     { data: { code: '42501' }, status: 403 },
     { data: { code: 'PGRST202' }, status: 404 },
@@ -126,7 +111,7 @@ test('sharing reports missing accounts, owner-only access and storage failures',
 
 test('garden deletion uses the owner-only revision-checked RPC and reports permission and conflict failures', async () => {
   const current = { ...document, id: row.id, ownerId: row.owner_id, version: 7, updatedAt: row.updated_at };
-  const requests = fixture([
+  const { requests } = fakeSupabase([
     { data: null },
     { data: { code: '40001' }, status: 409 },
     { data: { code: '42501' }, status: 403 },
@@ -140,4 +125,22 @@ test('garden deletion uses the owner-only revision-checked RPC and reports permi
     (error) => error.conflict === true && /Reload/.test(error.message),
   );
   await assert.rejects(repository.deleteGarden(current), /Only the garden owner/);
+});
+
+test('renaming a garden sends the version that was loaded', async () => {
+  fakeSupabase([{ data: row }]);
+  const current = await repository.loadGarden(row.id);
+  const { requests } = fakeSupabase([{ data: { ...row, name: 'Orchard', version: 2 } }]);
+  const renamed = await repository.saveGardenName(current, ' Orchard ');
+  assert.equal(renamed.version, 2);
+  assert.equal(requests[0].method, 'PATCH');
+  assert.equal(requests[0].url.searchParams.get('version'), 'eq.1');
+  assert.deepEqual(requests[0].body, { name: 'Orchard' });
+});
+
+test('renaming a garden that changed meanwhile is a conflict', async () => {
+  fakeSupabase([{ data: row }]);
+  const current = await repository.loadGarden(row.id);
+  fakeSupabase([{ data: [] }]);
+  await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
 });

@@ -1,4 +1,5 @@
 export * from '@/domain/activities/workModel';
+export * from '@/features/calendar/api/taskErrors';
 export * from '@/features/calendar/api/taskRepository';
 
 export * from '@/domain/activities/taskWork';

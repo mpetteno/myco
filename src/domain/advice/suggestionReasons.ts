@@ -27,7 +27,7 @@ import { intersection } from './groundHistory';
 
 export type SuggestionReason = {
   readonly code: keyof typeof suggestionMessages;
-  readonly values?: Record<string, string | number>;
+  readonly values?: Readonly<Record<string, string | number>>;
   readonly sourceIds?: readonly string[];
   readonly caution?: boolean;
   readonly plant?: PlantSnapshot;

@@ -2,19 +2,14 @@
  * Reads the notes of a garden from garden_notes, newest observation first and 20 at a time,
  * saves and deletes them through save_garden_note and delete_garden_note, and uploads their
  * photos. A write names the loaded revision. A refusal is thrown as the database gives it;
- * noteError chooses the message. See docs/saved-gardens.md, "Garden Notes".
+ * noteError (noteErrors.ts) chooses the message. See docs/saved-gardens.md, "Garden Notes".
  */
 
 import { MAX_NOTE_TARGET_LABEL_LENGTH } from '@/domain/notes/noteModel';
 import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
-import { messageForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
-import type { TranslationKey } from '@/shared/i18n/i18n';
 import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepository';
-import { photoError } from '@/shared/photos/photoStorage';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { errorCodes } from '@/shared/supabase/errorCodes';
 const PAGE_SIZE = 20;
 
 type NoteRow = {
@@ -36,12 +31,6 @@ type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
 export const downloadNoteImage = downloadPhoto;
 
 type NoteContent = Pick<Note, 'id' | 'target' | 'date' | 'body' | 'category' | 'imagePath'>;
-
-const noteMessages: CodeMessages = {
-  [errorCodes.rowChanged]: 'notes.conflict',
-  [errorCodes.notAllowed]: 'notes.unavailable',
-  [errorCodes.noteTargetUnavailable]: 'notes.targetUnavailable',
-};
 
 /** `before` is the last note already shown. The notes of the seedbed include those of its crops. */
 export async function listNotes(
@@ -121,10 +110,6 @@ export async function deleteNote(gardenId: string, note: Note): Promise<void> {
     p_expected_revision: note.revision,
   });
   if (error) throw error;
-}
-
-export function noteError(error: unknown, fallback: TranslationKey): TranslationKey {
-  return messageForCode(error, noteMessages) ?? photoError(error) ?? fallback;
 }
 
 function fromRow(row: NoteRow): Note {

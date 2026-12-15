@@ -7,7 +7,7 @@
 
 import type { GardenTask } from '@/domain/activities/workModel';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { taskFromRow } from '@/features/calendar/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';

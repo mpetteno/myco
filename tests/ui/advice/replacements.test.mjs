@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { assertNoHistoryWrite, historySnapshot } from '../../support/editor.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   act,
+  disclosureNote,
   choose,
   click,
   createElement,
@@ -20,6 +23,7 @@ import {
   setRoot,
   suggestionsPanel,
   useBedEditor,
+  layoutEditorFixture,
 } from '../../support/ui/layout-editor.mjs';
 
 async function replaceWith(name) {
@@ -38,11 +42,12 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   area.mulch = [{ id: 'kept-layer', material: straw }];
   area.clearancesCm = { left: 20 };
   await openBed({ ...bed, areaPlan: patternPlan(area) }, replacementOptions());
+  const history = historySnapshot();
   await click('Suggestions');
   assert.equal(document.getElementById('suggestion-component').value, 'a');
   await choose('suggestion-component', 'b');
-  assert.equal(globalThis.__editorFixture.saves.length, 0, 'selecting the advice target is write-free');
-  assert.equal(suggestionsPanel().querySelector('[data-draft-crop]').textContent, 'Type B');
+  assert.equal(globalThis.__fixture.saves.length, 0, 'selecting the advice target is write-free');
+  assert.equal(disclosureNote('Crop in this draft', suggestionsPanel()), 'Type B');
   await replaceWith('Type C');
   const updated = structuredClone(latestPlan()),
     expected = structuredClone(patternPlan(area));
@@ -64,7 +69,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   assert.deepEqual(latestPlan(), patternPlan(area));
   await click('Redo');
   assert.deepEqual(latestPlan(), updated);
-  assert.equal((globalThis.__editorFixture.eventWrites ?? []).length, 0);
+  assertNoHistoryWrite(history);
   await click('Back to garden');
   await click('Edit bed');
   await selectArea();
@@ -110,8 +115,8 @@ test('Suggestions explains blocked replacements without saving or changing a mix
   );
   assert.match(article.textContent, /different plant positions or counts/);
   assert.equal(article.querySelector('button'), null);
-  assert.equal(globalThis.__editorFixture.saves.length, 0);
-  assert.deepEqual(globalThis.__editorCanvas.plan, patternPlan(area));
+  assert.equal(globalThis.__fixture.saves.length, 0);
+  assert.deepEqual(canvasProps().plan, patternPlan(area));
 });
 
 test('stale component actions cannot replace a changed target, changed pattern, removed entry or converted area', async () => {
@@ -124,13 +129,13 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   ];
   const original = patternPlan(area),
     writes = [];
-  globalThis.__editorFixture = {
+  globalThis.__fixture = layoutEditorFixture({
     ...replacementOptions(),
     saves: [],
     save: async () => {},
     historyEvents: [],
     seedMixtures: [],
-  };
+  });
   function Harness() {
     const editor = useBedEditor({
       bed: { ...bed, areaPlan: original },

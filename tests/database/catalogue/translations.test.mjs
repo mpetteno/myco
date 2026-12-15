@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
 
 let db, family, crop, guidance, sourceVersion, beforeRows;
-const asUser = (id) => actAs(db, id);
-const rejected = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 
 async function canonical() {
   return (
@@ -39,7 +37,22 @@ const translation = async (locale) =>
     ])
   ).rows[0];
 
-before(async () => {
+// The administrator saves the Italian name and note: Italian version 1.
+async function saveItalian() {
+  await db.as(admin);
+  return save('it', { name: 'Coltura di prova', notes: 'Nota italiana' });
+}
+
+// Then a custom English name (English version 1) and an Italian revision (Italian version 2).
+async function saveBothLanguages() {
+  await saveItalian();
+  await save('en', { name: 'Custom English' });
+  await save('it', { name: null, notes: '' }, 1);
+}
+
+// A crop with guidance, a reader's garden, and the canonical rows a translation must not change;
+// each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
@@ -68,12 +81,15 @@ before(async () => {
     ],
   );
   beforeRows = await canonical();
+  return { db, family, crop, guidance, sourceVersion, beforeRows };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db, family, crop, guidance, sourceVersion, beforeRows } = await setup()));
+
+afterEach(() => db.close());
 
 test('every translatable entry is listed with its source text, version and references', async () => {
-  await asUser(reader);
+  await db.as(reader);
   const [entry] = (
     await db.query("select * from public.catalogue_translation_entries where entity='plant_types' and entry_id=$1", [
       crop,
@@ -101,27 +117,26 @@ test('every translatable entry is listed with its source text, version and refer
 });
 
 test('readers can browse translations while only administrators can write through the guarded RPC', async () => {
-  await asUser(reader);
+  await db.as(reader);
   await db.query('select * from public.catalogue_translations');
-  await rejected(save('it', { name: 'Coltura di prova' }), '42501');
+  await rejectsWith(save('it', { name: 'Coltura di prova' }), '42501');
   const direct = () =>
     db.query(
       "insert into public.catalogue_translations(entity,entry_id,locale,fields,source_version,source_fields) values('plant_types',$1,'it','{}',1,'{}')",
       [crop],
     );
-  await rejected(direct(), '42501');
-  await asUser(admin);
-  const row = await save('it', { name: 'Coltura di prova', notes: 'Nota italiana' });
+  await rejectsWith(direct(), '42501');
+  const row = await saveItalian();
   assert.equal(row.version, 1);
   assert.equal(row.source_version, sourceVersion);
   assert.equal(row.fields.name, 'Coltura di prova');
   assert.deepEqual(row.source_fields, { name: 'Translation fixture crop', notes: 'Original note' });
-  await rejected(direct(), '42501');
-  await rejected(db.query('update public.catalogue_translations set version=99 where entry_id=$1', [crop]), '42501');
-  await rejected(db.query('delete from public.catalogue_translations where entry_id=$1', [crop]), '42501');
-  await actAs(db);
+  await rejectsWith(direct(), '42501');
+  await rejectsWith(db.query('update public.catalogue_translations set version=99 where entry_id=$1', [crop]), '42501');
+  await rejectsWith(db.query('delete from public.catalogue_translations where entry_id=$1', [crop]), '42501');
+  await db.as();
   assert.deepEqual(await canonical(), beforeRows);
-  await asUser(reader);
+  await db.as(reader);
   assert.equal(
     (
       await db.query(
@@ -134,27 +149,27 @@ test('readers can browse translations while only administrators can write throug
 });
 
 test('anonymous access is denied for the view, the table and the save RPC', async () => {
-  await actAs(db, null, 'anon');
+  await db.as(null, 'anon');
   for (const table of ['catalogue_translation_entries', 'catalogue_translations'])
-    await rejected(db.query(`select * from public.${table}`), '42501');
-  await rejected(batch([]), '42501');
+    await rejectsWith(db.query(`select * from public.${table}`), '42501');
+  await rejectsWith(batch([]), '42501');
 });
 
 test('translation and source revisions reject stale writers without overwriting other languages', async () => {
-  await asUser(admin);
-  await rejected(save('it', { name: 'Stale' }, 0), '40001');
+  await saveItalian();
+  await rejectsWith(save('it', { name: 'Stale' }, 0), '40001');
   const english = await save('en', { name: 'Custom English' });
   assert.equal(english.version, 1);
   const italian = await save('it', { name: null, notes: '' }, 1);
   assert.equal(italian.version, 2);
   assert.deepEqual(italian.fields, { name: null, notes: '' });
-  await rejected(save('it', { name: 'Wrong source' }, 2, sourceVersion + 1), '40001');
+  await rejectsWith(save('it', { name: 'Wrong source' }, 2, sourceVersion + 1), '40001');
   assert.equal((await translation('en')).fields.name, 'Custom English');
 });
 
 test('two-language saves are atomic and duplicate languages, unsupported fields and invalid text are rejected', async () => {
-  await asUser(admin);
-  await rejected(
+  await saveBothLanguages();
+  await rejectsWith(
     batch([
       { locale: 'en', expected_version: 1, fields: { name: 'Must roll back' } },
       { locale: 'it', expected_version: 1, fields: { name: 'Stale' } },
@@ -162,14 +177,14 @@ test('two-language saves are atomic and duplicate languages, unsupported fields 
     '40001',
   );
   assert.equal((await translation('en')).fields.name, 'Custom English');
-  await rejected(
+  await rejectsWith(
     batch([
       { locale: 'en', expected_version: 1, fields: {} },
       { locale: 'en', expected_version: 1, fields: {} },
     ]),
     '22023',
   );
-  await rejected(batch([]), '22023');
+  await rejectsWith(batch([]), '22023');
   for (const fields of [
     { name: '' },
     { name: 'x'.repeat(101) },
@@ -179,10 +194,10 @@ test('two-language saves are atomic and duplicate languages, unsupported fields 
     { scientific_name: 'Translated' },
     { name: [] },
   ])
-    await rejected(save('it', fields, 2), '23514');
-  await rejected(save('fr', {}, 2), '22023');
-  await rejected(save('it', {}, 2, sourceVersion, 'plant_types; drop table public.gardens'), '22023');
-  await rejected(save('it', {}, 2, sourceVersion, 'gardens'), '22023');
+    await rejectsWith(save('it', fields, 2), '23514');
+  await rejectsWith(save('fr', {}, 2), '22023');
+  await rejectsWith(save('it', {}, 2, sourceVersion, 'plant_types; drop table public.gardens'), '22023');
+  await rejectsWith(save('it', {}, 2, sourceVersion, 'gardens'), '22023');
   const result = (
     await batch([
       { locale: 'en', expected_version: 1, fields: { name: 'English revised' } },
@@ -197,22 +212,22 @@ test('two-language saves are atomic and duplicate languages, unsupported fields 
     result.map((row) => row.version),
     [2, 3],
   );
-  await actAs(db);
+  await db.as();
   assert.deepEqual(await canonical(), beforeRows);
 });
 
 test('translations are removed with their entry and cannot be saved for a missing one', async () => {
-  await actAs(db);
+  await db.as();
   const id = (
     await db.query(
       "insert into public.plant_types(name,family_id) values('Removed translation fixture',$1) returning id",
       [family],
     )
   ).rows[0].id;
-  await asUser(admin);
+  await db.as(admin);
   await batch([{ locale: 'it', expected_version: 0, fields: { name: 'Da rimuovere' } }], 1, 'plant_types', id);
   // The same id under another kind of entry is a different translation.
-  await actAs(db);
+  await db.as();
   await db.query(
     'insert into public.catalogue_translations(entity,entry_id,locale,fields,source_version,source_fields) values(\'plant_families\',$1,\'it\',\'{"name":"Altra voce"}\',1,\'{"name":"Other entry"}\')',
     [id],
@@ -221,8 +236,8 @@ test('translations are removed with their entry and cannot be saved for a missin
   assert.deepEqual((await db.query('select entity from public.catalogue_translations where entry_id=$1', [id])).rows, [
     { entity: 'plant_families' },
   ]);
-  await asUser(admin);
-  await rejected(
+  await db.as(admin);
+  await rejectsWith(
     batch([{ locale: 'it', expected_version: 0, fields: { name: 'Orfana' } }], 1, 'plant_types', id),
     '40001',
   );

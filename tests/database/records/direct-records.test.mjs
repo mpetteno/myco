@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import {
   activityCalls,
   base,
@@ -62,7 +62,7 @@ test('unscheduled draft recording rejects future dates in the supplied time zone
     $1,$2,$3,$4,$5,(now() at time zone $9)::date + $10::int,$6,$7,$8,$9)`,
       [...args, offset],
     );
-  await assert.rejects(recordOn(1), { code: 'P4522' });
+  await rejectsWith(recordOn(1), 'P4522');
   assert.equal(await one('select id from public.garden_records where id=$1', [args[3]]), undefined);
   const event = await recordOn(0);
   assert.equal(event.id, args[3]);
@@ -81,14 +81,12 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
     { ...bin, id: bed.id },
     { ...bin, areaPlan: {} },
   ])
-    await assert.rejects(save(garden, { ...base, composters: [invalid] }), { code: '22023' });
-  await assert.rejects(save(garden, { ...base, composters: [bin, { ...bin, id: id() }] }), { code: '22023' });
-  await assert.rejects(save(garden, { ...base, composters: [bin, { ...bin, xCm: 350 }] }), { code: '22023' });
+    await rejectsWith(save(garden, { ...base, composters: [invalid] }), '22023');
+  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, id: id() }] }), '22023');
+  await rejectsWith(save(garden, { ...base, composters: [bin, { ...bin, xCm: 350 }] }), '22023');
   const outside = { ...bin, xCm: -55, yCm: -20 };
   assert.deepEqual((await save(garden, { ...base, composters: [outside] })).document.composters, [outside]);
-  await assert.rejects(save(garden, { ...base, composters: [outside, { ...outside, id: id(), xCm: -60 }] }), {
-    code: '22023',
-  });
+  await rejectsWith(save(garden, { ...base, composters: [outside, { ...outside, id: id(), xCm: -60 }] }), '22023');
 
   const draft = await save(garden, document);
   assert.deepEqual(draft.document.composters, [bin]);
@@ -117,7 +115,7 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
   assert.deepEqual(bedRecord.scene.composters, [bin]);
   assert.deepEqual(bedRecord.scene.beds, [movedBed]);
   const altered = { ...bedRecord.scene, composters: [] };
-  await assert.rejects(
+  await rejectsWith(
     db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
       garden,
       bedRecord.id,
@@ -130,7 +128,7 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
       'bed',
       bed.id,
     ]),
-    { code: '22023' },
+    '22023',
   );
   assert.deepEqual((await record(future, today)).scene.composters, [bin]);
 });
@@ -217,13 +215,13 @@ test('fill readings are independent, revision checked, idempotent and available 
       )
     ).rows;
   const before = await one('select version from public.gardens where id=$1', [garden]);
-  await assert.rejects(fill(10), { code: '22023' });
-  await assert.rejects(fill(20, null, id(), garden, event, pastDay), { code: '40001' });
-  await assert.rejects(fill(20, null, id(), otherGarden), { code: '40001' });
+  await rejectsWith(fill(10), '22023');
+  await rejectsWith(fill(20, null, id(), garden, event, pastDay), '40001');
+  await rejectsWith(fill(20, null, id(), otherGarden), '40001');
   const first = await fill(20);
   assert.equal(first.percent, 20);
-  await assert.rejects(fill(40), { code: '40001' });
-  await assert.rejects(fill(40, first.id, first.id), { code: '22023' });
+  await rejectsWith(fill(40), '40001');
+  await rejectsWith(fill(40, first.id, first.id), '22023');
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
   await user(editor);
   try {
@@ -231,12 +229,13 @@ test('fill readings are independent, revision checked, idempotent and available 
     let previous = first;
     for (const percent of [40, 60, 80, 100, 0]) previous = await fill(percent, previous.id);
     assert.equal(previous.percent, 0);
-    await assert.rejects(db.query('update public.garden_composter_readings set percent=100 where id=$1', [first.id]), {
-      code: '42501',
-    });
+    await rejectsWith(
+      db.query('update public.garden_composter_readings set percent=100 where id=$1', [first.id]),
+      '42501',
+    );
     await user(outsider);
     assert.deepEqual(await readings(), []);
-    await assert.rejects(fill(80, previous.id), { code: '42501' });
+    await rejectsWith(fill(80, previous.id), '42501');
   } finally {
     await user(owner);
   }
@@ -256,9 +255,9 @@ test('fill readings are independent, revision checked, idempotent and available 
   });
   const lastReading = (await readings()).at(-1);
   const moved = await recordComposters(garden, currentDay, [{ ...bin, xCm: 300, sideCm: 105 }]);
-  await assert.rejects(fill(20, lastReading.id), { code: '40001' });
+  await rejectsWith(fill(20, lastReading.id), '40001');
   const afterMove = await fill(20, lastReading.id, id(), garden, moved);
   const removed = await recordComposters(garden, currentDay, []);
-  await assert.rejects(fill(40, afterMove.id, id(), garden, removed), { code: '40001' });
+  await rejectsWith(fill(40, afterMove.id, id(), garden, removed), '40001');
   assert.equal((await readings()).length, 7);
 });

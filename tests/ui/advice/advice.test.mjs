@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import {
+  canvasProps,
   act,
+  disclosureNote,
   adviceReferences,
   button,
   change,
@@ -118,12 +120,18 @@ test('bed Advice updates Upcoming work and Crop ideas when the area changes', as
   const panel = () => visible('#bed-inspector')[0];
   const cards = () => [...panel().querySelectorAll('article h3')].map((heading) => heading.textContent);
   assert.deepEqual(cards(), ['Direct planting · Type A', 'Direct planting · Type B']);
-  await act(async () => globalThis.__areaCanvas.onSelect(second.id));
+  await act(async () => canvasProps().selection.onSelect(second.id));
   assert.deepEqual(cards(), ['Direct planting · Type B']);
   await click('Crop ideas');
-  assert.match(panel().querySelector('section[aria-label="Suggestions"] [data-draft-crop]').textContent, /Type B/);
+  assert.equal(
+    disclosureNote('Crop in this draft', panel().querySelector('section[aria-label="Suggestions"]')),
+    'Type B',
+  );
   await change(document.getElementById('bed-advice-area'), first.id);
-  assert.match(panel().querySelector('section[aria-label="Suggestions"] [data-draft-crop]').textContent, /Type A/);
+  assert.equal(
+    disclosureNote('Crop in this draft', panel().querySelector('section[aria-label="Suggestions"]')),
+    'Type A',
+  );
   await change(document.getElementById('bed-advice-area'), '');
   await click('Upcoming work');
   assert.equal(cards().length, 2);

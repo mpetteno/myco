@@ -31,7 +31,6 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 /** The garden being laid out and every change that can be made to it. A change that is refused
  * returns the reason, in the reader's language. */
 export type GardenLayout = GardenDocument & {
-  adopt: (next: GardenDocument) => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -186,7 +185,6 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
   }
   return {
     ...document,
-    adopt: edits.reset,
     undo,
     redo,
     canUndo: edits.canUndo,

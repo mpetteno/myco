@@ -6,7 +6,7 @@ import {
   act,
   button,
   calendar,
-  canvas,
+  canvasProps,
   change,
   click,
   closeCalendar,
@@ -49,10 +49,10 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
 
   await click('Notes');
   await add(targets[0]);
-  await act(async () => canvas().onEditBed(bed.id));
+  await act(async () => canvasProps('garden').handlers.onEditBed(bed.id));
   await click('Notes');
   await add(targets[1]);
-  await act(async () => globalThis.__editorCanvas.onSelect(area.id));
+  await act(async () => canvasProps().selection.onSelect(area.id));
   const openNotesIn = async (panel) => {
     const trigger = [...panel.querySelectorAll('button')].find((item) => item.textContent.trim() === 'Notes');
     assert.ok(trigger);
@@ -62,7 +62,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await add(targets[2]);
   assert.equal(f().noteWrites.at(-1).note.target.bedId, bed.id);
   await click('Back to garden');
-  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
   await openNotesIn(visible('aside[aria-label="Rear composter"]')[0]);
   await add(targets[3]);
 
@@ -171,10 +171,10 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   };
   await click('Select fixture bed');
   await verify(JSON.stringify(['bed', null, bed.id]));
-  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
   await verify(JSON.stringify(['composter', null, bin.id]));
-  await act(async () => canvas().onEditBed(bed.id));
-  await act(async () => globalThis.__editorCanvas.onSelect(area.id, { activate: false }));
+  await act(async () => canvasProps('garden').handlers.onEditBed(bed.id));
+  await act(async () => canvasProps().selection.onSelect(area.id, { activate: false }));
   await verify(JSON.stringify(['area', bed.id, area.id]));
   await click('Back to garden');
   await switchView('seedbed');
@@ -223,7 +223,7 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   assert.equal(launched, true);
   await click('Cancel');
   await click('Back to garden');
-  assert.equal(canvas().selectedId, firstBed.id);
+  assert.equal(canvasProps('garden').selection.selectedId, firstBed.id);
 });
 
 test('the left sidebar opens Add note immediately for the selected item', async () => {
@@ -269,20 +269,20 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   );
   await openItemForm('garden', ['bed', null, bed.id]);
   await click('Cancel');
-  assert.equal(canvas().selectedId, bed.id);
+  assert.equal(canvasProps('garden').selection.selectedId, bed.id);
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Add note');
 
-  await act(async () => canvas().onEditBed(bed.id));
-  await act(async () => globalThis.__editorCanvas.onSelect(area.id));
+  await act(async () => canvasProps('garden').handlers.onEditBed(bed.id));
+  await act(async () => canvasProps().selection.onSelect(area.id));
   await openItemForm('bed', ['area', bed.id, area.id]);
   await click('Cancel');
-  assert.equal(globalThis.__editorCanvas.selectedId, area.id);
+  assert.equal(canvasProps().selection.selectedId, area.id);
 
   await click('Back to garden');
-  await act(async () => canvas().onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
   await openItemForm('garden', ['composter', null, bin.id]);
   await click('Cancel');
-  assert.equal(canvas().selectedId, bin.id);
+  assert.equal(canvasProps('garden').selection.selectedId, bin.id);
 
   await switchView('seedbed');
   await openItemForm('seedbed', 'seedbed');

@@ -127,109 +127,105 @@ test('both calendars show daily harvest guidance with bed scope and future recor
     location: { countryCode: 'IT', regionCode: 'IT-62', displayName: 'Lazio' },
   };
   const snapshotReads = [];
-  globalThis.__page = { store: { gardens: [saved, uncovered] } };
-  try {
-    await open({
-      garden: saved,
-      references,
-      historyEvents,
-      historyLoad: (id) => {
-        snapshotReads.push(id);
-        return structuredClone(f().historyEvents.find((event) => event.id === id));
+  await open({
+    garden: saved,
+    gardens: [saved, uncovered],
+    references,
+    historyEvents,
+    historyLoad: (id) => {
+      snapshotReads.push(id);
+      return structuredClone(f().historyEvents.find((event) => event.id === id));
+    },
+    tasks: [
+      {
+        id: 'future-planting',
+        title: 'Plant another crop',
+        gardenId: saved.id,
+        bedId: rows.id,
+        bedName: rows.name,
+        activityType: 'planting',
+        plannedDate: '2027-01-03',
+        notes: '',
+        status: 'planned',
+        order: 1,
+        version: 1,
       },
-      tasks: [
-        {
-          id: 'future-planting',
-          title: 'Plant another crop',
-          gardenId: saved.id,
-          bedId: rows.id,
-          bedName: rows.name,
-          activityType: 'planting',
-          plannedDate: '2027-01-03',
-          notes: '',
-          status: 'planned',
-          order: 1,
-          version: 1,
-        },
-      ],
-    });
-    snapshotReads.length = 0;
-    await calendar();
-    const harvest = () => visible('section[aria-label="In harvest season"]')[0];
-    const dateButton = (date) => visible(`section[aria-label="Month calendar"] button[aria-label^="${date},"]`)[0];
-    assert.deepEqual(snapshotReads, ['installed']);
-    assert.match(dateButton('2026-12-04').getAttribute('aria-label'), /0 activities$/);
-    assert.equal(dateButton('2026-12-05').getAttribute('aria-label'), '2026-12-05, 1 activities');
-    assert.doesNotMatch(visible('section[aria-label="Month calendar"]')[0].textContent, /In harvest season|◆/);
-    assert.equal(visible('section[aria-label="Activities"]')[0].nextElementSibling, harvest());
-    assert.match(harvest().textContent, /Winter.*Crop bed.*Winter.*Living mulch.*Cover bed/);
-    await act(async () => dateButton('2026-12-20').focus());
-    await act(async () =>
-      dateButton('2026-12-20').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
-    );
-    assert.equal(document.activeElement, dateButton('2026-12-21'));
-    await act(async () => dateButton('2026-12-21').click());
-    assert.match(harvest().textContent, /Based on the Dec 5, 2026 record, assuming these plants are still present/);
-    await click('Filters');
-    await change(visible('#timeline-bed')[0], 'cover-bed');
-    assert.doesNotMatch(dateButton('2026-12-21').getAttribute('aria-label'), /in harvest season/);
-    assert.doesNotMatch(harvest().textContent, /Crop bed/);
-    await click('Open full calendar');
-    const sync = button('Calendar sync');
-    assert.ok(sync);
-    assert.equal(button('Refresh calendar')?.nextElementSibling, sync);
-    assert.match(dateButton('2026-12-21').getAttribute('aria-label'), /2 entries in harvest season$/);
-    assert.equal(button('All dates').getAttribute('aria-pressed'), 'true');
-    assert.match(visible('section[aria-label="Work agenda"]')[0].textContent, /Plant another crop/);
-    await click('Whole month');
-    assert.match(harvest().textContent, /Harvest guidance for December 2026/);
-    assert.equal(harvest().querySelectorAll('li').length, 2);
-    assert.doesNotMatch(document.body.textContent, /Plant another crop/);
-    await click('All dates');
-    assert.match(harvest().textContent, /Harvest guidance for December 2026/);
-    assert.equal(harvest().querySelectorAll('li').length, 2);
-    assert.match(document.body.textContent, /Plant another crop/);
-    await click('Previous work month');
-    assert.equal(harvest(), undefined);
-    await click('Next work month');
-    await act(async () => dateButton('2026-12-21').click());
-    assert.doesNotMatch(harvest().textContent, /Harvest guidance for December 2026/);
-    await click('Filters');
-    await change(visible('#work-bed')[0], `${saved.id}:cover-bed`);
-    await change(visible('#work-type')[0], 'care');
-    await change(visible('#work-status')[0], 'completed');
-    assert.match(harvest().textContent, /Living mulch.*Cover bed/);
-    assert.doesNotMatch(harvest().textContent, /Crop bed/);
-    await change(visible('#work-bed')[0], '');
-    await click('Next work month');
-    await act(async () => dateButton('2027-01-03').click());
-    assert.equal(harvest().querySelectorAll('li').length, 2);
-    assert.match(harvest().textContent, /Dec 5, 2026 record/);
-    f().historyEvents[1] = {
-      ...f().historyEvents[1],
-      eventVersion: 2,
-      document: documentOf({ ...saved, beds: [rows] }),
-    };
-    await click('Refresh calendar');
-    assert.equal(harvest().querySelectorAll('li').length, 1);
-    assert.doesNotMatch(harvest().textContent, /Living mulch/);
-    f().historyEvents.push({ ...record('other-record', '2026-12-06', uncovered), gardenId: uncovered.id });
-    await change(visible('#work-gardens')[0], 'all');
-    assert.equal(harvest().querySelectorAll('li').length, 1);
-    assert.match(harvest().textContent, /Regional harvest guidance is unavailable for Other garden/);
-    await change(visible('#work-gardens')[0], 'selected');
-    const gardens = visible('fieldset').find(
-      (fieldset) => fieldset.querySelector('legend')?.textContent === 'Choose gardens',
-    );
-    const [current, other] = gardens.querySelectorAll('input[type="checkbox"]');
-    await act(async () => other.click());
-    await act(async () => current.click());
-    assert.equal(harvest().querySelectorAll('li').length, 0);
-    assert.doesNotMatch(dateButton('2027-01-03').getAttribute('aria-label'), /in harvest season/);
-    assert.ok([...visible('#work-bed')[0].options].some((option) => option.value === `${uncovered.id}:cover-bed`));
-  } finally {
-    delete globalThis.__page;
-  }
+    ],
+  });
+  snapshotReads.length = 0;
+  await calendar();
+  const harvest = () => visible('section[aria-label="In harvest season"]')[0];
+  const dateButton = (date) => visible(`section[aria-label="Month calendar"] button[aria-label^="${date},"]`)[0];
+  assert.deepEqual(snapshotReads, ['installed']);
+  assert.match(dateButton('2026-12-04').getAttribute('aria-label'), /0 activities$/);
+  assert.equal(dateButton('2026-12-05').getAttribute('aria-label'), '2026-12-05, 1 activities');
+  assert.doesNotMatch(visible('section[aria-label="Month calendar"]')[0].textContent, /In harvest season|◆/);
+  assert.equal(visible('section[aria-label="Activities"]')[0].nextElementSibling, harvest());
+  assert.match(harvest().textContent, /Winter.*Crop bed.*Winter.*Living mulch.*Cover bed/);
+  await act(async () => dateButton('2026-12-20').focus());
+  await act(async () =>
+    dateButton('2026-12-20').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
+  );
+  assert.equal(document.activeElement, dateButton('2026-12-21'));
+  await act(async () => dateButton('2026-12-21').click());
+  assert.match(harvest().textContent, /Based on the Dec 5, 2026 record, assuming these plants are still present/);
+  await click('Filters');
+  await change(visible('#timeline-bed')[0], 'cover-bed');
+  assert.doesNotMatch(dateButton('2026-12-21').getAttribute('aria-label'), /in harvest season/);
+  assert.doesNotMatch(harvest().textContent, /Crop bed/);
+  await click('Open full calendar');
+  const sync = button('Calendar sync');
+  assert.ok(sync);
+  assert.equal(button('Refresh calendar')?.nextElementSibling, sync);
+  assert.match(dateButton('2026-12-21').getAttribute('aria-label'), /2 entries in harvest season$/);
+  assert.equal(button('All dates').getAttribute('aria-pressed'), 'true');
+  assert.match(visible('section[aria-label="Work agenda"]')[0].textContent, /Plant another crop/);
+  await click('Whole month');
+  assert.match(harvest().textContent, /Harvest guidance for December 2026/);
+  assert.equal(harvest().querySelectorAll('li').length, 2);
+  assert.doesNotMatch(document.body.textContent, /Plant another crop/);
+  await click('All dates');
+  assert.match(harvest().textContent, /Harvest guidance for December 2026/);
+  assert.equal(harvest().querySelectorAll('li').length, 2);
+  assert.match(document.body.textContent, /Plant another crop/);
+  await click('Previous work month');
+  assert.equal(harvest(), undefined);
+  await click('Next work month');
+  await act(async () => dateButton('2026-12-21').click());
+  assert.doesNotMatch(harvest().textContent, /Harvest guidance for December 2026/);
+  await click('Filters');
+  await change(visible('#work-bed')[0], `${saved.id}:cover-bed`);
+  await change(visible('#work-type')[0], 'care');
+  await change(visible('#work-status')[0], 'completed');
+  assert.match(harvest().textContent, /Living mulch.*Cover bed/);
+  assert.doesNotMatch(harvest().textContent, /Crop bed/);
+  await change(visible('#work-bed')[0], '');
+  await click('Next work month');
+  await act(async () => dateButton('2027-01-03').click());
+  assert.equal(harvest().querySelectorAll('li').length, 2);
+  assert.match(harvest().textContent, /Dec 5, 2026 record/);
+  f().historyEvents[1] = {
+    ...f().historyEvents[1],
+    eventVersion: 2,
+    document: documentOf({ ...saved, beds: [rows] }),
+  };
+  await click('Refresh calendar');
+  assert.equal(harvest().querySelectorAll('li').length, 1);
+  assert.doesNotMatch(harvest().textContent, /Living mulch/);
+  f().historyEvents.push({ ...record('other-record', '2026-12-06', uncovered), gardenId: uncovered.id });
+  await change(visible('#work-gardens')[0], 'all');
+  assert.equal(harvest().querySelectorAll('li').length, 1);
+  assert.match(harvest().textContent, /Regional harvest guidance is unavailable for Other garden/);
+  await change(visible('#work-gardens')[0], 'selected');
+  const gardens = visible('fieldset').find(
+    (fieldset) => fieldset.querySelector('legend')?.textContent === 'Choose gardens',
+  );
+  const [current, other] = gardens.querySelectorAll('input[type="checkbox"]');
+  await act(async () => other.click());
+  await act(async () => current.click());
+  assert.equal(harvest().querySelectorAll('li').length, 0);
+  assert.doesNotMatch(dateButton('2027-01-03').getAttribute('aria-label'), /in harvest season/);
+  assert.ok([...visible('#work-bed')[0].options].some((option) => option.value === `${uncovered.id}:cover-bed`));
 });
 
 test('Italian harvest guidance works in the compact calendar and recovers when reference data becomes available', async (t) => {

@@ -17,7 +17,8 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 import type { Mutable } from '@/shared/types/mutable';
 
-import { timelineError, type Row, isDraftVersionRecorded } from './timelineRepository';
+import { timelineError } from './timelineErrors';
+import { type Row, isDraftVersionRecorded } from './timelineRepository';
 
 /** What a completed activity actually used: seedbed counts, or an amount of product. */
 export type ActualResult = { readonly actual?: readonly SeedbedActual[]; readonly actualProductAmount?: number };

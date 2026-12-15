@@ -1,28 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { createClient } from '@supabase/supabase-js';
-
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
 const { removeCatalogueEntry } = await loadModule('tests/repository/catalogue/removal-modules.ts', 'catalogue-removal');
 after(cleanupModules);
 
-function fixture(code) {
-  const requests = [];
-  globalThis.__mycoAuthClient = createClient('https://test.supabase.co', 'fixture', {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: async (input, init) => {
-        requests.push({ url: new URL(input), body: JSON.parse(init.body) });
-        return new Response(JSON.stringify(code ? { code } : null), {
-          status: code ? 400 : 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      },
-    },
-  });
-  return requests;
-}
+const fixture = (code) => fakeSupabase(() => ({ data: code ? { code } : null, status: code ? 400 : 200 })).requests;
 
 test('all removal kinds submit the loaded ID and revision through their scoped RPC', async () => {
   const requests = fixture();

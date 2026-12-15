@@ -16,55 +16,98 @@ const files = readdirSync('tests', { recursive: true })
   .map((path) => path.replaceAll('\\', '/'))
   .filter((path) => path.endsWith('.test.mjs'));
 
-const inCategory = (category) => files.filter((path) => path.startsWith(`${category}/`));
-
 const imports = (path) =>
   [...readFileSync(`tests/${path}`, 'utf8').matchAll(/(?:\bfrom\s+|\bimport\(\s*)'([^']+)'/g)].map((match) => match[1]);
 
-// The files of a category that import something whose path contains one of `parts`.
-const importing = (category, parts) =>
-  inCategory(category).filter((path) => imports(path).some((source) => parts.some((part) => source.includes(part))));
+const folders = (path) =>
+  readdirSync(path, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
 
-test('every test file sits in a category, and outside architecture in an area of it', () => {
-  const misplaced = files.filter(
+const migrationAreas = readdirSync('db/migrations').map((name) =>
+  name.replace(/^\d+_|\.sql$/g, '').replaceAll('_', '-'),
+);
+
+const inCategory = (paths, category) => paths.filter((path) => path.startsWith(`${category}/`));
+const areasOf = (paths, category) => [...new Set(inCategory(paths, category).map((path) => path.split('/')[1]))];
+
+// Files outside a category, or outside an area of one.
+const misplaced = (paths) =>
+  paths.filter(
     (path) =>
       !/^(unit|ui|repository|database)\/[a-z-]+\/[a-z-]+\.test\.mjs$/.test(path) &&
       !/^architecture\/[a-z-]+\.test\.mjs$/.test(path),
   );
-  assert.deepEqual(misplaced, []);
-});
 
-test('database tests are grouped by the migration they exercise', () => {
-  const migrations = readdirSync('db/migrations').map((name) => name.replace(/^\d+_|\.sql$/g, '').replaceAll('_', '-'));
-  const areas = [...new Set(inCategory('database').map((path) => path.split('/')[1]))];
-  assert.deepEqual(
-    areas.filter((area) => !migrations.includes(area)),
-    [],
+// Areas whose name is not that of the source they cover: a migration for the
+// database tests, a domain folder for the unit tests, a feature folder for the rest.
+function unknownAreas(paths, { migrations, domains, features }) {
+  const known = { database: migrations, unit: domains, ui: features, repository: features };
+  return Object.entries(known).flatMap(([category, names]) =>
+    areasOf(paths, category)
+      .filter((area) => !(category !== 'database' && area === 'shared') && !names.includes(area))
+      .map((area) => `${category}/${area}`),
   );
-});
+}
 
-test('a test area carries the name of the source area it covers', () => {
-  const folders = (path) =>
-    readdirSync(path, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
-  const areas = (category) => [...new Set(inCategory(category).map((path) => path.split('/')[1]))];
-  const unknown = (category, known) => areas(category).filter((area) => ![...known, 'shared'].includes(area));
-  assert.deepEqual(unknown('unit', folders('src/domain')), []);
-  assert.deepEqual(unknown('ui', folders('src/features')), []);
-  assert.deepEqual(unknown('repository', folders('src/features')), []);
-});
-
-test('each category uses its own harness and no other', () => {
+// Files that import another category's harness, or a category's files that miss their own.
+function harnessProblems(paths, importsOf) {
   const browser = ['jsdom'];
   const database = ['support/database.mjs'];
   // A file split from a larger one gets React through the harness it shares with its siblings.
   const react = ['react', 'support/ui/'];
   const supabase = ['@supabase/supabase-js'];
-  assert.deepEqual(importing('unit', [...browser, ...database, ...react, ...supabase, 'support/editor.mjs']), []);
-  assert.deepEqual(importing('ui', react), inCategory('ui'));
-  assert.deepEqual(importing('ui', database), []);
-  assert.deepEqual(importing('repository', [...browser, ...database, 'support/ui/']), []);
-  assert.deepEqual(importing('database', database), inCategory('database'));
-  assert.deepEqual(importing('database', [...browser, 'support/ui/']), []);
+  const uses = (path, parts) => importsOf(path).some((source) => parts.some((part) => source.includes(part)));
+  const forbidden = {
+    unit: [...browser, ...database, ...react, ...supabase, 'support/editor.mjs'],
+    ui: database,
+    repository: [...browser, ...database, 'support/ui/'],
+    database: [...browser, 'support/ui/'],
+  };
+  const required = { ui: react, database };
+  return paths.flatMap((path) => {
+    const category = path.split('/')[0];
+    return [
+      ...(forbidden[category] && uses(path, forbidden[category]) ? [`${path} imports another category's harness`] : []),
+      ...(required[category] && !uses(path, required[category]) ? [`${path} does not import its harness`] : []),
+    ];
+  });
+}
+
+test('every test file sits in a category, and outside architecture in an area of it', () => {
+  assert.deepEqual(misplaced(files), []);
+});
+
+test('a test area carries the name of the source area it covers', () => {
+  const sources = { migrations: migrationAreas, domains: folders('src/domain'), features: folders('src/features') };
+  assert.deepEqual(unknownAreas(files, sources), []);
+});
+
+test('each category uses its own harness and no other', () => {
+  assert.deepEqual(harnessProblems(files, imports), []);
+});
+
+test('the layout checks catch a misplaced file, an unknown area and a wrong harness', () => {
+  const probe = {
+    'unit/layout/Geometry.test.mjs': [],
+    'unit/planner/rows.test.mjs': [],
+    'database/nowhere/rows.test.mjs': ['../../support/database.mjs'],
+    'ui/layout-editor/bed.test.mjs': [],
+    'repository/notes/notes.test.mjs': ['../../support/ui/workspace.mjs'],
+    'unit/layout/canvas.test.mjs': ['jsdom'],
+  };
+  const paths = Object.keys(probe);
+  assert.deepEqual(misplaced(paths), ['unit/layout/Geometry.test.mjs']);
+  assert.deepEqual(
+    unknownAreas(paths, { migrations: ['gardens'], domains: ['layout'], features: ['notes', 'layout-editor'] }),
+    ['database/nowhere', 'unit/planner'],
+  );
+  assert.deepEqual(
+    harnessProblems(paths, (path) => probe[path]),
+    [
+      'ui/layout-editor/bed.test.mjs does not import its harness',
+      "repository/notes/notes.test.mjs imports another category's harness",
+      "unit/layout/canvas.test.mjs imports another category's harness",
+    ],
+  );
 });

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { createClient } from '@supabase/supabase-js';
-
+import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
 
 const repository = await loadModule('tests/support/modules/history.ts', 'history-repository');
 after(cleanupModules);
@@ -25,29 +25,8 @@ const row = {
   scene: document,
 };
 
-function fixture(handler) {
-  const requests = [];
-  globalThis.__mycoAuthClient = createClient('https://history-test.supabase.co', 'sb_publishable_fixture', {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: {
-      fetch: async (input, init) => {
-        const request = {
-          url: new URL(input),
-          method: init.method,
-          headers: init.headers,
-          body: init.body ? JSON.parse(init.body) : null,
-        };
-        requests.push(request);
-        const { data, status = 200 } = handler(request);
-        return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-      },
-    },
-  });
-  return requests;
-}
-
 test("suggestion snapshots are bulk-paginated, ordered chronologically and use each record's scene", async () => {
-  const requests = fixture(({ url }) => {
+  const { requests } = fakeSupabase(({ url }) => {
     if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden-a' }] };
     return {
       data:
@@ -88,33 +67,35 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
 });
 
 test('suggestion history rejects revoked access and partial page failures', async () => {
-  let requests = fixture(() => ({ data: [] }));
+  let { requests } = fakeSupabase(() => ({ data: [] }));
   await assert.rejects(repository.loadSuggestionHistory('garden-a'), /access|available/);
   assert.equal(requests.length, 1);
-  requests = fixture(({ url }) =>
+  ({ requests } = fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens') ? { data: [{ id: 'garden-a' }] } : { data: { code: '42501' }, status: 403 },
-  );
+  ));
   await assert.rejects(repository.loadSuggestionHistory('garden-a'), /access|available/);
   assert.equal(requests.length, 2);
 });
 
 test('loads a scoped snapshot by garden and record id', async () => {
-  const requests = fixture(() => ({ data: [row] }));
+  const { requests } = fakeSupabase(() => ({ data: [row] }));
   const loaded = await repository.loadGardenEvent('garden-a', 'event-a');
   assert.deepEqual(loaded.document, document);
   assert.equal(requests[0].url.searchParams.get('id'), 'eq.event-a');
 });
 
 test('reports missing records and unsupported stored layouts', async () => {
-  fixture(() => ({ data: [] }));
+  fakeSupabase(() => ({ data: [] }));
   await assert.rejects(repository.loadGardenEvent('garden-a', 'missing'), /no longer available/);
-  fixture(() => ({ data: [{ ...row, scene: {} }] }));
+  fakeSupabase(() => ({ data: [{ ...row, scene: {} }] }));
   await assert.rejects(repository.loadGardenEvent('garden-a', 'event-a'), /unsupported or invalid layout/);
 });
 
 test('a bed record loads its own scene in one read', async () => {
   const displayed = { ...document, name: 'Frozen actual garden' };
-  const requests = fixture(() => ({ data: [{ ...row, kind: 'bed', bed_id: 'bed-a', version: 3, scene: displayed }] }));
+  const { requests } = fakeSupabase(() => ({
+    data: [{ ...row, kind: 'bed', bed_id: 'bed-a', version: 3, scene: displayed }],
+  }));
   const event = await repository.loadGardenEvent('garden-a', 'event-a');
   assert.deepEqual(event.document, displayed);
   assert.equal(event.eventVersion, 3);
@@ -122,7 +103,7 @@ test('a bed record loads its own scene in one read', async () => {
 });
 
 test('historical writes send an explicit document, revision, scope and retry identity without updating the live garden', async () => {
-  const requests = fixture(() => ({ data: { ...row, version: 2 } }));
+  const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
   const draft = {
     event: { id: 'event-a', eventVersion: 1 },
     kind: 'layout',
@@ -158,7 +139,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
 });
 
 test('history queries exclude deleted entries and deletion sends only the selected revision and retry identity', async () => {
-  const requests = fixture(({ url }) => ({
+  const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('gardens') ? [{ id: 'garden-a' }] : url.pathname.includes('/rpc/') ? null : [row],
   }));
   await repository.loadGardenEvent('garden-a', 'event-a');
@@ -173,12 +154,12 @@ test('history queries exclude deleted entries and deletion sends only the select
     p_record_version: 3,
     p_request_id: 'delete-a',
   });
-  fixture(() => ({ data: { code: '40001' }, status: 409 }));
+  fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
   await assert.rejects(
     repository.deleteHistoryEntry('garden-a', 'event-a', 3, 'delete-a'),
     /changed in another session/,
   );
-  fixture(() => ({ data: [{ ...row, deleted_at: '2026-01-01T00:00:00Z' }] }));
+  fakeSupabase(() => ({ data: [{ ...row, deleted_at: '2026-01-01T00:00:00Z' }] }));
   await assert.rejects(repository.loadGardenEvent('garden-a', 'event-a'), /no longer available/);
 });
 
@@ -193,9 +174,9 @@ test('drafts are listed in pages with their creator labels and closed state', as
     updated_at: '2026-03-09',
     closed_at: null,
   };
-  const requests = fixture(({ url }) => {
+  const { requests } = fakeSupabase(({ url }) => {
     if (url.pathname.endsWith('list_garden_draft_creators'))
-      return { data: [{ user_id: 'owner-a', display_label: 'Owner' }] };
+      return { data: [functionRow('list_garden_draft_creators', { user_id: 'owner-a', display_label: 'Owner' })] };
     if (url.searchParams.has('id')) return { data: [{ ...draftRow, document }] };
     return {
       data:
@@ -214,7 +195,7 @@ test('drafts are listed in pages with their creator labels and closed state', as
   assert.equal(draftReads.length, 3, 'two list pages and one draft, with no fallback reads');
   assert.ok(draftReads.every(({ url }) => url.searchParams.get('select').includes('closed_at')));
 
-  const denied = fixture(({ url }) =>
+  const { requests: denied } = fakeSupabase(({ url }) =>
     url.pathname.includes('/rpc/') ? { data: [] } : { data: { code: '42501' }, status: 403 },
   );
   await assert.rejects(repository.listDrafts('garden-a'), /access was removed/);

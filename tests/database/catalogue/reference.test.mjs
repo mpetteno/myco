@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111',
@@ -18,15 +18,12 @@ const location = {
   regionCode: 'IT-25',
 };
 
-const asUser = (id) => actAs(db, id);
-const denied = (promise) => assert.rejects(promise, (e) => e.code === '42501');
-const invalid = (promise) => assert.rejects(promise, (e) => e.code === '23514');
-
-before(async () => {
+// An administrator, two crops of one family, a cultivar and its living mulch; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
-  await asUser(admin);
+  await db.as(admin);
   family = (await db.query("insert into public.plant_families(name) values('Cucurbitaceae') returning id")).rows[0].id;
   crop = (
     await db.query(
@@ -51,9 +48,14 @@ before(async () => {
       [living, crop, cultivar],
     )
   ).rows[0].id;
+  return { db, family, crop, otherCrop, cultivar, calendar, living, organic, material };
 });
 
-after(() => db.close());
+beforeEach(
+  async () => ({ db, family, crop, otherCrop, cultivar, calendar, living, organic, material } = await setup()),
+);
+
+afterEach(() => db.close());
 
 test('new catalogue tables allow authenticated reading, restrict writes and metadata, and deny anonymous access', async () => {
   const tables = [
@@ -69,10 +71,10 @@ test('new catalogue tables allow authenticated reading, restrict writes and meta
   ];
   // Calendar entries and their windows are written only through save_calendar_entry.
   const functionOnly = ['plant_calendar_entries', 'calendar_windows'];
-  await asUser(reader);
+  await db.as(reader);
   for (const table of tables) {
     await db.query(`select * from public.${table}`);
-    await denied(db.query(`insert into public.${table} default values`));
+    await rejectsWith(db.query(`insert into public.${table} default values`), '42501');
     assert.equal(
       (
         await db
@@ -86,17 +88,17 @@ test('new catalogue tables allow authenticated reading, restrict writes and meta
       ).rows.length,
       0,
     );
-    await denied(db.query(`delete from public.${table}`));
+    await rejectsWith(db.query(`delete from public.${table}`), '42501');
   }
-  await asUser(admin);
-  await denied(db.query('update public.plant_cultivars set version=99 where id=$1', [cultivar]));
-  await denied(db.query("update public.plant_calendar_entries set notes='direct write'"));
-  await actAs(db, null, 'anon');
-  for (const table of tables) await denied(db.query(`select * from public.${table}`));
+  await db.as(admin);
+  await rejectsWith(db.query('update public.plant_cultivars set version=99 where id=$1', [cultivar]), '42501');
+  await rejectsWith(db.query("update public.plant_calendar_entries set notes='direct write'"), '42501');
+  await db.as(null, 'anon');
+  for (const table of tables) await rejectsWith(db.query(`select * from public.${table}`), '42501');
 });
 
 test('guidance ownership, nullable booleans, revisions and uniqueness are enforced', async () => {
-  await asUser(admin);
+  await db.as(admin);
   const before = Number(
     (await db.query('select version from public.plant_cultivars where id=$1', [cultivar])).rows[0].version,
   );
@@ -113,19 +115,20 @@ test('guidance ownership, nullable booleans, revisions and uniqueness are enforc
     Number((await db.query('select version from public.plant_cultivars where id=$1', [cultivar])).rows[0].version),
     before + 1,
   );
-  await assert.rejects(
+  await rejectsWith(
     db.query('insert into public.plant_guidance(plant_type_id,cultivar_id) values($1,$2)', [otherCrop, cultivar]),
-    (e) => e.code === '23503',
+    '23503',
   );
-  await assert.rejects(
+  await rejectsWith(
     db.query('insert into public.plant_guidance(plant_type_id,cultivar_id) values($1,$2)', [crop, cultivar]),
-    (e) => e.code === '23505',
+    '23505',
   );
-  await invalid(
+  await rejectsWith(
     db.query(
       "insert into public.plant_cultivars(name,plant_type_id,border_distance_cm) values('Wrong spacing',$1,12)",
       [crop],
     ),
+    '23514',
   );
 });
 
@@ -138,9 +141,9 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
     planting_method: 'seed',
     notes: '',
   };
-  await asUser(reader);
-  await denied(db.query('select public.save_calendar_entry(null,null,$1,$2)', [details, []]));
-  await asUser(admin);
+  await db.as(reader);
+  await rejectsWith(db.query('select public.save_calendar_entry(null,null,$1,$2)', [details, []]), '42501');
+  await db.as(admin);
   let entry = (
     await db.query('select * from public.save_calendar_entry(null,null,$1,$2)', [
       details,
@@ -155,16 +158,18 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
       .rows,
     [{ start_month: 10, end_month: 4 }],
   );
-  await denied(
+  await rejectsWith(
     db.query('insert into public.calendar_windows(calendar_entry_id,start_month,end_month) values($1,3,4)', [entry.id]),
+    '42501',
   );
-  await invalid(
+  await rejectsWith(
     db.query('select public.save_calendar_entry($1,$2,$3,$4)', [
       entry.id,
       entry.version,
       details,
       JSON.stringify([{ start_month: 0, end_month: 5 }]),
     ]),
+    '23514',
   );
   assert.equal(
     Number(
@@ -178,9 +183,9 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
     details,
     JSON.stringify([]),
   ]);
-  await assert.rejects(
+  await rejectsWith(
     db.query('select public.save_calendar_entry($1,$2,$3,$4)', [entry.id, entry.version, details, JSON.stringify([])]),
-    (e) => e.code === '40001',
+    '40001',
   );
   assert.equal(
     (await db.query('select * from public.calendar_windows where calendar_entry_id=$1', [entry.id])).rows.length,
@@ -189,23 +194,25 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
 });
 
 test('rotation rules preserve direction and living material references require eligibility and cultivar ownership', async () => {
-  await asUser(admin);
+  await db.as(admin);
   await db.query(
     "insert into public.rotation_rules(current_plant_type_id,previous_plant_type_id,relationship) values($1,$2,'avoid_after'),($2,$1,'favourable_after')",
     [crop, otherCrop],
   );
   assert.equal((await db.query('select * from public.rotation_rules')).rows.length, 2);
-  await invalid(
+  await rejectsWith(
     db.query("insert into public.mulch_types(name,category_id,plant_type_id) values('Ineligible',$1,$2)", [
       living,
       otherCrop,
     ]),
+    '23514',
   );
-  await invalid(
+  await rejectsWith(
     db.query("insert into public.mulch_types(name,category_id,plant_type_id) values('Not living',$1,$2)", [
       organic,
       crop,
     ]),
+    '23514',
   );
   await assert.rejects(
     db.query(
@@ -217,17 +224,19 @@ test('rotation rules preserve direction and living material references require e
 });
 
 test('gardens require a supported region, and revoked living-mulch eligibility preserves existing layers only', async () => {
-  await asUser(reader);
-  await invalid(
+  await db.as(reader);
+  await rejectsWith(
     db.query("insert into public.gardens(owner_id,name,width_cm,length_cm) values($1,'Missing location',100,100)", [
       reader,
     ]),
+    '23514',
   );
-  await invalid(
+  await rejectsWith(
     db.query(
       "insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,'Unsupported',100,100,$2)",
       [reader, { ...location, regionCode: 'IT-82' }],
     ),
+    '23514',
   );
   const garden = (
     await db.query(
@@ -290,17 +299,20 @@ test('gardens require a supported region, and revoked living-mulch eligibility p
       document(layerId),
     ]);
   let version = (await save(null, 'layer')).rows[0].version;
-  await asUser(admin);
+  await db.as(admin);
   await db.query('update public.plant_types set living_mulch_enabled=false where id=$1', [crop]);
-  await asUser(reader);
+  await db.as(reader);
   version = (await save(version, 'layer')).rows[0].version;
-  await invalid(save(version, 'new-layer'));
-  await invalid(db.query('update public.gardens set location=null where id=$1', [garden]));
-  await denied(db.query("insert into public.plant_types(name,family_id) values('Reader cannot edit',$1)", [family]));
+  await rejectsWith(save(version, 'new-layer'), '23514');
+  await rejectsWith(db.query('update public.gardens set location=null where id=$1', [garden]), '23514');
+  await rejectsWith(
+    db.query("insert into public.plant_types(name,family_id) values('Reader cannot edit',$1)", [family]),
+    '42501',
+  );
 });
 
 test('manual region and optional city work for owners and shared editors', async () => {
-  await asUser(reader);
+  await db.as(reader);
   const region = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
   const garden = (
     await db.query(
@@ -322,11 +334,11 @@ test('manual region and optional city work for owners and shared editors', async
     { ...region, latitude: '45', longitude: 9 },
     { ...region, latitude: 91, longitude: 9 },
   ]) {
-    await invalid(db.query('update public.gardens set location=$1 where id=$2', [value, garden]));
+    await rejectsWith(db.query('update public.gardens set location=$1 where id=$2', [value, garden]), '23514');
   }
-  await actAs(db);
+  await db.as();
   await db.query('insert into public.garden_members(garden_id,user_id) values($1,$2)', [garden, admin]);
-  await asUser(admin);
+  await db.as(admin);
   const city = { ...region, city: 'Milano', displayName: 'Milano, Lombardia' };
   assert.equal(
     (await db.query('update public.gardens set location=$1 where id=$2 returning id', [city, garden])).rows.length,
@@ -344,7 +356,7 @@ test('manual region and optional city work for owners and shared editors', async
 });
 
 test('cultivar relationships enforce endpoint identity, uniqueness, permissions and revisions', async () => {
-  await asUser(admin);
+  await db.as(admin);
   const version = Number(
     (await db.query('select version from public.plant_cultivars where id=$1', [cultivar])).rows[0].version,
   );
@@ -358,55 +370,59 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
     Number((await db.query('select version from public.plant_cultivars where id=$1', [cultivar])).rows[0].version),
     version + 1,
   );
-  await assert.rejects(
+  await rejectsWith(
     db.query("insert into public.companion_rules(cultivar_a_id,plant_type_b_id,relationship) values($1,$2,'caution')", [
       cultivar,
       otherCrop,
     ]),
-    (e) => e.code === '23505',
+    '23505',
   );
-  await invalid(
+  await rejectsWith(
     db.query("insert into public.companion_rules(plant_type_a_id,cultivar_b_id,relationship) values($1,$2,'caution')", [
       otherCrop,
       cultivar,
     ]),
+    '23514',
   );
-  await invalid(
+  await rejectsWith(
     db.query(
       "insert into public.companion_rules(cultivar_a_id,plant_type_a_id,plant_type_b_id,relationship) values($1,$2,$3,'caution')",
       [cultivar, crop, otherCrop],
     ),
+    '23514',
   );
   await db.query(
     "insert into public.rotation_rules(current_cultivar_id,previous_plant_type_id,relationship) values($1,$2,'avoid_after')",
     [cultivar, otherCrop],
   );
-  await assert.rejects(
+  await rejectsWith(
     db.query(
       "insert into public.rotation_rules(current_cultivar_id,previous_plant_type_id,relationship) values($1,$2,'avoid_after')",
       [cultivar, otherCrop],
     ),
-    (e) => e.code === '23505',
+    '23505',
   );
-  await asUser(reader);
-  await denied(
+  await db.as(reader);
+  await rejectsWith(
     db.query(
       "insert into public.companion_rules(cultivar_a_id,plant_type_b_id,relationship) values($1,$2,'companion')",
       [cultivar, crop],
     ),
+    '42501',
   );
-  await denied(
+  await rejectsWith(
     db.query(
       "insert into public.rotation_rules(current_cultivar_id,previous_plant_type_id,relationship) values($1,$2,'avoid_after')",
       [cultivar, crop],
     ),
+    '42501',
   );
   assert.equal(
     (await db.query("update public.companion_rules set notes='denied' where id=$1 returning id", [pair.id])).rows
       .length,
     0,
   );
-  await asUser(admin);
+  await db.as(admin);
   await db.query("update public.companion_rules set notes='changed' where id=$1 and version=$2", [
     pair.id,
     pair.version,
@@ -423,7 +439,7 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
 });
 
 test('whole crop and cultivar saves are atomic, revision checked and limited to owned catalogue fields', async () => {
-  await asUser(admin);
+  await db.as(admin);
   await db.exec('begin');
   try {
     const plant = (
@@ -478,14 +494,15 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
         throw error;
       }
     };
-    await asUser(reader);
-    await denied(save(details, []));
-    await asUser(admin);
-    await invalid(
+    await db.as(reader);
+    await rejectsWith(save(details, []), '42501');
+    await db.as(admin);
+    await rejectsWith(
       save({ ...details, name: 'Must roll back' }, [
         change('plant_guidance', care),
         change('plant_depths', { ...depth, depth_cm: -1 }),
       ]),
+      '23514',
     );
     assert.equal(
       (await db.query('select name,version from public.plant_cultivars where id=$1', [variety.id])).rows[0].name,
@@ -545,36 +562,40 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
         .length,
       1,
     );
-    await assert.rejects(save(details, []), (e) => e.code === '40001');
+    await rejectsWith(save(details, []), '40001');
     const fresh = (await db.query('select * from public.plant_cultivars where id=$1', [variety.id])).rows[0];
-    await assert.rejects(save({ ...details, version: 999 }, [], fresh.version), (e) => e.code === '22023');
-    await invalid(save(details, [change('plant_depths', { ...depth, cultivar_id: cultivar })], fresh.version));
-    await assert.rejects(
+    await rejectsWith(save({ ...details, version: 999 }, [], fresh.version), '22023');
+    await rejectsWith(
+      save(details, [change('plant_depths', { ...depth, cultivar_id: cultivar })], fresh.version),
+      '23514',
+    );
+    await rejectsWith(
       save(
         details,
         [change('plant_guidance', care, { source_id: '11111111-1111-4111-8111-111111111111', source_version: 1 })],
         fresh.version,
       ),
-      (e) => e.code === '40001',
+      '40001',
     );
     const loadedCare = (await db.query('select * from public.plant_guidance where cultivar_id=$1', [variety.id]))
       .rows[0];
-    await assert.rejects(
+    await rejectsWith(
       save(details, [change('plant_guidance', care, { id: loadedCare.id, version: 0 })], fresh.version),
-      (e) => e.code === '40001',
+      '40001',
     );
     const baseDepth = (
       await db.query('insert into public.plant_depths(plant_type_id,depth_cm) values($1,1) returning *', [plant.id])
     ).rows[0];
     const cropVersion = (await db.query('select version from public.plant_types where id=$1', [plant.id])).rows[0]
       .version;
-    await invalid(
+    await rejectsWith(
       save(
         details,
         [change('plant_depths', depth, { id: baseDepth.id, version: baseDepth.version })],
         fresh.version,
         cropVersion,
       ),
+      '23514',
     );
     await save(
       details,
@@ -614,8 +635,38 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
   }
 });
 
+test('a crop saved with a stale crop version is refused and left as it was', async () => {
+  await db.as(admin);
+  const current = (await db.query('select * from public.plant_types where id=$1', [crop])).rows[0];
+  const details = Object.fromEntries(
+    [
+      'name',
+      'notes',
+      'family_id',
+      'scientific_name',
+      'plant_spacing_cm',
+      'row_spacing_cm',
+      'border_distance_cm',
+      'living_mulch_enabled',
+    ].map((key) => [key, current[key]]),
+  );
+  const save = (version, parentVersion) =>
+    db.query('select public.save_crop($1,null,$2,$3,$4,$5)', [
+      crop,
+      version,
+      parentVersion,
+      { ...details, name: 'Stale edit' },
+      JSON.stringify([]),
+    ]);
+  // The crop's own version, then the parent version every crop editor save also checks.
+  await rejectsWith(save(current.version - 1, current.version), '40001');
+  await rejectsWith(save(current.version, current.version - 1), '40001');
+  const after = (await db.query('select name,version from public.plant_types where id=$1', [crop])).rows[0];
+  assert.deepEqual(after, { name: current.name, version: current.version });
+});
+
 test('catalogue moon preferences default, override and clear through the same revision-checked editor', async () => {
-  await asUser(admin);
+  await db.as(admin);
   await db.exec('begin');
   try {
     const read = async (table, id) => (await db.query('select * from public.' + table + ' where id=$1', [id])).rows[0];
@@ -651,14 +702,17 @@ test('catalogue moon preferences default, override and clear through the same re
     await save(variety, parent, variety.id, { ...payload(variety, keys), moon_preference: null });
     variety = await read('plant_cultivars', cultivar);
     assert.equal(variety.moon_preference, null);
-    await invalid(save(variety, parent, variety.id, { ...payload(variety, keys), moon_preference: 'full' }));
+    await rejectsWith(
+      save(variety, parent, variety.id, { ...payload(variety, keys), moon_preference: 'full' }),
+      '23514',
+    );
   } finally {
     await db.exec('rollback');
   }
 });
 
 test('the catalogue editor saves or clears seedbed guidance and keeps it when a payload leaves it out', async () => {
-  await asUser(admin);
+  await db.as(admin);
   await db.exec('begin');
   try {
     await db.query(
@@ -742,24 +796,24 @@ test('the catalogue editor saves or clears seedbed guidance and keeps it when a 
       95,
     );
     await db.exec('savepoint invalid_survival');
-    await invalid(save({ seedbed_survival_percent: 101 }));
+    await rejectsWith(save({ seedbed_survival_percent: 101 }), '23514');
     await db.exec('rollback to invalid_survival');
-    await invalid(save({ seedbed_transplant_min_days: 30, seedbed_transplant_max_days: 20 }));
+    await rejectsWith(save({ seedbed_transplant_min_days: 30, seedbed_transplant_max_days: 20 }), '23514');
   } finally {
     await db.exec('rollback');
   }
 });
 
 test('administrator revocation immediately blocks guidance RPCs without blocking reading', async () => {
-  await actAs(db);
+  await db.as();
   await db.query('delete from public.catalogue_administrators where user_id=$1', [admin]);
-  await asUser(admin);
+  await db.as(admin);
   assert.equal(
     (await db.query("update public.plant_cultivars set notes='revoked' where id=$1 returning id", [cultivar])).rows
       .length,
     0,
   );
-  await denied(db.query('insert into public.plant_depths(plant_type_id,depth_cm) values($1,1)', [crop]));
-  await denied(db.query('select public.save_calendar_entry(null,null,$1,$2)', [{}, []]));
+  await rejectsWith(db.query('insert into public.plant_depths(plant_type_id,depth_cm) values($1,1)', [crop]), '42501');
+  await rejectsWith(db.query('select public.save_calendar_entry(null,null,$1,$2)', [{}, []]), '42501');
   assert.equal((await db.query('select id from public.plant_types')).rows.length, 2);
 });

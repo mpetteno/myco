@@ -49,7 +49,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
         <PlanDraftStatus screen={screen} />
         <div className={planColumns}>
           <DraftCalendar today={today} entries={calendarEntries} onActivity={(id) => screen.revealActivity(id)} />
-          <div className="min-w-0 space-y-4" data-draft-activity-list>
+          <section aria-label={t('planning.draftActivities')} className="min-w-0 space-y-4">
             <PlanActivityList screen={screen} />
             {error && !screen.hasRemovals && !screen.refreshContext && <ErrorText role="alert">{error}</ErrorText>}
             <PlanDraftActions
@@ -61,7 +61,7 @@ export function ReviewSchedule(props: ReviewScheduleProps) {
                 section.querySelector<HTMLElement>('summary')?.focus();
               }}
             />
-          </div>
+          </section>
         </div>
       </form>
       <details ref={seedbedSection} className="mt-4 rounded-xl border border-stone-200 dark:border-stone-700">

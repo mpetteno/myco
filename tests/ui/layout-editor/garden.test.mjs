@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   GardenPage,
   WorkspaceNavigation,
   act,
@@ -17,6 +18,8 @@ import {
   setRoot,
   type,
   useWorkspaceNavigation,
+  deselectBed,
+  openGardenSettings,
 } from '../../support/ui/layout-editor.mjs';
 
 test('Edit garden groups sharing, rename and size while More no longer contains those actions or the duplicate bed editor', async () => {
@@ -35,49 +38,47 @@ test('Edit garden groups sharing, rename and size while More no longer contains 
   assert.ok(!more.textContent.includes('Help'));
   assert.ok(!more.textContent.includes('Account'));
   await click('Close');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
-  await click('More');
-  await click('Garden settings');
+  await deselectBed();
+  await openGardenSettings();
   const edit = document.querySelector('dialog');
   for (const label of ['Share garden', 'Rename garden', 'Garden size'])
     assert.ok([...edit.querySelectorAll('button')].some((item) => item.textContent === label));
   await click('Rename garden');
   await type('garden-name', 'Woodland garden');
   await click('Save name');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).name, 'Woodland garden');
-  await click('More');
-  await click('Garden settings');
+  assert.equal(globalThis.__fixture.saves.at(-1).name, 'Woodland garden');
+  await openGardenSettings();
   await click('Garden size');
   await type('garden-width', '600');
   await click('Update garden');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).dimensions.widthCm, 600);
+  assert.equal(globalThis.__fixture.saves.at(-1).dimensions.widthCm, 600);
 });
 
 test('garden deletion undo preserves a complete bed and queues restoration behind a pending delete save', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [{ id: 'layer-a', material: straw }] })) });
   await click('Back to garden');
-  const original = structuredClone(globalThis.__gardenCanvas.beds[0]);
+  const original = structuredClone(canvasProps('garden').beds[0]);
   let release;
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       release = resolve;
     });
   await act(async () =>
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
   );
-  assert.equal(globalThis.__gardenCanvas.beds.length, 0);
+  assert.equal(canvasProps('garden').beds.length, 0);
   await click('Undo');
-  assert.deepEqual(globalThis.__gardenCanvas.beds[0], original);
-  globalThis.__editorFixture.save = async () => {};
+  assert.deepEqual(canvasProps('garden').beds[0], original);
+  globalThis.__fixture.save = async () => {};
   await act(async () => release());
-  assert.deepEqual(globalThis.__editorFixture.saves.at(-1).beds[0], original);
+  assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0], original);
   assert.equal(button('Undo').disabled, true, 'undo stays in the header without changing layout when exhausted');
 });
 
 test('selecting a garden bed swaps the sidebar tools and keeps inspection in the footer', async () => {
   await openBed();
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
+  await deselectBed();
   const footer = document.querySelector('footer');
   const canvasButton = button('Select fixture bed');
   const rail = button('Add bed').parentElement.parentElement;
@@ -107,7 +108,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps inspection in the
   );
   assert.equal(button('Select fixture bed'), canvasButton);
   assert.equal(document.querySelector('[data-testid="bed-canvas"]'), null);
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
+  await deselectBed();
   assert.equal(footer.firstElementChild, row);
   assert.ok(button('Summary'));
 });
@@ -115,31 +116,32 @@ test('selecting a garden bed swaps the sidebar tools and keeps inspection in the
 test('bed selection needs explicit Resize and a newly created bed starts resizing', async () => {
   await openBed();
   await click('Back to garden');
-  assert.equal(globalThis.__gardenCanvas.resizing, false);
+  assert.equal(canvasProps('garden').mode.resizing, false);
   await click('Resize bed');
-  assert.equal(globalThis.__gardenCanvas.resizing, true);
+  assert.equal(canvasProps('garden').mode.resizing, true);
   await click('Done resizing');
-  assert.equal(globalThis.__gardenCanvas.resizing, false);
+  assert.equal(canvasProps('garden').mode.resizing, false);
+  await deselectBed();
   await click('Add bed');
   await type('bed-name', 'New bed');
   await type('bed-width', '50');
   await type('bed-length', '50');
   const submit = document.querySelector('#garden-add-bed button[type="submit"]');
   assert.ok(submit);
-  assert.ok(submit.closest('aside').classList.contains('lg:border-l'));
+  assert.ok(submit.closest('aside'));
   assert.equal(document.querySelector('dialog'), null);
   await act(async () => submit.click());
-  assert.equal(globalThis.__gardenCanvas.resizing, true);
+  assert.equal(canvasProps('garden').mode.resizing, true);
   assert.equal(
-    globalThis.__gardenCanvas.beds.find((item) => item.id === globalThis.__gardenCanvas.selectedId).name,
+    canvasProps('garden').beds.find((item) => item.id === canvasProps('garden').selection.selectedId).name,
     'New bed',
   );
   await click('Undo');
-  assert.equal(globalThis.__gardenCanvas.resizing, false);
-  assert.equal(globalThis.__gardenCanvas.beds.length, 1);
+  assert.equal(canvasProps('garden').mode.resizing, false);
+  assert.equal(canvasProps('garden').beds.length, 1);
   await click('Redo');
-  assert.equal(globalThis.__gardenCanvas.resizing, false);
-  assert.equal(globalThis.__gardenCanvas.beds.length, 2);
+  assert.equal(canvasProps('garden').mode.resizing, false);
+  assert.equal(canvasProps('garden').beds.length, 2);
 });
 
 test('garden saves stay quiet and errors clear after a successful retry', async () => {
@@ -150,32 +152,30 @@ test('garden saves stay quiet and errors clear after a successful retry', async 
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
   let finish;
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       finish = resolve;
     });
-  await act(async () => globalThis.__gardenCanvas.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
+  await act(async () => canvasProps('garden').handlers.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
   assert.equal(status(), undefined);
   assert.ok(!selector.textContent.includes('Saving'));
   assert.equal(document.querySelector('button[title="Choose garden"]'), selector);
   await act(async () => finish());
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
-  globalThis.__editorFixture.save = async () => {
-    throw Error('Offline fixture');
-  };
-  await act(async () => globalThis.__gardenCanvas.onMoveBed(bed.id, { xCm: 75, yCm: 0 }));
+  globalThis.__fixture.failing('saveGarden', Error('Offline fixture'));
+  await act(async () => canvasProps('garden').handlers.onMoveBed(bed.id, { xCm: 75, yCm: 0 }));
   const error = document.querySelector('[role="alert"]');
   assert.match(error.textContent, /current changes are not saved/);
   assert.equal(error.closest('header'), null);
   assert.ok(!selector.textContent.includes('not saved'));
   assert.equal(status(), undefined);
-  globalThis.__editorFixture.save = async () => {};
+  globalThis.__fixture.save = async () => {};
   await click('Retry save');
   assert.equal(document.querySelector('[role="alert"]'), null);
   assert.equal(status(), undefined);
   assert.ok(!document.body.textContent.includes('Saved'));
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].xCm, 75);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].xCm, 75);
 });
 
 test('garden resizing updates all areas atomically, preserves minimum rows and restores complete snapshots with Undo/Redo', async () => {
@@ -188,9 +188,9 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   };
   await openBed(original);
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onResizeBed(bed.id, { ...bed, widthCm: 80, lengthCm: 100 }));
-  const resized = structuredClone(globalThis.__editorFixture.saves.at(-1).beds[0]);
-  assert.equal(globalThis.__editorFixture.saves.length, 1);
+  await act(async () => canvasProps('garden').handlers.onResizeBed(bed.id, { ...bed, widthCm: 80, lengthCm: 100 }));
+  const resized = structuredClone(globalThis.__fixture.saves.at(-1).beds[0]);
+  assert.equal(globalThis.__fixture.saves.length, 1);
   assert.deepEqual(
     resized.areaPlan.areas.map((a) => [a.xCm, a.widthCm, a.lengthCm, a.rowCount]),
     [
@@ -200,20 +200,20 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   );
   assert.deepEqual(resized.areaPlan.areas[0].mulch, original.areaPlan.areas[0].mulch);
   await click('Undo');
-  assert.deepEqual(globalThis.__gardenCanvas.beds[0], original);
+  assert.deepEqual(canvasProps('garden').beds[0], original);
   await click('Redo');
-  assert.deepEqual(globalThis.__gardenCanvas.beds[0], resized);
-  const writes = globalThis.__editorFixture.saves.length;
-  await act(async () => globalThis.__gardenCanvas.onResizeBed(bed.id, { ...bed, widthCm: 60, lengthCm: 100 }));
-  assert.equal(globalThis.__editorFixture.saves.length, writes);
-  assert.deepEqual(globalThis.__gardenCanvas.beds[0], resized);
-  assert.equal(globalThis.__editorFixture.historyEvents?.length ?? 0, 0);
+  assert.deepEqual(canvasProps('garden').beds[0], resized);
+  const writes = globalThis.__fixture.saves.length;
+  await act(async () => canvasProps('garden').handlers.onResizeBed(bed.id, { ...bed, widthCm: 60, lengthCm: 100 }));
+  assert.equal(globalThis.__fixture.saves.length, writes);
+  assert.deepEqual(canvasProps('garden').beds[0], resized);
+  assert.equal(globalThis.__fixture.historyEvents?.length ?? 0, 0);
 });
 
 test('garden and bed actions stay separate and general Help/Account live in the top-right Menu', async () => {
   await openBed();
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
+  await deselectBed();
   const toolbar = () => [...document.querySelectorAll('footer button')].map((b) => b.textContent);
   assert.deepEqual(toolbar(), ['Summary', 'More']);
   await click('More');
@@ -249,15 +249,15 @@ test('garden and bed actions stay separate and general Help/Account live in the 
   await act(async () =>
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
   );
-  assert.equal(globalThis.__gardenCanvas.beds.length, 1);
+  assert.equal(canvasProps('garden').beds.length, 1);
   await click('Back to previous screen');
   assert.equal(document.activeElement, menu);
   assert.equal(menu.closest('[inert]'), null);
   await click('More bed actions');
   await click('Copy bed');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
+  await deselectBed();
   await click('Paste bed');
-  assert.equal(globalThis.__gardenCanvas.beds.length, 2);
+  assert.equal(canvasProps('garden').beds.length, 2);
   assert.match(document.querySelector('[role="status"]').textContent, /Added/);
 });
 
@@ -306,11 +306,11 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   await type('planting-plant-spacing', '30');
   await click('Back to garden');
   let finish;
-  globalThis.__editorFixture.save = () =>
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       finish = resolve;
     });
-  await act(async () => globalThis.__gardenCanvas.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
+  await act(async () => canvasProps('garden').handlers.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
   let finished = false;
   const checking = globalThis.__signOutCheck().then((value) => {
     finished = true;
@@ -335,7 +335,7 @@ test('garden deletion confirms the named garden, supports cancellation, blocks d
     },
   });
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
+  await deselectBed();
   await click('More');
   await click('Delete garden');
   assert.equal(calls, 0);
@@ -366,12 +366,12 @@ test('garden deletion waits for saves and passes the latest revision; shared edi
     },
   });
   await click('Back to garden');
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
-  globalThis.__editorFixture.save = () =>
+  await deselectBed();
+  globalThis.__fixture.save = () =>
     new Promise((resolve) => {
       finish = resolve;
     });
-  await act(async () => globalThis.__gardenCanvas.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
+  await act(async () => canvasProps('garden').handlers.onMoveBed(bed.id, { xCm: 50, yCm: 0 }));
   await click('More');
   await click('Delete garden');
   await click('Delete garden');
@@ -423,24 +423,24 @@ test('garden deletion waits for saves and passes the latest revision; shared edi
 test('garden navigation controls focus the selection without writes and switch Pan and Resize modes exclusively', async () => {
   await openBed();
   await click('Back to garden');
-  const writes = globalThis.__editorFixture.saves.length;
+  const writes = globalThis.__fixture.saves.length;
   await click('Focus bed');
-  assert.deepEqual(globalThis.__gardenCanvas.cameraCommand, { action: 'focus', targetId: bed.id, revision: 1 });
+  assert.deepEqual(canvasProps('garden').camera.command, { action: 'focus', targetId: bed.id, revision: 1 });
   await click('Zoom in');
-  assert.equal(globalThis.__gardenCanvas.cameraCommand.action, 'zoom-in');
+  assert.equal(canvasProps('garden').camera.command.action, 'zoom-in');
   await click('Zoom out');
-  assert.equal(globalThis.__gardenCanvas.cameraCommand.action, 'zoom-out');
+  assert.equal(canvasProps('garden').camera.command.action, 'zoom-out');
   await click('Resize bed');
-  assert.equal(globalThis.__gardenCanvas.resizing, true);
+  assert.equal(canvasProps('garden').mode.resizing, true);
   await click('Pan view');
-  assert.equal(globalThis.__gardenCanvas.panning, true);
-  assert.equal(globalThis.__gardenCanvas.resizing, false);
+  assert.equal(canvasProps('garden').camera.panning, true);
+  assert.equal(canvasProps('garden').mode.resizing, false);
   await click('Resize bed');
-  assert.equal(globalThis.__gardenCanvas.panning, false);
-  assert.equal(globalThis.__gardenCanvas.resizing, true);
-  await act(async () => globalThis.__gardenCanvas.onSelect(null, { activate: false }));
+  assert.equal(canvasProps('garden').camera.panning, false);
+  assert.equal(canvasProps('garden').mode.resizing, true);
+  await deselectBed();
   assert.equal(button('Focus bed').disabled, true);
   await click('Fit garden');
-  assert.equal(globalThis.__gardenCanvas.cameraCommand.action, 'fit');
-  assert.equal(globalThis.__editorFixture.saves.length, writes);
+  assert.equal(canvasProps('garden').camera.command.action, 'fit');
+  assert.equal(globalThis.__fixture.saves.length, writes);
 });

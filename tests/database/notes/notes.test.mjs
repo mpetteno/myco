@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const [owner, editor, outsider] = Array.from({ length: 3 }, () => crypto.randomUUID());
@@ -10,9 +10,6 @@ const catalogueBucket = 'catalogue-images';
 let db;
 
 const row = async (sql, params) => (await db.query(sql, params)).rows[0];
-const asUser = (user) => actAs(db, user);
-const asAdmin = () => actAs(db, null);
-const asService = () => actAs(db, null, 'service_role');
 
 const garden = async () =>
   (
@@ -81,18 +78,21 @@ const scene = (gardenId, date, beds, composters) =>
     [gardenId, date, { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds, composters }],
   );
 
-before(async () => {
-  db = await createDatabase({
+// Three accounts, the catalogue and the owner as its administrator; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'outsider@example.test' },
   });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [owner]);
+  return { db };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db } = await setup()));
+afterEach(() => db.close());
 
 test('garden notes allow shared editing, stable retries, and revision-checked removal', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const gardenId = await garden();
   await share(gardenId);
   const id = crypto.randomUUID();
@@ -100,28 +100,28 @@ test('garden notes allow shared editing, stable retries, and revision-checked re
   assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
   assert.equal((await save(gardenId, { id, request, category: 'growth' })).revision, 1);
   assert.equal((await row('select version from public.gardens where id=$1', [gardenId])).version, 1);
-  await assert.rejects(save(gardenId, { body: '\n\t' }), { code: '23514' });
-  await assert.rejects(save(gardenId, { date: '2999-01-01' }), { code: '22023' });
-  await assert.rejects(save(gardenId, { category: 'other' }), { code: '23514' });
-  await asUser(editor);
+  await rejectsWith(save(gardenId, { body: '\n\t' }), '23514');
+  await rejectsWith(save(gardenId, { date: '2999-01-01' }), '22023');
+  await rejectsWith(save(gardenId, { category: 'other' }), '23514');
+  await db.as(editor);
   assert.equal((await note(id)).category, 'growth');
   assert.equal((await save(gardenId, { id, revision: 1, body: 'Editor observation' })).revision, 2);
-  await assert.rejects(save(gardenId, { id, revision: 1 }), { code: '40001' });
-  await assert.rejects(remove(gardenId, id, 1), { code: '40001' });
-  await assert.rejects(db.query('delete from public.garden_notes'), { code: '42501' });
-  await asUser(outsider);
+  await rejectsWith(save(gardenId, { id, revision: 1 }), '40001');
+  await rejectsWith(remove(gardenId, id, 1), '40001');
+  await rejectsWith(db.query('delete from public.garden_notes'), '42501');
+  await db.as(outsider);
   assert.equal(await note(id), undefined);
-  await assert.rejects(save(gardenId), { code: '42501' });
-  await actAs(db, null, 'anon');
-  await assert.rejects(note(id), { code: '42501' });
-  await asUser(editor);
+  await rejectsWith(save(gardenId), '42501');
+  await db.as(null, 'anon');
+  await rejectsWith(note(id), '42501');
+  await db.as(editor);
   await remove(gardenId, id, 2);
   await remove(gardenId, id, 2);
   assert.equal(await note(id), undefined);
 });
 
 test('recorded beds, areas and compost bins are valid targets and notes survive removal', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const gardenId = await garden();
   const area = {
     id: 'herb-area',
@@ -145,100 +145,122 @@ test('recorded beds, areas and compost bins are valid targets and notes survive 
     areaPlan: { version: 6, respectAreaSpacing: false, areas: [area] },
   };
   const bin = { id: crypto.randomUUID(), name: 'Compost', xCm: 150, yCm: 0, sideCm: 50, shape: 'cube' };
-  await asAdmin();
+  await db.as(null);
   await scene(gardenId, '2020-06-01', [bed], [bin]);
-  await asUser(owner);
+  await db.as(owner);
   const forBed = { kind: 'bed', target: bed.id, label: bed.name };
   const forArea = { kind: 'area', target: area.id, bed: bed.id, label: 'Perennials › Herbs' };
   const forBin = { kind: 'composter', target: bin.id, label: bin.name };
   for (const target of [forBed, forArea, forBin])
     assert.equal((await save(gardenId, target)).target_label, target.label);
-  await assert.rejects(save(gardenId, { ...forArea, bed: 'another-bed' }), { code: 'P4630' });
-  await assert.rejects(save(gardenId, { ...forBed, target: 'another-bed' }), { code: 'P4630' });
-  await assert.rejects(save(gardenId, { ...forBin, target: crypto.randomUUID() }), { code: 'P4630' });
-  await assert.rejects(save(gardenId, { ...forBed, label: null }), { code: '23514' });
-  await assert.rejects(save(gardenId, { kind: 'garden', label: 'Unexpected' }), { code: '23514' });
+  await rejectsWith(save(gardenId, { ...forArea, bed: 'another-bed' }), 'P4630');
+  await rejectsWith(save(gardenId, { ...forBed, target: 'another-bed' }), 'P4630');
+  await rejectsWith(save(gardenId, { ...forBin, target: crypto.randomUUID() }), 'P4630');
+  await rejectsWith(save(gardenId, { ...forBed, label: null }), '23514');
+  await rejectsWith(save(gardenId, { kind: 'garden', label: 'Unexpected' }), '23514');
   const saved = await save(gardenId, forArea);
-  await asAdmin();
+  await db.as(null);
   await scene(gardenId, '2020-06-02', [], []);
-  await asUser(owner);
-  await assert.rejects(save(gardenId, forArea), { code: 'P4630' });
+  await db.as(owner);
+  await rejectsWith(save(gardenId, forArea), 'P4630');
   const retained = await save(gardenId, { ...forArea, id: saved.id, revision: 1, label: 'Should preserve old label' });
   assert.equal(retained.target_label, forArea.label);
-  await assert.rejects(save(gardenId, { ...forBed, id: saved.id, revision: 2 }), { code: 'P4630' });
+  await rejectsWith(save(gardenId, { ...forBed, id: saved.id, revision: 2 }), 'P4630');
 });
 
 test('photo policies and cleanup preserve committed images and revoke access with garden sharing', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const gardenId = await garden();
   await share(gardenId);
   const first = crypto.randomUUID();
   const path = `${gardenId}/${first}`;
   assert.equal(await stage(gardenId, first), false);
-  await asUser(editor);
-  await assert.rejects(upload(path), { code: '42501' });
-  await asUser(owner);
-  await assert.rejects(upload(path, catalogueBucket), { code: '42501' });
+  await db.as(editor);
+  await rejectsWith(upload(path), '42501');
+  await db.as(owner);
+  await rejectsWith(upload(path, catalogueBucket), '42501');
   await upload(path);
   assert.equal(await stage(gardenId, first), true);
   assert.equal(await photo(path), undefined);
   const saved = await save(gardenId, { image: path });
-  await asUser(editor);
+  await db.as(editor);
   assert.equal((await photo(path)).name, path);
   const replacement = crypto.randomUUID();
   const nextPath = `${gardenId}/${replacement}`;
   await stage(gardenId, replacement);
-  await assert.rejects(save(gardenId, { id: saved.id, revision: 1, image: nextPath }), { code: 'P4631' });
+  await rejectsWith(save(gardenId, { id: saved.id, revision: 1, image: nextPath }), 'P4631');
   assert.equal((await note(saved.id)).photo_path, path);
   await upload(nextPath);
   const changed = await save(gardenId, { id: saved.id, revision: 1, image: nextPath });
   assert.equal(changed.revision, 2);
   assert.equal(await photo(path), undefined);
   assert.equal((await photo(nextPath)).name, nextPath);
-  await asUser(outsider);
+  await db.as(outsider);
   assert.equal(await photo(nextPath), undefined);
-  await assert.rejects(stage(gardenId, first), { code: '42501' });
-  await asUser(owner);
+  await rejectsWith(stage(gardenId, first), '42501');
+  await db.as(owner);
   await db.query('select public.unshare_garden($1,$2)', [gardenId, editor]);
-  await asUser(editor);
+  await db.as(editor);
   assert.equal(await note(saved.id), undefined);
   assert.equal(await photo(nextPath), undefined);
-  await assert.rejects(db.query('select public.claim_expired_photos()'), { code: '42501' });
-  await assert.rejects(db.query('select public.finish_photo_cleanup($1)', [[nextPath]]), { code: '42501' });
-  await assert.rejects(db.query('select * from public.photo_uploads'), { code: '42501' });
-  await asUser(owner);
+  await rejectsWith(db.query('select public.claim_expired_photos()'), '42501');
+  await rejectsWith(db.query('select public.finish_photo_cleanup($1)', [[nextPath]]), '42501');
+  await rejectsWith(db.query('select * from public.photo_uploads'), '42501');
+  await db.as(owner);
   await db.query('select public.delete_garden($1,1)', [gardenId]);
   assert.equal(await photo(nextPath), undefined);
-  await asService();
+  await db.as(null, 'service_role');
   const claim = await db.query('select public.claim_expired_photos() as path');
   assert.deepEqual(new Set(claim.rows.map((item) => item.path)), new Set([path, nextPath]));
   assert.equal((await db.query('select public.claim_expired_photos()')).rows.length, 0);
   // Cleanup is finished only for files that are gone from Storage.
   await db.query('select public.finish_photo_cleanup($1)', [[path, nextPath]]);
-  await asAdmin();
+  await db.as(null);
   assert.equal(
     (await row("select count(*) from public.photo_uploads where state='retired' and garden_id=$1", [gardenId])).count,
     2,
   );
   await db.query('delete from storage.objects where bucket_id=$1 and name=any($2)', [notesBucket, [path, nextPath]]);
-  await asService();
+  await db.as(null, 'service_role');
   await db.query('select public.finish_photo_cleanup($1)', [[path, nextPath]]);
-  await asAdmin();
+  await db.as(null);
   assert.equal(
     (await row("select count(*) from public.photo_uploads where state='cleaned' and garden_id=$1", [gardenId])).count,
     2,
   );
 });
 
+test('a member cannot stage a photo path someone else staged', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  await share(gardenId);
+  const image = crypto.randomUUID();
+  assert.equal(await stage(gardenId, image), false);
+  await db.as(editor);
+  await rejectsWith(stage(gardenId, image), 'P4631');
+});
+
+test('a note photo cannot be uploaded after its staging window closes', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  const image = crypto.randomUUID();
+  const path = `${gardenId}/${image}`;
+  await stage(gardenId, image);
+  await db.as(null);
+  await db.query("update public.photo_uploads set collect_after=now() - interval '1 second' where path=$1", [path]);
+  await db.as(owner);
+  await rejectsWith(upload(path), '42501');
+});
+
 test('seedbed notes use the current garden crop balance and survive after a group is depleted', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const gardenId = await garden();
   const otherGarden = await garden();
   const plant = { id: 'tomato', name: 'Tomato', cultivarId: 'roma', cultivarName: 'Roma', typeVersion: 1 };
   const stock = { kind: 'seedbed_crop', target: 'tomato:roma', label: 'Tomato Roma' };
   const addEvent = async (date, action, sown, discarded) => {
     const id = crypto.randomUUID();
-    await asAdmin();
+    await db.as(null);
     await db.query(
       `insert into public.garden_activities(id,garden_id,activity_type,planned_date,title,status,
       completed_date,last_request_id,seedbed_plan,planned_snapshot,source_draft_version)
@@ -257,23 +279,23 @@ test('seedbed notes use the current garden crop balance and survive after a grou
       values($1,$2,$1,$3,$4,'',$5)`,
       [id, gardenId, date, action, JSON.stringify([{ plant, sown, transplanted: 0, lost: 0, discarded }])],
     );
-    await asUser(owner);
+    await db.as(owner);
   };
 
   assert.equal((await save(gardenId, { kind: 'seedbed' })).target_kind, 'seedbed');
-  await assert.rejects(save(gardenId, stock), { code: 'P4630' });
+  await rejectsWith(save(gardenId, stock), 'P4630');
   await addEvent('2020-06-01', 'seedbed_sowing', 8, 0);
-  await assert.rejects(save(otherGarden, stock), { code: 'P4630' });
-  await assert.rejects(save(gardenId, { ...stock, target: 'tomato' }), { code: 'P4630' });
+  await rejectsWith(save(otherGarden, stock), 'P4630');
+  await rejectsWith(save(gardenId, { ...stock, target: 'tomato' }), 'P4630');
   const entry = await save(gardenId, stock);
   await addEvent('2020-06-02', 'discard', 0, 8);
-  await assert.rejects(save(gardenId, stock), { code: 'P4630' });
+  await rejectsWith(save(gardenId, stock), 'P4630');
   const retained = await save(gardenId, { ...stock, id: entry.id, revision: 1, label: 'Changed label' });
   assert.equal(retained.target_label, stock.label);
 });
 
 test('catalogue photo uploads are admin-only, stay private before attachment, and are retired on replacement and removal', async () => {
-  await asAdmin();
+  await db.as(null);
   assert.equal((await row('select public from storage.buckets where id=$1', [catalogueBucket])).public, false);
   const category = await row("insert into public.product_categories(name) values('Photo test category') returning id");
   const family = await row("insert into public.plant_families(name) values('Photo test family') returning id");
@@ -286,14 +308,14 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
   const first = crypto.randomUUID();
   const firstPath = `catalogue/${first}`;
 
-  await asUser(editor);
-  await assert.rejects(stageCatalogue(first), { code: '42501' });
-  await asUser(owner);
+  await db.as(editor);
+  await rejectsWith(stageCatalogue(first), '42501');
+  await db.as(owner);
   assert.equal((await stageCatalogue(first)).ready, false);
-  await asUser(editor);
-  await assert.rejects(uploadCatalogue(firstPath), { code: '42501' });
-  await asUser(owner);
-  await assert.rejects(upload(firstPath), { code: '42501' });
+  await db.as(editor);
+  await rejectsWith(uploadCatalogue(firstPath), '42501');
+  await db.as(owner);
+  await rejectsWith(upload(firstPath), '42501');
   await uploadCatalogue(firstPath);
   assert.equal((await stageCatalogue(first)).ready, true);
   assert.equal(await cataloguePhoto(firstPath), undefined);
@@ -302,12 +324,12 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
     "insert into public.plant_cultivars(name,plant_type_id,photo_path) values('Photo cultivar',$1,$2) returning id,version",
     [crop.id, firstPath],
   );
-  await asUser(editor);
+  await db.as(editor);
   assert.equal((await cataloguePhoto(firstPath)).name, firstPath);
-  await actAs(db, null, 'anon');
+  await db.as(null, 'anon');
   assert.equal(await cataloguePhoto(firstPath), undefined);
 
-  await asUser(owner);
+  await db.as(owner);
   const replacement = crypto.randomUUID();
   const replacementPath = `catalogue/${replacement}`;
   await stageCatalogue(replacement);
@@ -330,7 +352,7 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
       '[]',
       photoPath,
     ]);
-  await assert.rejects(saveCultivar(replacementPath), { code: 'P4631' });
+  await rejectsWith(saveCultivar(replacementPath), 'P4631');
   assert.equal(
     (await row('select name from public.plant_cultivars where id=$1', [cultivar.id])).name,
     'Photo cultivar',
@@ -342,12 +364,12 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
     replacementPath,
   );
   assert.equal(await cataloguePhoto(firstPath), undefined);
-  await assert.rejects(
+  await rejectsWith(
     db.query("insert into public.products(name,category_id,photo_path) values('Cross-use photo',$1,$2)", [
       category.id,
       replacementPath,
     ]),
-    { code: 'P4631' },
+    'P4631',
   );
 
   const productPhoto = crypto.randomUUID();
@@ -358,12 +380,12 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
     "insert into public.products(name,category_id,photo_path) values('Photo product',$1,$2) returning id",
     [category.id, productPath],
   );
-  await asUser(editor);
+  await db.as(editor);
   assert.equal((await cataloguePhoto(productPath)).name, productPath);
-  await asUser(owner);
+  await db.as(owner);
   await db.query('update public.products set photo_path=null where id=$1', [product.id]);
   assert.equal(await cataloguePhoto(productPath), undefined);
-  await asAdmin();
+  await db.as(null);
   await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
   assert.equal(
     (
@@ -374,19 +396,19 @@ test('catalogue photo uploads are admin-only, stay private before attachment, an
     3,
   );
   // Cleanup waits until the files are gone from Storage.
-  await asService();
+  await db.as(null, 'service_role');
   const claimed = (await db.query('select public.claim_expired_photos() as path')).rows.map((item) => item.path);
   assert.deepEqual(
     new Set(claimed.filter((path) => path.startsWith('catalogue/'))),
     new Set([firstPath, replacementPath, productPath]),
   );
   await db.query('select public.finish_photo_cleanup($1)', [claimed]);
-  await asAdmin();
+  await db.as(null);
   assert.equal((await row('select state from public.photo_uploads where path=$1', [productPath])).state, 'retired');
   await db.query('delete from storage.objects where bucket_id=$1 and name=$2', [catalogueBucket, productPath]);
-  await asService();
+  await db.as(null, 'service_role');
   await db.query('select public.finish_photo_cleanup($1)', [claimed]);
-  await asAdmin();
+  await db.as(null);
   assert.equal((await row('select state from public.photo_uploads where path=$1', [productPath])).state, 'cleaned');
   assert.equal((await row('select state from public.photo_uploads where path=$1', [firstPath])).state, 'retired');
 });

@@ -5,6 +5,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { chips, straw } from '../../support/fixtures/mulch.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
+  canvasProps,
   act,
   button,
   choose,
@@ -14,6 +15,7 @@ import {
   refreshAreaReferences,
   selectArea,
   type,
+  deselectBed,
 } from '../../support/ui/layout-editor.mjs';
 
 test('mulch layers belong to the selected area and save in bottom-to-top order', async () => {
@@ -22,21 +24,21 @@ test('mulch layers belong to the selected area and save in bottom-to-top order',
   assert.equal(button('Mulch'), undefined);
   await click('Add mulch layer');
   await click('Add mulch layer');
-  const area = globalThis.__editorCanvas.plan.areas[0];
+  const area = canvasProps().plan.areas[0];
   await choose(`mulch-layer-${area.mulch[1].id}`, chips.id);
   await click('Move layer 2 down');
-  const saved = globalThis.__editorFixture.saves.at(-1).beds[0];
+  const saved = globalThis.__fixture.saves.at(-1).beds[0];
   assert.deepEqual(
     saved.areaPlan.areas[0].mulch.map((layer) => layer.material.name),
     ['Wood chips', 'Straw'],
   );
   await click('Back to garden');
   await click('Edit bed');
-  assert.deepEqual(globalThis.__editorCanvas.plan, saved.areaPlan);
+  assert.deepEqual(canvasProps().plan, saved.areaPlan);
   await selectArea();
   await click('Remove layer 2');
   await click('Remove layer 1');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch.length, 0);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch.length, 0);
 });
 
 test('area, bed and garden mulch estimates follow saved layers, overrides, resizing and copying', async () => {
@@ -45,7 +47,7 @@ test('area, bed and garden mulch estimates follow saved layers, overrides, resiz
   await openBed(bed, { mulchCatalogue: { isAdmin: false, types: [bulk, sheet] } });
   await click('Add area');
   for (let index = 0; index < 3; index++) await click('Add mulch layer');
-  const area = globalThis.__editorCanvas.plan.areas[0];
+  const area = canvasProps().plan.areas[0];
   const [first, second, third] = area.mulch;
   const depthField = `mulch-depth-${second.id}`;
   await choose(`mulch-layer-${third.id}`, sheet.id);
@@ -68,7 +70,7 @@ test('area, bed and garden mulch estimates follow saved layers, overrides, resiz
   );
 
   await selectArea(area.id);
-  const writes = globalThis.__editorFixture.saves;
+  const writes = globalThis.__fixture.saves;
   const savedBeforeInvalid = writes.length;
   await type(depthField, '-1');
   assert.equal(writes.length, savedBeforeInvalid);
@@ -91,7 +93,7 @@ test('area, bed and garden mulch estimates follow saved layers, overrides, resiz
   assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].mulch[1].weightPerUnit, undefined);
   await click('Undo');
   assert.equal(document.getElementById(depthField).value, '2.5');
-  await act(async () => globalThis.__editorCanvas.onBounds(area.id, { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 }));
+  await act(async () => canvasProps().handlers.onBounds(area.id, { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 }));
   await click('Back to garden');
   await click('Edit bed');
   await selectArea();
@@ -110,6 +112,7 @@ test('area, bed and garden mulch estimates follow saved layers, overrides, resiz
         new window.KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }),
       ),
     );
+  await deselectBed();
   await click('Summary');
   assert.deepEqual(totals(), [
     ['Cardboard', '2 m² · 1 kg'],
@@ -133,7 +136,7 @@ test('an older custom mulch layer can adopt an updated catalogue default explici
   assert.match(document.querySelector('section[aria-label="Mulch estimates"]').textContent, /1 layer needs a depth/);
   await selectArea(savedArea.id);
   await click('Use current catalogue settings');
-  const savedLayer = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch[0];
+  const savedLayer = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch[0];
   assert.equal(savedLayer.material.defaultDepthCm, 6);
   assert.equal(savedLayer.material.version, 1);
   assert.equal(savedLayer.depthCm, undefined);
@@ -145,18 +148,18 @@ test('broadcast areas support mulch, resizing and independent area identities', 
   await choose('area-kind', 'broadcast');
   await type('broadcast-density', '10');
   await click('Add mulch layer');
-  const id = globalThis.__editorCanvas.plan.areas[0].id;
-  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 0, yCm: 0, widthCm: 50, lengthCm: 100 }));
+  const id = canvasProps().plan.areas[0].id;
+  await act(async () => canvasProps().handlers.onBounds(id, { xCm: 0, yCm: 0, widthCm: 50, lengthCm: 100 }));
   await click('Add area');
   await choose('area-kind', 'broadcast');
   await type('broadcast-density', '10');
   await click('Add mulch layer');
-  const second = globalThis.__editorCanvas.plan.areas[1];
-  await act(async () => globalThis.__editorCanvas.onBounds(second.id, { xCm: 0, yCm: 0, widthCm: 50, lengthCm: 100 }));
-  assert.deepEqual(globalThis.__editorCanvas.plan.areas[1], second, 'overlap is rejected');
-  await act(async () => globalThis.__editorCanvas.onBounds(id, { xCm: 1, yCm: 0, widthCm: 50, lengthCm: 100 }));
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].xCm, 0);
-  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan;
+  const second = canvasProps().plan.areas[1];
+  await act(async () => canvasProps().handlers.onBounds(second.id, { xCm: 0, yCm: 0, widthCm: 50, lengthCm: 100 }));
+  assert.deepEqual(canvasProps().plan.areas[1], second, 'overlap is rejected');
+  await act(async () => canvasProps().handlers.onBounds(id, { xCm: 1, yCm: 0, widthCm: 50, lengthCm: 100 }));
+  assert.equal(canvasProps().plan.areas[0].xCm, 0);
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.areas[0].kind, 'broadcast');
   assert.equal(saved.areas[0].mulch.length, 1);
   assert.notEqual(saved.areas[0].mulch[0].id, saved.areas[1].mulch[0].id);
@@ -176,7 +179,7 @@ test('automatic crop labels and attached mulch survive reference refresh and reo
   await selectArea();
   assert.equal(document.getElementById('area-name'), null);
   assert.match(document.getElementById('selected-area-name').textContent, /Type A/);
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].mulch.length, 1);
+  assert.equal(canvasProps().plan.areas[0].mulch.length, 1);
 });
 
 test('bed dimensions resize mulch areas and removal clears the area and its layers together', async () => {
@@ -184,11 +187,11 @@ test('bed dimensions resize mulch areas and removal clears the area and its laye
   await click('Settings');
   await type('bed-width', '95');
   await click('Save bed');
-  assert.equal(globalThis.__editorCanvas.plan.areas[0].widthCm, 95);
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 95);
+  assert.equal(canvasProps().plan.areas[0].widthCm, 95);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].widthCm, 95);
   await selectArea();
   await click('Remove selected area');
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
 });
 
 test('changing planting method keeps bounds, purpose and mulch while clearing the whole plan removes all areas', async () => {
@@ -197,13 +200,13 @@ test('changing planting method keeps bounds, purpose and mulch while clearing th
   await click('Add mulch layer');
   await choose('area-purpose', 'green_manure');
   await type('broadcast-density', '10');
-  const saved = globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
   assert.equal(saved.kind, 'broadcast');
   assert.equal(saved.purpose, 'green_manure');
   assert.equal(saved.mulch.length, 1);
   assert.equal(saved.widthCm, bed.widthCm);
-  await act(async () => globalThis.__editorCanvas.onSelect(null));
+  await act(async () => canvasProps().selection.onSelect(null));
   await click('Delete all areas');
   await confirmDeleteAllAreas();
-  assert.equal(globalThis.__editorFixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 0);
 });

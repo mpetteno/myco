@@ -1,0 +1,185 @@
+/*
+ * One builder for the fixture of each screen the UI tests mount. A builder lists the keys its
+ * screen's stand-ins read, refuses any other key (so a misspelt key fails the test instead of
+ * being ignored), and adds `failing(request)`, which makes one backend request fail. The
+ * harnesses put what a builder returns in `globalThis.__fixture`; the keys are described in
+ * fixture.ts.
+ */
+
+import type { Gate, StandInFixture } from './fixture.ts';
+import { offline } from './fixture.ts';
+
+// The keys of each group of stand-ins, as fixture.ts groups them.
+const gardenKeys = [
+  'gardens',
+  'gardenListGate',
+  'currentGarden',
+  'historyDocument',
+  'deniedGardenId',
+  'gardenDeletions',
+  'gardenDelete',
+] as const satisfies readonly (keyof StandInFixture)[];
+
+const catalogueKeys = [
+  'catalogue',
+  'catalogueLoadError',
+  'references',
+  'referenceLoad',
+  'referenceLoadError',
+  'groundCatalogue',
+  'mulchCatalogue',
+  'mulchLoadError',
+  'seedMixtures',
+  'mixtureLoadError',
+  'writes',
+  'saveError',
+  'saveWait',
+  'afterCropSave',
+  'afterMixtureSave',
+  'removals',
+  'removalError',
+  'removalWait',
+  'photos',
+] as const satisfies readonly (keyof StandInFixture)[];
+
+const recordKeys = [
+  'drafts',
+  'draftListLoad',
+  'draftSave',
+  'draftWrites',
+  'tasks',
+  'timelineLoad',
+  'planSave',
+  'planWrites',
+  'activityProposals',
+  'reviseWrites',
+  'reviseSave',
+  'unplanSave',
+  'unplanResponse',
+  'completionSave',
+  'completionWrites',
+  'historyEvents',
+  'historyLoad',
+  'suggestionHistoryLoad',
+  'suggestionReads',
+  'historyEdits',
+  'historyDeletes',
+  'outcomeSave',
+  'seedbedEvents',
+  'seedbedLoad',
+  'adjustmentSave',
+  'composterSave',
+  'fillReadings',
+  'fillWrites',
+  'fillSave',
+] as const satisfies readonly (keyof StandInFixture)[];
+
+const editorKeys = ['saves', 'save'] as const satisfies readonly (keyof StandInFixture)[];
+
+const noteKeys = [
+  'notes',
+  'notesPageSize',
+  'noteQueries',
+  'noteWrites',
+  'noteDelete',
+  'photoUpload',
+] as const satisfies readonly (keyof StandInFixture)[];
+
+const calendarSyncKeys = [
+  'calendarSubscription',
+  'calendarSyncRequests',
+  'calendarSyncGate',
+] as const satisfies readonly (keyof StandInFixture)[];
+
+// The suggestions a bed editor asks for read the records and the history.
+const suggestionKeys = [
+  'historyEvents',
+  'suggestionHistoryLoad',
+  'suggestionReads',
+] as const satisfies readonly (keyof StandInFixture)[];
+
+// The requests a test can make fail, and the gate of fixture.ts each one awaits.
+const requestGates = {
+  deleteGarden: 'gardenDelete',
+  loadDrafts: 'draftListLoad',
+  saveDraft: 'draftSave',
+  loadTimeline: 'timelineLoad',
+  savePlan: 'planSave',
+  unplan: 'unplanSave',
+  reviseTransplant: 'reviseSave',
+  recordCompletion: 'completionSave',
+  saveOutcome: 'outcomeSave',
+  loadSeedbed: 'seedbedLoad',
+  saveSeedbedAdjustment: 'adjustmentSave',
+  saveComposter: 'composterSave',
+  saveFillReading: 'fillSave',
+  deleteNote: 'noteDelete',
+  syncCalendar: 'calendarSyncGate',
+  saveGarden: 'save',
+} as const satisfies Record<string, GateKey>;
+
+/** A request `failing` knows. */
+export type FixtureRequest = keyof typeof requestGates;
+
+/** A fixture as a builder returns it: the values given, and `failing`. */
+export type Fixture<Values> = Values & {
+  /** Makes `request` fail with `problem`, by default as with no connection. Returns the same fixture. */
+  failing(request: FixtureRequest, problem?: unknown): Fixture<Values>;
+};
+
+/** What the catalogue harness's own stand-ins read: the gardens store and the garden page's mounts. */
+export type CatalogueScreenExtras = { store?: unknown; mounts?: number };
+
+/** The fixture of the garden workspace (tests/support/ui/workspace.mjs). */
+export const workspaceFixture = builder('workspaceFixture', [
+  ...gardenKeys,
+  ...catalogueKeys,
+  ...recordKeys,
+  ...noteKeys,
+  ...calendarSyncKeys,
+]);
+
+/** The fixture of the layout editor and the bed editor (tests/support/ui/layout-editor.mjs). */
+export const layoutEditorFixture = builder('layoutEditorFixture', [
+  ...gardenKeys,
+  ...catalogueKeys,
+  ...suggestionKeys,
+  ...editorKeys,
+]);
+
+/** The fixture of the catalogue page and its panels, in the gardens shell (tests/support/ui/catalogue.mjs). */
+export const catalogueFixture = builder<Pick<StandInFixture, CatalogueKey> & CatalogueScreenExtras>(
+  'catalogueFixture',
+  [...gardenKeys, ...catalogueKeys, 'store', 'mounts'],
+);
+
+/** The fixture of the gardens list (useGardens) on its own. */
+export const gardensFixture = builder('gardensFixture', gardenKeys);
+
+type GateKey = {
+  [Key in keyof StandInFixture]-?: NonNullable<StandInFixture[Key]> extends Gate ? Key : never;
+}[keyof StandInFixture];
+
+type CatalogueKey = (typeof gardenKeys)[number] | (typeof catalogueKeys)[number];
+
+// A builder that accepts `keys` only. It returns the object it was given, so a getter in it stays live.
+function builder<Values extends object = StandInFixture>(name: string, keys: readonly string[]) {
+  const known = new Set(keys);
+  return (values: Values = {} as Values): Fixture<Values> => {
+    const unknown = Object.keys(values).filter((key) => !known.has(key));
+    if (unknown.length) throw new Error(`${name} does not know ${unknown.join(', ')}`);
+    const fixture = values as Fixture<Values>;
+    Object.defineProperty(fixture, 'failing', {
+      configurable: true,
+      enumerable: false,
+      value(request: FixtureRequest, problem: unknown = offline) {
+        return Object.assign(fixture, {
+          [requestGates[request]]: async () => {
+            throw problem;
+          },
+        });
+      },
+    });
+    return fixture;
+  };
+}

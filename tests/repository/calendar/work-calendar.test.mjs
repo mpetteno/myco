@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { createClient } from '@supabase/supabase-js';
-
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
+import { fakeSupabase } from '../../support/supabase-client.mjs';
 const api = await loadModule('tests/support/modules/work-calendar.ts', 'work-repository');
 after(cleanupModules);
 
@@ -21,28 +20,8 @@ const row = {
   version: 2,
 };
 
-function fixture(handler) {
-  const requests = [];
-  globalThis.__mycoAuthClient = createClient('https://fixture.supabase.co', 'sb_publishable_fixture', {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: {
-      fetch: async (input, init = {}) => {
-        const request = {
-          url: new URL(input),
-          body: init.body ? JSON.parse(init.body) : null,
-          accept: new Headers(init.headers).get('Accept'),
-        };
-        requests.push(request);
-        const { data, status = 200 } = handler(request);
-        return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-      },
-    },
-  });
-  return requests;
-}
-
 test('work reads are permission-checked and paginated independently, retaining deleted and layout-only records', async () => {
-  const requests = fixture(({ url }) => ({
+  const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('gardens')
       ? [{ id: 'garden' }]
       : url.pathname.endsWith('garden_activities')
@@ -94,7 +73,7 @@ test('work reads are permission-checked and paginated independently, retaining d
 });
 
 test('empty scopes make no requests and lost access fails without reading private activity or record rows', async () => {
-  const requests = fixture(() => ({ data: [] }));
+  const { requests } = fakeSupabase(() => ({ data: [] }));
   assert.deepEqual(await api.loadWork([]), { tasks: [], events: [] });
   assert.equal(requests.length, 0);
   await assert.rejects(api.loadWork(['garden']), /no longer available/);
@@ -111,11 +90,11 @@ test('storage errors preserve conflicts, permission failures and connection mess
 });
 
 test('a failed activity or record read fails the whole load', async () => {
-  fixture(({ url }) =>
+  fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens') ? { data: [{ id: 'garden' }] } : { data: { code: '42501' }, status: 403 },
   );
   await assert.rejects(api.loadWork(['garden']), /access was removed/);
-  fixture(({ url }) =>
+  fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens')
       ? { data: [{ id: 'garden' }] }
       : url.pathname.endsWith('garden_activities')
@@ -128,7 +107,7 @@ test('a failed activity or record read fails the whole load', async () => {
 test('activity reads carry the checklist, area scope, seedbed plan and green manure links', async () => {
   const plan = [{ plant: { id: 'tomato', name: 'Tomato' }, planned: 1, buffer: 0, sources: [] }];
   const cut = { profile: 'spring', sowingId: 'sowing' };
-  const requests = fixture(({ url }) => {
+  const { requests } = fakeSupabase(({ url }) => {
     if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
     if (!url.pathname.endsWith('garden_activities')) return { data: [] };
     return {

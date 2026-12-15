@@ -196,6 +196,20 @@ test('a row is refused for its quantities, its positions, its fields, then for t
   assert.equal(rowProblem(cutRow, { ...together, sowingDate: () => '2026-05-01' }), 'greenManure.cutDateOrder');
 });
 
+test('a green manure cut dated on its sowing day can be scheduled', () => {
+  const cutRow = row('cut', { greenManureCut: { profile: 'autumn', sowingId: 'sowing' } });
+  const check = (sown) => ({
+    gardenId: 'garden',
+    referencesLoaded: true,
+    positionPlan: undefined,
+    batchIds: new Set(),
+    relatedById: new Map(),
+    sowingDate: () => sown,
+  });
+  assert.equal(rowProblem(cutRow, check(cutRow.plannedDate)), undefined);
+  assert.equal(rowProblem(cutRow, check('2026-04-11')), 'greenManure.cutDateOrder');
+});
+
 test('the plan is edited once a row is new or saves differently; a transplant edit once its batch differs', () => {
   const initial = [row('a'), row('b')];
 

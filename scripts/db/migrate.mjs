@@ -17,6 +17,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import pg from 'pg';
 
 import { MIGRATION_FILE_NAME, migrationNameProblems } from './migration-names.mjs';
+import { applyMigration, compare } from './migration-runs.mjs';
 
 const root = new URL('../../', import.meta.url);
 const migrationsDirectory = new URL('db/migrations/', root);
@@ -90,16 +91,6 @@ async function applied(client) {
   return new Map(rows.map((row) => [row.version, row]));
 }
 
-function compare(files, history) {
-  const known = new Set(files.map((file) => file.version));
-  return {
-    pending: files.filter((file) => !history.has(file.version)),
-    changed: files.filter((file) => history.has(file.version) && history.get(file.version).checksum !== file.checksum),
-    unknown: [...history.values()].filter((row) => !known.has(row.version)),
-    latest: [...history.keys()].at(-1),
-  };
-}
-
 function report({ pending, changed, unknown, latest }, history) {
   console.log(`Applied: ${history.size}${latest ? ` (latest ${latest})` : ''}`);
   for (const file of changed)
@@ -114,27 +105,10 @@ function report({ pending, changed, unknown, latest }, history) {
   if (pending.length === 0) console.log('Pending: none');
 }
 
-// Files that manage their own transaction run as written, and their version is
-// recorded right after. Other files run in one transaction with the record.
-const ownsTransaction = (sql) => /^\s*begin\s*;/im.test(sql);
-
 async function apply(client, file) {
-  const record = {
-    text: 'insert into myco_meta.schema_migrations(version, name, checksum) values ($1, $2, $3)',
-    values: [file.version, file.name, file.checksum],
-  };
   try {
-    if (ownsTransaction(file.sql)) {
-      await client.query(file.sql);
-      await client.query(record);
-    } else {
-      await client.query('begin');
-      await client.query(file.sql);
-      await client.query(record);
-      await client.query('commit');
-    }
+    await applyMigration(client, file);
   } catch (error) {
-    await client.query('rollback').catch(() => {});
     fail(`${file.name} failed: ${error.message}${error.position ? ` (position ${error.position})` : ''}`);
   }
 }

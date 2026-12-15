@@ -20,6 +20,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const {
   suggest,
+  sortCandidates,
   monthInWindow,
   groundHistory,
   seedbedWindow,
@@ -194,6 +195,78 @@ test('ranking puts supported choices first, remains deterministic and cites matc
     'rotation',
     '1',
   ]);
+});
+
+// Two candidates that differ only where a test says. The better one is named
+// last, so it comes first only because of the rule under test.
+const candidate = (label, values = {}) => ({
+  id: label,
+  category: 'planting',
+  areaId: 'area',
+  label,
+  plants: [],
+  reasons: [],
+  season: 'outside',
+  ...values,
+});
+
+const ranked = (...candidates) => {
+  sortCandidates(candidates, false);
+  return candidates.map((item) => item.label);
+};
+
+const good = (code) => ({ code });
+const caution = { code: 'suggestions.companionCaution', caution: true };
+
+test('a crop in season comes first, even with a caution', () => {
+  const now = candidate('Zucchini', { season: 'now', reasons: [caution] });
+  assert.deepEqual(ranked(candidate('Arugula', { season: 'unknown' }), now), ['Zucchini', 'Arugula']);
+});
+
+test('a crop without a caution comes before one with a caution, even one nearer its season', () => {
+  const clear = candidate('Zucchini', { season: 'outside' });
+  const cautioned = candidate('Arugula', { season: 'unknown', reasons: [caution] });
+  assert.deepEqual(ranked(cautioned, clear), ['Zucchini', 'Arugula']);
+});
+
+test('out of season, a crop whose season is unknown comes before one whose season is past', () => {
+  assert.deepEqual(ranked(candidate('Arugula', { season: 'outside' }), candidate('Zucchini', { season: 'unknown' })), [
+    'Zucchini',
+    'Arugula',
+  ]);
+});
+
+test('a crop the rotation favours comes before one a companion favours', () => {
+  const rotation = candidate('Zucchini', { reasons: [good('suggestions.rotationGood')] });
+  const companion = candidate('Arugula', { reasons: [good('suggestions.companionGood')] });
+  assert.deepEqual(ranked(companion, rotation), ['Zucchini', 'Arugula']);
+});
+
+test('a crop a companion favours comes before one with no companion', () => {
+  const companion = candidate('Zucchini', { reasons: [good('suggestions.companionGood')] });
+  assert.deepEqual(ranked(candidate('Arugula'), companion), ['Zucchini', 'Arugula']);
+});
+
+test('candidates equal on every rule are ordered by name, then by id', () => {
+  const candidates = [candidate('Basil', { id: 'c' }), candidate('Basil', { id: 'b' }), candidate('Arugula')];
+  sortCandidates(candidates, false);
+  assert.deepEqual(
+    candidates.map((item) => item.id),
+    ['Arugula', 'b', 'c'],
+  );
+});
+
+test('a crop out of season carries the out-of-season reason as a caution', () => {
+  const data = references({ calendar_windows: [window({ start_month: 4, end_month: 6 })] });
+  const [crop] = suggest(input({ references: data })).candidates;
+  assert.equal(crop.season, 'outside');
+  assert.equal(crop.reasons.find((reason) => reason.code === 'suggestions.outSeason').caution, true);
+});
+
+test('an area where no row fits gives "does not fit"', () => {
+  const narrow = area({ widthCm: 25, rowCount: null });
+  const [crop] = suggest(input({ plan: plan(narrow) })).candidates;
+  assert.ok(codes(crop).includes('suggestions.noFit'));
 });
 
 test('care inheritance preserves false overrides and harvest advice never establishes ripeness', () => {

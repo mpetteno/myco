@@ -21,7 +21,7 @@ export const clearanceSideLabels = {
   left: 'editor.left',
 } as const satisfies Record<ClearanceSide, TranslationKey>;
 
-export type PlantClearances = Partial<Record<ClearanceSide, number>>;
+export type PlantClearances = Partial<Readonly<Record<ClearanceSide, number>>>;
 
 /** What the clearances of a row depend on: its own values and the smallest distance its crops allow. */
 export type ClearanceArea = { readonly clearancesCm?: PlantClearances; readonly minimumClearanceCm: number };

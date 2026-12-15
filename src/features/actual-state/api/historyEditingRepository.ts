@@ -14,7 +14,8 @@ import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
 
-import { historyError, parseHistorySnapshot } from './historyRepository';
+import { historyError } from './historyErrors';
+import { parseHistorySnapshot } from './historyRepository';
 
 /** The record's new content: the garden as it was, and its date, title and notes. */
 export type RecordChange = {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { actAs, createDatabase } from '../../support/database.mjs';
+import { createDatabase, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -13,7 +13,6 @@ const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombard
 let db, garden;
 
 const row = async (sql, params) => (await db.query(sql, params)).rows[0];
-const asUser = (id) => actAs(db, id);
 
 const createGarden = async (name) =>
   (
@@ -57,7 +56,7 @@ before(async () => {
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'outsider@example.test' },
   });
   await seedCatalogue(db);
-  await asUser(owner);
+  await db.as(owner);
   garden = await createGarden(gardenDocument.name);
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
 });
@@ -80,20 +79,20 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
       next,
     ]);
   const readDraft = () => row('select document,version from public.garden_drafts where id=$1', [id]);
-  await asUser(owner);
+  await db.as(owner);
   assert.deepEqual((await saveDraft(null, document)).document.seedbed, draftSeedbed);
   const duplicateLink = { ...document, seedbed: { ...draftSeedbed, links: [link, link] } };
-  await assert.rejects(saveDraft(1, duplicateLink), { code: '22023' });
+  await rejectsWith(saveDraft(1, duplicateLink), '22023');
   const fractionalBuffer = { ...document, seedbed: { ...draftSeedbed, manual: [{ plant, seeds: 1.5 }] } };
-  await assert.rejects(saveDraft(1, fractionalBuffer), { code: '22023' });
-  await asUser(editor);
+  await rejectsWith(saveDraft(1, fractionalBuffer), '22023');
+  await db.as(editor);
   assert.deepEqual((await readDraft()).document.seedbed, draftSeedbed);
   const changed = { ...draftSeedbed, manual: [{ plant, seeds: 6 }] };
   const request = crypto.randomUUID();
   const saved = await saveDraft(1, { ...document, seedbed: changed }, request);
   assert.deepEqual(saved.document.seedbed, changed);
   assert.equal((await saveDraft(1, { ...document, seedbed: changed }, request)).version, 2);
-  await assert.rejects(saveDraft(1, document), { code: '40001' });
+  await rejectsWith(saveDraft(1, document), '40001');
   // The document is stored as sent: a save without a seedbed removes it.
   assert.equal((await saveDraft(2, gardenDocument)).document.seedbed, undefined);
   await saveDraft(3, { ...document, seedbed: changed });
@@ -109,13 +108,13 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
   assert.deepEqual(event.scene, gardenDocument);
   const emptied = { links: [], manual: [] };
   assert.deepEqual((await saveDraft(4, { ...document, seedbed: emptied })).document.seedbed, emptied);
-  await asUser(outsider);
+  await db.as(outsider);
   assert.equal(await readDraft(), undefined);
-  await assert.rejects(saveDraft(5, document), { code: '42501' });
+  await rejectsWith(saveDraft(5, document), '42501');
 });
 
 test('recorded seedbed work freezes the draft, deducts actual work, and rejects overdrafts atomically', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const gardenId = await createGarden('Recorded seedbed');
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
   const draftId = crypto.randomUUID();
@@ -179,12 +178,8 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   assert.deepEqual(sow.seedbed_plan, wantSow);
   assert.equal(sow.planned_snapshot.seedbed, undefined);
   assert.equal((await plan('seedbed_sowing', '2026-03-01', wantSow, sowRequestId)).id, sow.id);
-  await assert.rejects(plan('seedbed_sowing', '2026-03-01', [{ ...wantSow[0], planned: 15 }, wantSow[1]]), {
-    code: 'P4502',
-  });
-  await assert.rejects(plan('seedbed_sowing', '2026-03-01', [{ ...wantSow[0], planned: 16.5 }, wantSow[1]]), {
-    code: 'P4502',
-  });
+  await rejectsWith(plan('seedbed_sowing', '2026-03-01', [{ ...wantSow[0], planned: 15 }, wantSow[1]]), 'P4502');
+  await rejectsWith(plan('seedbed_sowing', '2026-03-01', [{ ...wantSow[0], planned: 16.5 }, wantSow[1]]), 'P4502');
   const transplant = await plan('transplant', '2026-03-12', wantTransplant);
   assert.equal(transplant.bed_id, bed.id);
   const cancelled = await plan('seedbed_sowing', '2026-03-08', wantSow);
@@ -228,19 +223,19 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     );
     return result.count;
   }
-  await assert.rejects(complete(transplant, '2026-03-12', [items(10)]), { code: 'P4501' });
+  await rejectsWith(complete(transplant, '2026-03-12', [items(10)]), 'P4501');
   assert.equal((await history()).count, 1);
   assert.equal(
     (await row('select status from public.garden_activities where id=$1', [transplant.id])).status,
     'planned',
   );
-  await assert.rejects(complete(cancelled, '2026-03-08', [items(16), items(5)]), { code: '40001' });
+  await rejectsWith(complete(cancelled, '2026-03-08', [items(16), items(5)]), '40001');
   // Seedbed work needs its actual quantities: one whole number per line, no losses with a sowing.
-  await assert.rejects(complete(sow, '2026-03-01', null), { code: 'P4502' });
-  await assert.rejects(complete(sow, '2026-03-01', [items(16)]), { code: 'P4502' });
-  await assert.rejects(complete(sow, '2026-03-01', [items(16.5), items(5)]), { code: 'P4502' });
-  await assert.rejects(complete(sow, '2026-03-01', [items(16, 1), items(5)]), { code: 'P4502' });
-  await assert.rejects(complete(sow, '2026-03-01', [items(0), items(0)]), { code: 'P4502' });
+  await rejectsWith(complete(sow, '2026-03-01', null), 'P4502');
+  await rejectsWith(complete(sow, '2026-03-01', [items(16)]), 'P4502');
+  await rejectsWith(complete(sow, '2026-03-01', [items(16.5), items(5)]), 'P4502');
+  await rejectsWith(complete(sow, '2026-03-01', [items(16, 1), items(5)]), 'P4502');
+  await rejectsWith(complete(sow, '2026-03-01', [items(0), items(0)]), 'P4502');
   // The plan was frozen when it was scheduled: emptying the draft's seedbed does not change it.
   await saveDraft(1, { ...document, seedbed: { links: [], manual: [] } });
   const sowRequest = crypto.randomUUID();
@@ -248,12 +243,12 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   assert.equal(sown.completion_record_id, null);
   assert.deepEqual(await complete(sow, '2026-03-01', [items(16), items(5)], sowRequest), sown);
   assert.equal(sown.version, 2);
-  await assert.rejects(complete(sow, '2026-03-01', [items(15), items(5)], sowRequest), { code: '22023' });
+  await rejectsWith(complete(sow, '2026-03-01', [items(15), items(5)], sowRequest), '22023');
   assert.equal((await history()).count, 1);
   assert.equal(await balance('2026-02-28'), 0);
   assert.equal(await balance('2026-03-01'), 16);
 
-  await asUser(editor);
+  await db.as(editor);
   const transplantRequest = crypto.randomUUID();
   const completed = await complete(transplant, '2026-03-12', [items(10, 1)], transplantRequest);
   assert.equal(
@@ -269,22 +264,23 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   assert.equal(loss.activity_type, 'seedbed_loss');
   assert.equal(loss.status, 'completed');
   assert.deepEqual(await adjust('loss', '2026-03-14', 1, lossRequest), loss);
-  await assert.rejects(adjust('loss', '2026-03-14', 2, lossRequest), { code: '22023' });
+  await rejectsWith(adjust('loss', '2026-03-14', 2, lossRequest), '22023');
   await adjust('discard', '2026-03-15', 1);
-  for (const [kind, count, crop] of [
-    ['sowing', 1, cropKey],
-    ['loss', 0, cropKey],
-    ['loss', 1.5, cropKey],
-    ['loss', 1, null],
+  for (const [kind, count, crop, code] of [
+    ['sowing', 1, cropKey, 'P4502'],
+    ['loss', 0, cropKey, 'P4502'],
+    // Refused by the whole-number parameter before the function's own check.
+    ['loss', 1.5, cropKey, '22P02'],
+    ['loss', 1, null, 'P4502'],
   ])
-    await assert.rejects(adjust(kind, '2026-03-15', count, crypto.randomUUID(), crop));
-  await assert.rejects(adjust('loss', '2026-03-15', 1, crypto.randomUUID(), 'never-sown'), { code: 'P4501' });
+    await rejectsWith(adjust(kind, '2026-03-15', count, crypto.randomUUID(), crop), code);
+  await rejectsWith(adjust('loss', '2026-03-15', 1, crypto.randomUUID(), 'never-sown'), 'P4501');
   assert.equal(await balance('2026-03-11'), 16);
   assert.equal(await balance('2026-03-12'), 5);
   assert.equal(await balance('2026-03-14'), 4);
   assert.equal(await balance('2026-03-15'), 3);
   assert.equal(await balance('2026-03-15', 'other'), 5);
-  await assert.rejects(adjust('loss', '2026-03-02', 4), { code: 'P4501' });
+  await rejectsWith(adjust('loss', '2026-03-02', 4), 'P4501');
   assert.equal(await balance('2026-03-15'), 3);
 
   // The seedbed follows the record of the transplant: its date and its deletion.
@@ -303,7 +299,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
       'bed',
       bed.id,
     ]);
-  await assert.rejects(move('2026-02-28'), { code: 'P4501' });
+  await rejectsWith(move('2026-02-28'), 'P4501');
   assert.equal(await balance('2026-03-15'), 3);
   const moved = await move('2026-03-10');
   assert.equal(await balance('2026-03-10'), 5);
@@ -318,14 +314,14 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   assert.equal(competing.filter((result) => result.status === 'fulfilled').length, 1);
   assert.equal(competing.find((result) => result.status === 'rejected').reason.code, 'P4501');
   assert.equal(await balance('2026-03-16'), 0);
-  await assert.rejects(db.query('update public.garden_seedbed_events set deleted_at=now()'), { code: '42501' });
-  await asUser(outsider);
+  await rejectsWith(db.query('update public.garden_seedbed_events set deleted_at=now()'), '42501');
+  await db.as(outsider);
   assert.equal(await balance('2026-03-15'), 0);
-  await assert.rejects(adjust('loss', '2026-03-16', 1), { code: '42501' });
+  await rejectsWith(adjust('loss', '2026-03-16', 1), '42501');
 });
 
 test('recorded outcomes remove occupied positions once and retain harvest weight in shared history', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const { today } = await row("select to_char(now() at time zone 'UTC','YYYY-MM-DD') as today");
   const area = patternArea('alternating', { occupiedPlantPositions: ['0:0:0', '1:1:0'] });
   const document = { ...gardenDocument, beds: [{ ...bed, areaPlan: patternPlan(area) }] };
@@ -348,15 +344,15 @@ test('recorded outcomes remove occupied positions once and retain harvest weight
       '',
     ]);
 
-  await asUser(outsider);
-  await assert.rejects(record(initial, ['0:0:0'], 'harvested', 350, 'crop-a'), { code: '42501' });
-  await asUser(editor);
-  await assert.rejects(record(initial, ['0:0:1'], 'harvested', 350, 'crop-a'), { code: '22023' });
-  await assert.rejects(record(initial, ['1:1:0'], 'harvested', 350, 'crop-a'), { code: '22023' });
-  await assert.rejects(record(initial, ['0:0:0', '0:0:0'], 'harvested', null, 'crop-a'), { code: '22023' });
-  await assert.rejects(record(initial, ['0:0:0'], 'dead', 350, 'crop-a'), { code: '22023' });
-  await assert.rejects(record(initial, ['0:0:0'], 'harvested', 350.5, 'crop-a'), { code: '22023' });
-  await assert.rejects(record(initial, ['0:0:0'], 'eaten', null, 'crop-a'), { code: '22023' });
+  await db.as(outsider);
+  await rejectsWith(record(initial, ['0:0:0'], 'harvested', 350, 'crop-a'), '42501');
+  await db.as(editor);
+  await rejectsWith(record(initial, ['0:0:1'], 'harvested', 350, 'crop-a'), '22023');
+  await rejectsWith(record(initial, ['1:1:0'], 'harvested', 350, 'crop-a'), '22023');
+  await rejectsWith(record(initial, ['0:0:0', '0:0:0'], 'harvested', null, 'crop-a'), '22023');
+  await rejectsWith(record(initial, ['0:0:0'], 'dead', 350, 'crop-a'), '22023');
+  await rejectsWith(record(initial, ['0:0:0'], 'harvested', 350.5, 'crop-a'), '22023');
+  await rejectsWith(record(initial, ['0:0:0'], 'eaten', null, 'crop-a'), '22023');
 
   const harvested = await record(initial, ['0:0:0'], 'harvested', 350, 'crop-a', harvestRequest);
   assert.equal(harvested.kind, 'bed');
@@ -365,14 +361,14 @@ test('recorded outcomes remove occupied positions once and retain harvest weight
   assert.equal(harvested.plant_outcome.groups[0].weightGrams, 350);
   assert.equal(harvested.plant_outcome.groups[0].plant.id, 'crop-a');
   assert.equal((await record(initial, ['0:0:0'], 'harvested', 350, 'crop-a', harvestRequest)).id, harvested.id);
-  await assert.rejects(record(initial, ['0:0:0'], 'harvested', 351, 'crop-a', harvestRequest), { code: '40001' });
-  await assert.rejects(record(initial, ['1:1:0'], 'dead', null, 'crop-b'), { code: '40001' });
-  await assert.rejects(record(harvested, ['0:0:0'], 'dead', null, 'crop-a'), { code: '22023' });
+  await rejectsWith(record(initial, ['0:0:0'], 'harvested', 351, 'crop-a', harvestRequest), '40001');
+  await rejectsWith(record(initial, ['1:1:0'], 'dead', null, 'crop-b'), '40001');
+  await rejectsWith(record(harvested, ['0:0:0'], 'dead', null, 'crop-a'), '22023');
 
   const dead = await record(harvested, ['1:1:0'], 'dead', null, 'crop-b');
   assert.deepEqual(dead.scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, []);
   assert.equal(dead.plant_outcome.kind, 'dead');
-  await asUser(owner);
+  await db.as(owner);
   const { plant_outcome: summary } = await row('select plant_outcome from public.garden_record_summaries where id=$1', [
     harvested.id,
   ]);
@@ -386,7 +382,7 @@ test('recorded outcomes remove occupied positions once and retain harvest weight
 });
 
 test('outcome batches save backdated picking and mixed yields without rewriting earlier layouts', async () => {
-  await asUser(owner);
+  await db.as(owner);
   const { today, yesterday, tomorrow } = await row(`select to_char(now() at time zone 'UTC','YYYY-MM-DD') as today,
     to_char((now() at time zone 'UTC')-interval '1 day','YYYY-MM-DD') as yesterday,
     to_char((now() at time zone 'UTC')+interval '1 day','YYYY-MM-DD') as tomorrow`);
@@ -413,17 +409,15 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
       notes,
     ]);
 
-  await asUser(outsider);
-  await assert.rejects(record(initial, groups, 'picked'), { code: '42501' });
-  await asUser(editor);
-  await assert.rejects(record(initial, groups, 'picked', tomorrow), { code: '22023' });
-  await assert.rejects(record(initial, groups, 'dead'), { code: '22023' });
-  await assert.rejects(record(initial, [], 'picked'), { code: '22023' });
-  await assert.rejects(record(initial, [...groups, groups[0]], 'harvested'), { code: '22023' });
-  await assert.rejects(record(initial, [groups[0], { ...groups[1], positions: ['0:0:0'] }], 'harvested'), {
-    code: '22023',
-  });
-  await assert.rejects(record(initial, [{ ...groups[0], extra: true }], 'harvested'), { code: '22023' });
+  await db.as(outsider);
+  await rejectsWith(record(initial, groups, 'picked'), '42501');
+  await db.as(editor);
+  await rejectsWith(record(initial, groups, 'picked', tomorrow), '22023');
+  await rejectsWith(record(initial, groups, 'dead'), '22023');
+  await rejectsWith(record(initial, [], 'picked'), '22023');
+  await rejectsWith(record(initial, [...groups, groups[0]], 'harvested'), '22023');
+  await rejectsWith(record(initial, [groups[0], { ...groups[1], positions: ['0:0:0'] }], 'harvested'), '22023');
+  await rejectsWith(record(initial, [{ ...groups[0], extra: true }], 'harvested'), '22023');
 
   const request = crypto.randomUUID();
   const picked = await record(initial, groups, 'picked', yesterday, request);
@@ -432,8 +426,8 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
   assert.equal(picked.notes, 'Before rain');
   assert.deepEqual(picked.scene, document);
   assert.equal((await record(initial, groups, 'picked', yesterday, request)).id, picked.id);
-  await assert.rejects(record(initial, groups, 'picked', yesterday, request, 'Different comment'), { code: '40001' });
-  await assert.rejects(record(initial, groups, 'harvested'), { code: '40001' });
+  await rejectsWith(record(initial, groups, 'picked', yesterday, request, 'Different comment'), '40001');
+  await rejectsWith(record(initial, groups, 'harvested'), '40001');
 
   const harvested = await record(picked, groups, 'harvested');
   assert.deepEqual(harvested.scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, []);

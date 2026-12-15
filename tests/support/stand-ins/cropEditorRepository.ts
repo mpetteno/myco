@@ -1,0 +1,36 @@
+/*
+ * The stand-in for cropEditorRepository in the UI tests: a crop save is logged in `writes` with
+ * the payload the real repository would send, a new photo path lands on the cultivar's
+ * reference row, and `afterCropSave` lets a test change the fixture as the database would.
+ */
+
+import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
+import type * as Real from '@/features/catalogue/plants/api/cropEditorRepository';
+import { cropChanges, cropDetailsPayload } from '@/features/catalogue/plants/utils/cropEditor';
+import type { Mutable } from '@/shared/types/mutable';
+
+import { catalogueWrite, fixture, standsInFor } from './fixture';
+
+export const saveCropEditor: typeof Real.saveCropEditor = async (entry, { draft, initial }, photoPath) => {
+  const { cropId, cultivarId, version, cropVersion } = entry;
+  await catalogueWrite(
+    {
+      table: 'crop_editor',
+      cropId,
+      cultivarId,
+      version,
+      cropVersion,
+      draft,
+      details: cropDetailsPayload(draft),
+      changes: cropChanges(draft, initial, cropId, cultivarId),
+      ...(photoPath === undefined ? {} : { photoPath }),
+    },
+    catalogueError,
+  );
+  const data = fixture();
+  const cultivar = data.references?.plant_cultivars.find((row) => row.id === cultivarId);
+  if (photoPath !== undefined && cultivar) (cultivar as Mutable<typeof cultivar>).photo_path = photoPath;
+  data.afterCropSave?.(draft);
+};
+
+standsInFor<typeof Real>({ saveCropEditor });
