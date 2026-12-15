@@ -304,3 +304,17 @@ test('a garden without a recorded layout can start a Whole garden note from the 
   assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
   assert.equal(field('Location').value, 'garden');
 });
+
+test(
+  'on a computer, the browser warns before closing the page while a note is half written',
+  { todo: 'red: notes guard themselves only on a phone (Stage 2)' },
+  async () => {
+    await open();
+    await click('Notes');
+    await click('Add note');
+    await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
+    const warning = new window.Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(warning);
+    assert.equal(warning.defaultPrevented, true);
+  },
+);
