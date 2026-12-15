@@ -57,6 +57,8 @@ export const uiMessages = {
   'workspace.ownGarden': 'Your garden',
   'workspace.sharedGarden': 'Shared · Can edit',
   'workspace.gardenDimensionsInvalid': 'Enter a name and dimensions of at least 5 cm.',
+  'workspace.gardenMayExist':
+    'The earlier try may already have made a garden with the details sent then. Press Create garden again: it opens that garden if it was made, or makes one with these details.',
   'workspace.newGardenDimensions': 'Dimensions snap to the nearest 5 cm. The garden starts without beds.',
   'workspace.backGarden': 'Back to garden',
   'workspace.backBed': 'Back to bed',
@@ -219,6 +221,8 @@ export const italianUiMessages = {
   'workspace.ownGarden': 'Il tuo orto',
   'workspace.sharedGarden': 'Condiviso · Puoi modificarlo',
   'workspace.gardenDimensionsInvalid': 'Inserisci un nome e dimensioni di almeno 5 cm.',
+  'workspace.gardenMayExist':
+    'Il tentativo precedente potrebbe aver già creato un orto con i dati inviati allora. Premi di nuovo Crea orto: apre quell’orto se è stato creato, altrimenti ne crea uno con questi dati.',
   'workspace.newGardenDimensions':
     'Le dimensioni vengono arrotondate al multiplo di 5 cm più vicino. All’inizio l’orto è privo di prode.',
   'workspace.backGarden': 'Torna all’orto',

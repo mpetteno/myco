@@ -27,6 +27,10 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   const busy = useRef(false);
   // One id for every press until a garden is made, so a retry after a lost answer cannot make a second one.
   const gardenId = useRef(crypto.randomUUID());
+  // The fields of the first failed press, and the edited fields already warned about: a lost answer
+  // may have made that garden, and a press under the same id opens it whatever the fields say now.
+  const failedFields = useRef<string>(undefined),
+    warnedFields = useRef<string>(undefined);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,13 +45,22 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
       setError(t('location.required'));
       return;
     }
+    const document = { name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location };
+    const fields = JSON.stringify(document);
+    if (failedFields.current !== undefined && fields !== failedFields.current && fields !== warnedFields.current) {
+      warnedFields.current = fields;
+      setError(t('workspace.gardenMayExist'));
+      return;
+    }
     busy.current = true;
     setPending(true);
     setError('');
     try {
-      await onCreate({ name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location }, gardenId.current);
+      await onCreate(document, gardenId.current);
       gardenId.current = crypto.randomUUID();
+      failedFields.current = warnedFields.current = undefined;
     } catch (problem) {
+      failedFields.current ??= fields;
       setError(storageErrorText(gardenStorageError(problem), t));
     } finally {
       busy.current = false;

@@ -567,33 +567,29 @@ test('Create pressed again after a lost answer sends the same garden id, so only
   assert.equal(ids[1], ids[0]);
 });
 
-test(
-  'Create pressed again after a lost answer and an edit first says the first garden may exist',
-  { todo: 'red: the edited form is sent at once and may open the first garden unannounced (Stage 2)' },
-  async () => {
-    const data = withStore(null);
-    const sent = [];
-    data.store.create = async (document, id) => {
-      sent.push({ name: document.name, id });
-      if (sent.length === 1) throw new Error('The answer was lost');
-    };
-    await open(GardensWorkspace, { user: { id: 'admin' } }, data);
-    await click('Create a garden');
-    await change('new-garden-name', 'Roof');
-    await change('new-garden-width', '300');
-    await change('new-garden-length', '400');
-    await change('garden-location-region', 'IT-25');
-    const create = () => act(async () => document.getElementById('new-garden-name').form.requestSubmit());
-    await create();
-    await change('new-garden-name', 'Roof terrace');
-    await create();
-    assert.equal(sent.length, 1, 'the edited form is not sent yet');
-    assert.match(document.body.textContent, /may already have made a garden/);
-    await create();
-    assert.equal(sent.length, 2, 'pressed again, it is sent');
-    assert.equal(sent[1].id, sent[0].id, 'under the same id, so the first garden opens if it was made');
-  },
-);
+test('Create pressed again after a lost answer and an edit first says the first garden may exist', async () => {
+  const data = withStore(null);
+  const sent = [];
+  data.store.create = async (document, id) => {
+    sent.push({ name: document.name, id });
+    if (sent.length === 1) throw new Error('The answer was lost');
+  };
+  await open(GardensWorkspace, { user: { id: 'admin' } }, data);
+  await click('Create a garden');
+  await change('new-garden-name', 'Roof');
+  await change('new-garden-width', '300');
+  await change('new-garden-length', '400');
+  await change('garden-location-region', 'IT-25');
+  const create = () => act(async () => document.getElementById('new-garden-name').form.requestSubmit());
+  await create();
+  await change('new-garden-name', 'Roof terrace');
+  await create();
+  assert.equal(sent.length, 1, 'the edited form is not sent yet');
+  assert.match(document.body.textContent, /may already have made a garden/);
+  await create();
+  assert.equal(sent.length, 2, 'pressed again, it is sent');
+  assert.equal(sent[1].id, sent[0].id, 'under the same id, so the first garden opens if it was made');
+});
 
 test('a family added in Families is offered by Add crop when Crops is shown again', async () => {
   await open(CataloguePage, { userId: 'admin', onBack() {} });
