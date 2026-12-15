@@ -1,9 +1,10 @@
 import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
-import type { Field, ReferenceData, ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
+import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/components/CatalogueTranslationsProvider';
 import { referenceFieldChoices } from '@/features/catalogue/reference/utils/referenceFieldChoices';
+import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -11,9 +12,9 @@ import { TextField } from '@/shared/ui/TextField';
 
 type Props = {
   field: Field;
-  table: ReferenceTable;
+  table: SharedReferenceTable;
   data: ReferenceData;
-  /** The form's values; a cultivar list follows the chosen crop. */
+  /** The form's values. */
   values: Record<string, string>;
   /** The entry as last saved, whose translations a text field edits. */
   savedEntry?: ReferenceRow;
@@ -42,7 +43,7 @@ export function ReferenceFieldInput({ field, table, data, values, savedEntry, di
         ))}
       </SelectField>
     );
-  const choices = referenceFieldChoices(field, { data, values, t, display });
+  const choices = referenceFieldChoices(field, { data, t, display });
   if (choices)
     return (
       <SelectField {...props} onChange={(e) => onChange(field, e.target.value)}>

@@ -59,7 +59,7 @@ test('new catalogue tables allow authenticated reading, restrict writes and meta
     'rotation_rules',
     'mulch_categories',
   ];
-  // Calendar entries and their windows are written only through save_calendar_entry.
+  // Calendar entries and their windows are written only through save_crop.
   const functionOnly = ['plant_calendar_entries', 'calendar_windows'];
   await db.as(reader);
   for (const table of tables) {
@@ -122,7 +122,7 @@ test('guidance ownership, nullable booleans, revisions and uniqueness are enforc
   );
 });
 
-test('calendar windows are saved atomically, support disjoint and wrapping ranges, and protect stale versions', async () => {
+test('calendar windows are saved atomically, support disjoint and wrapping ranges, protect stale versions and are reached only through save_crop', async () => {
   const details = {
     plant_type_id: crop,
     cultivar_id: null,
@@ -132,10 +132,12 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
     notes: '',
   };
   await db.as(reader);
-  await rejectsWith(db.query('select public.save_calendar_entry(null,null,$1,$2)', [details, []]), '42501');
+  await rejectsWith(db.query('select private.save_calendar_entry(null,null,$1,$2)', [details, []]), '42501');
   await db.as(admin);
+  await rejectsWith(db.query('select private.save_calendar_entry(null,null,$1,$2)', [details, []]), '42501');
+  await db.as();
   let entry = (
-    await db.query('select * from public.save_calendar_entry(null,null,$1,$2)', [
+    await db.query('select * from private.save_calendar_entry(null,null,$1,$2)', [
       details,
       JSON.stringify([
         { start_month: 2, end_month: 4 },
@@ -148,12 +150,14 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
       .rows,
     [{ start_month: 10, end_month: 4 }],
   );
+  await db.as(admin);
   await rejectsWith(
     db.query('insert into public.calendar_windows(calendar_entry_id,start_month,end_month) values($1,3,4)', [entry.id]),
     '42501',
   );
+  await db.as();
   await rejectsWith(
-    db.query('select public.save_calendar_entry($1,$2,$3,$4)', [
+    db.query('select private.save_calendar_entry($1,$2,$3,$4)', [
       entry.id,
       entry.version,
       details,
@@ -167,14 +171,14 @@ test('calendar windows are saved atomically, support disjoint and wrapping range
     ),
     Number(entry.version),
   );
-  await db.query('select public.save_calendar_entry($1,$2,$3,$4)', [
+  await db.query('select private.save_calendar_entry($1,$2,$3,$4)', [
     entry.id,
     entry.version,
     details,
     JSON.stringify([]),
   ]);
   await rejectsWith(
-    db.query('select public.save_calendar_entry($1,$2,$3,$4)', [entry.id, entry.version, details, JSON.stringify([])]),
+    db.query('select private.save_calendar_entry($1,$2,$3,$4)', [entry.id, entry.version, details, JSON.stringify([])]),
     '40001',
   );
   assert.equal(
@@ -789,6 +793,5 @@ test('administrator revocation immediately blocks guidance RPCs without blocking
     0,
   );
   await rejectsWith(db.query('insert into public.plant_depths(plant_type_id,depth_cm) values($1,1)', [crop]), '42501');
-  await rejectsWith(db.query('select public.save_calendar_entry(null,null,$1,$2)', [{}, []]), '42501');
   assert.equal((await db.query('select id from public.plant_types')).rows.length, 2);
 });

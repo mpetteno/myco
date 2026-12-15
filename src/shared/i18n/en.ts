@@ -153,7 +153,6 @@ export const en = {
   'catalogue.scientificName': 'Scientific name (optional)',
   'catalogue.livingEligible': 'Can be used as living mulch',
   'catalogue.loadingReference': 'Loading reference guidance…',
-  'catalogue.section': 'Reference section',
   'catalogue.inheritance':
     'Cultivars inherit crop guidance. Empty overrides use the crop recommendation; missing crop guidance is unknown.',
   'catalogue.search': 'Search reference guidance',

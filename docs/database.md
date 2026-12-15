@@ -129,7 +129,7 @@ Every one checks that the caller may act on the garden or the catalogue.
 | Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_fill`, `record_garden_seedbed_adjustment` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
 | Calendar feed | `manage_garden_calendar_subscription`, `read_garden_calendar_subscription` (service role) |
-| Catalogue | `save_crop`, `save_calendar_entry`, `save_seed_mixture`, `save_catalogue_translations`, `remove_cultivar`, `remove_plant_type`, `remove_plant_family`, `remove_seed_mixture`, `remove_mulch_type`, `remove_mulch_category`, `remove_product_category`, `stage_catalogue_photo` |
+| Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `remove_cultivar`, `remove_plant_type`, `remove_plant_family`, `remove_seed_mixture`, `remove_mulch_type`, `remove_mulch_category`, `remove_product_category`, `stage_catalogue_photo` |
 | Catalogue transfer | `export_catalogue`, `import_catalogue`, `catalogue_import_enabled` |
 | Photo cleanup | `claim_expired_photos`, `finish_photo_cleanup` (service role) |
 

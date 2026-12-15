@@ -285,7 +285,6 @@ export const italianCatalogueMessages = {
   'catalogue.scientificName': 'Nome scientifico (facoltativo)',
   'catalogue.livingEligible': 'Utilizzabile come pacciamatura viva',
   'catalogue.loadingReference': 'Caricamento delle indicazioni di riferimento…',
-  'catalogue.section': 'Sezione di riferimento',
   'catalogue.inheritance':
     'Le varietà ereditano le indicazioni della coltura. I campi vuoti usano le raccomandazioni della coltura; le indicazioni mancanti sono sconosciute.',
   'catalogue.search': 'Cerca indicazioni di riferimento',

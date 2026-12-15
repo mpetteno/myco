@@ -116,18 +116,6 @@ export const functionRows = {
     recorded_at: '2026-05-01T08:00:00+00:00',
     actor_id: user,
   },
-  plant_calendar_entries: {
-    id: '0f6f1c6e-1a39-4c4a-9a0e-6c1c7b1c0050',
-    calendar_profile_id: '0f6f1c6e-1a39-4c4a-9a0e-6c1c7b1c0051',
-    plant_type_id: '0f6f1c6e-1a39-4c4a-9a0e-6c1c7b1c0052',
-    cultivar_id: null,
-    activity: 'harvest',
-    planting_method: null,
-    notes: null,
-    version: 1,
-    created_at: '2026-01-01T08:00:00+00:00',
-    updated_at: '2026-01-01T08:00:00+00:00',
-  },
   list_garden_draft_creators: { user_id: user, display_label: 'Owner' },
   list_garden_members: { user_id: user, email: 'editor@example.test' },
 };

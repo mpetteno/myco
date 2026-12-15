@@ -1,19 +1,12 @@
 /*
- * Which reference sections hold values that a cultivar inherits from its crop and family, so
- * their screens explain the inheritance.
+ * The reference tables the shared editor lists and edits. Care guidance, sowing depths, calendar
+ * entries and rotation rules are edited in the crop editor instead.
  */
 
-import type { ReferenceTable } from '@/domain/catalogue/referenceModel';
+/** A table the shared reference editor lists and edits. */
+export type SharedReferenceTable = 'plant_cultivars' | 'mulch_categories' | 'calendar_profiles' | 'calendar_coverage';
 
-// Sections whose values a cultivar or crop may inherit.
-const inheritingSections: readonly ReferenceTable[] = [
-  'plant_cultivars',
-  'plant_guidance',
-  'plant_depths',
-  'plant_calendar_entries',
-];
-
-/** Whether a section's values may be inherited, so its screen explains the inheritance. */
-export function showsInheritance(table: ReferenceTable): boolean {
-  return inheritingSections.includes(table);
+/** Whether a table's values may be inherited, so its screen explains the inheritance: a cultivar's, from its crop. */
+export function showsInheritance(table: SharedReferenceTable): boolean {
+  return table === 'plant_cultivars';
 }

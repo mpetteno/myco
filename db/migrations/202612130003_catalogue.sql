@@ -907,9 +907,9 @@ begin
 end;
 $$;
 
--- Saves a calendar entry and replaces its windows. Notes that only repeat the
--- windows as text ("Mar-May") are dropped.
-create function public.save_calendar_entry(
+-- Saves a calendar entry and replaces its windows. Only save_crop calls it, after
+-- checking the caller is a catalogue admin.
+create function private.save_calendar_entry(
   p_entry_id uuid, p_expected_version bigint, p_details jsonb, p_windows jsonb
 ) returns public.plant_calendar_entries
 language plpgsql security definer set search_path = '' as $$
@@ -919,7 +919,6 @@ declare
   entry_notes text := coalesce(p_details->>'notes', '');
   item jsonb;
 begin
-  perform private.require_catalogue_admin();
   merged_windows := private.normalize_calendar_windows(p_windows);
   if p_entry_id is null then
     insert into public.plant_calendar_entries(plant_type_id, cultivar_id, calendar_profile_id, activity,
@@ -1222,7 +1221,7 @@ begin
       end if;
       execute format('delete from public.%I where id = $1', table_name) using entry_id;
     elsif table_name = 'plant_calendar_entries' then
-      perform public.save_calendar_entry(entry_id, (item->>'version')::bigint, payload, item->'windows');
+      perform private.save_calendar_entry(entry_id, (item->>'version')::bigint, payload, item->'windows');
     else
       select string_agg(format('%I', key), ','), string_agg(format('v.%I', key), ',')
       into columns_sql, values_sql from unnest(written) key;
@@ -1249,7 +1248,6 @@ grant execute on function
   public.remove_cultivar(uuid, bigint), public.remove_mulch_category(uuid, bigint),
   public.remove_mulch_type(uuid, bigint), public.remove_product_category(uuid, bigint),
   public.remove_seed_mixture(uuid, bigint),
-  public.save_calendar_entry(uuid, bigint, jsonb, jsonb),
   public.save_seed_mixture(uuid, bigint, jsonb, jsonb),
   public.save_catalogue_translations(text, uuid, bigint, jsonb),
   public.save_crop(uuid, uuid, bigint, bigint, jsonb, jsonb, text, boolean)

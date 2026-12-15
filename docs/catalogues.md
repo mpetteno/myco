@@ -206,9 +206,10 @@ Calendar profiles own administrative-region coverage and crop/cultivar activity
 entries. Each activity/method entry owns zero or more month windows. Ranges may
 cross December and may be disjoint. A cultivar entry replaces its crop's matching
 activity/method entry; an explicitly empty entry means that activity does not
-apply. Missing entries mean unknown. The atomic `save_calendar_entry` RPC
-checks the entry revision and replaces its windows in one transaction. Direct
-window writes are denied even to catalogue administrators.
+apply. Missing entries mean unknown. Calendar entries are saved only through
+the crop editor's `save_crop` RPC, which checks each entry's revision and
+replaces its windows in the same transaction. Direct window writes are denied
+even to catalogue administrators.
 
 New gardens require a region from the dropdown, with an optional city name. The
 list contains the twelve supported central/northern Italian regions. **Edit garden → Garden location** updates
@@ -342,10 +343,7 @@ This is recurring seasonal guidance rather than a dated work or harvest predicti
 
 Saving a calendar entry merges adjacent or overlapping windows, including
 December–January adjacency, while preserving every active month. Separate
-seasonal gaps remain separate. A note that only repeats the entry's month
-ranges in English is cleared; contextual notes remain. Both calendar save
-paths, the calendar form and the crop editor, use the same normalization,
-permissions and version checks. An entry with no windows still means that the
+seasonal gaps remain separate. Notes are kept as written. An entry with no windows still means that the
 activity does not apply; it is not converted to missing guidance.
 
 
