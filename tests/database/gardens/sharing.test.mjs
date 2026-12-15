@@ -112,6 +112,33 @@ test('editor sees the shared garden and can change its name, region and drafts w
   assert.equal((await db.query('select id from public.garden_drafts where garden_id=$1', [gardenId])).rows.length, 1);
 });
 
+test(
+  "only the owner renames the garden or changes its region; an editor's change is refused, not ignored",
+  { todo: 'red: an owner-only save refuses an editor with 42501 (Stage 4)' },
+  async () => {
+    const rename = (version, name) =>
+      db.query('select name, version from public.save_garden_name($1,$2,$3)', [gardenId, version, name]);
+    const relocate = (version, place) =>
+      db.query('select location, version from public.save_garden_location($1,$2,$3)', [gardenId, version, place]);
+    const piemonte = { ...location, regionCode: 'IT-21', displayName: 'Piemonte' };
+    await db.as(owner);
+    await share(gardenId, 'editor@example.test');
+    await db.as(editor);
+    await rejectsWith(rename(1, 'Edited'), '42501');
+    await rejectsWith(relocate(1, piemonte), '42501');
+    await db.as(outsider);
+    await rejectsWith(rename(1, 'Edited'), '42501');
+    await db.as(owner);
+    assert.deepEqual((await rename(1, 'Renamed')).rows, [{ name: 'Renamed', version: 2 }]);
+    await rejectsWith(rename(1, 'Stale'), '40001');
+    assert.equal((await relocate(2, piemonte)).rows[0].location.regionCode, 'IT-21');
+    await rejectsWith(rename(3, ' '), '23514');
+    await db.as(editor);
+    for (const change of ["name='Direct'", 'location=location'])
+      await rejectsWith(db.query(`update public.gardens set ${change} where id=$1`, [gardenId]), '42501');
+  },
+);
+
 test('editors cannot manage sharing, enumerate users, transfer ownership or change revisions', async () => {
   await shareWithDraft();
   await db.as(editor);
