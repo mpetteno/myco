@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import { gardenStorageError, storageErrorText } from '@/shared/errors/gardenErrors';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -16,6 +17,8 @@ export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  // A failed Retry's text belongs to that failure: drop it once the queue leaves the error.
+  if (useChanged([status.state]) && status.state !== 'error' && error) setError('');
   if (status.state !== 'error') return null;
 
   async function act(reload: boolean) {
