@@ -266,7 +266,10 @@ What the tests share lives in `tests/support/`:
 - `loader.mjs` builds a piece of the app with Vite and imports it; every test
   that needs app code goes through it. Built code never gets the real Supabase
   client: the loader swaps in a stand-in, found by the file an import leads to,
-  so it holds wherever a module is moved.
+  so it holds wherever a module is moved. The stand-in hands out the client a
+  test put in `globalThis.__mycoAuthClient`; without one, every call throws "No
+  stand-in for this call" and is noted, so a repository a UI test forgot to
+  replace fails the test instead of showing a lost connection.
 - `editor.mjs` loads the garden workspace with stand-ins for its repositories
   and, unless a test asks for the real one, for the canvas. Its build,
   `editor-modules.ts`, also mounts the garden editor on its own through
@@ -276,7 +279,8 @@ What the tests share lives in `tests/support/`:
 - `ui/dom.mjs` is the jsdom page every UI test runs in: the browser globals,
   what jsdom lacks (dialogs), React, the page's root (`setRoot`, `render`,
   `unmount`) and `labelled`, which finds a field by its label. After each
-  test it unmounts the root and clears browser storage.
+  test it unmounts the root, clears browser storage and fails the test if it
+  reached Supabase without a stand-in.
 - `ui/` also holds what the UI tests of one screen share: the screen built
   with its stand-ins, and the helpers that drive it. `workspace.mjs` serves
   the garden workspace tests, `layout-editor.mjs` the layout editor tests and

@@ -6,6 +6,7 @@
  * browser storage cleared; after the file the page is closed.
  */
 
+import assert from 'node:assert/strict';
 import { after, afterEach } from 'node:test';
 
 import { JSDOM } from 'jsdom';
@@ -82,6 +83,10 @@ afterEach(async () => {
   await unmount();
   window.localStorage.clear();
   window.sessionStorage.clear();
+  // A screen that reached Supabase without a stand-in would otherwise show a lost connection.
+  const unstubbed = globalThis.__mycoUnstubbedCalls ?? [];
+  globalThis.__mycoUnstubbedCalls = [];
+  assert.deepEqual(unstubbed, [], 'every Supabase call of the test has a stand-in');
 });
 
 after(() => dom.window.close());
