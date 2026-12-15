@@ -26,6 +26,7 @@ const catalogueKeys = [
   'references',
   'referenceLoad',
   'referenceLoadError',
+  'adminCheckError',
   'groundCatalogue',
   'mulchCatalogue',
   'mulchLoadError',

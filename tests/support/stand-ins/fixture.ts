@@ -67,6 +67,8 @@ export type StandInFixture = {
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;
+  /** `isCatalogueAdmin` fails as with no connection. */
+  adminCheckError?: boolean;
   groundCatalogue?: Awaited<ReturnType<typeof Ground.loadGroundCatalogue>>;
   mulchCatalogue?: Awaited<ReturnType<typeof Mulch.loadMulchCatalogue>>;
   mulchLoadError?: boolean;
