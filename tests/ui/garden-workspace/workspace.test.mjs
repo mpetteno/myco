@@ -24,6 +24,7 @@ import {
   draft,
   draftAction,
   editDraft,
+  emulatePhone,
   f,
   field,
   garden,
@@ -461,6 +462,24 @@ test('the Italian guide finds translated details and keywords without accents', 
   await click('Torna alla schermata precedente');
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu dell’app');
 });
+
+test(
+  'on a phone, typing in the Help search scrolls the sheet body back to the top',
+  { todo: 'red: the phone resets the reading pane, which does not scroll there (Stage 2)' },
+  async (t) => {
+    t.after(emulatePhone());
+    await open();
+    await click('More');
+    await click('Help');
+    const search = document.getElementById('guide-search');
+    const body = search.closest('[data-phone-overlay] [data-page-scroll]');
+    const pane = document.querySelector('[data-phone-overlay] [data-page-scroll] [data-page-scroll]');
+    assert.ok(body && pane && body !== pane);
+    body.scrollTop = 200;
+    await change(search, 'catalogue');
+    assert.equal(body.scrollTop, 0);
+  },
+);
 
 test('garden and bed bottom toolbars keep inspection and garden settings in order', async () => {
   await open();
