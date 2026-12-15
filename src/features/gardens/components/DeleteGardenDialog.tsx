@@ -38,7 +38,8 @@ export function DeleteGardenDialog({
     } catch (problem) {
       const failure = gardenStorageError(problem);
       setError(storageErrorText(failure, t));
-      setConflict(failure.conflict);
+      // Only a Reload that succeeds (and replaces this dialog) clears a conflict.
+      setConflict((current) => current || failure.conflict);
     } finally {
       busy.current = false;
       setPending(false);
