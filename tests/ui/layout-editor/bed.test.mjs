@@ -303,21 +303,17 @@ test('bed More uses the name and dimensions only in its dialog title', async () 
   assert.equal(dialog.textContent.split(bed.name).length - 1, 1);
 });
 
-test(
-  'after an area is removed, the arrow keys to another area keep the bed summary',
-  { todo: 'red: the panel switches to the next area’s fields (Stage 2)' },
-  async () => {
-    const second = rows({ id: 'area-b', yCm: 80, lengthCm: 80 });
-    await openBed({ ...bed, areaPlan: areaPlan(rows(), second) });
-    assert.ok(document.getElementById('planting-search'), 'a selected area shows its fields');
-    document.querySelector('[data-testid="bed-canvas"]').focus();
-    await act(async () =>
-      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
-    );
-    assert.equal(canvasProps().plan.areas.length, 1);
-    assert.equal(document.getElementById('planting-search'), null);
-    await act(async () => canvasProps().selection.onSelect(second.id, { activate: false }));
-    assert.equal(canvasProps().selection.selectedId, second.id);
-    assert.equal(document.getElementById('planting-search'), null, 'the arrow keys do not change the panel');
-  },
-);
+test('after an area is removed, the arrow keys to another area keep the bed summary', async () => {
+  const second = rows({ id: 'area-b', yCm: 80, lengthCm: 80 });
+  await openBed({ ...bed, areaPlan: areaPlan(rows(), second) });
+  assert.ok(document.getElementById('planting-search'), 'a selected area shows its fields');
+  document.querySelector('[data-testid="bed-canvas"]').focus();
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(canvasProps().plan.areas.length, 1);
+  assert.equal(document.getElementById('planting-search'), null);
+  await act(async () => canvasProps().selection.onSelect(second.id, { activate: false }));
+  assert.equal(canvasProps().selection.selectedId, second.id);
+  assert.equal(document.getElementById('planting-search'), null, 'the arrow keys do not change the panel');
+});
