@@ -1,8 +1,8 @@
 -- Gardens and who can open them.
 --
 -- A garden row is the identity, name, region and initial size. Its layout lives
--- in drafts and records. Every other garden table is readable through this
--- table's read policy, so access is decided in one place.
+-- in drafts and records. Every garden table, this one included, is readable
+-- through `private.my_garden_ids()`, so access is decided in one place.
 
 create table public.gardens (
   id uuid primary key default gen_random_uuid(),
@@ -16,7 +16,7 @@ create table public.gardens (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create index gardens_owner_updated_idx on public.gardens(owner_id, updated_at desc);
+create index gardens_owner_idx on public.gardens(owner_id);
 
 create table public.garden_members (
   garden_id uuid not null references public.gardens(id) on delete cascade,
@@ -25,6 +25,18 @@ create table public.garden_members (
   primary key (garden_id, user_id)
 );
 create index garden_members_user_idx on public.garden_members(user_id);
+
+-- The gardens the caller owns or is a member of: the one access list that every
+-- read rule and every garden write checks. A policy reads it as
+-- `garden_id = any (array(select private.my_garden_ids()))`, which the primary
+-- key serves; "owner or member" written in the policy itself scans every garden.
+create function private.my_garden_ids() returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select g.id from public.gardens g where g.owner_id = (select auth.uid())
+  union all
+  select m.garden_id from public.garden_members m where m.user_id = (select auth.uid())
+$$;
+grant execute on function private.my_garden_ids() to authenticated;
 
 create function private.version_garden() returns trigger
 language plpgsql set search_path = '' as $$
@@ -88,19 +100,15 @@ grant select on public.garden_members to authenticated;
 create policy garden_members_read_self on public.garden_members for select to authenticated
   using (user_id = (select auth.uid()));
 
+-- The owner test on the row itself lets a new garden be returned by the insert
+-- that creates it: the list is read when the statement starts.
 create policy gardens_read on public.gardens for select to authenticated
-  using (owner_id = (select auth.uid()) or exists (
-    select 1 from public.garden_members m
-    where m.garden_id = gardens.id and m.user_id = (select auth.uid())));
+  using (owner_id = (select auth.uid()) or id = any (array(select private.my_garden_ids())));
 create policy gardens_create on public.gardens for insert to authenticated
   with check (owner_id = (select auth.uid()));
 create policy gardens_update on public.gardens for update to authenticated
-  using (owner_id = (select auth.uid()) or exists (
-    select 1 from public.garden_members m
-    where m.garden_id = gardens.id and m.user_id = (select auth.uid())))
-  with check (owner_id = (select auth.uid()) or exists (
-    select 1 from public.garden_members m
-    where m.garden_id = gardens.id and m.user_id = (select auth.uid())));
+  using (id = any (array(select private.my_garden_ids())))
+  with check (id = any (array(select private.my_garden_ids())));
 
 -- Entry check of every garden write: the caller must be the owner or a member.
 -- The row lock makes writes to one garden run one after another.
@@ -110,9 +118,7 @@ declare
   result public.gardens;
 begin
   select g.* into result from public.gardens g
-  where g.id = p_garden_id and (g.owner_id = (select auth.uid()) or exists (
-    select 1 from public.garden_members m
-    where m.garden_id = g.id and m.user_id = (select auth.uid())))
+  where g.id = p_garden_id and g.id = any (array(select private.my_garden_ids()))
   for update;
   if not found then raise exception 'Garden is unavailable' using errcode = '42501'; end if;
   return result;

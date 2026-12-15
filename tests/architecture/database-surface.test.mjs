@@ -374,12 +374,12 @@ test('the check catches a function and a table that hosted Supabase opens to vis
 });
 
 test('signed-in users reach private functions only through policies and constraints', async () => {
-  // These three run under the caller's rights inside row and storage policies.
+  // These four run under the caller's rights inside row and storage policies.
   assert.deepEqual(
     await column(`select p.proname as name from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`),
-    ['can_upload_catalogue_photo', 'can_upload_note_photo', 'is_catalogue_admin'],
+    ['can_upload_catalogue_photo', 'can_upload_note_photo', 'is_catalogue_admin', 'my_garden_ids'],
   );
 });
 

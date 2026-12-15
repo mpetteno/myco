@@ -67,11 +67,11 @@ alter table public.garden_records enable row level security;
 alter table public.garden_record_revisions enable row level security;
 alter table public.garden_composter_readings enable row level security;
 create policy garden_records_read on public.garden_records for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
+  using (garden_id = any (array(select private.my_garden_ids())));
 create policy garden_record_revisions_read on public.garden_record_revisions for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
+  using (garden_id = any (array(select private.my_garden_ids())));
 create policy garden_composter_readings_read on public.garden_composter_readings for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
+  using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_records, public.garden_record_revisions to authenticated;
 grant select (id, garden_id, composter_id, reading_order, percent, recorded_at)
   on public.garden_composter_readings to authenticated;

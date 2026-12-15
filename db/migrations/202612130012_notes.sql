@@ -29,7 +29,7 @@ create index garden_notes_target_idx on public.garden_notes(garden_id, target_ki
 
 alter table public.garden_notes enable row level security;
 create policy garden_notes_read on public.garden_notes for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
+  using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_notes to authenticated;
 
 -- A photo nobody refers to any more is left for cleanup.
@@ -62,9 +62,7 @@ begin
   perform 1 from public.photo_uploads u
   where u.path = p_path and u.uploader_id = (select auth.uid())
     and u.state = 'staged' and u.collect_after > now()
-    and exists (select 1 from public.gardens g where g.id = u.garden_id
-      and (g.owner_id = (select auth.uid()) or exists (select 1 from public.garden_members m
-        where m.garden_id = g.id and m.user_id = (select auth.uid()))))
+    and u.garden_id = any (array(select private.my_garden_ids()))
   for share of u;
   return found;
 end;

@@ -97,7 +97,7 @@ create table public.garden_activity_receipts (
 alter table public.garden_activities enable row level security;
 alter table public.garden_activity_receipts enable row level security;
 create policy garden_activities_read on public.garden_activities for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
+  using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_activities to authenticated;
 
 -- Two planned transplant batches of one crop into one area cannot share a date.

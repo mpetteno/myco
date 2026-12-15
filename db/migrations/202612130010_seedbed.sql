@@ -25,7 +25,7 @@ create index garden_seedbed_events_garden_idx on public.garden_seedbed_events(ga
 
 alter table public.garden_seedbed_events enable row level security;
 create policy garden_seedbed_events_read on public.garden_seedbed_events for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
+  using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_seedbed_events to authenticated;
 
 create function private.check_seedbed_balance(p_garden_id uuid) returns void

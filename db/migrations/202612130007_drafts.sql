@@ -25,7 +25,7 @@ create index garden_drafts_garden_idx on public.garden_drafts(garden_id, created
 
 alter table public.garden_drafts enable row level security;
 create policy garden_drafts_read on public.garden_drafts for select to authenticated
-  using (exists (select 1 from public.gardens g where g.id = garden_id));
+  using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_drafts to authenticated;
 
 create function private.guard_closed_draft() returns trigger
@@ -190,9 +190,7 @@ language sql stable security definer set search_path = '' as $$
   from auth.users u
   join public.gardens g on g.id = p_garden_id
   where (select auth.uid()) is not null
-    and (g.owner_id = (select auth.uid()) or exists (
-      select 1 from public.garden_members m where m.garden_id = g.id and m.user_id = (select auth.uid())
-    ))
+    and g.id = any (array(select private.my_garden_ids()))
     and (g.owner_id = u.id or exists (
       select 1 from public.garden_members m where m.garden_id = g.id and m.user_id = u.id
     ))
