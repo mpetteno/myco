@@ -13,6 +13,7 @@ import {
   currentForm,
   day,
   editDraft,
+  emulatePhone,
   f,
   field,
   garden,
@@ -354,3 +355,22 @@ test('Back to notes from a half-written note asks with the leave prompt, and Sta
   assert.ok(button('Add note'));
   assert.equal(f().noteWrites?.length ?? 0, 0);
 });
+
+test(
+  'on a phone, a note history entry left over from before a reload does not keep a new note open',
+  { todo: 'red: the entry counter restarts, so the leftover looks like the entry of the new note (Stage 2)' },
+  async (t) => {
+    t.after(emulatePhone());
+    // What a reload with a phone note open leaves: the current entry still carries the note's mark.
+    window.history.pushState({ mycoNote: 1 }, '');
+    await open();
+    await click('Add note');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    const noteShown = () =>
+      [...document.querySelectorAll('h1, h2')].some((heading) => heading.textContent === 'Add note');
+    assert.ok(noteShown());
+    await act(async () => window.history.back());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    assert.ok(!noteShown(), 'one Back closes the note');
+  },
+);
