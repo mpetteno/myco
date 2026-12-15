@@ -745,3 +745,41 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
   assert.ok(screen(), 'the calendar stays open');
   assert.equal(screen().querySelector('[role="alert"]'), null);
 });
+
+test(
+  'a family renamed in the catalogue shows its new name in the open bed editor',
+  { todo: 'Stage 5: one catalogue copy that every save marks out of date' },
+  async () => {
+    const family = { id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 };
+    const crop = { id: 'type-a', familyId: family.id, name: 'Type A', notes: '', version: 1 };
+    const planted = {
+      ...garden,
+      beds: [{ ...garden.beds[0], areaPlan: patternPlan(patternArea('single', { widthCm: 100, lengthCm: 100 })) }],
+    };
+    await open({
+      garden: planted,
+      drafts: [draft('draft-a', 'Spring', planted)],
+      catalogue: { families: [family], plants: [crop], rules: [], isAdmin: true },
+      writes: [],
+    });
+    await editDraft();
+    await click('Select fixture bed');
+    await click('Edit bed');
+    await act(async () => canvasProps().selection.onSelect('area-a'));
+    await click('App menu');
+    await act(async () =>
+      [...document.querySelectorAll('dialog[open] button')]
+        .find((item) => item.textContent.trim() === 'Catalogue')
+        .click(),
+    );
+    await click('Edit Family A');
+    await change(document.getElementById('catalogue-entry-name'), 'Renamed family');
+    await click('Save entry');
+    await click('Back to catalogue');
+    await click('Back to bed');
+    assert.deepEqual(
+      [...document.getElementById('planting-family').options].map((option) => option.textContent),
+      ['All families', 'Renamed family'],
+    );
+  },
+);

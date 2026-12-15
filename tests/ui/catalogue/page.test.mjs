@@ -566,3 +566,23 @@ test('Create pressed again after a lost answer sends the same garden id, so only
   assert.match(ids[0] ?? '', /^[0-9a-f-]{36}$/);
   assert.equal(ids[1], ids[0]);
 });
+
+test(
+  'a family added in Families is offered by Add crop when Crops is shown again',
+  { todo: 'red: each visited section keeps the catalogue it loaded first (Stage 2)' },
+  async () => {
+    await open(CataloguePage, { userId: 'admin', onBack() {} });
+    await showCatalogueSection('plants');
+    await showCatalogueSection('families');
+    await click('Add family');
+    await change('catalogue-entry-name', 'Brassicaceae');
+    await click('Save entry');
+    await click('Back to catalogue');
+    await showCatalogueSection('plants');
+    await click('Add crop');
+    assert.deepEqual(
+      [...document.getElementById('catalogue-family').options].map((option) => option.textContent),
+      ['Choose a family', 'Cucurbitaceae', 'Brassicaceae'],
+    );
+  },
+);
