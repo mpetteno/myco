@@ -30,8 +30,9 @@ function selectionActions({ view, layout }: ViewActionScope) {
   const { selectedBedId, panel, setResizingBedId, setPanel, setSelectedBedId, setHistoryOpen } = view;
   function selectBed(id: string | null) {
     if (id !== selectedBedId) setResizingBedId(null);
+    // The bed summary closes once the selection is not a bed (none, or a composter being dragged).
     if (
-      (!id && panel === 'bed-recap') ||
+      (panel === 'bed-recap' && !layout.beds.some((bed) => bed.id === id)) ||
       (id && (panel === 'recap' || panel === 'add' || panel === 'add-composter')) ||
       (id !== selectedBedId && panel === 'composter')
     )
