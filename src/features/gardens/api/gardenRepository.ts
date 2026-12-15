@@ -10,12 +10,7 @@ import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/garden
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import {
-  GardenStorageError,
-  gardenStorageError,
-  storageError,
-  storageErrorForCode,
-} from '@/shared/errors/gardenErrors';
+import { gardenStorageError, storageError, storageErrorForCode, validationError } from '@/shared/errors/gardenErrors';
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
@@ -123,7 +118,7 @@ function saved(row: Row): SavedGarden {
 }
 
 function payload(document: GardenDocument) {
-  const error = validateGarden(document);
-  if (error) throw new GardenStorageError(error);
+  const problem = validationError((t) => validateGarden(document, t));
+  if (problem) throw problem;
   return { name: document.name.trim(), width_cm: document.dimensions.widthCm, length_cm: document.dimensions.lengthCm };
 }

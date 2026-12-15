@@ -7,7 +7,7 @@
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -41,8 +41,8 @@ export async function loadSeedMixtures(): Promise<SeedMixture[]> {
 }
 
 export async function saveSeedMixture(details: SeedMixtureDetails, current?: SeedMixture): Promise<string> {
-  const problem = validateSeedMixture(details);
-  if (problem) throw new GardenStorageError(problem);
+  const problem = validationError((t) => validateSeedMixture(details, t));
+  if (problem) throw problem;
   const { data, error } = await getSupabaseClient().rpc('save_seed_mixture', {
     p_mixture_id: current?.id ?? null,
     p_expected_version: current?.version ?? null,

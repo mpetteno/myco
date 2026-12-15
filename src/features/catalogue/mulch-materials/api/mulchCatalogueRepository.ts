@@ -16,7 +16,7 @@ import type {
 } from '@/domain/catalogue/mulchCatalogue';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
 import { loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { storageError, validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -66,8 +66,8 @@ export async function loadMulchCatalogue(userId: string): Promise<MulchCatalogue
 export async function saveMulchType(details: MulchDetails, current?: MulchType): Promise<MulchType> {
   if ((current && (isLivingMulch(current) || current.plantTypeId)) || details.plantTypeId || details.cultivarId)
     throw storageError('mulch.livingFromPlants');
-  const problem = validateMulchDetails(details);
-  if (problem) throw new GardenStorageError(problem);
+  const problem = validationError((t) => validateMulchDetails(details, t));
+  if (problem) throw problem;
   const payload = {
     name: details.name.trim(),
     notes: details.notes.trim(),

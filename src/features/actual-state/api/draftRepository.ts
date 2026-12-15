@@ -6,7 +6,7 @@
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
-import { GardenStorageError } from '@/shared/errors/gardenErrors';
+import { validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
@@ -63,8 +63,8 @@ export async function saveDraft(
   { id, currentVersion, title, document }: DraftChange,
   requestId: string,
 ): Promise<GardenDraft> {
-  const problem = validateGarden(document);
-  if (problem) throw new GardenStorageError(problem);
+  const problem = validationError((t) => validateGarden(document, t));
+  if (problem) throw problem;
   const { data, error } = await getSupabaseClient()
     .rpc('save_garden_draft', {
       p_garden_id: gardenId,

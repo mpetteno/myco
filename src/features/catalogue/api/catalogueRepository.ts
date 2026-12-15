@@ -23,7 +23,7 @@ import type {
   MoonPreference,
 } from '@/domain/catalogue/catalogue';
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
-import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { storageError, validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { readAll } from '@/shared/supabase/paging';
 
@@ -105,8 +105,8 @@ export async function saveFamily(details: FamilyDetails, current?: PlantFamily):
 }
 
 export async function savePlant(details: PlantDetails, current?: PlantType): Promise<PlantType> {
-  const error = validatePlantDetails(details);
-  if (error) throw new GardenStorageError(error);
+  const problem = validationError((t) => validatePlantDetails(details, t));
+  if (problem) throw problem;
   return plant(
     (await write(
       'plant_types',
@@ -197,8 +197,8 @@ async function write(
 }
 
 function detailsPayload(details: FamilyDetails) {
-  const error = validateDetails(details);
-  if (error) throw new GardenStorageError(error);
+  const problem = validationError((t) => validateDetails(details, t));
+  if (problem) throw problem;
   return {
     name: details.name.trim(),
     notes: details.notes.trim(),
