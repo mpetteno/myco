@@ -946,38 +946,34 @@ test('a focused transplant offers the sowing batches of its crop and links the c
   assert.equal(f().tasks.filter((task) => task.activityType === 'seedbed_sowing').length, 4);
 });
 
-test(
-  'in a plan opened for one transplant, clearing a saved transplant day takes it off the card',
-  { todo: 'red: a cleared hidden transplant day stays on the card (Stage 2)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-    await open(transplantReadinessFixture());
-    await editDraft();
-    await click('Plan draft');
-    const card = () => planCards('Transplant')[0];
-    const positions = () => [...card().querySelectorAll('button[aria-label^="Type A, row"][aria-pressed]')];
-    const marked = (date) => {
-      const day = [...card().querySelectorAll('section[aria-label="Month calendar"] button')].find(
-        (button) => !button.disabled && button.textContent.startsWith(String(Number(date.slice(8)))),
-      );
-      return /○/.test(day.textContent);
-    };
-    await act(async () => card().querySelector(':scope > summary').click());
-    await choosePlanDate(card(), '2026-05-05');
-    await act(async () => positions()[0].click());
-    await choosePlanDate(card(), '2026-05-12');
-    await act(async () => positions()[1].click());
-    await click('Save draft changes');
-    await click('Back to draft');
-    await click('Advice');
-    const advice = visible('#garden-advice article').find((item) =>
-      item.querySelector('h3')?.textContent.startsWith('Transplanting'),
+test('in a plan opened for one transplant, clearing a saved transplant day takes it off the card', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(transplantReadinessFixture());
+  await editDraft();
+  await click('Plan draft');
+  const card = () => planCards('Transplant')[0];
+  const positions = () => [...card().querySelectorAll('button[aria-label^="Type A, row"][aria-pressed]')];
+  const marked = (date) => {
+    const day = [...card().querySelectorAll('section[aria-label="Month calendar"] button')].find(
+      (button) => !button.disabled && button.textContent.startsWith(String(Number(date.slice(8)))),
     );
-    await act(async () => advice.querySelector('button').click());
-    assert.ok(marked('2026-05-12'), 'the saved day shows on the focused card');
-    await choosePlanDate(card(), '2026-05-12');
-    await click('Clear assignments');
-    assert.equal(marked('2026-05-12'), false, 'the cleared day leaves the card');
-    assert.ok(marked('2026-05-05'), 'the other day stays');
-  },
-);
+    return /○/.test(day.textContent);
+  };
+  await act(async () => card().querySelector(':scope > summary').click());
+  await choosePlanDate(card(), '2026-05-05');
+  await act(async () => positions()[0].click());
+  await choosePlanDate(card(), '2026-05-12');
+  await act(async () => positions()[1].click());
+  await click('Save draft changes');
+  await click('Back to draft');
+  await click('Advice');
+  const advice = visible('#garden-advice article').find((item) =>
+    item.querySelector('h3')?.textContent.startsWith('Transplanting'),
+  );
+  await act(async () => advice.querySelector('button').click());
+  assert.ok(marked('2026-05-12'), 'the saved day shows on the focused card');
+  await choosePlanDate(card(), '2026-05-12');
+  await click('Clear assignments');
+  assert.equal(marked('2026-05-12'), false, 'the cleared day leaves the card');
+  assert.ok(marked('2026-05-05'), 'the other day stays');
+});

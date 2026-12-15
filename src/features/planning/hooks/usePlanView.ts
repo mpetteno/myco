@@ -10,7 +10,14 @@ import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
 import { sowingCardsByItem, transplantCardsByItem } from '@/domain/activities/planCards';
-import { editableSavedRows, manualDraftRows, rowActivity, storedProposal } from '@/domain/activities/plannerRows';
+import {
+  draftRowKey,
+  editableSavedRows,
+  manualDraftRows,
+  rowActivity,
+  savedRow,
+  storedProposal,
+} from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { bufferedSowing, seedbedProjection } from '@/domain/activities/plannerSeedbed';
 import { rowsReadyToSchedule, transplantPositionPlans } from '@/domain/activities/planPositions';
@@ -54,7 +61,7 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const { userId, context, source, review, proposals, garden, seedbedChanges, rows, overviewDefaults } = plan;
-  const { activityFocus, stagedRemovals } = plan;
+  const { activityFocus, stagedRemovals, removedLocalBatches } = plan;
   const reference = usePlanningReferences(userId);
   const hasRemovals = stagedRemovals.length > 0;
   const work = reviewedWork(review, source.version);
@@ -78,7 +85,10 @@ export function usePlanRowsView(plan: PlanState): PlanRowsView {
           const candidate = previous ? withDraftDetails(row, previous) : row;
           return editedIds.has(candidate.id) ? [] : [candidate];
         }),
-        ...manualDraftRows(cached, source).filter((row) => !editedIds.has(row.id)),
+        // A saved manual day cleared here stays off its card until the plan is saved without it.
+        ...manualDraftRows(cached, source).filter(
+          (row) => !editedIds.has(row.id) && !removedLocalBatches.has(draftRowKey(savedRow(row))),
+        ),
       ]
     : [];
   const sowingProposals = useMemo(
