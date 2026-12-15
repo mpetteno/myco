@@ -43,9 +43,12 @@ export function useWorkspaceSaves(
   const { metadata, inspection, run, token, forgetToken, isAlive, setTasks, setEvents } = ws;
 
   const saveSeedbedAdjustment: SaveSeedbedAdjustment = async (requestId, details) => {
+    const inspected = ws.inspectionRequest();
     const completed = await recordSeedbedAdjustment(metadata.id, requestId, details);
+    // The same checks as the other record saves: the workspace is still open, and on the same inspection.
+    if (!isAlive()) return;
     setTasks((previous) => [...previous.filter((item) => item.id !== completed.id), completed]);
-    showResult({ kind: 'seedbed', date: details.date, task: completed });
+    if (inspected === ws.inspectionRequest()) showResult({ kind: 'seedbed', date: details.date, task: completed });
     void refresh({ updateInspection: false });
   };
 

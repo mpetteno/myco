@@ -255,43 +255,39 @@ test('History retries failed snapshots and refreshes after corrections and delet
   assert.equal(f().suggestionReads, 4);
 });
 
-test(
-  'a refresh that lands while a record is being deleted keeps what it brought',
-  { todo: 'red: the delete writes back the events of its submit (Stage 2)' },
-  async () => {
-    const held = () => {
-      let release;
-      const gate = new Promise((resolve) => {
-        release = resolve;
-      });
-      return { gate: () => gate, release: () => act(async () => release()) };
-    };
-    await open({ historyEvents: [record('existing', day())] });
-    // The refresh after a correction is held, so it lands during the delete that follows.
-    const refreshing = held();
-    f().timelineLoad = refreshing.gate;
-    await inspectAction('Correct record');
-    await click('Save correction');
-    await change(field('Title'), 'Corrected layout');
-    await submit();
-    const deleting = held();
-    f().historyDelete = deleting.gate;
-    await inspectAction('Delete history record');
-    await submit();
-    f().historyEvents.push(record('later', day()));
-    await refreshing.release();
-    // The refresh after the delete fails, so only the delete's own update is left to see.
-    f().timelineLoad = () => {
-      throw Error('Offline');
-    };
-    await deleting.release();
-    await calendar();
-    assert.deepEqual(
-      agenda().map((item) => item.textContent.match(/Record [a-z]+/)[0]),
-      ['Record later'],
-    );
-  },
-);
+test('a refresh that lands while a record is being deleted keeps what it brought', async () => {
+  const held = () => {
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    return { gate: () => gate, release: () => act(async () => release()) };
+  };
+  await open({ historyEvents: [record('existing', day())] });
+  // The refresh after a correction is held, so it lands during the delete that follows.
+  const refreshing = held();
+  f().timelineLoad = refreshing.gate;
+  await inspectAction('Correct record');
+  await click('Save correction');
+  await change(field('Title'), 'Corrected layout');
+  await submit();
+  const deleting = held();
+  f().historyDelete = deleting.gate;
+  await inspectAction('Delete history record');
+  await submit();
+  f().historyEvents.push(record('later', day()));
+  await refreshing.release();
+  // The refresh after the delete fails, so only the delete's own update is left to see.
+  f().timelineLoad = () => {
+    throw Error('Offline');
+  };
+  await deleting.release();
+  await calendar();
+  assert.deepEqual(
+    agenda().map((item) => item.textContent.match(/Record [a-z]+/)[0]),
+    ['Record later'],
+  );
+});
 
 test('bed History swaps the inspector without a leave prompt and retains incomplete fields', async () => {
   await open();

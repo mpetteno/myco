@@ -6,6 +6,7 @@
 
 import { documentOf } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
+import type { WorkEvent } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { completePlan, revisePlan } from '@/features/actual-state/api/activityRepository';
 import { deleteHistoryEntry, saveHistoricalEvent } from '@/features/actual-state/api/historyEditingRepository';
@@ -24,7 +25,7 @@ export type RecordSubmits = {
 
 /** Saves the dialogs on tasks and records. */
 export function useRecordSubmits(ws: Workspace, { showResult, showDate }: InspectionMoves): RecordSubmits {
-  const { metadata, events, token, setTasks } = ws;
+  const { metadata, token, setTasks } = ws;
 
   async function complete({ action, current, event, actual, actualProductAmount, requestKey }: SubmitInput) {
     if (!action.task) return;
@@ -72,11 +73,13 @@ export function useRecordSubmits(ws: Workspace, { showResult, showDate }: Inspec
 
   async function deleteRecord({ action, current, requestKey }: SubmitInput) {
     if (!action.record) return;
-    await deleteHistoryEntry(current.id, action.record.id, action.record.eventVersion ?? 1, token(requestKey));
+    const deleted = action.record.id;
+    await deleteHistoryEntry(current.id, deleted, action.record.eventVersion ?? 1, token(requestKey));
     if (action.surface === 'full') ws.setFullSelection(undefined);
-    const remaining = events.filter((value) => value.id !== action.record!.id);
-    ws.setEvents(remaining);
-    if (action.surface !== 'full') showDate(action.date, remaining);
+    // A refresh may have landed during the delete: start from the events shown now, not those of the submit.
+    const others = (values: readonly WorkEvent[]) => values.filter((value) => value.id !== deleted);
+    ws.setEvents(others);
+    if (action.surface !== 'full') showDate(action.date, others(ws.eventsNow()));
   }
 
   return { complete, correct, revise, deleteRecord };
