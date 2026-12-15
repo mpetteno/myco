@@ -1,7 +1,8 @@
 /*
  * Loads what the garden workspace shows: the drafts, the tasks and records, the seedbed
  * events and the garden as last recorded. A refresh started later wins, and the draft that
- * was open when the tab was left opens again once the list loads.
+ * was open when the tab was left opens again once the first list read succeeds, unless another
+ * draft was opened first.
  */
 
 import { useEffect, useEffectEvent, useRef } from 'react';
@@ -57,16 +58,20 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     try {
       const summaries = await listDrafts(metadata.id);
       if (!isAlive() || id !== draftListGeneration.current) return;
-      const restored = await rememberedDraft(summaries, { draftId: ws.restoreDraftId, gardenId: metadata.id });
+      // A draft opened meanwhile wins over the one the tab remembered.
+      const draftId = ws.selectedDraft() ? undefined : ws.restoreDraftId;
+      const restored = await rememberedDraft(summaries, { draftId, gardenId: metadata.id });
       if (!isAlive() || id !== draftListGeneration.current) return;
       ws.setDrafts(summaries);
-      if (restored) ws.adoptDraft(restored);
+      if (restored && !ws.selectedDraft()) ws.adoptDraft(restored);
       ws.setRestoreDraftId(undefined);
       ws.setLoaded(true);
     } catch (problem) {
       if (!isAlive() || id !== draftListGeneration.current) return;
       const failure = timelineError(problem);
       ws.setDraftListError(storageErrorText(failure, t));
+      // Only the first read restores: a later one must not open it over the person's choice.
+      ws.setRestoreDraftId(undefined);
     }
   }
 

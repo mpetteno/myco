@@ -36,6 +36,8 @@ export function useWorkspaceSteps(ws: WorkspaceState): WorkspaceSteps {
 
   function adoptDraft(value: GardenDraft, bedId?: string) {
     setError('');
+    // Any draft opened replaces the one the tab remembered.
+    ws.setRestoreDraftId(undefined);
     ws.setSelectedDraft(value);
     setDraft(value);
     setBedToOpen(bedId && value.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined);

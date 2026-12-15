@@ -409,25 +409,21 @@ test('the selector has no default draft when the signed-in user owns none', asyn
   assert.equal(visible('#garden-draft-choice')[0].value, '');
 });
 
-test(
-  'a remembered draft does not open over a new draft once the drafts load',
-  { todo: 'red: the remembered draft opens over the new one (Stage 2)' },
-  async () => {
-    await open();
-    await editDraft();
-    await act(async () => root.unmount());
-    let failures = 1;
-    await open({
-      draftListLoad: async () => {
-        if (failures-- > 0) throw Error('Could not load drafts');
-      },
-    });
-    assert.equal(selectedPage(), 'drafts');
-    await switchPage('inspect');
-    await inspectAction('New draft from this version');
-    await change(field('Draft name'), 'New design');
-    await submit();
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.match(visible('[data-page-header] h1')[0].textContent, /New design/);
-  },
-);
+test('a remembered draft does not open over a new draft once the drafts load', async () => {
+  await open();
+  await editDraft();
+  await act(async () => root.unmount());
+  let failures = 1;
+  await open({
+    draftListLoad: async () => {
+      if (failures-- > 0) throw Error('Could not load drafts');
+    },
+  });
+  assert.equal(selectedPage(), 'drafts');
+  await switchPage('inspect');
+  await inspectAction('New draft from this version');
+  await change(field('Draft name'), 'New design');
+  await submit();
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.match(visible('[data-page-header] h1')[0].textContent, /New design/);
+});
