@@ -9,7 +9,7 @@ import { useRef, useState } from 'react';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';

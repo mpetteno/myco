@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
-import { taskError } from '@/features/calendar/api/taskRepository';
+import { taskError } from '@/features/calendar/api/taskErrors';
 import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';

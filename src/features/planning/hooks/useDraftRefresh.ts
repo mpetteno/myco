@@ -25,7 +25,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { bufferedSowingPlan, isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan } from '@/features/planning/utils/draftPlanStorage';
 import { storageErrorText } from '@/shared/errors/gardenErrors';

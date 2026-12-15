@@ -41,8 +41,7 @@ const tasks = join(directory, 'tasks.mjs');
 
 writeFileSync(
   tasks,
-  `export const taskError = e => e instanceof Error ? e : new Error('Task unavailable');
-export const loadWork=async()=>{const f=globalThis.__editorFixture;return {tasks:structuredClone(f.tasks??[]),events:structuredClone((f.historyEvents??[]).map(e=>({...e,deleted:false}))),planningAvailable:f.planningAvailable??false}};`,
+  `export const loadWork=async()=>{const f=globalThis.__editorFixture;return {tasks:structuredClone(f.tasks??[]),events:structuredClone((f.historyEvents??[]).map(e=>({...e,deleted:false}))),planningAvailable:f.planningAvailable??false}};`,
 );
 
 writeFileSync(
@@ -118,7 +117,6 @@ writeFileSync(
     if (fixture.suggestionHistoryLoad) return fixture.suggestionHistoryLoad();
     return structuredClone(fixture.historyEvents ?? []);
   };
-  export const historyError = (error) => error instanceof Error ? error : new Error('History unavailable');
   export const loadGardenEvent = async (gardenId, id) => {
     if (globalThis.__editorFixture.historyLoad) return globalThis.__editorFixture.historyLoad(id);
     return structuredClone(globalThis.__editorFixture.historyEvents.find(event => event.id === id));

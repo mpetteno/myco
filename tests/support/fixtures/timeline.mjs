@@ -4,7 +4,6 @@ import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed.ts';
 
 const f = () => globalThis.__editorFixture;
 const clone = (value) => structuredClone(value);
-export const timelineError = (error) => (error instanceof Error ? error : new Error('Timeline failed'));
 
 export const listDrafts = async () => {
   await f().draftListLoad?.();

@@ -10,7 +10,7 @@ import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
 import { loadPlannedTask, scheduleDraftActivities } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';

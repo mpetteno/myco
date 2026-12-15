@@ -9,7 +9,8 @@ import type { RefObject } from 'react';
 
 import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
 import type { Note, NoteTarget } from '@/domain/notes/noteModel';
-import { deleteNote, noteError } from '@/features/notes/api/noteRepository';
+import { noteError } from '@/features/notes/api/noteErrors';
+import { deleteNote } from '@/features/notes/api/noteRepository';
 import { useNoteBrowserBack } from '@/features/notes/hooks/useNoteBrowserBack';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';

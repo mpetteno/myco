@@ -7,7 +7,7 @@
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { homeGrownCount } from '@/domain/activities/transplantPositions';
 import { loadPlannedTask, reviseTransplantBatch } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineRepository';
+import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import { storageErrorText } from '@/shared/errors/gardenErrors';

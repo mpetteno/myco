@@ -40,6 +40,4 @@ export async function downloadNoteImage() {
   return new Blob(['photo'], { type: 'image/png' });
 }
 
-export const noteError = (_error, fallback) => fallback;
-
 export const preparePhoto = async (file) => new File([file], 'note-photo.webp', { type: 'image/webp' });

@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
-import { taskError } from '@/features/calendar/api/taskRepository';
+import { taskError } from '@/features/calendar/api/taskErrors';
 import type { TimelineWorkCalendar, WorkData } from '@/features/calendar/types/workCalendar';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
 import { listGardens } from '@/features/gardens/api/gardenRepository';

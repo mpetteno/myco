@@ -1,19 +1,19 @@
 /*
  * Reads the records of a garden from garden_records, each with its scene: the whole garden as it
  * stood after the record. A deleted record, or a scene the app's own validation rejects, is an
- * error, never an empty garden. historyError turns the database's refusal codes into the app's
- * errors. See docs/database.md, "Planning and history".
+ * error, never an empty garden. A refusal becomes the app's error through historyError
+ * (historyErrors.ts). See docs/database.md, "Planning and history".
  */
 
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
-import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
-import type { CodeMessages } from '@/shared/errors/gardenErrors';
+import { storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { errorCodes } from '@/shared/supabase/errorCodes';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
+
+import { historyError } from './historyErrors';
 
 type RecordRow = {
   id: string;
@@ -37,21 +37,6 @@ type RecordRow = {
 
 const columns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,planned_date,version,updated_at,layout_only,plant_outcome,scene';
-
-const historyMessages: CodeMessages = {
-  [errorCodes.notAllowed]: 'history.accessRemoved',
-  [errorCodes.notFound]: 'history.accessRemoved',
-  [errorCodes.rowChanged]: 'history.conflict',
-  [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',
-  [errorCodes.bedConflict]: 'history.bedConflict',
-  [errorCodes.invalidInput]: 'history.invalid',
-  [errorCodes.checkFailed]: 'history.invalid',
-};
-
-export function historyError(problem: unknown): GardenStorageError {
-  if (problem instanceof GardenStorageError) return problem;
-  return storageErrorForCode(problem, historyMessages) ?? storageError('history.connection');
-}
 
 /** A record row carries the whole garden as it stood after the record: its scene. */
 export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {

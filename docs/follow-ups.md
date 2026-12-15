@@ -1201,11 +1201,11 @@ One word per idea, from the database to the screen. "Files" counts the files in 
   | `src/features/actual-state/api/activityRepository.ts:61` | `metadata`, `value` (line 76) | `extraColumns`, `activity` |
   | `src/features/calendar/api/taskRepository.ts:35` | file `taskRepository.ts`, `taskFromRow` | merged into `activityRepository` with one `activityFromRow` |
   | `src/features/actual-state/api/timelineRepository.ts:3` | file `timelineRepository.ts` | `recordingRepository.ts` (records drafts and plant outcomes) |
-  | `src/features/actual-state/api/timelineRepository.ts:55` | `timelineError` | `activityError`, in its own `activityErrors.ts` (17 files import it) |
+  | `src/features/actual-state/api/timelineErrors.ts:42` | `timelineError` | `activityError`, and the file `activityErrors.ts` (17 files import it) |
   | `src/features/actual-state/api/timelineRepository.ts:17` | exported `Row` (again at `src/features/calendar/api/taskRepository.ts:18`, another shape at `src/features/gardens/api/gardenRepository.ts:25`) | one shared `DatabaseRow` |
   | `src/features/actual-state/api/historyRepository.ts:4` | file `historyRepository.ts` | `recordRepository.ts` |
   | `src/features/actual-state/api/historyRepository.ts:38` | `columns` | `recordColumns` |
-  | `src/features/actual-state/api/historyRepository.ts:51` | `historyError` | `recordError` |
+  | `src/features/actual-state/api/historyErrors.ts:21` | `historyError` | `recordError` |
   | `src/features/actual-state/api/historyRepository.ts:57` | `parseHistorySnapshot` | `recordWithSceneFromRow` |
   | `src/features/actual-state/api/historyRepository.ts:111` | `eventFromRow` (near copy at `src/features/calendar/api/taskRepository.ts:92`) | one `recordFromRow` |
   | `src/features/actual-state/api/historyRepository.ts:71` | `loadGardenEvent` | `loadRecord` |
