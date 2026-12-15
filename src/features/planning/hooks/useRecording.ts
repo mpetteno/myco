@@ -1,7 +1,8 @@
 /*
  * Records an activity of a plan draft as done, from the record dialog. A recorded activity
  * changes what the review suggests, so the review is asked again and each row keeps its
- * suggestion when the new review still has one for the same place.
+ * suggestion when the new review still has one for the same place. A sowing batch keeps its seed
+ * plan, as it does while seedbed links change.
  */
 
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
@@ -60,7 +61,10 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
         current.flatMap((row) => {
           if (!row.suggestion) return [row];
           const suggestion = reviewedProposals.get(activityKey(row.suggestion));
-          return suggestion ? [{ ...row, suggestion, seedbedPlan: suggestion.seedbedPlan }] : [];
+          if (!suggestion) return [];
+          return row.sowingBatchId
+            ? [{ ...row, suggestion }]
+            : [{ ...row, suggestion, seedbedPlan: suggestion.seedbedPlan }];
         });
       const matched = new Set(reviewedProposals.values());
       const added = next.proposals
