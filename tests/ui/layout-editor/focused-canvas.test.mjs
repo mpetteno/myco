@@ -848,26 +848,22 @@ test('a camera command is applied once: a canvas that mounts again, or comes bac
   await unmount();
 });
 
-test(
-  'Zoom in after Focus on a small bed in a large garden makes the plan larger',
-  { todo: 'red: Focus has no upper limit, so Zoom in shrinks the plan (Stage 2)' },
-  async () => {
-    globalThis.__focusSize = { width: 1000, height: 600 };
-    const small = { ...bed, xCm: 1000, yCm: 1000, widthCm: 20, lengthCm: 20 };
-    const props = {
-      dimensions: { widthCm: 2000, lengthCm: 2000 },
-      handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
-      beds: [small],
-      selection: { selectedId: small.id, onSelect() {} },
-    };
-    const render = (command) =>
-      act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { command } })));
-    const root = createRoot(document.getElementById('root'));
-    await render(undefined);
-    await render({ action: 'focus', targetId: small.id, revision: 1 });
-    const focused = cameraSnapshot().scale;
-    await render({ action: 'zoom-in', revision: 2 });
-    assert.ok(cameraSnapshot().scale >= focused, `${cameraSnapshot().scale} < ${focused}`);
-    await unmount();
-  },
-);
+test('Zoom in after Focus on a small bed in a large garden makes the plan larger', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  const small = { ...bed, xCm: 1000, yCm: 1000, widthCm: 20, lengthCm: 20 };
+  const props = {
+    dimensions: { widthCm: 2000, lengthCm: 2000 },
+    handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {}, onSetup() {} },
+    beds: [small],
+    selection: { selectedId: small.id, onSelect() {} },
+  };
+  const render = (command) =>
+    act(async () => root.render(createElement(GardenCanvas, { ...props, camera: { command } })));
+  const root = createRoot(document.getElementById('root'));
+  await render(undefined);
+  await render({ action: 'focus', targetId: small.id, revision: 1 });
+  const focused = cameraSnapshot().scale;
+  await render({ action: 'zoom-in', revision: 2 });
+  assert.ok(cameraSnapshot().scale >= focused, `${cameraSnapshot().scale} < ${focused}`);
+  await unmount();
+});

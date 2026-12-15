@@ -105,7 +105,7 @@ export function usePlanCamera(
     }
     if (command.action === 'focus') {
       const target = targets.find((item) => item.id === command.targetId);
-      if (target) update(fitBoundsCamera(target, size, view));
+      if (target) update(fitBoundsCamera(target, size, view, fit.pixelsPerCm));
     } else
       update(
         zoomCamera(
