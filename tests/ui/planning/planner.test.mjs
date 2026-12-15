@@ -609,6 +609,43 @@ test('a sowing scheduled again after Unplan keeps its saved seed plan', async (t
   assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
 });
 
+test(
+  'a sowing returned by Unplan keeps its saved seed plan after another activity is recorded',
+  { todo: 'red: the refresh after recording gives the row the proposal plan (Stage 2)' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+    const fixture = transplantReadinessFixture();
+    const { bed, area } = fixture;
+    fixture.activityProposals = [
+      ...fixture.activityProposals,
+      {
+        type: 'layout',
+        bedId: bed.id,
+        areaId: area.id,
+        changes: [{ facet: 'area', bed: bed.id, area: area.id, before: null, after: area }],
+      },
+    ];
+    await open(fixture);
+    await editDraft();
+    await click('Plan draft');
+    await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+    await assignTransplant(planCards('Transplant')[0], '2026-04-25');
+    await act(async () => rowButton(activityRow('Seedbed sowing'), 'Schedule').click());
+    await act(async () => rowButton(planCards('Transplant')[0], 'Schedule').click());
+    const original = structuredClone(f().tasks.find((task) => task.activityType === 'seedbed_sowing'));
+    assert.ok(original, 'the sowing is scheduled');
+    await click('Unplan · Seedbed sowing · Type A');
+    await act(async () => rowButton(activityRow('Layout work'), 'Record done').click());
+    await act(async () => field('I confirm').click());
+    await submit();
+    assert.equal(f().tasks.find((task) => task.activityType === 'layout')?.status, 'completed');
+    await act(async () => rowButton(activityRow('Seedbed sowing'), 'Schedule').click());
+    const replacement = f().tasks.find((task) => task.activityType === 'seedbed_sowing' && task.id !== original.id);
+    assert.ok(replacement, 'the sowing is scheduled again');
+    assert.deepEqual(replacement.seedbedPlan, original.seedbedPlan);
+  },
+);
+
 test('a returned manual activity keeps its editable type and checklist after a lost response and reload', async () => {
   const fixture = transplantReadinessFixture();
   fixture.activityProposals = [];
