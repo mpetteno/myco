@@ -98,6 +98,8 @@ export type StandInFixture = {
   timelineLoad?: Gate;
   planSave?: Gate;
   planWrites?: Record<string, unknown>[];
+  /** The request id of every schedule asked for, refused or not, recording included. */
+  scheduleRequests?: string[];
   /** What `reviewDraftActivities` proposes, or a function of the draft. */
   activityProposals?: Activities.ReviewedDraft['review']['proposals'] | ((source: unknown) => unknown);
   reviseWrites?: Record<string, unknown>[];

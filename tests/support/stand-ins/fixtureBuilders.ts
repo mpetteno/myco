@@ -51,6 +51,7 @@ const recordKeys = [
   'timelineLoad',
   'planSave',
   'planWrites',
+  'scheduleRequests',
   'activityProposals',
   'reviseWrites',
   'reviseSave',

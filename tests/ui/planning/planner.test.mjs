@@ -997,3 +997,29 @@ test('Enter in a plan field schedules nothing and keeps the plan open', async ()
   assert.equal((f().tasks ?? []).length, 0);
   assert.ok(activityRow('Layout work'));
 });
+
+test(
+  'a schedule retried after another request keeps its request id',
+  { todo: 'red: a retry after another request gets a new id and can schedule twice (Stage 2)' },
+  async () => {
+    await open();
+    await editDraft();
+    await manualPlan();
+    await click('Add activity');
+    const [first, second] = planRows();
+    await choosePlanDate(first, day());
+    await choosePlanDate(second, day());
+    f().failing('savePlan', Error('Answer lost'));
+    await act(async () => rowButton(first, 'Schedule').click());
+    assert.match(currentForm().textContent, /Answer lost/);
+    f().planSave = undefined;
+    await act(async () => rowButton(second, 'Record done').click());
+    await act(async () => field('I confirm').click());
+    await submit();
+    await act(async () => rowButton(planRows()[0], 'Schedule').click());
+    const requests = f().scheduleRequests;
+    assert.equal(requests.length, 3);
+    assert.notEqual(requests[1], requests[0], 'the recording has its own id');
+    assert.equal(requests[2], requests[0], 'the retry sends the first id again');
+  },
+);
