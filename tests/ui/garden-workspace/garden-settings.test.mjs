@@ -58,3 +58,27 @@ test('Delete garden names the garden, can be kept, and deletes it once confirmed
     [['garden-a', 1]],
   );
 });
+
+test('a delete in flight cannot be sent twice or kept, and a failed one says so and can be tried again', async () => {
+  let finish;
+  await open({
+    gardenDeletions: [],
+    gardenDelete: () =>
+      new Promise((resolve, reject) => {
+        finish = { resolve, reject };
+      }),
+  });
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  assert.equal(f().gardenDeletions.length, 1);
+  assert.equal(button('Keep garden').disabled, true);
+  await act(async () => button('Deleting…').click());
+  assert.equal(f().gardenDeletions.length, 1);
+  await act(async () => finish.reject(Error('Network failed')));
+  assert.match(document.querySelector('[role="alert"]').textContent, /Check your connection/);
+  assert.equal(button('Keep garden').disabled, false);
+  await click('Delete garden');
+  assert.equal(f().gardenDeletions.length, 2);
+  await act(async () => finish.resolve());
+});
