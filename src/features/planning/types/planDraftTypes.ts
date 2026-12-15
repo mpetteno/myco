@@ -45,6 +45,8 @@ export type RefreshContext = {
   keepSowings: boolean;
   removedKeys: ReadonlySet<string>;
   editedRows: readonly PlannerRow[];
+  /** The area whose planting row takes the focus once the plan is rebuilt, after a planting-method change. */
+  focus?: Pick<PlannerRow, 'bedId' | 'areaId'>;
 };
 
 /** The activity in the record dialog: a row of the plan, or an activity already on the calendar. */

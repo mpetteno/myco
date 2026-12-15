@@ -4,8 +4,6 @@
  * row added by hand stays while its place exists and its seedbed still matches.
  */
 
-import { useRef } from 'react';
-
 import { activitySuggestions } from '@/domain/activities/activitySuggestions';
 import { activityKey, matchesActivityScope, scopeAreas } from '@/domain/activities/draftActivityPlan';
 import type { Suggestion } from '@/domain/activities/draftActivityPlan';
@@ -44,8 +42,6 @@ type ManualRows = {
 export type DraftRefresh = {
   /** Rebuilds the plan from a saved draft. A failure keeps the context to retry from. */
   refreshSavedPlan: (next: RefreshContext) => Promise<boolean>;
-  /** Gives the focus to the planting row of this area once the plan is rebuilt. */
-  focusEstablishment: (scope: Pick<PlannerRow, 'bedId' | 'areaId'>) => void;
 };
 
 /** Rebuilds the plan after a save. */
@@ -53,9 +49,8 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
   const { t } = useI18n();
   const { today, userId, initialRows, proposals, seedbedChanges, savedSeedbedLinks, newRow } = plan;
   const { setRows, setContext, setSeedbedChanges, setInitialRows, setSaved, setError } = plan;
-  const establishmentFocus = useRef<Pick<PlannerRow, 'bedId' | 'areaId'> | undefined>(undefined);
 
-  async function refreshPlan({ source: nextSource, keepSowings, removedKeys, editedRows }: RefreshContext) {
+  async function refreshPlan({ source: nextSource, keepSowings, removedKeys, editedRows, focus }: RefreshContext) {
     const nextReview = await reviewDraftActivities(nextSource, today);
     const nextContext = {
       source: nextSource,
@@ -141,8 +136,8 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
       ),
       ...manualRows,
     ];
-    if (establishmentFocus.current) {
-      const { bedId, areaId } = establishmentFocus.current;
+    if (focus) {
+      const { bedId, areaId } = focus;
       plan.focusAfterUpdate(
         nextRows.find(
           (row) =>
@@ -151,7 +146,6 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
             (row.activityType === 'transplant' || row.activityType === 'planting'),
         )?.id,
       );
-      establishmentFocus.current = undefined;
     }
     setRows(nextRows);
     setContext(nextContext);
@@ -182,11 +176,7 @@ export function useDraftRefresh(plan: Plan): DraftRefresh {
     }
   }
 
-  function focusEstablishment(scope: Pick<PlannerRow, 'bedId' | 'areaId'>) {
-    establishmentFocus.current = scope;
-  }
-
-  return { refreshSavedPlan, focusEstablishment };
+  return { refreshSavedPlan };
 }
 
 function refreshedManualRows({ nextSource, cached, editedRows, mergedTransplants, keepSowings, ...use }: ManualRows) {

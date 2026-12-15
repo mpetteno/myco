@@ -1043,26 +1043,22 @@ test('after recording from the plan, a new proposal for the same place gets its 
   assert.ok(activityRow('Layout work'), 'the new proposal has its row');
 });
 
-test(
-  'a failed planting-method save leaves no focus behind for the next save',
-  { todo: 'red: the next unrelated save moves focus to the method’s row (Stage 2)' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
-    await open(transplantReadinessFixture());
-    await editDraft();
-    await click('Plan draft');
-    const transplant = planCards('Transplant')[0];
-    await act(async () => transplant.querySelector('summary').click());
-    f().failing('saveDraft', Error('Save refused'));
-    await change(transplant.querySelector('select'), 'direct');
-    assert.match(currentForm().textContent, /Save refused/);
-    f().draftSave = undefined;
-    const sowing = planCards('Seedbed sowing')[0];
-    if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
-    await act(async () => rowButton(sowing, 'Remove crops from draft').click());
-    button('Save draft changes').focus();
-    await click('Save draft changes');
-    assert.equal(f().draftWrites.length, 1, 'the second save went through');
-    assert.ok(!planRows().includes(document.activeElement), 'focus does not jump to a plan row');
-  },
-);
+test('a failed planting-method save leaves no focus behind for the next save', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  await open(transplantReadinessFixture());
+  await editDraft();
+  await click('Plan draft');
+  const transplant = planCards('Transplant')[0];
+  await act(async () => transplant.querySelector('summary').click());
+  f().failing('saveDraft', Error('Save refused'));
+  await change(transplant.querySelector('select'), 'direct');
+  assert.match(currentForm().textContent, /Save refused/);
+  f().draftSave = undefined;
+  const sowing = planCards('Seedbed sowing')[0];
+  if (!sowing.open) await act(async () => sowing.querySelector('summary').click());
+  await act(async () => rowButton(sowing, 'Remove crops from draft').click());
+  button('Save draft changes').focus();
+  await click('Save draft changes');
+  assert.equal(f().draftWrites.length, 1, 'the second save went through');
+  assert.ok(!planRows().includes(document.activeElement), 'focus does not jump to a plan row');
+});

@@ -16,25 +16,28 @@ import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import { saveDraft } from '@/features/actual-state/api/draftRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
-import type { Plan } from '@/features/planning/types/planDraftTypes';
+import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { DraftRefresh } from './useDraftRefresh';
 
 export type DraftSave = {
-  /** Saves the draft, with `seedbedOverride` as its seedbed when given. Resolves to whether it was saved. */
-  savePlan: (seedbedOverride?: DraftSeedbed) => Promise<boolean>;
+  /**
+   * Saves the draft, with `seedbedOverride` as its seedbed when given, and focuses the planting row
+   * of `focus` once the plan is rebuilt. Resolves to whether it was saved.
+   */
+  savePlan: (seedbedOverride?: DraftSeedbed, focus?: RefreshContext['focus']) => Promise<boolean>;
   chooseEstablishment: (scope: Suggestion, method: 'direct' | 'transplant') => void;
 };
 
 /** Saves the draft behind the plan, then rebuilds the plan from it. */
-export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment }: DraftRefresh): DraftSave {
+export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): DraftSave {
   const { t } = useI18n();
   const { source, review, garden, context, stagedRemovals, editableRows, seedbedEdited, isSaving, setSaving } = plan;
   const { setPending, setError, setRows, setInitialRows, setStagedRemovals, setSaved } = plan;
 
-  async function savePlan(seedbedOverride?: DraftSeedbed) {
+  async function savePlan(seedbedOverride?: DraftSeedbed, focus?: RefreshContext['focus']) {
     if (!plan.reference.loaded && stagedRemovals.some(({ row }) => row.activityType === 'transplant')) {
       setError(t('seedbed.loadingSurvival'));
       return false;
@@ -105,6 +108,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment 
         keepSowings,
         removedKeys,
         editedRows: seedbedEdited ? plan.baseRows : editableRows,
+        focus,
       };
       plan.setRefreshContext(next);
       return await refreshSavedPlan(next);
@@ -122,7 +126,6 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment 
     if (!scope.bedId || !scope.areaId) return;
     const cropKeys = plan.scopedTransplantOptions(scope).map((line) => plantSelectionKey(line.plant));
     if (!cropKeys.length) return;
-    focusEstablishment({ bedId: scope.bedId, areaId: scope.areaId });
     void savePlan(
       setEstablishment(garden.seedbed ?? emptySeedbed, {
         bedId: scope.bedId,
@@ -130,6 +133,7 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan, focusEstablishment 
         cropKeys,
         method,
       }),
+      { bedId: scope.bedId, areaId: scope.areaId },
     );
   }
 
