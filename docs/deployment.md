@@ -444,6 +444,11 @@ Configure the production URL in the production Supabase Auth settings.
 
 ## Release smoke checks
 
+Run `npm run test:browser` on the local stack first: it signs in, creates a
+garden, draws a bed in a draft, schedules and records its layout work, and
+reads the recorded garden on a computer and on a phone (see
+[Verify changes](architecture.md#verify-changes)). Then check by hand:
+
 - Sign up/sign in, test confirmation redirects when enabled, and reload the app.
 - Use two test accounts to verify owner/editor access, a stale draft save, and
   access revocation. Verify catalogue writes separately with an administrator.

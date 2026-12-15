@@ -1,0 +1,103 @@
+/*
+ * The steps the smoke tests take through the app, each by the labels a person
+ * reads. Each test signs in as its own new account (see local-stack.mjs).
+ */
+
+import { test as base, expect } from '@playwright/test';
+
+import { computer } from '../../../playwright.config.mjs';
+import { createAccount, deleteAccount } from './local-stack.mjs';
+
+/** A test with `account`: a new confirmed account, deleted with its gardens afterwards. */
+export const test = base.extend({
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a test asks for from this pattern
+  account: async ({}, provide) => {
+    const account = await createAccount();
+    await provide(account);
+    await deleteAccount(account);
+  },
+});
+
+export { expect };
+
+/** Today as the calendars name a day, such as "Dec 15, 2026". */
+export const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+export async function signIn(page, { email, password }) {
+  await page.goto('/');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeHidden();
+}
+
+/** Signs in on a computer next to the test's own browser, for work a phone cannot do. */
+export async function onComputer(browser, baseURL, work) {
+  const context = await browser.newContext({ ...computer, baseURL });
+  try {
+    await work(await context.newPage());
+  } finally {
+    await context.close();
+  }
+}
+
+/** Creates a garden from the empty list. A computer then shows its actual state, a phone its recap. */
+export async function createGarden(page, name = 'Smoke garden', { phone = false } = {}) {
+  await page.getByRole('button', { name: 'Create a garden' }).click();
+  const form = page.getByRole('dialog', { name: 'Create garden' });
+  await form.getByLabel('Garden name').fill(name);
+  await form.getByLabel('Width (cm)').fill('600');
+  await form.getByLabel('Length (cm)').fill('400');
+  await form.getByLabel('Region').selectOption({ label: 'Lombardia' });
+  await form.getByRole('button', { name: 'Create garden' }).click();
+  if (phone) await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+  else await expect(page.getByRole('button', { name: 'Open drafts' })).toBeVisible();
+}
+
+export async function newDraft(page, name = 'Spring') {
+  await page.getByRole('button', { name: 'Open drafts' }).click();
+  await page.getByRole('button', { name: 'New draft' }).click();
+  await page.getByLabel('Draft name').fill(name);
+  await page.getByRole('region', { name: 'Choose draft' }).getByRole('button', { name: 'New draft' }).click();
+  await expect(page.getByRole('button', { name: 'Add bed' })).toBeVisible();
+}
+
+/** The drawing of the garden on screen, named by what it holds. */
+export const gardenDrawing = (page) => page.getByRole('region', { name: /^(Recorded garden|Garden), \d+ cm wide/ });
+
+export async function addBed(page, name = 'Herbs') {
+  await page.getByRole('button', { name: 'Add bed' }).click();
+  const form = page.getByRole('region', { name: 'Add bed' });
+  await form.getByLabel('Name').fill(name);
+  await form.getByLabel('Width (cm)').fill('120');
+  await form.getByLabel('Length (cm)').fill('200');
+  await form.getByRole('button', { name: 'Add bed' }).click();
+  await expect(gardenDrawing(page)).toHaveAccessibleName(/1 bed\./);
+}
+
+export async function openPlanner(page) {
+  await page.getByRole('button', { name: 'Plan draft' }).click();
+  await expect(page.getByRole('heading', { name: 'Plan draft' })).toBeVisible();
+}
+
+/** Dates the draft's layout work today and schedules it. */
+export async function scheduleLayoutToday(page) {
+  await page.getByRole('region', { name: 'Undated' }).getByRole('button', { name: 'Layout work' }).click();
+  const card = page.getByRole('group', { name: 'Layout work' });
+  await card.getByRole('button', { name: new RegExp(`^${today()}`) }).click();
+  await card.getByRole('button', { name: 'Schedule', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('“Layout work” was scheduled.');
+}
+
+/** Records the scheduled work of the bed as done today. */
+export async function recordDone(page, bed = 'Herbs') {
+  await page.getByRole('group', { name: bed }).getByRole('button', { name: 'Record done' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Record done' });
+  await dialog.getByLabel('I confirm this work is done').check();
+  await dialog.getByRole('button', { name: 'Record done' }).click();
+  await expect(page.getByRole('status')).toHaveText('“Layout work” was recorded.');
+}
+
+export async function showActualState(page) {
+  await page.getByRole('combobox', { name: 'Garden state' }).selectOption({ label: 'Actual state' });
+}

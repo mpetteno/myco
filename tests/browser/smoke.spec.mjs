@@ -1,0 +1,109 @@
+import {
+  addBed,
+  createGarden,
+  expect,
+  gardenDrawing,
+  newDraft,
+  onComputer,
+  openPlanner,
+  recordDone,
+  scheduleLayoutToday,
+  showActualState,
+  signIn,
+  test,
+  today,
+} from './support/garden.mjs';
+
+test('a new account signs in to an empty list of gardens', { tag: '@phone' }, async ({ page, account }) => {
+  await signIn(page, account);
+  await expect(page.getByRole('heading', { name: 'Your gardens' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create a garden' })).toBeVisible();
+});
+
+test('a new garden opens on its actual state, with nothing recorded', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await expect(page.getByRole('button', { name: /Current garden: Smoke garden/ })).toBeVisible();
+  await expect(page.getByText('No completed garden state has been recorded on or before this date.')).toBeVisible();
+});
+
+test('a bed drawn in a draft is still there after a reload', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await page.reload();
+  await expect(gardenDrawing(page)).toHaveAccessibleName(/1 bed\./);
+});
+
+test("a draft's layout work is scheduled on the chosen day", async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await openPlanner(page);
+  await scheduleLayoutToday(page);
+  await expect(
+    page
+      .getByRole('region', { name: 'Month calendar' })
+      .first()
+      .getByRole('button', { name: new RegExp(`^${today()}, 1 activity`) }),
+  ).toBeVisible();
+});
+
+test('recorded layout work puts the bed in the actual state', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await openPlanner(page);
+  await scheduleLayoutToday(page);
+  await recordDone(page);
+  await page.reload();
+  await showActualState(page);
+  await expect(gardenDrawing(page)).toHaveAccessibleName(/^Recorded garden, .* 1 bed\./);
+});
+
+test('the actual state shows recorded work without a reload', async ({ page, account }) => {
+  test.fail(true, 'red: after recording from the planner, Actual state keeps the view from before (Stage 2)');
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await openPlanner(page);
+  await scheduleLayoutToday(page);
+  await recordDone(page);
+  await page.getByRole('button', { name: 'Back to draft' }).click();
+  await showActualState(page);
+  await expect(gardenDrawing(page)).toHaveAccessibleName(/^Recorded garden, .* 1 bed\./, { timeout: 5000 });
+});
+
+test(
+  'on a phone, a new garden opens on its recap, with nothing recorded',
+  { tag: '@phone' },
+  async ({ page, account }) => {
+    await signIn(page, account);
+    await createGarden(page, 'Smoke garden', { phone: true });
+    await expect(page.getByText('No garden layout has been recorded yet.')).toBeVisible();
+  },
+);
+
+test(
+  'on a phone, a bed recorded on a computer is in the recap',
+  { tag: '@phone' },
+  async ({ page, browser, baseURL, account }) => {
+    await onComputer(browser, baseURL, async (computer) => {
+      await signIn(computer, account);
+      await createGarden(computer);
+      await newDraft(computer);
+      await addBed(computer);
+      await openPlanner(computer);
+      await scheduleLayoutToday(computer);
+      await recordDone(computer);
+    });
+    await signIn(page, account);
+    await expect(page.getByRole('heading', { name: 'Beds', level: 2 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Herbs', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Layout work .* · Herbs$/ })).toBeVisible();
+  },
+);

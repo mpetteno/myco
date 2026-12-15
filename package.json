@@ -24,6 +24,7 @@
     "test:repository": "node --test \"tests/repository/**/*.test.mjs\"",
     "test:database": "node --test --test-global-setup=tests/support/global-setup.mjs \"tests/database/**/*.test.mjs\"",
     "test:architecture": "node --test --test-global-setup=tests/support/global-setup.mjs \"tests/architecture/**/*.test.mjs\"",
+    "test:browser": "playwright test",
     "lint": "node scripts/lint/baseline.mjs",
     "lint:baseline": "node scripts/lint/baseline.mjs --update",
     "format": "oxfmt",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.16",
+    "@playwright/test": "1.66.0",
     "@supabase/server": "1.10.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/deno": "2.7.0",

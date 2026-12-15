@@ -251,6 +251,17 @@ Tests are grouped by what they need to run, then by app area:
 | `tests/repository/` | repositories against a Supabase client with mocked HTTP | `npm run test:repository` |
 | `tests/database/` | migrations, row security and RPCs in PGlite, one folder per migration | `npm run test:database` |
 | `tests/architecture/` | static rules about the code and the tests | `npm run test:architecture` |
+| `tests/browser/` | smoke tests of the real app in Chromium, on a computer and a phone, against the local Supabase stack | `npm run test:browser` (not part of `npm test`) |
+
+The browser smoke tests need the local stack (`npm run db:start`, with the
+migrations applied) and start the dev server themselves. Each test signs in as
+a new confirmed account it makes through the local stack's admin API and
+deletes afterwards with its gardens; `tests/browser/support/local-stack.mjs`
+refuses any stack that is not on this machine. They are run before each
+release, not on every push. A phone test carries the `@phone` tag; the phone
+shows a garden's recap, so a phone test does the editing in a computer's
+browser first (`onComputer`). A known bug is marked with `test.fail(true,
+'red: …')`, which keeps the run green and fails once the bug is fixed.
 
 `tests/architecture/test-layout.test.mjs` fails when a test file sits outside
 these folders or uses another category's harness. It also checks the name of
