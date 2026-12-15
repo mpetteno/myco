@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -83,9 +83,14 @@ const save = (
 const remove = (id, version, request = crypto.randomUUID(), garden = gardenId) =>
   db.query('select public.delete_garden_record($1,$2,$3,$4)', [garden, id, version, request]);
 
+// The owner's correction of the first record, which makes it version 2.
+const correctFirst = () => save(firstId, 1, correctionRequest, '2026-01-02', corrected, 'Corrected entry');
+
 const gardenVersion = async () => (await one('select version from public.gardens where id=$1', [gardenId])).version;
 
-before(async () => {
+// A garden shared with the editor, with a first layout record, a bed record and a later
+// layout record; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'outsider@example.test' },
   });
@@ -110,9 +115,15 @@ before(async () => {
   await recordDraft(proposal, laterId, '2026-03-01', 'Later');
   laterBefore = await record(laterId);
   bedBefore = await record(bedRecordId);
+  return { db, gardenId, laterBefore, bedBefore };
 });
 
-after(() => db.close());
+beforeEach(async () => {
+  ({ db, gardenId, laterBefore, bedBefore } = await setup());
+  await db.as(owner);
+});
+
+afterEach(() => db.close());
 
 test('a bed record keeps the other beds as they were recorded, not as the draft proposes them', async () => {
   assert.equal(bedBefore.kind, 'bed');
@@ -175,6 +186,7 @@ test('record corrections save a revision copy and preserve later records', async
 });
 
 test('stale edits and reused request IDs cannot overwrite a correction, and retries do not add revisions', async () => {
+  await correctFirst();
   await rejectsWith(save(firstId, 1, crypto.randomUUID(), '2026-01-02', original), '40001');
   assert.equal(
     (await save(firstId, 1, correctionRequest, '2026-01-02', corrected, 'Corrected entry')).rows[0].version,
@@ -220,10 +232,10 @@ test('a bed record correction changes only its own bed and leaves the garden and
   assert.deepEqual(saved.scene, document);
   assert.equal(await gardenVersion(), before);
   assert.deepEqual(await record(laterId), laterBefore);
-  bedBefore = saved;
 });
 
 test('invalid geometry, planting, dates and changes of record scope roll back atomically', async () => {
+  await correctFirst();
   const before = await record(firstId);
   for (const document of [
     { ...original, dimensions: { widthCm: 0, lengthCm: 500 } },
@@ -252,6 +264,7 @@ test('invalid geometry, planting, dates and changes of record scope roll back at
 });
 
 test('shared editors can correct history, while outsiders, revoked editors, anonymous access and direct writes are denied', async () => {
+  await correctFirst();
   await db.as(editor);
   const edited = (await save(laterId, 1, crypto.randomUUID(), '2026-03-01', laterBefore.scene, 'Editor correction'))
     .rows[0];
@@ -268,7 +281,6 @@ test('shared editors can correct history, while outsiders, revoked editors, anon
   await rejectsWith(save(firstId, 2, crypto.randomUUID(), '2026-01-02', corrected), '42501');
   await db.as(null, 'anon');
   await rejectsWith(save(firstId, 2, crypto.randomUUID(), '2026-01-02', corrected), '42501');
-  await db.as(owner);
 });
 
 test('a bed record cannot create an overlapping garden on its date', async () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111',
@@ -18,7 +18,8 @@ const location = {
   regionCode: 'IT-25',
 };
 
-before(async () => {
+// An administrator, two crops of one family, a cultivar and its living mulch; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
@@ -47,9 +48,14 @@ before(async () => {
       [living, crop, cultivar],
     )
   ).rows[0].id;
+  return { db, family, crop, otherCrop, cultivar, calendar, living, organic, material };
 });
 
-after(() => db.close());
+beforeEach(
+  async () => ({ db, family, crop, otherCrop, cultivar, calendar, living, organic, material } = await setup()),
+);
+
+afterEach(() => db.close());
 
 test('new catalogue tables allow authenticated reading, restrict writes and metadata, and deny anonymous access', async () => {
   const tables = [

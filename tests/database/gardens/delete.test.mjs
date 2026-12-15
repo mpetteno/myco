@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -160,7 +160,8 @@ async function fill(id) {
   ]);
 }
 
-before(async () => {
+// Two filled gardens of the owner, one to delete and one to keep; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
   });
@@ -177,9 +178,11 @@ before(async () => {
   other = await create('Keep this garden');
   await fill(garden);
   await fill(other);
+  return { db, garden, other };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db, garden, other } = await setup()));
+afterEach(() => db.close());
 
 test('only the owner can delete; direct writes and anonymous calls remain blocked', async () => {
   for (const user of [editor, outsider]) {
@@ -207,8 +210,8 @@ test('stale revisions preserve all garden data and invalid revision inputs are r
 
 test('confirmed owner deletion cascades everything the garden owns, preserving other gardens and allowing retries', async () => {
   await db.as(owner);
-  await remove(2);
-  await remove(2);
+  await remove(1);
+  await remove(1);
   await db.as(null);
   for (const table of owned) assert.equal(await count(table), 0, table);
   assert.equal(Number((await one('select count(*) from public.gardens where id=$1', [garden])).count), 0);

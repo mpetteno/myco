@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const [owner, editor, outsider] = Array.from({ length: 3 }, () => crypto.randomUUID());
@@ -78,15 +78,18 @@ const scene = (gardenId, date, beds, composters) =>
     [gardenId, date, { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds, composters }],
   );
 
-before(async () => {
-  db = await createDatabase({
+// Three accounts, the catalogue and the owner as its administrator; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'outsider@example.test' },
   });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [owner]);
+  return { db };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db } = await setup()));
+afterEach(() => db.close());
 
 test('garden notes allow shared editing, stable retries, and revision-checked removal', async () => {
   await db.as(owner);

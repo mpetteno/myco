@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -11,7 +11,8 @@ const unconfirmed = '44444444-4444-4444-8444-444444444444';
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 let db, gardenId, privateId;
 
-before(async () => {
+// Two gardens of the owner, neither shared yet; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'Editor@example.test', [outsider]: 'outsider@example.test' },
     unconfirmedUsers: { [unconfirmed]: 'unconfirmed@example.test' },
@@ -27,12 +28,28 @@ before(async () => {
     ).rows[0].id;
   gardenId = await create('Shared garden');
   privateId = await create('Private garden');
+  return { db, gardenId, privateId };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db, gardenId, privateId } = await setup()));
+afterEach(() => db.close());
+
 const share = (id, email) => db.query('select public.share_garden($1,$2)', [id, email]);
 const unshare = (id, userId) => db.query('select public.unshare_garden($1,$2)', [id, userId]);
 const members = (id) => db.query('select * from public.list_garden_members($1)', [id]);
+
+// The owner shares the garden with the editor and saves a draft in it.
+async function shareWithDraft() {
+  await db.as(owner);
+  await share(gardenId, 'editor@example.test');
+  await db.query('select * from public.save_garden_draft($1,$2,null,$3,$4,$5)', [
+    gardenId,
+    crypto.randomUUID(),
+    crypto.randomUUID(),
+    'Plan',
+    { name: 'Shared garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [] },
+  ]);
+}
 
 test('owner shares by exact, case-insensitive confirmed email and duplicate sharing is harmless', async () => {
   await db.as(owner);
@@ -48,6 +65,8 @@ test('owner shares by exact, case-insensitive confirmed email and duplicate shar
 });
 
 test('editor sees the shared garden and can change its name, region and drafts with version protection', async () => {
+  await db.as(owner);
+  await share(gardenId, 'editor@example.test');
   await db.as(editor);
   assert.deepEqual((await db.query('select id from public.gardens')).rows, [{ id: gardenId }]);
   assert.deepEqual((await db.query('select user_id from public.garden_members')).rows, [{ user_id: editor }]);
@@ -94,6 +113,7 @@ test('editor sees the shared garden and can change its name, region and drafts w
 });
 
 test('editors cannot manage sharing, enumerate users, transfer ownership or change revisions', async () => {
+  await shareWithDraft();
   await db.as(editor);
   await rejectsWith(share(gardenId, 'outsider@example.test'), '42501');
   await rejectsWith(unshare(gardenId, editor), '42501');
@@ -114,6 +134,7 @@ test('editors cannot manage sharing, enumerate users, transfer ownership or chan
 });
 
 test('outsiders and anonymous clients cannot view or edit shared gardens or use sharing RPCs', async () => {
+  await shareWithDraft();
   await db.as(outsider);
   assert.equal((await db.query('select id from public.gardens')).rows.length, 0);
   assert.equal((await db.query('select user_id from public.garden_members')).rows.length, 0);
@@ -134,6 +155,9 @@ test('outsiders and anonymous clients cannot view or edit shared gardens or use 
 });
 
 test('owner can revoke access immediately and later share again while retaining ownership', async () => {
+  await shareWithDraft();
+  await db.as(editor);
+  assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 1);
   await db.as(owner);
   await unshare(gardenId, editor);
   await unshare(gardenId, editor);
@@ -141,7 +165,7 @@ test('owner can revoke access immediately and later share again while retaining 
   await db.as(editor);
   assert.equal((await db.query('select id from public.gardens where id=$1', [gardenId])).rows.length, 0);
   assert.equal(
-    (await db.query("update public.gardens set name='Revoked edit' where id=$1 and version=2 returning id", [gardenId]))
+    (await db.query("update public.gardens set name='Revoked edit' where id=$1 and version=1 returning id", [gardenId]))
       .rows.length,
     0,
   );

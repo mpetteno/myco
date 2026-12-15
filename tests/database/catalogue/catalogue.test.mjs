@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111';
 const reader = '22222222-2222-4222-8222-222222222222';
 let db, familyA, familyB, plantA, plantB, ruleId;
 
-before(async () => {
+// Two families, two crops and a rule, made by the administrator; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [admin]);
   await db.as(admin);
@@ -27,9 +28,11 @@ before(async () => {
     await db.query("insert into public.plant_types(name,family_id) values ('Type B',$1) returning id", [familyB])
   ).rows[0].id;
   ruleId = (await insertRule(['plant', plantA], ['family', familyB])).rows[0].id;
+  return { db, familyA, familyB, plantA, plantB, ruleId };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db, familyA, familyB, plantA, plantB, ruleId } = await setup()));
+afterEach(() => db.close());
 
 async function insertRule(first, second, relationship = 'companion') {
   const [a, b] = [`${first[0]}:${first[1]}`, `${second[0]}:${second[1]}`].sort();

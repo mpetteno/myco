@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111';
 let db, crop, cultivar, living, gardenId;
 
-before(async () => {
-  db = await createDatabase({ users: { [admin]: 'admin@example.test' } });
+// A living-mulch crop and variety, and the administrator's garden; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({ users: { [admin]: 'admin@example.test' } });
   await seedCatalogue(db);
   const family = (await db.query("insert into public.plant_families(name) values('Family') returning id")).rows[0].id;
   crop = (
@@ -31,9 +32,15 @@ before(async () => {
       [admin, 'Living test', { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
     )
   ).rows[0].id;
+  return { db, crop, cultivar, living, gardenId };
 });
 
-after(() => db.close());
+beforeEach(async () => {
+  ({ db, crop, cultivar, living, gardenId } = await setup());
+  await db.as(admin);
+});
+
+afterEach(() => db.close());
 
 // A crop used directly as living mulch: the material is derived from the crop, not a catalogue row.
 const material = (variety = false) => ({
@@ -120,11 +127,9 @@ test('derived living material is accepted only while eligible and existing snaps
       false,
     );
   }
-  await db.as(admin);
 });
 
 test('cultivar eligibility follows overrides and prevents forged derived identifiers', async () => {
-  await enable('plant_types', crop, true);
   await save(scene(material(true)));
   await enable('plant_cultivars', cultivar, false);
   await rejectsWith(save(scene(material(true))), '23514');

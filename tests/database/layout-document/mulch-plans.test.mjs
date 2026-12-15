@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { areaPlan, bed, rows, unplanted } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { chips, mulchPlan, straw } from '../../support/fixtures/mulch.mjs';
@@ -13,23 +13,26 @@ const editor = '22222222-2222-4222-8222-222222222222';
 const draftId = crypto.randomUUID();
 let db, gardenId;
 
-before(async () => {
-  db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test' } });
+// The owner's garden shared with the editor; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test' } });
   await seedCatalogue(db);
   await db.as(owner);
-  gardenId = (
+  const gardenId = (
     await db.query(
       'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
       [owner, 'Existing garden', { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
     )
   ).rows[0].id;
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
+  return { db, gardenId };
 });
 
-after(async () => {
-  await db.close();
-  cleanupModules();
-});
+beforeEach(async () => ({ db, gardenId } = await setup()));
+
+afterEach(() => db.close());
+
+after(cleanupModules);
 
 // Mulch is stored on the areas of a bed's plan. Ground that is only covered is
 // a prepared area with nothing planted.
@@ -50,6 +53,12 @@ const save = async (beds, version) =>
       scene(...beds),
     ])
   ).rows[0];
+
+// The owner saves the draft with one bare bed, as version 1.
+async function startDraft() {
+  await db.as(owner);
+  return save([bed], null);
+}
 
 const stored = async () =>
   (await db.query('select document,version from public.garden_drafts where id=$1', [draftId])).rows[0];
@@ -113,7 +122,7 @@ test('database and client reject off-grid, cropped, overlapping, duplicate and m
   assert.equal(await serverValid([{ ...narrow, areaPlan: areaPlan(covered()) }]), false);
   // Mulch saved beside the plan, as older versions of the app did, is not accepted.
   assert.equal(await serverValid([{ ...bed, mulchPlan: mulchPlan() }]), false);
-  await db.as(owner);
+  await startDraft();
   const before = await stored();
   for (const beds of [
     [{ ...bed, areaPlan: areaPlan(covered({ xCm: 1 })) }],
@@ -139,7 +148,7 @@ test('client and database agree on adjacent areas with independent, repeatable m
 });
 
 test('mulch-only plans can be saved and cleared; revoked editors and anonymous users cannot reach the garden or its validation', async () => {
-  await db.as(owner);
+  await startDraft();
   const { version } = await stored();
   const mulched = await save([{ ...bed, areaPlan: areaPlan(covered()) }], version);
   assert.equal(mulched.version, version + 1);

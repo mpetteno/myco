@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const owner = '11111111-1111-4111-8111-111111111111',
@@ -89,7 +89,8 @@ const record = (draft, options = {}) =>
     options.bed ?? null,
   ]);
 
-before(async () => {
+// The owner's garden shared with the editor, and the outsider's own garden; each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'outsider@example.test' },
   });
@@ -99,9 +100,16 @@ before(async () => {
   await user(owner);
   garden = await createGarden(owner, 'Garden');
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
+  return { db, garden, other };
 });
 
-after(() => db.close());
+// Each test starts as the owner.
+beforeEach(async () => {
+  ({ db, garden, other } = await setup());
+  await user(owner);
+});
+
+afterEach(() => db.close());
 
 test('independent drafts have optimistic versions, payload-aware retries, validation and editor access', async () => {
   const id = crypto.randomUUID(),
@@ -126,7 +134,6 @@ test('independent drafts have optimistic versions, payload-aware retries, valida
     { user_id: owner, display_label: 'owner@example.test' },
   ]);
   assert.equal((await row('select version from public.gardens where id=$1', [garden])).version, 1);
-  await user(owner);
 });
 
 test('scheduling freezes the draft; later changes and deletion of the draft cannot change completion', async () => {
@@ -251,7 +258,6 @@ test('recording is atomic, retry-safe and scoped; historical corrections preserv
 });
 
 test('RLS and RPCs deny outsiders, anonymous access, direct writes and cross-garden draft references', async () => {
-  await user(owner);
   const draft = await save(crypto.randomUUID()),
     task = await plan(draft, { type: 'care' }),
     info = await review(draft);
@@ -276,11 +282,9 @@ test('RLS and RPCs deny outsiders, anonymous access, direct writes and cross-gar
   await rejectsWith(db.query('select * from public.garden_drafts'), '42501');
   await rejectsWith(db.query('select * from public.garden_activities'), '42501');
   await rejectsWith(save(crypto.randomUUID()), '42501');
-  await user(owner);
 });
 
 test('a bed completion that no longer fits the recorded garden rolls back and leaves its activity planned', async () => {
-  await user(owner);
   const plot = await createGarden(owner, 'Conflict garden');
   const start = await save(crypto.randomUUID(), null, doc, crypto.randomUUID(), plot);
   await record(start, { garden: plot, date: '2026-11-20' });

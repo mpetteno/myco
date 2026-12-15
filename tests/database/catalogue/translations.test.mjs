@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111',
@@ -37,7 +37,22 @@ const translation = async (locale) =>
     ])
   ).rows[0];
 
-before(async () => {
+// The administrator saves the Italian name and note: Italian version 1.
+async function saveItalian() {
+  await db.as(admin);
+  return save('it', { name: 'Coltura di prova', notes: 'Nota italiana' });
+}
+
+// Then a custom English name (English version 1) and an Italian revision (Italian version 2).
+async function saveBothLanguages() {
+  await saveItalian();
+  await save('en', { name: 'Custom English' });
+  await save('it', { name: null, notes: '' }, 1);
+}
+
+// A crop with guidance, a reader's garden, and the canonical rows a translation must not change;
+// each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
   await db.query('insert into public.catalogue_administrators(user_id) values($1)', [admin]);
@@ -66,9 +81,12 @@ before(async () => {
     ],
   );
   beforeRows = await canonical();
+  return { db, family, crop, guidance, sourceVersion, beforeRows };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db, family, crop, guidance, sourceVersion, beforeRows } = await setup()));
+
+afterEach(() => db.close());
 
 test('every translatable entry is listed with its source text, version and references', async () => {
   await db.as(reader);
@@ -108,8 +126,7 @@ test('readers can browse translations while only administrators can write throug
       [crop],
     );
   await rejectsWith(direct(), '42501');
-  await db.as(admin);
-  const row = await save('it', { name: 'Coltura di prova', notes: 'Nota italiana' });
+  const row = await saveItalian();
   assert.equal(row.version, 1);
   assert.equal(row.source_version, sourceVersion);
   assert.equal(row.fields.name, 'Coltura di prova');
@@ -139,7 +156,7 @@ test('anonymous access is denied for the view, the table and the save RPC', asyn
 });
 
 test('translation and source revisions reject stale writers without overwriting other languages', async () => {
-  await db.as(admin);
+  await saveItalian();
   await rejectsWith(save('it', { name: 'Stale' }, 0), '40001');
   const english = await save('en', { name: 'Custom English' });
   assert.equal(english.version, 1);
@@ -151,7 +168,7 @@ test('translation and source revisions reject stale writers without overwriting 
 });
 
 test('two-language saves are atomic and duplicate languages, unsupported fields and invalid text are rejected', async () => {
-  await db.as(admin);
+  await saveBothLanguages();
   await rejectsWith(
     batch([
       { locale: 'en', expected_version: 1, fields: { name: 'Must roll back' } },

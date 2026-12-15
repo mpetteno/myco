@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 // Two databases built from the same migrations: `source` plays production with a
@@ -120,24 +120,47 @@ async function administratorEdits(db) {
     order by e.entity, e.entry_id`);
 }
 
-before(async () => {
-  source = await build();
-  await administratorEdits(source);
-  target = await build();
-  gardenId = (
+// Production's catalogue with the administrator's edits; each test gets its own copy.
+const sourceCopy = databaseCopies(async () => {
+  const db = await build();
+  await administratorEdits(db);
+  return { db };
+});
+
+// A developer's database: the starter catalogue and one garden; each test gets its own copy.
+const targetCopy = databaseCopies(async () => {
+  const db = await build();
+  const gardenId = (
     await row(
-      target,
+      db,
       `insert into public.gardens(owner_id, name, width_cm, length_cm, location)
     values ($1, 'Developer garden', 500, 500, $2) returning id`,
       [reader, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
     )
   ).id;
+  return { db, gardenId };
 });
 
-after(async () => {
+beforeEach(async () => {
+  ({ db: source } = await sourceCopy());
+  ({ db: target, gardenId } = await targetCopy());
+});
+
+afterEach(async () => {
   await source.close();
   await target.close();
 });
+
+// The target imports the source's catalogue, as a developer copying production would.
+async function importSourceIntoTarget() {
+  await source.as(admin);
+  const data = throughFile(await exportCatalogue(source));
+  await source.as();
+  await target.as();
+  await enableImport(target);
+  await target.as(admin);
+  await importCatalogue(target, data);
+}
 
 test('the catalogue table list covers every public table and follows foreign keys', async () => {
   const catalogue = (await row(source, 'select private.catalogue_tables() as tables')).tables;
@@ -265,9 +288,7 @@ test('invalid files are rejected without changing the catalogue', async () => {
 });
 
 test('exports from another schema version load: missing tables stay empty and unknown columns are reported', async () => {
-  await target.as();
-  await enableImport(target);
-  await target.as(admin);
+  await importSourceIntoTarget();
   const data = throughFile(await exportCatalogue(target));
   delete data.tables.preparation_rates;
   data.tables.plant_families = data.tables.plant_families.map((family) => ({ ...family, retired_column: 'x' }));

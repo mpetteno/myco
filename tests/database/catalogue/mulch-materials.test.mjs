@@ -1,29 +1,32 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 
 const admin = '11111111-1111-4111-8111-111111111111';
 const reader = '22222222-2222-4222-8222-222222222222';
 let db, mulchId, organic, starterCount;
 
-before(async () => {
-  db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
+// The catalogue, an administrator and one mulch type, Straw; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({ users: { [admin]: 'admin@example.test', [reader]: 'reader@example.test' } });
   await seedCatalogue(db);
-  starterCount = (await db.query('select count(*)::int as count from public.mulch_types')).rows[0].count;
-  organic = (await db.query("select id from public.mulch_categories where code='organic'")).rows[0].id;
+  const starterCount = (await db.query('select count(*)::int as count from public.mulch_types')).rows[0].count;
+  const organic = (await db.query("select id from public.mulch_categories where code='organic'")).rows[0].id;
   await db.query('insert into public.catalogue_administrators(user_id) values ($1)', [admin]);
   await db.as(admin);
-  mulchId = (
+  const mulchId = (
     await db.query(
       "insert into public.mulch_types(name,notes,category_id) values ('Straw','Dry material',$1) returning id",
       [organic],
     )
   ).rows[0].id;
+  return { db, mulchId, organic, starterCount };
 });
 
-after(() => db.close());
+beforeEach(async () => ({ db, mulchId, organic, starterCount } = await setup()));
+afterEach(() => db.close());
 
 test('signed-in readers can browse mulch types but cannot create, edit, delete or promote themselves', async () => {
   await db.as(reader);
@@ -116,6 +119,7 @@ test('anonymous users are denied and the existing administrator role can be gran
   );
   assert.equal(
     (await db.query('select count(*)::int as count from public.mulch_types')).rows[0].count,
-    starterCount + 2,
+    starterCount + 1,
+    'only Straw was added: the reader wrote nothing while not an administrator',
   );
 });

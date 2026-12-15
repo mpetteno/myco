@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -107,7 +107,9 @@ const complete = (task, values = {}) =>
     values.confirmed ?? true,
   ]);
 
-before(async () => {
+// The owner's recorded garden, shared with the editor, with a mulch draft; and the
+// outsider's own garden with a draft. Each test gets its own copy.
+const setup = databaseCopies(async () => {
   db = await createDatabase({
     users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test', [outsider]: 'other@example.test' },
   });
@@ -131,9 +133,16 @@ before(async () => {
     null,
   ]);
   draft = await saveDraft(garden, scene([layer]));
+  return { db, garden, other, draft, otherDraft };
 });
 
-after(() => db.close());
+// Each test starts as the owner.
+beforeEach(async () => {
+  ({ db, garden, other, draft, otherDraft } = await setup());
+  await user(owner);
+});
+
+afterEach(() => db.close());
 
 test('work that changes nothing in the garden is metadata only: scheduling, revising, cancelling and completing add no records', async () => {
   await user(owner);
@@ -400,6 +409,9 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
 });
 
 test('revoked editors lose access and garden deletion removes activities and the calendar subscription', async () => {
+  // Work in the outsider's garden, which the deletion must leave alone.
+  await user(outsider);
+  await schedule({ title: 'Another garden' }, otherDraft);
   await user(owner);
   const task = await schedule();
   await db.query('select public.unshare_garden($1,$2)', [garden, editor]);

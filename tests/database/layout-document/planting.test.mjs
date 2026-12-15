@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, afterEach, beforeEach, test } from 'node:test';
 
-import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { createDatabase, databaseCopies, rejectsWith } from '../../support/database.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, planV5, snapshot } from '../../support/fixtures/planting.mjs';
@@ -13,24 +13,26 @@ const editor = '22222222-2222-4222-8222-222222222222';
 const draftId = crypto.randomUUID();
 let db, gardenId;
 
-before(async () => {
-  db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test' } });
+// The owner's garden shared with the editor; each test gets its own copy.
+const setup = databaseCopies(async () => {
+  const db = await createDatabase({ users: { [owner]: 'owner@example.test', [editor]: 'editor@example.test' } });
   await seedCatalogue(db);
   await db.as(owner);
-  gardenId = (
+  const gardenId = (
     await db.query(
       'insert into public.gardens(owner_id,name,width_cm,length_cm,location) values($1,$2,500,500,$3) returning id',
       [owner, 'Fixture garden', { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' }],
     )
   ).rows[0].id;
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
-  await db.as();
+  return { db, gardenId };
 });
 
-after(async () => {
-  await db.close();
-  cleanupModules();
-});
+beforeEach(async () => ({ db, gardenId } = await setup()));
+
+afterEach(() => db.close());
+
+after(cleanupModules);
 
 // One crop in rows: the plan a bed gets when a gardener picks a crop for an area.
 const area = ({ plant, plantSpacingCm = 30, ...values } = {}) =>
@@ -53,6 +55,12 @@ const saveBeds = async (beds, version) =>
       scene(beds),
     ])
   ).rows[0];
+
+// The owner saves the draft with a planted bed moved to x 20, as version 1.
+async function startDraft() {
+  await db.as(owner);
+  return saveBeds([{ ...bed, xCm: 20, areaPlan: cropPlan() }], null);
+}
 
 const stored = async () =>
   (await db.query('select document,version from public.garden_drafts where id=$1', [draftId])).rows[0];
@@ -151,12 +159,12 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
     );
     assert.equal(await serverValid({ ...cropPlan(), version: legacy.version }), false);
   }
-  await db.as(owner);
+  const { version } = await startDraft();
   for (const value of [cropPlan(area({ xCm: 1 })), oversized, { ...cropPlan(), version: 5 }])
-    await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], 2), '22023');
-  await rejectsWith(saveBeds([{ ...bed, plantingPlan: planV5() }], 2), '22023');
+    await rejectsWith(saveBeds([{ ...bed, areaPlan: value }], version), '22023');
+  await rejectsWith(saveBeds([{ ...bed, plantingPlan: planV5() }], version), '22023');
   const loaded = await stored();
-  assert.equal(loaded.version, 2);
+  assert.equal(loaded.version, version);
   assert.equal(loaded.document.beds[0].xCm, 20, 'failed saves leave the previous layout intact');
 });
 
@@ -206,8 +214,7 @@ test('database accepts independent directions and custom row counts, rejecting i
   }
   const tiny = { widthCm: 25, lengthCm: 25 };
   assert.equal(await agree(cropPlan(area({ ...tiny, rowCount: null })), tiny), false);
-  await db.as(owner);
-  const version = (await stored()).version;
+  const { version } = await startDraft();
   const saved = await saveBeds([{ ...bed, areaPlan: draft }], version);
   assert.deepEqual(saved.document.beds[0].areaPlan, draft);
 });
@@ -267,8 +274,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
 });
 
 test('bed resizing cannot crop saved planting areas, plans can be cleared, and revoked editors lose access', async () => {
-  await db.as(owner);
-  const version = (await stored()).version;
+  const { version } = await startDraft();
   await rejectsWith(saveBeds([{ ...bed, widthCm: 95, areaPlan: cropPlan() }], version), '22023');
   const cleared = await saveBeds([bed], version);
   assert.equal(cleared.version, version + 1);
