@@ -428,28 +428,24 @@ test('a remembered draft does not open over a new draft once the drafts load', a
   assert.match(visible('[data-page-header] h1')[0].textContent, /New design/);
 });
 
-test(
-  'a remembered draft that opens after a failed work load keeps the work error',
-  { todo: 'red: the late draft clears the work error while the calendar stays hidden (Stage 2)' },
-  async () => {
-    await open();
-    await editDraft();
-    await act(async () => root.unmount());
-    let release;
-    const list = new Promise((resolve) => {
-      release = resolve;
-    });
-    await open({
-      draftListLoad: () => list,
-      timelineLoad: async () => {
-        throw Error('Could not load work');
-      },
-    });
-    const workError = () => visible('[role="alert"]').find((item) => /Could not load work/.test(item.textContent));
-    assert.ok(workError(), 'the work error shows');
-    await act(async () => release());
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.match(visible('[data-page-header] h1')[0].textContent, /Spring/);
-    assert.ok(workError(), 'the work error stays');
-  },
-);
+test('a remembered draft that opens after a failed work load keeps the work error', async () => {
+  await open();
+  await editDraft();
+  await act(async () => root.unmount());
+  let release;
+  const list = new Promise((resolve) => {
+    release = resolve;
+  });
+  await open({
+    draftListLoad: () => list,
+    timelineLoad: async () => {
+      throw Error('Could not load work');
+    },
+  });
+  const workError = () => visible('[role="alert"]').find((item) => /Could not load work/.test(item.textContent));
+  assert.ok(workError(), 'the work error shows');
+  await act(async () => release());
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.match(visible('[data-page-header] h1')[0].textContent, /Spring/);
+  assert.ok(workError(), 'the work error stays');
+});

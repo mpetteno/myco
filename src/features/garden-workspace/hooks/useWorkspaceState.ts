@@ -123,7 +123,7 @@ export function useWorkspaceWork(active: boolean): WorkspaceWork {
   const [seedbedEvents, setSeedbedEvents] = useState<readonly SeedbedEvent[]>();
   const [seedbedError, setSeedbedError] = useState(false);
   const [workLoaded, setWorkLoaded] = useState(false);
-  const [workError, setWorkError] = useState(false);
+  const [workFailure, setWorkFailure] = useState('');
   const today = useCalendarToday(active);
   return {
     today,
@@ -137,7 +137,8 @@ export function useWorkspaceWork(active: boolean): WorkspaceWork {
     setSeedbedError,
     workLoaded,
     setWorkLoaded,
-    workError,
-    setWorkError,
+    workError: !!workFailure,
+    workFailure,
+    setWorkFailure,
   };
 }

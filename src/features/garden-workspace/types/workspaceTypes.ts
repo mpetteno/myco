@@ -122,8 +122,10 @@ export type WorkspaceWork = {
   setSeedbedError: Setter<boolean>;
   workLoaded: boolean;
   setWorkLoaded: Setter<boolean>;
+  /** Whether the last work load failed; `workFailure` is its message, kept until a load succeeds. */
   workError: boolean;
-  setWorkError: Setter<boolean>;
+  workFailure: string;
+  setWorkFailure: Setter<string>;
 };
 
 export type WorkspaceDraftList = {

@@ -93,11 +93,9 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     if (seedbed.status === 'fulfilled') ws.setSeedbedEvents(seedbed.value);
     ws.setSeedbedError(seedbed.status === 'rejected');
     ws.setWorkLoaded(true);
-    ws.setWorkError(work.status === 'rejected');
-    if (work.status === 'rejected') {
-      fail(work.reason);
-      return;
-    }
+    // The failure keeps its own message: a later action clears the shared error, not this one.
+    ws.setWorkFailure(work.status === 'rejected' ? storageErrorText(timelineError(work.reason), t) : '');
+    if (work.status === 'rejected') return;
     ws.setTasks(work.value.tasks);
     ws.setEvents(work.value.events);
     if (!updateInspection || inspectionRequest !== ws.inspectionRequest()) return;

@@ -138,7 +138,7 @@ export function useWorkspaceScreens(ws: Workspace): WorkspaceScreens {
     inline: action?.surface && ['copy', 'rename', 'revise'].includes(action.kind) ? action.surface : undefined,
     editorActive,
     editorHidden: !!notes || fullOpen || !!action || !!ws.discard || !!chooserOpen,
-    feedbackMessage: ws.error || (!editorActive && ws.draftError),
+    feedbackMessage: ws.error || ws.workFailure || (!editorActive && ws.draftError),
     viewingCurrentLayout:
       page === 'inspect' &&
       inspection.kind === 'recorded' &&

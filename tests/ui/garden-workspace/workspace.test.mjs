@@ -624,24 +624,20 @@ test('after a save refused for good, discarding changes leaves for the gardens s
   assert.ok(document.querySelector('dialog[open]'), 'Choose garden must open the picker');
 });
 
-test(
-  'choosing a draft after a failed work load keeps the work error and its Refresh',
-  { todo: 'red: a guarded action clears the work error (Stage 2)' },
-  async () => {
-    await open({
-      timelineLoad: async () => {
-        throw Error('Could not load work');
-      },
-    });
-    const workError = () => visible('[role="alert"]').find((item) => /Could not load work/.test(item.textContent));
-    assert.ok(workError(), 'the work error shows');
-    await editDraft();
-    assert.ok(workError(), 'the work error stays');
-    f().timelineLoad = undefined;
-    await act(async () =>
-      [...workError().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
-    );
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    assert.equal(workError(), undefined);
-  },
-);
+test('choosing a draft after a failed work load keeps the work error and its Refresh', async () => {
+  await open({
+    timelineLoad: async () => {
+      throw Error('Could not load work');
+    },
+  });
+  const workError = () => visible('[role="alert"]').find((item) => /Could not load work/.test(item.textContent));
+  assert.ok(workError(), 'the work error shows');
+  await editDraft();
+  assert.ok(workError(), 'the work error stays');
+  f().timelineLoad = undefined;
+  await act(async () =>
+    [...workError().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+  );
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  assert.equal(workError(), undefined);
+});
