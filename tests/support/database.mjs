@@ -35,7 +35,7 @@ async function schemaSources() {
 export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {}) {
   const path = process.env[MIGRATED_DATABASE_DUMP];
   if (path) dump ??= readFile(path).then((bytes) => new Blob([bytes]));
-  const db = withSession(path ? await PGlite.create({ loadDataDir: await dump }) : await migratedDatabase());
+  const db = path ? withSession(await PGlite.create({ loadDataDir: await dump })) : await migratedDatabase();
   const accounts = [
     [users, new Date()],
     [unconfirmedUsers, null],
@@ -48,12 +48,17 @@ export async function createDatabase({ users = {}, unconfirmedUsers = {} } = {})
   return db;
 }
 
-/** A new database with the Supabase stand-in and every migration applied. */
-export async function migratedDatabase() {
+/**
+ * A new database with the Supabase stand-in and every migration applied.
+ * `platform` is SQL run between the two, for a test of what a hosting
+ * platform adds to the stand-in.
+ */
+export async function migratedDatabase({ platform } = {}) {
   const db = new PGlite();
   sources ??= schemaSources();
-  for (const sql of await sources) await db.exec(sql);
-  return db;
+  const [standIn, ...migrations] = await sources;
+  for (const sql of [standIn, platform ?? '', ...migrations]) await db.exec(sql);
+  return withSession(db);
 }
 
 /**

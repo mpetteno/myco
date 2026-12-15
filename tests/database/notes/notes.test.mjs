@@ -230,6 +230,28 @@ test('photo policies and cleanup preserve committed images and revoke access wit
   );
 });
 
+test('a member cannot stage a photo path someone else staged', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  await share(gardenId);
+  const image = crypto.randomUUID();
+  assert.equal(await stage(gardenId, image), false);
+  await db.as(editor);
+  await rejectsWith(stage(gardenId, image), 'P4631');
+});
+
+test('a note photo cannot be uploaded after its staging window closes', async () => {
+  await db.as(owner);
+  const gardenId = await garden();
+  const image = crypto.randomUUID();
+  const path = `${gardenId}/${image}`;
+  await stage(gardenId, image);
+  await db.as(null);
+  await db.query("update public.photo_uploads set collect_after=now() - interval '1 second' where path=$1", [path]);
+  await db.as(owner);
+  await rejectsWith(upload(path), '42501');
+});
+
 test('seedbed notes use the current garden crop balance and survive after a group is depleted', async () => {
   await db.as(owner);
   const gardenId = await garden();

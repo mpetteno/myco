@@ -278,10 +278,21 @@ test('RLS and RPCs deny outsiders, anonymous access, direct writes and cross-gar
   await rejectsWith(complete(task), '42501');
   await rejectsWith(complete({ ...task, garden_id: other }), 'P0002');
   await rejectsWith(db.query('select public.delete_garden_draft($1,$2,1)', [other, draft.id]), '42501');
+  // Naming the draft under the outsider's own garden does not let them overwrite it.
+  await rejectsWith(save(draft.id, 1, doc, crypto.randomUUID(), other), '42501');
+  await user(owner);
+  assert.deepEqual((await row('select document from public.garden_drafts where id=$1', [draft.id])).document, doc);
   await db.as(null, 'anon');
   await rejectsWith(db.query('select * from public.garden_drafts'), '42501');
   await rejectsWith(db.query('select * from public.garden_activities'), '42501');
   await rejectsWith(save(crypto.randomUUID()), '42501');
+});
+
+test('deleting a draft with a stale version is refused and keeps the draft', async () => {
+  const draft = await save(crypto.randomUUID());
+  await save(draft.id, 1, { ...doc, name: 'Changed' });
+  await rejectsWith(db.query('select public.delete_garden_draft($1,$2,1)', [garden, draft.id]), '40001');
+  assert.equal((await row('select version from public.garden_drafts where id=$1', [draft.id])).version, 2);
 });
 
 test('a bed completion that no longer fits the recorded garden rolls back and leaves its activity planned', async () => {

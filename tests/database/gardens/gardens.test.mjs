@@ -65,6 +65,17 @@ test('RLS prevents reading, updating or creating a garden for a different owner'
     0,
   );
   await rejectsWith(insert(owner), '42501');
+  // Without `returning`, the read policy does not run on the new row: only the insert policy stops it.
+  await rejectsWith(
+    db.query('insert into public.gardens(owner_id,name,width_cm,length_cm,location) values ($1,$2,500,300,$3)', [
+      owner,
+      'Planted garden',
+      location,
+    ]),
+    '42501',
+  );
+  await db.as(owner);
+  assert.equal((await db.query('select id from public.gardens')).rows.length, 1);
   await db.as(null, 'anon');
   await rejectsWith(db.query('select id from public.gardens'), '42501');
 });
@@ -162,8 +173,16 @@ test('rejects invalid layouts and overlapping beds wherever a layout is saved', 
     { widthCm: 9007199254741000, lengthCm: 300 },
   ])
     await rejectsWith(saveDraft(gardenId, [], dimensions), '22023');
-  const touching = await saveDraft(gardenId, [bed, { ...bed, id: 'bed-2', xCm: 100 }]);
-  assert.equal(touching.rows[0].document.beds.length, 2);
+  // Beds that share an edge do not overlap, whichever is listed first.
+  const right = { ...bed, id: 'bed-2', xCm: 100 },
+    below = { ...bed, id: 'bed-2', yCm: 100 };
+  for (const beds of [
+    [bed, right],
+    [right, bed],
+    [bed, below],
+    [below, bed],
+  ])
+    assert.equal((await saveDraft(gardenId, beds)).rows[0].document.beds.length, 2, JSON.stringify(beds));
   // Tables are written only through the functions above.
   await rejectsWith(db.query('update public.garden_drafts set title=$1', ['Direct']), '42501');
   await rejectsWith(db.query('delete from public.garden_drafts'), '42501');

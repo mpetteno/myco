@@ -446,3 +446,14 @@ test('revoked editors lose access and garden deletion removes activities and the
   assert.equal((await db.query('select count(*) from public.gardens where id=$1', [other])).rows[0].count, 1);
   assert.equal(await count('garden_activities', other), 1);
 });
+
+test('another member cannot reuse a request id to schedule activities', async () => {
+  const request = crypto.randomUUID();
+  await user(owner);
+  const scheduled = await schedule({ request });
+  assert.equal((await schedule({ request })).id, scheduled.id, 'the same person may retry');
+  await user(editor);
+  await rejectsWith(schedule({ request }), '22023');
+  await user(owner);
+  assert.equal(await count('garden_activities'), 1);
+});

@@ -222,6 +222,19 @@ test('a bed record correction changes only its own bed and leaves the garden and
     ),
     '22023',
   );
+  await rejectsWith(
+    save(
+      bedRecordId,
+      1,
+      crypto.randomUUID(),
+      '2026-02-03',
+      { ...document, dimensions: { ...document.dimensions, widthCm: document.dimensions.widthCm + 100 } },
+      'Correct planting',
+      'bed',
+      bed.id,
+    ),
+    '22023',
+  );
   const saved = (
     await save(bedRecordId, 1, crypto.randomUUID(), '2026-02-03', document, 'Correct planting', 'bed', bed.id)
   ).rows[0];
