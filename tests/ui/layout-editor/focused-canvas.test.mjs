@@ -29,7 +29,7 @@ writeFileSync(
   export const Line=()=>null;
   export const Rect=props=>{if(props.fill)globalThis.__focusRect=props;return null};export const Shape=()=>null;
   export const Circle=(props)=>{globalThis.__focusHandles.push(props);return null};
-  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
+  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;(globalThis.__focusShapes??={})[bed.id]=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
@@ -783,7 +783,6 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
           },
         },
         mode: { resizing: true },
-        focus: { area: { kind: 'planting', id: area.id } },
       };
     await act(async () => root.render(createElement(AreaPlanCanvas, props)));
     const camera = cameraSnapshot(),
@@ -805,11 +804,12 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
       handle.onDragStart();
       handle.onDragMove({ target: node });
     });
-    assert.equal(globalThis.__focusShown.widthCm, 110);
+    assert.equal(globalThis.__focusShapes[area.id].widthCm, 110);
+    assert.equal(globalThis.__focusShapes.other.widthCm, 90);
     assert.deepEqual(cameraSnapshot(), camera);
     node.position({ x: 170, y: 100 });
     await act(async () => handle.onDragMove({ target: node }));
-    assert.equal(globalThis.__focusShown.widthCm, 110);
+    assert.equal(globalThis.__focusShapes[area.id].widthCm, 110);
     assert.equal(node.x(), 110);
     await act(async () => handle.onDragEnd({ target: node }));
     assert.equal(commits.at(-1).widthCm, 110);

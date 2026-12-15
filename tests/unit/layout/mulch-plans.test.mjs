@@ -89,7 +89,7 @@ test('mulch rendering punches a union of physical 5 cm circles after all area fi
   assert.equal(context.globalCompositeOperation, 'source-over');
 });
 
-test('focused mulch surfaces use the area resolution and translate physical cm instead of enlarging a blurry whole-bed image', () => {
+test('a mulch surface is drawn at the screen resolution of the whole bed', () => {
   const previousDocument = globalThis.document,
     previousWindow = globalThis.window,
     transforms = [];
@@ -111,22 +111,13 @@ test('focused mulch surfaces use the area resolution and translate physical cm i
   globalThis.window = { devicePixelRatio: 2 };
   try {
     model.createMulchSurface(mulchPlan(), [], {
-      bed: { widthCm: 10000, lengthCm: 10000 },
+      bed: { widthCm: 10, lengthCm: 20 },
       pixelsPerCm: 30,
       preview: null,
-      bounds: {
-        xCm: 150,
-        yCm: 50,
-        widthCm: 10,
-        lengthCm: 20,
-      },
     });
     assert.equal(surface.width, 600);
     assert.equal(surface.height, 1200);
-    assert.deepEqual(transforms, [
-      ['scale', 60, 60],
-      ['translate', -150, -50],
-    ]);
+    assert.deepEqual(transforms, [['scale', 60, 60]]);
   } finally {
     globalThis.document = previousDocument;
     globalThis.window = previousWindow;

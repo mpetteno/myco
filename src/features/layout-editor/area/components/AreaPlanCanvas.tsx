@@ -9,13 +9,11 @@ import { useCatalogueText } from '@/features/catalogue/localization/components/C
 import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
 import type {
   AreaCanvasCamera,
-  AreaCanvasFocus,
   AreaCanvasHandlers,
   AreaCanvasMode,
   AreaCanvasSelection,
 } from '@/features/layout-editor/area/types/areaCanvas';
 import { handleAreaCanvasKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
-import { getAreaViewport } from '@/features/layout-editor/area/utils/areaViewport';
 import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
 import { usePlanCamera } from '@/features/layout-editor/camera/hooks/usePlanCamera';
 import { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
@@ -31,9 +29,6 @@ import { AreaCanvasStage } from './AreaCanvasStage';
 import { AreaContentOverlay } from './AreaContentOverlay';
 import { AreaSurfaceOverlay } from './AreaSurfaceOverlay';
 
-// How much of the view a zoomed-onto area fills when no zoom is given.
-const DEFAULT_FOCUS_ZOOM = 0.8;
-
 type Props = {
   bed: Bed;
   plan: BedAreaPlan;
@@ -41,25 +36,14 @@ type Props = {
   handlers: AreaCanvasHandlers;
   camera?: AreaCanvasCamera;
   mode?: AreaCanvasMode;
-  focus?: AreaCanvasFocus;
   plantSelection?: PlantCanvasSelection;
 };
 
-export function AreaPlanCanvas({
-  bed,
-  plan,
-  selection,
-  handlers,
-  camera: cameraInput,
-  mode,
-  focus,
-  plantSelection,
-}: Props) {
+export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraInput, mode, plantSelection }: Props) {
   const { selectedId, onSelect, keyboard: keyboardSelection = false } = selection;
   const { onBounds, onOpenArea } = handlers;
   const { command: cameraCommand, panning = false } = cameraInput ?? {};
   const { readOnly = false, resizing = false } = mode ?? {};
-  const focusId = focus?.area.id;
   const { t } = useI18n();
   const canvasId = useScopedId('bed-area-canvas');
   const display = useCatalogueText();
@@ -71,20 +55,14 @@ export function AreaPlanCanvas({
     { dimensions: bed, targets: plan.areas, size: sizePx },
     { command: cameraCommand, panning },
   );
-  const focalArea = plan.areas.find((area) => area.id === focusId);
-  const view = focalArea ? getAreaViewport(focalArea, sizePx, focus?.zoom ?? DEFAULT_FOCUS_ZOOM) : camera.view;
+  const view = camera.view;
   const { setTransient, shown, preview, selected, index, row, measurements } = useAreaCanvasScene(
     { plan, bed, selectedId },
     camera.gesturing,
   );
   const beds = useMemo(() => rectangles(plan, t, display), [plan, t, display]);
-  const visible = useMemo(
-    () => (focusId !== undefined ? beds.filter((area) => area.id === focusId) : beds),
-    [beds, focusId],
-  );
-  const keyboardEnabled = !focus && (!readOnly || keyboardSelection);
-  const canInteract = () =>
-    !focus && !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
+  const keyboardEnabled = !readOnly || keyboardSelection;
+  const canInteract = () => !panning && !camera.blocked.current && Date.now() >= camera.suppressClickUntil.current;
   const select = (id: string | null, activate = true) => {
     if (!plantSelection?.areaId && canInteract()) onSelect(id, { activate });
   };
@@ -115,7 +93,7 @@ export function AreaPlanCanvas({
         aria-label={`${t('editor.canvasArea', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
         onKeyDown={
           keyboardEnabled && !panning && !plantSelection?.areaId
-            ? (event) => handleAreaCanvasKey(event, visible, selectedId, onSelect)
+            ? (event) => handleAreaCanvasKey(event, beds, selectedId, onSelect)
             : undefined
         }
         className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panCursor(panning, camera.gesturing)}`}
@@ -124,7 +102,7 @@ export function AreaPlanCanvas({
           <AreaCanvasStage stage={stage} size={sizePx} view={view} bed={bed} dark={dark} onTap={tapCanvas}>
             <BedDrawing
               key={camera.gesturing ? 'camera' : 'edit'}
-              beds={visible}
+              beds={beds}
               scene={{ garden: bed, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg }}
               edits={{
                 readOnly: readOnly || panning || camera.gesturing,
@@ -143,25 +121,15 @@ export function AreaPlanCanvas({
                 selectedId,
                 onSelect: select,
                 onPreview: setTransient,
-                onOpen:
-                  focus || plantSelection
-                    ? undefined
-                    : (id) => {
-                        select(id);
-                        onOpenArea?.({ kind: 'planting', id });
-                      },
+                onOpen: plantSelection
+                  ? undefined
+                  : (id) => {
+                      select(id);
+                      onOpenArea?.({ kind: 'planting', id });
+                    },
               }}
               overlays={{
-                surface: (
-                  <AreaSurfaceOverlay
-                    plan={shown}
-                    bed={bed}
-                    points={preview.points}
-                    view={view}
-                    dark={dark}
-                    bounds={focalArea}
-                  />
-                ),
+                surface: <AreaSurfaceOverlay plan={shown} bed={bed} points={preview.points} view={view} dark={dark} />,
                 content: (
                   <AreaContentOverlay
                     bed={bed}

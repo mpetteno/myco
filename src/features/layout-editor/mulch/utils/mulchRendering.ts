@@ -5,7 +5,6 @@
  * plants or the grid. See docs/mulch.md, "Layers attached to an area".
  */
 
-import type { BedBounds } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { MulchLayer, BedMulchPlan, MulchArea } from '@/domain/layout/mulchPlan';
 import { PLANT_CLEARANCE_RADIUS_CM } from '@/domain/layout/mulchPlan';
@@ -14,12 +13,11 @@ import { mulchColors } from '@/shared/theme/canvasPalette';
 
 export type MulchLayerPreview = { areaId: string; layerId: string } | null;
 
-/** How a mulch surface is drawn: the bed it covers, the scale, a layer being previewed and the part shown. */
+/** How a mulch surface is drawn: the bed it covers, the scale and a layer being previewed. */
 export type MulchSurfaceView = {
   readonly bed: GardenDimensions;
   readonly pixelsPerCm: number;
   readonly preview: MulchLayerPreview;
-  readonly bounds?: BedBounds;
 };
 
 export function mulchColor(id: string): string {
@@ -62,19 +60,18 @@ export function paintMulch(
 export function createMulchSurface(
   plan: BedMulchPlan,
   points: readonly PlantPoint[],
-  { bed, pixelsPerCm, preview, bounds = { ...bed, xCm: 0, yCm: 0 } }: MulchSurfaceView,
+  { bed, pixelsPerCm, preview }: MulchSurfaceView,
 ): HTMLCanvasElement {
   const surface = document.createElement('canvas');
   const scalePxPerCm = Math.min(
     pixelsPerCm * (window.devicePixelRatio || 1),
-    4096 / Math.max(bounds.widthCm, bounds.lengthCm),
+    4096 / Math.max(bed.widthCm, bed.lengthCm),
   );
-  surface.width = Math.max(1, Math.ceil(bounds.widthCm * scalePxPerCm));
-  surface.height = Math.max(1, Math.ceil(bounds.lengthCm * scalePxPerCm));
+  surface.width = Math.max(1, Math.ceil(bed.widthCm * scalePxPerCm));
+  surface.height = Math.max(1, Math.ceil(bed.lengthCm * scalePxPerCm));
   const context = surface.getContext('2d');
   if (context) {
     context.scale(scalePxPerCm, scalePxPerCm);
-    context.translate(-bounds.xCm, -bounds.yCm);
     paintMulch(context, plan, points, preview);
   }
   return surface;
