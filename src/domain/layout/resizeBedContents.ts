@@ -8,8 +8,7 @@
 import { english } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
-import { rowAreas } from './areaPlan';
-import type { BedAreaPlan } from './areaPlan';
+import { plannedLayout, rowAreas } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed, BedBounds } from './bed';
 import { snapToGridCm, GRID_SIZE_CM, isOnGridCm } from './garden';
@@ -62,22 +61,10 @@ export function resizeBedContents(
 // Areas are judged by their layout, not by what is in the ground: a row area whose layout held
 // plants must still hold some, and one whose layout held none may stay empty.
 function plantingFit(original: Bed, resized: Bed, t: Translator): string | null {
-  const preview = previewPlanting(layoutOnly(resized.areaPlan!), resized, undefined, t);
+  const preview = previewPlanting(plannedLayout(resized.areaPlan!), resized, undefined, t);
   if (preview.error) return preview.error;
-  const before = previewPlanting(layoutOnly(original.areaPlan!), original).counts;
+  const before = previewPlanting(plannedLayout(original.areaPlan!), original).counts;
   return preview.counts.some((area, index) => !area.plants && before[index]?.plants)
     ? t('planting.validation.eachFit')
     : null;
-}
-
-// The plan with every row area laid out in full, whatever was planted or is still waiting.
-function layoutOnly(plan: BedAreaPlan): BedAreaPlan {
-  return {
-    ...plan,
-    areas: plan.areas.map((area) => {
-      if (area.kind !== 'rows') return area;
-      const { pendingTransplantCropKeys: _pending, occupiedPlantPositions: _occupied, ...layout } = area;
-      return layout;
-    }),
-  };
 }

@@ -40,10 +40,13 @@ export function useAreaCanvasScene(
       : plan;
   const cropColors = useGardenCropColors([{ ...bed, areaPlan: shown }]);
   const rows = rowAreas(shown);
-  const preview = rows.length ? previewPlanting(shown, bed, cropColors) : { points: [], rowGuides: [] };
+  // One preview serves the drawing and the measurements of the selected row.
+  const planting = rows.length ? previewPlanting(shown, bed, cropColors) : undefined;
+  const preview = planting ?? { points: [], rowGuides: [] };
   const selected = shown.areas.find((area) => area.id === selectedId),
     index = rows.findIndex((area) => area.id === selectedId);
   const row: PatternRowArea | undefined = rows[index],
-    measurements = row ? getEditorAreaMeasurements(shown, row, bed, shown.areas) : [];
+    measurements =
+      row && planting ? getEditorAreaMeasurements(shown, row, bed, { obstacles: shown.areas, preview: planting }) : [];
   return { setTransient, shown, preview, selected, index, row, measurements };
 }

@@ -21,6 +21,14 @@ export const clearanceSideLabels = {
   left: 'editor.left',
 } as const satisfies Record<ClearanceSide, TranslationKey>;
 
+/** The message that names each side within a sentence, in lower case. */
+export const clearanceSideNames = {
+  top: 'editor.sideTop',
+  right: 'editor.sideRight',
+  bottom: 'editor.sideBottom',
+  left: 'editor.sideLeft',
+} as const satisfies Record<ClearanceSide, TranslationKey>;
+
 export type PlantClearances = Partial<Readonly<Record<ClearanceSide, number>>>;
 
 /** What the clearances of a row depend on: its own values and the smallest distance its crops allow. */

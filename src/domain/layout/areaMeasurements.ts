@@ -5,16 +5,13 @@
  * See docs/planting.md, "Placement and overrides".
  */
 
-import { rowAreas, rowClearances } from './areaPlan';
+import { plannedLayout, rowAreas, rowClearances } from './areaPlan';
 import type { BedAreaPlan, PatternRowArea } from './areaPlan';
-import { balancedAreaLayout } from './balancedAreaLayout';
-import type { RowLayoutArea } from './balancedAreaLayout';
 import type { GardenDimensions } from './garden';
 import { effectiveClearances } from './plantClearances';
 import type { ClearanceSide } from './plantClearances';
 import { previewPlanting } from './plantingGeometry';
 import type { PlantingPreview } from './plantingGeometry';
-import { MAX_PREVIEW_PLANTS } from './plantingPlan';
 import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
@@ -44,10 +41,17 @@ type AreaFrame = {
 
 type AreaPoint = PlantingPreview['points'][number];
 
-/** The distances of one row area as the plan lays it out: borders, row gaps and plant gaps. */
-export function getAreaMeasurements(plan: BedAreaPlan, area: PatternRowArea, bed: GardenDimensions): AreaMeasurement[] {
-  const preview = previewPlanting(plan, bed),
-    index = rowAreas(plan).findIndex((row) => row.id === area.id);
+/**
+ * The distances of one row area as the plan lays it out: borders, row gaps and plant gaps.
+ * `preview` is previewPlanting of the plan, which a caller that has it passes.
+ */
+export function getAreaMeasurements(
+  plan: BedAreaPlan,
+  area: PatternRowArea,
+  bed: GardenDimensions,
+  preview: PlantingPreview = previewPlanting(plan, bed),
+): AreaMeasurement[] {
+  const index = rowAreas(plan).findIndex((row) => row.id === area.id);
   const points = preview.points.filter((point) => point.areaIndex === index);
   if (preview.error || !points.length) return [];
   const frame = areaFrame(area);
@@ -61,37 +65,25 @@ export function getAreaMeasurements(plan: BedAreaPlan, area: PatternRowArea, bed
   ];
 }
 
-/** The distance from each edge of a row area to its plants, from the area's own layout alone.
- * Unlike getAreaMeasurements it ignores the rest of the plan and which positions are occupied. */
-export function layoutClearances(area: RowLayoutArea): Partial<Record<ClearanceSide, number>> {
-  const layout = balancedAreaLayout(area);
-  if (
-    layout.error ||
-    layout.rows < 1 ||
-    layout.columns < 1 ||
-    !Number.isFinite(layout.rows) ||
-    !Number.isFinite(layout.columns) ||
-    layout.rows * layout.columns > MAX_PREVIEW_PLANTS
-  )
-    return {};
-  const { alongWidth, alongStart, columns, plantStep, rows, rowPosition } = layout;
-  const alongOrigin = alongWidth ? area.xCm : area.yCm,
-    acrossOrigin = alongWidth ? area.yCm : area.xCm;
-  const alongSize = alongWidth ? area.widthCm : area.lengthCm,
-    acrossSize = alongWidth ? area.lengthCm : area.widthCm;
-  const rowStart = Math.abs(rowPosition(0) - acrossOrigin),
-    rowEnd = Math.abs(acrossOrigin + acrossSize - rowPosition(rows - 1));
-  const plantStart = Math.abs(alongStart - alongOrigin),
-    plantEnd = Math.abs(alongOrigin + alongSize - (alongStart + (columns - 1) * plantStep));
-  return alongWidth
-    ? { top: rowStart, bottom: rowEnd, left: plantStart, right: plantEnd }
-    : { left: rowStart, right: rowEnd, top: plantStart, bottom: plantEnd };
+/**
+ * The distance from each side of a row area to its plants as planned: every position of its
+ * layout, planted, waiting or cleared, as the clearance fields edit them. The fields and the bed
+ * recap both show this. No side has a value when the plan's rows cannot be laid out. `layout` is
+ * previewPlanting of plannedLayout(plan), which a caller showing several areas works out once.
+ */
+export function areaClearances(
+  plan: BedAreaPlan,
+  area: PatternRowArea,
+  bed: GardenDimensions,
+  layout: PlantingPreview = previewPlanting(plannedLayout(plan), bed),
+): Partial<Record<ClearanceSide, number>> {
+  return actualClearances(getAreaMeasurements(plan, area, bed, layout), area);
 }
 
 export function actualClearances(
   measurements: readonly AreaMeasurement[],
   area: { rowDirection: RowDirection },
-): Record<string, number | undefined> {
+): Partial<Record<ClearanceSide, number>> {
   const sides = area.rowDirection === 'width' ? ['top', 'bottom', 'left', 'right'] : ['left', 'right', 'top', 'bottom'];
   return Object.fromEntries(
     ['row-start', 'row-end', 'plant-start', 'plant-end'].map((id, index) => [

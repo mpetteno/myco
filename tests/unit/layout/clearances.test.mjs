@@ -140,27 +140,23 @@ test('a row gap in an alternating pattern with a crop waiting is judged by the c
   assert.equal(gaps[0].warning, false);
 });
 
-test(
-  'the clearances shown for a row are its planned layout, whatever is planted, for one crop or several',
-  { todo: 'red: the clearance fields and the bed recap show different clearances (Stage 2)' },
-  () => {
-    const shown = (plan, area, size = bed) => model.areaClearances(plan, area, size);
-    const single = row({ rowCount: 2 });
-    const planned = shown(areaPlan(single), single);
-    assert.ok(Object.values(planned).every((value) => typeof value === 'number'));
-    // The first row is cleared: what is shown stays the planned layout.
-    const secondRow = model
-      .previewPlanting(areaPlan(single), bed)
-      .points.filter((point) => point.rowIndex === 1)
-      .map((point) => point.positionId);
-    const cleared = { ...single, occupiedPlantPositions: secondRow };
-    assert.deepEqual(shown(areaPlan(cleared), cleared), planned);
-    // Another row area that cannot be laid out leaves every row without values, one crop or several.
-    const entry = (id) => ({ id, plant: { ...snapshot, id: `type-${id}` }, plantSpacingCm: 30 });
-    const mixed = row({ rowCount: 2, pattern: { kind: 'alternating', entries: [entry('a'), entry('b')] } });
-    const broken = row({ id: 'broken', xCm: 100, rowCount: 40 });
-    const wide = { ...bed, widthCm: 200 };
-    for (const area of [single, mixed])
-      assert.ok(Object.values(shown(areaPlan(area, broken), area, wide)).every((value) => value === undefined));
-  },
-);
+test('the clearances shown for a row are its planned layout, whatever is planted, for one crop or several', () => {
+  const shown = (plan, area, size = bed) => model.areaClearances(plan, area, size);
+  const single = row({ rowCount: 2 });
+  const planned = shown(areaPlan(single), single);
+  assert.ok(Object.values(planned).every((value) => typeof value === 'number'));
+  // The first row is cleared: what is shown stays the planned layout.
+  const secondRow = model
+    .previewPlanting(areaPlan(single), bed)
+    .points.filter((point) => point.rowIndex === 1)
+    .map((point) => point.positionId);
+  const cleared = { ...single, occupiedPlantPositions: secondRow };
+  assert.deepEqual(shown(areaPlan(cleared), cleared), planned);
+  // Another row area that cannot be laid out leaves every row without values, one crop or several.
+  const entry = (id) => ({ id, plant: { ...snapshot, id: `type-${id}` }, plantSpacingCm: 30 });
+  const mixed = row({ rowCount: 2, pattern: { kind: 'alternating', entries: [entry('a'), entry('b')] } });
+  const broken = row({ id: 'broken', xCm: 100, rowCount: 40 });
+  const wide = { ...bed, widthCm: 200 };
+  for (const area of [single, mixed])
+    assert.ok(Object.values(shown(areaPlan(area, broken), area, wide)).every((value) => value === undefined));
+});

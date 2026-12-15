@@ -537,7 +537,7 @@ test('area gap guides handle end-to-end mixed rows, partial shared edges and non
   const blockedRows = patternPlan(first, distant);
   assert.equal(
     model
-      .getEditorAreaMeasurements(blockedRows, blockedRows.areas[0], size, [first, blocker, distant])
+      .getEditorAreaMeasurements(blockedRows, blockedRows.areas[0], size, { obstacles: [first, blocker, distant] })
       .some((item) => item.kind === 'area-gap'),
     false,
   );
