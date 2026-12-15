@@ -399,3 +399,20 @@ test('mixed split restarts the pattern with fresh IDs and rejects a further spli
   await key('y');
   assert.deepEqual(canvasProps().plan, plan);
 });
+
+test(
+  'Delete with focus on Copy area keeps the selected area',
+  { todo: 'red: Delete acts with focus outside the drawing (Stage 2)' },
+  async () => {
+    await open([{ ...bed, areaPlan: areaPlan(source()) }]);
+    await click('Edit bed');
+    await openSelectedArea();
+    const copy = button('Copy area');
+    copy.focus();
+    assert.equal((await key('Delete', {}, copy)).defaultPrevented, false);
+    assert.equal(canvasProps().plan.areas.length, 1);
+    document.querySelector('[data-testid="bed-canvas"]').focus();
+    assert.equal((await key('Delete', {})).defaultPrevented, true);
+    assert.equal(canvasProps().plan.areas.length, 0);
+  },
+);
