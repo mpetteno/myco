@@ -1,9 +1,17 @@
-/* Loads the garden's recorded events, so that the amendments of a preparation can show what was spread before. */
+/*
+ * Loads the garden's recorded events, so that the amendments of a preparation can show what was
+ * spread before: again when the revision changes, on retry and when the window regains focus
+ * while the screen is shown. A reload keeps the last events on screen, so the suggestion and the
+ * amount typed in it stay.
+ */
 
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { loadSuggestionHistory } from '@/features/actual-state/api/historyRepository';
+import { useLastGoodLoad } from '@/shared/hooks/useLastGoodLoad';
+import { useLatest } from '@/shared/hooks/useLatest';
+import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 
 export function useAmendmentHistory(
   gardenId: string,
@@ -11,31 +19,22 @@ export function useAmendmentHistory(
   enabled: boolean,
 ): { events: readonly GardenEventSnapshot[] | undefined; loading: boolean; error: boolean; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ key: string; events?: readonly GardenEventSnapshot[] }>();
-  const key = JSON.stringify([gardenId, revision, attempt]);
+  const shown = useLatest(useContext(ScreenShownScope));
+  const history = useLastGoodLoad(enabled ? gardenId : undefined, JSON.stringify([revision, attempt]), () =>
+    loadSuggestionHistory(gardenId),
+  );
   useEffect(() => {
     if (!enabled) return;
-    let active = true;
-    const retry = () => setAttempt((value) => value + 1);
-    window.addEventListener('focus', retry);
-    void loadSuggestionHistory(gardenId).then(
-      (events) => {
-        if (active) setState({ key, events });
-      },
-      () => {
-        if (active) setState({ key });
-      },
-    );
-    return () => {
-      active = false;
-      window.removeEventListener('focus', retry);
+    const reload = () => {
+      if (shown.current) setAttempt((value) => value + 1);
     };
-  }, [enabled, gardenId, key]);
-  const current = state?.key === key ? state : undefined;
+    window.addEventListener('focus', reload);
+    return () => window.removeEventListener('focus', reload);
+  }, [enabled, shown]);
   return {
-    events: current?.events,
-    loading: !current,
-    error: !!current && !current.events,
+    events: history.data,
+    loading: history.loading,
+    error: history.error,
     retry: () => setAttempt((value) => value + 1),
   };
 }

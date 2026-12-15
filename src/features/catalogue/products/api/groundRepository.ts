@@ -1,7 +1,7 @@
 /*
  * Reads and saves products, their categories and preparation rates, straight to their tables,
- * and holds the hook that keeps that catalogue loaded and reloads it when the window regains
- * focus. A refusal is thrown as the database gives it and a stale version as a plain error;
+ * and holds the hook that keeps that catalogue loaded; it reloads on retry or refresh, not on
+ * window focus. A refusal is thrown as the database gives it and a stale version as a plain error;
  * groundErrors.ts chooses the message. See docs/catalogues.md, "Products and preparation".
  */
 
@@ -58,8 +58,6 @@ export function useGroundCatalogue(
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    const retryOnFocus = () => setRevision((value) => value + 1);
-    window.addEventListener('focus', retryOnFocus);
     void loadGroundCatalogue(userId).then(
       (data) => {
         if (active) setResult({ userId, key, data });
@@ -76,7 +74,6 @@ export function useGroundCatalogue(
     );
     return () => {
       active = false;
-      window.removeEventListener('focus', retryOnFocus);
     };
   }, [enabled, key, userId]);
   return {

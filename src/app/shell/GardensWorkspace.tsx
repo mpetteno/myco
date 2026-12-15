@@ -11,6 +11,7 @@ import type { AppUser } from '@/shared/account/appUser';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
 import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
 import { Button } from '@/shared/ui/Button';
@@ -79,72 +80,76 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <FieldScope prefix={catalogueOpen ? 'hidden-gardens-' : ''}>
         <div data-workspace-screen="gardens" hidden={catalogueOpen} inert={catalogueOpen}>
-          {store.active && settled ? (
-            <GardenTimelinePage
-              key={`${store.active.id}:${store.editorVersion}`}
-              user={user}
-              garden={store.active}
-              onCurrentState={rememberCurrentState}
-              onEditorContextChange={setEditorContext}
-              onSaved={store.remember}
-              active={!picking && !catalogueOpen}
-              pickerOpen={picking || catalogueOpen}
-              fullCalendar={{ active: calendarOpen, onBack: back, backLabel }}
-              onOpenCalendar={() => navigate('calendar')}
-              onChooseGardens={openPicker}
-              onDeleteGarden={deleteActiveGarden}
-              onReload={() => store.choose(store.active!.id)}
-              onDiscardChanges={store.retry}
-            />
-          ) : (
-            <AuthShell
-              title={store.loading ? t('workspace.loadingGardens') : t('workspace.yourGardens')}
-              back={
-                phone
-                  ? {
-                      label: t('catalogue.backToGardens'),
-                      onClick: openPicker,
-                      disabled: store.loading || !!store.error,
-                    }
-                  : undefined
-              }
-              actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? openPicker : undefined} />}
-            >
-              <NoGardenStatus
-                loading={store.loading}
-                error={store.error}
-                hasGardens={store.gardens.length > 0}
-                onRetry={store.retry}
-                onChoose={openPicker}
-                onCreate={openCreateForm}
+          <ScreenShownScope value={!catalogueOpen}>
+            {store.active && settled ? (
+              <GardenTimelinePage
+                key={`${store.active.id}:${store.editorVersion}`}
+                user={user}
+                garden={store.active}
+                onCurrentState={rememberCurrentState}
+                onEditorContextChange={setEditorContext}
+                onSaved={store.remember}
+                active={!picking && !catalogueOpen}
+                pickerOpen={picking || catalogueOpen}
+                fullCalendar={{ active: calendarOpen, onBack: back, backLabel }}
+                onOpenCalendar={() => navigate('calendar')}
+                onChooseGardens={openPicker}
+                onDeleteGarden={deleteActiveGarden}
+                onReload={() => store.choose(store.active!.id)}
+                onDiscardChanges={store.retry}
               />
-            </AuthShell>
-          )}
-          {picking && (
-            <Sheet
-              title={creatingGarden || !store.gardens.length ? t('workspace.createGarden') : t('workspace.yourGardens')}
-              dismissible={!changing}
-              onClose={() => setPicking(false)}
-              phone={{ full: creatingGarden || !store.gardens.length }}
-            >
-              <GardensPicker
-                gardens={store.gardens}
-                currentId={store.active?.id}
-                userId={user.id}
-                onRefresh={store.refresh}
-                onPendingChange={setChanging}
-                creating={{ initial: creatingGarden, onChange: setCreatingGarden }}
-                onChoose={async (id) => {
-                  await store.choose(id);
-                  setPicking(false);
-                }}
-                onCreate={async (document, id) => {
-                  await store.create(document, id);
-                  setPicking(false);
-                }}
-              />
-            </Sheet>
-          )}
+            ) : (
+              <AuthShell
+                title={store.loading ? t('workspace.loadingGardens') : t('workspace.yourGardens')}
+                back={
+                  phone
+                    ? {
+                        label: t('catalogue.backToGardens'),
+                        onClick: openPicker,
+                        disabled: store.loading || !!store.error,
+                      }
+                    : undefined
+                }
+                actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? openPicker : undefined} />}
+              >
+                <NoGardenStatus
+                  loading={store.loading}
+                  error={store.error}
+                  hasGardens={store.gardens.length > 0}
+                  onRetry={store.retry}
+                  onChoose={openPicker}
+                  onCreate={openCreateForm}
+                />
+              </AuthShell>
+            )}
+            {picking && (
+              <Sheet
+                title={
+                  creatingGarden || !store.gardens.length ? t('workspace.createGarden') : t('workspace.yourGardens')
+                }
+                dismissible={!changing}
+                onClose={() => setPicking(false)}
+                phone={{ full: creatingGarden || !store.gardens.length }}
+              >
+                <GardensPicker
+                  gardens={store.gardens}
+                  currentId={store.active?.id}
+                  userId={user.id}
+                  onRefresh={store.refresh}
+                  onPendingChange={setChanging}
+                  creating={{ initial: creatingGarden, onChange: setCreatingGarden }}
+                  onChoose={async (id) => {
+                    await store.choose(id);
+                    setPicking(false);
+                  }}
+                  onCreate={async (document, id) => {
+                    await store.create(document, id);
+                    setPicking(false);
+                  }}
+                />
+              </Sheet>
+            )}
+          </ScreenShownScope>
         </div>
       </FieldScope>
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}>

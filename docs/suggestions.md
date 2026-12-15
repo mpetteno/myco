@@ -243,8 +243,12 @@ or unassigned ground in the working plan prompts consideration of mulch or
 green manure; it does not establish today's physical soil condition. Watering
 and feeding are never labelled overdue without task records.
 
-Editing recomputes advice locally. Returning from history, refreshing references,
-and window focus reload the evidence, including corrected/deleted records.
+Editing recomputes advice locally. Returning from history and refreshing
+references reload the evidence, including corrected/deleted records. Window
+focus reads the garden's history again, never the reference or product
+catalogue, and waits while the screen is hidden behind another. While a reload
+runs, and after it fails, the last answer stays on screen: open sections stay
+open and amounts typed in the planner are kept.
 Snapshots and reference data are paginated. Late responses are discarded after
 leaving or switching gardens. A history or reference failure has its own retry
 and does not block plan editing or turn missing evidence into favourable advice.

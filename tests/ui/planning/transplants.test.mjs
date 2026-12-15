@@ -437,18 +437,14 @@ async function amendmentPlanner(t) {
   return { preparation, amendments, labelField, nearby };
 }
 
-test(
-  'window focus keeps the amendment amount and unit typed in the planner',
-  { todo: 'red: window focus throws away what advice and the planner show (Stage 2)' },
-  async (t) => {
-    const { amendments, labelField } = await amendmentPlanner(t);
-    await change(labelField(amendments(), 'Total amount'), '900');
-    await change(labelField(amendments(), 'Unit'), 'kg');
-    await act(async () => window.dispatchEvent(new window.Event('focus')));
-    assert.equal(labelField(amendments(), 'Total amount').value, '900');
-    assert.equal(labelField(amendments(), 'Unit').value, 'kg');
-  },
-);
+test('window focus keeps the amendment amount and unit typed in the planner', async (t) => {
+  const { amendments, labelField } = await amendmentPlanner(t);
+  await change(labelField(amendments(), 'Total amount'), '900');
+  await change(labelField(amendments(), 'Unit'), 'kg');
+  await act(async () => window.dispatchEvent(new window.Event('focus')));
+  assert.equal(labelField(amendments(), 'Total amount').value, '900');
+  assert.equal(labelField(amendments(), 'Unit').value, 'kg');
+});
 
 test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
   const { preparation, amendments, labelField, nearby } = await amendmentPlanner(t);
