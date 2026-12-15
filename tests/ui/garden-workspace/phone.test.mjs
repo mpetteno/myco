@@ -381,7 +381,6 @@ test('phone bed recap lists recorded planting and sowing areas', async () => {
     await click('Back to recap');
     await click('Empty bed');
     assert.match(areas().textContent, /No areas are recorded for this bed/);
-    assert.equal(f().saves.length, 0);
     assert.equal(f().draftWrites, undefined);
   } finally {
     restore();

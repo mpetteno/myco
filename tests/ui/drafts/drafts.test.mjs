@@ -115,7 +115,6 @@ test('all draft choices are ordinary named drafts; duplicate and rename preserve
   await submit();
   assert.equal(f().drafts.length, 3);
   assert.equal(f().drafts[2].document.beds[0].xCm, 175);
-  assert.equal(f().saves.length, 0);
 });
 
 test('scheduling stays on Drafts, continuing to edit never changes the frozen plan, and updates are explicit', async () => {

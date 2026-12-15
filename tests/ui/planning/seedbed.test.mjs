@@ -71,7 +71,6 @@ test('Plan draft manages the seedbed buffer and updates linked area counts', asy
   await editDraft('draft-b');
   await click('Plan draft');
   assert.equal(tiles().length, 0);
-  assert.equal(f().saves.length, 0);
 });
 
 test('manual-only seedbed sowings use Italian Plan draft controls and duplicate independently', async () => {

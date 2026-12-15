@@ -112,6 +112,30 @@ test('rotation rules are directional, prefer cultivar specificity, and resolve t
   assert.equal(rotationAdvice(previous, current, [broad]).relationship, 'unknown');
 });
 
+test('a rule naming the variety on one side beats a rule naming the crop on both', () => {
+  const current = { ...plant(), cultivarId: 'cultivar' },
+    previous = plant('old', 'old-family');
+  const variety = rotation({
+    id: 'variety',
+    current_family_id: null,
+    current_cultivar_id: 'cultivar',
+    relationship: 'favourable_after',
+  });
+  const crops = rotation({
+    id: 'crops',
+    current_family_id: null,
+    current_plant_type_id: 'crop',
+    previous_family_id: null,
+    previous_plant_type_id: 'old',
+  });
+  const advice = rotationAdvice(current, previous, [crops, variety]);
+  assert.equal(advice.relationship, 'favourable_after');
+  assert.deepEqual(
+    advice.rules.map((rule) => rule.id),
+    ['variety'],
+  );
+});
+
 test('rotation intervals use removal upper bounds and never invent removal of ongoing crops', () => {
   const data = references({
     plant_guidance: [{ id: 'care', version: 1, plant_type_id: 'crop', cultivar_id: null, rotation_years: 2 }],

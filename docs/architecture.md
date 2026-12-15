@@ -306,7 +306,10 @@ What the tests share lives in `tests/support/`:
   what jsdom lacks (dialogs), React, the page's root (`setRoot`, `render`,
   `unmount`) and `labelled`, which finds a field by its label. After each
   test it unmounts the root, clears browser storage and fails the test if it
-  reached Supabase without a stand-in.
+  reached Supabase without a stand-in. It also makes `assert.equal`,
+  `deepEqual` and their kin compare page nodes themselves and report a failure
+  as `<button "Plan sowing">`: left to `assert`, a failed comparison diffs the
+  whole document and runs for minutes.
 - `ui/` also holds what the UI tests of one screen share: the screen built
   with the stand-ins (and, for the catalogue page, stubs of the screens around
   it), and the helpers that drive it. `workspace.mjs` serves

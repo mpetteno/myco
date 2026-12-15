@@ -8,6 +8,7 @@
 
 import assert from 'node:assert/strict';
 import { after, afterEach } from 'node:test';
+import { inspect, isDeepStrictEqual } from 'node:util';
 
 import { JSDOM } from 'jsdom';
 
@@ -38,6 +39,45 @@ window.HTMLDialogElement.prototype.showModal = function () {
 window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
+// A comparison that involves page nodes is made here and, when it fails,
+// reports each node in a line. Left to assert, a failure prints both values
+// and diffs them even with a message, and a node holds the whole document:
+// that diff runs for minutes and gigabytes and ends with no test named.
+const isNode = (value) => value instanceof window.Node;
+const holdsNode = (value) => isNode(value) || (Array.isArray(value) && value.some(isNode));
+
+const brief = (value) => {
+  if (Array.isArray(value)) return `[${value.map(brief).join(', ')}]`;
+  if (!isNode(value)) return inspect(value, { depth: 2, breakLength: Infinity });
+  const text = value.textContent.trim().replace(/\s+/g, ' ');
+  const shown = text.length > 60 ? `${text.slice(0, 60)}…` : text;
+  return `<${value.localName ?? value.nodeName}${value.id ? `#${value.id}` : ''}${shown ? ` "${shown}"` : ''}>`;
+};
+
+const sameness = {
+  equal: [Object.is, true],
+  strictEqual: [Object.is, true],
+  notEqual: [Object.is, false],
+  notStrictEqual: [Object.is, false],
+  deepEqual: [isDeepStrictEqual, true],
+  deepStrictEqual: [isDeepStrictEqual, true],
+};
+
+for (const [name, [same, wanted]] of Object.entries(sameness)) {
+  const compare = assert[name];
+  assert[name] = function (actual, expected, message) {
+    if (!holdsNode(actual) && !holdsNode(expected)) return compare.call(this, actual, expected, message);
+    if (same(actual, expected) === wanted) return;
+    throw new assert.AssertionError({
+      message: message ?? `${name}: ${brief(actual)}, expected ${wanted ? '' : 'not '}${brief(expected)}`,
+      actual: brief(actual),
+      expected: brief(expected),
+      operator: name,
+      stackStartFn: assert[name],
+    });
+  };
+}
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

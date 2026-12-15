@@ -126,7 +126,6 @@ export const workspaceFixture = builder('workspaceFixture', [
   ...gardenKeys,
   ...catalogueKeys,
   ...recordKeys,
-  ...editorKeys,
   ...noteKeys,
 ]);
 

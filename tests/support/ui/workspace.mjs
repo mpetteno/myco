@@ -448,8 +448,6 @@ export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"
 function startingFixture(shown, options) {
   const { garden: _garden, locale: _locale, onCurrentState: _onCurrentState, ...values } = options;
   return workspaceFixture({
-    saves: [],
-    save: async () => {},
     drafts: [draft()],
     tasks: [],
     historyEvents: [record('existing', '2026-01-01')],

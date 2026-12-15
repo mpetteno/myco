@@ -53,7 +53,6 @@ test('Garden inspects and completes the chosen planned snapshot while retaining 
   assert.equal(f().tasks[0].status, 'completed');
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 125);
-  assert.equal(f().saves.length, 0);
 });
 
 test('inspection bed and area canvases remain read-only and cannot save or expose editor actions', async () => {
@@ -67,7 +66,6 @@ test('inspection bed and area canvases remain read-only and cannot save or expos
   assert.equal(canvasProps().mode.readOnly, true);
   await act(async () => canvasProps().handlers.onBounds('missing', { xCm: 50 }));
   assert.equal(f().draftWrites, undefined);
-  assert.equal(f().saves.length, 0);
   assert.equal(button('Add area'), undefined);
   assert.equal(button('Undo'), undefined);
 });
@@ -236,5 +234,4 @@ test('Actual state area details replace Calendar and keep the recorded or planne
   assert.deepEqual(f().tasks, [task, areaTask]);
   assert.equal(f().draftWrites, undefined);
   assert.equal(f().planWrites, undefined);
-  assert.equal(f().saves.length, 0);
 });

@@ -276,5 +276,4 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
       .classList.contains('editor-calendar-panel'),
   );
   assert.equal(f().draftWrites, undefined);
-  assert.equal(f().saves.length, 0);
 });

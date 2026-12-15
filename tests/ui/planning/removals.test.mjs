@@ -267,6 +267,52 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
   assert.doesNotMatch(currentForm().textContent, /Removed suggestions/);
 });
 
+test('removing an activity whose change added an area leaves no such area in the saved draft', async () => {
+  const added = patternArea('single', { id: 'added', lengthCm: 100 });
+  const bed = { ...garden.beds[0], areaPlan: patternPlan(added) };
+  await open({
+    drafts: [draft('draft-a', 'Spring', { ...garden, beds: [bed] })],
+    activityProposals: ({ garden: current }) =>
+      current.beds[0].areaPlan?.areas.length
+        ? [
+            {
+              type: 'layout',
+              bedId: bed.id,
+              changes: [{ facet: 'area', bed: bed.id, area: added.id, before: null, after: added }],
+            },
+          ]
+        : [],
+  });
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Layout work'), 'Remove from schedule').click());
+  await click('Back to draft');
+  await click('Save and leave');
+  assert.deepEqual(f().drafts[0].document.beds[0].areaPlan?.areas ?? [], []);
+});
+
+test('removing an activity that resized the garden saves the earlier size', async () => {
+  const larger = { widthCm: garden.dimensions.widthCm + 100, lengthCm: garden.dimensions.lengthCm };
+  await open({
+    drafts: [draft('draft-a', 'Spring', { ...garden, dimensions: larger })],
+    activityProposals: ({ garden: current }) =>
+      current.dimensions.widthCm === larger.widthCm
+        ? [
+            {
+              type: 'layout',
+              changes: [{ facet: 'garden', bed: null, area: null, before: garden.dimensions, after: larger }],
+            },
+          ]
+        : [],
+  });
+  await editDraft();
+  await click('Plan draft');
+  await act(async () => rowButton(activityRow('Layout work'), 'Remove from schedule').click());
+  await click('Back to draft');
+  await click('Save and leave');
+  assert.deepEqual(f().drafts[0].document.dimensions, garden.dimensions);
+});
+
 test('removing planting and mulch activities restores only those editor objects', async () => {
   const original = patternArea('single', { lengthCm: 100, mulch: [mulchArea().layers[0]] });
   const edited = {

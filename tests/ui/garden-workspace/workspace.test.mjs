@@ -107,7 +107,6 @@ test('Garden opens Today as read-only recorded state with no draft selector or e
   assert.equal(button('Add bed'), undefined);
   await move(100);
   assert.equal(f().draftWrites, undefined);
-  assert.equal(f().saves.length, 0);
   assert.equal(f().historyEvents[0].document.beds[0].xCm, 0);
   assert.equal(document.querySelector('aside input[type="date"]'), null);
   assert.equal(visible('[data-page-header]').length, 1);
@@ -200,7 +199,6 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.equal(visible('aside[aria-label="Calendar"]').length, 1);
   await closeCalendar();
   assert.deepEqual(f().historyEvents, before);
-  assert.equal(f().saves.length, 0);
   await switchPage('drafts');
   assert.equal(visible('[data-page-header]').length, 1);
   assert.equal(visible('#garden-draft-choice')[0].value, 'draft-a');

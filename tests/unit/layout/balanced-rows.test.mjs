@@ -124,3 +124,9 @@ test('measurements remain bounded and malformed spacing does not produce invalid
   for (const malformed of [row({ rowCount: 13, plantSpacingCm: 0 }), row({ rowCount: 0 })])
     assert.deepEqual(model.getAreaMeasurements(areaPlan(malformed), malformed, bed), []);
 });
+
+test('three rows whose gaps cannot be equal report the smallest gap as their step', () => {
+  const rows = model.balancedAreaLayout(layoutArea({ widthCm: 65, rowCount: 3 }));
+  assert.deepEqual([rows.rowPosition(1) - rows.rowPosition(0), rows.rowPosition(2) - rows.rowPosition(1)], [20, 15]);
+  assert.equal(rows.rowStep, 15);
+});
