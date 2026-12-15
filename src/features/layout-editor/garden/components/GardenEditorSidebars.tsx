@@ -31,6 +31,7 @@ export function GardenEditorSidebars({ editor }: Props) {
             session: advice,
             source: editor.adviceSource,
             saving: !editor.active || editor.persistence.status.state === 'saving',
+            saveFailed: editor.persistence.status.state === 'error',
           }}
           onClose={close}
           onOpenBed={(id, areaId, date) => {

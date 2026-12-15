@@ -5,11 +5,10 @@
 
 import type { ReactNode } from 'react';
 
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { BedDetails, BedPlans } from '@/domain/layout/bed';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
+import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { DraftHistoryScope } from '@/features/drafts/hooks/draftHistory';
 import type { EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
@@ -18,7 +17,7 @@ import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaC
 import type { AppUser } from '@/shared/account/appUser';
 
 /** The advice session whose work the bed editor can plan, and whether a plan is being saved. */
-export type BedAdvicePlanning = { session: GardenAdviceSession; source?: DraftSource; saving: boolean };
+export type BedAdvicePlanning = AdviceDraft;
 
 /** The panel listing earlier versions of the bed, when the garden has one. */
 export type BedDraftHistory = {

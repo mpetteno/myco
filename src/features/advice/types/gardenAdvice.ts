@@ -18,7 +18,13 @@ export type CropIdeasSelection = { bedId: string; areaId?: string; date: string 
 export type AdviceScope = { gardenId: string; userId: string; revision: string };
 
 /** The draft the upcoming work is planned into, and whether it is being saved. */
-export type AdviceDraft = { session: GardenAdviceSession; source?: DraftSource; saving: boolean };
+export type AdviceDraft = {
+  session: GardenAdviceSession;
+  source?: DraftSource;
+  saving: boolean;
+  /** The draft's last save failed: upcoming work waits for the save retry. */
+  saveFailed?: boolean;
+};
 
 export type GardenAdviceProps = {
   garden: GardenDocument;

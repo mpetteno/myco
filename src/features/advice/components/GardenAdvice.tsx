@@ -46,6 +46,7 @@ export function GardenAdvice({
           userId={userId}
           revision={revision}
           saving={draft.saving}
+          saveFailed={draft.saveFailed}
           session={draft.session}
         />
       ) : (
