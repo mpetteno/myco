@@ -106,6 +106,32 @@ test('removing one crop of a mixed row drops its waiting mark and the positions 
   assert.deepEqual(left.occupiedPlantPositions, ['0:0:0']);
 });
 
+test(
+  'removing the first crop of a mixed row keeps the planted positions of the crop after it',
+  { todo: 'red: the kept positions change id and are dropped (Stage 2)' },
+  () => {
+    const crop = component('b').plant;
+    // Row 0 holds crop b, waiting for its transplant; row 1 holds crop a, planted.
+    const area = patternArea('alternating', {
+      id: 'rows-1',
+      pattern: { kind: 'alternating', entries: [component('b'), component('a')] },
+      pendingTransplantCropKeys: [crop.id],
+      occupiedPlantPositions: ['1:1:0', '1:1:1'],
+    });
+    const document = garden([area], {
+      links: [{ bedId: bed.id, areaId: 'rows-1', cropKey: crop.id, sowCount: 4 }],
+      manual: [],
+    });
+    const removal = {
+      activityType: 'transplant',
+      seedbedPlan: [{ plant: crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
+    };
+    const [left] = areasOf(removeDraftPlanting(document, [removal], context));
+    assert.equal(left.pattern.kind, 'single');
+    assert.deepEqual(left.occupiedPlantPositions, ['1:0:0', '1:0:1'], 'crop a stays planted in row 1');
+  },
+);
+
 test('undoing a change that added an area deletes the area', () => {
   const base = garden([leekArea('rows-1')]);
   const document = garden([leekArea('rows-1'), leekArea('rows-2', { xCm: 50, widthCm: 50 })]);
