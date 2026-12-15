@@ -445,16 +445,12 @@ test('garden navigation controls focus the selection without writes and switch P
   assert.equal(globalThis.__fixture.saves.length, writes);
 });
 
-test(
-  'Delete with the app menu open keeps the selected bed',
-  { todo: 'red: the garden Delete ignores an open sheet (Stage 2)' },
-  async () => {
-    await openBed();
-    await click('Back to garden');
-    await click('App menu');
-    await act(async () =>
-      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
-    );
-    assert.equal(canvasProps('garden').beds.length, 1);
-  },
-);
+test('Delete with the app menu open keeps the selected bed', async () => {
+  await openBed();
+  await click('Back to garden');
+  await click('App menu');
+  await act(async () =>
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(canvasProps('garden').beds.length, 1);
+});

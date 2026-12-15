@@ -117,6 +117,7 @@ export function GardenCanvas({
       <div
         id={canvasId}
         ref={ref}
+        data-editor-drawing
         role={dimensions ? 'region' : undefined}
         tabIndex={dimensions ? 0 : undefined}
         aria-label={[

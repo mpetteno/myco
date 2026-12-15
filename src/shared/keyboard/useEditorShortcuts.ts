@@ -1,8 +1,10 @@
 /*
  * The editor's keyboard shortcuts, listened for on the window: Ctrl or Cmd with Z, Shift+Z, Y, C
  * and V, and Backspace or Delete. A key is left alone while a field has it, a dialog is open or,
- * for copy, text is selected. An editor that is hidden or inactive must pass `enabled: false`.
- * See docs/planting.md, "Lay out the garden".
+ * for copy, text is selected. Backspace and Delete act on the drawing only: with focus in an
+ * element marked `data-editor-drawing`, or on no control (the page, or a heading the app
+ * focused), never on a button or other control. An editor that is hidden or inactive must pass
+ * `enabled: false`. See docs/planting.md, "Lay out the garden".
  */
 
 import { useEffect } from 'react';
@@ -45,7 +47,7 @@ export function useEditorShortcuts({
         else if (key === 'y' && !event.shiftKey) action = onRedo;
         else if (key === 'c' && !event.shiftKey && !window.getSelection()?.toString()) action = onCopy;
         else if (key === 'v' && !event.shiftKey) action = onPaste;
-      } else if (!event.shiftKey && (key === 'backspace' || key === 'delete')) action = onRemove;
+      } else if (!event.shiftKey && (key === 'backspace' || key === 'delete') && drawingHasFocus()) action = onRemove;
       if (!action) return;
       event.preventDefault();
       action();
@@ -53,4 +55,16 @@ export function useEditorShortcuts({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [enabled, onCopy, onPaste, onUndo, onRedo, onRemove]);
+}
+
+// Whether a removal key is meant for the drawing: focus is in it, or on no control (the page, or
+// a heading the app moved focus to with tabindex -1).
+function drawingHasFocus() {
+  const focused = document.activeElement;
+  return (
+    !focused ||
+    focused === document.body ||
+    focused.matches('[tabindex="-1"]') ||
+    !!focused.closest('[data-editor-drawing]')
+  );
 }
