@@ -96,12 +96,8 @@ test('kilograms use unrounded layer estimates and distinguish missing weights fr
   assert.equal(formatMulchEstimate(sheetTotal, 'en'), '4 m² · 2 kg');
 });
 
-test(
-  'leaves have their starter weight under the Italian name too',
-  { todo: 'red: "foglie" gets no starter weight (Stage 2)' },
-  () => {
-    const leaves = (name) => ({ id: name, name, notes: '', version: 1 });
-    assert.equal(defaultMulchWeightPerUnit(leaves('Leaves'), 'bulk'), 135);
-    assert.equal(defaultMulchWeightPerUnit(leaves('Foglie'), 'bulk'), 135);
-  },
-);
+test('leaves have their starter weight under the Italian name too', () => {
+  const leaves = (name) => ({ id: name, name, notes: '', version: 1 });
+  assert.equal(defaultMulchWeightPerUnit(leaves('Leaves'), 'bulk'), 135);
+  assert.equal(defaultMulchWeightPerUnit(leaves('Foglie'), 'bulk'), 135);
+});

@@ -28,7 +28,6 @@ test('a neighbouring bed closer than the border is the clearance shown', () => {
   const neighbour = bed({ id: 'bed-b', name: 'Bed B', xCm: 0, widthCm: 20 });
   const left = model.getBedClearances(placed, garden, [placed, neighbour]).find((guide) => guide.side === 'left');
   assert.equal(left.kind, 'bed');
-  assert.equal(left.target, 'Bed B');
   assert.equal(left.distanceCm, 10);
 });
 

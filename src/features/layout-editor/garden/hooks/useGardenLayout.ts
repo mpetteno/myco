@@ -123,7 +123,7 @@ export function useGardenLayout(initial: GardenDocument, onChange: (document: Ga
 
   function pasteBed(copied: BedCopy): Bed | null {
     const { dimensions, beds } = snapshot.current;
-    const pasted = getPastedBed(copied, dimensions, beds, { id: nextId(), obstacles: obstacles(snapshot.current) });
+    const pasted = getPastedBed(copied, dimensions, beds, { id: nextId(), obstacles: obstacles(snapshot.current), t });
     if (!pasted) return null;
     setBeds([...beds, pasted]);
     return pasted;

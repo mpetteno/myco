@@ -133,29 +133,25 @@ test('focused mulch surfaces use the area resolution and translate physical cm i
   }
 });
 
-test(
-  'a living mulch name cuts only the part that is too long, and marks only that part with "…"',
-  { todo: 'red: a crop name gets "…" even when it was not cut (Stage 2)' },
-  () => {
-    const crop = (name) => ({ id: 'crop', name, version: 1, livingMulchEnabled: true });
-    const named = (cropName, cultivarName) =>
-      model
-        .livingMulchTypes(
-          {
-            plants: [crop(cropName)],
-            cultivars: [{ id: 'cv', plantTypeId: 'crop', name: cultivarName, version: 1 }],
-            families: [],
-            rules: [],
-          },
-          [{ id: 'living', code: 'living' }],
-        )
-        .find((material) => material.cultivarId === 'cv').name;
-    const short = named('Clover', 'v'.repeat(150));
-    assert.ok(short.startsWith('Clover · v'), short);
-    assert.equal(short.length, 100);
-    const long = named('c'.repeat(150), 'White');
-    assert.ok(long.endsWith('… · White'), long);
-    assert.equal(long.length, 100);
-    assert.equal(named('Clover', 'White'), 'Clover · White');
-  },
-);
+test('a living mulch name cuts only the part that is too long, and marks only that part with "…"', () => {
+  const crop = (name) => ({ id: 'crop', name, version: 1, livingMulchEnabled: true });
+  const named = (cropName, cultivarName) =>
+    model
+      .livingMulchTypes(
+        {
+          plants: [crop(cropName)],
+          cultivars: [{ id: 'cv', plantTypeId: 'crop', name: cultivarName, version: 1 }],
+          families: [],
+          rules: [],
+        },
+        [{ id: 'living', code: 'living' }],
+      )
+      .find((material) => material.cultivarId === 'cv').name;
+  const short = named('Clover', 'v'.repeat(150));
+  assert.ok(short.startsWith('Clover · v'), short);
+  assert.equal(short.length, 100);
+  const long = named('c'.repeat(150), 'White');
+  assert.ok(long.endsWith('… · White'), long);
+  assert.equal(long.length, 100);
+  assert.equal(named('Clover', 'White'), 'Clover · White');
+});

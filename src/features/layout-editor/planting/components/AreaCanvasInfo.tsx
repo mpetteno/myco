@@ -36,7 +36,7 @@ export function AreaCanvasInfo({
         )}
       </div>
       <p className={`h-4 truncate text-xs ${tight.length ? errorText : mutedText}`}>
-        {tight.length && area ? t('editor.mixedTight') : ''}
+        {tight.length && area ? t('editor.tightGaps') : ''}
       </p>
     </header>
   );
