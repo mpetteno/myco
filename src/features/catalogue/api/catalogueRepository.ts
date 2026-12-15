@@ -25,6 +25,7 @@ import type {
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { GardenStorageError, storageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { readAll } from '@/shared/supabase/paging';
 
 import { catalogueError } from './catalogueErrors';
 
@@ -68,10 +69,14 @@ const ruleColumns =
 export async function loadCatalogue(userId: string): Promise<Catalogue> {
   const client = getSupabaseClient();
   const results = await Promise.all([
-    client.from('plant_families').select(familyColumns).order('name'),
-    client.from('plant_types').select(plantColumns).order('name'),
-    client.from('companion_rules').select(ruleColumns).order('created_at'),
-    client.from('plant_cultivars').select('*').order('name'),
+    readAll((from, to) =>
+      client.from('plant_families').select(familyColumns).order('name').order('id').range(from, to),
+    ),
+    readAll((from, to) => client.from('plant_types').select(plantColumns).order('name').order('id').range(from, to)),
+    readAll((from, to) =>
+      client.from('companion_rules').select(ruleColumns).order('created_at').order('id').range(from, to),
+    ),
+    readAll((from, to) => client.from('plant_cultivars').select('*').order('name').order('id').range(from, to)),
     client.from('catalogue_administrators').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
   for (const result of results) if (result.error) throw catalogueError(result.error);

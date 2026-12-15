@@ -39,7 +39,7 @@ test('creates empty gardens, lists owned and shared gardens through RLS and relo
   assert.equal(gardens.length, 2);
   assert.equal(gardens[1].ownerId, 'someone-else');
   assert.equal(requests[1].url.searchParams.has('owner_id'), false);
-  assert.equal(requests[1].url.searchParams.get('order'), 'updated_at.desc');
+  assert.equal(requests[1].url.searchParams.get('order'), 'updated_at.desc,id.asc');
   assert.deepEqual(await repository.loadGarden(created.id), created);
 });
 
@@ -145,12 +145,8 @@ test('renaming a garden that changed meanwhile is a conflict', async () => {
   await assert.rejects(repository.saveGardenName(current, 'Orchard'), (error) => error.conflict === true);
 });
 
-test(
-  'the garden list reads every garden past the 1,000 rows of one answer',
-  { todo: 'red: a whole-list read stops at 1,000 rows (Stage 2)' },
-  async () => {
-    const gardens = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `garden-${index}` }));
-    fakeSupabase(cappedTables({ gardens }));
-    assert.equal((await repository.listGardens()).length, 1001);
-  },
-);
+test('the garden list reads every garden past the 1,000 rows of one answer', async () => {
+  const gardens = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `garden-${index}` }));
+  fakeSupabase(cappedTables({ gardens }));
+  assert.equal((await repository.listGardens()).length, 1001);
+});

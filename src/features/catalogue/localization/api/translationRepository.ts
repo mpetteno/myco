@@ -16,7 +16,7 @@ import { GardenStorageError, storageError, storageErrorForCode } from '@/shared/
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
-import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
+import { readAll } from '@/shared/supabase/paging';
 
 const translationMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'translation.conflict',
@@ -35,15 +35,12 @@ export function translationError(problem: unknown): GardenStorageError {
 export async function loadTranslations(userId: string): Promise<TranslationData> {
   const client = getSupabaseClient();
   async function pages<T>(table: string, columns: string, { byLocale = false } = {}): Promise<T[]> {
-    const rows: T[] = [];
-    for (let offset = 0; ; offset += READ_PAGE_SIZE) {
-      let query = client.from(table).select(columns).order('entity').order('entry_id');
-      if (byLocale) query = query.order('locale');
-      const { data, error } = await query.range(offset, offset + READ_PAGE_SIZE - 1);
-      if (error) throw translationError(error);
-      rows.push(...(data as T[]));
-      if (data.length < READ_PAGE_SIZE) return rows;
-    }
+    const { data, error } = await readAll((from, to) => {
+      const query = client.from(table).select(columns).order('entity').order('entry_id');
+      return (byLocale ? query.order('locale') : query).range(from, to);
+    });
+    if (error) throw translationError(error);
+    return data as T[];
   }
   const [entries, translations, admin] = await Promise.all([
     pages<TranslationEntry>('catalogue_translation_entries', 'entity,entry_id,source_version,source,label,context'),

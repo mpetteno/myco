@@ -9,7 +9,7 @@ import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
-import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
+import { readAll } from '@/shared/supabase/paging';
 
 import { timelineError } from './timelineErrors';
 import { type Row } from './timelineRepository';
@@ -27,19 +27,17 @@ const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_b
 export async function listDrafts(gardenId: string): Promise<GardenDraftSummary[]> {
   const client = getSupabaseClient();
   const labelsRequest = client.rpc('list_garden_draft_creators', { p_garden_id: gardenId });
-  const rows: GardenDraftSummary[] = [];
-  for (let offset = 0; ; offset += READ_PAGE_SIZE) {
-    const { data, error } = await client
+  const read = await readAll((from, to) =>
+    client
       .from('garden_drafts')
       .select(draftColumns)
       .eq('garden_id', gardenId)
       .order('created_at')
       .order('id')
-      .range(offset, offset + READ_PAGE_SIZE - 1);
-    if (error) throw timelineError(error);
-    rows.push(...(data as unknown as readonly Row[]).map(summary));
-    if (data.length < READ_PAGE_SIZE) break;
-  }
+      .range(from, to),
+  );
+  if (read.error) throw timelineError(read.error);
+  const rows: GardenDraftSummary[] = (read.data as unknown as readonly Row[]).map(summary);
   const { data } = await labelsRequest;
   const labels = new Map(
     ((data as readonly { user_id: string; display_label: string | null }[] | null) ?? []).map((row) => [

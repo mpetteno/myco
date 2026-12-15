@@ -14,7 +14,7 @@ import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { taskFromRow, loadWork } from '@/features/calendar/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
-import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
+import { readAll } from '@/shared/supabase/paging';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { timelineError } from './timelineErrors';
@@ -59,18 +59,17 @@ export async function loadTimelineWork(
 ): Promise<{ events: readonly WorkEvent[]; tasks: readonly PlannedTask[] }> {
   const base = await loadWork(ids);
   if (!ids.length) return { ...base, tasks: [] as readonly PlannedTask[] };
-  const metadata: Row[] = [];
-  for (let offset = 0; ; offset += READ_PAGE_SIZE) {
-    const { data, error } = await getSupabaseClient()
+  const client = getSupabaseClient();
+  const { data, error } = await readAll((from, to) =>
+    client
       .from('garden_activities')
       .select('id,source_draft_id,source_draft_version,completed_transplant_count')
       .in('garden_id', ids)
       .order('id')
-      .range(offset, offset + READ_PAGE_SIZE - 1);
-    if (error) throw timelineError(error);
-    metadata.push(...(data as unknown as readonly Row[]));
-    if (data.length < READ_PAGE_SIZE) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw timelineError(error);
+  const metadata = data as unknown as readonly Row[];
   const byId = new Map(metadata.map((row) => [String(row.id), row]));
   return {
     ...base,

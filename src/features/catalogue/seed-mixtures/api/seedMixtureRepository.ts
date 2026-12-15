@@ -9,15 +9,22 @@ import type { SeedMixture, SeedMixtureDetails } from '@/domain/catalogue/seedMix
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { readAll } from '@/shared/supabase/paging';
 
 export async function loadSeedMixtures(): Promise<SeedMixture[]> {
   const client = getSupabaseClient();
   const [mixtures, components] = await Promise.all([
-    client.from('seed_mixtures').select('id,name,notes,version').order('name'),
-    client
-      .from('seed_mixture_components')
-      .select('id,mixture_id,plant_type_id,cultivar_id,weight_percent')
-      .order('position'),
+    readAll((from, to) =>
+      client.from('seed_mixtures').select('id,name,notes,version').order('name').order('id').range(from, to),
+    ),
+    readAll((from, to) =>
+      client
+        .from('seed_mixture_components')
+        .select('id,mixture_id,plant_type_id,cultivar_id,weight_percent')
+        .order('position')
+        .order('id')
+        .range(from, to),
+    ),
   ]);
   for (const result of [mixtures, components]) if (result.error) throw catalogueError(result.error);
   return (mixtures.data ?? []).map((row) => ({

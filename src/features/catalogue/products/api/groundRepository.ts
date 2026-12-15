@@ -9,25 +9,18 @@ import { useEffect, useState } from 'react';
 
 import type { GroundCatalogue, PreparationRate, Product, ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { getSupabaseClient } from '@/shared/supabase/client';
-import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
+import { readAll } from '@/shared/supabase/paging';
 
 type Tables = { products: Product; product_categories: ProductCategory; preparation_rates: PreparationRate };
 
 export async function loadGroundCatalogue(userId: string): Promise<GroundCatalogue> {
   const client = getSupabaseClient();
   async function rows<T>(table: keyof Tables, order: string) {
-    const result: T[] = [];
-    for (let offset = 0; ; offset += READ_PAGE_SIZE) {
-      const { data, error } = await client
-        .from(table)
-        .select('*')
-        .order(order)
-        .order('id')
-        .range(offset, offset + READ_PAGE_SIZE - 1);
-      if (error) throw error;
-      result.push(...(data as readonly T[]));
-      if (data.length < READ_PAGE_SIZE) return result;
-    }
+    const { data, error } = await readAll((from, to) =>
+      client.from(table).select('*').order(order).order('id').range(from, to),
+    );
+    if (error) throw error;
+    return data as T[];
   }
   const [products, categories, rates, admin] = await Promise.all([
     rows<Product>('products', 'name'),

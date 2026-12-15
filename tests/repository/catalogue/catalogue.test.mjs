@@ -130,27 +130,23 @@ test('cultivar companion endpoints are canonicalized, persisted and loaded disti
   assert.deepEqual(saved.first, { kind: 'cultivar', id: 'variety' });
 });
 
-test(
-  'the catalogue reads every row of a list past the 1,000 rows of one answer',
-  { todo: 'red: a whole-list read stops at 1,000 rows (Stage 2)' },
-  async () => {
-    const many = (count, make) => Array.from({ length: count }, (_, index) => make(index));
-    fakeSupabase(
-      cappedTables({
-        plant_families: [familyRow],
-        plant_types: [plantRow],
-        companion_rules: many(1001, (index) => ({ ...ruleRow, id: `rule-${index}` })),
-        plant_cultivars: many(1001, (index) => ({
-          id: `cultivar-${index}`,
-          name: `C${index}`,
-          notes: '',
-          version: 1,
-          plant_type_id: plantRow.id,
-        })),
-      }),
-    );
-    const data = await repository.loadCatalogue('reader-a');
-    assert.equal(data.rules.length, 1001);
-    assert.equal(data.cultivars.length, 1001);
-  },
-);
+test('the catalogue reads every row of a list past the 1,000 rows of one answer', async () => {
+  const many = (count, make) => Array.from({ length: count }, (_, index) => make(index));
+  fakeSupabase(
+    cappedTables({
+      plant_families: [familyRow],
+      plant_types: [plantRow],
+      companion_rules: many(1001, (index) => ({ ...ruleRow, id: `rule-${index}` })),
+      plant_cultivars: many(1001, (index) => ({
+        id: `cultivar-${index}`,
+        name: `C${index}`,
+        notes: '',
+        version: 1,
+        plant_type_id: plantRow.id,
+      })),
+    }),
+  );
+  const data = await repository.loadCatalogue('reader-a');
+  assert.equal(data.rules.length, 1001);
+  assert.equal(data.cultivars.length, 1001);
+});

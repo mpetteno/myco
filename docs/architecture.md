@@ -151,7 +151,8 @@ else:
   interfaces because most behaviour lives in the database. The PGlite tests
   check that behaviour against the real SQL.
 - **`src/shared/supabase/`** holds the client, the codes the database refuses
-  a request with (`errorCodes.ts`) and the paging rule (`paging.ts`).
+  a request with (`errorCodes.ts`) and the paging rule (`paging.ts`), whose
+  `readAll` every whole-list read goes through.
 - **Auth** has an explicit interface, `AuthPort` in
   `features/account/types/authPort.ts`, with Myco's `AppUser` (`id`, `email`, `language`,
   `mustChangePassword`;

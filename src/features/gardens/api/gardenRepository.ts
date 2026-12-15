@@ -19,6 +19,7 @@ import {
 import type { CodeMessages } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { readAll } from '@/shared/supabase/paging';
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 
@@ -39,10 +40,10 @@ const deleteMessages: CodeMessages = {
 };
 
 export async function listGardens(): Promise<GardenSummary[]> {
-  const { data, error } = await getSupabaseClient()
-    .from('gardens')
-    .select(columns)
-    .order('updated_at', { ascending: false });
+  const client = getSupabaseClient();
+  const { data, error } = await readAll((from, to) =>
+    client.from('gardens').select(columns).order('updated_at', { ascending: false }).order('id').range(from, to),
+  );
   if (error) throw gardenStorageError(error);
   return (data as readonly Row[]).map(summary);
 }
