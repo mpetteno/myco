@@ -1,9 +1,10 @@
 /*
  * The people a garden's owner shares it with, read when the panel opens, when the garden
- * changes and on Refresh. Only the owner reads them. A read that is no longer wanted is dropped.
+ * changes, on Refresh and after a change. Only the owner reads them. Only the latest read started
+ * changes the list: an older one that answers later is dropped.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { listGardenMembers } from '@/features/gardens/api/sharingRepository';
 import type { GardenMember } from '@/features/gardens/api/sharingRepository';
@@ -20,7 +21,7 @@ export type GardenMembers = {
   readonly error: GardenStorageError | null;
   readonly showError: (problem: unknown) => void;
   readonly clearError: () => void;
-  /** Reads the list again after a change; the caller handles a failure. */
+  /** Reads the list again after a change; the caller handles a failure. A read overtaken by a newer one changes nothing. */
   readonly reload: () => Promise<void>;
   readonly retry: () => void;
 };
@@ -32,6 +33,7 @@ export function useGardenMembers(gardenId: string, isOwner: boolean): GardenMemb
   const [error, setError] = useState<GardenStorageError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const showError = (problem: unknown) => setError(gardenStorageError(problem));
+  const latestRead = useRef(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.
   if (useChanged([gardenId, isOwner, attempt]) && isOwner) {
     setLoading(true);
@@ -42,15 +44,17 @@ export function useGardenMembers(gardenId: string, isOwner: boolean): GardenMemb
   useEffect(() => {
     if (!isOwner) return;
     let alive = true;
+    const read = ++latestRead.current;
+    const wanted = () => alive && read === latestRead.current;
     void listGardenMembers(gardenId)
       .then((list) => {
-        if (alive) {
+        if (wanted()) {
           setMembers(list);
           setLoaded(true);
         }
       })
       .catch((problem) => {
-        if (alive) setError(gardenStorageError(problem));
+        if (wanted()) setError(gardenStorageError(problem));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -61,9 +65,16 @@ export function useGardenMembers(gardenId: string, isOwner: boolean): GardenMemb
   }, [gardenId, isOwner, attempt]);
 
   async function reload() {
+    const read = ++latestRead.current;
     setLoaded(false);
-    setMembers(await listGardenMembers(gardenId));
-    setLoaded(true);
+    try {
+      const list = await listGardenMembers(gardenId);
+      if (read !== latestRead.current) return;
+      setMembers(list);
+      setLoaded(true);
+    } catch (problem) {
+      if (read === latestRead.current) throw problem;
+    }
   }
 
   return {

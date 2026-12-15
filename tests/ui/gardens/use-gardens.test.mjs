@@ -74,59 +74,55 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
   assert.equal(store.active.id, 'second');
 });
 
-test(
-  'two refreshes answering out of order keep the list of the later one',
-  { todo: 'red: the garden list keeps whichever answer arrives last (Stage 2)' },
-  async () => {
-    const garden = (id) => ({
-      id,
-      ownerId: 'owner',
-      name: id,
-      dimensions: { widthCm: 500, lengthCm: 500 },
-      beds: [],
-      version: 1,
-      updatedAt: '2026-11-24',
+test('two refreshes answering out of order keep the list of the later one', async () => {
+  const garden = (id) => ({
+    id,
+    ownerId: 'owner',
+    name: id,
+    dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [],
+    version: 1,
+    updatedAt: '2026-11-24',
+  });
+  globalThis.__fixture = gardensFixture({ gardens: [garden('first')] });
+  let store;
+  function Probe() {
+    store = useGardens('owner');
+    return null;
+  }
+  const root = setRoot(createRoot(document.getElementById('root')));
+  await act(async () => root.render(createElement(Probe)));
+  const gate = () => {
+    let finish;
+    globalThis.__fixture.gardenListGate = new Promise((resolve) => {
+      finish = resolve;
     });
-    globalThis.__fixture = gardensFixture({ gardens: [garden('first')] });
-    let store;
-    function Probe() {
-      store = useGardens('owner');
-      return null;
-    }
-    const root = setRoot(createRoot(document.getElementById('root')));
-    await act(async () => root.render(createElement(Probe)));
-    const gate = () => {
-      let finish;
-      globalThis.__fixture.gardenListGate = new Promise((resolve) => {
-        finish = resolve;
-      });
-      return finish;
-    };
-    const finishOlder = gate();
-    let older;
-    await act(async () => {
-      older = store.refresh();
-    });
-    const finishNewer = gate();
-    let newer;
-    await act(async () => {
-      newer = store.refresh();
-    });
-    await act(async () => {
-      finishNewer([garden('first'), garden('second')]);
-      await newer;
-    });
-    await act(async () => {
-      finishOlder([garden('first')]);
-      await older;
-    });
-    assert.deepEqual(
-      store.gardens.map((item) => item.id),
-      ['first', 'second'],
-    );
-    await unmount();
-  },
-);
+    return finish;
+  };
+  const finishOlder = gate();
+  let older;
+  await act(async () => {
+    older = store.refresh();
+  });
+  const finishNewer = gate();
+  let newer;
+  await act(async () => {
+    newer = store.refresh();
+  });
+  await act(async () => {
+    finishNewer([garden('first'), garden('second')]);
+    await newer;
+  });
+  await act(async () => {
+    finishOlder([garden('first')]);
+    await older;
+  });
+  assert.deepEqual(
+    store.gardens.map((item) => item.id),
+    ['first', 'second'],
+  );
+  await unmount();
+});
 
 test('reload restores the chosen garden for that user and falls back when access is lost', async () => {
   window.sessionStorage.clear();
