@@ -7,8 +7,9 @@ import { subduedText, paleErrorText } from '@/shared/ui/classNames';
 import { PhotoCamera } from './PhotoCamera';
 import { PhotoPreview } from './PhotoPreview';
 
-const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+// Any image the browser may decode is accepted; preparePhoto checks the shrunk file. Decoding a
+// larger original can run a phone out of memory.
+const MAX_ORIGINAL_BYTES = 50 * 1024 * 1024;
 
 export function PhotoField({
   path,
@@ -40,7 +41,7 @@ export function PhotoField({
 
   function selectPhoto(next: File) {
     setCamera(false);
-    const valid = imageTypes.includes(next.type) && next.size > 0 && next.size <= MAX_IMAGE_BYTES;
+    const valid = next.type.startsWith('image/') && next.size > 0 && next.size <= MAX_ORIGINAL_BYTES;
     setInvalid(!valid);
     onBlocked(!valid);
     if (valid) onChange(next);
@@ -61,7 +62,7 @@ export function PhotoField({
         hidden
         aria-label={t('notes.choosePhoto')}
         type="file"
-        accept={imageTypes.join(',')}
+        accept="image/*"
         disabled={disabled}
         onChange={(event) => pick(event.currentTarget)}
       />

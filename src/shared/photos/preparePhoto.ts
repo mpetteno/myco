@@ -1,10 +1,14 @@
 /*
  * Shrinks a chosen photo in the browser before upload: the longer edge to at most 1600 px,
  * encoded again as WebP. A browser that cannot write WebP gives JPEG for a JPEG source and PNG
- * otherwise. Storage accepts these three types only, up to 10 MiB a file (db/migrations).
+ * otherwise. Storage accepts these three types only, up to 10 MiB a file (db/migrations), so the
+ * shrunk file is checked against that, not the original. A photo the browser cannot decode fails.
  */
 
 const MAX_PHOTO_EDGE_PX = 1600;
+
+// What storage accepts for one file.
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 const PHOTO_QUALITY = 0.82;
 
@@ -32,6 +36,7 @@ export async function preparePhoto(file: File): Promise<File> {
       encoded = (await encode(canvas, 'image/jpeg')) ?? encoded;
     }
     if (!encoded?.size) throw new Error('Could not encode the photo.');
+    if (encoded.size > MAX_PHOTO_BYTES) throw new Error('The shrunk photo is larger than storage accepts.');
     const extension = photoExtensions.get(encoded.type) ?? 'png';
     return new File([encoded], `photo.${extension}`, { type: encoded.type });
   } finally {

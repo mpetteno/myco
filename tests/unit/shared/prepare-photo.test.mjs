@@ -30,16 +30,12 @@ function browser(bytes) {
   return canvas;
 }
 
-test(
-  'a large original that shrinks under 10 MiB is kept, and a shrunk photo over 10 MiB is refused',
-  { todo: 'red: photos are checked before they are shrunk (Stage 2)' },
-  async () => {
-    browser(2 * MIB);
-    const original = new File([new Uint8Array(12 * MIB)], 'large.jpg', { type: 'image/jpeg' });
-    const prepared = await preparePhoto(original);
-    assert.equal(prepared.type, 'image/webp');
-    assert.equal(prepared.size, 2 * MIB);
-    browser(10 * MIB + 1);
-    await assert.rejects(preparePhoto(original));
-  },
-);
+test('a large original that shrinks under 10 MiB is kept, and a shrunk photo over 10 MiB is refused', async () => {
+  browser(2 * MIB);
+  const original = new File([new Uint8Array(12 * MIB)], 'large.jpg', { type: 'image/jpeg' });
+  const prepared = await preparePhoto(original);
+  assert.equal(prepared.type, 'image/webp');
+  assert.equal(prepared.size, 2 * MIB);
+  browser(10 * MIB + 1);
+  await assert.rejects(preparePhoto(original));
+});
