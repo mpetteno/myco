@@ -21,6 +21,7 @@ test('the owner adds an editor from Garden settings', async () => {
   await open();
   await click('Garden settings');
   assert.ok(button('Rename garden') && button('Garden location'), 'the owner renames and relocates the garden');
+  assert.equal(button('Leave garden'), undefined, 'the owner deletes the garden instead of leaving it');
   await click('Share garden');
   await act(tick);
   assert.match(text(), /This garden is currently private/);
@@ -51,6 +52,27 @@ test('an editor of a shared garden is offered neither Rename garden nor Garden l
   assert.equal(button('Rename garden'), undefined);
   assert.equal(button('Garden location'), undefined);
 });
+
+test(
+  'an editor leaves a shared garden from Garden settings once confirmed, and sees the garden list',
+  { todo: 'red: an editor can leave a shared garden (Stage 4)' },
+  async () => {
+    const { requests } = privateGarden();
+    const leaves = () => requests.filter((request) => rpc(request) === 'leave_garden').map((request) => request.body);
+    await open({ garden: { ...garden, ownerId: 'someone-else' } });
+    await click('Garden settings');
+    await click('Leave garden');
+    assert.match(text(), /Leave “Garden”/);
+    await click('Keep garden');
+    assert.deepEqual(leaves(), []);
+    await click('Leave garden');
+    await click('Leave garden');
+    await act(tick);
+    assert.deepEqual(leaves(), [{ p_garden_id: 'garden-a' }]);
+    assert.equal(document.querySelector('[data-garden-page]'), null);
+    assert.match(text(), /Your gardens/);
+  },
+);
 
 test('Delete garden names the garden, can be kept, and deletes it once confirmed', async () => {
   await open({ gardenDeletions: [] });

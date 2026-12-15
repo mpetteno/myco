@@ -120,6 +120,28 @@ test("only the owner renames the garden or changes its region; an editor's chang
     await rejectsWith(db.query(`update public.gardens set ${change} where id=$1`, [gardenId]), '42501');
 });
 
+test(
+  'an editor leaves a shared garden, a repeated leave succeeds quietly, and the owner cannot leave',
+  { todo: 'red: an editor can leave a shared garden (Stage 4)' },
+  async () => {
+    const leave = (id) => db.query('select public.leave_garden($1)', [id]);
+    await shareWithDraft();
+    await db.as(editor);
+    await leave(gardenId);
+    assert.equal((await db.query('select id from public.gardens')).rows.length, 0);
+    assert.equal((await db.query('select id from public.garden_drafts')).rows.length, 0);
+    // The answer was lost and the app asks again.
+    await leave(gardenId);
+    await rejectsWith(leave(null), '22023');
+    await db.as(owner);
+    assert.deepEqual((await members(gardenId)).rows, []);
+    await rejectsWith(leave(gardenId), '22023');
+    assert.equal((await db.query('select id from public.garden_drafts where garden_id=$1', [gardenId])).rows.length, 1);
+    await db.as(null, 'anon');
+    await rejectsWith(leave(gardenId), '42501');
+  },
+);
+
 test('editors cannot manage sharing, enumerate users, transfer ownership or change revisions', async () => {
   await shareWithDraft();
   await db.as(editor);
