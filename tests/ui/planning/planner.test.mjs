@@ -959,3 +959,22 @@ test('green manure profiles suggest seasonal cutting checks and keep chosen date
   assert.match(currentForm().textContent, /Completed.*2026-04-15.*Completed.*2026-06-01/s);
   assert.equal(planRows().length, 0);
 });
+
+test(
+  'Actual state shows work recorded from the planner without a reload',
+  { todo: 'red: after recording from the planner, Actual state keeps the view from before (Stage 2)' },
+  async () => {
+    await open({ historyEvents: [] });
+    await editDraft();
+    await click('Plan draft');
+    const row = activityRow('Layout work');
+    await choosePlanDate(row, day());
+    await act(async () => rowButton(row, 'Record done').click());
+    await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
+    await click('Record done');
+    await click('Back to draft');
+    await switchPage('inspect');
+    assert.doesNotMatch(document.body.textContent, /No completed garden state/);
+    assert.ok(button('Select fixture bed'));
+  },
+);
