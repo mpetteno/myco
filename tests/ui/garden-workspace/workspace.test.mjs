@@ -706,21 +706,17 @@ test('Back from the calendar names Actual state after a bed was edited in a draf
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
 });
 
-test(
-  'after deleting the open garden with another left, the empty screen offers to choose a garden',
-  { todo: 'red: the empty screen speaks of a first garden (Stage 2)' },
-  async () => {
-    await open({ gardens: [garden, { ...garden, id: 'garden-b', name: 'Orchard' }] });
-    await click('Garden settings');
-    await click('Delete garden');
-    await click('Delete garden');
-    for (let turn = 0; turn < 5; turn++) await act(async () => {});
-    await click('Close');
-    assert.doesNotMatch(document.body.textContent, /first garden/);
-    await click('Choose a garden');
-    assert.ok(visible('dialog[open] button').some((item) => item.textContent.startsWith('Orchard')));
-    await click('Close');
-    await click('Create a garden');
-    assert.equal(document.querySelector('dialog[open] h2').textContent, 'Create garden');
-  },
-);
+test('after deleting the open garden with another left, the empty screen offers to choose a garden', async () => {
+  await open({ gardens: [garden, { ...garden, id: 'garden-b', name: 'Orchard' }] });
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  for (let turn = 0; turn < 5; turn++) await act(async () => {});
+  await click('Close');
+  assert.doesNotMatch(document.body.textContent, /first garden/);
+  await click('Choose a garden');
+  assert.ok(visible('dialog[open] button').some((item) => item.textContent.startsWith('Orchard')));
+  await click('Close');
+  await click('Create a garden');
+  assert.equal(document.querySelector('dialog[open] h2').textContent, 'Create garden');
+});

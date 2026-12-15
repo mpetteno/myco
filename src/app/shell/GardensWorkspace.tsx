@@ -28,7 +28,15 @@ const editorBackKeys: Record<EditorContext, TranslationKey> = {
   area: 'workspace.backArea',
 };
 
-type NoGardenStatusProps = { loading: boolean; error: string; onRetry: () => void; onCreate: () => void };
+type NoGardenStatusProps = {
+  loading: boolean;
+  error: string;
+  /** Whether the person still has gardens, as after deleting the open one. */
+  hasGardens: boolean;
+  onRetry: () => void;
+  onChoose: () => void;
+  onCreate: () => void;
+};
 
 export function GardensWorkspace({ user }: { user: AppUser }) {
   const { t } = useI18n();
@@ -49,6 +57,10 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
 
   function openPicker() {
     setCreatingGarden(false);
+    setPicking(true);
+  }
+  function openCreateForm() {
+    setCreatingGarden(true);
     setPicking(true);
   }
   async function deleteActiveGarden(garden: SavedGarden) {
@@ -98,7 +110,14 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
               }
               actions={<WorkspaceNav phoneMenu={phone} onChooseGardens={settled ? openPicker : undefined} />}
             >
-              <NoGardenStatus loading={store.loading} error={store.error} onRetry={store.retry} onCreate={openPicker} />
+              <NoGardenStatus
+                loading={store.loading}
+                error={store.error}
+                hasGardens={store.gardens.length > 0}
+                onRetry={store.retry}
+                onChoose={openPicker}
+                onCreate={openCreateForm}
+              />
             </AuthShell>
           )}
           {picking && (
@@ -114,7 +133,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                 userId={user.id}
                 onRefresh={store.refresh}
                 onPendingChange={setChanging}
-                onCreatingChange={setCreatingGarden}
+                creating={{ initial: creatingGarden, onChange: setCreatingGarden }}
                 onChoose={async (id) => {
                   await store.choose(id);
                   setPicking(false);
@@ -157,7 +176,7 @@ function currentGarden(latest: SavedGarden | undefined, active: SavedGarden | nu
   return active ? { ...active, beds: [] } : undefined;
 }
 
-function NoGardenStatus({ loading, error, onRetry, onCreate }: NoGardenStatusProps) {
+function NoGardenStatus({ loading, error, hasGardens, onRetry, onChoose, onCreate }: NoGardenStatusProps) {
   const { t } = useI18n();
   if (loading) return <p role="status">{t('workspace.loading')}</p>;
   if (error)
@@ -165,6 +184,16 @@ function NoGardenStatus({ loading, error, onRetry, onCreate }: NoGardenStatusPro
       <>
         <ErrorText role="alert">{error}</ErrorText>
         <Button onClick={onRetry}>{t('translation.retry')}</Button>
+      </>
+    );
+  if (hasGardens)
+    return (
+      <>
+        <Hint size="sm">{t('workspace.chooseGardenHint')}</Hint>
+        <Button onClick={onChoose}>{t('workspace.chooseAGarden')}</Button>
+        <Button variant="secondary" onClick={onCreate}>
+          {t('workspace.createFirstGarden')}
+        </Button>
       </>
     );
   return (

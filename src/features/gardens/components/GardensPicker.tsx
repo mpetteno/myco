@@ -20,7 +20,8 @@ type GardensPickerProps = {
   onPendingChange: (pending: boolean) => void;
   userId: string;
   onRefresh: () => Promise<void>;
-  onCreatingChange?: (creating: boolean) => void;
+  /** Whether the picker opens on the form for a new garden (with no gardens it always does), and who hears it switch. */
+  creating?: { initial: boolean; onChange: (creating: boolean) => void };
 };
 
 export function GardensPicker({
@@ -31,10 +32,11 @@ export function GardensPicker({
   onPendingChange,
   userId,
   onRefresh,
-  onCreatingChange,
+  creating: creatingForm,
 }: GardensPickerProps) {
   const { t } = useI18n();
-  const [creating, setCreating] = useState(gardens.length === 0);
+  const [creating, setCreating] = useState(!!creatingForm?.initial || gardens.length === 0);
+  const onCreatingChange = creatingForm?.onChange;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const busy = useRef(false);
