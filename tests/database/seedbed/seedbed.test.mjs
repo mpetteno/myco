@@ -162,7 +162,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
             plannedDate: date,
             title: type,
             seedbedPlan: lines,
-            ...(type === 'transplant' ? { bedId: bed.id } : {}),
+            ...(type === 'transplant' ? { bedId: bed.id, areaId: cropArea.id, transplantBatch: batch } : {}),
           },
         ],
         request,
@@ -173,6 +173,8 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     { plant: otherCultivar, planned: 5, buffer: 5, sources: [] },
   ];
   const wantTransplant = [{ plant, planned: 12, buffer: 0, sources: [source] }];
+  const positions = ['0:0:0', '0:0:1', '0:0:2', '0:0:3', '0:0:4', '0:0:5'].flatMap((id) => [id, `1${id.slice(1)}`]);
+  const batch = { cropKey, source: 'seedbed', positions, seedbedCount: 12 };
   const sowRequestId = crypto.randomUUID();
   const sow = await plan('seedbed_sowing', '2026-03-01', wantSow, sowRequestId);
   assert.deepEqual(sow.seedbed_plan, wantSow);
@@ -223,7 +225,8 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     );
     return result.count;
   }
-  await rejectsWith(complete(transplant, '2026-03-12', [items(10)]), 'P4501');
+  const planted = (actual, lost = 0) => ({ ...items(actual, lost), positions: positions.slice(0, actual) });
+  await rejectsWith(complete(transplant, '2026-03-12', [planted(10)]), 'P4501');
   assert.equal((await history()).count, 1);
   assert.equal(
     (await row('select status from public.garden_activities where id=$1', [transplant.id])).status,
@@ -250,9 +253,9 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
 
   await db.as(editor);
   const transplantRequest = crypto.randomUUID();
-  const completed = await complete(transplant, '2026-03-12', [items(10, 1)], transplantRequest);
+  const completed = await complete(transplant, '2026-03-12', [planted(10, 1)], transplantRequest);
   assert.equal(
-    (await complete(transplant, '2026-03-12', [items(10, 1)], transplantRequest)).completion_record_id,
+    (await complete(transplant, '2026-03-12', [planted(10, 1)], transplantRequest)).completion_record_id,
     completed.completion_record_id,
   );
   assert.equal((await history()).count, 2);

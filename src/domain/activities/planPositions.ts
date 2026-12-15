@@ -129,14 +129,15 @@ export function areaHasTransplantWork(
   );
 }
 
-/** The rows that can go on the calendar as they are: any row without a position plan, a transplant once it has a date and positions. */
+/** The rows that can go on the calendar as they are: a transplant once it has a date and positions, any other row always. */
 export function rowsReadyToSchedule(
   rows: readonly PlannerRow[],
   plans: ReadonlyMap<string, PositionPlan>,
 ): PlannerRow[] {
   return rows.filter((row) => {
     const positionPlan = plans.get(row.id);
-    return !positionPlan || (!!row.plannedDate && positionPlan.batch.positions.length > 0);
+    if (!positionPlan) return row.activityType !== 'transplant';
+    return !!row.plannedDate && positionPlan.batch.positions.length > 0;
   });
 }
 

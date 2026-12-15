@@ -105,7 +105,10 @@ function sowingProblem(row: PlannerRow, referencesLoaded: boolean): TranslationK
 }
 
 function positionProblem(row: PlannerRow, positionPlan: PositionPlan | undefined): TranslationKey | undefined {
-  if (!positionPlan) return;
+  if (!positionPlan)
+    return row.activityType === 'transplant' && row.areaId && positionCropKey(row)
+      ? 'planning.fixTransplantArea'
+      : undefined;
   const available = new Set(positionPlan.available);
   if (
     !positionPlan.batch.positions.length ||

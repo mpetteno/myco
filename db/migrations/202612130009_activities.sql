@@ -692,6 +692,9 @@ begin
           where source->>'bedId'=change->>'bed' and source->>'areaId'=change->>'area');
       end if;
       crop_key := item->>'transplantCropKey';
+      if item_type='transplant' and batch is null then
+        raise exception 'Choose the transplant positions' using errcode='P4525';
+      end if;
       if batch is not null then
         if item_type<>'transplant' or item_area is null or jsonb_array_length(seedbed)<>1 or jsonb_array_length(changes)<>1
           or batch->>'cropKey' is distinct from private.seedbed_crop_key(seedbed#>'{0,plant}') then

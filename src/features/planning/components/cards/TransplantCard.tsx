@@ -11,6 +11,7 @@ import type { Planner } from '@/features/planning/hooks/plannerContext';
 import { usePlanner } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { warningText } from '@/shared/ui/classNames';
 
 import { PlanItemCard } from './PlanItemCard';
 import { TransplantDateCard } from './TransplantDateCard';
@@ -63,6 +64,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       .filter((item) => item.kind !== 'draft')
       .map((item) => (
         <DraftActivityDisclosure key={item.id} title={item.row.title}>
+          {cropKey && <p className={warningText}>{t('planning.fixTransplantArea')}</p>}
           <PlanItemCard item={item} />
         </DraftActivityDisclosure>
       ));

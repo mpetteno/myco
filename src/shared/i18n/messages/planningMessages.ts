@@ -99,6 +99,8 @@ export const planningMessages = {
   'planning.transplantBatch.missingRange':
     'The catalogue has no growing-time estimate for this crop. Check seedling readiness before choosing a day.',
   'planning.transplantBatch.outsideCalendar': 'The estimated readiness period falls outside the calendar.',
+  'planning.fixTransplantArea':
+    'The rows of this area cannot be laid out. Fix the area with Edit bed before planning its transplant.',
   'planning.transplantNoOverlap':
     'The regional transplant window and the estimated seedling readiness periods do not overlap.',
   'planning.sowingNoOverlap': 'There is no upcoming regional sowing date that fits all the linked transplant dates.',
@@ -215,6 +217,8 @@ export const italianPlanningMessages: { [K in keyof typeof planningMessages]: st
   'planning.transplantBatch.missingRange':
     'Il catalogo non indica un tempo di crescita per questa coltura. Verifica le piantine prima di scegliere una data.',
   'planning.transplantBatch.outsideCalendar': 'Il periodo stimato per il trapianto è fuori dal calendario.',
+  'planning.fixTransplantArea':
+    'Le file di quest’area non si possono disporre. Correggi l’area con Modifica proda prima di pianificarne il trapianto.',
   'planning.transplantNoOverlap':
     'Il periodo regionale di trapianto e i periodi stimati per le piantine non si sovrappongono.',
   'planning.sowingNoOverlap':
