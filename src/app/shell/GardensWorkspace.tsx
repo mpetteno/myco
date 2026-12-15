@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { AuthShell } from '@/features/account/components/AuthShell';
@@ -48,12 +48,9 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
     useWorkspaceDestination(user.id, { hasActive: !!store.active, settled });
   const [creatingGarden, setCreatingGarden] = useState(false);
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
-  const [latestGarden, setLatestGarden] = useState<SavedGarden>();
-  const calendarGarden = currentGarden(latestGarden, store.active);
   const [changing, setChanging] = useState(false);
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
-  const rememberCurrentState = useCallback((garden: SavedGarden) => setLatestGarden(garden), []);
   const backLabel = t(backLabelKey(previous, !!store.active, editorContext));
 
   function openPicker() {
@@ -66,7 +63,6 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
   }
   async function deleteActiveGarden(garden: SavedGarden) {
     await store.remove(garden);
-    setLatestGarden(undefined);
     restart(store.gardens.some((item) => item.id !== garden.id));
     setCreatingGarden(false);
   }
@@ -86,7 +82,6 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
                 key={`${store.active.id}:${store.editorVersion}`}
                 user={user}
                 garden={store.active}
-                onCurrentState={rememberCurrentState}
                 onEditorContextChange={setEditorContext}
                 onSaved={store.remember}
                 active={!picking && !catalogueOpen}
@@ -154,14 +149,7 @@ export function GardensWorkspace({ user }: { user: AppUser }) {
       </FieldScope>
       <FieldScope prefix={destination !== 'catalogue' ? 'hidden-catalogue-' : ''}>
         <div data-workspace-screen="catalogue" hidden={destination !== 'catalogue'} inert={destination !== 'catalogue'}>
-          {catalogueVisited && (
-            <CatalogueContent
-              userId={user.id}
-              backLabel={backLabel}
-              onBack={back}
-              garden={calendarGarden ?? undefined}
-            />
-          )}
+          {catalogueVisited && <CatalogueContent userId={user.id} backLabel={backLabel} onBack={back} />}
         </div>
       </FieldScope>
     </WorkspaceNavigation>
@@ -178,12 +166,6 @@ function backLabelKey(
   if (previous?.destination === 'catalogue') return 'catalogue.cancel';
   if (hasActive && !previous?.picking) return editorBackKeys[editorContext];
   return 'catalogue.backToGardens';
-}
-
-// The open garden as last edited, or as saved without its beds until the editor reports it.
-function currentGarden(latest: SavedGarden | undefined, active: SavedGarden | null) {
-  if (latest?.id === active?.id) return latest;
-  return active ? { ...active, beds: [] } : undefined;
 }
 
 function NoGardenStatus({ loading, error, hasGardens, onRetry, onChoose, onCreate }: NoGardenStatusProps) {

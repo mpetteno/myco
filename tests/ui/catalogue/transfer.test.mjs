@@ -234,22 +234,33 @@ test('error codes map to transfer messages', () => {
 
 test('after an import, a translated name comes from the imported translations', async () => {
   setup();
-  const translation = (name) => ({
-    entries: [],
-    isAdmin: true,
-    translations: [
+  // The translations as the database holds them, before and after the import.
+  const rows = {
+    catalogue_translation_entries: () => [],
+    catalogue_translations: () => [
       {
         entity: 'plant_types',
         entry_id: 'crop-a',
         locale: 'it',
         source_version: 1,
         version: 1,
-        fields: { name },
+        fields: { name: fixture.calls.some((call) => call.name === 'import_catalogue') ? 'Pomodoro' : 'Vecchio' },
       },
     ],
-  });
-  const loader = async () =>
-    translation(fixture.calls.some((call) => call.name === 'import_catalogue') ? 'Pomodoro' : 'Vecchio');
+    catalogue_administrators: () => ({ user_id: 'admin' }),
+  };
+  // A query answers once awaited, whatever filters were chained on it.
+  globalThis.__transferClient.from = (table) => {
+    const answer = Promise.resolve().then(() => ({ data: rows[table](), error: null }));
+    const query = Object.assign(answer, {
+      select: () => query,
+      order: () => query,
+      range: () => query,
+      eq: () => query,
+      maybeSingle: () => query,
+    });
+    return query;
+  };
   function CropName() {
     return h(
       'p',
@@ -265,7 +276,7 @@ test('after an import, a translated name comes from the imported translations', 
         { locale: 'it' },
         h(
           m.CatalogueTranslationsProvider,
-          { userId: 'admin', loader },
+          { userId: 'admin' },
           h(CropName),
           h(m.CatalogueTransferPanel, { onImported() {} }),
         ),

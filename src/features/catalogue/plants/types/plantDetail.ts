@@ -14,5 +14,4 @@ export type PlantDetailProps = {
   siblings: readonly PlantDetailTarget[];
   catalogue?: Catalogue;
   onBack: () => void;
-  onEditingChange?: (editing: boolean) => void;
 };

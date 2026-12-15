@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntries } from '@/features/catalogue/components/CatalogueEntries';
@@ -26,32 +26,19 @@ const addLabels = {
   plants: 'translation.addCrop',
 } as const satisfies Record<CatalogueSection, TranslationKey>;
 
-export function PlantCataloguePanel({
-  userId,
-  section,
-  onEditingChange,
-}: {
-  userId: string;
-  section: CatalogueSection;
-  onEditingChange?: (editing: boolean) => void;
-}) {
+export function PlantCataloguePanel({ userId, section }: { userId: string; section: CatalogueSection }) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
   const [removing, setRemoving] = useState<CatalogueSelection>();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<{ current?: CatalogueSelection } | null>(null);
   const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
-  const [guidanceEditing, setGuidanceEditing] = useState(false);
   const [message, setMessage] = useState('');
   const { data, setData, loading, error, reload } = usePlantCatalogue(userId, () => {
     setEditing(null);
     setRemoving(undefined);
   });
   const detailScroll = useDetailScroll(!detail && !editing && !loading);
-  useEffect(() => {
-    onEditingChange?.(!!editing || !!removing || guidanceEditing);
-    return () => onEditingChange?.(false);
-  }, [editing, removing, guidanceEditing, onEditingChange]);
   if (loading)
     return (
       <p role="status" className="text-sm">
@@ -73,7 +60,6 @@ export function PlantCataloguePanel({
         initial={detail.target}
         siblings={detail.siblings}
         catalogue={data}
-        onEditingChange={setGuidanceEditing}
         onBack={() => {
           detailScroll.restore();
           setDetail(undefined);

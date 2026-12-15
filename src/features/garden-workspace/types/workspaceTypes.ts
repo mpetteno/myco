@@ -24,7 +24,6 @@ export type WorkspaceProps = Omit<GardenEditorProps, 'session' | 'actions'> &
   GardenEditorActions & {
     onChooseGardens: () => void;
     onDeleteGarden?: (current: SavedGarden) => Promise<void>;
-    onCurrentState?: (garden: SavedGarden) => void;
     /** The full calendar is the app's: whether it shows, and how to leave it. */
     fullCalendar: { active: boolean; onBack: () => void; backLabel: string };
     onOpenCalendar: () => void;

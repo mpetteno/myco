@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { removeCatalogueEntry } from '@/features/catalogue/api/catalogueRemovalRepository';
@@ -16,13 +16,7 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { SeedMixtureForm } from './SeedMixtureForm';
 
-export function SeedMixturePanel({
-  userId,
-  onEditingChange,
-}: {
-  userId: string;
-  onEditingChange?: (editing: boolean) => void;
-}) {
+export function SeedMixturePanel({ userId }: { userId: string }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [removing, setRemoving] = useState<SeedMixture>();
@@ -30,10 +24,6 @@ export function SeedMixturePanel({
   const [editing, setEditing] = useState<{ current?: SeedMixture }>();
   const [search, setSearch] = useState('');
   const { data, setData, error, reload } = useSeedMixtures(userId, () => setRemoving(undefined));
-  useEffect(() => {
-    onEditingChange?.(!!editing || !!removing);
-    return () => onEditingChange?.(false);
-  }, [editing, removing, onEditingChange]);
   if (!data)
     return (
       <div className="space-y-3">

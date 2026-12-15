@@ -170,12 +170,8 @@ test('Italian page labels, named drafts and date arithmetic preserve canonical s
   assert.equal(latestRecorded([record('past', '2026-01-01'), record('future', '2099-01-01')], '2026-11-24').id, 'past');
 });
 
-test('garden identity settings preserve draft layout, title and Undo and current-state context ignores drafts', async () => {
-  await openPageAlone({
-    onCurrentState: (value) => {
-      f().actual = value;
-    },
-  });
+test('garden identity settings preserve draft layout, title and Undo, and the garden as it is ignores drafts', async () => {
+  await openPageAlone();
   await editDraft();
   await move(75);
   await click('Garden settings');
@@ -187,8 +183,10 @@ test('garden identity settings preserve draft layout, title and Undo and current
   assert.equal(canvasProps('garden').beds[0].xCm, 75);
   await click('Undo');
   assert.equal(canvasProps('garden').beds[0].xCm, 0);
-  assert.equal(f().actual.name, 'Renamed garden');
-  assert.equal(f().actual.beds[0].xCm, 0);
+  await move(75);
+  await switchPage('inspect');
+  assert.match(visible('[data-page-header] h1')[0].textContent, /Renamed garden/);
+  assert.equal(canvasProps('garden').beds[0].xCm, 0);
 });
 
 test('canvas-first chrome uses one header and opens Calendar and draft management only on demand', async () => {

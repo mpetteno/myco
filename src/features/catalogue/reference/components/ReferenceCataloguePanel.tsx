@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
@@ -26,23 +26,17 @@ import { ReferenceRemovalDialog } from './ReferenceRemovalDialog';
 type Props = {
   userId: string;
   section: SharedReferenceTable;
-  onEditingChange?: (editing: boolean) => void;
 };
 
-export function ReferenceCataloguePanel({ userId, section, onEditingChange }: Props) {
+export function ReferenceCataloguePanel({ userId, section }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ current?: ReferenceRow }>();
   const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
-  const [guidanceEditing, setGuidanceEditing] = useState(false);
   const [removing, setRemoving] = useState<ReferenceRow>();
   const list = useReferenceListState();
   const { data, setData, error, reload } = useReferenceData(userId, () => setRemoving(undefined));
   const detailScroll = useDetailScroll(!guidance && !!data);
-  useEffect(() => {
-    onEditingChange?.(!!editing || !!removing || guidanceEditing);
-    return () => onEditingChange?.(false);
-  }, [editing, removing, guidanceEditing, onEditingChange]);
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('catalogue.refresh')} onRetry={reload} />;
   if (guidance)
     return (
@@ -50,7 +44,6 @@ export function ReferenceCataloguePanel({ userId, section, onEditingChange }: Pr
         userId={userId}
         initial={guidance.target}
         siblings={guidance.siblings}
-        onEditingChange={setGuidanceEditing}
         onBack={() => {
           detailScroll.restore();
           setGuidance(undefined);

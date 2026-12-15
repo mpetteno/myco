@@ -317,8 +317,7 @@ export async function open(options = {}) {
 
 /**
  * Opens the garden's page without the app's shell, so a test can watch what the page reports
- * to it: `f().metadata` is the last garden saved and `options.onCurrentState` hears the garden as
- * it is now. The full calendar stays closed.
+ * to it: `f().metadata` is the last garden saved. The full calendar stays closed.
  */
 export async function openPageAlone(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
@@ -344,7 +343,6 @@ export async function openPageAlone(options = {}) {
             onOpenCalendar: () => assert.fail('This page has no full calendar'),
             onReload: async () => {},
             onDiscardChanges: () => {},
-            onCurrentState: options.onCurrentState,
           }),
         ),
       ),
@@ -477,9 +475,9 @@ export function plantingProposalsFor({ garden: { beds } }) {
 export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
 
 // The fixture `open` starts from: one draft, one record and an empty catalogue, then the
-// options that are fixture keys. `garden`, `locale` and `onCurrentState` are the harness's own.
+// options that are fixture keys. `garden` and `locale` are the harness's own.
 function startingFixture(shown, options) {
-  const { garden: _garden, locale: _locale, onCurrentState: _onCurrentState, ...values } = options;
+  const { garden: _garden, locale: _locale, ...values } = options;
   return workspaceFixture({
     drafts: [draft()],
     tasks: [],

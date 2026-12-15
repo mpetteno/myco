@@ -1,6 +1,5 @@
 import { use, useState, useRef } from 'react';
 
-import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { catalogueGroups, sectionLabel } from '@/features/catalogue/utils/catalogueSections';
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
@@ -22,7 +21,7 @@ import { Select } from '@/shared/ui/Select';
 import { CatalogueNavigation } from './CatalogueNavigation';
 import { CatalogueSectionPanel } from './CatalogueSectionPanel';
 
-export type CatalogueContentProps = { userId: string; onBack: () => void; backLabel?: string; garden?: GardenDocument };
+export type CatalogueContentProps = { userId: string; onBack: () => void; backLabel?: string };
 
 export function CatalogueContent({ userId, onBack, backLabel }: CatalogueContentProps) {
   const { t } = useI18n();

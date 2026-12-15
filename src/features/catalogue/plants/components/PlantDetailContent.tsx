@@ -19,7 +19,6 @@ export function PlantDetailContent({
   siblings: initialSiblings,
   catalogue: initialCatalogue,
   onBack,
-  onEditingChange,
 }: PlantDetailProps) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
@@ -85,7 +84,6 @@ export function PlantDetailContent({
           cultivarId={target.kind === 'cultivar' ? target.id : undefined}
           name={target.name}
           onBack={onBack}
-          onEditingChange={onEditingChange}
           navigation={links}
           onReady={reveal}
         />
