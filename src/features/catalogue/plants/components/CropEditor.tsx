@@ -39,7 +39,9 @@ export function CropEditor({ userId, cropId, cultivarId, name, onBack, onEditing
   const photo = usePhotoDraft();
   const { loaded, draft, setDraft } = load;
   const scope = editorScope(loaded, draft, { cropId, cultivarId });
-  const dirty = !!draft && !!loaded && (JSON.stringify(draft) !== JSON.stringify(loaded.initial) || photo.dirty);
+  // An entry no longer in the catalogue has nothing left to save.
+  const dirty =
+    !load.missing && !!draft && !!loaded && (JSON.stringify(draft) !== JSON.stringify(loaded.initial) || photo.dirty);
   const save = useCropSave({ scope, photo, dirty, refresh: load.refresh });
   const blocker = saveBlocker(save.needsRefresh, photo.blocked);
   const formRef = useFormLeave({
