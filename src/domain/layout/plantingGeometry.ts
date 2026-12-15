@@ -63,9 +63,12 @@ export function previewPlanting(
   );
   const scopeColors = plantingPlanColors(plan, scope);
   const componentColors = new Map(rows.map((area) => [area.id, patternComponentColors(area.pattern, scopeColors)]));
+  // A row-spacing warning is about the gap after its row, so it marks the rows on both sides.
   const warned = new Set(
     patterns.warnings.flatMap((warning) =>
-      warning.componentIds.map((id) => JSON.stringify([warning.areaId, warning.rowIndex, id])),
+      (warning.kind === 'row-spacing' ? [warning.rowIndex, warning.rowIndex + 1] : [warning.rowIndex]).flatMap(
+        (rowIndex) => warning.componentIds.map((id) => JSON.stringify([warning.areaId, rowIndex, id])),
+      ),
     ),
   );
   return {
