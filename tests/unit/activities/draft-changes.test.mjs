@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { bed, component, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { removeDraftPlanting } = await loadModule('src/domain/activities/removeDraftPlanting.ts', 'remove-planting');
@@ -86,6 +86,32 @@ test('removing a transplant whose area no longer holds the crop is refused', () 
     /timeline\.sowingRemovalChanged/,
   );
 });
+
+test(
+  'removing one crop of a mixed row drops its waiting mark and the positions the new row does not have',
+  { todo: 'red: removing one crop of a mixed row keeps stale planting data (Stage 2)' },
+  () => {
+    const crop = component('b').plant;
+    // Row 0 holds crop a, planted; row 1 holds crop b, waiting for its transplant.
+    const area = patternArea('alternating', {
+      id: 'rows-1',
+      pendingTransplantCropKeys: [crop.id],
+      occupiedPlantPositions: ['0:0:0', '1:1:0'],
+    });
+    const document = garden([area], {
+      links: [{ bedId: bed.id, areaId: 'rows-1', cropKey: crop.id, sowCount: 4 }],
+      manual: [],
+    });
+    const removal = {
+      activityType: 'transplant',
+      seedbedPlan: [{ plant: crop, planned: 0, buffer: 0, sources: [source('rows-1', 4)] }],
+    };
+    const [left] = areasOf(removeDraftPlanting(document, [removal], context, t));
+    assert.equal(left.pattern.kind, 'single');
+    assert.equal(left.pendingTransplantCropKeys, undefined);
+    assert.deepEqual(left.occupiedPlantPositions, ['0:0:0']);
+  },
+);
 
 test('undoing a change that added an area deletes the area', () => {
   const base = garden([leekArea('rows-1')]);
