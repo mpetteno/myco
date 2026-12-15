@@ -43,6 +43,24 @@ test('creates empty gardens, lists owned and shared gardens through RLS and relo
   assert.deepEqual(await repository.loadGarden(created.id), created);
 });
 
+test(
+  'a garden is created under the id the form made, and a retry whose first answer was lost opens that garden',
+  { todo: 'red: creating a garden again after a lost answer makes two gardens (Stage 2)' },
+  async () => {
+    const { requests } = fakeSupabase([
+      { data: row },
+      { data: { code: '23505', message: 'duplicate key value' }, status: 409 },
+      { data: row },
+    ]);
+    await repository.createGarden('owner-1', document, row.id);
+    assert.equal(requests[0].body.id, row.id);
+    const again = await repository.createGarden('owner-1', document, row.id);
+    assert.equal(again.id, row.id);
+    assert.equal(requests.length, 3);
+    assert.equal(requests[2].url.searchParams.get('id'), `eq.${row.id}`);
+  },
+);
+
 test('validates before sending writes and exposes storage, network and unavailable-garden errors', async () => {
   const { requests } = fakeSupabase([
     { data: { code: 'PGRST205' }, status: 404 },

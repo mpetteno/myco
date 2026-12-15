@@ -545,3 +545,28 @@ test('readers have no Remove actions in any plant section or mulch category conf
   }
   assert.equal(button('Configure mulch categories'), undefined);
 });
+
+test(
+  'Create pressed again after a lost answer sends the same garden id, so only one garden is made',
+  { todo: 'red: creating a garden again after a lost answer makes two gardens (Stage 2)' },
+  async () => {
+    const data = withStore(null);
+    const ids = [];
+    data.store.create = async (_document, id) => {
+      ids.push(id);
+      if (ids.length === 1) throw new Error('The answer was lost');
+    };
+    await open(GardensWorkspace, { user: { id: 'admin' } }, data);
+    await click('Create a garden');
+    await change('new-garden-name', 'Roof');
+    await change('new-garden-width', '300');
+    await change('new-garden-length', '400');
+    await change('garden-location-region', 'IT-25');
+    const create = () => act(async () => document.getElementById('new-garden-name').form.requestSubmit());
+    await create();
+    await create();
+    assert.equal(ids.length, 2);
+    assert.match(ids[0] ?? '', /^[0-9a-f-]{36}$/);
+    assert.equal(ids[1], ids[0]);
+  },
+);

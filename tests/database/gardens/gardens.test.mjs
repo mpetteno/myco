@@ -56,6 +56,23 @@ test('supports multiple independent named gardens per owner', async () => {
   assert.equal((await db.query('select id from public.gardens')).rows.length, 1);
 });
 
+test(
+  'an owner creates a garden under an id the app made, and the same id again is a duplicate',
+  { todo: 'red: creating a garden again after a lost answer makes two gardens (Stage 2)' },
+  async () => {
+    await db.as(owner);
+    const id = crypto.randomUUID();
+    const create = () =>
+      db.query(
+        'insert into public.gardens(id,owner_id,name,width_cm,length_cm,location) values ($1,$2,$3,500,300,$4) returning id',
+        [id, owner, 'Kitchen garden', location],
+      );
+    assert.equal((await create()).rows[0].id, id);
+    await rejectsWith(create(), '23505');
+    assert.equal((await db.query('select id from public.gardens')).rows.length, 1);
+  },
+);
+
 test('RLS prevents reading, updating or creating a garden for a different owner', async () => {
   const gardenId = await kitchenGarden();
   await db.as(other);
