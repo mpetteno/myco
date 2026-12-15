@@ -9,7 +9,7 @@
 import { isoDay } from '@/domain/calendar/days';
 import { storageError } from '@/shared/errors/gardenErrors';
 
-export type CatalogueRow = Record<string, unknown>;
+export type CatalogueRow = Readonly<Record<string, unknown>>;
 
 export type CatalogueExport = {
   readonly format: 'myco-catalogue';
@@ -17,7 +17,7 @@ export type CatalogueExport = {
   readonly exportedAt: string;
   /** The newest migration of the exporting database, or null where migrations were applied by hand. */
   readonly schemaVersion: string | null;
-  readonly tables: Record<string, readonly CatalogueRow[]>;
+  readonly tables: Readonly<Record<string, readonly CatalogueRow[]>>;
 };
 
 export type CatalogueFileSummary = {
@@ -28,8 +28,8 @@ export type CatalogueFileSummary = {
 };
 
 export type CatalogueImportResult = {
-  readonly tables: Record<string, number>;
-  readonly ignoredColumns: Record<string, readonly string[]>;
+  readonly tables: Readonly<Record<string, number>>;
+  readonly ignoredColumns: Readonly<Record<string, readonly string[]>>;
   readonly missingTables: readonly string[];
 };
 

@@ -15,7 +15,7 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
-const declaration = /^export type ([A-Za-z_$][\w$]*)(?:<[^=]*>)? =/gm;
+const declaration = /^export (type|interface) ([A-Za-z_$][\w$]*)(?:<[^={]*>)?(?: extends [^{]+)? ?(=|\{)/gm;
 const property = /^(?:[A-Za-z_$][\w$]*|'[^']*'|"[^"]*"|\[[^\]]+\])\??:/;
 const opening = { ')': '(', '}': '{', ']': '[', '>': '<' };
 
@@ -47,6 +47,18 @@ function bodyFrom(text, start) {
     else if ('{[('.includes(text[index])) depth++;
     else if ('}])'.includes(text[index])) depth--;
     else if (text[index] === ';' && depth === 0) return text.slice(start, index);
+  }
+  return text.slice(start);
+}
+
+// The text of the braces that open at `start`, braces included.
+function bracesFrom(text, start) {
+  let depth = 0;
+  for (let index = start; index < text.length; index++) {
+    const next = pastQuiet(text, index);
+    if (next > index) index = next - 1;
+    else if (text[index] === '{') depth++;
+    else if (text[index] === '}' && --depth === 0) return text.slice(start, index + 1);
   }
   return text.slice(start);
 }
@@ -108,6 +120,27 @@ function hasWritableList(body) {
   return false;
 }
 
+// `body` with its strings and comments blanked out.
+function codeOf(body) {
+  let code = '';
+  for (let index = 0; index < body.length; index++) {
+    const next = pastQuiet(body, index);
+    if (next > index) {
+      code += ' '.repeat(next - index);
+      index = next - 1;
+    } else code += body[index];
+  }
+  return code;
+}
+
+// The collections in `body` that can be written to: a `Record` not wrapped in
+// `Readonly`, and a `Map` or a `Set` (read-only ones are `ReadonlyMap`, `ReadonlySet`).
+function writableCollections(body) {
+  return [...codeOf(body).matchAll(/(?<![\w$])(Readonly<\s*)?(Record|Map|Set)</g)]
+    .filter((match) => !match[1])
+    .map((match) => match[2]);
+}
+
 /** Exported types with a field or a list that can be written to, as `path:line Type what`. */
 export function writableTypes(
   files = sources(join(root, 'src/domain')),
@@ -116,11 +149,14 @@ export function writableTypes(
   return files.flatMap((path) => {
     const text = read(path);
     return [...text.matchAll(declaration)].flatMap((match) => {
-      const body = bodyFrom(text, match.index + match[0].length);
-      const where = `${path}:${text.slice(0, match.index).split('\n').length} ${match[1]}`;
+      const end = match.index + match[0].length;
+      // An interface's body is its braces; a type's runs to the `;` that ends it.
+      const body = match[3] === '{' ? bracesFrom(text, end - 1) : bodyFrom(text, end);
+      const where = `${path}:${text.slice(0, match.index).split('\n').length} ${match[2]}`;
       return [
         ...writableFields(body).map((field) => `${where} has the writable field ${field}`),
         ...(hasWritableList(body) ? [`${where} has a writable list`] : []),
+        ...new Set(writableCollections(body).map((kind) => `${where} has a writable ${kind}`)),
       ];
     });
   });
@@ -134,7 +170,7 @@ test('an exported domain type has read-only fields and read-only lists', () => {
   );
 });
 
-test('the check catches writable fields and lists, and leaves working types alone', () => {
+test('the check catches writable fields, lists and collections, in types and interfaces, and leaves working types alone', () => {
   const files = {
     'src/domain/layout/bed.ts': [
       'export type BedBounds = { readonly xCm: number; readonly yCm: number };',
@@ -156,6 +192,15 @@ test('the check catches writable fields and lists, and leaves working types alon
       '};',
       "export type Season = 'now' | 'outside';",
       'export type Pair = readonly [number, number];',
+      'export type Clearances = Partial<Record<Side, number>>;',
+      'export type Index = { readonly byId: Map<string, Row>; readonly seen: ReadonlySet<string> };',
+      'export type Fixed = Readonly<Record<string, number>>;',
+      '// A Record<string, Row> in a comment is not a type.',
+      'export interface Entry extends Row {',
+      '  readonly id: string;',
+      '  label: string;',
+      '  readonly tags: Set<string>;',
+      '}',
     ].join('\n'),
   };
   assert.deepEqual(
@@ -164,6 +209,10 @@ test('the check catches writable fields and lists, and leaves working types alon
       'src/domain/layout/bed.ts:2 Bed has the writable field name',
       'src/domain/layout/bed.ts:2 Bed has a writable list',
       'src/domain/catalogue/catalogue.ts:2 Catalogue has the writable field notes',
+      'src/domain/catalogue/catalogue.ts:9 Clearances has a writable Record',
+      'src/domain/catalogue/catalogue.ts:10 Index has a writable Map',
+      'src/domain/catalogue/catalogue.ts:13 Entry has the writable field label',
+      'src/domain/catalogue/catalogue.ts:13 Entry has a writable Set',
     ],
   );
 });

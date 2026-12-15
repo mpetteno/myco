@@ -51,7 +51,7 @@ export type SowingWindow = {
 
 /** What the person chose for a transplant: a sowing per destination key, or one batch for all. */
 export type BatchChoice = {
-  readonly selections: Record<string, string>;
+  readonly selections: Readonly<Record<string, string>>;
   readonly referencesLoaded: boolean;
   readonly explicitBatchId?: string;
 };
