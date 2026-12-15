@@ -121,6 +121,125 @@ test('every RPC call names parameters the function has and passes the required o
   assert.deepEqual(problems, []);
 });
 
+// The text of a string the source writes: a literal, a template whose parts are such
+// strings, or a top-level constant holding one. Null when it is built any other way.
+function stringText(source, expression) {
+  const text = expression.trim();
+  if (/^'[^']*'$/.test(text)) return text.slice(1, -1);
+  if (/^`[^`]*`$/.test(text)) {
+    let unknown = false;
+    const value = text.slice(1, -1).replace(/\$\{([^}]*)\}/g, (_, part) => {
+      const resolved = stringText(source, part);
+      if (resolved === null) unknown = true;
+      return resolved ?? '';
+    });
+    return unknown ? null : value;
+  }
+  if (/^[A-Za-z_$][\w$]*$/.test(text)) {
+    const constant = source.match(new RegExp(`^\\s*const ${text.replace('$', '\\$')}\\s*=\\s*([^;]+);`, 'm'));
+    return constant ? stringText(source, constant[1]) : null;
+  }
+  return null;
+}
+
+// The arguments of a call, split at the commas that are not inside brackets or quotes.
+function argumentList(text) {
+  const parts = [''];
+  let depth = 0;
+  let quote = null;
+  for (const character of text) {
+    if (quote) {
+      if (character === quote) quote = null;
+    } else if (`'"\``.includes(character)) quote = character;
+    else if ('([{'.includes(character)) depth += 1;
+    else if (')]}'.includes(character)) depth -= 1;
+    else if (character === ',' && depth === 0) {
+      parts.push('');
+      continue;
+    }
+    parts[parts.length - 1] += character;
+  }
+  return parts;
+}
+
+// The column a select item or filter names: `alias:column::type`, `column->field` and
+// `column!hint` all name `column`. Embedded tables such as `plants(name)` are skipped.
+function columnOf(item) {
+  const name = item.trim();
+  if (!name || name === '*' || name.includes('(')) return null;
+  return name
+    .replace(/^[\w]+:/, '')
+    .replace(/::\w+$/, '')
+    .replace(/->.*$/, '')
+    .replace(/!.*$/, '')
+    .trim();
+}
+
+// Every column a query names through `.from('table')` and the calls chained to it.
+function namedColumns(source) {
+  const named = [];
+  for (const match of source.matchAll(/(?<!storage)\.from\(\s*'([a-z_]+)'\s*\)/g)) {
+    // The chain runs to the end of the statement or of the expression around it.
+    let depth = 0;
+    let end = match.index + match[0].length;
+    for (; end < source.length; end += 1) {
+      const character = source[end];
+      if ('([{'.includes(character)) depth += 1;
+      else if (')]}'.includes(character) && (depth -= 1) < 0) break;
+      else if ((character === ';' || character === ',') && depth === 0) break;
+    }
+    const chain = source.slice(match.index + match[0].length, end);
+    for (const call of chain.matchAll(/\.(select|eq|neq|gt|gte|lt|lte|in|is|like|ilike|contains|order)(?=\()/g)) {
+      const [first] = argumentList(callArguments(chain, call.index + call[0].length));
+      const text = stringText(source, first);
+      if (text === null) continue;
+      const items = call[1] === 'select' ? argumentList(text) : [text];
+      for (const column of items.map(columnOf).filter(Boolean)) named.push({ table: match[1], column, call: call[1] });
+    }
+  }
+  return named;
+}
+
+// Columns the callers name that do not exist, or that the role they run as cannot read.
+// Repositories run as a signed-in user, Edge Functions as the service role.
+async function columnProblems(database, sources) {
+  const readable = new Map(
+    (
+      await database.query(`select c.relname || '.' || a.attname as name,
+        has_column_privilege('authenticated', c.oid, a.attname, 'select') as authenticated,
+        has_column_privilege('service_role', c.oid, a.attname, 'select') as service_role
+      from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'v') and a.attnum > 0 and not a.attisdropped`)
+    ).rows.map((row) => [row.name, row]),
+  );
+  return sources.flatMap(({ path, source }) => {
+    const role = path.startsWith('supabase/') ? 'service_role' : 'authenticated';
+    return namedColumns(source).flatMap(({ table, column, call }) => {
+      const found = readable.get(`${table}.${column}`);
+      if (!found) return [`${path}: ${call} names ${table}.${column}, which does not exist`];
+      return found[role] ? [] : [`${path}: ${call} names ${table}.${column}, which ${role} cannot read`];
+    });
+  });
+}
+
+test('every column a query names exists and can be read by the role that runs it', async () => {
+  assert.deepEqual(await columnProblems(db, callers), []);
+});
+
+test('the column check catches a misspelt column and one the reader cannot read', async () => {
+  const source = `
+    const columns = 'id,garden_id';
+    await client.from('garden_composter_readings').select(\`\${columns},actor_id\`).eq('garden', id).order('reading_order');
+    await client.from('gardens').select('id, size:width_cm, colour').order('updated');
+  `;
+  assert.deepEqual(await columnProblems(db, [{ path: 'src/probeRepository.ts', source }]), [
+    'src/probeRepository.ts: select names garden_composter_readings.actor_id, which authenticated cannot read',
+    'src/probeRepository.ts: eq names garden_composter_readings.garden, which does not exist',
+    'src/probeRepository.ts: select names gardens.colour, which does not exist',
+    'src/probeRepository.ts: order names gardens.updated, which does not exist',
+  ]);
+});
+
 test('nothing in public or private can be run or read without signing in', async () => {
   assert.deepEqual(
     await column(`select n.nspname || '.' || p.proname as name from pg_proc p
