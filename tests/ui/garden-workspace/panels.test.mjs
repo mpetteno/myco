@@ -270,24 +270,26 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
   assert.equal(f().draftWrites, undefined);
 });
 
-test(
-  'a drag that starts in a field of a sheet and ends on its backdrop keeps the sheet open',
-  { todo: 'red: the sheet closes on any click whose target is its backdrop (Stage 2)' },
-  async () => {
-    await open();
-    await editDraft();
-    await click('Draft actions');
-    await click('Duplicate draft');
-    const sheet = document.querySelector('dialog[open]');
-    const name = sheet.querySelector('input[maxlength="120"]');
-    const backdrop = sheet.firstElementChild;
-    // A press in the field and a release past the panel's edge: the browser sends the click to
-    // the element that holds both, the backdrop.
-    await act(async () => {
-      name.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }));
-      backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    });
-    assert.equal(sheet.open, true);
-    assert.ok(document.querySelector('dialog[open] input[maxlength="120"]'));
-  },
-);
+test('a drag that starts in a field of a sheet and ends on its backdrop keeps the sheet open', async () => {
+  await open();
+  await editDraft();
+  await click('Draft actions');
+  await click('Duplicate draft');
+  const sheet = document.querySelector('dialog[open]');
+  const name = sheet.querySelector('input[maxlength="120"]');
+  const backdrop = sheet.firstElementChild;
+  // A press in the field and a release past the panel's edge: the browser sends the click to
+  // the element that holds both, the backdrop.
+  await act(async () => {
+    name.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+  assert.equal(sheet.open, true);
+  assert.ok(document.querySelector('dialog[open] input[maxlength="120"]'));
+  // A press and release on the backdrop itself still closes it.
+  await act(async () => {
+    backdrop.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+  assert.equal(document.querySelector('dialog[open] input[maxlength="120"]'), null);
+});

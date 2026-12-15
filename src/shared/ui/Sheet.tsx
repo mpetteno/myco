@@ -1,4 +1,4 @@
-import { useContext, useId } from 'react';
+import { useContext, useId, useRef } from 'react';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -70,6 +70,9 @@ export function Sheet({
     : parentScreen;
   const { back, register } = usePageBackRegistry();
   const { dialog, heading, content } = useSheetDialog(bodyRef, focus);
+  // A drag that starts in the panel and ends outside it sends its click to the backdrop, so the
+  // sheet closes only on a press that also started there.
+  const pressedBackdrop = useRef(false);
   const viewportStyle = {
     '--sheet-height': `${viewport.heightPx}px`,
     '--sheet-top': `${viewport.topPx}px`,
@@ -90,8 +93,11 @@ export function Sheet({
       >
         <div
           className={`flex h-full items-end justify-center ${phone ? '' : 'sm:items-center sm:p-4'}`}
+          onPointerDown={(event) => {
+            pressedBackdrop.current = event.target === event.currentTarget;
+          }}
           onClick={(event) => {
-            if (dismissible && event.target === event.currentTarget) onClose();
+            if (dismissible && event.target === event.currentTarget && pressedBackdrop.current) onClose();
           }}
         >
           <section
