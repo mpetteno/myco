@@ -917,6 +917,37 @@ test('equal sowing batches on separate dates retain independent quantities and s
   );
 });
 
+test('a dated sowing batch whose destination carries its transplant target is accepted', async () => {
+  const { pattern, ...bounds } = cropArea;
+  const plant = pattern.plant;
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const draft = await save(
+    garden,
+    layout([cropArea, neighbour], {
+      seedbed: {
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+        manual: [],
+      },
+    }),
+  );
+  const source = {
+    bedId: bed.id,
+    areaId: cropArea.id,
+    bedName: bed.name,
+    areaNumber: 1,
+    count: 3,
+    transplantTarget: 2,
+  };
+  // The count holds the survival margin over the target of 2 seedlings.
+  const line = { plant, planned: 3, buffer: 0, sources: [source] };
+  const sowingBatchId = id();
+  const [sowing] = await schedule(draft, await review(draft), [
+    work('seedbed_sowing', '2026-03-01', { bedId: '', seedbedPlan: [line], sowingBatchId }),
+  ]);
+  assert.equal(sowing.sowing_batch_id, sowingBatchId);
+  assert.deepEqual(sowing.seedbed_plan, [line]);
+});
+
 test('seedbed sowing can store a quantity above the transplant position limit', async () => {
   const { pattern, ...bounds } = cropArea;
   const plant = pattern.plant;

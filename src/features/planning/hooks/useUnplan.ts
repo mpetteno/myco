@@ -170,6 +170,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
 }
 
 function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): PlannerRow {
+  const madeUpBatch = !task.sowingBatchId && task.activityType === 'seedbed_sowing' && task.seedbedPlan?.length === 1;
   return {
     id: task.id,
     suggestion,
@@ -183,13 +184,9 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
         ? plantSelectionKey(task.seedbedPlan[0].plant)
         : undefined),
     transplantBatch: task.transplantBatch,
-    sowingBatchId:
-      task.sowingBatchId ??
-      (isSeedbedPlanType(task.activityType) && task.activityType === 'seedbed_sowing' && task.seedbedPlan?.length === 1
-        ? task.id
-        : undefined),
+    sowingBatchId: task.sowingBatchId ?? (madeUpBatch ? task.id : undefined),
     seedbedPlan: isSeedbedPlanType(task.activityType)
-      ? (suggestion?.seedbedPlan ?? task.seedbedPlan ?? scopedSeedbed(savedGarden, task.activityType, scope))
+      ? (restoredSeedbedPlan(madeUpBatch, task, suggestion) ?? scopedSeedbed(savedGarden, task.activityType, scope))
       : undefined,
     plannedDate: task.plannedDate,
     title: scheduled.title,
@@ -215,4 +212,14 @@ function restoredRow({ task, scheduled, suggestion, scope, savedGarden, restored
         }
       : undefined,
   };
+}
+
+// A one-crop seedbed sowing gets a batch id made from its activity id, and the survival buffer
+// skips any row with a batch id, so its saved plan (buffer and transplant target) is kept.
+function restoredSeedbedPlan(
+  madeUpBatch: boolean,
+  task: PlannedTask,
+  suggestion: Suggestion | undefined,
+): PlannerRow['seedbedPlan'] {
+  return madeUpBatch ? task.seedbedPlan : (suggestion?.seedbedPlan ?? task.seedbedPlan);
 }
