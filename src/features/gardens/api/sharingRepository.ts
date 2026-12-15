@@ -1,7 +1,8 @@
 /*
  * Lists, adds and removes the editors of a garden through list_garden_members, share_garden
- * and unshare_garden, which only the owner may call. An editor is added by the email of an
- * existing, confirmed account. See docs/sharing.md, "Access implementation".
+ * and unshare_garden, which only the owner may call, and lets an editor leave a garden through
+ * leave_garden. An editor is added by the email of an existing, confirmed account.
+ * See docs/sharing.md, "Access implementation".
  */
 
 import { gardenStorageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
@@ -34,6 +35,12 @@ export async function shareGarden(gardenId: string, email: string): Promise<void
 export async function unshareGarden(gardenId: string, userId: string): Promise<void> {
   const { error } = await getSupabaseClient().rpc('unshare_garden', { p_garden_id: gardenId, p_user_id: userId });
   if (error) throw sharingError(error);
+}
+
+/** The signed-in editor leaves the garden. Leaving one already left succeeds, so a retry is safe. */
+export async function leaveGarden(gardenId: string): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('leave_garden', { p_garden_id: gardenId });
+  if (error) throw gardenStorageError(error);
 }
 
 function sharingError(problem: unknown): GardenStorageError {

@@ -37,6 +37,7 @@ const sectionTitles = {
   location: 'location.title',
   share: 'editor.shareGarden',
   delete: 'editor.deleteGarden',
+  leave: 'editor.leaveGarden',
 } as const satisfies Record<SettingsSection, TranslationKey>;
 
 export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, phone }: Props) {
@@ -96,7 +97,7 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
         onClose={close}
         dismissible={!pending}
         phone={{
-          full: section !== 'name' && section !== 'delete',
+          full: section !== 'name' && section !== 'delete' && section !== 'leave',
           backLabel: t(settingsBackLabel({ phone: !!phone, resizable: !!size })),
         }}
         focus={{ key: section }}

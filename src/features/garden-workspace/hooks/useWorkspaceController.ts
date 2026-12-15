@@ -115,6 +115,11 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceScreen {
       await ws.flushDraft();
       await props.onDeleteGarden(value);
     },
+    onLeave: async (value) => {
+      if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
+      await ws.flushDraft();
+      await props.onLeaveGarden(value);
+    },
     onReload: async () => {
       if (ws.correctionRef.current && ws.correctionUnsaved()) throw storageError('timeline.discardHelp');
       await ws.flushDraft();

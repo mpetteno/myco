@@ -13,6 +13,11 @@ export const editorMessages = {
   'editor.reloadGarden': 'Reload garden',
   'editor.deleting': 'Deleting…',
   'editor.keepGarden': 'Keep garden',
+  'editor.leaveGarden': 'Leave garden',
+  'editor.leaveNamed': 'Leave “{name}”?',
+  'editor.leaveGardenHelp':
+    'The garden leaves your list and you can no longer open it. The drafts you made stay in it. The owner can share it with you again.',
+  'editor.leaving': 'Leaving…',
   'editor.editorAdded': 'Editor added. They can open this garden from their garden list.',
   'editor.sharingReader':
     'You can edit this shared garden, including its name, dimensions and beds. Only the owner can add or remove people.',
@@ -337,6 +342,11 @@ export const italianEditorMessages = {
   'editor.reloadGarden': 'Ricarica orto',
   'editor.deleting': 'Eliminazione…',
   'editor.keepGarden': 'Mantieni orto',
+  'editor.leaveGarden': 'Lascia orto',
+  'editor.leaveNamed': 'Lasciare «{name}»?',
+  'editor.leaveGardenHelp':
+    'L’orto esce dal tuo elenco e non potrai più aprirlo. Le bozze che hai creato restano nell’orto. Il proprietario può condividerlo di nuovo con te.',
+  'editor.leaving': 'Uscita…',
   'editor.editorAdded': 'Collaboratore aggiunto. Può aprire questo orto dal proprio elenco degli orti.',
   'editor.sharingReader':
     'Puoi modificare questo orto condiviso, inclusi nome, dimensioni e prode. Solo il proprietario può aggiungere o rimuovere persone.',

@@ -19,6 +19,12 @@ membership, deletes the garden and manages
 [calendar sync](activities.md#calendar-sync); an editor's Garden settings do not
 offer Rename garden or Garden location.
 
+An editor leaves a shared garden with **Garden settings → Leave garden**, after
+a confirmation. The open draft is saved first, then the garden leaves their list
+and the garden list opens. The drafts they made stay in the garden, and the owner
+can share it with them again. The owner has no Leave garden: they delete the
+garden instead.
+
 Recipients can open the garden picker to see gardens marked **Shared · Can edit**.
 The picker refreshes on opening and has a **Refresh gardens** action. The initial
 empty workspace also offers refresh to discover a newly shared garden.
@@ -42,13 +48,16 @@ allows either ownership or an existing membership, through
 name and the location, answer "not allowed" (42501) to anyone but the owner, and
 "changed" (40001) to a stale version.
 
-Three authenticated database functions handle access:
+Four authenticated database functions handle access:
 
 - `share_garden(p_garden_id, p_email)` resolves an exact confirmed email and adds an editor.
 - `list_garden_members(p_garden_id)` returns editor IDs and emails for the owner.
 - `unshare_garden(p_garden_id, p_user_id)` removes an editor.
+- `leave_garden(p_garden_id)` removes the caller's own membership. A repeated
+  call, after a lost answer, finds no membership and succeeds; the owner's call
+  is refused (22023).
 
-Each checks the caller's ownership before accessing users or memberships. They
+The first three check the caller's ownership before accessing users or memberships. They
 use `SECURITY DEFINER` with an empty search path and fully qualified relations
 to keep the auth directory private and prevent direct client membership writes.
 Sharing changes lock the garden row to serialize mutations. They do not change

@@ -247,6 +247,28 @@ begin
 end;
 $$;
 
+-- An editor leaves a garden shared with them; the owner deletes it instead.
+-- The drafts they made stay in the garden. Safe to retry: the second call finds
+-- no membership and the garden lock's access check would refuse it, so the row
+-- is locked without that check and a missing membership is a success.
+create function public.leave_garden(p_garden_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  garden_owner uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_garden_id is null then raise exception 'Choose a garden to leave' using errcode = '22023'; end if;
+  select owner_id into garden_owner from public.gardens where id = p_garden_id for no key update;
+  if not found then return; end if;
+  if garden_owner = (select auth.uid()) then
+    raise exception 'The owner cannot leave the garden; delete it instead' using errcode = '22023';
+  end if;
+  delete from public.garden_members where garden_id = p_garden_id and user_id = (select auth.uid());
+end;
+$$;
+
 create function public.list_garden_members(p_garden_id uuid)
 returns table (user_id uuid, email text)
 language plpgsql security definer set search_path = '' as $$
@@ -264,4 +286,4 @@ $$;
 grant execute on function public.save_garden_name(uuid, bigint, text),
   public.save_garden_location(uuid, bigint, jsonb) to authenticated;
 grant execute on function public.delete_garden(uuid, bigint), public.share_garden(uuid, text),
-  public.unshare_garden(uuid, uuid), public.list_garden_members(uuid) to authenticated;
+  public.unshare_garden(uuid, uuid), public.leave_garden(uuid), public.list_garden_members(uuid) to authenticated;

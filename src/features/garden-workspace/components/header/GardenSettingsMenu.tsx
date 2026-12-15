@@ -7,7 +7,7 @@ type Props = {
   /** The garden's size can be changed on this screen. */
   canResize: boolean;
   garden: SavedGarden | undefined;
-  /** The signed-in user owns the garden: only the owner renames, relocates and deletes it. */
+  /** The signed-in user owns the garden: only the owner renames, relocates and deletes it, and only an editor leaves it. */
   owner: boolean;
   onSection: (section: SettingsSection) => void;
   onRename: (garden: SavedGarden) => void;
@@ -37,9 +37,13 @@ export function GardenSettingsMenu({ canResize, garden, owner, onSection, onRena
           <Button variant="secondary" onClick={() => onSection('share')}>
             {t('editor.shareGarden')}
           </Button>
-          {owner && (
+          {owner ? (
             <Button variant="danger" onClick={() => onSection('delete')}>
               {t('editor.deleteGarden')}
+            </Button>
+          ) : (
+            <Button variant="danger" onClick={() => onSection('leave')}>
+              {t('editor.leaveGarden')}
             </Button>
           )}
         </>

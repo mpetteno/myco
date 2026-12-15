@@ -116,6 +116,14 @@ test('sharing repository calls scoped RPCs and maps member emails without exposi
   assert.deepEqual(requests[2].body, { p_garden_id: row.id, p_user_id: 'editor-1' });
 });
 
+test('an editor leaves a garden through leave_garden, and a failure reads as a lost connection', async () => {
+  const { requests } = fakeSupabase([{ data: null }, { data: { code: 'PGRST202' }, status: 404 }]);
+  await repository.leaveGarden(row.id);
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/leave_garden');
+  assert.deepEqual(requests[0].body, { p_garden_id: row.id });
+  await assert.rejects(repository.leaveGarden(row.id), /Check your connection/);
+});
+
 test('sharing reports missing accounts, owner-only access and storage failures', async () => {
   fakeSupabase([
     { data: { code: 'P0002' }, status: 404 },

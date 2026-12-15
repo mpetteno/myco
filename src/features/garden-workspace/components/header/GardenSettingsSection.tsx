@@ -9,6 +9,7 @@ import { saveGardenLocation, saveGardenName } from '@/features/gardens/api/garde
 import { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDialog';
 import { GardenLocationForm } from '@/features/gardens/components/GardenLocationForm';
 import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
+import { LeaveGardenDialog } from '@/features/gardens/components/LeaveGardenDialog';
 import { GardenDimensionsForm } from '@/features/layout-editor/garden/components/GardenDimensionsForm';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -77,6 +78,17 @@ export function GardenSettingsSection({ section, settings, size, name, saving, o
           }}
           onDelete={async () => {
             await settings.onDelete(garden);
+            closeIfOpen();
+          }}
+        />
+      )}
+      {section === 'leave' && garden && settings && (
+        <LeaveGardenDialog
+          name={garden.name}
+          onPending={changePending}
+          onCancel={onMenu}
+          onLeave={async () => {
+            await settings.onLeave(garden);
             closeIfOpen();
           }}
         />

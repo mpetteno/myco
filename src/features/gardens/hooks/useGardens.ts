@@ -1,8 +1,8 @@
 /*
  * The gardens a person can open and the one open now. On load it opens the garden this tab last
  * had open, or else the most recently updated one, and keeps the tab's memory in step. A
- * deleted garden is remembered here so that a slower response cannot bring it back, and of two
- * list reads only the later one started is kept.
+ * garden deleted or left is remembered here so that a slower response cannot bring it back,
+ * and of two list reads only the later one started is kept.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
@@ -10,6 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/gardens/api/gardenRepository';
+import { leaveGarden } from '@/features/gardens/api/sharingRepository';
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import type { GardenStorageError } from '@/shared/errors/gardenErrors';
 import { storageErrorText, gardenStorageError } from '@/shared/errors/gardenErrors';
@@ -27,6 +28,8 @@ export type GardenList = {
   choose: (id: string) => Promise<void>;
   create: (document: GardenDocument, id: string) => Promise<void>;
   remove: (garden: SavedGarden) => Promise<void>;
+  /** The signed-in editor leaves a garden someone shared with them. */
+  leave: (garden: SavedGarden) => Promise<void>;
   refresh: () => Promise<void>;
   retry: () => void;
 };
@@ -99,11 +102,18 @@ export function useGardens(ownerId: string): GardenList {
     remember(garden);
     setActive(garden);
   }
-  async function remove(garden: SavedGarden) {
-    await deleteGarden(garden);
+  function forget(garden: SavedGarden) {
     deleted.current.add(garden.id);
     setGardens((current) => current.filter((item) => item.id !== garden.id));
     setActive((current) => (current?.id === garden.id ? null : current));
+  }
+  async function remove(garden: SavedGarden) {
+    await deleteGarden(garden);
+    forget(garden);
+  }
+  async function leave(garden: SavedGarden) {
+    await leaveGarden(garden.id);
+    forget(garden);
   }
 
   return {
@@ -116,6 +126,7 @@ export function useGardens(ownerId: string): GardenList {
     choose,
     create,
     remove,
+    leave,
     refresh,
     retry: () => setAttempt((value) => value + 1),
   };
