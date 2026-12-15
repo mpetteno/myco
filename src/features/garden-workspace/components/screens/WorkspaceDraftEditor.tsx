@@ -61,7 +61,7 @@ export function WorkspaceDraftEditor({ screen, draft }: Props) {
         onSaved: screen.draftSaved,
         onChooseGardens: screen.chooseGardens,
         onReload: screen.reloadDraft,
-        onDiscardChanges: () => void screen.reloadDraft(),
+        onDiscardChanges: props.onDiscardChanges,
         onEditorContextChange: props.onEditorContextChange,
         onOpenCalendar: props.onOpenCalendar,
         onDeleteGarden: props.onDeleteGarden,

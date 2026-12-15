@@ -27,9 +27,12 @@ unique IDs and overlap rules.
 Valid editor changes save automatically. Pointer previews remain local until a
 gesture ends. Writes are serialized and pending snapshots can coalesce to the
 newest layout. Expected versions protect against another session overwriting
-a newer save. The editor keeps local changes after failures and offers retry
-or reload as appropriate. Resolve invalid fields and failed or pending saves
-before switching gardens or signing out. Save revisions support concurrency.
+a newer save. The editor keeps local changes after failures. A failed save
+offers **Retry save**, or **Discard changes and reload gardens**, which drops
+the waiting changes and reloads the gardens still available, for a save refused
+for good. A save that met a newer version offers one reload of the saved
+garden. Resolve invalid fields and failed or pending saves before switching
+gardens or signing out. Save revisions support concurrency.
 Dated records are created through explicit recording.
 
 Unsaved editor changes stay in memory. An unload warning can protect some

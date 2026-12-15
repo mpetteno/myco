@@ -2,7 +2,7 @@
  * The save queue of one mounted garden editor, as React state. It is created once, with the
  * garden and callbacks of the first render, so another garden needs a remount or adopt. While a
  * save is waiting or failed the browser warns before unload; beforeLeaving waits for the queue
- * and returns the failure's message, or null. See docs/saved-gardens.md, "Autosave and access".
+ * and returns the failure's message, or null; discard drops what a failed save left waiting. See docs/saved-gardens.md, "Autosave and access".
  */
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -20,6 +20,7 @@ export function useGardenPersistence(
   status: GardenSaveStatus;
   enqueue: (document: GardenDocument) => void;
   beforeLeaving: () => Promise<string | null>;
+  discard: () => void;
   getCurrent: () => SavedGarden;
   adopt: (garden: SavedGarden) => void;
 } {
@@ -47,5 +48,12 @@ export function useGardenPersistence(
     }
   }
 
-  return { status, enqueue: queue.enqueue, beforeLeaving, getCurrent: queue.getCurrent, adopt: queue.adopt };
+  return {
+    status,
+    enqueue: queue.enqueue,
+    beforeLeaving,
+    discard: queue.discard,
+    getCurrent: queue.getCurrent,
+    adopt: queue.adopt,
+  };
 }

@@ -41,7 +41,10 @@ export function GardenEditor({
       status={persistence.status}
       onRetry={persistence.beforeLeaving}
       onReload={editor.actions.onReload}
-      onDiscardChanges={editor.actions.onDiscardChanges}
+      onDiscardChanges={() => {
+        persistence.discard();
+        editor.actions.onDiscardChanges();
+      }}
     />
   );
   if (editor.editingBed)

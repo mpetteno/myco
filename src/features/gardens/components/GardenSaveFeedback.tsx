@@ -50,9 +50,11 @@ export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges
             {t('editor.discardSavedGarden')}
           </Button>
         )}
-        <Button variant="secondary" disabled={pending} onClick={onDiscardChanges}>
-          {t('editor.discardGardens')}
-        </Button>
+        {!status.conflict && (
+          <Button variant="secondary" disabled={pending} onClick={onDiscardChanges}>
+            {t('editor.discardGardens')}
+          </Button>
+        )}
       </div>
     </aside>
   );
