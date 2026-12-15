@@ -44,7 +44,14 @@ const row = (id, details = {}) => ({
 });
 
 const leek = { id: 'leek', name: 'Leek' };
-const batch = (positions, details = {}) => ({ cropKey: 'leek', source: 'seedbed', positions, ...details });
+
+const batch = (positions, details = {}) => ({
+  cropKey: 'leek',
+  source: 'seedbed',
+  positions,
+  seedbedCount: positions.length,
+  ...details,
+});
 
 test('reviewed work is sorted by what became of it, and done work of another version is left out', () => {
   const related = [
@@ -130,7 +137,7 @@ test('a row goes to the calendar without its id, suggestion and crop key, with t
     available: ['a', 'b'],
   });
   assert.equal('transplantCropKey' in transplant, false);
-  assert.deepEqual(transplant.transplantBatch, { ...batch(['a', 'b']), seedbedCount: 2 });
+  assert.deepEqual(transplant.transplantBatch, batch(['a', 'b']));
 
   const sowing = scheduleRowOf(row('sowing', { greenManureDraft: { profile: 'autumn', cutDate: '' } }), undefined);
   assert.equal(sowing.greenManureSowing, true);

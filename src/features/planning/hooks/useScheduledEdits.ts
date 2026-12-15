@@ -5,7 +5,6 @@
  */
 
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { homeGrownCount } from '@/domain/activities/transplantPositions';
 import { loadPlannedTask, reviseTransplantBatch } from '@/features/actual-state/api/activityRepository';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
@@ -53,7 +52,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       ) {
         throw storageError('timeline.plannedActivityChanged');
       }
-      const batch = { ...task.transplantBatch, seedbedCount: homeGrownCount(task.transplantBatch) };
+      const batch = task.transplantBatch;
       setScheduledEdits((current) => ({ ...current, [id]: { task, batch } }));
     } catch (problem) {
       setError(storageErrorText(timelineError(problem), t));
@@ -106,7 +105,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
       }
       const batch = {
         ...task.transplantBatch,
-        seedbedCount: homeGrownCount(task.transplantBatch),
+        seedbedCount: task.transplantBatch.seedbedCount,
         sowingBatchId: sowingId,
       };
       const key = JSON.stringify(['link-sowing', task.id, task.version, batch]);

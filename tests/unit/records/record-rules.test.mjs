@@ -40,7 +40,6 @@ const transplant = (values = {}) => ({
   batch,
   placed: true,
   positions: batch.positions,
-  sourceSplit: false,
   homeGrown: 0,
   plannedHomeGrown: 0,
   sourcesConfirmed: false,
@@ -82,7 +81,6 @@ test('a transplant with no positions chosen is refused', () => {
 
 test('a transplant from both sources cannot have more home-grown plants than positions', () => {
   const both = transplant({
-    sourceSplit: true,
     positions: batch.positions.slice(0, 2),
     homeGrown: 3,
     sourcesConfirmed: true,
@@ -91,29 +89,27 @@ test('a transplant from both sources cannot have more home-grown plants than pos
 });
 
 test('a partial transplant from both sources needs its home-grown count confirmed', () => {
-  const partial = { sourceSplit: true, positions: batch.positions.slice(0, 2), homeGrown: 1, plannedHomeGrown: 2 };
+  const partial = { positions: batch.positions.slice(0, 2), homeGrown: 1, plannedHomeGrown: 2 };
   assert.equal(errorOf({ transplant: transplant(partial) }), t('timeline.confirmTransplantSources'));
   assert.equal(errorOf({ transplant: transplant({ ...partial, sourcesConfirmed: true }) }), null);
 });
 
-test('a recorded transplant saves its positions in the batch order, with the home-grown count only when split', () => {
+test('a recorded transplant saves its positions in the batch order and its home-grown count', () => {
   const chosen = ['0:0:2', '0:0:0'];
   const split = rules.checkSubmission(
     submission({
-      transplant: transplant({ positions: chosen, sourceSplit: true, homeGrown: 1, sourcesConfirmed: true }),
+      transplant: transplant({ positions: chosen, homeGrown: 1, sourcesConfirmed: true }),
     }),
     t,
   );
   assert.deepEqual(split.actual, [
     { positions: ['0:0:0', '0:0:2'], actual: 2, lost: 0, discarded: 0, seedbedCount: 1 },
   ]);
-  const single = rules.checkSubmission(submission({ transplant: transplant({ positions: chosen }) }), t);
-  assert.equal('seedbedCount' in single.actual[0], false);
 });
 
 test('a transplant whose loss fields are hidden saves no loss or discard', () => {
   const fields = [{ actual: '', lost: '2', discarded: '1' }];
-  const purchased = transplant({ sourceSplit: true, homeGrown: 0, sourcesConfirmed: true });
+  const purchased = transplant({ homeGrown: 0, sourcesConfirmed: true });
   const checked = rules.checkSubmission(submission({ transplant: purchased, fields }), t);
   assert.deepEqual([checked.actual[0].lost, checked.actual[0].discarded], [0, 0]);
   const homeGrown = rules.checkSubmission(submission({ transplant: { ...purchased, homeGrown: 3 }, fields }), t);

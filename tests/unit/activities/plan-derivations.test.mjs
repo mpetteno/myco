@@ -88,7 +88,7 @@ test('sowings of one crop share a card, and a sowing of several crops stands alo
 });
 
 test('transplants of one crop into one area share a card; a draft joins by its position plan', () => {
-  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1'] };
+  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1'], seedbedCount: 1 };
   const scheduled = {
     id: 'done',
     kind: 'scheduled',
@@ -151,7 +151,7 @@ test('the first dated row of a crop takes every free position, and positions tak
   assert.equal(plans.get('first').batch.cropKey, cropKey);
 
   const [taken, ...rest] = all;
-  const batch = { cropKey, source: 'external', positions: [taken] };
+  const batch = { cropKey, source: 'external', positions: [taken], seedbedCount: 0 };
   const split = transplantPositionPlans([transplant('first', { transplantBatch: batch }), rows[1]], layout, review());
   assert.deepEqual(split.get('first').batch, batch);
   assert.deepEqual(split.get('second').available, rest);
@@ -165,7 +165,11 @@ test('reserved positions are not free, an undated row takes none, and a row with
     bedId: bed.id,
     areaId: area.id,
     changes: [
-      { bed: bed.id, area: area.id, transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition] } },
+      {
+        bed: bed.id,
+        area: area.id,
+        transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition], seedbedCount: 1 },
+      },
     ],
   };
 
@@ -193,7 +197,11 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
     bedId: bed.id,
     areaId: area.id,
     changes: [
-      { bed: bed.id, area: area.id, transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition] } },
+      {
+        bed: bed.id,
+        area: area.id,
+        transplantBatch: { cropKey, source: 'seedbed', positions: [reservedPosition], seedbedCount: 1 },
+      },
     ],
   };
   const reserved = review({ transplantReservations: [reservation] });
@@ -224,7 +232,7 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
 test('an area has transplant work once one is scheduled or done there, or a draft row has taken positions', () => {
   const scope = { bedId: bed.id, areaId: area.id };
   const scheduled = { id: 'task', type: 'transplant', bedId: bed.id, areaId: area.id };
-  const batch = { cropKey, source: 'seedbed', positions: ['position'] };
+  const batch = { cropKey, source: 'seedbed', positions: ['position'], seedbedCount: 1 };
 
   assert.equal(areaHasTransplantWork(scope, [], [transplant('row')]), false);
   assert.equal(areaHasTransplantWork(scope, [{ ...scheduled, type: 'planting' }], []), false);
@@ -258,7 +266,7 @@ test('the transplant options of a bed or of one area', () => {
 
 test('a transplant row is timed with its batch, and one added by hand with the options of its scope', () => {
   const options = [supply(leek), supply(chard)];
-  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1', 'p2'] };
+  const batch = { cropKey: 'leek', source: 'seedbed', positions: ['p1', 'p2'], seedbedCount: 2 };
   const proposed = planRow('proposed', { activityType: 'transplant', areaId: 'rows', seedbedPlan: [supply(leek)] });
   const byHand = planRow('by-hand', { activityType: 'transplant', areaId: 'rows', transplantCropKey: 'chard' });
 
@@ -281,7 +289,7 @@ test('outdoor plantings are the transplants and direct sowings, and a batch with
     planRow('weeding', { activityType: 'other', plannedDate: '2026-04-12' }),
     planRow('direct', { activityType: 'planting', plannedDate: '2026-04-13' }),
   ];
-  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [] };
+  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [], seedbedCount: 0 };
   const activityOf = (row) => ({
     type: row.activityType,
     ...(row.id === 'empty' ? { transplantBatch: emptyBatch } : {}),
@@ -342,7 +350,7 @@ test('a transplant is supplied by the sowing for its destination; a hidden sowin
       activity: {
         type: 'transplant',
         seedbedPlan: [supply(leek)],
-        transplantBatch: { cropKey: 'leek', source: 'external', positions: ['p1'] },
+        transplantBatch: { cropKey: 'leek', source: 'external', positions: ['p1'], seedbedCount: 0 },
       },
       date: '',
     },

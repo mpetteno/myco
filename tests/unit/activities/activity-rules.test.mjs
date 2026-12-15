@@ -108,19 +108,19 @@ test('a spring green manure is cut six to nine weeks after sowing', () => {
 test('a transplant batch may not repeat a position or take more seedlings than positions', () => {
   const batch = (values) => ({ cropKey: 'leek', source: 'seedbed', positions: ['0:0:0', '0:0:1'], ...values });
   assert.equal(isTransplantBatch(batch({ seedbedCount: 2 })), true);
-  assert.equal(isTransplantBatch(batch({ positions: ['0:0:0', '0:0:0'] })), false);
+  assert.equal(isTransplantBatch(batch({})), false, 'the seedbed count is required');
+  assert.equal(isTransplantBatch(batch({ positions: ['0:0:0', '0:0:0'], seedbedCount: 0 })), false);
   assert.equal(isTransplantBatch(batch({ seedbedCount: 3 })), false);
 });
 
 test('the plants of a transplant not grown in the seedbed are bought', () => {
   const batch = { cropKey: 'leek', source: 'seedbed', positions: ['0:0:0', '0:0:1', '0:0:2'], seedbedCount: 1 };
   assert.deepEqual(transplantSourceCounts(batch), { home: 1, purchased: 2 });
-  assert.deepEqual(transplantSourceCounts({ ...batch, seedbedCount: undefined, source: 'external' }), {
+  assert.deepEqual(transplantSourceCounts({ ...batch, seedbedCount: 0, source: 'external' }), {
     home: 0,
     purchased: 3,
   });
   assert.deepEqual(transplantSourceCounts(batch, 3, 3), { home: 3, purchased: 0 });
-  assert.deepEqual(transplantSourceCounts({ ...batch, seedbedCount: undefined }), { home: 3, purchased: 0 });
 });
 
 test('a garden with no composters is the same as one with an empty list of them', () => {

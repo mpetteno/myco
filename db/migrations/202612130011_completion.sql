@@ -137,14 +137,13 @@ begin
         or actual->'actual' is distinct from to_jsonb(jsonb_array_length(planted)) then
         raise exception 'Review the actual transplant positions for this batch' using errcode='P4525';
       end if;
-      planned_home_grown := coalesce((batch->>'seedbedCount')::integer,
-        case when batch->>'source'='seedbed' then jsonb_array_length(batch->'positions') else 0 end);
+      planned_home_grown := (batch->>'seedbedCount')::integer;
       if actual ? 'seedbedCount' then
         if jsonb_typeof(actual->'seedbedCount') is distinct from 'number' then
           raise exception 'Confirm the number of home-grown seedlings' using errcode='P4525';
         end if;
         home_grown := (actual->>'seedbedCount')::numeric;
-      elsif not (batch ? 'seedbedCount') or planned_home_grown in (0,jsonb_array_length(batch->'positions')) then
+      elsif planned_home_grown in (0,jsonb_array_length(batch->'positions')) then
         home_grown := case when planned_home_grown > 0 then jsonb_array_length(planted) else 0 end;
       else
         raise exception 'Confirm the number of home-grown seedlings' using errcode='P4525';

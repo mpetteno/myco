@@ -105,7 +105,7 @@ grant select on public.garden_activities to authenticated;
 create function private.check_transplant_date(activity public.garden_activities) returns void
 language plpgsql set search_path = '' as $$
 begin
-  if activity.status = 'planned' and activity.activity_changes#>'{0,transplantBatch,seedbedCount}' is not null
+  if activity.status = 'planned' and activity.activity_changes#>'{0,transplantBatch}' is not null
     and exists (select 1 from public.garden_activities other
       where other.garden_id = activity.garden_id and other.id <> activity.id and other.status = 'planned'
         and other.source_draft_id = activity.source_draft_id and other.planned_date = activity.planned_date
@@ -268,30 +268,27 @@ $$;
 -- ---------------------------------------------------------------------------
 
 -- Turns the crop change of a transplant into a batch of positions:
--- { cropKey, positions, source | seedbedCount, sowingBatchId? }. With
--- `seedbedCount`, that many seedlings come from the seedbed and the rest from
--- elsewhere.
+-- { cropKey, positions, seedbedCount, sowingBatchId? }. `seedbedCount`
+-- seedlings come from the seedbed and the rest from elsewhere; the stored
+-- `source` follows from it.
 create function private.scope_transplant_batch(change jsonb, batch jsonb, base jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
   positions jsonb := batch->'positions';
   target_crop jsonb := private.position_crop(nullif(change->'after','null'));
-  source text := batch->>'source';
+  source text;
   home_grown numeric; sowing_id uuid; current_area jsonb; occupied jsonb; result jsonb;
 begin
-  if batch ? 'seedbedCount' then
-    if jsonb_typeof(batch->'seedbedCount') is distinct from 'number'
-      or jsonb_typeof(positions) is distinct from 'array' then
-      raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
-    end if;
-    home_grown := (batch->>'seedbedCount')::numeric;
-    if home_grown<>trunc(home_grown) or home_grown not between 0 and jsonb_array_length(positions) then
-      raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
-    end if;
-    source := case when home_grown>0 then 'seedbed' else 'external' end;
+  if jsonb_typeof(batch->'seedbedCount') is distinct from 'number'
+    or jsonb_typeof(positions) is distinct from 'array' then
+    raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
   end if;
-  if jsonb_typeof(positions) is distinct from 'array' or coalesce(source,'') not in ('seedbed','external')
-    or coalesce(batch->>'cropKey','')='' or target_crop->>'kind' is distinct from 'rows' then
+  home_grown := (batch->>'seedbedCount')::numeric;
+  if home_grown<>trunc(home_grown) or home_grown not between 0 and jsonb_array_length(positions) then
+    raise exception 'Check the number of home-grown seedlings' using errcode='P4525';
+  end if;
+  source := case when home_grown>0 then 'seedbed' else 'external' end;
+  if coalesce(batch->>'cropKey','')='' or target_crop->>'kind' is distinct from 'rows' then
     raise exception 'Choose transplant positions and a seedling source' using errcode='P4525';
   end if;
   if jsonb_array_length(positions) not between 1 and 20000 then
@@ -316,10 +313,8 @@ begin
     raise exception 'Some transplant positions are already planted' using errcode='P4513';
   end if;
   result := change || jsonb_build_object('facet','transplant-positions','after',target_crop,'cropKey',batch->>'cropKey',
-    'transplantBatch',jsonb_build_object('cropKey',batch->>'cropKey','source',source,'positions',positions));
-  if batch ? 'seedbedCount' then
-    result := jsonb_set(result,'{transplantBatch,seedbedCount}',to_jsonb(home_grown::integer));
-  end if;
+    'transplantBatch',jsonb_build_object('cropKey',batch->>'cropKey','source',source,'positions',positions,
+      'seedbedCount',home_grown::integer));
   if batch ? 'sowingBatchId' then
     sowing_id := (batch->>'sowingBatchId')::uuid;
     if sowing_id is null then raise exception 'Choose a seedbed sowing' using errcode='P4502'; end if;

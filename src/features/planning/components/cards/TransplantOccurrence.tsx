@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { homeGrownCount, transplantSourceCounts } from '@/domain/activities/transplantPositions';
+import { transplantSourceCounts } from '@/domain/activities/transplantPositions';
 import type { TransplantDay, TransplantDayActions } from '@/features/planning/types/transplantDays';
 import { dayStatus } from '@/features/planning/utils/transplantDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -59,7 +59,7 @@ export function TransplantOccurrence({ entry, editing, commitDisabled, actions, 
           </Button>
         </div>
       )}
-      {open && homeGrownCount(entry.batch) > 0 && renderSowing?.(entry, homeGrownCount(entry.batch))}
+      {open && entry.batch.seedbedCount > 0 && renderSowing?.(entry, entry.batch.seedbedCount)}
     </div>
   );
 }

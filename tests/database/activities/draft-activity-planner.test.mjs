@@ -692,37 +692,33 @@ test('the seedbed ledger and scoped transplant advance together', async () => {
   assert.equal(event.changes[0].transplanted, 3);
 });
 
-test(
-  'a transplant batch says how many seedlings come from the seedbed',
-  { todo: 'red: a batch without seedbedCount is refused (Stage 3)' },
-  async () => {
-    const { pattern, ...bounds } = cropArea;
-    const plant = pattern.plant;
-    const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
-    const destination = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 };
-    const seedbedPlan = [{ plant, planned: 2, buffer: 0, sources: [destination] }];
-    const draft = await save(
-      garden,
-      layout([cropArea, neighbour], {
-        seedbed: {
-          links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
-          manual: [],
-        },
-      }),
+test('a transplant batch says how many seedlings come from the seedbed', async () => {
+  const { pattern, ...bounds } = cropArea;
+  const plant = pattern.plant;
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const destination = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 };
+  const seedbedPlan = [{ plant, planned: 2, buffer: 0, sources: [destination] }];
+  const draft = await save(
+    garden,
+    layout([cropArea, neighbour], {
+      seedbed: {
+        links: [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }],
+        manual: [],
+      },
+    }),
+  );
+  for (const source of ['seedbed', 'external'])
+    await rejectsWith(
+      schedule(draft, await review(draft), [
+        work('transplant', plantingDate, {
+          ...areaScope,
+          seedbedPlan,
+          transplantBatch: { cropKey: plant.id, positions: positionsOf(2), source },
+        }),
+      ]),
+      'P4525',
     );
-    for (const source of ['seedbed', 'external'])
-      await rejectsWith(
-        schedule(draft, await review(draft), [
-          work('transplant', plantingDate, {
-            ...areaScope,
-            seedbedPlan,
-            transplantBatch: { cropKey: plant.id, positions: positionsOf(2), source },
-          }),
-        ]),
-        'P4525',
-      );
-  },
-);
+});
 
 test('twenty transplant positions can be assigned and recorded over several visits', async () => {
   const area = { ...cropArea, lengthCm: 125, rowCount: 5 };
@@ -743,7 +739,7 @@ test('twenty transplant positions can be assigned and recorded over several visi
     work('transplant', date, {
       ...areaScope,
       seedbedPlan,
-      transplantBatch: { cropKey: plant.id, positions, source },
+      transplantBatch: { cropKey: plant.id, positions, seedbedCount: source === 'seedbed' ? positions.length : 0 },
     });
   const actual = (positions) => [{ actual: positions.length, positions, lost: 0, discarded: 0 }];
   const complete = (task, date, positions, request = id()) =>
@@ -780,7 +776,7 @@ test('twenty transplant positions can be assigned and recorded over several visi
   );
   const completedSummary = (await review(draft)).related.find((row) => row.id === monday.id);
   assert.deepEqual(completedSummary.completedTransplantPositions, positions.slice(0, 6));
-  const [cancelled] = await schedule(draft, await review(draft), [batch(positions.slice(6, 8), mulchDate)]);
+  const [cancelled] = await schedule(draft, await review(draft), [batch(positions.slice(6, 8))]);
   await revise(cancelled, { cancel: true });
   assert.deepEqual(
     (await review(draft)).transplantReservations.map((row) => row.id),
@@ -1058,7 +1054,7 @@ test('seedbed position completion is atomic and different crops retain distinct 
     work('transplant', plantingDate, {
       ...areaScope,
       seedbedPlan: line(plant),
-      transplantBatch: { cropKey: plant.id, positions, source },
+      transplantBatch: { cropKey: plant.id, positions, seedbedCount: source === 'seedbed' ? positions.length : 0 },
     });
   const actual = (positions, lost = 0) => [{ actual: positions.length, positions, lost, discarded: 0 }];
   await rejectsWith(schedule(draft, await review(draft), [batch(a, ['1:1:0'], 'seedbed')]), 'P4525');

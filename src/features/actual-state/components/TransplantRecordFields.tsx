@@ -14,7 +14,7 @@ type Props = {
 /** The positions a transplant actually filled, and how many of its plants were home-grown. */
 export function TransplantRecordFields({ batch, layout, recording }: Props) {
   const { t } = useI18n();
-  const { positions, sourceSplit, homeGrownText, homeGrown } = recording;
+  const { positions, homeGrownText, homeGrown } = recording;
   return (
     <>
       <p className="text-sm">{t('timeline.transplantRemainingHelp')}</p>
@@ -25,27 +25,25 @@ export function TransplantRecordFields({ batch, layout, recording }: Props) {
         onChange={(next) => recording.choosePositions(next)}
         recording
       />
-      {sourceSplit && (
-        <div className="space-y-2">
-          <label className="block text-sm">
-            {t('timeline.actualHomeGrown')}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              max={positions.length}
-              required
-              className={plainInput}
-              value={homeGrownText}
-              onChange={(event) => recording.typeHomeGrown(event.target.value)}
-            />
-          </label>
-          {validActual(homeGrown) && homeGrown <= positions.length && (
-            <p className="text-sm">{t('timeline.actualPurchasedCount', { count: positions.length - homeGrown })}</p>
-          )}
-        </div>
-      )}
+      <div className="space-y-2">
+        <label className="block text-sm">
+          {t('timeline.actualHomeGrown')}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            max={positions.length}
+            required
+            className={plainInput}
+            value={homeGrownText}
+            onChange={(event) => recording.typeHomeGrown(event.target.value)}
+          />
+        </label>
+        {validActual(homeGrown) && homeGrown <= positions.length && (
+          <p className="text-sm">{t('timeline.actualPurchasedCount', { count: positions.length - homeGrown })}</p>
+        )}
+      </div>
     </>
   );
 }

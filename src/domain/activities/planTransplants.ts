@@ -13,7 +13,6 @@ import { plantingActivity } from './draftActivityTiming';
 import { rowActivity, transplantSupplyLines } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';
-import { homeGrownCount } from './transplantPositions';
 import { sowingWindowsForTransplant, transplantBatches } from './transplantReadiness';
 import type { PlannedSowing, SowingWindow, TransplantSupply } from './transplantReadiness';
 
@@ -138,10 +137,7 @@ export function transplantSupplyPlans(
 ): Map<string, TransplantPlan> {
   return new Map(
     outdoor.flatMap(({ id, activity, date }) => {
-      if (
-        activity.type !== 'transplant' ||
-        (activity.transplantBatch && homeGrownCount(activity.transplantBatch) === 0)
-      )
+      if (activity.type !== 'transplant' || (activity.transplantBatch && activity.transplantBatch.seedbedCount === 0))
         return [];
       const lines = activity.seedbedPlan?.length ? activity.seedbedPlan : transplantOptionsIn(options, activity);
       if (

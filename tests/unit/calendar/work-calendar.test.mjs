@@ -325,7 +325,7 @@ test('amendment targets include a scheduled transplant once, without counting cl
   );
   const batch = {
     type: 'transplant',
-    transplantBatch: { source: 'external' },
+    transplantBatch: { source: 'external', seedbedCount: 0 },
     seedbedPlan: [
       {
         plant: cleared,

@@ -204,7 +204,6 @@ function transplantCheck(recording: TransplantRecording): TransplantCheck | unde
     batch: recording.batch,
     placed: !!recording.layout,
     positions: recording.positions,
-    sourceSplit: recording.sourceSplit,
     homeGrown: recording.homeGrown,
     plannedHomeGrown: recording.plannedHomeGrown,
     sourcesConfirmed: recording.sourcesConfirmed,

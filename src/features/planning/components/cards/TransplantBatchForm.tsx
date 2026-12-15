@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { homeGrownCount } from '@/domain/activities/transplantPositions';
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CountField } from '@/features/planning/components/CountField';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
@@ -47,7 +46,7 @@ export function TransplantBatchForm({
     activeScheduled && editing
       ? editing.batch
       : (activeDraft?.batch ?? { cropKey, source: 'external', positions: [], seedbedCount: 0 });
-  const homeGrown = homeGrownCount(batch);
+  const homeGrown = batch.seedbedCount;
   const availableSet = new Set(available);
   const valid = batch.positions.length > 0 && batch.positions.every((position) => availableSet.has(position));
   function updateBatch(chosen: readonly string[], count: number) {

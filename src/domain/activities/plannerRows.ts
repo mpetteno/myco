@@ -15,7 +15,7 @@ import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
 import type { DraftSource, PlannedTask } from './gardenTimeline';
 import type { GreenManureDraft } from './greenManurePlan';
-import { homeGrownCount, transplantBatchLines } from './transplantPositions';
+import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 
 /** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
@@ -92,7 +92,7 @@ export function reservationForTask(task: PlannedTask): ActivityReview['transplan
 export function transplantSupplyLines(
   lines: readonly SeedbedPlanLine[] | undefined,
   batch: TransplantBatch,
-  count = homeGrownCount(batch),
+  count = batch.seedbedCount,
 ): SeedbedPlanLine[] | undefined {
   return transplantBatchLines(lines, batch)?.map((line) => ({
     ...line,

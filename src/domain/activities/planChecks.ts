@@ -13,7 +13,6 @@ import type { PlannedTask } from './gardenTimeline';
 import { positionCropKey, savedRow } from './plannerRows';
 import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';
-import { homeGrownCount } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 import { validateTask } from './workModel';
 
@@ -39,8 +38,7 @@ export function scheduleRowOf(
 ): ScheduleRow {
   const { id: _id, suggestion: _suggestion, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
   if (positionPlan) {
-    const batch = positionPlan.batch;
-    return { ...details, transplantBatch: { ...batch, seedbedCount: homeGrownCount(batch) } };
+    return { ...details, transplantBatch: positionPlan.batch };
   }
   if (greenManureDraft) return { ...details, greenManureSowing: true };
   if (cutParentId && batchIds.has(cutParentId) && details.greenManureCut) {
@@ -83,7 +81,7 @@ export function transplantEditsPending(
   return edits.some(
     ({ task, batch }) =>
       !samePositions(task.transplantBatch?.positions, batch.positions) ||
-      (!!task.transplantBatch && homeGrownCount(task.transplantBatch) !== homeGrownCount(batch)),
+      (!!task.transplantBatch && task.transplantBatch.seedbedCount !== batch.seedbedCount),
   );
 }
 

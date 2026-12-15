@@ -77,6 +77,7 @@ export function transplantPositionPlans(
       const batch = row.transplantBatch ?? {
         cropKey,
         source: 'external',
+        seedbedCount: 0,
         positions: preferred?.id === row.id && row.plannedDate ? available : [],
       };
       return [[row.id, { batch, available }] as const];

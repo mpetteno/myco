@@ -54,7 +54,7 @@ test('a row added by hand is named by its own id, and a sowing batch keeps its l
 
 test('scheduled rows, emptied transplants and cuts carried by their sowing are not edited again', () => {
   const key = activityKey({ type: 'transplant', bedId: 'bed', areaId: 'rows', transplantCropKey: 'leek' });
-  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [] };
+  const emptyBatch = { cropKey: 'leek', source: 'seedbed', positions: [], seedbedCount: 0 };
   const saved = [
     row({ id: 'scheduled' }),
     row({ id: 'proposed', activityKey: key, transplantBatch: emptyBatch, plannedDate: '2026-04-01' }),
