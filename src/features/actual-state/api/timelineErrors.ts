@@ -22,7 +22,7 @@ const timelineMessages: CodeMessages = {
   [errorCodes.greenManureCutBeforeSowing]: 'greenManure.cutDateOrder',
   [errorCodes.productUnavailable]: 'ground.chooseActive',
   [errorCodes.footprintChanged]: 'ground.footprintChanged',
-  [errorCodes.recordDateInFuture]: 'timeline.recordFutureDate',
+  [errorCodes.recordDateInFuture]: 'timeline.workFutureDate',
   [errorCodes.draftHasOpenActivities]: 'workspace.draftClosePending',
   [errorCodes.draftClosed]: 'workspace.draftReopenRequired',
   [errorCodes.transplantPositionsInvalid]: 'timeline.invalidTransplantPositions',

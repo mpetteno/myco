@@ -28,7 +28,7 @@ const submission = (values = {}) => ({
   details: { plannedDate: today, title: 'Water', notes: '' },
   confirmed: true,
   cut: false,
-  pastOnly: true,
+  recordDraft: false,
   fields: [],
   seedbedDone: false,
   ...values,
@@ -64,11 +64,11 @@ test('a field problem is shown before the missing confirmation', () => {
   );
 });
 
-test('work recorded as done cannot be dated after today', () => {
-  assert.equal(
-    errorOf({ details: { plannedDate: dayFromToday(1), title: 'Water', notes: '' } }),
-    t('timeline.recordFutureDate'),
-  );
+test('work recorded as done, a correction and a recorded draft cannot be dated after today', () => {
+  const tomorrow = { plannedDate: dayFromToday(1), title: 'Water', notes: '' };
+  assert.equal(errorOf({ details: tomorrow }), t('timeline.workFutureDate'));
+  assert.equal(errorOf({ action: 'correct', details: tomorrow }), t('timeline.workFutureDate'));
+  assert.equal(errorOf({ details: tomorrow, recordDraft: true }), t('timeline.recordFutureDate'));
 });
 
 test('a copy with a title over the limit is refused', () => {

@@ -188,6 +188,7 @@ export const timelineMessages = {
   'timeline.reschedule': 'Edit planned activity',
   'timeline.doneHelp': 'Confirm that this garden arrangement has actually been implemented.',
   'timeline.recordFutureDate': 'Choose today or an earlier date to record this draft.',
+  'timeline.workFutureDate': 'Choose today or an earlier date: only work already done can be recorded.',
   'timeline.confirm': 'I confirm this work is done',
   'timeline.correctHelp': 'This corrects only this record. Later records and drafts keep their own contents.',
   'timeline.discardTitle': 'Discard these local changes?',
@@ -409,6 +410,7 @@ export const italianTimelineMessages: Record<keyof typeof timelineMessages, stri
   'timeline.reschedule': 'Modifica attività pianificata',
   'timeline.doneHelp': 'Conferma che questa disposizione dell’orto è stata effettivamente realizzata.',
   'timeline.recordFutureDate': 'Scegli la data di oggi o una data precedente per registrare questa bozza.',
+  'timeline.workFutureDate': 'Scegli la data di oggi o una data precedente: si registra solo il lavoro già fatto.',
   'timeline.confirm': 'Confermo che il lavoro è stato eseguito',
   'timeline.correctHelp':
     'La correzione riguarda solo questa registrazione. Le registrazioni successive e le bozze restano indipendenti.',

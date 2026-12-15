@@ -56,6 +56,7 @@ export function AdjustmentForm({
             label={t('timeline.date')}
             type="date"
             required
+            max={dayKey()}
             value={date}
             onChange={(event) => setDate(event.target.value)}
           />

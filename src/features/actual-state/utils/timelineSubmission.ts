@@ -36,8 +36,8 @@ export type SubmissionCheck = {
   readonly confirmed: boolean;
   /** Whether the work is a green manure cut, which has its own confirmation. */
   readonly cut: boolean;
-  /** Whether the work is recorded as done, so its date cannot be after today. */
-  readonly pastOnly: boolean;
+  /** Whether a whole draft is recorded, which the message for a date after today names. */
+  readonly recordDraft: boolean;
   readonly transplant?: TransplantCheck;
   readonly fields: readonly ActualFields[];
   /** Whether completed seedbed work is recorded with its quantities. */
@@ -70,14 +70,16 @@ export function checkSubmission(check: SubmissionCheck, t: Translator): CheckedS
 }
 
 function formProblem(
-  { action, details, confirmed, cut, pastOnly }: SubmissionCheck,
+  { action, details, confirmed, cut, recordDraft }: SubmissionCheck,
   event: GardenEventDetails,
   t: Translator,
 ): string | null {
   const problem = fieldProblem(action, details, event, t);
   if (problem || (action === 'done' && !confirmed))
     return problem ?? t(cut ? 'greenManure.confirmCut' : 'timeline.doneHelp');
-  if (pastOnly && event.date > dayKey()) return t('timeline.recordFutureDate');
+  // Work done and corrections of records are past only.
+  if ((action === 'done' || action === 'correct') && event.date > dayKey())
+    return t(recordDraft ? 'timeline.recordFutureDate' : 'timeline.workFutureDate');
   return null;
 }
 

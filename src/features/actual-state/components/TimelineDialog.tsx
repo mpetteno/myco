@@ -47,22 +47,11 @@ type Props = {
   start: DialogStart;
   task?: PlannedTask;
   inline?: boolean;
-  /** Whether a planned activity is recorded as done on a past day, so the date cannot be after today. */
-  pastCompletion?: boolean;
   onClose: () => void;
   onSubmit: TimelineSubmit;
 };
 
-export function TimelineDialog({
-  action,
-  garden,
-  start,
-  task,
-  inline = false,
-  pastCompletion = false,
-  onClose,
-  onSubmit,
-}: Props) {
+export function TimelineDialog({ action, garden, start, task, inline = false, onClose, onSubmit }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const save = useDialogSave();
@@ -78,7 +67,8 @@ export function TimelineDialog({
     action === 'done' && task?.groundWork?.product ? groundApplication(task.groundWork.work) : undefined;
   const seedbedType = isSeedbedPlanType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = task?.seedbedPlan ?? [];
-  const pastOnly = recordDraft || pastCompletion || !!transplant.batch;
+  // Work done and corrections of records cannot be dated after today.
+  const pastOnly = action === 'done' || action === 'correct';
   const fixedType = task && (task.draftActivity || isSeedbedPlanType(task.activityType));
   const types = fixedType ? [task.activityType] : layoutActivityTypes;
   const label = t(actionLabelKey(action));
@@ -103,7 +93,7 @@ export function TimelineDialog({
         details,
         confirmed,
         cut: !!cut,
-        pastOnly,
+        recordDraft,
         transplant: transplantCheck(transplant),
         fields: quantities.fields,
         seedbedDone: action === 'done' && !!seedbedType,

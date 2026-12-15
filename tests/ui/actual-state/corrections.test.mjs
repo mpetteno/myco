@@ -142,7 +142,7 @@ test('while a correction reloads, Delete keeps the selected bed', async () => {
   assert.equal(canvasProps('garden').beds.length, 1);
 });
 
-test('a correction refuses a day after today', { todo: 'red: a future date is accepted (Stage 2)' }, async (t) => {
+test('a correction refuses a day after today', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
   await open({ historyEvents: [record('early', '2026-01-02')] });
   const before = structuredClone(f().historyEvents);

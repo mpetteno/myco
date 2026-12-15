@@ -111,7 +111,8 @@ are displayed during normal persistence.
 ## Implement and record
 
 Select the activity in Calendar and choose **Record done**. Review the
-actual completion date and notes, then confirm. Planting, mulching and layout
+actual completion date and notes, then confirm. The date is today or earlier,
+as it is for corrections and seedbed losses: only work already done is recorded. Planting, mulching and layout
 work each apply their own change. Seedbed entries use recorded quantities.
 Care and general harvest are logged in Calendar. For a picking, final harvest
 or loss at specific positions, use the
