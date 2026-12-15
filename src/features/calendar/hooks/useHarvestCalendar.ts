@@ -23,7 +23,7 @@ import { loadReferenceData } from '@/features/catalogue/reference/api/referenceR
 // A store of loads, filled as the calendar asks; a new one starts for each user, visibility and
 // list of records, which it keeps as its owner.
 type HarvestCache = {
-  owner: { userId?: string; visible: boolean; events: readonly WorkEvent[] };
+  owner: { userId: string; visible: boolean; events: readonly WorkEvent[] };
   references?: Promise<ReferenceData>;
   snapshots: Map<string, Promise<GardenEventSnapshot>>;
 };
@@ -86,7 +86,7 @@ export function useHarvestCalendar({
   bedKey,
   showMonth = true,
 }: {
-  userId?: string;
+  userId: string;
   visible: boolean;
   gardens: readonly GardenSummary[];
   events: readonly WorkEvent[];
@@ -126,7 +126,7 @@ export function useHarvestCalendar({
     [byDay, day, month],
   );
   useEffect(() => {
-    if (!userId || !visible || !gardens.length) return;
+    if (!visible || !gardens.length) return;
     let active = true;
     void loadHarvest(cache, { userId, gardens, requested }).then((result) => {
       if (active) setLoaded({ cache, requested, ...result });

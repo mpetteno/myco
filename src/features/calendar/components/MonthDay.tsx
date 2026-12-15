@@ -2,7 +2,7 @@ import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
 import { isoDay } from '@/domain/calendar/days';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { DayGrid } from '@/features/calendar/types/monthGrid';
-import { dayFill, dayRing, dayTabIndex, moveDayFocus } from '@/features/calendar/utils/monthDays';
+import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Props = {
@@ -22,7 +22,7 @@ const statusDots = [
 
 export function MonthDay({ date, index, items, grid }: Props) {
   const { t } = useI18n();
-  const { month, day, days, keyboard } = grid;
+  const { month, day, days } = grid;
   const key = isoDay(date);
   const valid = !!parseDay(key);
   const decoration = valid ? days.decorate?.(key) : undefined;
@@ -40,10 +40,10 @@ export function MonthDay({ date, index, items, grid }: Props) {
       aria-label={label}
       aria-pressed={key === day}
       aria-current={key === dayKey() ? 'date' : undefined}
-      data-month-day={keyboard ? index : undefined}
-      tabIndex={dayTabIndex(keyboard, key === grid.focusDay)}
-      onFocus={keyboard ? () => grid.onFocus(key) : undefined}
-      onKeyDown={keyboard ? (event) => moveDayFocus(event, index) : undefined}
+      data-month-day={index}
+      tabIndex={key === grid.focusDay ? 0 : -1}
+      onFocus={() => grid.onFocus(key)}
+      onKeyDown={(event) => moveDayFocus(event, index)}
       onClick={() => grid.onDay(key)}
       className={`group relative ${grid.compact ? 'min-h-11' : 'min-h-12'} cursor-pointer rounded-lg text-sm focus-visible:outline-2 aria-pressed:bg-green-800 aria-pressed:text-white dark:aria-pressed:bg-green-500 dark:aria-pressed:text-green-950 ${key.startsWith(month) ? '' : 'text-stone-400'} ${dayFill(decoration)} ${dayRing(decoration)}`}
     >

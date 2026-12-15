@@ -69,12 +69,12 @@ export const seasonWeight = { now: 0, unknown: 1, outside: 2, unavailable: 3 } a
   number
 >;
 
+// Why a crop is not in season; a crop in season has its active entries as reasons instead.
 const seasonCodes = {
-  now: 'suggestions.seasonUnknown',
   unknown: 'suggestions.seasonUnknown',
   outside: 'suggestions.outSeason',
   unavailable: 'suggestions.unavailable',
-} as const satisfies Record<PlantingSeason, SuggestionReason['code']>;
+} as const satisfies Record<Exclude<PlantingSeason, 'now'>, SuggestionReason['code']>;
 
 const patternWarningCodes = {
   'plant-spacing': 'suggestions.patternPlantSpacing',
@@ -148,7 +148,8 @@ function seasonReasons(
     values: { plant: plantLabel(plant), activity: entry.activity, method: entry.planting_method, notes: entry.notes },
     sourceIds: [entry.id],
   }));
-  if (!active.length) {
+  // The season is 'now' exactly when an entry is active.
+  if (season !== 'now') {
     reasons.push({
       code: seasonCodes[season],
       plant,

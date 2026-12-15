@@ -36,6 +36,7 @@ export type ManualSowing = { readonly plant: SeedbedPlant; readonly seeds: numbe
 // Which row areas to count: the linked ones, or every one.
 type SeedbedScope = 'linked' | 'all';
 
+// How an area's crops start: sown in place, or transplanted from the seedbed.
 type Establishment = {
   readonly bedId: string;
   readonly areaId: string;
@@ -46,7 +47,6 @@ type Establishment = {
 export type DraftSeedbed = {
   readonly links: readonly SeedbedLink[];
   readonly manual: readonly ManualSowing[];
-  readonly establishment?: readonly Establishment[];
 };
 
 type Contribution = {
@@ -98,11 +98,7 @@ export function setEstablishment(seedbed: DraftSeedbed, choice: Establishment): 
   if (choice.method === 'transplant')
     for (const cropKey of cropKeys)
       links.push({ bedId: choice.bedId, areaId: choice.areaId, cropKey, transplantOnly: true });
-  return {
-    ...seedbed,
-    links,
-    establishment: [...(seedbed.establishment ?? []).filter((entry) => !withinArea(entry)), { ...choice, cropKeys }],
-  };
+  return { ...seedbed, links };
 }
 
 export function setManualSowing(seedbed: DraftSeedbed, plant: SeedbedPlant, seeds: number): DraftSeedbed {

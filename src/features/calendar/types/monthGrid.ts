@@ -46,8 +46,6 @@ export type DayGrid = {
   readonly month: string;
   readonly day: string;
   readonly focusDay: string;
-  /** Arrow keys move between days, and only one day is in the tab order. */
-  readonly keyboard: boolean;
   readonly disabled: boolean;
   readonly compact: boolean;
   readonly days: MonthGridDays;

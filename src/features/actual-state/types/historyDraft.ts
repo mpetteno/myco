@@ -14,7 +14,6 @@ export type HistoryDraft = {
   event?: GardenEventSnapshot;
   document: GardenDocument;
   details: GardenEventDetails;
-  basis?: string;
   kind: RecordKind;
   bedId?: string;
 };

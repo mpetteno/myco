@@ -17,14 +17,12 @@ const rule = (first, second, relationship) => ({ first, second, relationship });
 const family = (id) => ({ kind: 'family', id });
 const plant = (id) => ({ kind: 'plant', id });
 
-test('inherits each missing spacing independently and takes the larger recommendation for neighbours', () => {
+test('inherits each missing spacing independently', () => {
   const first = model.effectiveSpacing(a, families),
     second = model.effectiveSpacing(b, families);
   assert.deepEqual(first, { plantSpacingCm: 30, rowSpacingCm: 50 });
   assert.deepEqual(second, { plantSpacingCm: 35, rowSpacingCm: 60 });
-  assert.deepEqual(model.recommendedPairSpacing(first, second), { plantSpacingCm: 35, rowSpacingCm: 60 });
   assert.equal(model.effectiveSpacing({ ...a, familyId: 'missing' }, families).plantSpacingCm, null);
-  assert.equal(model.recommendedPairSpacing({ plantSpacingCm: null, rowSpacingCm: 40 }, second).plantSpacingCm, null);
 });
 
 test('companion advice is symmetric, specific type rules override family rules and unknown remains unknown', () => {

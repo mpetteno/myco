@@ -5,15 +5,7 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 
-export function ActivityTimingNotes({
-  timing,
-  activity,
-  showMoonNote = true,
-}: {
-  timing: ActivityTiming;
-  activity?: SeedbedPlanType;
-  showMoonNote?: boolean;
-}) {
+export function ActivityTimingNotes({ timing, activity }: { timing: ActivityTiming; activity?: SeedbedPlanType }) {
   const { t } = useI18n();
   const lunarMessage = moonMessage(timing, t);
   return (
@@ -23,7 +15,7 @@ export function ActivityTimingNotes({
           {t(activity === 'seedbed_sowing' ? 'planning.sowingNoOverlap' : 'planning.transplantNoOverlap')}
         </p>
       )}
-      {showMoonNote && lunarMessage && <Hint>{lunarMessage}</Hint>}
+      {lunarMessage && <Hint>{lunarMessage}</Hint>}
     </>
   );
 }

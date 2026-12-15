@@ -32,7 +32,6 @@ export function WorkMonthGrid({ month, day, entries, navigation, days = {}, disp
     month,
     day,
     focusDay: gridFocusDay(focus, month, day, days.minDay),
-    keyboard: !!days.decorate || !!days.harvestCounts || !!navigation.records,
     disabled: display.disabled ?? false,
     compact: display.compact ?? false,
     days,

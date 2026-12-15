@@ -130,15 +130,6 @@ export function effectiveSpacing(plant: PlantType, families: readonly PlantFamil
   };
 }
 
-/** Reference recommendations stay separate from future plan-specific exceptions. */
-export function recommendedPairSpacing(first: Spacing, second: Spacing): Spacing {
-  const larger = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.max(a, b));
-  return {
-    plantSpacingCm: larger(first.plantSpacingCm, second.plantSpacingCm),
-    rowSpacingCm: larger(first.rowSpacingCm, second.rowSpacingCm),
-  };
-}
-
 export function companionAdvice(
   first: CompanionPlant,
   second: CompanionPlant,

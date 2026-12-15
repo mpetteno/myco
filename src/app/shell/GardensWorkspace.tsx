@@ -26,7 +26,6 @@ import { useWorkspaceDestination } from './useWorkspaceDestination';
 const editorBackKeys: Record<EditorContext, TranslationKey> = {
   garden: 'workspace.backGarden',
   bed: 'workspace.backBed',
-  area: 'workspace.backArea',
 };
 
 type NoGardenStatusProps = {

@@ -104,7 +104,6 @@ export function useGardens(ownerId: string): GardenList {
     deleted.current.add(garden.id);
     setGardens((current) => current.filter((item) => item.id !== garden.id));
     setActive((current) => (current?.id === garden.id ? null : current));
-    setEditorVersion((value) => value + 1);
   }
 
   return {

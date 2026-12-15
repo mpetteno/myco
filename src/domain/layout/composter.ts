@@ -57,10 +57,6 @@ export type BedCoverage = {
   } | null;
 };
 
-export function footprintSize(shape: ComposterShape): number {
-  return shape.shape === 'cube' ? shape.sideCm : shape.radiusCm * 2;
-}
-
 export function composterBounds(composter: Composter): LayoutFootprint {
   const size = footprintSize(composter);
   return { id: composter.id, xCm: composter.xCm, yCm: composter.yCm, widthCm: size, lengthCm: size };
@@ -212,4 +208,8 @@ function validPosition({ xCm, yCm }: BedPosition, size: number) {
 function capacityCm3(shape: ComposterShape) {
   // oxlint-disable-next-line no-magic-numbers -- the volume of a cube is its side cubed
   return shape.shape === 'cube' ? shape.sideCm ** 3 : Math.PI * shape.radiusCm ** 2 * shape.heightCm;
+}
+
+function footprintSize(shape: ComposterShape): number {
+  return shape.shape === 'cube' ? shape.sideCm : shape.radiusCm * 2;
 }

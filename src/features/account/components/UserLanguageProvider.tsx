@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { AuthPort } from '@/features/account/types/authPort';
 import type { AppUser } from '@/shared/account/appUser';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
@@ -20,15 +19,7 @@ const Context = createContext<LanguagePreference | null>(null);
 export const useUserLanguage = (): LanguagePreference | null => useContext(Context);
 
 /** Keep the authenticated workspace mounted across preference/auth metadata updates. */
-export function UserLanguageProvider({
-  user,
-  children,
-  save,
-}: {
-  user: AppUser;
-  children: ReactNode;
-  save?: AuthPort['updateLanguage'];
-}) {
+export function UserLanguageProvider({ user, children }: { user: AppUser; children: ReactNode }) {
   const auth = useAuthService();
   const stored = user.language;
   const [preference, setPreference] = useState<InterfaceLanguage>(stored);
@@ -60,7 +51,7 @@ export function UserLanguageProvider({
     setPending(true);
     setFailed(false);
     try {
-      await (save ?? auth.updateLanguage)(user.id, value);
+      await auth.updateLanguage(user.id, value);
       if (alive.current) setPreference(value);
     } catch {
       if (alive.current) setFailed(true);

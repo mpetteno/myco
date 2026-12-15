@@ -50,14 +50,10 @@ export function unreachable(
   return files.filter((path) => !reached.has(path)).sort();
 }
 
-test(
-  'every file under src is reachable from src/main.tsx',
-  { todo: 'red: three files nothing imports (Stage 3)' },
-  () => {
-    assert.ok(existsSync(join(root, 'src/main.tsx')));
-    assert.deepEqual(unreachable(), [], 'Delete the file, or import it from the part of the app that uses it.');
-  },
-);
+test('every file under src is reachable from src/main.tsx', () => {
+  assert.ok(existsSync(join(root, 'src/main.tsx')));
+  assert.deepEqual(unreachable(), [], 'Delete the file, or import it from the part of the app that uses it.');
+});
 
 test('the walk follows alias, relative, re-export, type-only and dynamic imports', () => {
   const files = {
