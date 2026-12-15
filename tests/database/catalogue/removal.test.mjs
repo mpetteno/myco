@@ -9,10 +9,8 @@ const admin = '11111111-1111-4111-8111-111111111111',
   reader = '22222222-2222-4222-8222-222222222222';
 
 const location = {
-  enteredLocation: 'Milano',
   displayName: 'Milano, Italy',
-  latitude: 45.46,
-  longitude: 9.19,
+  city: 'Milano',
   countryCode: 'IT',
   regionCode: 'IT-25',
 };

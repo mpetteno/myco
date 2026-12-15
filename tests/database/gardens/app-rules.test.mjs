@@ -54,7 +54,6 @@ function appLimit(accepts) {
 for (const [what, field] of [
   ['the shown name of a place', 'displayName'],
   ['the city', 'city'],
-  ['what a person typed to find the place', 'enteredLocation'],
 ])
   test(`the app and the database agree on the length of ${what}`, async () => {
     const located = (length) => ({ ...lombardy, [field]: 'x'.repeat(length) });

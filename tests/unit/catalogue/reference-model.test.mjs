@@ -100,12 +100,10 @@ test('care overrides preserve explicit false and missing activity overrides inhe
   );
 });
 
-test('manual region locations allow an optional trimmed city and retain legacy coordinate validation', () => {
+test('a region location allows an optional trimmed city and nothing else', () => {
   const location = {
-    enteredLocation: 'Milano',
     displayName: 'Milano, Italy',
-    latitude: 45.46,
-    longitude: 9.19,
+    city: 'Milano',
     countryCode: 'IT',
     regionCode: 'IT-25',
   };
@@ -130,10 +128,9 @@ test('manual region locations allow an optional trimmed city and retain legacy c
     { ...region, latitude: 45 },
     { ...region, displayName: ' ' },
     { ...location, regionCode: 'IT-82' },
-    { ...location, latitude: NaN },
-    { ...location, longitude: 190 },
+    { ...region, latitude: 45.46, longitude: 9.19 },
     { ...location, countryCode: 'FR' },
-    { ...location, enteredLocation: '' },
+    { ...location, enteredLocation: 'Milano' },
   ])
     assert.equal(model.validGardenLocation(value), false);
 });

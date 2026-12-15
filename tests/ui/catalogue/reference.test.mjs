@@ -199,12 +199,10 @@ test('garden creation requires a region, retains an optional city and saves with
   assert.deepEqual(created[2].location, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' });
 });
 
-test('existing garden saves region-only metadata and preserves legacy coordinates until fields are edited', async () => {
+test('an existing garden keeps its location until its fields are edited', async () => {
   const location = {
-    enteredLocation: 'Milano',
     displayName: 'Milano, Lombardia',
-    latitude: 45.46,
-    longitude: 9.19,
+    city: 'Milano',
     countryCode: 'IT',
     regionCode: 'IT-25',
   };

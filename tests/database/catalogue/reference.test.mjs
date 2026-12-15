@@ -10,10 +10,8 @@ const admin = '11111111-1111-4111-8111-111111111111',
 let db, family, crop, otherCrop, cultivar, calendar, living, organic;
 
 const location = {
-  enteredLocation: 'Milano',
   displayName: 'Milano, Lombardia, Italia',
-  latitude: 45.46,
-  longitude: 9.19,
+  city: 'Milano',
   countryCode: 'IT',
   regionCode: 'IT-25',
 };
@@ -309,9 +307,7 @@ test('manual region and optional city work for owners and shared editors', async
     { ...region, regionCode: 'IT-82' },
     { ...region, city: 12 },
     { ...region, city: 'a'.repeat(101) },
-    { ...region, latitude: 45 },
-    { ...region, latitude: '45', longitude: 9 },
-    { ...region, latitude: 91, longitude: 9 },
+    { ...region, latitude: 45, longitude: 9 },
   ]) {
     await rejectsWith(db.query('update public.gardens set location=$1 where id=$2', [value, garden]), '23514');
   }

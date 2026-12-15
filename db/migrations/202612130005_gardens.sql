@@ -41,7 +41,8 @@ $$;
 create trigger gardens_version before update on public.gardens
 for each row execute function private.version_garden();
 
--- A garden needs a region the planting calendar covers. A location that was
+-- A garden needs a region the planting calendar covers, and keeps only that
+-- region and an optional city. A location that was
 -- valid when saved stays usable if coverage changes afterwards.
 create function private.check_garden_location() returns trigger
 language plpgsql set search_path = '' as $$
@@ -53,6 +54,10 @@ begin
     if new.location = old.location then return new; end if;
   end if;
   if jsonb_typeof(new.location) is distinct from 'object'
+    or exists (
+      select 1 from jsonb_object_keys(new.location) as key
+      where key not in ('displayName', 'countryCode', 'regionCode', 'city')
+    )
     or jsonb_typeof(new.location->'displayName') is distinct from 'string'
     or length(btrim(new.location->>'displayName')) not between 1 and 1000
     or new.location->>'countryCode' is distinct from 'IT'
@@ -65,22 +70,6 @@ begin
   if new.location ? 'city' then
     if jsonb_typeof(new.location->'city') is distinct from 'string' or length(new.location->>'city') > 100 then
       raise exception 'City must be text of at most 100 characters' using errcode = '23514';
-    end if;
-  end if;
-  if new.location ? 'enteredLocation' then
-    if jsonb_typeof(new.location->'enteredLocation') is distinct from 'string'
-      or length(btrim(new.location->>'enteredLocation')) not between 1 and 500 then
-      raise exception 'Invalid original location label' using errcode = '23514';
-    end if;
-  end if;
-  if new.location ? 'latitude' or new.location ? 'longitude' then
-    if jsonb_typeof(new.location->'latitude') is distinct from 'number'
-      or jsonb_typeof(new.location->'longitude') is distinct from 'number' then
-      raise exception 'Provide both coordinates or omit them' using errcode = '23514';
-    end if;
-    if (new.location->>'latitude')::numeric not between -90 and 90
-      or (new.location->>'longitude')::numeric not between -180 and 180 then
-      raise exception 'Invalid coordinates' using errcode = '23514';
     end if;
   end if;
   return new;

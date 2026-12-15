@@ -225,11 +225,9 @@ database import the catalogue or add a profile and its coverage first.
 
 Region selection saves `countryCode`, `regionCode` and a display name; an optional
 `city` is trimmed and included in the display name. It requires no external lookup,
-Edge Function or geocoding provider. Coordinates are not required. The database
-also accepts an optional latitude/longitude pair and an original
-entered-location label, which are reserved for future exact geocoding.
-Changing the region or city replaces that metadata with the manual selection so
-coordinates are not associated with a different location.
+Edge Function or geocoding provider. A location holds these four fields and
+nothing else: the app and the database refuse any other field, such as
+coordinates.
 
 ### Database relationships
 
