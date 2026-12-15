@@ -63,13 +63,12 @@ export type SuggestionResult = {
 
 export function suggest(input: SuggestionInput): SuggestionResult {
   const scope = suggestionScope(input);
-  const { selected, mixed, component, references, history, preceding } = scope;
+  const { selected, mixed, component, references } = scope;
   const candidates =
     selected && (!mixed || component)
       ? [...cropCandidates(scope, selected), ...mixtureCandidates(scope, selected, mixed ? [] : input.mixtures)]
       : [];
-  const uncertainGround = !history || !!preceding?.unknownArea;
-  sortCandidates(candidates, uncertainGround);
+  sortCandidates(candidates);
   const selectedPlants = shownPlants(scope);
   const care = references ? careReferences(references, scope, selected ? areaPlants(selected) : selectedPlants) : [];
   const current =

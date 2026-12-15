@@ -137,8 +137,9 @@ by the previous criterion.
 
 1. In season for the selected month.
 2. No caution, such as a rotation, companion, calendar or fit warning.
-3. No uncertainty from missing season or spacing data, missing history or
-   portions of the target with unknown history.
+3. No uncertainty from missing season or spacing data. Missing history, or
+   portions of the target with unknown history, is shown as a notice and does
+   not change the order, since it is the same for every candidate.
 4. Calendar status in this order: in season, unknown, outside the window,
    unavailable. A mixture uses its least favorable component status.
 5. Favorable rotation, then favorable companions.
