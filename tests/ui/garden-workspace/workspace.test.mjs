@@ -665,3 +665,27 @@ test('on a desktop, Refresh reads the recorded garden again after its first read
     `the beds are note targets: ${locations}`,
   );
 });
+
+test(
+  'a new save failure shows its own message, not the text of an earlier failed retry',
+  { todo: 'red: the banner keeps the text of an earlier retry (Stage 2)' },
+  async () => {
+    await open();
+    await editDraft();
+    f().failing('saveDraft');
+    await move(75);
+    await click('Retry save');
+    const banner = () => visible('[role="alert"]').find((item) => /not saved/.test(item.textContent));
+    assert.ok(banner(), 'the failed retry shows');
+    const retried = banner().textContent;
+    f().draftSave = undefined;
+    await click('Plan draft');
+    await click('Back to draft');
+    assert.equal(banner(), undefined);
+    f().failing('saveDraft', { code: '42501' });
+    await move(100);
+    assert.ok(banner(), 'the refusal shows');
+    assert.notEqual(banner().textContent, retried);
+    assert.match(banner().textContent, /access was removed/);
+  },
+);
