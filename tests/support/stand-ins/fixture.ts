@@ -12,6 +12,7 @@ import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type * as Activities from '@/features/actual-state/api/activityRepository';
+import type * as CalendarSync from '@/features/calendar/api/calendarSyncRepository';
 import type * as Catalogue from '@/features/catalogue/api/catalogueRepository';
 import type * as Mulch from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import type * as Ground from '@/features/catalogue/products/api/groundRepository';
@@ -61,6 +62,7 @@ export type StandInFixture = {
   // mulchCatalogueRepository, seedMixtureRepository, catalogueRemovalRepository,
   // cropEditorRepository, cataloguePhotoRepository).
   catalogue?: Awaited<ReturnType<typeof Catalogue.loadCatalogue>>;
+  catalogueLoadError?: boolean;
   references?: Awaited<ReturnType<typeof Reference.loadReferenceData>>;
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
@@ -125,8 +127,17 @@ export type StandInFixture = {
   /** Awaited after each editor save is logged. */
   save?: Gate;
 
+  // The calendar subscription (calendarSyncRepository).
+  /** The garden's feed: what a load answers, replaced by what each change answers. Null when there is none. */
+  calendarSubscription?: CalendarSync.Subscription | null;
+  /** Every request sent to the calendar-sync function. */
+  calendarSyncRequests?: Record<string, unknown>[];
+  calendarSyncGate?: Gate;
+
   // Notes (noteRepository, preparePhoto, photoRepository).
   notes?: Note[];
+  /** Notes per page, newest first, as the database pages them. Unset, every note comes in one page. */
+  notesPageSize?: number;
   noteQueries?: Record<string, unknown>[];
   noteWrites?: Record<string, unknown>[];
   noteDelete?: Gate;

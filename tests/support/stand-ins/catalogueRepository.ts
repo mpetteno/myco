@@ -1,17 +1,18 @@
 /*
  * The stand-in for catalogueRepository in the UI tests: the catalogue is the fixture's
- * `catalogue`, and a save is logged in `writes`. A saved family also appears in the reference
- * rows, as the database would show it on the next load.
+ * `catalogue` (`catalogueLoadError` fails its load), and a save is logged in `writes`. A saved
+ * family also appears in the reference rows, as the database would show it on the next load.
  */
 
 import { catalogueError } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/api/catalogueRepository';
 import type { Mutable } from '@/shared/types/mutable';
 
-import { catalogueWrite, clone, fixture, savedRevision, standsInFor } from './fixture';
+import { catalogueWrite, clone, fixture, offline, savedRevision, standsInFor } from './fixture';
 
 export const loadCatalogue: typeof Real.loadCatalogue = async () => {
-  const { catalogue } = fixture();
+  const { catalogue, catalogueLoadError } = fixture();
+  if (catalogueLoadError) throw catalogueError(offline);
   if (!catalogue) throw new Error('No catalogue in the stand-in fixture');
   return clone(catalogue);
 };

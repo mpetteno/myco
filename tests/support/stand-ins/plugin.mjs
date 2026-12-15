@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 /** The repositories with a stand-in here, by file name. */
 export const standIns = [
   'activityRepository',
+  'calendarSyncRepository',
   'cataloguePhotoRepository',
   'catalogueRemovalRepository',
   'catalogueRepository',

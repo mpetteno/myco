@@ -6,9 +6,16 @@
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type * as Real from '@/features/gardens/api/gardenRepository';
-import { gardenStorageError, storageError } from '@/shared/errors/gardenErrors';
+import { gardenStorageError, storageError, storageErrorForCode } from '@/shared/errors/gardenErrors';
+import { errorCodes } from '@/shared/supabase/errorCodes';
 
-import { clone, fixture, logTo, refusal, standsInFor } from './fixture';
+import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
+
+// The refusals of a delete the real repository names, as it names them.
+const deleteRefusals = {
+  [errorCodes.rowChanged]: 'editor.deleteConflict',
+  [errorCodes.notAllowed]: 'editor.deleteOwner',
+} as const;
 
 export const listGardens: typeof Real.listGardens = async () => {
   const data = fixture();
@@ -40,7 +47,7 @@ export const createGarden: typeof Real.createGarden = async () => {
 export const deleteGarden: typeof Real.deleteGarden = async (garden) => {
   const data = fixture();
   logTo('gardenDeletions', garden);
-  await data.gardenDelete?.();
+  await passGate(data.gardenDelete, (problem) => storageErrorForCode(problem, deleteRefusals) ?? problem);
   data.gardens = data.gardens?.filter((item) => item.id !== garden.id);
 };
 

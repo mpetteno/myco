@@ -1,6 +1,7 @@
 /*
  * The stand-in for noteRepository in the UI tests: the notes are the fixture's `notes`, filtered
- * as the database would, with each query logged in `noteQueries` and each save in `noteWrites`.
+ * and paged (`notesPageSize`) as the database would, with each query logged in `noteQueries` and
+ * each save in `noteWrites`.
  * `noteDelete` and `photoUpload` let a test hold or fail a delete or an upload.
  */
 
@@ -10,7 +11,7 @@ import type * as Real from '@/features/notes/api/noteRepository';
 
 import { clone, fixture, logTo, passGate, standsInFor } from './fixture';
 
-export const listNotes: typeof Real.listNotes = async (gardenId, filters) => {
+export const listNotes: typeof Real.listNotes = async (gardenId, filters, before) => {
   const data = fixture();
   logTo('noteQueries', clone({ gardenId, ...filters }));
   const { target, kind, category } = filters;
@@ -22,8 +23,17 @@ export const listNotes: typeof Real.listNotes = async (gardenId, filters) => {
       (!kind || kind === note.target.kind) &&
       (!category || category === (note.category ?? 'uncategorized')),
   );
-  return { notes: clone(notes), hasMore: false };
+  const size = data.notesPageSize;
+  if (!size) return { notes: clone(notes), hasMore: false };
+  const rest = notes.sort(newestFirst).filter((note) => !before || newestFirst(note, before) > 0);
+  return { notes: clone(rest.slice(0, size)), hasMore: rest.length > size };
 };
+
+type Cursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
+
+// The database's order: newest day first, then newest written, then the larger id.
+const newestFirst = (a: Cursor, b: Cursor) =>
+  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 
 export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedRevision, requestId) => {
   const data = fixture();

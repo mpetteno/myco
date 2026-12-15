@@ -174,6 +174,18 @@ test('closing a draft requires completed work and preserves the draft and activi
   assert.equal(Number((await save(garden, base, reopened.id, reopened.version)).version), Number(draft.version) + 1);
 });
 
+// The planner pairs each row it sent with the task at the same place in the answer.
+test('scheduled activities come back in the order their rows were sent', async () => {
+  const garden = await createGarden();
+  const draft = await save(garden, base);
+  const sent = [work('other', '2026-05-01'), work('care', '2026-03-20'), work('harvest', '2026-04-01')];
+  const tasks = await schedule(draft, await review(draft), sent);
+  assert.deepEqual(
+    tasks.map((task) => [task.activity_type, task.planned_date.toISOString().slice(0, 10)]),
+    sent.map((row) => [row.activityType, row.plannedDate]),
+  );
+});
+
 test('mulch estimate settings are validated and respect catalogue permissions', async () => {
   await db.as(null);
   await db.query("update public.mulch_types set estimate_mode='bulk', default_depth_cm=5 where name='paglia'");

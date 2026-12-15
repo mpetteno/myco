@@ -67,7 +67,9 @@ const sameness = {
 for (const [name, [same, wanted]] of Object.entries(sameness)) {
   const compare = assert[name];
   assert[name] = function (actual, expected, message) {
-    if (!holdsNode(actual) && !holdsNode(expected)) return compare.call(this, actual, expected, message);
+    // Node rejects an explicit undefined message, so a failure would lose its diff.
+    if (!holdsNode(actual) && !holdsNode(expected))
+      return compare.call(this, actual, expected, ...(message === undefined ? [] : [message]));
     if (same(actual, expected) === wanted) return;
     throw new assert.AssertionError({
       message: message ?? `${name}: ${brief(actual)}, expected ${wanted ? '' : 'not '}${brief(expected)}`,

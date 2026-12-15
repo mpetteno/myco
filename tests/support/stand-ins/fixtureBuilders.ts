@@ -22,6 +22,7 @@ const gardenKeys = [
 
 const catalogueKeys = [
   'catalogue',
+  'catalogueLoadError',
   'references',
   'referenceLoad',
   'referenceLoadError',
@@ -77,10 +78,17 @@ const editorKeys = ['saves', 'save'] as const satisfies readonly (keyof StandInF
 
 const noteKeys = [
   'notes',
+  'notesPageSize',
   'noteQueries',
   'noteWrites',
   'noteDelete',
   'photoUpload',
+] as const satisfies readonly (keyof StandInFixture)[];
+
+const calendarSyncKeys = [
+  'calendarSubscription',
+  'calendarSyncRequests',
+  'calendarSyncGate',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
 // The suggestions a bed editor asks for read the records and the history.
@@ -106,6 +114,7 @@ const requestGates = {
   saveComposter: 'composterSave',
   saveFillReading: 'fillSave',
   deleteNote: 'noteDelete',
+  syncCalendar: 'calendarSyncGate',
   saveGarden: 'save',
 } as const satisfies Record<string, GateKey>;
 
@@ -127,6 +136,7 @@ export const workspaceFixture = builder('workspaceFixture', [
   ...catalogueKeys,
   ...recordKeys,
   ...noteKeys,
+  ...calendarSyncKeys,
 ]);
 
 /** The fixture of the layout editor and the bed editor (tests/support/ui/layout-editor.mjs). */

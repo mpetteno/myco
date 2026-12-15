@@ -1,0 +1,185 @@
+/*
+ * A garden's calendar subscription, with a stand-in calendar-sync repository: what each
+ * button sends, what the sheet says after it, and how it recovers from a failed load.
+ */
+
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { tick } from '../../support/async.mjs';
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { offline } from '../../support/stand-ins/fixture.ts';
+import { workspaceFixture } from '../../support/stand-ins/fixtureBuilders.ts';
+import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
+import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+
+const m = await loadModule('tests/ui/calendar/subscription-modules.ts', 'calendar-subscription', {
+  plugins: [standInPlugin()],
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
+
+after(cleanupModules);
+
+const everyType = [
+  'layout',
+  'planting',
+  'mulch',
+  'care',
+  'harvest',
+  'other',
+  'seedbed_sowing',
+  'transplant',
+  'seedbed_loss',
+  'seedbed_discard',
+  'prepare_ground',
+  'apply_product',
+];
+
+const feed = (values = {}) => ({
+  id: 'feed-1',
+  token: 'token-1',
+  statuses: ['planned'],
+  activityTypes: everyType,
+  ...values,
+});
+
+async function open(values = {}) {
+  const data = workspaceFixture({ calendarSyncRequests: [], ...values });
+  globalThis.__fixture = data;
+  await render(
+    h(m.I18nProvider, { locale: 'en' }, h(m.CalendarSync, { gardenId: 'garden-1', gardenName: 'Home', onClose() {} })),
+  );
+  await act(tick);
+  return data;
+}
+
+const text = () => document.body.textContent;
+const button = (label) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === label);
+
+const box = (label) =>
+  [...document.querySelectorAll('label')].find((item) => item.textContent.trim() === label).querySelector('input');
+
+async function click(element) {
+  await act(async () => element.click());
+  await act(tick);
+}
+
+// What each request after the load asked for.
+const changes = (data) => data.calendarSyncRequests.slice(1);
+
+test('while the subscription loads, the sheet says so', async () => {
+  let release;
+  await open({ calendarSyncGate: () => new Promise((resolve) => (release = resolve)) });
+  assert.match(text(), /Loading calendar…/);
+  assert.equal(button('Enable sync'), undefined);
+  await act(async () => release());
+});
+
+test('a garden with no feed offers to enable it with planned work of every type', async () => {
+  const data = await open({ calendarSubscription: null });
+  await click(button('Enable sync'));
+  assert.deepEqual(changes(data), [
+    { gardenId: 'garden-1', action: 'save', expectedId: undefined, statuses: ['planned'], activityTypes: everyType },
+  ]);
+});
+
+test('saving a feed sends its id and the edited filters, and says it is saved', async () => {
+  const data = await open({ calendarSubscription: feed() });
+  await click(box('Completed'));
+  await click(button('Save sync settings'));
+  assert.deepEqual(changes(data), [
+    {
+      gardenId: 'garden-1',
+      action: 'save',
+      expectedId: 'feed-1',
+      statuses: ['planned', 'completed'],
+      activityTypes: everyType,
+    },
+  ]);
+  assert.match(text(), /Sync settings saved\./);
+});
+
+test('with no status chosen the feed cannot be saved', async () => {
+  await open({ calendarSubscription: feed() });
+  await click(box('Planned'));
+  assert.equal(button('Save sync settings').disabled, true);
+});
+
+test('Reset link sends nothing until it is confirmed', async () => {
+  const data = await open({ calendarSubscription: feed() });
+  await click(button('Reset link'));
+  assert.deepEqual(changes(data), []);
+  assert.match(text(), /Cancel/);
+});
+
+test('a confirmed reset sends the feed id', async () => {
+  const data = await open({ calendarSubscription: feed() });
+  await click(button('Reset link'));
+  await click(button('Reset link'));
+  assert.deepEqual(
+    changes(data).map(({ action, expectedId }) => ({ action, expectedId })),
+    [{ action: 'reset', expectedId: 'feed-1' }],
+  );
+});
+
+test('a confirmed disable returns the sheet to Enable sync', async () => {
+  await open({ calendarSubscription: feed() });
+  await click(button('Disable sync'));
+  await click(button('Disable sync'));
+  assert.ok(button('Enable sync'));
+  assert.equal(button('Copy subscription link'), undefined);
+});
+
+test('a disabled feed offers planned work again, whatever it synced before', async () => {
+  await open({ calendarSubscription: feed({ statuses: ['completed'] }) });
+  await click(button('Disable sync'));
+  await click(button('Disable sync'));
+  assert.deepEqual([box('Planned').checked, box('Completed').checked], [true, false]);
+});
+
+// Makes the clipboard take or refuse what is written to it, and returns what it took.
+function clipboard(works) {
+  const written = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      async writeText(value) {
+        if (!works) throw new Error('Denied');
+        written.push(value);
+      },
+    },
+  });
+  return written;
+}
+
+test('Copy puts the feed link on the clipboard and says so', async () => {
+  const written = clipboard(true);
+  await open({ calendarSubscription: feed() });
+  await click(button('Copy subscription link'));
+  assert.deepEqual(written, ['https://fixture.supabase.co/functions/v1/calendar-sync/token-1.ics']);
+  assert.match(text(), /Subscription link copied\./);
+});
+
+test('when the clipboard refuses, the link is shown in a field to copy by hand', async () => {
+  clipboard(false);
+  await open({ calendarSubscription: feed() });
+  await click(button('Copy subscription link'));
+  const field = document.querySelector('input[aria-label="Copy subscription link"]');
+  assert.equal(field?.value, 'https://fixture.supabase.co/functions/v1/calendar-sync/token-1.ics');
+});
+
+test('a failed load says so and Reload reads the subscription again', async () => {
+  let failing = true;
+  const data = await open({
+    calendarSubscription: feed(),
+    calendarSyncGate: () => {
+      if (failing) throw offline;
+    },
+  });
+  assert.match(text(), /Could not load or update this subscription/);
+  failing = false;
+  await click(button('Reload sync settings'));
+  assert.equal(data.calendarSyncRequests.length, 2);
+  assert.ok(button('Save sync settings'));
+  assert.doesNotMatch(text(), /Could not load/);
+});
