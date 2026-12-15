@@ -83,6 +83,7 @@ export const translationMessages = {
   'translation.noEntriesYet': 'No entries yet.',
   'translation.refreshSaved': 'Refresh saved entry',
   'translation.savedRefreshFailed': 'Saved successfully, but refresh failed. Refresh before saving again.',
+  'translation.photoBlocksSave': 'Choose a valid photo or remove it, or close the camera, before saving.',
   'translation.seedMixture': 'Seed mixture',
   'translation.editMixture': 'Edit seed mixture',
   'translation.addMixture': 'Add seed mixture',
@@ -193,6 +194,7 @@ export const italianCatalogueMessages = {
   'translation.refreshSaved': 'Aggiorna voce salvata',
   'translation.savedRefreshFailed':
     'Salvataggio riuscito, ma aggiornamento non riuscito. Aggiorna prima di salvare di nuovo.',
+  'translation.photoBlocksSave': 'Scegli una foto valida o rimuovila, oppure chiudi la fotocamera, prima di salvare.',
   'translation.seedMixture': 'Miscuglio di semi',
   'translation.editMixture': 'Modifica miscuglio di semi',
   'translation.addMixture': 'Aggiungi miscuglio di semi',

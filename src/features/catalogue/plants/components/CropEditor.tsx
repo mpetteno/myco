@@ -6,6 +6,7 @@ import { useCropLoad } from '@/features/catalogue/plants/hooks/useCropLoad';
 import { useCropSave } from '@/features/catalogue/plants/hooks/useCropSave';
 import { draftEdits } from '@/features/catalogue/plants/utils/draftEdits';
 import { editorScope } from '@/features/catalogue/plants/utils/editorScope';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
@@ -40,10 +41,12 @@ export function CropEditor({ userId, cropId, cultivarId, name, onBack, onEditing
   const scope = editorScope(loaded, draft, { cropId, cultivarId });
   const dirty = !!draft && !!loaded && (JSON.stringify(draft) !== JSON.stringify(loaded.initial) || photo.dirty);
   const save = useCropSave({ scope, photo, dirty, refresh: load.refresh });
+  const blocker = saveBlocker(save.needsRefresh, photo.blocked);
   const formRef = useFormLeave({
     dirty,
     pending: save.pending,
     submit: save.submit,
+    saveUnavailable: blocker && t(blocker),
     discard: () => {
       photo.change();
       if (loaded) setDraft(structuredClone(loaded.initial));
@@ -110,4 +113,11 @@ export function CropEditor({ userId, cropId, cultivarId, name, onBack, onEditing
       )}
     </form>
   );
+}
+
+// Why the editor cannot save now, for the leave prompt: a saved change whose reload failed, or a photo
+// that is invalid or still in the camera.
+function saveBlocker(needsRefresh: boolean, photoBlocked: boolean): TranslationKey | undefined {
+  if (needsRefresh) return 'translation.savedRefreshFailed';
+  return photoBlocked ? 'translation.photoBlocksSave' : undefined;
 }
