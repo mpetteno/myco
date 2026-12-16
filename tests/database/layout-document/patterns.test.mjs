@@ -262,6 +262,8 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
     corrected,
     'record retries do not duplicate revisions',
   );
+  // Only the superuser reads the recovery log.
+  await db.as();
   assert.equal(
     (
       await db.query('select count(*)::int as count from public.garden_record_revisions where record_id=$1', [
@@ -270,6 +272,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
     ).rows[0].count,
     1,
   );
+  await db.as(editor);
   const badRecord = structuredClone(historical);
   badRecord.beds[0].areaPlan.areas[0].pattern.entries[0].plantSpacingCm = 0;
   await rejectsWith(correct(badRecord, corrected.version), '22023');

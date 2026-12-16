@@ -40,8 +40,16 @@ const owned = [
 let db, garden, other;
 const one = async (sql, args) => (await db.query(sql, args)).rows[0];
 
-const count = async (table, id = garden) =>
-  Number((await one(`select count(*) from public.${table} where garden_id=$1`, [id])).count);
+// The recovery log has no garden id: its copies belong to a garden through their record.
+const throughRecord = {
+  garden_record_revisions: 'public.garden_record_revisions t join public.garden_records r on r.id = t.record_id',
+};
+
+// `r` is the row that names the garden.
+async function count(table, id = garden) {
+  const rows = throughRecord[table] ?? `public.${table} r`;
+  return Number((await one(`select count(*) from ${rows} where r.garden_id=$1`, [id])).count);
+}
 
 const remove = (version = 1) => db.query('select public.delete_garden($1,$2)', [garden, version]);
 
@@ -229,6 +237,6 @@ test('every table with a garden_id belongs to the list this test checks', async 
   // photo_uploads keeps its rows on purpose: the cleanup job needs them to remove the files.
   assert.deepEqual(
     tables.filter((name) => name !== 'photo_uploads'),
-    [...owned].sort(),
+    owned.filter((name) => !(name in throughRecord)).sort(),
   );
 });

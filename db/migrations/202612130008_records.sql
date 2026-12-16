@@ -39,9 +39,12 @@ create table public.garden_records (
 create index garden_records_timeline_idx on public.garden_records(garden_id, record_date, record_order);
 create index garden_records_order_idx on public.garden_records(garden_id, record_order);
 
+-- The recovery log: the row a correction or deletion replaced, kept for a
+-- restore by hand. Written only by those two functions and read by nobody in
+-- the app: row security is on with no policy and members have no grant. The
+-- copies go with their record, and the record with its garden.
 create table public.garden_record_revisions (
   record_id uuid not null references public.garden_records(id) on delete cascade,
-  garden_id uuid not null references public.gardens(id) on delete cascade,
   version bigint not null,
   previous_record jsonb not null,
   action text not null default 'correction' check (action in ('correction', 'deletion')),
@@ -68,11 +71,9 @@ alter table public.garden_record_revisions enable row level security;
 alter table public.garden_composter_readings enable row level security;
 create policy garden_records_read on public.garden_records for select to authenticated
   using (garden_id = any (array(select private.my_garden_ids())));
-create policy garden_record_revisions_read on public.garden_record_revisions for select to authenticated
-  using (garden_id = any (array(select private.my_garden_ids())));
 create policy garden_composter_readings_read on public.garden_composter_readings for select to authenticated
   using (garden_id = any (array(select private.my_garden_ids())));
-grant select on public.garden_records, public.garden_record_revisions to authenticated;
+grant select on public.garden_records to authenticated;
 grant select (id, garden_id, composter_id, reading_order, percent, recorded_at)
   on public.garden_composter_readings to authenticated;
 
@@ -210,8 +211,8 @@ begin
          (select coalesce(jsonb_agg(item order by item->>'id'), '[]'::jsonb)
             from jsonb_array_elements(existing.scene->'beds') item where item->>'id' <> p_bed_id)
     ) then raise exception 'A bed record can change only its own bed' using errcode = '22023'; end if;
-    insert into public.garden_record_revisions(record_id, garden_id, version, previous_record, corrected_by)
-    values (existing.id, garden.id, existing.version, to_jsonb(existing), (select auth.uid()));
+    insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by)
+    values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()));
     update public.garden_records set record_date = p_record_date, title = btrim(p_title),
       notes = btrim(coalesce(p_notes, '')), scene = p_document, version = version + 1,
       updated_at = clock_timestamp(), updated_by = (select auth.uid()),
@@ -248,8 +249,8 @@ begin
     raise exception 'Record is unavailable' using errcode = 'P0002';
   end if;
   if existing.version <> p_record_version then raise exception 'Record changed' using errcode = '40001'; end if;
-  insert into public.garden_record_revisions(record_id, garden_id, version, previous_record, corrected_by, action)
-  values (existing.id, garden.id, existing.version, to_jsonb(existing), (select auth.uid()), 'deletion');
+  insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by, action)
+  values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()), 'deletion');
   update public.garden_records set deleted_at = clock_timestamp(), deleted_by = (select auth.uid()),
     version = version + 1, updated_at = clock_timestamp(), updated_by = (select auth.uid()),
     last_request_id = p_request_id, last_request_hash = null

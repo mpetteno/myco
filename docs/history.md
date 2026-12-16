@@ -175,8 +175,9 @@ beds. Saving returns to read-only inspection.
 The server checks the record's version and keeps the previous version as a
 recovery copy in `garden_record_revisions`. Corrections never propagate into
 later records, drafts or frozen plans. **Delete history record** confirms and
-soft-deletes only that record; linked activities remain completed. Recovery
-copies have no restore interface yet. **Delete draft** removes only the editable
+soft-deletes only that record; linked activities remain completed. The recovery
+copies are a write-only log: no one reads them in the app, members have no
+access to them, and a restore is done by hand by the deployment owner. **Delete draft** removes only the editable
 source, preserving scheduled/recorded snapshots.
 
 Failed writes retain fields and reuse request identities on retry. Concurrent

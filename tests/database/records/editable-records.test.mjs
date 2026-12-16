@@ -175,6 +175,7 @@ test('record corrections save a revision copy and preserve later records', async
   assert.equal(saved.source_draft_version, old.source_draft_version);
   assert.equal(saved.updated_by, owner);
   assert.deepEqual(saved.scene, corrected);
+  await db.as();
   const audit = await one('select * from public.garden_record_revisions where record_id=$1', [firstId]);
   assert.equal(audit.action, 'correction');
   assert.equal(audit.corrected_by, owner);
@@ -185,28 +186,24 @@ test('record corrections save a revision copy and preserve later records', async
   assert.deepEqual(await record(laterId), laterBefore);
 });
 
-test(
-  'the recovery log is only written: no member reads it, and it holds no garden id',
-  { todo: 'red: recovery copies become a write-only log (Stage 4)' },
-  async () => {
-    await correctFirst();
-    for (const member of [owner, editor]) {
-      await db.as(member);
-      await rejectsWith(db.query('select * from public.garden_record_revisions'), '42501');
-    }
-    await db.as();
-    const copies = 'select count(*)::int as n from public.garden_record_revisions where record_id=$1';
-    assert.equal((await one(copies, [firstId])).n, 1);
-    const columns = await db.query(
-      `select column_name from information_schema.columns
+test('the recovery log is only written: no member reads it, and it holds no garden id', async () => {
+  await correctFirst();
+  for (const member of [owner, editor]) {
+    await db.as(member);
+    await rejectsWith(db.query('select * from public.garden_record_revisions'), '42501');
+  }
+  await db.as();
+  const copies = 'select count(*)::int as n from public.garden_record_revisions where record_id=$1';
+  assert.equal((await one(copies, [firstId])).n, 1);
+  const columns = await db.query(
+    `select column_name from information_schema.columns
       where table_schema='public' and table_name='garden_record_revisions' order by ordinal_position`,
-    );
-    assert.deepEqual(
-      columns.rows.map((row) => row.column_name),
-      ['record_id', 'version', 'previous_record', 'action', 'corrected_at', 'corrected_by'],
-    );
-  },
-);
+  );
+  assert.deepEqual(
+    columns.rows.map((row) => row.column_name),
+    ['record_id', 'version', 'previous_record', 'action', 'corrected_at', 'corrected_by'],
+  );
+});
 
 test('stale edits and reused request IDs cannot overwrite a correction, and retries do not add revisions', async () => {
   await correctFirst();
@@ -216,6 +213,7 @@ test('stale edits and reused request IDs cannot overwrite a correction, and retr
     2,
   );
   await rejectsWith(save(firstId, 2, correctionRequest, '2026-01-02', original), '22023');
+  await db.as();
   assert.equal(
     (await one('select count(*) from public.garden_record_revisions where record_id=$1', [firstId])).count,
     1,
@@ -308,7 +306,6 @@ test('shared editors can correct history, while outsiders, revoked editors, anon
   await rejectsWith(db.query("update public.garden_records set title='Direct' where id=$1", [firstId]), '42501');
   await rejectsWith(db.query('delete from public.garden_record_revisions'), '42501');
   await db.as(outsider);
-  assert.equal((await db.query('select * from public.garden_record_revisions')).rows.length, 0);
   await rejectsWith(save(firstId, 2, crypto.randomUUID(), '2026-01-02', corrected), '42501');
   await db.as(owner);
   await db.query('select public.unshare_garden($1,$2)', [gardenId, editor]);
@@ -361,10 +358,12 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
   assert.ok(deleted.deleted_at);
   assert.equal(deleted.deleted_by, owner);
   assert.equal(deleted.version, 2);
+  await db.as();
   const audits = (await db.query('select * from public.garden_record_revisions where record_id=$1', [first])).rows;
   assert.equal(audits.length, 1);
   assert.equal(audits[0].action, 'deletion');
   assert.deepEqual(audits[0].previous_record, before);
+  await db.as(owner);
   assert.deepEqual(await record(later), laterRecord);
   assert.equal(
     (await one('select count(*) from public.garden_records where garden_id=$1 and deleted_at is null', [garden])).count,
