@@ -27,10 +27,10 @@ test('Retry references clears the error', async () => {
 test('Retry references loads the catalogue again', async () => {
   await openBed(bed, { catalogueLoadError: true });
   globalThis.__fixture.catalogueLoadError = false;
+  const before = globalThis.__fixture.reads.filter((name) => name === 'plants').length;
   await click('Retry references');
-  await click('Settings');
-  // The bed's own refresh stays off while a load runs.
-  assert.equal(button('Refresh area references').disabled, false);
+  assert.equal(globalThis.__fixture.reads.filter((name) => name === 'plants').length, before + 1);
+  assert.equal(button('Retry references'), undefined);
 });
 
 test('a bed opened while the mulch materials cannot load says so', async () => {

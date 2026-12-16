@@ -15,7 +15,7 @@ import {
   createElement,
   createRoot,
   openBed,
-  refreshAreaReferences,
+  readCatalogueAgain,
   root,
   selectArea,
   setRoot,
@@ -132,7 +132,7 @@ test('refreshing planting references preserves the draft without offering catalo
   await click('Add area');
   await selectArea();
   assert.equal(button('Plant catalogue'), undefined);
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas.length, 1);
   await selectArea();
   await click('Remove selected area');

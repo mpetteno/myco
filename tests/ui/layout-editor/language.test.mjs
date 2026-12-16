@@ -15,8 +15,8 @@ import {
   click,
   createElement,
   createRoot,
-  currentTranslations,
   openBed,
+  readCatalogueAgain,
   renderEditorLocale,
   root,
   selectArea,
@@ -165,9 +165,13 @@ test('catalogue language updates change mixed crop labels without autosaving or 
   await selectArea();
   assert.match(document.getElementById('selected-area-name').textContent, /Coltura 1/);
   assert.equal(globalThis.__fixture.saves.length, 0);
-  await act(async () =>
-    currentTranslations.saved({ ...translations[0], version: 2, fields: { name: 'Coltura aggiornata' } }),
-  );
+  // What the database holds once an administrator saved the translation; the save marks the catalogue.
+  globalThis.__fixture.translations.translations[0] = {
+    ...translations[0],
+    version: 2,
+    fields: { name: 'Coltura aggiornata' },
+  };
+  await readCatalogueAgain();
   assert.match(document.getElementById('selected-area-name').textContent, /Coltura aggiornata/);
   assert.deepEqual(canvasProps().plan, original);
   assert.equal(globalThis.__fixture.saves.length, 0);

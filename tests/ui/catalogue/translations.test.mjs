@@ -129,18 +129,23 @@ function setup(admin = true) {
       fixture.calls.push({ name, args });
       if (fixture.gate) await fixture.gate;
       if (fixture.error) return { data: null, error: fixture.error };
-      return {
-        data: args.p_translations.map((change) => ({
-          entity: args.p_entity,
-          entry_id: args.p_entry_id,
-          locale: change.locale,
-          source_version: args.p_expected_source_version,
-          source_fields: entry.source,
-          version: change.expected_version + 1,
-          fields: change.fields,
-        })),
-        error: null,
-      };
+      const saved = args.p_translations.map((change) => ({
+        entity: args.p_entity,
+        entry_id: args.p_entry_id,
+        locale: change.locale,
+        source_version: args.p_expected_source_version,
+        source_fields: entry.source,
+        version: change.expected_version + 1,
+        fields: change.fields,
+      }));
+      // What the next read answers: the saved rows in place of their old versions.
+      const same = (row, other) =>
+        row.entity === other.entity && row.entry_id === other.entry_id && row.locale === other.locale;
+      const rows = fixture.translationRows ?? fixture.data.translations;
+      const kept = rows.filter((row) => !saved.some((other) => same(row, other)));
+      if (fixture.translationRows) fixture.translationRows = [...kept, ...saved];
+      else fixture.data.translations = [...kept, ...saved];
+      return { data: structuredClone(saved), error: null };
     },
   };
 }
@@ -158,7 +163,7 @@ function Probe() {
 
 async function render(locale = 'it', extras = {}) {
   // The translations are in the store before the screen first reads them, unless the test wants them read.
-  if (!root && !extras.unread) seedTranslations(fixture.data);
+  if (!root && !extras.unread) seedTranslations(structuredClone(fixture.data));
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
     root.render(
@@ -287,6 +292,22 @@ test('field language dialogs save both languages atomically, preserve unrelated 
   assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Custom English');
   assert.equal(fixture.calls.length, 1);
 });
+
+test(
+  'a saved translation is read again with the catalogue, before the dialog closes',
+  { todo: 'red: every catalogue save marks the catalogue (Stage 5)' },
+  async () => {
+    setup();
+    await render();
+    await openName();
+    await type('translation-name', 'Carota nuova');
+    const before = fixture.reads.length;
+    await click('Salva traduzioni');
+    assert.equal(document.querySelector('dialog'), null);
+    assert.ok(fixture.reads.length > before, 'the translations are read from the server again');
+    assert.equal(document.getElementById('saved-reference').textContent, 'Carota nuova');
+  },
+);
 
 test('failed and pending field-language saves retain both drafts, block duplicate requests and allow explicit conflict reload', async () => {
   setup();

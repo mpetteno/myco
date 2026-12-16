@@ -14,7 +14,7 @@ import {
   choose,
   click,
   openBed,
-  refreshAreaReferences,
+  readCatalogueAgain,
   selectArea,
   suggestionsPanel,
   type,
@@ -526,7 +526,7 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
     { id: 'care', version: 1, crop_id: 'type-a', cultivar_id: null, rotation_years: 3 },
   ];
   // Window focus reads only the history again; the reference catalogue is refreshed on request.
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   await click('Suggestions');
   assert.match(card().textContent, /Favourable rotation after Previous crop: Explicit exception/);
   assert.match(card().textContent, /Allow 3 years between crops of this family/);

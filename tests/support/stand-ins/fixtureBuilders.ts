@@ -23,6 +23,7 @@ const gardenKeys = [
 const catalogueKeys = [
   'catalogue',
   'catalogueLoadError',
+  'catalogueLoadWait',
   'references',
   'referenceLoad',
   'referenceLoadError',

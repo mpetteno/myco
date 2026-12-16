@@ -25,6 +25,11 @@ export const saveGroundCatalogue: typeof Real.saveGroundCatalogue = async (table
       ...data.groundCatalogue,
       products: [...data.groundCatalogue.products.filter((item) => item.id !== saved.id), saved as never],
     };
+  if (table === 'product_categories' && data.groundCatalogue)
+    data.groundCatalogue = {
+      ...data.groundCatalogue,
+      categories: [...data.groundCatalogue.categories.filter((item) => item.id !== saved.id), saved as never],
+    };
   return saved as never;
 };
 

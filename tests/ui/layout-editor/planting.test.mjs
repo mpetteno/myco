@@ -11,7 +11,7 @@ import {
   choose,
   click,
   openBed,
-  refreshAreaReferences,
+  readCatalogueAgain,
   selectArea,
   type,
   deselectBed,
@@ -32,7 +32,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
     },
   ];
   await click('Fit bed');
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   await click('Focus area');
   await choose('area-purpose', 'green_manure');
   const writes = fixture.saves.length;
@@ -51,7 +51,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
   assert.equal(saved.mulch.length, 1);
   fixture.seedMixtures[0].name = 'Changed catalogue name';
   await click('Fit bed');
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   await click('Focus area');
   assert.equal(canvasProps().plan.areas[0].sowing.mixture.name, 'Cover mix');
   await type('broadcast-density', '');
@@ -142,7 +142,7 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
     { ...cultivar, id: 'var-a', cropId: 'type-a', name: 'Early A' },
     { ...cultivar, id: 'var-b', cropId: 'type-b', name: 'Early B' },
   ];
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.deepEqual(
     [...document.getElementById('planting-crop').options].map((option) => option.value),
     ['type-a', 'type-b'],
@@ -166,7 +166,7 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
   );
   await choose('planting-cultivar', 'var-b');
   catalogue.cultivars = catalogue.cultivars.filter((item) => item.id !== 'var-b');
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.equal(document.getElementById('planting-cultivar').value, 'var-b');
   assert.match(document.getElementById('planting-cultivar').textContent, /Early B \(saved reference\)/);
   await choose('planting-crop', 'type-a');
@@ -200,7 +200,7 @@ test('green manure offers seed mixtures only, and does not fall back to a crop w
   await choose('area-purpose', 'crop');
   await type('broadcast-density', '10');
   globalThis.__fixture.seedMixtures.length = 0;
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   const writes = globalThis.__fixture.saves.length;
   await choose('area-purpose', 'green_manure');
   await type('broadcast-density', '10');
@@ -261,7 +261,7 @@ test('area names follow crop, optional cultivar and seed mixture selections with
     },
   ];
   fixture.seedMixtures.push({ ...fixture.seedMixtures[0], id: 'second-mix', name: 'Second mixture' });
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   await click('Focus area');
   assert.equal(document.getElementById('area-name'), null);
   assert.match(document.getElementById('selected-area-name').textContent, /Type A/);
@@ -362,7 +362,7 @@ test('family filtering narrows crop choices without editing planting and works i
       livingMulchEnabled: null,
     },
   ];
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   const count = globalThis.__fixture.saves.length;
   await choose('planting-family', 'family-b');
   assert.deepEqual(
@@ -411,13 +411,13 @@ test('family filtering retains saved references and safely resets when the selec
   await click('Add area');
   const catalogue = globalThis.__fixture.catalogue;
   catalogue.plants = [];
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.match(document.getElementById('planting-crop').textContent, /Type A \(saved reference\)/);
   const count = globalThis.__fixture.saves.length;
   await choose('planting-family', 'family-a');
   assert.match(document.body.textContent, /Current planting: Type A/);
   catalogue.families = [];
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.equal(document.getElementById('planting-family').value, '');
   assert.equal(document.getElementById('planting-crop').value, 'type-a');
   assert.equal(globalThis.__fixture.saves.length, count);
@@ -431,7 +431,7 @@ test('removing a seed mixture keeps its saved plan reference visible without edi
   const before = structuredClone(canvasProps().plan),
     count = globalThis.__fixture.saves.length;
   globalThis.__fixture.seedMixtures = [];
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.equal(document.getElementById('seed-mixture').value, 'default-mix');
   assert.match(document.getElementById('seed-mixture').textContent, /Demo mixture \(saved reference\)/);
   assert.doesNotMatch(document.body.textContent, /No seed mixtures are available/);
@@ -481,7 +481,7 @@ test('minimums follow bed edges through row direction changes; summaries and ref
   await choose('planting-area-direction', 'width');
   assert.deepEqual(canvasProps().plan.areas[0].clearancesCm, before);
   assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 55 cm');
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.deepEqual(canvasProps().plan.areas[0].clearancesCm, before);
   await click('Summary');
   assert.match(document.body.textContent, /Actual clearances:/);

@@ -15,12 +15,11 @@ import { bed, snapshot } from '../fixtures/planting.mjs';
 import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
-import { act, createElement, createRoot as createReactRoot, disclosureNote, root, setRoot } from './dom.mjs';
+import { act, createElement, createRoot as createReactRoot, disclosureNote, queries, root, setRoot } from './dom.mjs';
 
 export { act, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
 
 export const {
-  useCatalogueTranslations,
   DeleteGardenDialog,
   dataError,
   GardenSharingPanel,
@@ -50,12 +49,7 @@ export const createRoot = shellRoot({
   session: signedIn(account('owner-a')),
 });
 
-export let renderEditorLocale, currentTranslations;
-
-function TranslationCapture() {
-  currentTranslations = useCatalogueTranslations();
-  return null;
-}
+export let renderEditorLocale;
 
 after(cleanupEditor);
 
@@ -102,10 +96,12 @@ export async function selectArea(id = canvasProps().selection.selectedId ?? canv
   await act(async () => canvasProps().selection.onSelect(id));
 }
 
-export async function refreshAreaReferences() {
-  await click('Settings');
-  await act(async () => document.querySelector('#bed-inspector summary').click());
-  await click('Refresh area references');
+/**
+ * Marks the catalogue out of date in the test's store, as a catalogue save does: the open editor
+ * reads it again from the fixture as the test has changed it. Leaves the first area selected.
+ */
+export async function readCatalogueAgain() {
+  await act(async () => queries().invalidateQueries({ queryKey: ['catalogue'] }));
   await selectArea();
 }
 
@@ -189,16 +185,7 @@ export async function openBed(currentBed = bed, options = {}) {
     },
   });
   renderEditorLocale = async (shownLocale) =>
-    act(async () =>
-      root.render(
-        createElement(
-          I18nProvider,
-          { locale: shownLocale },
-          translationData ? createElement(TranslationCapture) : null,
-          editorPage,
-        ),
-      ),
-    );
+    act(async () => root.render(createElement(I18nProvider, { locale: shownLocale }, editorPage)));
   await renderEditorLocale(locale ?? 'en');
   await click('Select fixture bed');
   await click(locale?.startsWith('it') ? 'Modifica proda' : 'Edit bed');

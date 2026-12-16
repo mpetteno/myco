@@ -12,7 +12,7 @@ import {
   click,
   confirmDeleteAllAreas,
   openBed,
-  refreshAreaReferences,
+  readCatalogueAgain,
   selectArea,
   type,
   deselectBed,
@@ -172,7 +172,7 @@ test('automatic crop labels and attached mulch survive reference refresh and reo
   await type('broadcast-density', '10');
   assert.equal(document.getElementById('area-name'), null);
   await click('Add mulch layer');
-  await refreshAreaReferences();
+  await readCatalogueAgain();
   assert.match(document.getElementById('selected-area-name').textContent, /Type A/);
   await click('Back to garden');
   await click('Edit bed');

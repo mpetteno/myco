@@ -1,13 +1,15 @@
 /*
  * The stand-in for mulchCatalogueRepository in the UI tests: the saved materials and the
- * categories are the fixture's `mulchCatalogue`, a save is logged in `writes`, and a removal
+ * categories are the fixture's `mulchCatalogue`, a save is logged in `writes` and kept there, and a removal
  * goes through the catalogue removal stand-in after the same check the real repository makes.
  */
 
 import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
+import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { mulchTexts } from '@/features/catalogue/mulch-materials/api/mulchCatalogueErrors';
 import type * as Real from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
+import type { Mutable } from '@/shared/types/mutable';
 
 import { removeCatalogueEntry } from './catalogueRemovalRepository';
 import { wordedBy } from './failures';
@@ -23,12 +25,19 @@ export const loadMulchCatalogue: typeof Real.loadMulchCatalogue = async () => {
 
 export const saveMulchType: typeof Real.saveMulchType = async (details, current) => {
   await catalogueWrite({ table: 'mulch', details, current }, wordedBy(mulchTexts));
-  return {
+  const saved = {
     ...details,
     ...savedRevision(current, 'new-mulch'),
     name: details.name.trim(),
     notes: details.notes.trim(),
   };
+  // What the next read answers: the saved material in place of its old version, in the order of the names.
+  const stored = fixture().mulchCatalogue as Mutable<MulchCatalogue> | undefined;
+  if (stored)
+    stored.types = [...stored.types.filter((item) => item.id !== saved.id), saved].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  return saved;
 };
 
 export const removeMulchType: typeof Real.removeMulchType = async (current) => {

@@ -600,6 +600,50 @@ test('Crops opened after Families reads the plant catalogue once', async () => {
   assert.equal(count('administrator'), 1, 'and the administrator flag once for every section');
 });
 
+test(
+  'Save entry stays busy until the catalogue was read again',
+  { todo: 'red: every catalogue save marks the catalogue (Stage 5)' },
+  async () => {
+    const data = fixture();
+    await open(CataloguePage, { onBack() {} }, data);
+    await showCatalogueSection('families');
+    await click('Add family');
+    await change('catalogue-entry-name', 'Brassicaceae');
+    // The read the save causes waits here.
+    let answer;
+    data.catalogueLoadWait = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+    await click('Save entry');
+    assert.equal(data.writes.length, 1, 'the family is saved');
+    assert.equal(button('Saving…').disabled, true, 'and the form waits for the catalogue');
+    data.catalogueLoadWait = undefined;
+    await act(async () => answer());
+    assert.equal(button('Save entry').disabled, false);
+    assert.match(document.body.textContent, /Catalogue saved\./);
+    await click('Back to catalogue');
+    assert.ok(button('Edit Brassicaceae'), 'the list shows the family as the server has it');
+  },
+);
+
+test(
+  'a save whose catalogue cannot be read again says it was saved and asks for a refresh',
+  { todo: 'red: every catalogue save marks the catalogue (Stage 5)' },
+  async () => {
+    const data = fixture();
+    await open(CataloguePage, { onBack() {} }, data);
+    await showCatalogueSection('families');
+    await click('Add family');
+    await change('catalogue-entry-name', 'Brassicaceae');
+    data.catalogueLoadError = true;
+    await click('Save entry');
+    assert.equal(data.writes.length, 1);
+    const alert = document.querySelector('[role="alert"]')?.textContent ?? '';
+    assert.match(alert, /Saved successfully, but refresh failed\. Refresh before saving again\./);
+  },
+);
+
 test('a family added in Families is offered by Add crop when Crops is shown again, in the order of the names', async () => {
   await open(CataloguePage, { onBack() {} });
   await showCatalogueSection('plants');

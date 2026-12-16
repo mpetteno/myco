@@ -66,6 +66,8 @@ export type StandInFixture = {
   // every catalogue the fixture holds says so.
   catalogue?: Catalogue;
   catalogueLoadError?: boolean;
+  /** Holds each read of the plant catalogue until it resolves. */
+  catalogueLoadWait?: Gate;
   references?: ReferenceData;
   /** Answers `loadReferenceData` instead of `references`. */
   referenceLoad?: () => unknown;
