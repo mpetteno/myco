@@ -255,6 +255,7 @@ begin
   return jsonb_build_object(
     'base', base, 'baseId', latest.id, 'baseVersion', coalesce(latest.version, garden.version),
     'proposals', private.draft_proposals(base, target),
+    'recorded', private.draft_version_recorded(garden.id, p_draft_id, p_version),
     -- Planned work, finished or cancelled work that still shapes the plan, then
     -- whatever else this version of the draft already settled.
     'related', coalesce((

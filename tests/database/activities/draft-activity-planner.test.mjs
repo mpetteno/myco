@@ -74,54 +74,43 @@ const fromSeedbed = (plant, count) => ({
 const placed = (count) => [{ actual: count, positions: positionsOf(count), lost: 0, discarded: 0 }];
 
 const done = (task, date, request = id()) =>
-  one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true)", [
-    task.garden_id,
-    task.id,
-    task.version,
-    request,
-    date,
-    'Finished',
-  ]);
+  one(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true)->'activity')).*",
+    [task.garden_id, task.id, task.version, request, date, 'Finished'],
+  );
 
 const scene = async (task) =>
   (await one('select scene from public.garden_records where id=$1', [task.completion_record_id])).scene;
 
 const completeTransplant = (task, date, count) =>
-  one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-    task.garden_id,
-    task.id,
-    task.version,
-    id(),
-    date,
-    '',
-    placed(count),
-  ]);
+  one(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+    [task.garden_id, task.id, task.version, id(), date, '', placed(count)],
+  );
 
 const completeSeedbed = (task, date, actual, request = id()) =>
-  one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-    task.garden_id,
-    task.id,
-    task.version,
-    request,
-    date,
-    '',
-    [{ actual, lost: 0, discarded: 0 }],
-  ]);
+  one(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+    [task.garden_id, task.id, task.version, request, date, '', [{ actual, lost: 0, discarded: 0 }]],
+  );
 
 const recordActivity = (draft, info, row, date, { actual = null, request = id(), notes = '', confirmed = true } = {}) =>
-  one("select * from public.record_garden_activity($1,$2,$3,'UTC',$4,$5,$6,$7,$8,$9,$10,$11)", [
-    draft.garden_id,
-    draft.id,
-    draft.version,
-    info.baseId,
-    info.baseVersion,
-    request,
-    row,
-    date,
-    notes,
-    confirmed,
-    actual,
-  ]);
+  one(
+    "select (jsonb_populate_record(null::public.garden_activities, public.record_garden_activity($1,$2,$3,'UTC',$4,$5,$6,$7,$8,$9,$10,$11)->'activity')).*",
+    [
+      draft.garden_id,
+      draft.id,
+      draft.version,
+      info.baseId,
+      info.baseVersion,
+      request,
+      row,
+      date,
+      notes,
+      confirmed,
+      actual,
+    ],
+  );
 
 const revise = (
   task,
@@ -246,9 +235,9 @@ test('the planner works out today from the time zone it is sent', async () => {
 
   const recordIn = (zone, info) =>
     one(
-      `select * from public.record_garden_activity(p_garden_id => $1, p_draft_id => $2, p_version => $3,
+      `select (jsonb_populate_record(null::public.garden_activities, public.record_garden_activity(p_garden_id => $1, p_draft_id => $2, p_version => $3,
           p_time_zone => $4, p_base_id => $5, p_base_version => $6, p_request_id => $7, p_row => $8,
-          p_completed_date => (now() at time zone $4)::date, p_notes => '', p_confirmed => true, p_actual => null)`,
+          p_completed_date => (now() at time zone $4)::date, p_notes => '', p_confirmed => true, p_actual => null)->'activity')).*`,
       [garden, draft.id, draft.version, zone, info.baseId, info.baseVersion, id(), work('care')],
     );
   await rejectsWith(recordIn(behind, late), '40001');
@@ -363,14 +352,10 @@ test('one draft produces independent area activities and each completion applies
   await rejectsWith(done(plant, plantingDate), '40001');
   await rejectsWith(done({ ...plant, id: id() }, plantingDate), 'P0002');
   await rejectsWith(
-    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,false)", [
-      garden,
-      mulch.id,
-      mulch.version,
-      id(),
-      mulchDate,
-      '',
-    ]),
+    one(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,false)->'activity')).*",
+      [garden, mulch.id, mulch.version, id(), mulchDate, ''],
+    ),
     '22023',
   );
   assert.equal(
@@ -503,15 +488,10 @@ test('a transplant cannot be completed without its planted positions or with a b
     [{ ...planted, seedbedCount: 0.5 }],
   ]) {
     await rejectsWith(
-      one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-        garden,
-        transplant.id,
-        transplant.version,
-        id(),
-        plantingDate,
-        '',
-        given,
-      ]),
+      one(
+        "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+        [garden, transplant.id, transplant.version, id(), plantingDate, '', given],
+      ),
       'P4525',
     );
   }
@@ -524,15 +504,18 @@ test('a transplant cannot be completed without its planted positions or with a b
 test('positions already transplanted cannot be scheduled again', async () => {
   const { garden, batch, scheduleBatch } = await transplantDraft();
   const [first] = await scheduleBatch(batch);
-  await one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-    garden,
-    first.id,
-    first.version,
-    id(),
-    plantingDate,
-    '',
-    [{ actual: 1, positions: batch.positions, lost: 0, discarded: 0 }],
-  ]);
+  await one(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+    [
+      garden,
+      first.id,
+      first.version,
+      id(),
+      plantingDate,
+      '',
+      [{ actual: 1, positions: batch.positions, lost: 0, discarded: 0 }],
+    ],
+  );
   await rejectsWith(scheduleBatch({ ...batch, positions: ['0:0:0', '0:0:1'] }), 'P4513');
   assert.equal(
     (
@@ -547,15 +530,18 @@ test('positions already transplanted cannot be scheduled again', async () => {
 test('the rest of a partly transplanted area cannot be scheduled with a different row layout', async () => {
   const { garden, batch, seedbedPlan, scheduleBatch } = await transplantDraft();
   const [first] = await scheduleBatch(batch);
-  await one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-    garden,
-    first.id,
-    first.version,
-    id(),
-    plantingDate,
-    '',
-    [{ actual: 1, positions: batch.positions, lost: 0, discarded: 0 }],
-  ]);
+  await one(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+    [
+      garden,
+      first.id,
+      first.version,
+      id(),
+      plantingDate,
+      '',
+      [{ actual: 1, positions: batch.positions, lost: 0, discarded: 0 }],
+    ],
+  );
   const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: batch.cropKey, transplantOnly: true }];
   const wider = await save(garden, layout([{ ...cropArea, rowSpacingCm: 50 }], { seedbed: { links, manual: [] } }));
   await rejectsWith(
@@ -587,15 +573,18 @@ test('revising a transplant after another crop was recorded in its area is refus
 test('completing a transplant after another crop was recorded in its area is refused and leaves it planned', async () => {
   const { garden, transplant } = await transplantAfterOtherCrop();
   await rejectsWith(
-    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-      garden,
-      transplant.id,
-      transplant.version,
-      id(),
-      plantingDate,
-      '',
-      [{ actual: 1, positions: ['0:0:0'], lost: 0, discarded: 0 }],
-    ]),
+    one(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+      [
+        garden,
+        transplant.id,
+        transplant.version,
+        id(),
+        plantingDate,
+        '',
+        [{ actual: 1, positions: ['0:0:0'], lost: 0, discarded: 0 }],
+      ],
+    ),
     'P4510',
   );
   assert.equal(
@@ -821,15 +810,10 @@ test('twenty transplant positions can be assigned and recorded over several visi
     });
   const actual = (positions) => [{ actual: positions.length, positions, lost: 0, discarded: 0 }];
   const complete = (task, date, positions, request = id()) =>
-    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-      garden,
-      task.id,
-      task.version,
-      request,
-      date,
-      '',
-      actual(positions),
-    ]);
+    one(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+      [garden, task.id, task.version, request, date, '', actual(positions)],
+    );
   const info = await review(draft);
   await rejectsWith(schedule(draft, info, [batch(['0:0:20'])]), 'P4525');
   await rejectsWith(schedule(draft, info, [batch([positions[0], positions[0]])]), 'P4525');
@@ -935,15 +919,10 @@ test('a calendar batch keeps its identity when its positions and seedling split 
   await rejectsWith(reviseBatch(batch(['0:0:0', '0:0:1'], 2), request), '22023');
   await rejectsWith(reviseBatch(pairing), '40001');
   const complete = (actual) =>
-    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-      garden,
-      updated.id,
-      updated.version,
-      id(),
-      plantingDate,
-      '',
-      [actual],
-    ]);
+    one(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+      [garden, updated.id, updated.version, id(), plantingDate, '', [actual]],
+    );
   const actual = { actual: 2, positions: ['0:0:0', '0:0:2'], lost: 0, discarded: 0 };
   await rejectsWith(complete(actual), 'P4525');
   const done = await complete({ ...actual, seedbedCount: 1 });
@@ -1204,15 +1183,10 @@ test('seedbed position completion is atomic and different crops retain distinct 
   const [oldLayout] = await schedule(draft, await review(draft), [batch(b, ['0:1:1'], 'external')]);
   await record(await save(garden, layout([{ ...area, xCm: 5 }, neighbour])), '2026-03-06');
   await rejectsWith(
-    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
-      garden,
-      oldLayout.id,
-      oldLayout.version,
-      id(),
-      '2026-03-07',
-      '',
-      actual(['0:1:1']),
-    ]),
+    one(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)->'activity')).*",
+      [garden, oldLayout.id, oldLayout.version, id(), '2026-03-07', '', actual(['0:1:1'])],
+    ),
     'P4510',
   );
   assert.equal(
@@ -1652,53 +1626,49 @@ test('green manure cutting leaves history intact if the area has no layer capaci
   assert.equal((await review(draft)).related.find((task) => task.id === cut.id).status, 'planned');
 });
 
-test(
-  'the review says whether its draft version is recorded, and completed work comes back with its record',
-  { todo: 'red: functions return what callers need (Stage 4)' },
-  async () => {
-    const garden = await createGarden(layout([neighbour]));
-    const draft = await save(garden, layout([neighbour, cropArea]));
-    const info = await review(draft);
-    assert.equal(info.recorded, false);
-    const call = async (sql, values) => (await one(`select public.${sql} as result`, values)).result;
-    const recordValues = [
+test('the review says whether its draft version is recorded, and completed work comes back with its record', async () => {
+  const garden = await createGarden(layout([neighbour]));
+  const draft = await save(garden, layout([neighbour, cropArea]));
+  const info = await review(draft);
+  assert.equal(info.recorded, false);
+  const call = async (sql, values) => (await one(`select public.${sql} as result`, values)).result;
+  const recordValues = [
+    garden,
+    draft.id,
+    draft.version,
+    info.baseId,
+    info.baseVersion,
+    id(),
+    work('layout', '', areaScope),
+    '2026-03-02',
+  ];
+  const recordRow = () => call("record_garden_activity($1,$2,$3,'UTC',$4,$5,$6,$7,$8,'',true,null)", recordValues);
+  const prepared = await recordRow();
+  assert.equal(prepared.activity.status, 'completed');
+  assert.equal(prepared.record.id, prepared.activity.completion_record_id);
+  assert.deepEqual(
+    prepared.record.scene,
+    (await one('select scene from public.garden_records where id=$1', [prepared.record.id])).scene,
+  );
+  assert.deepEqual(await recordRow(), prepared);
+
+  const [care] = await schedule(draft, await review(draft), [work('care')]);
+  const request = id();
+  const complete = () =>
+    call("complete_garden_activity($1,$2,$3,$4,$5,'UTC','',true)", [
       garden,
-      draft.id,
-      draft.version,
-      info.baseId,
-      info.baseVersion,
-      id(),
-      work('layout', '', areaScope),
-      '2026-03-02',
-    ];
-    const recordRow = () => call("record_garden_activity($1,$2,$3,'UTC',$4,$5,$6,$7,$8,'',true,null)", recordValues);
-    const prepared = await recordRow();
-    assert.equal(prepared.activity.status, 'completed');
-    assert.equal(prepared.record.id, prepared.activity.completion_record_id);
-    assert.deepEqual(
-      prepared.record.scene,
-      (await one('select scene from public.garden_records where id=$1', [prepared.record.id])).scene,
-    );
-    assert.deepEqual(await recordRow(), prepared);
+      care.id,
+      care.version,
+      request,
+      plantingDate,
+    ]);
+  const logged = await complete();
+  assert.equal(logged.activity.id, care.id);
+  assert.equal(logged.activity.status, 'completed');
+  assert.equal(logged.record, null);
+  assert.deepEqual(await complete(), logged);
 
-    const [care] = await schedule(draft, await review(draft), [work('care')]);
-    const request = id();
-    const complete = () =>
-      call("complete_garden_activity($1,$2,$3,$4,$5,'UTC','',true)", [
-        garden,
-        care.id,
-        care.version,
-        request,
-        plantingDate,
-      ]);
-    const logged = await complete();
-    assert.equal(logged.activity.id, care.id);
-    assert.equal(logged.activity.status, 'completed');
-    assert.equal(logged.record, null);
-    assert.deepEqual(await complete(), logged);
-
-    const whole = await save(garden, layout([neighbour, cropArea]));
-    await record(whole, plantingDate);
-    assert.equal((await review(whole)).recorded, true);
-  },
-);
+  const whole = await save(garden, layout([neighbour, cropArea]));
+  await record(whole, plantingDate);
+  assert.equal((await review(whole)).recorded, true);
+});

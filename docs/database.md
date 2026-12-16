@@ -164,7 +164,10 @@ Every one checks that the caller may act on the garden or the catalogue.
 
 `complete_garden_activity` completes every kind of activity. `p_actual` carries
 what was actually done: seedbed counts for sowing and transplant activities, and
-nothing otherwise.
+nothing otherwise. It and `record_garden_activity` answer `{ activity, record }`:
+the record the work made, or null when nothing in the garden changed.
+`review_garden_draft` says in `recorded` whether its draft version is already
+recorded.
 
 ### Safe retries and conflicts
 

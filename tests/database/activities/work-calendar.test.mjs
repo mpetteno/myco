@@ -97,15 +97,18 @@ const revise = (task, values = {}) =>
   ]);
 
 const complete = (task, values = {}) =>
-  row("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)", [
-    task.garden_id,
-    task.id,
-    values.version ?? task.version,
-    values.request ?? crypto.randomUUID(),
-    values.date ?? '2026-11-25',
-    values.notes ?? 'Done',
-    values.confirmed ?? true,
-  ]);
+  row(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)->'activity')).*",
+    [
+      task.garden_id,
+      task.id,
+      values.version ?? task.version,
+      values.request ?? crypto.randomUUID(),
+      values.date ?? '2026-11-25',
+      values.notes ?? 'Done',
+      values.confirmed ?? true,
+    ],
+  );
 
 // The owner's recorded garden, shared with the editor, with a mulch draft; and the
 // outsider's own garden with a draft. Each test gets its own copy.
@@ -501,16 +504,10 @@ test('completed work is not dated after today in the time zone the browser sends
   await user(owner);
   const task = await schedule({ type: 'mulch', bed: 'bed-a', area: area.id, title: 'Mulch herbs' });
   const done = (date, zone) =>
-    row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7,$8)', [
-      task.garden_id,
-      task.id,
-      task.version,
-      crypto.randomUUID(),
-      date,
-      zone,
-      'Done',
-      true,
-    ]);
+    row(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7,$8)->'activity')).*",
+      [task.garden_id, task.id, task.version, crypto.randomUUID(), date, zone, 'Done', true],
+    );
   await rejectsWith(done(future, 'UTC'), 'P4522');
   await rejectsWith(done('2026-11-25', null), '22023');
   assert.equal((await row('select status from public.garden_activities where id=$1', [task.id])).status, 'planned');

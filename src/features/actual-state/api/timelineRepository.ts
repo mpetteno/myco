@@ -72,20 +72,3 @@ export async function recordDraft(
   if (error) throw timelineError(error);
   return parseHistorySnapshot(data);
 }
-
-/** The same question as private.draft_version_recorded in the database: change the two together. */
-export async function isDraftVersionRecorded(source: DraftSource): Promise<boolean> {
-  if (!source.draftId) return false;
-  const { data, error } = await getSupabaseClient()
-    .from('garden_records')
-    .select('id')
-    .eq('garden_id', source.garden.id)
-    .eq('source_draft_id', source.draftId)
-    .eq('source_draft_version', source.version)
-    .eq('kind', 'layout')
-    .is('planned_date', null)
-    .is('deleted_at', null)
-    .limit(1);
-  if (error) throw timelineError(error);
-  return !!data.length;
-}

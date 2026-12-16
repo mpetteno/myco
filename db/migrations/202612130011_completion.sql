@@ -81,6 +81,14 @@ begin
 end;
 $$;
 
+-- What completing work answers: the activity, and the record it made, or null
+-- when it changed nothing in the garden. A retry gets the same.
+create function private.completion_result(activity public.garden_activities) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('activity', to_jsonb(activity), 'record',
+    (select to_jsonb(r) from public.garden_records r where r.id = activity.completion_record_id))
+$$;
+
 -- Completes a planned activity. `p_actual` depends on the activity:
 --   seedbed sowing     [{ actual, lost: 0, discarded: 0 }], one per line of the seedbed plan
 --   transplant         [{ actual, lost, discarded }], one per line
@@ -89,7 +97,7 @@ $$;
 create function public.complete_garden_activity(
   p_garden_id uuid, p_activity_id uuid, p_expected_version bigint, p_request_id uuid, p_completed_date date,
   p_time_zone text, p_notes text, p_confirmed boolean, p_actual jsonb default null
-) returns public.garden_activities
+) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; activity public.garden_activities; recorded public.garden_records;
@@ -112,7 +120,7 @@ begin
   if not found then raise exception 'Activity unavailable' using errcode = 'P0002'; end if;
   hash := private.request_hash(jsonb_build_array('complete', p_completed_date, done_notes, given));
   if private.replayed(p_request_id, hash, activity.last_request_id, activity.last_request_actor,
-    activity.last_request_hash) then return activity; end if;
+    activity.last_request_hash) then return private.completion_result(activity); end if;
   if activity.version <> p_expected_version or activity.status <> 'planned' then
     raise exception 'Activity changed; review again' using errcode = '40001';
   end if;
@@ -218,7 +226,7 @@ begin
     version = version + 1, updated_at = now(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = hash
   where id = activity.id returning * into activity;
-  return activity;
+  return private.completion_result(activity);
 end;
 $$;
 
@@ -228,11 +236,11 @@ $$;
 create function public.record_garden_activity(
   p_garden_id uuid, p_draft_id uuid, p_version bigint, p_time_zone text, p_base_id uuid, p_base_version bigint,
   p_request_id uuid, p_row jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb
-) returns public.garden_activities
+) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; receipt public.garden_activity_receipts; activity public.garden_activities;
-  hash text; ids uuid[];
+  hash text; ids uuid[]; result jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_draft_id is null or p_request_id is null or p_time_zone is null or p_base_version is null
@@ -245,7 +253,7 @@ begin
   select * into receipt from public.garden_activity_receipts where garden_id = garden.id and request_id = p_request_id;
   if private.replayed(p_request_id, hash, receipt.request_id, receipt.actor_id, receipt.request_hash) then
     select * into strict activity from public.garden_activities where garden_id = garden.id and id = receipt.activity_ids[1];
-    return activity;
+    return private.completion_result(activity);
   end if;
   perform private.check_not_future(p_completed_date, p_time_zone);
   if private.draft_version_recorded(garden.id, p_draft_id, p_version) then
@@ -257,11 +265,11 @@ begin
   ids := private.schedule_activities(garden, p_draft_id, p_version, private.today_in(p_time_zone), p_base_id, p_base_version,
     gen_random_uuid(), jsonb_build_array(jsonb_set(p_row, '{plannedDate}', to_jsonb(p_completed_date))));
   select * into strict activity from public.garden_activities where id = ids[1];
-  activity := public.complete_garden_activity(garden.id, activity.id, activity.version, p_request_id,
+  result := public.complete_garden_activity(garden.id, activity.id, activity.version, p_request_id,
     p_completed_date, p_time_zone, p_notes, p_confirmed, p_actual);
   insert into public.garden_activity_receipts(garden_id, request_id, actor_id, request_hash, activity_ids)
   values (garden.id, p_request_id, (select auth.uid()), hash, array[activity.id]);
-  return activity;
+  return result;
 end;
 $$;
 

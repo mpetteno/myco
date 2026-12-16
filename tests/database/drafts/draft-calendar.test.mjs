@@ -66,15 +66,18 @@ async function plan(draft, options = {}) {
 }
 
 const complete = (task, options = {}) =>
-  row("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)", [
-    task.garden_id,
-    task.id,
-    options.version ?? task.version,
-    options.request ?? crypto.randomUUID(),
-    options.date ?? '2026-11-26',
-    'Done',
-    options.confirmed ?? true,
-  ]);
+  row(
+    "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)->'activity')).*",
+    [
+      task.garden_id,
+      task.id,
+      options.version ?? task.version,
+      options.request ?? crypto.randomUUID(),
+      options.date ?? '2026-11-26',
+      'Done',
+      options.confirmed ?? true,
+    ],
+  );
 
 const record = (draft, options = {}) =>
   row("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [

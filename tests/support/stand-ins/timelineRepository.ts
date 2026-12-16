@@ -4,6 +4,7 @@
  * own timeline error. `recordedLayout` is shared with the other timeline stand-ins.
  */
 
+import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type * as Real from '@/features/actual-state/api/timelineRepository';
@@ -91,7 +92,8 @@ export const recordDraft: typeof Real.recordDraft = async (source, details, { be
   } as FixtureEvent);
 };
 
-export const isDraftVersionRecorded: typeof Real.isDraftVersionRecorded = async (source) =>
+/** Whether this draft version is recorded, as the review says; activityRepository's stand-in asks it. */
+export const isDraftVersionRecorded = async (source: DraftSource) =>
   !!source.draftId &&
   (fixture().historyEvents ?? []).some(
     (event) =>
@@ -103,4 +105,4 @@ export const isDraftVersionRecorded: typeof Real.isDraftVersionRecorded = async 
       !event.deleted,
   );
 
-standsInFor<typeof Real>({ recordPlantOutcome, recordDraft, isDraftVersionRecorded });
+standsInFor<typeof Real>({ recordPlantOutcome, recordDraft });

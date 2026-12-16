@@ -168,12 +168,10 @@ test('another member repeating the request id of planned work is refused', async
 
   const done = id();
   const complete = () =>
-    one("select * from public.complete_garden_activity($1,$2,$3,$4,'2026-03-21','UTC','',true,null)", [
-      garden,
-      task.id,
-      revised.version,
-      done,
-    ]);
+    one(
+      "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,'2026-03-21','UTC','',true,null)->'activity')).*",
+      [garden, task.id, revised.version, done],
+    );
   const completed = await complete();
   assert.deepEqual(await complete(), completed);
   await rejectsWith(asEditor(complete), '22023');
