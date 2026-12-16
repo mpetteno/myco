@@ -407,14 +407,11 @@ test("private functions run with raised rights only where the caller's own right
   );
 });
 
-test(
-  'every foreign key that deletes or clears garden rows has an index, except those to user accounts',
-  { todo: 'red: indexes for the garden foreign keys (Stage 4)' },
-  async () => {
-    // An index serves a foreign key when its leading columns are the key's; a partial
-    // one only if it leaves out just the rows where the key is empty.
-    assert.deepEqual(
-      await column(`with keys as (
+test('every foreign key that deletes or clears garden rows has an index, except those to user accounts', async () => {
+  // An index serves a foreign key when its leading columns are the key's; a partial
+  // one only if it leaves out just the rows where the key is empty.
+  assert.deepEqual(
+    await column(`with keys as (
         select c.conrelid, c.conkey, c.conrelid::regclass::text as table_name,
           array(select a.attname::text from unnest(c.conkey) with ordinality k(n, i)
             join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.n order by k.i) as columns
@@ -431,10 +428,9 @@ test(
           and (i.indkey::int2[])[0:cardinality(keys.conkey) - 1] = keys.conkey
           and (i.indpred is null or pg_get_expr(i.indpred, i.indrelid) = format('(%s IS NOT NULL)', columns[1])))
       order by 1`),
-      [],
-    );
-  },
-);
+    [],
+  );
+});
 
 test("every public table has row level security and every view runs with the reader's rights", async () => {
   assert.deepEqual(

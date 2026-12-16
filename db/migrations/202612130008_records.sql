@@ -38,6 +38,9 @@ create table public.garden_records (
 );
 create index garden_records_timeline_idx on public.garden_records(garden_id, record_date, record_order);
 create index garden_records_order_idx on public.garden_records(garden_id, record_order);
+-- For the foreign key, and for the checks of whether a draft version was recorded.
+create index garden_records_source_draft_idx on public.garden_records(source_draft_id)
+  where source_draft_id is not null;
 
 -- The recovery log: the row a correction or deletion replaced, kept for a
 -- restore by hand. Written only by those two functions and read by nobody in

@@ -12,7 +12,7 @@ create table public.garden_seedbed_events (
   -- For a transplant, the record of the bed it went into. The event follows
   -- that record's date and deletion.
   record_id uuid unique references public.garden_records(id) on delete cascade,
-  event_order bigint generated always as identity unique,
+  event_order bigint generated always as identity,
   event_date date not null check (event_date between date '0001-01-01' and date '9999-12-31'),
   kind text not null check (kind in ('seedbed_sowing', 'transplant', 'loss', 'discard')),
   notes text not null check (length(notes) <= 2000),

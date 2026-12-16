@@ -82,6 +82,15 @@ create unique index garden_activities_green_manure_cut_idx on public.garden_acti
   where green_manure_sowing_id is not null and status in ('planned', 'completed');
 create unique index garden_activities_sowing_batch_idx on public.garden_activities(garden_id, sowing_batch_id)
   where sowing_batch_id is not null;
+-- For the foreign keys: the cut index above leaves out cancelled cuts, so a
+-- sowing's removal could not use it, and a draft's removal clears its link.
+create index garden_activities_green_manure_sowing_idx on public.garden_activities(green_manure_sowing_id)
+  where green_manure_sowing_id is not null;
+create index garden_activities_source_draft_idx on public.garden_activities(source_draft_id)
+  where source_draft_id is not null;
+-- The overlap, transplant-reservation and transplant-date checks read only a
+-- garden's planned work, which stays small as its history grows.
+create index garden_activities_planned_idx on public.garden_activities(garden_id) where status = 'planned';
 
 -- One row per scheduling or direct-recording request, so a retry returns the
 -- activities of the first attempt.

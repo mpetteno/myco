@@ -102,7 +102,15 @@ like after work was done on a date.
 | view `garden_record_summaries` | Records without their scene, for lists and the calendar. |
 
 One link on `garden_activities` is a real column so it can be indexed and
-enforced: `green_manure_sowing_id` ties a cut to the sowing it ends.
+enforced: `green_manure_sowing_id` ties a cut to the sowing it ends. A unique
+index over the planned and completed cuts enforces one cut per sowing; a plain
+one serves the foreign key, which also clears cancelled cuts.
+
+Every foreign key that deletes or clears garden rows has an index whose leading
+columns are the key's, so deleting a garden, a draft or a sowing does not scan
+whole tables; a test in `database-surface.test.mjs` checks this. The foreign
+keys to user accounts have none on purpose: they act only when an account is
+deleted.
 
 ### Catalogue
 
