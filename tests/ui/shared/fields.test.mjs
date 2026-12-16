@@ -50,29 +50,21 @@ test('shared fields preserve password/email types and password-manager attribute
   assert.match(renderField({ id: 'name', label: 'Name' }), /type="text"/);
 });
 
-test(
-  'a field given an error is aria-invalid and described by the error text',
-  { todo: 'red: the kit fields take no error yet (Stage 5)' },
-  () => {
-    for (const kind of kinds) {
-      const page = drawn(kind, { error: 'Too short' });
-      assert.equal(page.getElementById('field').getAttribute('aria-invalid'), 'true', kind);
-      assert.deepEqual(descriptions(page), ['Too short'], kind);
-    }
-  },
-);
+test('a field given an error is aria-invalid and described by the error text', () => {
+  for (const kind of kinds) {
+    const page = drawn(kind, { error: 'Too short' });
+    assert.equal(page.getElementById('field').getAttribute('aria-invalid'), 'true', kind);
+    assert.deepEqual(descriptions(page), ['Too short'], kind);
+  }
+});
 
-test(
-  'a field given a hint is described by it, and by its error after it',
-  { todo: 'red: the kit fields take no hint yet (Stage 5)' },
-  () => {
-    for (const kind of kinds) {
-      assert.deepEqual(descriptions(drawn(kind, { hint: 'As on the gate' })), ['As on the gate'], kind);
-      const both = drawn(kind, { hint: 'As on the gate', error: 'Too short' });
-      assert.deepEqual(descriptions(both), ['As on the gate', 'Too short'], kind);
-    }
-  },
-);
+test('a field given a hint is described by it, and by its error after it', () => {
+  for (const kind of kinds) {
+    assert.deepEqual(descriptions(drawn(kind, { hint: 'As on the gate' })), ['As on the gate'], kind);
+    const both = drawn(kind, { hint: 'As on the gate', error: 'Too short' });
+    assert.deepEqual(descriptions(both), ['As on the gate', 'Too short'], kind);
+  }
+});
 
 test('a field without a hint or an error names no description and is not marked invalid', () => {
   for (const kind of kinds) {
@@ -82,18 +74,14 @@ test('a field without a hint or an error names no description and is not marked 
   }
 });
 
-test(
-  'a field keeps the description and the invalid mark its caller gives',
-  { todo: 'red: the kit fields draw no hint to add to a description (Stage 5)' },
-  () => {
-    for (const kind of kinds) {
-      const page = drawn(kind, { 'aria-describedby': 'help', 'aria-invalid': true, hint: 'As on the gate' });
-      const control = page.getElementById('field');
-      assert.equal(control.getAttribute('aria-describedby'), 'help field-hint', kind);
-      assert.equal(control.getAttribute('aria-invalid'), 'true', kind);
-    }
-  },
-);
+test('a field keeps the description and the invalid mark its caller gives', () => {
+  for (const kind of kinds) {
+    const page = drawn(kind, { 'aria-describedby': 'help', 'aria-invalid': true, hint: 'As on the gate' });
+    const control = page.getElementById('field');
+    assert.equal(control.getAttribute('aria-describedby'), 'help field-hint', kind);
+    assert.equal(control.getAttribute('aria-invalid'), 'true', kind);
+  }
+});
 
 test('the hint and the error of a field are not part of its label', () => {
   for (const kind of kinds) {

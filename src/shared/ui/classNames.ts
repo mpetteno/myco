@@ -42,6 +42,16 @@ export const dividedSection = 'space-y-3 border-t border-stone-200 pt-3 dark:bor
 export const bottomBar =
   'shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 dark:border-stone-800 dark:bg-stone-900';
 
+/**
+ * The box of a kit field, without its height and side padding. The outline is dark enough to
+ * be told from the page in both themes; tests/ui/shared/theme.test.mjs measures it.
+ */
+export const fieldBox =
+  'min-w-0 rounded-lg border border-stone-500 bg-white py-2 text-base outline-none focus-visible:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600/30 aria-invalid:border-red-600 dark:bg-stone-950 dark:aria-invalid:border-red-400';
+
+/** The box of a select: a field with the arrow of `form-select`, a hover outline and a disabled look. */
+export const selectBox = `form-select cursor-pointer pl-3 shadow-xs hover:border-stone-700 disabled:cursor-not-allowed disabled:opacity-55 dark:hover:border-stone-300 ${fieldBox}`;
+
 /** A date, text or select control written without one of the field components. */
 export const plainInput =
   'block min-h-11 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900';

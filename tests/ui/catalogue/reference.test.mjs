@@ -194,36 +194,32 @@ test('garden creation requires a region, retains an optional city and saves with
   assert.deepEqual(created[2].location, { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' });
 });
 
-test(
-  'Create garden shows each error under its field and focuses the first of them',
-  { todo: 'red: Create garden shows one message for the whole form (Stage 5)' },
-  async () => {
-    const created = [];
-    await open(GardenCreateForm, { onCreate: async (document) => created.push(document) }, {});
-    // A name of spaces passes the browser's own check; only the form refuses it.
-    await change('new-garden-name', '   ');
-    await change('new-garden-width', '100');
-    await change('new-garden-length', '3');
-    await click('Create garden');
-    assert.equal(created.length, 0);
-    const described = (id) =>
-      (document.getElementById(id).getAttribute('aria-describedby') ?? '')
-        .split(' ')
-        .filter(Boolean)
-        .map((note) => document.getElementById(note).textContent);
-    assert.deepEqual(described('new-garden-name'), ['Enter a garden name of 1 to 100 characters.']);
-    assert.deepEqual(described('new-garden-width'), []);
-    assert.deepEqual(described('new-garden-length'), ['Enter at least 5 cm.']);
-    assert.deepEqual(described('garden-location-region'), ['Choose a supported garden region.']);
-    assert.equal(document.getElementById('new-garden-width').hasAttribute('aria-invalid'), false);
-    assert.equal(document.activeElement, document.getElementById('new-garden-name'));
-    // A corrected field loses its error at the next press, and focus goes to the first still wrong.
-    await change('new-garden-name', 'Garden');
-    await click('Create garden');
-    assert.deepEqual(described('new-garden-name'), []);
-    assert.equal(document.activeElement, document.getElementById('new-garden-length'));
-  },
-);
+test('Create garden shows each error under its field and focuses the first of them', async () => {
+  const created = [];
+  await open(GardenCreateForm, { onCreate: async (document) => created.push(document) }, {});
+  // A name of spaces passes the browser's own check; only the form refuses it.
+  await change('new-garden-name', '   ');
+  await change('new-garden-width', '100');
+  await change('new-garden-length', '3');
+  await click('Create garden');
+  assert.equal(created.length, 0);
+  const described = (id) =>
+    (document.getElementById(id).getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((note) => document.getElementById(note).textContent);
+  assert.deepEqual(described('new-garden-name'), ['Enter a garden name of 1 to 100 characters.']);
+  assert.deepEqual(described('new-garden-width'), []);
+  assert.deepEqual(described('new-garden-length'), ['Enter at least 5 cm.']);
+  assert.deepEqual(described('garden-location-region'), ['Choose a supported garden region.']);
+  assert.equal(document.getElementById('new-garden-width').hasAttribute('aria-invalid'), false);
+  assert.equal(document.activeElement, document.getElementById('new-garden-name'));
+  // A corrected field loses its error at the next press, and focus goes to the first still wrong.
+  await change('new-garden-name', 'Garden');
+  await click('Create garden');
+  assert.deepEqual(described('new-garden-name'), []);
+  assert.equal(document.activeElement, document.getElementById('new-garden-length'));
+});
 
 test('an existing garden keeps its location until its fields are edited', async () => {
   const location = {

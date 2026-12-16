@@ -12,11 +12,14 @@ export function GardenLocationFields({
   onChange,
   disabled,
   showTitle = true,
+  error,
 }: {
   value?: GardenLocation;
   onChange: (location: GardenLocation | undefined) => void;
   disabled?: boolean;
   showTitle?: boolean;
+  /** What is wrong with the region, shown under it. */
+  error?: string;
 }) {
   const { t } = useI18n();
   const [region, setRegion] = useState(value?.regionCode ?? '');
@@ -29,6 +32,7 @@ export function GardenLocationFields({
         label={t('location.region')}
         required
         value={region}
+        error={error}
         onChange={(event) => {
           setRegion(event.target.value);
           onChange(createRegionLocation(event.target.value, city));

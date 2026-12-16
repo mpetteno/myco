@@ -1,23 +1,24 @@
 import type { ComponentProps } from 'react';
 
+import { fieldBox } from './classNames';
+import { Field } from './Field';
+import { describedBy } from './fieldNotes';
+import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
 
-type TextFieldProps = ComponentProps<'input'> & {
-  id: string;
-  label: string;
-};
+type TextFieldProps = ComponentProps<'input'> & FieldNotes & { id: string; label: string };
 
-export function TextField({ id, label, type = 'text', ...props }: TextFieldProps) {
+export function TextField({ id, label, hint, error, type = 'text', ...props }: TextFieldProps) {
   id = useScopedId(id);
   return (
-    <label htmlFor={id} className="block space-y-2 text-sm font-medium">
-      <span>{label}</span>
+    <Field id={id} label={label} hint={hint} error={error}>
       <input
         {...props}
+        {...describedBy(id, { hint, error }, props)}
         id={id}
         type={type}
-        className="min-h-12 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-base outline-none focus-visible:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600/30 aria-invalid:border-red-500 dark:border-stone-700 dark:bg-stone-950"
+        className={`min-h-12 w-full px-3 ${fieldBox}`}
       />
-    </label>
+    </Field>
   );
 }

@@ -1,18 +1,25 @@
 import type { ComponentProps } from 'react';
 
+import { selectBox } from './classNames';
+import { Field } from './Field';
+import { describedBy } from './fieldNotes';
+import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
-import { Select } from './Select';
 
-type SelectFieldProps = ComponentProps<'select'> & { id: string; label: string };
+type SelectFieldProps = ComponentProps<'select'> & FieldNotes & { id: string; label: string };
 
-export function SelectField({ id, label, children, className = '', ...props }: SelectFieldProps) {
+export function SelectField({ id, label, hint, error, children, className = '', ...props }: SelectFieldProps) {
   id = useScopedId(id);
   return (
-    <label htmlFor={id} className="block min-w-0 space-y-1.5 text-sm font-medium">
-      <span>{label}</span>
-      <Select {...props} id={id} className={`block w-full ${className}`}>
+    <Field id={id} label={label} hint={hint} error={error}>
+      <select
+        {...props}
+        {...describedBy(id, { hint, error }, props)}
+        id={id}
+        className={`block min-h-12 w-full ${selectBox} ${className}`.trimEnd()}
+      >
         {children}
-      </Select>
-    </label>
+      </select>
+    </Field>
   );
 }

@@ -10,11 +10,15 @@ import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { GardenLocationFields } from './GardenLocationFields';
+
+// What is wrong, by the field it is shown under; `form` is for what no single field explains.
+type Problems = { name?: string; width?: string; length?: string; region?: string; form?: string };
 
 export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocument, id: string) => Promise<void> }) {
   // The React Compiler cannot compile this: a `try` with `finally` and `??=`.
@@ -25,7 +29,8 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   const [width, setWidth] = useState('');
   const [length, setLength] = useState('');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
+  const [problems, setProblems] = useState<Problems>({});
+  const { form, refuse } = useInvalidFocus();
   const busy = useRef(false);
   // One id for every press until a garden is made, so a retry after a lost answer cannot make a second one.
   const gardenId = useRef(crypto.randomUUID());
@@ -39,31 +44,33 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
     if (busy.current) return;
     const widthCm = parseDimensionCm(width),
       lengthCm = parseDimensionCm(length);
-    if (!name.trim() || !widthCm || !lengthCm) {
-      setError(t('workspace.gardenDimensionsInvalid'));
-      return;
-    }
-    if (!validGardenLocation(location)) {
-      setError(t('location.required'));
+    if (!name.trim() || !widthCm || !lengthCm || !validGardenLocation(location)) {
+      setProblems({
+        name: name.trim() ? undefined : t('editor.gardenNameInvalid'),
+        width: widthCm ? undefined : t('workspace.gardenDimensionInvalid'),
+        length: lengthCm ? undefined : t('workspace.gardenDimensionInvalid'),
+        region: validGardenLocation(location) ? undefined : t('location.required'),
+      });
+      refuse();
       return;
     }
     const document = { name: name.trim(), dimensions: { widthCm, lengthCm }, beds: [], location };
     const fields = JSON.stringify(document);
     if (failedFields.current !== undefined && fields !== failedFields.current && fields !== warnedFields.current) {
       warnedFields.current = fields;
-      setError(t('workspace.gardenMayExist'));
+      setProblems({ form: t('workspace.gardenMayExist') });
       return;
     }
     busy.current = true;
     setPending(true);
-    setError('');
+    setProblems({});
     try {
       await onCreate(document, gardenId.current);
       gardenId.current = crypto.randomUUID();
       failedFields.current = warnedFields.current = undefined;
     } catch (problem) {
       failedFields.current ??= fields;
-      setError(errorText(problem, t));
+      setProblems({ form: errorText(problem, t) });
     } finally {
       busy.current = false;
       setPending(false);
@@ -71,7 +78,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
+    <form ref={form} onSubmit={submit} noValidate className="space-y-4">
       <TextField
         id="new-garden-name"
         label={t('editor.gardenName')}
@@ -79,6 +86,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         required
         disabled={pending}
         value={name}
+        error={problems.name}
         onChange={(event) => setName(event.target.value)}
       />
       <NumberField
@@ -89,6 +97,7 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         required
         disabled={pending}
         value={width}
+        error={problems.width}
         onChange={(event) => setWidth(event.target.value)}
       />
       <NumberField
@@ -99,12 +108,13 @@ export function GardenCreateForm({ onCreate }: { onCreate: (document: GardenDocu
         required
         disabled={pending}
         value={length}
+        error={problems.length}
         onChange={(event) => setLength(event.target.value)}
       />
-      <GardenLocationFields value={location} onChange={setLocation} disabled={pending} />
+      <GardenLocationFields value={location} onChange={setLocation} disabled={pending} error={problems.region} />
       <Hint>{t('workspace.newGardenDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
-        <ErrorText role="alert">{error}</ErrorText>
+        <ErrorText role="alert">{problems.form}</ErrorText>
         <Button type="submit" disabled={pending}>
           {pending ? t('workspace.creatingGarden') : t('workspace.createGarden')}
         </Button>
