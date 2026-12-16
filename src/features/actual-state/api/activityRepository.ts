@@ -15,6 +15,7 @@ import { taskFromRow, loadWork } from '@/features/calendar/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { timelineError } from './timelineErrors';
@@ -145,6 +146,7 @@ export async function completePlan(
       p_expected_version: current.version,
       p_request_id: requestId,
       p_completed_date: details.date,
+      p_time_zone: browserTimeZone(),
       p_notes: details.notes,
       p_confirmed: true,
       p_actual: seedbed ? (actual ?? []) : null,
@@ -206,7 +208,7 @@ export async function recordDraftActivity(
       p_notes: details.notes,
       p_confirmed: true,
       p_actual: actual ?? null,
-      p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      p_time_zone: browserTimeZone(),
     })
     .single();
   if (error) throw timelineError(error);

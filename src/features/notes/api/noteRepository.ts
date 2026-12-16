@@ -10,6 +10,7 @@ import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/no
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
 import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 const PAGE_SIZE = 20;
 
 type NoteRow = {
@@ -95,7 +96,7 @@ export async function saveNote(
     p_bed_id: target.kind === 'area' ? target.bedId : null,
     p_target_label: 'label' in target ? target.label.slice(0, MAX_NOTE_TARGET_LABEL_LENGTH) : null,
     p_observed_on: note.date,
-    p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    p_time_zone: browserTimeZone(),
     p_body: note.body,
     p_category: note.category,
     p_photo_path: note.imagePath,

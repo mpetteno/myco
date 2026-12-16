@@ -115,7 +115,10 @@ are displayed during normal persistence.
 
 Select the activity in Calendar and choose **Record done**. Review the
 actual completion date and notes, then confirm. The date is today or earlier,
-as it is for corrections and seedbed losses: only work already done is recorded. Planting, mulching and layout
+as it is for corrections, seedbed losses, plant outcomes and notes: only work
+already done is recorded. The database refuses a later date in every one of
+these, working out today in the browser's time zone, which each request sends.
+Planting, mulching and layout
 work each apply their own change. Seedbed entries use recorded quantities.
 Care and general harvest are logged in Calendar. For a picking, final harvest
 or loss at specific positions, use the
@@ -123,8 +126,7 @@ or loss at specific positions, use the
 
 Use **Record this draft without scheduling** in the draft picker to record the
 saved draft as a whole garden or a selected bed. Choose today or an earlier
-date. The database enforces the same limit, using the browser's time zone sent
-with the request. The record keeps source draft provenance. Whole-garden
+date; the database enforces the same limit. The record keeps source draft provenance. Whole-garden
 recording clears the local unscheduled planner review for that draft.
 
 ## Seedbed

@@ -44,7 +44,7 @@ const saveDraft = (garden, document, current) =>
   ]);
 
 const recordDraft = (draft, id, date, title, bedId = null) =>
-  one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     draft.garden_id,
     draft.id,
     draft.version,
@@ -67,7 +67,7 @@ const save = (
   bedId = null,
   garden = gardenId,
 ) =>
-  db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  db.query("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     garden,
     id,
     version,
@@ -374,7 +374,7 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
 
   // Deleted records cannot be edited or brought back by a retry of the request that created them.
   await rejectsWith(
-    one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       garden,
       draft.id,
       1,
@@ -416,26 +416,22 @@ test('deletion checks the viewed revision and keeps a recovery copy without alte
 // Two days ahead, so it is after today in every time zone.
 const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 
-test(
-  'a record is not dated after today in the time zone the browser sends',
-  { todo: 'red: a correction may be dated in the future (Stage 4)' },
-  async () => {
-    const correct = (date, zone) =>
-      db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [
-        gardenId,
-        firstId,
-        1,
-        crypto.randomUUID(),
-        date,
-        zone,
-        'Corrected entry',
-        '',
-        corrected,
-        'layout',
-        null,
-      ]);
-    await rejectsWith(correct(future, 'UTC'), 'P4522');
-    await rejectsWith(correct('2026-01-02', null), '22023');
-    assert.equal((await record(firstId)).version, 1);
-  },
-);
+test('a record is not dated after today in the time zone the browser sends', async () => {
+  const correct = (date, zone) =>
+    db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [
+      gardenId,
+      firstId,
+      1,
+      crypto.randomUUID(),
+      date,
+      zone,
+      'Corrected entry',
+      '',
+      corrected,
+      'layout',
+      null,
+    ]);
+  await rejectsWith(correct(future, 'UTC'), 'P4522');
+  await rejectsWith(correct('2026-01-02', null), '22023');
+  assert.equal((await record(firstId)).version, 1);
+});

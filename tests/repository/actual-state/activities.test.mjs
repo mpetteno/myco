@@ -125,7 +125,7 @@ test('a planned cut is loaded with the day its green manure was sown', async () 
 
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-test("completing work sends the browser's time zone", { todo: 'red: no time zone is sent (Stage 4)' }, async () => {
+test("completing work sends the browser's time zone", async () => {
   const { requests } = fakeSupabase([{ data: row({ activity_type: 'care', status: 'completed' }) }]);
   await repository.completePlan(planned(), details, 'request-2');
   assert.equal(requests[0].body.p_time_zone, browserZone);

@@ -66,7 +66,7 @@ async function plan(draft, options = {}) {
 }
 
 const complete = (task, options = {}) =>
-  row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7)', [
+  row("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)", [
     task.garden_id,
     task.id,
     options.version ?? task.version,
@@ -77,7 +77,7 @@ const complete = (task, options = {}) =>
   ]);
 
 const record = (draft, options = {}) =>
-  row('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  row("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     options.garden ?? garden,
     draft.id,
     options.version ?? draft.version,
@@ -261,7 +261,7 @@ test('recording is atomic, retry-safe and scoped; historical corrections preserv
   assert.deepEqual(later.scene, doc);
   await rejectsWith(record(draft, { bed: 'missing' }), '22023');
   const corrected = { ...doc, name: 'Corrected old record' };
-  await db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  await db.query("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     garden,
     event.id,
     1,
@@ -436,7 +436,7 @@ test('a bed record lists the bed’s name as recorded, and a correction that ren
   const listed = async () =>
     (await row('select bed_name from public.garden_record_summaries where id=$1', [event.id])).bed_name;
   assert.equal(await listed(), 'Herbs');
-  await row('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  await row("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     garden,
     event.id,
     event.version,

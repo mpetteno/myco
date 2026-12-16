@@ -9,7 +9,7 @@ create table public.garden_notes (
   bed_id text,
   -- Kept so the note still says what it was about after the target is gone.
   target_label text,
-  observed_on date not null,
+  observed_on date not null check (observed_on between date '0001-01-01' and date '9999-12-31'),
   body text not null check (body ~ '[^[:space:]]' and char_length(body) <= 5000),
   category text check (category in ('observation', 'pest', 'growth', 'harvest', 'maintenance')),
   photo_path text unique references public.photo_uploads(path),
@@ -89,7 +89,7 @@ declare
   bed jsonb;
   target_found boolean;
   target_changed boolean;
-  today date := (now() at time zone p_time_zone)::date;
+  today date;
 begin
   perform private.lock_garden(p_garden_id);
   select * into note from public.garden_notes where id = p_id and garden_id = p_garden_id;
@@ -97,10 +97,12 @@ begin
   if note.revision is distinct from p_expected_revision then
     raise exception 'Note revision changed' using errcode = '40001';
   end if;
-  if p_request_id is null or p_observed_on is null or today is null or p_observed_on > today
-    or p_observed_on < date '0001-01-01' then
+  if p_request_id is null or p_observed_on is null
+    or p_observed_on not between date '0001-01-01' and date '9999-12-31' then
     raise exception 'Invalid observation date or request' using errcode = '22023';
   end if;
+  perform private.check_not_future(p_observed_on, p_time_zone);
+  today := (now() at time zone p_time_zone)::date;
 
   target_changed := note.id is null or (note.target_kind, note.target_id, note.bed_id)
     is distinct from (p_target_kind, p_target_id, p_bed_id);

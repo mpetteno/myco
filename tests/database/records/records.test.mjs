@@ -66,7 +66,7 @@ async function moveDraft() {
 }
 
 const record = (id, draft, date = '2026-02-10', title = 'Layout update', notes = '') =>
-  db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  db.query("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     gardenId,
     draft.id,
     draft.version,

@@ -15,6 +15,7 @@ const noteMessages: CodeMessages = {
   [errorCodes.rowChanged]: 'notes.conflict',
   [errorCodes.notAllowed]: 'notes.unavailable',
   [errorCodes.noteTargetUnavailable]: 'notes.targetUnavailable',
+  [errorCodes.recordDateInFuture]: 'notes.invalidDate',
 };
 
 export function noteError(error: unknown, fallback: TranslationKey): TranslationKey {

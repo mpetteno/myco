@@ -64,7 +64,7 @@ async function fill(id) {
     scene,
   ]);
   const today = (await one("select (now() at time zone 'UTC')::date::text as day")).day;
-  const recorded = await one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  const recorded = await one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     id,
     draft.id,
     draft.version,
@@ -75,7 +75,7 @@ async function fill(id) {
     '',
     null,
   ]);
-  const corrected = await one('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  const corrected = await one("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     id,
     recorded.id,
     recorded.version,
@@ -131,7 +131,7 @@ async function fill(id) {
       ]),
     ])
   ).rows[1];
-  await db.query('select public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+  await db.query("select public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
     id,
     sowing.id,
     sowing.version,
@@ -140,7 +140,7 @@ async function fill(id) {
     '',
     JSON.stringify([{ actual: 6, lost: 0, discarded: 0 }]),
   ]);
-  await db.query('select public.record_garden_seedbed_adjustment($1,$2,$3,$4,$5,$6,$7,$8)', [
+  await db.query("select public.record_garden_seedbed_adjustment($1,$2,$3,$4,'UTC',$5,$6,$7,$8)", [
     id,
     crypto.randomUUID(),
     'discard',

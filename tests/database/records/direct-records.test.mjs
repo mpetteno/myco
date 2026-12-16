@@ -100,7 +100,7 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
     draft.id,
     draft.version,
   );
-  const bedRecord = await one('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  const bedRecord = await one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     garden,
     future.id,
     future.version,
@@ -115,7 +115,7 @@ test('composter geometry is validated, recorded in Actual State, and preserved d
   assert.deepEqual(bedRecord.scene.beds, [movedBed]);
   const altered = { ...bedRecord.scene, composters: [] };
   await rejectsWith(
-    db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+    db.query("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
       garden,
       bedRecord.id,
       bedRecord.version,

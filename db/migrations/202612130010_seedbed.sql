@@ -67,7 +67,8 @@ for each row execute function private.sync_seedbed_transplant();
 -- Records seedlings lost or discarded. The request id becomes the id of the
 -- completed activity and of its seedbed event.
 create function public.record_garden_seedbed_adjustment(
-  p_garden_id uuid, p_request_id uuid, p_kind text, p_date date, p_crop_key text, p_count bigint, p_title text, p_notes text
+  p_garden_id uuid, p_request_id uuid, p_kind text, p_date date, p_time_zone text, p_crop_key text, p_count bigint,
+  p_title text, p_notes text
 ) returns public.garden_activities
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -80,6 +81,7 @@ begin
     or p_title is null or length(btrim(p_title)) not between 1 and 120 or length(coalesce(p_notes, '')) > 2000 then
     raise exception 'Check the seedbed crop, quantity and date' using errcode = 'P4502';
   end if;
+  perform private.check_not_future(p_date, p_time_zone);
   hash := private.request_hash(jsonb_build_array('seedbed-adjustment', p_kind, p_date, p_crop_key, p_count,
     btrim(p_title), btrim(coalesce(p_notes, ''))));
   select * into activity from public.garden_activities where id = p_request_id for update;
@@ -114,5 +116,5 @@ end;
 $$;
 
 grant execute on function
-  public.record_garden_seedbed_adjustment(uuid, uuid, text, date, text, bigint, text, text)
+  public.record_garden_seedbed_adjustment(uuid, uuid, text, date, text, text, bigint, text, text)
 to authenticated;

@@ -97,7 +97,7 @@ const revise = (task, values = {}) =>
   ]);
 
 const complete = (task, values = {}) =>
-  row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7)', [
+  row("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,$7)", [
     task.garden_id,
     task.id,
     values.version ?? task.version,
@@ -121,7 +121,7 @@ const setup = databaseCopies(async () => {
   garden = await createGarden(owner, 'Garden');
   await db.query('select public.share_garden($1,$2)', [garden, 'editor@example.test']);
   const base = await saveDraft(garden, scene());
-  await db.query('select public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  await db.query("select public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     garden,
     base.id,
     base.version,
@@ -374,7 +374,7 @@ test('calendar subscriptions are owner-managed and follow activity and record ch
 
   // A corrected record moves and renames the completed work; the activity keeps what was done.
   const recorded = await row('select * from public.garden_records where id=$1', [completed.completion_record_id]);
-  const corrected = await row('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+  const corrected = await row("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
     garden,
     recorded.id,
     recorded.version,
@@ -461,25 +461,21 @@ test('another member cannot reuse a request id to schedule activities', async ()
 // Two days ahead, so it is after today in every time zone.
 const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 
-test(
-  'completed work is not dated after today in the time zone the browser sends',
-  { todo: 'red: a completion may be dated in the future (Stage 4)' },
-  async () => {
-    await user(owner);
-    const task = await schedule({ type: 'mulch', bed: 'bed-a', area: area.id, title: 'Mulch herbs' });
-    const done = (date, zone) =>
-      row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7,$8)', [
-        task.garden_id,
-        task.id,
-        task.version,
-        crypto.randomUUID(),
-        date,
-        zone,
-        'Done',
-        true,
-      ]);
-    await rejectsWith(done(future, 'UTC'), 'P4522');
-    await rejectsWith(done('2026-11-25', null), '22023');
-    assert.equal((await row('select status from public.garden_activities where id=$1', [task.id])).status, 'planned');
-  },
-);
+test('completed work is not dated after today in the time zone the browser sends', async () => {
+  await user(owner);
+  const task = await schedule({ type: 'mulch', bed: 'bed-a', area: area.id, title: 'Mulch herbs' });
+  const done = (date, zone) =>
+    row('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,$7,$8)', [
+      task.garden_id,
+      task.id,
+      task.version,
+      crypto.randomUUID(),
+      date,
+      zone,
+      'Done',
+      true,
+    ]);
+  await rejectsWith(done(future, 'UTC'), 'P4522');
+  await rejectsWith(done('2026-11-25', null), '22023');
+  assert.equal((await row('select status from public.garden_activities where id=$1', [task.id])).status, 'planned');
+});

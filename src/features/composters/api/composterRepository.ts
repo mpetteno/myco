@@ -11,6 +11,7 @@ import { parseDay } from '@/domain/records/gardenHistory';
 import { historyError } from '@/features/actual-state/api/historyErrors';
 import { parseHistorySnapshot } from '@/features/actual-state/api/historyRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 type ReadingRow = { id: string; reading_order: number; percent: FillLevel; recorded_at: string };
 
@@ -101,7 +102,7 @@ export async function recordFillReading(
       p_request_id: requestId,
       p_percent: percent,
       p_day: day,
-      p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC',
+      p_time_zone: browserTimeZone(),
     })
     .single();
   if (error) throw error;

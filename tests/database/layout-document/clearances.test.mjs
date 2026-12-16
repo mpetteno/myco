@@ -146,7 +146,7 @@ test('owners and shared editors round-trip clearances; invalid saves change noth
   await db.as(owner);
   assert.deepEqual((await stored()).document.beds, next);
   const recorded = (
-    await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    await db.query("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       garden,
       draftId,
       2,

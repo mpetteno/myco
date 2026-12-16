@@ -138,7 +138,7 @@ async function documents(fixture, areas) {
       document,
     ])
   ).rows[0];
-  await db.query('select public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+  await db.query("select public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
     garden,
     draft.id,
     draft.version,

@@ -225,7 +225,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   assert.deepEqual(second.document.beds, changed);
   await rejectsWith(save(beds, 1), '40001');
   const record = (
-    await db.query('select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+    await db.query("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [
       garden,
       draftId,
       2,
@@ -241,7 +241,7 @@ test('owners and editors save and record pattern plans; invalid, stale, outsider
   const historical = structuredClone(record.scene);
   historical.beds[0].areaPlan.areas[0].rowCount = 2;
   const correct = (document, version, request = crypto.randomUUID()) =>
-    db.query('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+    db.query("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
       garden,
       record.id,
       version,

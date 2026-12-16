@@ -110,6 +110,18 @@ select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
 from public.garden_records r;
 grant select on public.garden_record_summaries to authenticated;
 
+-- Every writer of a dated row refuses a date after today in the caller's time
+-- zone (P4522). No time zone, or an unknown one, is invalid input (22023).
+create function private.check_not_future(p_date date, p_time_zone text) returns void
+language plpgsql stable set search_path = '' as $$
+begin
+  if p_time_zone is null then raise exception 'Send the time zone' using errcode = '22023'; end if;
+  if p_date > (now() at time zone p_time_zone)::date then
+    raise exception 'Choose today or an earlier date' using errcode = 'P4522';
+  end if;
+end;
+$$;
+
 -- The latest record of a garden up to a day, or up to now.
 create function private.latest_record(p_garden_id uuid, p_until date default null) returns public.garden_records
 language sql stable set search_path = '' as $$
@@ -138,7 +150,7 @@ $$;
 -- Composters are kept as recorded: a draft does not move them.
 create function public.record_garden_draft(
   p_garden_id uuid, p_draft_id uuid, p_draft_version bigint, p_record_id uuid, p_request_id uuid,
-  p_date date, p_title text, p_notes text, p_bed_id text, p_time_zone text default 'UTC'
+  p_date date, p_title text, p_notes text, p_bed_id text, p_time_zone text
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -161,9 +173,7 @@ begin
       and existing.source_draft_version = p_draft_version then return existing; end if;
     raise exception 'Record changed or request already used' using errcode = '40001';
   end if;
-  if p_date > (now() at time zone coalesce(p_time_zone, 'UTC'))::date then
-    raise exception 'Choose today or an earlier date to record this draft' using errcode = 'P4522';
-  end if;
+  perform private.check_not_future(p_date, p_time_zone);
   document := private.draft_scene(garden, p_draft_id, p_draft_version);
   recorded_bins := (private.latest_record(garden.id, p_date)).scene->'composters';
   if recorded_bins is not null then
@@ -189,7 +199,7 @@ $$;
 -- record's scope, and a bed record may change only its own bed.
 create function public.save_garden_record(
   p_garden_id uuid, p_record_id uuid, p_record_version bigint, p_request_id uuid, p_record_date date,
-  p_title text, p_notes text, p_document jsonb, p_kind text, p_bed_id text
+  p_time_zone text, p_title text, p_notes text, p_document jsonb, p_kind text, p_bed_id text
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -206,6 +216,7 @@ begin
       or private.scene_bed(p_document, p_bed_id) is null)) then
     raise exception 'Check the record''s document, scope and details' using errcode = '22023';
   end if;
+  perform private.check_not_future(p_record_date, p_time_zone);
   request_hash := private.request_hash(jsonb_build_array(
     p_record_date, btrim(p_title), btrim(coalesce(p_notes, '')), p_document, p_kind, p_bed_id));
   select * into existing from public.garden_records where id = p_record_id for update;
@@ -336,10 +347,8 @@ begin
 
   -- The record is dated today, on top of the garden the caller is looking at;
   -- the day the plants were picked or lost is kept in the outcome.
+  perform private.check_not_future(p_occurred_on, p_time_zone);
   today := (now() at time zone p_time_zone)::date;
-  if p_occurred_on > today then
-    raise exception 'Choose today or an earlier date' using errcode = '22023';
-  end if;
   latest := private.latest_record(garden.id, today);
   if latest.id is distinct from p_layout_id or latest.version is distinct from p_layout_version then
     raise exception 'The current layout changed' using errcode = '40001';
@@ -495,7 +504,7 @@ $$;
 
 grant execute on function
   public.record_garden_draft(uuid, uuid, bigint, uuid, uuid, date, text, text, text, text),
-  public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, jsonb, text, text),
+  public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text),
   public.delete_garden_record(uuid, uuid, bigint, uuid),
   public.record_garden_plant_outcome(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, text),
   public.save_garden_composters(uuid, uuid, bigint, uuid, date, text, jsonb, text),

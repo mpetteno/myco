@@ -220,7 +220,7 @@ the app explains with a specific message.
 | `P4510`–`P4513` | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the timeline gives a `23505` the same message) |
 | `P4514` | This draft version has already been recorded |
 | `P4515`–`P4519` | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
-| `P4522` | A record date in the future |
+| `P4522` | A date after today, in the time zone the request sends: every writer of a dated row checks it with `private.check_not_future` |
 | `P4523`, `P4524` | Draft has open activities; draft is closed |
 | `P4525`, `P4526` | Transplant positions or counts invalid; a transplant is already scheduled for that date |
 | `P4630`, `P4631` | Note target unavailable; photo upload expired |

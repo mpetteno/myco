@@ -88,7 +88,7 @@ $$;
 --   anything else      nothing
 create function public.complete_garden_activity(
   p_garden_id uuid, p_activity_id uuid, p_expected_version bigint, p_request_id uuid, p_completed_date date,
-  p_notes text, p_confirmed boolean, p_actual jsonb default null
+  p_time_zone text, p_notes text, p_confirmed boolean, p_actual jsonb default null
 ) returns public.garden_activities
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -107,6 +107,7 @@ begin
     or length(coalesce(p_notes, '')) > 2000 or p_confirmed is distinct from true then
     raise exception 'Review and confirm the completed work' using errcode = '22023';
   end if;
+  perform private.check_not_future(p_completed_date, p_time_zone);
   select * into activity from public.garden_activities where garden_id = garden.id and id = p_activity_id for update;
   if not found then raise exception 'Activity unavailable' using errcode = 'P0002'; end if;
   hash := private.request_hash(jsonb_build_array('complete', p_completed_date, done_notes, given));
@@ -229,7 +230,7 @@ $$;
 create function public.record_garden_activity(
   p_garden_id uuid, p_draft_id uuid, p_version bigint, p_today date, p_base_id uuid, p_base_version bigint,
   p_request_id uuid, p_row jsonb, p_completed_date date, p_notes text, p_confirmed boolean, p_actual jsonb,
-  p_time_zone text default 'UTC'
+  p_time_zone text
 ) returns public.garden_activities
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -252,9 +253,7 @@ begin
     select * into strict activity from public.garden_activities where garden_id = garden.id and id = receipt.activity_ids[1];
     return activity;
   end if;
-  if p_completed_date > (now() at time zone coalesce(p_time_zone, 'UTC'))::date then
-    raise exception 'Choose today or an earlier date to record this activity' using errcode = 'P4522';
-  end if;
+  perform private.check_not_future(p_completed_date, p_time_zone);
   if private.draft_version_recorded(garden.id, p_draft_id, p_version) then
     raise exception 'This draft version has been recorded' using errcode = 'P4514';
   end if;
@@ -265,7 +264,7 @@ begin
     gen_random_uuid(), jsonb_build_array(jsonb_set(p_row, '{plannedDate}', to_jsonb(p_completed_date))));
   select * into strict activity from public.garden_activities where id = ids[1];
   activity := public.complete_garden_activity(garden.id, activity.id, activity.version, p_request_id,
-    p_completed_date, p_notes, p_confirmed, p_actual);
+    p_completed_date, p_time_zone, p_notes, p_confirmed, p_actual);
   insert into public.garden_activity_receipts(garden_id, request_id, actor_id, request_hash, activity_ids)
   values (garden.id, p_request_id, (select auth.uid()), hash, array[activity.id]);
   return activity;
@@ -273,6 +272,6 @@ end;
 $$;
 
 grant execute on function
-  public.complete_garden_activity(uuid, uuid, bigint, uuid, date, text, boolean, jsonb),
+  public.complete_garden_activity(uuid, uuid, bigint, uuid, date, text, text, boolean, jsonb),
   public.record_garden_activity(uuid, uuid, bigint, date, uuid, bigint, uuid, jsonb, date, text, boolean, jsonb, text)
 to authenticated;

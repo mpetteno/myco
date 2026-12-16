@@ -74,7 +74,7 @@ const fromSeedbed = (plant, count) => ({
 const placed = (count) => [{ actual: count, positions: positionsOf(count), lost: 0, discarded: 0 }];
 
 const done = (task, date, request = id()) =>
-  one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true)', [
+  one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true)", [
     task.garden_id,
     task.id,
     task.version,
@@ -87,7 +87,7 @@ const scene = async (task) =>
   (await one('select scene from public.garden_records where id=$1', [task.completion_record_id])).scene;
 
 const completeTransplant = (task, date, count) =>
-  one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+  one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
     task.garden_id,
     task.id,
     task.version,
@@ -98,7 +98,7 @@ const completeTransplant = (task, date, count) =>
   ]);
 
 const completeSeedbed = (task, date, actual, request = id()) =>
-  one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+  one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
     task.garden_id,
     task.id,
     task.version,
@@ -109,7 +109,7 @@ const completeSeedbed = (task, date, actual, request = id()) =>
   ]);
 
 const recordActivity = (draft, info, row, date, { actual = null, request = id(), notes = '', confirmed = true } = {}) =>
-  one('select * from public.record_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [
+  one("select * from public.record_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'UTC')", [
     draft.garden_id,
     draft.id,
     draft.version,
@@ -317,7 +317,7 @@ test('one draft produces independent area activities and each completion applies
   await rejectsWith(done(plant, plantingDate), '40001');
   await rejectsWith(done({ ...plant, id: id() }, plantingDate), 'P0002');
   await rejectsWith(
-    one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,false)', [
+    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,false)", [
       garden,
       mulch.id,
       mulch.version,
@@ -457,7 +457,7 @@ test('a transplant cannot be completed without its planted positions or with a b
     [{ ...planted, seedbedCount: 0.5 }],
   ]) {
     await rejectsWith(
-      one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+      one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
         garden,
         transplant.id,
         transplant.version,
@@ -478,7 +478,7 @@ test('a transplant cannot be completed without its planted positions or with a b
 test('positions already transplanted cannot be scheduled again', async () => {
   const { garden, batch, scheduleBatch } = await transplantDraft();
   const [first] = await scheduleBatch(batch);
-  await one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+  await one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
     garden,
     first.id,
     first.version,
@@ -501,7 +501,7 @@ test('positions already transplanted cannot be scheduled again', async () => {
 test('the rest of a partly transplanted area cannot be scheduled with a different row layout', async () => {
   const { garden, batch, seedbedPlan, scheduleBatch } = await transplantDraft();
   const [first] = await scheduleBatch(batch);
-  await one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+  await one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
     garden,
     first.id,
     first.version,
@@ -541,7 +541,7 @@ test('revising a transplant after another crop was recorded in its area is refus
 test('completing a transplant after another crop was recorded in its area is refused and leaves it planned', async () => {
   const { garden, transplant } = await transplantAfterOtherCrop();
   await rejectsWith(
-    one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
       garden,
       transplant.id,
       transplant.version,
@@ -775,7 +775,7 @@ test('twenty transplant positions can be assigned and recorded over several visi
     });
   const actual = (positions) => [{ actual: positions.length, positions, lost: 0, discarded: 0 }];
   const complete = (task, date, positions, request = id()) =>
-    one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
       garden,
       task.id,
       task.version,
@@ -889,7 +889,7 @@ test('a calendar batch keeps its identity when its positions and seedling split 
   await rejectsWith(reviseBatch(batch(['0:0:0', '0:0:1'], 2), request), '22023');
   await rejectsWith(reviseBatch(pairing), '40001');
   const complete = (actual) =>
-    one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
       garden,
       updated.id,
       updated.version,
@@ -1158,7 +1158,7 @@ test('seedbed position completion is atomic and different crops retain distinct 
   const [oldLayout] = await schedule(draft, await review(draft), [batch(b, ['0:1:1'], 'external')]);
   await record(await save(garden, layout([{ ...area, xCm: 5 }, neighbour])), '2026-03-06');
   await rejectsWith(
-    one('select * from public.complete_garden_activity($1,$2,$3,$4,$5,$6,true,$7)', [
+    one("select * from public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7)", [
       garden,
       oldLayout.id,
       oldLayout.version,

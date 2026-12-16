@@ -8,6 +8,7 @@ import { fakeSupabase } from '../../support/supabase-client.mjs';
 const repository = await loadModule('tests/support/modules/history.ts', 'history-repository');
 after(cleanupModules);
 const document = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [] };
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const row = {
   id: 'event-a',
@@ -120,6 +121,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     p_record_version: 1,
     p_request_id: 'retry-a',
     p_record_date: '2026-01-10',
+    p_time_zone: browserZone,
     p_title: 'Correction',
     p_notes: 'Note',
     p_document: document,
@@ -268,9 +270,7 @@ test('a draft whose creator is not among the listed creators is marked as by som
   assert.equal(left.creatorLeft, true);
 });
 
-const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-test("a record correction sends the browser's time zone", { todo: 'red: no time zone is sent (Stage 4)' }, async () => {
+test("a record correction sends the browser's time zone", async () => {
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
   const draft = { event: { id: 'event-a', eventVersion: 1 }, kind: 'layout', document };
   const details = { date: '2026-01-10', title: 'Correction', notes: '' };

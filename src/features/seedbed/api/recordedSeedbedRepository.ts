@@ -11,6 +11,7 @@ import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { taskFromRow } from '@/features/calendar/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
+import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 type SeedbedEventRow = {
   id: string;
@@ -65,6 +66,7 @@ export async function recordSeedbedAdjustment(
       p_request_id: requestId,
       p_kind: details.kind,
       p_date: details.date,
+      p_time_zone: browserTimeZone(),
       p_crop_key: details.cropKey,
       p_count: details.count,
       p_title: details.title,

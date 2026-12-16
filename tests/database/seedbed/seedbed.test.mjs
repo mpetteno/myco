@@ -43,7 +43,7 @@ const schedule = async (gardenId, draftId, version, today, rows, request = crypt
 
 // A whole garden recorded on a date.
 const recordScene = (gardenId, date, document) =>
-  row(`select * from public.save_garden_record($1,$2,null,$3,$4,'Planted','',$5,'layout',null)`, [
+  row(`select * from public.save_garden_record($1,$2,null,$3,$4,'UTC','Planted','',$5,'layout',null)`, [
     gardenId,
     crypto.randomUUID(),
     crypto.randomUUID(),
@@ -102,7 +102,7 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
   assert.deepEqual(plan.planned_snapshot, gardenDocument);
   const event = await row(
     `select * from public.record_garden_draft(
-    $1,$2,4,$3,$4,current_date,'Recorded draft','',null)`,
+    $1,$2,4,$3,$4,current_date,'Recorded draft','',null,'UTC')`,
     [garden, id, crypto.randomUUID(), crypto.randomUUID()],
   );
   assert.deepEqual(event.scene, gardenDocument);
@@ -197,7 +197,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   ]);
   const items = (actual, lost = 0, discarded = 0) => ({ actual, lost, discarded });
   const complete = (task, date, quantities, request = crypto.randomUUID()) =>
-    row('select * from public.complete_garden_activity($1,$2,1,$3,$4,$5,true,$6)', [
+    row("select * from public.complete_garden_activity($1,$2,1,$3,$4,'UTC',$5,true,$6)", [
       gardenId,
       task.id,
       request,
@@ -208,7 +208,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   const adjust = (kind, date, count, request = crypto.randomUUID(), crop = cropKey) =>
     row(
       `
-    select * from public.record_garden_seedbed_adjustment($1,$2,$3,$4,$5,$6,'Verified adjustment','')
+    select * from public.record_garden_seedbed_adjustment($1,$2,$3,$4,'UTC',$5,$6,'Verified adjustment','')
   `,
       [gardenId, request, kind, date, crop, count],
     );
@@ -290,7 +290,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   const recorded = await row('select * from public.garden_records where id=$1', [completed.completion_record_id]);
   assert.equal(recorded.scene.beds[0].areaPlan.areas[0].kind, 'rows');
   const move = (date) =>
-    row('select * from public.save_garden_record($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
+    row("select * from public.save_garden_record($1,$2,$3,$4,$5,'UTC',$6,$7,$8,$9,$10)", [
       gardenId,
       recorded.id,
       recorded.version,
@@ -415,7 +415,7 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
   await db.as(outsider);
   await rejectsWith(record(initial, groups, 'picked'), '42501');
   await db.as(editor);
-  await rejectsWith(record(initial, groups, 'picked', tomorrow), '22023');
+  await rejectsWith(record(initial, groups, 'picked', tomorrow), 'P4522');
   await rejectsWith(record(initial, groups, 'dead'), '22023');
   await rejectsWith(record(initial, [], 'picked'), '22023');
   await rejectsWith(record(initial, [...groups, groups[0]], 'harvested'), '22023');
@@ -476,19 +476,15 @@ test('a draft whose seedbed link points to a bed, area or crop it no longer has 
 // Two days ahead, so it is after today in every time zone.
 const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 
-test(
-  'a seedbed loss is not dated after today in the time zone the browser sends',
-  { todo: 'red: a loss may be dated in the future (Stage 4)' },
-  async () => {
-    await db.as(owner);
-    const adjust = (date, zone) =>
-      row(`select * from public.record_garden_seedbed_adjustment($1,$2,'loss',$3,$4,'tomato',1,'Loss','')`, [
-        garden,
-        crypto.randomUUID(),
-        date,
-        zone,
-      ]);
-    await rejectsWith(adjust(future, 'UTC'), 'P4522');
-    await rejectsWith(adjust('2026-03-15', null), '22023');
-  },
-);
+test('a seedbed loss is not dated after today in the time zone the browser sends', async () => {
+  await db.as(owner);
+  const adjust = (date, zone) =>
+    row(`select * from public.record_garden_seedbed_adjustment($1,$2,'loss',$3,$4,'tomato',1,'Loss','')`, [
+      garden,
+      crypto.randomUUID(),
+      date,
+      zone,
+    ]);
+  await rejectsWith(adjust(future, 'UTC'), 'P4522');
+  await rejectsWith(adjust('2026-03-15', null), '22023');
+});
