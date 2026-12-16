@@ -44,8 +44,8 @@ Colours are defined in `src/app/styles.css` (Tailwind scales) and
   asks `canvasPalette(dark)` for it.
 - Everything else is coloured with Tailwind classes. A paragraph of secondary
   text is `<Hint>` (`size="sm"` for a paragraph of its own), a message about a
-  failure is `<ErrorText>`, a confirmation is `<SuccessText>`; all three are in
-  `src/shared/ui`.
+  failure is `<ErrorText>`, a confirmation is `<SuccessText>`, and a line that
+  says what is happening is `<StatusText>`; all four are in `src/shared/ui`.
 - Other class lists that set a colour and are needed in several places are
   named in `src/shared/ui/classNames.ts`, for example `mutedText`,
   `warningText` and `fieldGroup`, and used as `className={mutedText}` or

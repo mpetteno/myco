@@ -5,10 +5,12 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { Button } from './Button';
 import { dividedSection } from './classNames';
+import { Disclosure } from './Disclosure';
 import { ErrorText } from './ErrorText';
 import { useScopedId } from './FieldScope';
 import { Hint } from './Hint';
 import { NumberField } from './NumberField';
+import { StatusText } from './StatusText';
 
 type Geometry = { xCm: number; yCm: number; widthCm: number; lengthCm: number };
 
@@ -49,10 +51,7 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     lengthCm: t('editor.length'),
   };
   return (
-    <details className={dividedSection}>
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
-        {size ? t('editor.areaBounds') : t('editor.gardenPosition')}
-      </summary>
+    <Disclosure inline className={dividedSection} title={size ? t('editor.areaBounds') : t('editor.gardenPosition')}>
       <form
         noValidate
         className="space-y-3"
@@ -108,10 +107,8 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
         <Button variant="secondary" type="submit">
           {size ? t('editor.updateBounds') : t('editor.updatePosition')}
         </Button>
-        <p role="status" className="text-sm empty:hidden">
-          {message}
-        </p>
+        <StatusText>{message}</StatusText>
       </form>
-    </details>
+    </Disclosure>
   );
 }

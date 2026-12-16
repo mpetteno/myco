@@ -1,4 +1,7 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
+
+import { IconButton } from './IconButton';
+
 type Props = { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; disabled?: boolean };
 
 export function EditHistoryActions({ canUndo, canRedo, onUndo, onRedo, disabled = false }: Props) {
@@ -9,15 +12,7 @@ export function EditHistoryActions({ canUndo, canRedo, onUndo, onRedo, disabled 
         { label: t('editor.undo'), available: canUndo, action: onUndo, flip: false },
         { label: t('editor.redo'), available: canRedo, action: onRedo, flip: true },
       ].map(({ label, available, action, flip }) => (
-        <button
-          key={label}
-          type="button"
-          aria-label={label}
-          title={label}
-          disabled={disabled || !available}
-          onClick={action}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40"
-        >
+        <IconButton key={label} label={label} showLabel="wide" disabled={disabled || !available} onClick={action}>
           <svg
             aria-hidden="true"
             width="18"
@@ -30,8 +25,7 @@ export function EditHistoryActions({ canUndo, canRedo, onUndo, onRedo, disabled 
           >
             <path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v3" />
           </svg>
-          <span className="hidden sm:inline">{label}</span>
-        </button>
+        </IconButton>
       ))}
     </div>
   );

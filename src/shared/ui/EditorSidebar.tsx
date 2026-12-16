@@ -4,6 +4,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
+import { Button } from './Button';
 import { subduedText } from './classNames';
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
@@ -96,14 +97,9 @@ export function EditorSidebar({
           {subtitle && <p className="text-sm break-words">{subtitle}</p>}
         </div>
         {actions}
-        <button
-          type="button"
-          disabled={closeDisabled}
-          onClick={closePanel}
-          className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-50"
-        >
+        <Button type="button" variant="quiet" width="auto" disabled={closeDisabled} onClick={closePanel}>
           {t('editor.hideControls')}
-        </button>
+        </Button>
       </header>
       <div
         ref={bodyRef}

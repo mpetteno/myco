@@ -292,6 +292,14 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   calls `refuse` from `useInvalidFocus` (`shared/ui/focusFirstInvalid.ts`):
   focus goes to the first field in error. Only what no single field explains
   is an `ErrorText` beside the button. [`fields.test.mjs`]
+- A button that shows only an icon is the kit's `IconButton`: its `label`
+  is required, and is the name a screen reader says and the tooltip. A
+  button whose action takes time gets `busy` while it runs and a
+  `busyLabel` ("Saving…"): the kit's `Button` then cannot be pressed again,
+  shows the label and announces it. A line that says what is happening or
+  what was done is `StatusText`; with `alert` it says what went wrong. It
+  stays in the page while it is empty, so its text is announced when it
+  arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).
