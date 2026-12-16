@@ -7,6 +7,7 @@ import { CalendarSyncLink } from '@/features/calendar/components/CalendarSyncLin
 import { useCalendarSubscription } from '@/features/calendar/hooks/useCalendarSubscription';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 import { Sheet } from '@/shared/ui/Sheet';
 
 export function CalendarSync({
@@ -35,6 +36,7 @@ export function CalendarSync({
     }
   }, [showLink]);
 
+  // Rejects when the request failed: the dialog that asked shows why.
   async function change(action: Exclude<Action, 'load'>) {
     setNotice(undefined);
     setShowLink(false);
@@ -54,59 +56,71 @@ export function CalendarSync({
   }
 
   return (
-    <Sheet
-      title={t('calendarSync.title')}
-      onClose={onClose}
-      dismissible={!pending || subscription === undefined}
-      phone={{ full: true }}
-    >
-      <div className="space-y-4 pb-4 text-sm">
-        {sync.error && (
-          <div className="space-y-2" role="alert">
-            <p>{t('calendarSync.error')}</p>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={pending}
-              onClick={() => {
-                setConfirm(undefined);
-                setNotice(undefined);
-                setShowLink(false);
-                sync.reload();
-              }}
-            >
-              {t('calendarSync.reload')}
-            </Button>
-          </div>
-        )}
-        {subscription === undefined && pending && <p role="status">{t('calendar.loading')}</p>}
-        {subscription !== undefined && (
-          <>
-            <p>{t('calendarSync.summary', { garden: gardenName })}</p>
-            <p>{t('calendarSync.privacy')}</p>
-            <CalendarSyncFilters
-              filters={sync.filters}
-              onFiltersChange={sync.setFilters}
-              locked={pending || !!confirm}
-              subscribed={!!subscription}
-              onSave={() => void change('save')}
-            />
-            {notice && <p role="status">{t(notice)}</p>}
-            {subscription && (
-              <CalendarSyncLink
-                link={link}
-                showLink={showLink}
-                linkField={linkField}
-                pending={pending}
-                confirm={confirm}
-                onConfirm={setConfirm}
-                onCopy={() => void copyLink()}
-                onChange={(action) => void change(action)}
+    <>
+      <Sheet
+        title={t('calendarSync.title')}
+        onClose={onClose}
+        dismissible={!pending || subscription === undefined}
+        phone={{ full: true }}
+      >
+        <div className="space-y-4 pb-4 text-sm">
+          {sync.error && (
+            <div className="space-y-2" role="alert">
+              <p>{t('calendarSync.error')}</p>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending}
+                onClick={() => {
+                  setConfirm(undefined);
+                  setNotice(undefined);
+                  setShowLink(false);
+                  sync.reload();
+                }}
+              >
+                {t('calendarSync.reload')}
+              </Button>
+            </div>
+          )}
+          {subscription === undefined && pending && <p role="status">{t('calendar.loading')}</p>}
+          {subscription !== undefined && (
+            <>
+              <p>{t('calendarSync.summary', { garden: gardenName })}</p>
+              <p>{t('calendarSync.privacy')}</p>
+              <CalendarSyncFilters
+                filters={sync.filters}
+                onFiltersChange={sync.setFilters}
+                locked={pending}
+                subscribed={!!subscription}
+                // The sheet's own line says that a save failed.
+                onSave={() => void change('save').catch(() => undefined)}
               />
-            )}
-          </>
-        )}
-      </div>
-    </Sheet>
+              {notice && <p role="status">{t(notice)}</p>}
+              {subscription && (
+                <CalendarSyncLink
+                  link={link}
+                  showLink={showLink}
+                  linkField={linkField}
+                  pending={pending}
+                  onAsk={setConfirm}
+                  onCopy={() => void copyLink()}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </Sheet>
+      {confirm && (
+        <ConfirmSheet
+          title={t(confirm === 'reset' ? 'calendarSync.reset' : 'calendarSync.disable')}
+          actionLabel={t(confirm === 'reset' ? 'calendarSync.reset' : 'calendarSync.disable')}
+          busyLabel={t(confirm === 'reset' ? 'calendarSync.resetting' : 'calendarSync.disabling')}
+          onConfirm={() => change(confirm)}
+          onCancel={() => setConfirm(undefined)}
+        >
+          <p>{t(confirm === 'reset' ? 'calendarSync.confirmReset' : 'calendarSync.confirmDisable')}</p>
+        </ConfirmSheet>
+      )}
+    </>
   );
 }

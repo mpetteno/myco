@@ -30,15 +30,16 @@ type Props = {
   phone?: boolean;
 };
 
+// What the panel shows. Delete garden and Leave garden are asked in a dialog over the menu.
+type SettingsPage = Exclude<SettingsSection, 'delete' | 'leave'>;
+
 const sectionTitles = {
   menu: 'workspace.settings',
   size: 'editor.gardenSize',
   name: 'editor.renameGarden',
   location: 'location.title',
   share: 'editor.shareGarden',
-  delete: 'editor.deleteGarden',
-  leave: 'editor.leaveGarden',
-} as const satisfies Record<SettingsSection, TranslationKey>;
+} as const satisfies Record<SettingsPage, TranslationKey>;
 
 export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, phone }: Props) {
   const { t } = useI18n();
@@ -54,10 +55,12 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
 
   const garden = settings?.garden;
   const isOwner = !!garden && garden.ownerId === settings.userId;
+  const asking = section === 'delete' || section === 'leave';
+  const page: SettingsPage = asking ? 'menu' : section;
   const content = (
     <>
       {error && <ErrorText role="alert">{error}</ErrorText>}
-      {section === 'menu' ? (
+      {page === 'menu' && (
         <GardenSettingsMenu
           canResize={!!size}
           garden={garden}
@@ -68,15 +71,18 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
             setSection('name');
           }}
         />
-      ) : (
+      )}
+      {section !== 'menu' && (
         <>
-          <SettingsBack
-            disabled={pending}
-            onBack={() => {
-              setError('');
-              setSection('menu');
-            }}
-          />
+          {!asking && (
+            <SettingsBack
+              disabled={pending}
+              onBack={() => {
+                setError('');
+                setSection('menu');
+              }}
+            />
+          )}
           <GardenSettingsSection
             section={section}
             settings={settings}
@@ -93,14 +99,14 @@ export function GardenSettingsPanel({ settings, size, onClose, onPendingChange, 
   if (phone || phoneLayout)
     return (
       <Sheet
-        title={t(sectionTitles[section])}
+        title={t(sectionTitles[page])}
         onClose={close}
         dismissible={!pending}
         phone={{
-          full: section !== 'name' && section !== 'delete' && section !== 'leave',
+          full: page !== 'name',
           backLabel: t(settingsBackLabel({ phone: !!phone, resizable: !!size })),
         }}
-        focus={{ key: section }}
+        focus={{ key: page }}
       >
         {content}
       </Sheet>

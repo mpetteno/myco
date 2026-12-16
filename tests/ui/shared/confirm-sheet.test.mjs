@@ -52,88 +52,68 @@ async function ask(props = {}) {
 
 after(cleanupModules);
 
-test(
-  'a confirmation is an alert dialog named by its question and described by what its action does',
-  { todo: 'red: the confirmation dialog does not exist yet (Stage 5)' },
-  async () => {
-    await ask();
-    assert.equal(dialog().getAttribute('role'), 'alertdialog');
-    assert.equal(document.getElementById(dialog().getAttribute('aria-labelledby')).textContent, 'Delete “Garden”?');
-    assert.equal(
-      document.getElementById(dialog().getAttribute('aria-describedby')).textContent,
-      'Deletes this garden and all its beds.',
-    );
-  },
-);
+test('a confirmation is an alert dialog named by its question and described by what its action does', async () => {
+  await ask();
+  assert.equal(dialog().getAttribute('role'), 'alertdialog');
+  assert.equal(document.getElementById(dialog().getAttribute('aria-labelledby')).textContent, 'Delete “Garden”?');
+  assert.equal(
+    document.getElementById(dialog().getAttribute('aria-describedby')).textContent,
+    'Deletes this garden and all its beds.',
+  );
+});
 
-test(
-  'the action comes first and the way back last, which says Cancel unless it has words of its own',
-  { todo: 'red: the confirmation dialog does not exist yet (Stage 5)' },
-  async () => {
-    await ask();
-    const words = () => [...dialog().querySelectorAll('button:not([aria-label])')].map((item) => item.textContent);
-    assert.deepEqual(words(), ['Delete garden', 'Keep garden']);
-    await ask({ cancelLabel: undefined });
-    assert.deepEqual(words(), ['Delete garden', 'Cancel']);
-  },
-);
+test('the action comes first and the way back last, which says Cancel unless it has words of its own', async () => {
+  await ask();
+  const words = () => [...dialog().querySelectorAll('button:not([aria-label])')].map((item) => item.textContent);
+  assert.deepEqual(words(), ['Delete garden', 'Keep garden']);
+  await ask({ cancelLabel: undefined });
+  assert.deepEqual(words(), ['Delete garden', 'Cancel']);
+});
 
-test(
-  'while its action runs a confirmation is busy: a second press runs nothing and it cannot be left',
-  { todo: 'red: the confirmation dialog does not exist yet (Stage 5)' },
-  async () => {
-    const seen = await ask();
-    await press('Delete garden');
-    assert.equal(seen.confirms, 1);
-    assert.equal(button('Deleting…').disabled, true);
-    assert.equal(button('Keep garden').disabled, true);
-    assert.equal(button('Close').disabled, true);
+test('while its action runs a confirmation is busy: a second press runs nothing and it cannot be left', async () => {
+  const seen = await ask();
+  await press('Delete garden');
+  assert.equal(seen.confirms, 1);
+  assert.equal(button('Deleting…').disabled, true);
+  assert.equal(button('Keep garden').disabled, true);
+  assert.equal(button('Close').disabled, true);
 
-    await press('Deleting…');
-    await escape();
-    assert.equal(seen.confirms, 1);
-    assert.equal(seen.cancels, 0);
+  await press('Deleting…');
+  await escape();
+  assert.equal(seen.confirms, 1);
+  assert.equal(seen.cancels, 0);
 
-    // The caller closes the dialog once the action is done. Left open, it can be used again.
-    await act(async () => seen.resolve());
-    assert.equal(button('Delete garden').disabled, false);
-    assert.equal(button('Keep garden').disabled, false);
-  },
-);
+  // The caller closes the dialog once the action is done. Left open, it can be used again.
+  await act(async () => seen.resolve());
+  assert.equal(button('Delete garden').disabled, false);
+  assert.equal(button('Keep garden').disabled, false);
+});
 
-test(
-  'a confirmation whose action fails stays open, says why and can be tried again',
-  { todo: 'red: the confirmation dialog does not exist yet (Stage 5)' },
-  async () => {
-    const seen = await ask();
-    const failure = () => dialog().querySelector('[role="alert"]').textContent;
-    await press('Delete garden');
-    assert.equal(failure(), '');
-    await act(async () => seen.reject(Error('Network failed')));
-    assert.ok(dialog(), 'the dialog is still open');
-    assert.match(failure(), /Check your connection/);
-    assert.equal(
-      document.getElementById(dialog().getAttribute('aria-describedby')).textContent,
-      'Deletes this garden and all its beds.',
-      'the dialog is still described by what it asks, not by the failure',
-    );
+test('a confirmation whose action fails stays open, says why and can be tried again', async () => {
+  const seen = await ask();
+  const failure = () => dialog().querySelector('[role="alert"]').textContent;
+  await press('Delete garden');
+  assert.equal(failure(), '');
+  await act(async () => seen.reject(Error('Network failed')));
+  assert.ok(dialog(), 'the dialog is still open');
+  assert.match(failure(), /Check your connection/);
+  assert.equal(
+    document.getElementById(dialog().getAttribute('aria-describedby')).textContent,
+    'Deletes this garden and all its beds.',
+    'the dialog is still described by what it asks, not by the failure',
+  );
 
-    await press('Delete garden');
-    assert.equal(seen.confirms, 2);
-    assert.equal(failure(), '', 'the failure is gone while the action runs again');
-    await act(async () => seen.resolve());
-  },
-);
+  await press('Delete garden');
+  assert.equal(seen.confirms, 2);
+  assert.equal(failure(), '', 'the failure is gone while the action runs again');
+  await act(async () => seen.resolve());
+});
 
-test(
-  'Escape and the close button cancel a confirmation that is not busy',
-  { todo: 'red: the confirmation dialog does not exist yet (Stage 5)' },
-  async () => {
-    const seen = await ask();
-    await escape();
-    assert.equal(seen.cancels, 1);
-    await press('Close');
-    assert.equal(seen.cancels, 2);
-    assert.equal(seen.confirms, 0);
-  },
-);
+test('Escape and the close button cancel a confirmation that is not busy', async () => {
+  const seen = await ask();
+  await escape();
+  assert.equal(seen.cancels, 1);
+  await press('Close');
+  assert.equal(seen.cancels, 2);
+  assert.equal(seen.confirms, 0);
+});

@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { subduedText } from './classNames';
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
+import type { SheetBody } from './Sheet';
 
 /** Text and controls in the header of the panel. */
 export type SidebarHeader = {
@@ -60,6 +61,7 @@ export function EditorSidebar({
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
   const phone = usePhoneLayout();
+  const body: SheetBody = { ref: bodyRef, tools: actions };
   function closePanel() {
     onClose();
     document.getElementById(returnFocusId)?.focus();
@@ -68,8 +70,7 @@ export function EditorSidebar({
     return open ? (
       <Sheet
         title={title}
-        bodyRef={bodyRef}
-        tools={actions}
+        body={body}
         dismissible={!closeDisabled}
         onClose={onClose}
         phone={{ full: true, backLabel: phoneBackLabel ?? t('editor.hideControls') }}

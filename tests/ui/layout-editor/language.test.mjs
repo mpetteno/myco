@@ -140,7 +140,7 @@ test('Italian garden action dialogs translate permissions and preserve user name
       ),
     ),
   );
-  assert.equal(document.querySelector('h3').textContent, `Eliminare «${name}»?`);
+  assert.equal(document.querySelector('dialog[open] h2').textContent, `Eliminare «${name}»?`);
   assert.match(document.body.textContent, /Solo il proprietario può aggiungere o rimuovere persone/);
   await click('Elimina orto');
   assert.match(document.querySelector('[role="alert"]').textContent, /Solo il proprietario può eliminare questo orto/);

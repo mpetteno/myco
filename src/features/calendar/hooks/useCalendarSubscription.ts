@@ -22,7 +22,7 @@ export type CalendarSubscription = {
   readonly pending: boolean;
   readonly error: boolean;
   readonly reload: () => void;
-  /** Sends the action; `onDone` runs with the new state when it succeeds. */
+  /** Sends the action; `onDone` runs with the new state when it succeeds. Rejects, with the error noted, when it fails. */
   readonly request: (action: Exclude<Action, 'load'>, onDone: () => void) => Promise<void>;
 };
 
@@ -73,8 +73,9 @@ export function useCalendarSubscription(gardenId: string): CalendarSubscription 
       setSubscription(result);
       setFilters(result ?? defaultFilters);
       onDone();
-    } catch {
+    } catch (problem) {
       setError(true);
+      throw problem;
     } finally {
       setPending(false);
     }

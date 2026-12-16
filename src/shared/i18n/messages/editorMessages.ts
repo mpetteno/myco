@@ -11,6 +11,7 @@ export const editorMessages = {
   'editor.deleteNamed': 'Delete “{name}”?',
   'editor.deleteHelp': 'Deletes this garden, all its beds, history and sharing access. This cannot be undone.',
   'editor.reloadGarden': 'Reload garden',
+  'editor.reloadingGarden': 'Reloading…',
   'editor.deleting': 'Deleting…',
   'editor.keepGarden': 'Keep garden',
   'editor.leaveGarden': 'Leave garden',
@@ -330,6 +331,7 @@ export const italianEditorMessages = {
   'editor.deleteHelp':
     'Elimina questo orto, tutte le sue prode, la cronologia e gli accessi condivisi. L’operazione è irreversibile.',
   'editor.reloadGarden': 'Ricarica orto',
+  'editor.reloadingGarden': 'Ricaricamento…',
   'editor.deleting': 'Eliminazione…',
   'editor.keepGarden': 'Mantieni orto',
   'editor.leaveGarden': 'Lascia orto',

@@ -365,6 +365,8 @@ export const calendarSyncMessages = {
   'calendarSync.copied': 'Subscription link copied.',
   'calendarSync.reset': 'Reset link',
   'calendarSync.disable': 'Disable sync',
+  'calendarSync.resetting': 'Resetting…',
+  'calendarSync.disabling': 'Disabling…',
   'calendarSync.confirmReset':
     'The current link will stop working. Subscribe again with the new link. Calendar apps may keep events they already fetched.',
   'calendarSync.confirmDisable':
@@ -392,6 +394,8 @@ export const italianCalendarSyncMessages: Record<keyof typeof calendarSyncMessag
   'calendarSync.copied': 'Link di iscrizione copiato.',
   'calendarSync.reset': 'Genera nuovo link',
   'calendarSync.disable': 'Disattiva sincronizzazione',
+  'calendarSync.resetting': 'Generazione…',
+  'calendarSync.disabling': 'Disattivazione…',
   'calendarSync.confirmReset':
     'Il link attuale smetterà di funzionare. Iscriviti di nuovo con il nuovo link. Le app di calendario potrebbero conservare gli eventi già scaricati.',
   'calendarSync.confirmDisable':

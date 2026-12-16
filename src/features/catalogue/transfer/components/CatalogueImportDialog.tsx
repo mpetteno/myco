@@ -1,47 +1,42 @@
 import type { CatalogueFileSummary } from '@/domain/catalogue/catalogueTransfer';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
 import { mutedText } from '@/shared/ui/classNames';
-import { ErrorText } from '@/shared/ui/ErrorText';
-import { Sheet } from '@/shared/ui/Sheet';
+import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 
 type Props = {
   summary: CatalogueFileSummary;
-  importing: boolean;
-  error: string;
-  onConfirm: () => void;
+  /** Replaces the catalogue. Rejects when the import failed. */
+  onConfirm: () => Promise<void>;
   onCancel: () => void;
 };
 
 /** Asks before a chosen catalogue file replaces the catalogue, and shows what the file holds. */
-export function CatalogueImportDialog({ summary, importing, error, onConfirm, onCancel }: Props) {
+export function CatalogueImportDialog({ summary, onConfirm, onCancel }: Props) {
   const { t, locale } = useI18n();
   return (
-    <Sheet title={t('catalogueTransfer.confirmTitle')} dismissible={!importing} onClose={onCancel}>
-      <div className="space-y-4">
-        <p>{t('catalogueTransfer.confirmDescription')}</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className={mutedText}>{t('catalogueTransfer.fileExported')}</dt>
-          <dd>{exportDate(summary.exportedAt, locale)}</dd>
-          <dt className={mutedText}>{t('catalogueTransfer.fileSchema')}</dt>
-          <dd>{summary.schemaVersion ?? t('catalogueTransfer.unknownSchema')}</dd>
-          <dt className={mutedText}>{t('catalogueTransfer.fileRows')}</dt>
-          <dd>
-            {t('catalogueTransfer.fileRowsValue', {
-              rows: summary.rows.toLocaleString(locale),
-              tables: summary.tables,
-            })}
-          </dd>
-        </dl>
-        <ErrorText role="alert">{error}</ErrorText>
-        <Button type="button" variant="danger" disabled={importing} onClick={onConfirm}>
-          {t(importing ? 'catalogueTransfer.importing' : 'catalogueTransfer.confirm')}
-        </Button>
-        <Button type="button" variant="secondary" disabled={importing} onClick={onCancel}>
-          {t('catalogueTransfer.cancel')}
-        </Button>
-      </div>
-    </Sheet>
+    <ConfirmSheet
+      title={t('catalogueTransfer.confirmTitle')}
+      actionLabel={t('catalogueTransfer.confirm')}
+      busyLabel={t('catalogueTransfer.importing')}
+      cancelLabel={t('catalogueTransfer.cancel')}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    >
+      <p>{t('catalogueTransfer.confirmDescription')}</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className={mutedText}>{t('catalogueTransfer.fileExported')}</dt>
+        <dd>{exportDate(summary.exportedAt, locale)}</dd>
+        <dt className={mutedText}>{t('catalogueTransfer.fileSchema')}</dt>
+        <dd>{summary.schemaVersion ?? t('catalogueTransfer.unknownSchema')}</dd>
+        <dt className={mutedText}>{t('catalogueTransfer.fileRows')}</dt>
+        <dd>
+          {t('catalogueTransfer.fileRowsValue', {
+            rows: summary.rows.toLocaleString(locale),
+            tables: summary.tables,
+          })}
+        </dd>
+      </dl>
+    </ConfirmSheet>
   );
 }
 

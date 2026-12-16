@@ -29,6 +29,13 @@ export type SheetPhone = {
   currentPanel?: SheetPanel;
 };
 
+/** The part of a sheet that scrolls. */
+export type SheetBody = {
+  ref?: Ref<HTMLDivElement>;
+  /** Controls shown above the content. */
+  tools?: ReactNode;
+};
+
 type Props = {
   title: string;
   onClose: () => void;
@@ -40,10 +47,12 @@ type Props = {
   dismissible?: boolean;
   focus?: SheetFocus;
   phone?: SheetPhone;
-  /** Controls shown above the content. */
-  tools?: ReactNode;
-  /** The part of the sheet that scrolls. */
-  bodyRef?: Ref<HTMLDivElement>;
+  body?: SheetBody;
+  /**
+   * The id of the text that says what the sheet asks. With it the sheet is an alert dialog
+   * described by that text: see ConfirmSheet.
+   */
+  question?: string;
 };
 
 export function Sheet({
@@ -53,8 +62,8 @@ export function Sheet({
   dismissible = true,
   focus,
   phone: phoneOptions = {},
-  tools,
-  bodyRef,
+  body = {},
+  question,
 }: Props) {
   const { t } = useI18n();
   const titleId = useId();
@@ -73,7 +82,7 @@ export function Sheet({
       }
     : parentScreen;
   const { back, register } = usePageBackRegistry();
-  const { dialog, heading, content } = useSheetDialog(bodyRef, focus);
+  const { dialog, heading, content } = useSheetDialog(body.ref, focus);
   // Every way of closing the sheet but a button of its own content goes through `close`.
   const { close, guarded } = useGuardedClose(dialog, onClose);
   // A drag that starts in the panel and ends outside it sends its click to the backdrop, so the
@@ -88,7 +97,9 @@ export function Sheet({
     <ScreenNavigationScope value={scope}>
       <dialog
         ref={dialog}
+        role={question ? 'alertdialog' : undefined}
         aria-labelledby={titleId}
+        aria-describedby={question}
         style={viewportStyle}
         data-phone-overlay={overlayKind(phone, full)}
         onCancel={(event) => {
@@ -159,7 +170,7 @@ export function Sheet({
             >
               <PageBackScope register={register}>
                 <div className={full ? 'phone-content' : 'contents'}>
-                  {tools && <div className="mb-4 flex flex-wrap items-center gap-2">{tools}</div>}
+                  {body.tools && <div className="mb-4 flex flex-wrap items-center gap-2">{body.tools}</div>}
                   {children}
                 </div>
               </PageBackScope>

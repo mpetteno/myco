@@ -314,6 +314,15 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   what was done is `StatusText`; with `alert` it says what went wrong. It
   stays in the page while it is empty, so its text is announced when it
   arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
+- A question asked before something that cannot be taken back is the kit's
+  `ConfirmSheet`: an alert dialog whose title is the question and whose
+  content says what the action does. The action comes first and the way
+  back last; the way back says what is kept ("Keep garden") where there are
+  such words, and "Cancel" otherwise. `onConfirm` returns a promise. The
+  dialog runs it once at a time, shows `busyLabel` while it runs, and shows
+  a rejection as the failure, so the caller keeps no busy flag and no error
+  text: it closes the dialog when the action succeeded.
+  [`confirm-sheet.test.mjs`]
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).
