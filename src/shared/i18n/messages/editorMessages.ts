@@ -184,10 +184,6 @@ export const editorMessages = {
   'editor.addMulch': 'Add mulch layer',
   'editor.lower': '↓ Lower',
   'editor.higher': '↑ Higher',
-  'editor.planTools': 'Plan tools',
-  'editor.refreshReferences': 'Refresh area references',
-  'editor.refreshHelp':
-    'Refresh available crops, mixtures and mulch materials. Your saved planting choices stay unchanged.',
   'editor.keepAreas': 'Keep areas',
   'editor.retryReferences': 'Retry references',
   'editor.backGarden': 'Back to garden',
@@ -511,10 +507,6 @@ export const italianEditorMessages = {
   'editor.addMulch': 'Aggiungi strato di pacciamatura',
   'editor.lower': '↓ Abbassa',
   'editor.higher': '↑ Alza',
-  'editor.planTools': 'Strumenti del piano',
-  'editor.refreshReferences': 'Aggiorna riferimenti dell’area',
-  'editor.refreshHelp':
-    'Aggiorna le colture, i miscugli e i materiali disponibili. Le scelte di impianto salvate restano invariate.',
   'editor.keepAreas': 'Mantieni le aree',
   'editor.retryReferences': 'Riprova a caricare i riferimenti',
   'editor.backGarden': 'Torna all’orto',

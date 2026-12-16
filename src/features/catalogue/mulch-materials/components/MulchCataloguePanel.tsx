@@ -13,7 +13,6 @@ import {
   mulchGroups,
   plantTarget,
   plantTargets,
-  withSavedMaterial,
 } from '@/features/catalogue/mulch-materials/utils/mulchList';
 import { PlantDetailNavigator } from '@/features/catalogue/plants/components/PlantDetailNavigator';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
@@ -39,7 +38,7 @@ export function MulchCataloguePanel() {
   }>();
   const [removing, setRemoving] = useState<MulchType | null>(null);
   const [message, setMessage] = useState('');
-  const { data, change, loading, error, reload } = useMulchCatalogue(() => {
+  const { data, loading, error, reload } = useMulchCatalogue(() => {
     setEditing(null);
     setPlantDetail(undefined);
     setRemoving(null);
@@ -52,7 +51,6 @@ export function MulchCataloguePanel() {
     setEditing(null);
   }
   function saved(entry: MulchType) {
-    change((current) => withSavedMaterial(current, entry));
     setEditing((current) => ({ ...current, formKey: current?.formKey ?? entry.id, current: entry }));
     setMessage(t('translation.materialSaved'));
   }
@@ -109,7 +107,6 @@ export function MulchCataloguePanel() {
           onCancel={() => setRemoving(null)}
           onRemove={() => removeMulchType(removing)}
           onRemoved={() => {
-            change((current) => ({ ...current, types: current.types.filter((item) => item.id !== removing.id) }));
             setRemoving(null);
             setMessage(t('catalogue.removed'));
           }}

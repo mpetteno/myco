@@ -30,7 +30,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
   const [guidance, setGuidance] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [removing, setRemoving] = useState<ReferenceRow>();
   const list = useReferenceListState();
-  const { data, change, error, reload } = useReferenceCatalogue(() => setRemoving(undefined));
+  const { data, error, reload } = useReferenceCatalogue(() => setRemoving(undefined));
   const detailScroll = useDetailScroll(!guidance && !!data);
   if (!data) return <ReferenceLoadState error={error} retryLabel={t('catalogue.refresh')} onRetry={reload} />;
   if (guidance)
@@ -52,13 +52,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
         data={data}
         current={editing.current}
         onCancel={() => setEditing(undefined)}
-        onSaved={(row) => {
-          setEditing({ current: row });
-          change((current) => ({
-            ...current,
-            [section]: [...current[section].filter((item) => item.id !== row.id), row],
-          }));
-        }}
+        onSaved={(row) => setEditing({ current: row })}
       />
     );
   const view: ReferenceListView = { data, section, t, display, locale };
@@ -74,15 +68,9 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
     detailScroll.remember();
     setGuidance({ target: target(row), siblings: rows.map(target) });
   }
-  function removed(row: ReferenceRow) {
+  function removed() {
     setRemoving(undefined);
     list.setMessage(t('catalogue.removed'));
-    if (section === 'mulch_categories')
-      change((current) => ({
-        ...current,
-        mulch_categories: current.mulch_categories.filter((item) => item.id !== row.id),
-      }));
-    else reload();
   }
   return (
     <div className="space-y-4">
@@ -93,7 +81,7 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
           section={section}
           name={title(removing)}
           onCancel={() => setRemoving(undefined)}
-          onRemoved={() => removed(removing)}
+          onRemoved={removed}
         />
       )}
       <CatalogueDescription isAdmin={data.isAdmin} />

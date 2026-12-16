@@ -5,7 +5,6 @@ import { CatalogueEntries } from '@/features/catalogue/components/CatalogueEntri
 import type { CatalogueSection, CatalogueSelection } from '@/features/catalogue/components/CatalogueEntries';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
-import { withSavedEntry, withoutEntry } from '@/features/catalogue/plants/utils/plantCatalogueEntries';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -34,7 +33,7 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
   const [editing, setEditing] = useState<{ current?: CatalogueSelection } | null>(null);
   const [detail, setDetail] = useState<{ target: PlantDetailTarget; siblings: readonly PlantDetailTarget[] }>();
   const [message, setMessage] = useState('');
-  const { data, change, loading, error, reload } = usePlantCatalogue(() => {
+  const { data, loading, error, reload } = usePlantCatalogue(() => {
     setEditing(null);
     setRemoving(undefined);
   });
@@ -65,8 +64,7 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
       />
     );
 
-  function saved(key: CatalogueSection, entry: CatalogueSelection) {
-    change((current) => withSavedEntry(current, key, entry));
+  function saved(entry: CatalogueSelection) {
     setEditing({ current: entry });
     setMessage(t('translation.catalogueSaved'));
   }
@@ -97,7 +95,6 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
           entry={removing}
           onCancel={() => setRemoving(undefined)}
           onRemoved={() => {
-            change((current) => withoutEntry(current, section, removing.id));
             setRemoving(undefined);
             setMessage(t('catalogue.removed'));
           }}

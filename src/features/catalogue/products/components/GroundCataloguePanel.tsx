@@ -55,10 +55,7 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
             detailScroll.restore();
             setDetail(undefined);
           }}
-          onSaved={(entry) => {
-            setDetail({ ...detail, current: entry });
-            result.changed();
-          }}
+          onSaved={(entry) => setDetail({ ...detail, current: entry })}
         />
       </div>
     );
@@ -76,7 +73,6 @@ export function GroundCataloguePanel({ section }: { section: GroundSection }) {
           onRemoved={() => {
             setRemoving(undefined);
             setMessage(t('catalogue.removed'));
-            result.retry();
           }}
         />
       )}

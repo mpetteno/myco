@@ -14,6 +14,7 @@ import type {
   TranslatedFields,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
+import { catalogueKey } from '@/features/catalogue/api/queries';
 import { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 import type { TranslationChange } from '@/features/catalogue/localization/api/translationRepository';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -60,7 +61,11 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
   const [fields, setFields] = useState(initial);
   // A translated name was left blank at the last Save.
   const [blank, setBlank] = useState(false);
-  const save = useSave({ save: (changes: readonly TranslationChange[]) => saveEntryTranslations(entry, changes) });
+  // A saved translation is read again with the rest of the catalogue, while the form is still busy.
+  const save = useSave({
+    save: (changes: readonly TranslationChange[]) => saveEntryTranslations(entry, changes),
+    marks: () => [catalogueKey],
+  });
   const { pending, failure } = save;
   const dirty = JSON.stringify(fields) !== JSON.stringify(baseline);
   const disabled = readOnly || !state.data.isAdmin || pending;
@@ -94,7 +99,6 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
     );
     if (outcome.status !== 'saved') return false;
     const rows = outcome.result;
-    rows.forEach(state.saved);
     setOriginal((value) => ({ ...value, ...Object.fromEntries(rows.map((row) => [row.locale, row])) }));
     setBaseline(structuredClone(fields));
     return true;

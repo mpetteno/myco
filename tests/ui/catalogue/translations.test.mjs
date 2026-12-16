@@ -293,21 +293,17 @@ test('field language dialogs save both languages atomically, preserve unrelated 
   assert.equal(fixture.calls.length, 1);
 });
 
-test(
-  'a saved translation is read again with the catalogue, before the dialog closes',
-  { todo: 'red: every catalogue save marks the catalogue (Stage 5)' },
-  async () => {
-    setup();
-    await render();
-    await openName();
-    await type('translation-name', 'Carota nuova');
-    const before = fixture.reads.length;
-    await click('Salva traduzioni');
-    assert.equal(document.querySelector('dialog'), null);
-    assert.ok(fixture.reads.length > before, 'the translations are read from the server again');
-    assert.equal(document.getElementById('saved-reference').textContent, 'Carota nuova');
-  },
-);
+test('a saved translation is read again with the catalogue, before the dialog closes', async () => {
+  setup();
+  await render();
+  await openName();
+  await type('translation-name', 'Carota nuova');
+  const before = fixture.reads.length;
+  await click('Salva traduzioni');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(fixture.reads.length > before, 'the translations are read from the server again');
+  assert.equal(document.getElementById('saved-reference').textContent, 'Carota nuova');
+});
 
 test('failed and pending field-language saves retain both drafts, block duplicate requests and allow explicit conflict reload', async () => {
   setup();

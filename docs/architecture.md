@@ -186,10 +186,11 @@ without the person knowing.
   the flag takes it from the flag's query, and the mulch materials take
   their living choices from the plants query, so neither is asked for twice.
   The flag's read names nobody: the table's row rule shows a person only
-  their own row. For now a save writes its entry into the shared copy and
-  marks the other catalogue reads out of date, which are then read again
-  behind what is shown; **Refresh catalogue** and the import read the whole
-  catalogue again.
+  their own row. Every catalogue save, removal and import marks the whole
+  catalogue out of date and waits, with its form still busy, until the parts
+  on screen were read again (`useCatalogueSaved`); no list is patched by
+  hand. When that read fails the form says the entry was saved and asks for
+  a refresh. **Refresh catalogue** reads the whole catalogue again.
 - **Focus.** The library listens only for the page becoming visible; the
   set-up also tells it when the window gets its focus back. It is the one
   file that listens for focus to read data again

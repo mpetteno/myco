@@ -49,7 +49,10 @@ disagree, caution takes priority and both rules remain available for explanation
 
 Each edit uses its loaded version. A stale save or revoked administrator role
 shows an error and keeps the form open. Return to the catalogue and refresh to
-load the latest entries. When **Remove** is available, the administrator must
+load the latest entries. A save, a removal or an import reads the whole
+catalogue again while its form is still busy, so every open screen shows the
+saved state and the next save starts from it; when that read fails, the form
+says the entry was saved and asks for a refresh. When **Remove** is available, the administrator must
 confirm the named entry and resolve any dependencies. Saved planting and history
 references retain their captured identities.
 
@@ -112,8 +115,9 @@ area fits its own rows and edge clearances. Follow the [planting guide](planting
 for geometry and [mixed crop patterns](mixed-crop-planting.md) for spacing
 between crops in a shared area.
 
-Bed layouts capture the references in use when saved. Refresh a draft's area
-references to adopt current catalogue values. The [mulch guide](mulch.md)
+Bed layouts capture the references in use when saved. An open editor offers
+the catalogue as it is after each catalogue save; selecting an entry again
+adopts its current values. The [mulch guide](mulch.md)
 covers how each area's layers and material references affect its plan.
 
 ## Verification

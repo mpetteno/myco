@@ -239,8 +239,9 @@ or unassigned ground in the working plan prompts consideration of mulch or
 green manure; it does not establish today's physical soil condition. Watering
 and feeding are never labelled overdue without task records.
 
-Editing recomputes advice locally. Returning from history and refreshing
-references reload the evidence, including corrected/deleted records. The
+Editing recomputes advice locally. Returning from history reloads the
+evidence, including corrected/deleted records, and a catalogue save reloads
+the references. The
 advice and the planner's amendments read one shared copy of the garden's
 history. Window focus reads it again only when it is more than a minute old,
 never the catalogue, which every screen reads from one shared copy, and a screen hidden behind another

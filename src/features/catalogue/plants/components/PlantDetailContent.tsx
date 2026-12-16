@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { saveFamily } from '@/features/catalogue/api/catalogueRepository';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
+import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -19,7 +20,8 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
   const [target, setTarget] = useState(initial);
   const [siblings, setSiblings] = useState(initialSiblings);
   // The catalogue every screen shares: a family saved here shows in the list behind.
-  const { data: catalogue, error, reload, change } = usePlantCatalogue(() => {});
+  const { data: catalogue, error, reload } = usePlantCatalogue(() => {});
+  const catalogueSaved = useCatalogueSaved();
   const container = useRef<HTMLDivElement>(null);
   const reveal = useCallback(() => {
     const element = container.current;
@@ -69,11 +71,8 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           onCancel={onBack}
           navigation={links(catalogue)}
           onSave={async (details) => {
-            const saved = await saveFamily(details, family);
-            change((current) => ({
-              ...current,
-              families: current.families.map((item) => (item.id === saved.id ? saved : item)),
-            }));
+            await saveFamily(details, family);
+            await catalogueSaved();
           }}
         />
       ) : (

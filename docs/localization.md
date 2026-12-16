@@ -116,8 +116,9 @@ administrators. Source text without a translation displays the original.
 The translations are one catalogue query, read with `useCatalogueTranslations()`:
 both languages are loaded once per person, independently of the browser locale,
 and shared across the catalogue and editors. Reads paginate with stable
-entity/entry/language order. An ordinary catalogue save marks them out of date,
-so the source revisions are read again behind what is shown. Original text
+entity/entry/language order. Every catalogue save, a translation's included,
+reads them again with the rest of the catalogue before its form is ready, so
+the source revisions follow ordinary catalogue edits. Original text
 stays readable if the request fails, and the dialog offers a retry.
 
 `useCatalogueText()` resolves labels at render time. Lists/search, planting

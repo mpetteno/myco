@@ -12,13 +12,7 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import {
-  markOtherCatalogueReads,
-  plantsKey,
-  plantsQuery,
-  referenceKey,
-  referenceQuery,
-} from '@/features/catalogue/api/queries';
+import { catalogueSaved, plantsKey, plantsQuery, referenceKey, referenceQuery } from '@/features/catalogue/api/queries';
 import type { LoadedCrop } from '@/features/catalogue/plants/types/cropEditorScope';
 import { createCropDraft } from '@/features/catalogue/plants/utils/cropDraft';
 import type { CropDraft } from '@/features/catalogue/plants/utils/cropEditor';
@@ -72,12 +66,10 @@ export function useCropLoad({ cropId, cultivarId }: CropTarget): CropLoad {
       void plants.refetch();
     },
     refresh: async () => {
-      const [data, catalogue] = await Promise.all([
-        reference.refetch({ throwOnError: true }),
-        plants.refetch({ throwOnError: true }),
-      ]);
-      markOtherCatalogueReads(client, referenceKey, plantsKey);
-      if (data.data && catalogue.data) adopt(data.data, catalogue.data);
+      await catalogueSaved(client);
+      const data = client.getQueryData<ReferenceData>(referenceKey);
+      const catalogue = client.getQueryData<Catalogue>(plantsKey);
+      if (data && catalogue) adopt(data, catalogue);
     },
   };
 }

@@ -177,24 +177,20 @@ test('removal prevents duplicate submission and dismissal while the request is p
   assert.equal(document.querySelector('dialog'), null);
 });
 
-test(
-  'a removal reads the catalogue again before its dialog closes',
-  { todo: 'red: every catalogue save marks the catalogue (Stage 5)' },
-  async () => {
-    await open({
-      isAdmin: true,
-      categories: [organic],
-      types: [{ id: 'straw', name: 'Straw', notes: '', version: 1, categoryId: 'organic' }],
-    });
-    const reads = () => globalThis.__fixture.reads.filter((name) => name === 'mulch').length;
-    assert.equal(reads(), 1);
-    await click('Remove Straw');
-    await click('Remove from catalogue');
-    assert.equal(document.querySelector('dialog'), null);
-    assert.equal(reads(), 2);
-    assert.equal(button('Remove Straw'), undefined);
-  },
-);
+test('a removal reads the catalogue again before its dialog closes', async () => {
+  await open({
+    isAdmin: true,
+    categories: [organic],
+    types: [{ id: 'straw', name: 'Straw', notes: '', version: 1, categoryId: 'organic' }],
+  });
+  const reads = () => globalThis.__fixture.reads.filter((name) => name === 'mulch').length;
+  assert.equal(reads(), 1);
+  await click('Remove Straw');
+  await click('Remove from catalogue');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(reads(), 2);
+  assert.equal(button('Remove Straw'), undefined);
+});
 
 test('living mulch is shown without material-management controls and cannot be created manually', async () => {
   await open(

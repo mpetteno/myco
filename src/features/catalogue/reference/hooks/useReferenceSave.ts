@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { Field, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveReference } from '@/features/catalogue/reference/api/referenceRepository';
 import type { ReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
@@ -49,6 +50,7 @@ export function useReferenceSave({
   // The React Compiler cannot compile this: a `try` with `finally`.
   'use no memo';
   const { t } = useI18n();
+  const catalogueSaved = useCatalogueSaved();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [savedEntry, setSavedEntry] = useState(current);
@@ -65,8 +67,9 @@ export function useReferenceSave({
       photo.change();
       setSavedEntry(saved);
       draft.markSaved();
-      setMessage(t('translation.catalogueSaved'));
       onSaved(saved);
+      await catalogueSaved();
+      setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (e) {
       setError(errorText(e, t));

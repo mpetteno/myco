@@ -23,7 +23,7 @@ export function SeedMixturePanel() {
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState<{ current?: SeedMixture }>();
   const [search, setSearch] = useState('');
-  const { data, error, reload, readMixtures, changeMixtures } = useSeedMixtures(() => setRemoving(undefined));
+  const { data, error, reload, readMixtures } = useSeedMixtures(() => setRemoving(undefined));
   if (!data)
     return (
       <div className="space-y-3">
@@ -65,7 +65,6 @@ export function SeedMixturePanel() {
           onCancel={() => setRemoving(undefined)}
           onRemove={() => removeCatalogueEntry('seed_mixture', removing)}
           onRemoved={() => {
-            changeMixtures((current) => current.filter((item) => item.id !== removing.id));
             setRemoving(undefined);
             setMessage(t('catalogue.removed'));
           }}

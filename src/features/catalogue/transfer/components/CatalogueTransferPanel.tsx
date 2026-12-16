@@ -87,10 +87,16 @@ export function CatalogueTransferPanel({ onImported }: { onImported: () => void 
           t('catalogueTransfer.missingTables', { tables: result.missingTables.join(', ') }),
       ].filter(Boolean);
       setPending(undefined);
-      // A successful import turns import off in the database, and the catalogue is read again.
-      imported();
+      // A successful import turns import off in the database, and the catalogue is read again
+      // while the dialog is still busy. A read that fails is said after what was imported.
+      const unread = await imported().then(
+        () => '',
+        (problem: unknown) => message(problem),
+      );
       setStatus(
-        [t('catalogueTransfer.imported', { rows: importedRows(result).toLocaleString(locale) }), ...notes].join(' '),
+        [t('catalogueTransfer.imported', { rows: importedRows(result).toLocaleString(locale) }), ...notes, unread]
+          .filter(Boolean)
+          .join(' '),
       );
       onImported();
     } catch (problem) {

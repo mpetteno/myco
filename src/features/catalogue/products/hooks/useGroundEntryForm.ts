@@ -9,6 +9,7 @@ import type { FormEvent, RefObject } from 'react';
 
 import { validAmount } from '@/domain/catalogue/productCatalogue';
 import type { Product, ProductUnit } from '@/domain/catalogue/productCatalogue';
+import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
 import { saveGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
@@ -86,6 +87,7 @@ export function useGroundEntryForm({
   // The React Compiler cannot compile this: a `try` with `finally`.
   'use no memo';
   const { t } = useI18n();
+  const catalogueSaved = useCatalogueSaved();
   const existingProduct = current && isProduct(current) ? current : undefined;
   const [fields, setFields] = useState(() => initialFields(current));
   const key = fieldsKey(fields);
@@ -141,6 +143,7 @@ export function useGroundEntryForm({
         setOriginal(fieldsKey({ ...fields, name: entry.name, notes: savedNotes }));
       }
       onSaved(entry);
+      await catalogueSaved();
       setMessage(t('translation.catalogueSaved'));
       return true;
     } catch (problem) {

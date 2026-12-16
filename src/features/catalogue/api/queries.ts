@@ -20,10 +20,11 @@ import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mul
 import { loadGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
+import { dataError, toDataError } from '@/shared/errors/dataError';
 import type { Query } from '@/shared/types/query';
 
-// The first word of every catalogue key: it names them all at once.
-const catalogueKey = ['catalogue'] as const;
+/** The first word of every catalogue key: it names them all at once. */
+export const catalogueKey = ['catalogue'] as const;
 
 const administratorKey = ['catalogue', 'administrator'] as const;
 
@@ -35,9 +36,9 @@ export const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
 
 export const referenceKey = ['catalogue', 'reference'] as const;
 
-export const productsKey = ['catalogue', 'products'] as const;
+const productsKey = ['catalogue', 'products'] as const;
 
-export const translationsKey = ['catalogue', 'translations'] as const;
+const translationsKey = ['catalogue', 'translations'] as const;
 
 /** Whether the signed-in person administers the catalogue. */
 export const administratorQuery: Query<boolean> = { queryKey: administratorKey, queryFn: isCatalogueAdmin };
@@ -84,15 +85,17 @@ export const reloadCatalogue = (client: QueryClient): Promise<void> =>
   client.invalidateQueries({ queryKey: catalogueKey });
 
 /**
- * Marks every catalogue read but those under `kept` out of date, after a save brought `kept` up
- * to date itself: the others are read again behind what is shown.
+ * After a catalogue save, removal or import: marks every catalogue read out of date and reads
+ * those on screen again. Resolves once they were read, so the next save starts from the saved
+ * version; rejects, saying that the save worked, when one of them could not be read.
  */
-export function markOtherCatalogueReads(client: QueryClient, ...kept: readonly (readonly string[])[]): void {
-  const current = kept.map((key) => key[1]);
-  void client.invalidateQueries({
-    queryKey: catalogueKey,
-    predicate: (query) => !current.includes(String(query.queryKey[1])),
-  });
+export async function catalogueSaved(client: QueryClient): Promise<void> {
+  await client.invalidateQueries({ queryKey: catalogueKey, refetchType: 'none' });
+  await client
+    .refetchQueries({ queryKey: catalogueKey, type: 'active' }, { throwOnError: true })
+    .catch((problem: unknown) => {
+      throw dataError('translation.savedRefreshFailed', { kind: toDataError(problem).kind });
+    });
 }
 
 // The rows of `load` with the administrator flag, which is read once and then taken from the store.

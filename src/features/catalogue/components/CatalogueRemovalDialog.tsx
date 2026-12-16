@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { useCatalogueSaved } from '@/features/catalogue/hooks/useCatalogueSaved';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -24,6 +25,7 @@ export function CatalogueRemovalDialog({
   // The React Compiler cannot compile this: a `try` with `finally`.
   'use no memo';
   const { t } = useI18n();
+  const catalogueSaved = useCatalogueSaved();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const busy = useRef(false);
@@ -34,6 +36,7 @@ export function CatalogueRemovalDialog({
     setError('');
     try {
       await onRemove();
+      await catalogueSaved();
       onRemoved();
     } catch (problem) {
       setError(errorText(problem, t));
