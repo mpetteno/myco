@@ -36,8 +36,7 @@ Three things run them, so nobody has to remember:
 A lint **error** fails the check. Every rule the code already keeps everywhere
 is an error.
 
-A lint **warning** is a rule the code does not keep everywhere yet. None is
-left today; a new rule that starts as a warning is counted this way.
+A lint **warning** is a rule the code does not keep everywhere yet.
 `scripts/lint/baseline.mjs` counts the warnings of each rule and compares them
 with `lint-baseline.json`:
 
@@ -45,7 +44,14 @@ with `lint-baseline.json`:
 - a count below it fails too, until `npm run lint:baseline` records the lower
   number, so a clean-up cannot be undone unnoticed.
 
-When a rule reaches zero, make it an error in `.oxlintrc.json`.
+When a rule reaches zero, make it an error in `.oxlintrc.json`. A rule newly
+set to `"warn"` is recorded with
+`npm run lint:baseline -- --add-rule="<rule>"`, and a test holds the file to
+exactly the rules set to warn. [`lint-tooling.test.mjs`]
+
+The pre-commit hook stops on errors only, so a new warning is first seen by
+`npm run lint`. [Follow-ups](follow-ups.md) lists what each counted rule still
+finds.
 
 To switch a rule off for one line, write the reason after two dashes:
 `// oxlint-disable-next-line no-magic-numbers -- months of the year`. A disable
@@ -186,6 +192,17 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   together into a reducer with named events (see [State](#state)). A hook
   does not hand out its setters. [lint: `react-budgets/max-props`,
   `react-budgets/max-use-state`]
+  - Every value counts, however it is passed: a prop typed as an object
+    written in place counts as its members, a rest element as what lies
+    behind it, and a props type from another file is read there. A prop is
+    not an object built in the JSX (`handlers={{ … }}`): each value is a prop
+    of its own. [lint: `react-budgets/no-object-literal-props`]
+  - A kit control that passes a browser element's own attributes through
+    (`ComponentProps<'button'>`) is measured by the props it adds.
+  - The rule reads types by their text, through aliases, `@/` and relative
+    imports, `Omit`, `Pick`, `Readonly`, `Partial`, `Required` and
+    `ComponentProps<typeof X>`. A props type it cannot follow is reported:
+    write the props as a type of the app.
 - No component, and no function that returns markup, is defined inside a
   component: React would take it for a new component on every render and drop
   its state. Make it a component in its own file. A prop that takes a function

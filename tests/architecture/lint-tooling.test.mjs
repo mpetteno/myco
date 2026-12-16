@@ -205,6 +205,7 @@ export function helper() { useState(1); useState(2); useState(3); }
     "'useMany' holds 3 useState calls. Maximum allowed is 2.",
     "Component 'Destructured' takes 4 props. Maximum allowed is 3.",
     "Component 'Named' takes 4 props. Maximum allowed is 3.",
+    "The props of component 'Elsewhere' cannot be counted: Imported is not a type the budget reads. Write the props as a type of the app.",
   ]);
 });
 
@@ -230,102 +231,94 @@ function runBudgets(t, rules, files) {
     .sort();
 }
 
-test(
-  'the props budget reads a props type from another file, behind a rest element and inside an inline object',
-  { todo: 'red: the props budget sees what it missed (Stage 5)' },
-  (t) => {
-    const reported = runBudgets(
-      t,
-      { 'react-budgets/max-props': ['warn', { max: 3 }] },
-      {
-        'src/types/panel.ts': [
-          'export type WideProps = { a: string; b: string; c: string; d: string; e: string };',
-          "export type TrimmedProps = Omit<WideProps, 'd' | 'e'>;",
-          '',
-        ].join('\n'),
-        'src/components/Panel.tsx': [
-          "import type { ComponentProps } from 'react';",
-          "import type { TrimmedProps, WideProps } from '@/types/panel';",
-          "import type { WideProps as Nearby } from '../types/panel';",
-          "import { Field } from './Field';",
-          '',
-          'type Four = { a?: string; b?: string; c?: string; d?: string };',
-          '',
-          'export function Imported(props: WideProps) { return props.a; }',
-          'export function Relative(props: Nearby) { return props.a; }',
-          'export function Trimmed(props: TrimmedProps) { return props.a; }',
-          'export function Rest({ a, ...rest }: Four) { return a ?? rest.b; }',
-          'export function Grouped({ a, look }: { a: string; look: { b: string; c: string; d: string } }) { return a + look.b; }',
-          'export function Defaulted({ a }: Four = {}) { return a; }',
-          'export function Wrapped(props: ComponentProps<typeof Imported>) { return props.a; }',
-          "export function Labelled(props: Omit<ComponentProps<typeof Field>, 'label'>) { return props.id; }",
-          '',
-        ].join('\n'),
-        // A kit control passes a browser element's own attributes through: only what it adds is counted.
-        'src/components/Field.tsx': [
-          "import type { ComponentProps } from 'react';",
-          '',
-          "type FieldProps = ComponentProps<'input'> & { id: string; label: string; unit?: string };",
-          '',
-          'export function Field({ id, label, unit, ...props }: FieldProps) { return <input {...props} id={id} title={label + unit} />; }',
-          "export function Note(props: Omit<ComponentPropsWithoutRef<'p'>, 'className'>) { return <p {...props} />; }",
-          '',
-        ].join('\n'),
-        // A type the rule cannot read is refused, so that nothing passes uncounted.
-        'src/components/Unread.tsx': [
-          "import type { Outside } from 'some-package';",
-          '',
-          'export function Packaged(props: Outside) { return props; }',
-          'export function Missing(props: Nowhere) { return props; }',
-          'export function Mapped(props: Record<string, string>) { return props; }',
-          'export function Untyped(props) { return props; }',
-          '',
-        ].join('\n'),
-      },
-    );
+test('the props budget reads a props type from another file, behind a rest element and inside an inline object', (t) => {
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/max-props': ['warn', { max: 3 }] },
+    {
+      'src/types/panel.ts': [
+        'export type WideProps = { a: string; b: string; c: string; d: string; e: string };',
+        "export type TrimmedProps = Omit<WideProps, 'd' | 'e'>;",
+        '',
+      ].join('\n'),
+      'src/components/Panel.tsx': [
+        "import type { ComponentProps } from 'react';",
+        "import type { TrimmedProps, WideProps } from '@/types/panel';",
+        "import type { WideProps as Nearby } from '../types/panel';",
+        "import { Field } from './Field';",
+        '',
+        'type Four = { a?: string; b?: string; c?: string; d?: string };',
+        '',
+        'export function Imported(props: WideProps) { return props.a; }',
+        'export function Relative(props: Nearby) { return props.a; }',
+        'export function Trimmed(props: TrimmedProps) { return props.a; }',
+        'export function Rest({ a, ...rest }: Four) { return a ?? rest.b; }',
+        'export function Grouped({ a, look }: { a: string; look: { b: string; c: string; d: string } }) { return a + look.b; }',
+        'export function Defaulted({ a }: Four = {}) { return a; }',
+        'export function Wrapped(props: ComponentProps<typeof Imported>) { return props.a; }',
+        "export function Labelled(props: Omit<ComponentProps<typeof Field>, 'label'>) { return props.id; }",
+        '',
+      ].join('\n'),
+      // A kit control passes a browser element's own attributes through: only what it adds is counted.
+      'src/components/Field.tsx': [
+        "import type { ComponentProps } from 'react';",
+        '',
+        "type FieldProps = ComponentProps<'input'> & { id: string; label: string; unit?: string };",
+        '',
+        'export function Field({ id, label, unit, ...props }: FieldProps) { return <input {...props} id={id} title={label + unit} />; }',
+        "export function Note(props: Omit<ComponentPropsWithoutRef<'p'>, 'className'>) { return <p {...props} />; }",
+        '',
+      ].join('\n'),
+      // A type the rule cannot read is refused, so that nothing passes uncounted.
+      'src/components/Unread.tsx': [
+        "import type { Outside } from 'some-package';",
+        '',
+        'export function Packaged(props: Outside) { return props; }',
+        'export function Missing(props: Nowhere) { return props; }',
+        'export function Mapped(props: Record<string, string>) { return props; }',
+        'export function Untyped(props) { return props; }',
+        '',
+      ].join('\n'),
+    },
+  );
 
-    assert.deepEqual(reported, [
-      "src/components/Panel.tsx: Component 'Defaulted' takes 4 props. Maximum allowed is 3.",
-      "src/components/Panel.tsx: Component 'Grouped' takes 4 props. Maximum allowed is 3.",
-      "src/components/Panel.tsx: Component 'Imported' takes 5 props. Maximum allowed is 3.",
-      "src/components/Panel.tsx: Component 'Relative' takes 5 props. Maximum allowed is 3.",
-      "src/components/Panel.tsx: Component 'Rest' takes 4 props. Maximum allowed is 3.",
-      "src/components/Panel.tsx: Component 'Wrapped' takes 5 props. Maximum allowed is 3.",
-      "src/components/Unread.tsx: The props of component 'Mapped' cannot be counted: Record<…> is not a type the budget reads. Write the props as a type of the app.",
-      "src/components/Unread.tsx: The props of component 'Missing' cannot be counted: Nowhere is not a type the budget reads. Write the props as a type of the app.",
-      "src/components/Unread.tsx: The props of component 'Packaged' cannot be counted: Outside is not a type the budget reads. Write the props as a type of the app.",
-    ]);
-  },
-);
+  assert.deepEqual(reported, [
+    "src/components/Panel.tsx: Component 'Defaulted' takes 4 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Grouped' takes 4 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Imported' takes 5 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Relative' takes 5 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Rest' takes 4 props. Maximum allowed is 3.",
+    "src/components/Panel.tsx: Component 'Wrapped' takes 5 props. Maximum allowed is 3.",
+    "src/components/Unread.tsx: The props of component 'Mapped' cannot be counted: Record<…> is not a type the budget reads. Write the props as a type of the app.",
+    "src/components/Unread.tsx: The props of component 'Missing' cannot be counted: Nowhere is not a type the budget reads. Write the props as a type of the app.",
+    "src/components/Unread.tsx: The props of component 'Packaged' cannot be counted: Outside is not a type the budget reads. Write the props as a type of the app.",
+  ]);
+});
 
-test(
-  'a prop passed as an object built on the spot is counted',
-  { todo: 'red: props packed into an object are counted (Stage 5)' },
-  (t) => {
-    const reported = runBudgets(
-      t,
-      { 'react-budgets/no-object-literal-props': 'warn' },
-      {
-        'Page.tsx': [
-          'export function Page({ handlers, theme }) {',
-          '  return (',
-          '    <Theme.Provider value={{ theme }}>',
-          '      <Panel handlers={{ open: handlers.open }} look={handlers} style={{ top: 0 }} />',
-          '      <div style={{ top: 0 }} data-look={{ a: 1 }} />',
-          '    </Theme.Provider>',
-          '  );',
-          '}',
-          '',
-        ].join('\n'),
-      },
-    );
+test('a prop passed as an object built on the spot is counted', (t) => {
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/no-object-literal-props': 'warn' },
+    {
+      'Page.tsx': [
+        'export function Page({ handlers, theme }) {',
+        '  return (',
+        '    <Theme.Provider value={{ theme }}>',
+        '      <Panel handlers={{ open: handlers.open }} look={handlers} style={{ top: 0 }} />',
+        '      <div style={{ top: 0 }} data-look={{ a: 1 }} />',
+        '    </Theme.Provider>',
+        '  );',
+        '}',
+        '',
+      ].join('\n'),
+    },
+  );
 
-    assert.deepEqual(reported, [
-      "Page.tsx: 'handlers' of Panel is an object built on the spot. Pass each value as a prop of its own.",
-      "Page.tsx: 'value' of Theme.Provider is an object built on the spot. Pass each value as a prop of its own.",
-    ]);
-  },
-);
+  assert.deepEqual(reported, [
+    "Page.tsx: 'handlers' of Panel is an object built on the spot. Pass each value as a prop of its own.",
+    "Page.tsx: 'value' of Theme.Provider is an object built on the spot. Pass each value as a prop of its own.",
+  ]);
+});
 
 test('a component file exports one component named like the file, and keeps only small private helpers', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));

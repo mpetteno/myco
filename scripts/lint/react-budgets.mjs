@@ -1,9 +1,12 @@
 /*
  * Oxlint plugin for the React rules that no built-in rule covers: how many
- * props a component takes, how many useState calls a component or hook holds,
- * and which components may share a file. .oxlintrc.json sets each rule's level.
+ * props a component takes (props-type.mjs reads them), which props are packed
+ * into an object, how many useState calls a component or hook holds, and which
+ * components may share a file. .oxlintrc.json sets each rule's level.
  * See docs/code-style.md, "React".
  */
+
+import { countProps } from './props-type.mjs';
 
 const DEFAULT_MAX_PROPS = 8;
 const DEFAULT_MAX_USE_STATE = 6;
@@ -26,30 +29,7 @@ const maxProps = {
   meta: { type: 'suggestion', schema: optionsSchema },
   create(context) {
     const max = context.options[0]?.max ?? DEFAULT_MAX_PROPS;
-    const typeAliases = new Map();
     const components = [];
-
-    // Counts the members of an inline props type, or of a type declared in the
-    // same file. A type from elsewhere cannot be counted and is skipped.
-    function memberCount(type, seen = new Set()) {
-      if (!type) return undefined;
-      if (type.type === 'TSTypeLiteral') return type.members.length;
-      if (type.type === 'TSIntersectionType') {
-        const counts = type.types.map((part) => memberCount(part, seen));
-        return counts.includes(undefined) ? undefined : counts.reduce((sum, count) => sum + count, 0);
-      }
-      if (type.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && !type.typeArguments) {
-        const name = type.typeName.name;
-        if (seen.has(name)) return undefined;
-        return memberCount(typeAliases.get(name), new Set(seen).add(name));
-      }
-      return undefined;
-    }
-
-    function propCount(props) {
-      if (props.type === 'ObjectPattern') return props.properties.length;
-      return memberCount(props.typeAnnotation?.typeAnnotation);
-    }
 
     function collect(node) {
       const name = functionName(node);
@@ -57,22 +37,40 @@ const maxProps = {
     }
 
     return {
-      TSTypeAliasDeclaration(node) {
-        typeAliases.set(node.id.name, node.typeAnnotation);
-      },
       FunctionDeclaration: collect,
       FunctionExpression: collect,
       ArrowFunctionExpression: collect,
       // Checked at the end, so a props type declared below its component is known.
-      'Program:exit'() {
+      'Program:exit'(program) {
+        const place = { file: context.filename, root: context.cwd };
         for (const { node, name } of components) {
-          const count = propCount(node.params[0]);
-          if (count === undefined || count <= max) continue;
-          context.report({
-            node: node.id ?? node,
-            message: `Component '${name}' takes ${count} props. Maximum allowed is ${max}.`,
-          });
+          const { count, unreadable } = countProps(node, program, place);
+          const message = unreadable
+            ? `The props of component '${name}' cannot be counted: ${unreadable}. Write the props as a type of the app.`
+            : `Component '${name}' takes ${count} props. Maximum allowed is ${max}.`;
+          if (unreadable || count > max) context.report({ node: node.id ?? node, message });
         }
+      },
+    };
+  },
+};
+
+// A prop whose value is an object written in the JSX packs several props into one, where no budget counts them.
+const noObjectLiteralProps = {
+  meta: { type: 'suggestion' },
+  create(context) {
+    const tagName = (name) =>
+      name.type === 'JSXMemberExpression' ? `${tagName(name.object)}.${name.property.name}` : name.name;
+    return {
+      JSXAttribute(node) {
+        if (node.value?.type !== 'JSXExpressionContainer' || node.value.expression.type !== 'ObjectExpression') return;
+        const tag = tagName(node.parent.name);
+        // A browser element takes `style` as an object, and so does a component that passes it on.
+        if (/^[a-z]/.test(tag) || node.name.name === 'style') return;
+        context.report({
+          node,
+          message: `'${node.name.name}' of ${tag} is an object built on the spot. Pass each value as a prop of its own.`,
+        });
       },
     };
   },
@@ -182,7 +180,12 @@ const componentFile = {
 
 const plugin = {
   meta: { name: 'react-budgets' },
-  rules: { 'component-file': componentFile, 'max-props': maxProps, 'max-use-state': maxUseState },
+  rules: {
+    'component-file': componentFile,
+    'max-props': maxProps,
+    'max-use-state': maxUseState,
+    'no-object-literal-props': noObjectLiteralProps,
+  },
 };
 
 /** Oxlint loads a plugin through its default export. */

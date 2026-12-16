@@ -34,7 +34,10 @@
     "max-params": ["error", { "max": 4 }],
     "max-depth": ["error", { "max": 3 }],
     "no-nested-ternary": "error",
-    "react-budgets/max-props": ["error", { "max": 8 }],
+    // Counted, not errors yet: the props a component takes once groups, rest elements and imported
+    // types are read, and the props packed into an object written in the JSX. Stage 6 ends both.
+    "react-budgets/max-props": ["warn", { "max": 8 }],
+    "react-budgets/no-object-literal-props": "warn",
     "react-budgets/max-use-state": ["error", { "max": 6 }],
 
     // Correctness rules from the React Compiler and type-aware sets.
