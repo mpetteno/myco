@@ -124,7 +124,6 @@ const cases = [
     'MAX_ID_LENGTH',
     seedbed,
     (n) => ({ links: [], manual: [{ plant: { ...plant, name: text(n) }, seeds: 1 }] }),
-    'red: a seedbed plant is limited like a plant snapshot (Stage 4)',
   ],
   [
     'the name of a cultivar in the seedbed',
@@ -134,18 +133,16 @@ const cases = [
       links: [],
       manual: [{ plant: { ...plant, cultivarId: 'c', cultivarName: text(n), cultivarVersion: 1 }, seeds: 1 }],
     }),
-    'red: a seedbed plant is limited like a plant snapshot (Stage 4)',
   ],
   [
     'the bed of a seedbed link',
     'MAX_ID_LENGTH',
     seedbed,
     (n) => ({ links: [{ ...link, bedId: text(n) }], manual: [] }),
-    'red: a seedbed link names a bed and an area like a layout (Stage 4)',
   ],
   [
     'the crop of a seedbed link',
-    'MAX_SEEDBED_TEXT_LENGTH',
+    'MAX_CROP_KEY_LENGTH',
     seedbed,
     (n) => ({ links: [{ ...link, cropKey: text(n) }], manual: [] }),
   ],

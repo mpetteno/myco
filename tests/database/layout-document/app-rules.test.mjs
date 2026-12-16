@@ -102,19 +102,15 @@ const links = [
   ['the same link twice', [link, { ...link }], false],
 ];
 
-test(
-  'the app and the database accept the same seedbed links',
-  { todo: 'red: both link marks are true (Stage 4)' },
-  async () => {
-    const disagreements = [];
-    for (const [what, value, accepted] of links) {
-      const seedbed = { links: value, manual: [] };
-      const answers = {
-        app: app.validDraftSeedbed(seedbed),
-        database: await server('valid_draft_seedbed($1)', seedbed),
-      };
-      if (answers.app !== accepted || answers.database !== accepted) disagreements.push({ what, accepted, ...answers });
-    }
-    assert.deepEqual(disagreements, []);
-  },
-);
+test('the app and the database accept the same seedbed links', async () => {
+  const disagreements = [];
+  for (const [what, value, accepted] of links) {
+    const seedbed = { links: value, manual: [] };
+    const answers = {
+      app: app.validDraftSeedbed(seedbed),
+      database: await server('valid_draft_seedbed($1)', seedbed),
+    };
+    if (answers.app !== accepted || answers.database !== accepted) disagreements.push({ what, accepted, ...answers });
+  }
+  assert.deepEqual(disagreements, []);
+});

@@ -10,6 +10,6 @@ export { MAX_ROW_COMPONENTS } from '@/domain/layout/rowPattern';
 export {
   MAX_DESTINATION_SEEDS,
   MAX_MANUAL_SEEDS,
-  MAX_SEEDBED_TEXT_LENGTH,
+  MAX_CROP_KEY_LENGTH,
   validDraftSeedbed,
 } from '@/domain/seedbed/seedbed';

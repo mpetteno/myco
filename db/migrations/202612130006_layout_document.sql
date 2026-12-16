@@ -23,19 +23,41 @@
 -- Validation
 -- ---------------------------------------------------------------------------
 
-create function private.valid_plant_snapshot(plant jsonb) returns boolean
+-- The fields that name a crop choice: the crop and its version, with its
+-- cultivar if any. A seedbed plant has only these; a plant snapshot adds its
+-- family and distances.
+create function private.valid_crop_identity(plant jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare field text; value numeric;
 begin
   if jsonb_typeof(plant) is distinct from 'object' then return false; end if;
-  foreach field in array array['id','name','familyId','familyName'] loop
+  foreach field in array array['id','name'] loop
     if jsonb_typeof(plant->field) is distinct from 'string' or length(btrim(plant->>field)) not between 1 and 128 then return false; end if;
   end loop;
-  foreach field in array array['typeVersion','familyVersion'] loop
-    if jsonb_typeof(plant->field) is distinct from 'number' then return false; end if;
-    value := (plant->>field)::numeric;
+  if jsonb_typeof(plant->'typeVersion') is distinct from 'number' then return false; end if;
+  value := (plant->>'typeVersion')::numeric;
+  if value < 1 or value <> trunc(value) or value > 9007199254740991 then return false; end if;
+  if plant ?| array['cultivarId','cultivarName','cultivarVersion'] then
+    if jsonb_typeof(plant->'cultivarId') is distinct from 'string' or length(btrim(plant->>'cultivarId')) not between 1 and 128
+      or jsonb_typeof(plant->'cultivarName') is distinct from 'string' or length(btrim(plant->>'cultivarName')) not between 1 and 100
+      or jsonb_typeof(plant->'cultivarVersion') is distinct from 'number' then return false; end if;
+    value := (plant->>'cultivarVersion')::numeric;
     if value < 1 or value <> trunc(value) or value > 9007199254740991 then return false; end if;
+  end if;
+  return true;
+end; $$;
+
+create function private.valid_plant_snapshot(plant jsonb) returns boolean
+language plpgsql immutable set search_path = '' as $$
+declare field text; value numeric;
+begin
+  if not private.valid_crop_identity(plant) then return false; end if;
+  foreach field in array array['familyId','familyName'] loop
+    if jsonb_typeof(plant->field) is distinct from 'string' or length(btrim(plant->>field)) not between 1 and 128 then return false; end if;
   end loop;
+  if jsonb_typeof(plant->'familyVersion') is distinct from 'number' then return false; end if;
+  value := (plant->>'familyVersion')::numeric;
+  if value < 1 or value <> trunc(value) or value > 9007199254740991 then return false; end if;
   foreach field in array array['plantSpacingCm','rowSpacingCm'] loop
     if jsonb_typeof(plant->field)='null' then continue; end if;
     if jsonb_typeof(plant->field) is distinct from 'number' then return false; end if;
@@ -46,13 +68,6 @@ begin
     if jsonb_typeof(plant->'borderDistanceCm') is distinct from 'number' then return false; end if;
     value := (plant->>'borderDistanceCm')::numeric;
     if value < 5 or value > 9007199254740991 or mod(value,5)<>0 then return false; end if;
-  end if;
-  if plant ?| array['cultivarId','cultivarName','cultivarVersion'] then
-    if jsonb_typeof(plant->'cultivarId') is distinct from 'string' or length(btrim(plant->>'cultivarId')) not between 1 and 128
-      or jsonb_typeof(plant->'cultivarName') is distinct from 'string' or length(btrim(plant->>'cultivarName')) not between 1 and 100
-      or jsonb_typeof(plant->'cultivarVersion') is distinct from 'number' then return false; end if;
-    value := (plant->>'cultivarVersion')::numeric;
-    if value < 1 or value <> trunc(value) or value > 9007199254740991 then return false; end if;
   end if;
   return true;
 end; $$;
@@ -483,12 +498,11 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- The `seedbed` part of a draft: `links` mark crops of a rows area to raise as
--- seedlings, `manual` adds seeds beyond what the areas need.
+-- seedlings for transplanting, `manual` adds seeds beyond what the areas need.
 create function private.valid_draft_seedbed(seedbed jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare
   item jsonb;
-  plant jsonb;
   field text;
   quantity numeric;
 begin
@@ -498,34 +512,25 @@ begin
     return false;
   end if;
 
+  -- A link names a bed and an area as a layout does, and a crop key. It is
+  -- always for transplanting; the planner mark, when present, says the
+  -- planner also schedules the sowing.
   for item in select value from jsonb_array_elements(seedbed->'links') loop
     foreach field in array array['bedId', 'areaId', 'cropKey'] loop
       if jsonb_typeof(item->field) is distinct from 'string' or btrim(item->>field) = ''
-        or length(item->>field) > 257 then return false; end if;
+        or length(item->>field) > (case when field = 'cropKey' then 257 else 128 end) then return false; end if;
     end loop;
+    if item->'transplantOnly' is distinct from 'true'::jsonb
+      or (item ? 'sowingManagedInPlanner' and item->'sowingManagedInPlanner' is distinct from 'true'::jsonb) then
+      return false;
+    end if;
   end loop;
 
   for item in select value from jsonb_array_elements(seedbed->'manual') loop
-    plant := item->'plant';
-    foreach field in array array['id', 'name'] loop
-      if jsonb_typeof(plant->field) is distinct from 'string' or btrim(plant->>field) = ''
-        or length(plant->>field) > 257 then return false; end if;
-    end loop;
-    if jsonb_typeof(plant->'typeVersion') is distinct from 'number'
+    if not private.valid_crop_identity(item->'plant')
       or jsonb_typeof(item->'seeds') is distinct from 'number' then return false; end if;
-    quantity := (plant->>'typeVersion')::numeric;
-    if quantity <> trunc(quantity) or quantity not between 1 and 9007199254740991 then return false; end if;
     quantity := (item->>'seeds')::numeric;
     if quantity <> trunc(quantity) or quantity not between 1 and 2147483647 then return false; end if;
-    if plant ?| array['cultivarId', 'cultivarName', 'cultivarVersion'] then
-      foreach field in array array['cultivarId', 'cultivarName'] loop
-        if jsonb_typeof(plant->field) is distinct from 'string' or btrim(plant->>field) = ''
-          or length(plant->>field) > 257 then return false; end if;
-      end loop;
-      if jsonb_typeof(plant->'cultivarVersion') is distinct from 'number' then return false; end if;
-      quantity := (plant->>'cultivarVersion')::numeric;
-      if quantity <> trunc(quantity) or quantity not between 1 and 9007199254740991 then return false; end if;
-    end if;
   end loop;
 
   return not exists (
@@ -558,8 +563,7 @@ begin
   if jsonb_array_length(entries) = 0 then return false; end if;
   for line in select value from jsonb_array_elements(entries) loop
     plant := line->'plant';
-    if not private.valid_draft_seedbed(jsonb_build_object('links','[]'::jsonb,
-      'manual',jsonb_build_array(jsonb_build_object('plant',plant,'seeds',1))))
+    if not private.valid_crop_identity(plant)
       or jsonb_typeof(line->'planned') is distinct from 'number'
       or jsonb_typeof(line->'buffer') is distinct from 'number'
       or jsonb_typeof(line->'sources') is distinct from 'array' then return false; end if;
@@ -578,7 +582,7 @@ begin
     linked := 0;
     for source in select value from jsonb_array_elements(line->'sources') loop
       if jsonb_typeof(source->'bedId') is distinct from 'string' or jsonb_typeof(source->'areaId') is distinct from 'string'
-        or jsonb_typeof(source->'bedName') is distinct from 'string'
+        or jsonb_typeof(source->'bedName') is distinct from 'string' or length(source->>'bedName') > 100
         or jsonb_typeof(source->'areaNumber') is distinct from 'number'
         or jsonb_typeof(source->'count') is distinct from 'number'
         or (scope_bed is not null and scope_bed <> source->>'bedId') then return false; end if;

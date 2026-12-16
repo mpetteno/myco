@@ -415,26 +415,22 @@ test('a transplant batch without whole seedling counts, positions or a seedling 
   );
 });
 
-test(
-  'a seedbed line naming its source bed with more characters than a bed name has cannot be scheduled',
-  { todo: 'red: plan source bed names are limited (Stage 4)' },
-  async () => {
-    const { pattern, ...bounds } = cropArea;
-    const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }]));
-    const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.plant.id, transplantOnly: true }];
-    const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
-    const batch = { positions: ['0:0:0'], cropKey: pattern.plant.id, source: 'external', seedbedCount: 0 };
-    const scheduleFrom = async (bedName) => {
-      const source = { bedId: bed.id, areaId: cropArea.id, bedName, areaNumber: 1, count: 6 };
-      const seedbedPlan = [{ plant: pattern.plant, planned: 6, buffer: 0, sources: [source] }];
-      return schedule(draft, await review(draft), [
-        work('transplant', plantingDate, { ...areaScope, seedbedPlan, transplantBatch: batch }),
-      ]);
-    };
-    await rejectsWith(scheduleFrom('x'.repeat(101)), 'P4502');
-    assert.equal((await scheduleFrom('x'.repeat(100))).length, 1);
-  },
-);
+test('a seedbed line naming its source bed with more characters than a bed name has cannot be scheduled', async () => {
+  const { pattern, ...bounds } = cropArea;
+  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }]));
+  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.plant.id, transplantOnly: true }];
+  const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
+  const batch = { positions: ['0:0:0'], cropKey: pattern.plant.id, source: 'external', seedbedCount: 0 };
+  const scheduleFrom = async (bedName) => {
+    const source = { bedId: bed.id, areaId: cropArea.id, bedName, areaNumber: 1, count: 6 };
+    const seedbedPlan = [{ plant: pattern.plant, planned: 6, buffer: 0, sources: [source] }];
+    return schedule(draft, await review(draft), [
+      work('transplant', plantingDate, { ...areaScope, seedbedPlan, transplantBatch: batch }),
+    ]);
+  };
+  await rejectsWith(scheduleFrom('x'.repeat(101)), 'P4502');
+  assert.equal((await scheduleFrom('x'.repeat(100))).length, 1);
+});
 
 test('a transplant cannot be completed without its planted positions or with a broken seedling count', async () => {
   const { garden, batch, scheduleBatch } = await transplantDraft();

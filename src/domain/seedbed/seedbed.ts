@@ -13,23 +13,24 @@ import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeometry';
 import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
-import { MAX_PREVIEW_PLANTS, plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { MAX_PREVIEW_PLANTS, plantSelectionKey, validCropIdentity } from '@/domain/layout/plantingPlan';
+import type { CropIdentity } from '@/domain/layout/plantingPlan';
 import type { Mutable } from '@/shared/types/mutable';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-export type SeedbedPlant = Pick<
-  PlantSnapshot,
-  'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
->;
+export type SeedbedPlant = CropIdentity;
 
+/** A crop of a row area raised as seedlings for transplanting; the planner mark says the planner also schedules its sowing. */
 export type SeedbedLink = {
   readonly bedId: string;
   readonly areaId: string;
   readonly cropKey: string;
-  readonly transplantOnly?: true;
+  readonly transplantOnly: true;
   readonly sowingManagedInPlanner?: true;
 };
+
+/** The crop of a row area a link points to. */
+export type SeedbedLinkTarget = Pick<SeedbedLink, 'bedId' | 'areaId' | 'cropKey'>;
 
 export type ManualSowing = { readonly plant: SeedbedPlant; readonly seeds: number };
 
@@ -70,10 +71,10 @@ export const MAX_MANUAL_SEEDS = DATABASE_INTEGER_MAX;
 /** With the lowest survival, one seed in a hundred, every plant of a plan needs a hundred seeds. */
 export const MAX_DESTINATION_SEEDS = MAX_PREVIEW_PLANTS * FULL_PERCENT;
 
-/** The longest text in one field of a seedbed entry: a crop key, two identifiers joined by one character. */
-export const MAX_SEEDBED_TEXT_LENGTH = 2 * MAX_ID_LENGTH + 1;
+/** The longest crop key: a crop's and a cultivar's identifiers joined by one character. */
+export const MAX_CROP_KEY_LENGTH = 2 * MAX_ID_LENGTH + 1;
 
-export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLink): string =>
+export const seedbedLinkKey = ({ bedId, areaId, cropKey }: SeedbedLinkTarget): string =>
   JSON.stringify([bedId, areaId, cropKey]);
 
 export function seedbedRecommendation(
@@ -149,35 +150,30 @@ export function summarizeSeedbed(
 }
 
 export function validDraftSeedbed(value: DraftSeedbed): boolean {
-  const validText = (text: unknown) =>
-    typeof text === 'string' && text.trim().length > 0 && text.length <= MAX_SEEDBED_TEXT_LENGTH;
-  const validVersion = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
+  const validText = (text: unknown, limit: number) =>
+    typeof text === 'string' && text.trim().length > 0 && text.length <= limit;
   if (!value || !Array.isArray(value.links) || !Array.isArray(value.manual)) return false;
   if (
     !value.links.every(
       (link) =>
         link &&
-        [link.bedId, link.areaId, link.cropKey].every(validText) &&
-        (link.transplantOnly === undefined || link.transplantOnly === true) &&
+        validText(link.bedId, MAX_ID_LENGTH) &&
+        validText(link.areaId, MAX_ID_LENGTH) &&
+        validText(link.cropKey, MAX_CROP_KEY_LENGTH) &&
+        link.transplantOnly === true &&
         (link.sowingManagedInPlanner === undefined || link.sowingManagedInPlanner === true),
     )
   )
     return false;
   if (
-    !value.manual.every((entry) => {
-      const plant = entry?.plant;
-      return (
-        plant &&
-        validText(plant.id) &&
-        validText(plant.name) &&
-        validVersion(plant.typeVersion) &&
-        (plant.cultivarId !== undefined || plant.cultivarName !== undefined || plant.cultivarVersion !== undefined
-          ? validText(plant.cultivarId) && validText(plant.cultivarName) && validVersion(plant.cultivarVersion)
-          : true) &&
-        validVersion(entry.seeds) &&
-        entry.seeds <= MAX_MANUAL_SEEDS
-      );
-    })
+    !value.manual.every(
+      (entry) =>
+        entry &&
+        validCropIdentity(entry.plant) &&
+        Number.isSafeInteger(entry.seeds) &&
+        entry.seeds > 0 &&
+        entry.seeds <= MAX_MANUAL_SEEDS,
+    )
   )
     return false;
   return (

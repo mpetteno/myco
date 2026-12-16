@@ -144,7 +144,11 @@ planned from its card, not here.
 
 Draft seedbed edits save the area links and manual sowing counts with the named
 draft and use the garden's sharing permissions. An area link marks a crop as
-transplanted; the seeds for it are planned with the transplant. Regional sowing suggestions are calculated for the
+transplanted; the seeds for it are planned with the transplant. Every link is
+saved with `transplantOnly: true`, and with `sowingManagedInPlanner: true` when
+the planner also schedules the sowing; the app and the database refuse any other
+value. A seedbed crop is checked as in a plant snapshot: its name and ids stop at
+128 characters and its cultivar's name at 100. Regional sowing suggestions are calculated for the
 selected date. The Actual state balance is calculated from recorded events.
 Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you
