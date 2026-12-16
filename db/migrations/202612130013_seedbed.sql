@@ -3,30 +3,8 @@
 -- Each event adds to or takes from the stock of one or more crops: a sowing,
 -- a transplant into a bed, a loss or a discard. The stock of a crop on a day is
 -- the running total of its events, and it may never go below zero.
-
-create table public.garden_seedbed_events (
-  id uuid primary key,
-  garden_id uuid not null references public.gardens(id) on delete cascade,
-  -- The activity that caused the event; one event per activity.
-  activity_id uuid not null unique references public.garden_activities(id) on delete cascade,
-  -- For a transplant, the record of the bed it went into. The event follows
-  -- that record's date and deletion.
-  record_id uuid unique references public.garden_records(id) on delete cascade,
-  event_order bigint generated always as identity,
-  event_date date not null check (event_date between date '0001-01-01' and date '9999-12-31'),
-  kind text not null check (kind in ('seedbed_sowing', 'transplant', 'seedbed_loss', 'seedbed_discard')),
-  notes private.notes_text not null,
-  -- [{ crop, sown, transplanted, lost, discarded, area? }]
-  changes jsonb not null check (jsonb_typeof(changes) = 'array'),
-  deleted_at timestamptz,
-  constraint garden_seedbed_events_record check ((record_id is not null) = (kind = 'transplant'))
-);
-create index garden_seedbed_events_garden_idx on public.garden_seedbed_events(garden_id, event_order);
-
-alter table public.garden_seedbed_events enable row level security;
-create policy garden_seedbed_events_read on public.garden_seedbed_events for select to authenticated
-  using (garden_id = any (array(select private.my_garden_ids())));
-grant select on public.garden_seedbed_events to authenticated;
+--
+-- Its table is in the garden_tables migration.
 
 create function private.check_seedbed_balance(p_garden_id uuid) returns void
 language plpgsql set search_path = '' as $$

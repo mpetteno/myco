@@ -58,19 +58,25 @@ repository or an Edge Function. A helper belongs in `private`.
 
 | File | Contents |
 | --- | --- |
-| `…0001_foundation` | Schemas, closed default privileges, settings, request hashing |
+| `…0001_foundation` | Schemas, closed default privileges, settings, request hashing, shared limits |
 | `…0002_photos` | `photo_uploads` and the staging, attaching and cleanup of photos |
-| `…0003_catalogue` | Catalogue tables, translations, administrator functions |
-| `…0004_catalogue_transfer` | Catalogue export and import |
-| `…0005_gardens` | Gardens, members, sharing |
-| `…0006_layout_document` | Validators and readers for the layout JSON, and the change model |
-| `…0007_drafts` | Named drafts |
-| `…0008_records` | Dated records, corrections, plant outcomes, composters |
-| `…0009_activities` | Draft review, scheduling, revising and unplanning activities |
-| `…0010_seedbed` | Seedbed events and balance |
-| `…0011_completion` | Completing and directly recording activities |
-| `…0012_notes` | Notes and their photos |
-| `…0013_calendar_sync` | Calendar subscriptions and the feed |
+| `…0003_catalogue` | Catalogue tables, translations, triggers, access and photos |
+| `…0004_catalogue_editing` | Removing entries and saving those that span several rows |
+| `…0005_catalogue_transfer` | Catalogue export and import |
+| `…0006_gardens` | Gardens, members, sharing |
+| `…0007_layout_document` | The checks of the layout JSON |
+| `…0008_layout_changes` | Reading a scene, and the change model |
+| `…0009_garden_tables` | Every table of a garden's drafts, records, activities, seedbed, notes and calendar feed |
+| `…0010_drafts` | Named drafts |
+| `…0011_records` | Dated records, corrections, plant outcomes, composters |
+| `…0012_activities` | Draft review, scheduling, revising and unplanning activities, planner rows |
+| `…0013_seedbed` | Seedbed events and balance |
+| `…0014_completion` | Completing and directly recording activities |
+| `…0015_notes` | Notes and their photos |
+| `…0016_calendar_sync` | Calendar subscriptions and the feed |
+
+Nothing refers to an object defined later: a file uses only what an earlier
+file, or an earlier part of the same file, defines.
 
 ## Tables
 

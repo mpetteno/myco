@@ -269,7 +269,7 @@ these folders or uses another category's harness. It also checks the name of
 the area folder. A unit test's area is a folder of `src/domain`, a UI or
 repository test's area a folder of `src/features`, and either may be
 `shared`. A database test's folder is named after a migration:
-`202612130009_activities.sql` gives `tests/database/activities/`. Beside its
+`202612130012_activities.sql` gives `tests/database/activities/`. Beside its
 tests, an area folder may hold the `*-modules.ts` files they build. To run
 one file, use
 `node --test tests/database/activities/draft-activity-planner.test.mjs`.

@@ -5,33 +5,8 @@
 -- and the signature is the credential. Resetting replaces the feed id and so
 -- revokes the old address. The calendar-sync Edge Function signs addresses and
 -- reads the feed with the service role.
-
--- A feed's filters name at least one known value, each once.
-create function private.valid_calendar_filter(p_values text[], p_known text[]) returns boolean
-language sql immutable set search_path = '' as $$
-  select coalesce(cardinality(p_values) > 0 and array_ndims(p_values) = 1 and p_values <@ p_known
-    and cardinality(p_values) = (select count(distinct value) from unnest(p_values) value), false)
-$$;
-
-create function private.valid_calendar_statuses(p_statuses text[]) returns boolean
-language sql immutable set search_path = '' as $$
-  select private.valid_calendar_filter(p_statuses, array['planned', 'completed'])
-$$;
-
-create function private.valid_calendar_activity_types(p_activity_types text[]) returns boolean
-language sql immutable set search_path = '' as $$
-  select private.valid_calendar_filter(p_activity_types, array['layout', 'planting', 'mulch', 'care', 'harvest',
-    'other', 'seedbed_sowing', 'transplant', 'seedbed_loss', 'seedbed_discard'])
-$$;
-
-create table public.garden_calendar_subscriptions (
-  garden_id uuid primary key references public.gardens(id) on delete cascade,
-  owner_id uuid not null references auth.users(id) on delete cascade,
-  feed_id uuid not null unique default gen_random_uuid(),
-  statuses text[] not null check (private.valid_calendar_statuses(statuses)),
-  activity_types text[] not null check (private.valid_calendar_activity_types(activity_types))
-);
-alter table public.garden_calendar_subscriptions enable row level security;
+--
+-- Its table is in the garden_tables migration.
 
 -- The subscription of a garden the caller owns, or an empty row when it has
 -- none. A change locks the garden, so changes to one feed run one at a time.

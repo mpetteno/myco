@@ -1,38 +1,7 @@
 -- Notes: dated observations about the garden, a bed, an area, a composter,
 -- the seedbed or one of its crops, with an optional photo.
-
-create table public.garden_notes (
-  id uuid primary key,
-  garden_id uuid not null references public.gardens(id) on delete cascade,
-  target_kind text not null,
-  target_id text,
-  bed_id text,
-  -- Kept so the note still says what it was about after the target is gone.
-  target_label text,
-  observed_on date not null check (observed_on between date '0001-01-01' and date '9999-12-31'),
-  body text not null check (body ~ '[^[:space:]]' and char_length(body) <= 5000),
-  category text check (category in ('observation', 'pest', 'growth', 'harvest', 'maintenance')),
-  photo_path text unique references public.photo_uploads(path),
-  version bigint not null default 1 check (version > 0),
-  author_id uuid references auth.users(id) on delete set null,
-  created_at timestamptz not null default now(),
-  last_request_id uuid not null,
-  last_request_actor uuid references auth.users(id) on delete set null,
-  last_request_hash text not null,
-  constraint garden_notes_target_shape check (coalesce(case
-    when target_kind in ('garden', 'seedbed') then target_id is null and bed_id is null and target_label is null
-    when target_kind in ('bed', 'composter', 'seedbed_crop') then target_id <> '' and bed_id is null
-      and char_length(target_label) between 1 and 300
-    when target_kind = 'area' then target_id <> '' and bed_id <> '' and char_length(target_label) between 1 and 300
-  end, false))
-);
-create index garden_notes_feed_idx on public.garden_notes(garden_id, observed_on desc, created_at desc, id desc);
-create index garden_notes_target_idx on public.garden_notes(garden_id, target_kind, target_id, bed_id);
-
-alter table public.garden_notes enable row level security;
-create policy garden_notes_read on public.garden_notes for select to authenticated
-  using (garden_id = any (array(select private.my_garden_ids())));
-grant select on public.garden_notes to authenticated;
+--
+-- Its table is in the garden_tables migration.
 
 -- A photo nobody refers to any more is left for cleanup.
 create function private.retire_note_photo() returns trigger

@@ -151,9 +151,9 @@ Rules for migration files:
   and to the lists in `tests/database/catalogue-transfer/transfer.test.mjs`. That test
   fails for any unclassified `public` table.
 
-The schema starts from a baseline of 13 files dated 13 December 2026, one per
-domain. [Database](database.md) maps what each file holds, the tables, the
-functions the app calls and the error codes.
+The schema starts from a baseline of 16 files dated 13 December 2026, in the
+order they depend on each other. [Database](database.md) maps what each file
+holds, the tables, the functions the app calls and the error codes.
 
 ## Catalogue transfer
 
