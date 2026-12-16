@@ -23,7 +23,7 @@ export type MulchEstimateMode = 'bulk' | 'sheet';
 export type MulchEstimateSettings = { readonly estimateMode?: MulchEstimateMode; readonly defaultDepthCm?: number };
 
 /** The role marks the one material the app itself places: the cuttings a green manure leaves behind. */
-export type MulchRole = 'green_manure_cuttings';
+export type MulchRole = 'green_manure_cuttings' | 'compost';
 
 export type MulchType = MulchEstimateSettings & {
   readonly id: string;

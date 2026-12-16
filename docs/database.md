@@ -78,7 +78,7 @@ repository or an Edge Function. A helper belongs in `private`.
 
 | Table | Purpose |
 | --- | --- |
-| `gardens` | Name, owner, location and the size a garden starts with. The layout is not stored here. |
+| `gardens` | Name, owner, location and the size a garden starts with. The layout is not stored here. The owner defaults to the person creating the garden. |
 | `garden_members` | Editors the owner shared the garden with. |
 
 ### Planning and history
@@ -127,7 +127,7 @@ of a garden and a member's account are indexed, for the garden list.
 | `companion_rules`, `rotation_rules` | Relationships between families, crops and cultivars. |
 | `calendar_profiles`, `calendar_coverage`, `plant_calendar_entries`, `calendar_windows` | Growing calendars and the regions each one covers. |
 | `seed_mixtures`, `seed_mixture_components` | Seed mixes for broadcast sowing. |
-| `mulch_categories`, `mulch_types` | Mulch materials. `mulch_types.role` marks the one material the app places itself: `green_manure_cuttings`. |
+| `mulch_categories`, `mulch_types` | Mulch materials. `mulch_types.role` marks the materials the app knows: `green_manure_cuttings`, which it places itself, and `compost`, which bed preparation counts as organic cover. |
 | `product_categories`, `products`, `preparation_rates` | Products and default application rates. |
 | `catalogue_translations` | Translated text for any catalogue entry, keyed by `(entity, entry_id, locale)`. `entity` is the entry's table name. |
 | `catalogue_administrators` | Users who may edit the catalogue. |

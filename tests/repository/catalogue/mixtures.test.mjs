@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 
+import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { cappedTables, fakeSupabase } from '../../support/supabase-client.mjs';
 const repo = await loadModule('tests/repository/catalogue/mixture-modules.ts', 'mixture-repository');
@@ -21,8 +22,8 @@ test('mixtures load crop/cultivar components in composition order and save atomi
   const mixtures = await repo.loadSeedMixtures();
   assert.equal(mixtures[0].version, 4);
   assert.deepEqual(mixtures[0].components, [{ plantTypeId: 'crop', cultivarId: 'cultivar', percentage: 100 }]);
-  const { requests } = fakeSupabase(() => ({ data: 'mix' }));
-  await repo.saveSeedMixture(details, { id: 'mix', version: 4 });
+  const { requests } = fakeSupabase(() => ({ data: functionRow('seed_mixtures', { id: 'mix', version: 5 }) }));
+  assert.equal(await repo.saveSeedMixture(details, { id: 'mix', version: 4 }), 'mix');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_seed_mixture');
   assert.deepEqual(requests[0].body, {

@@ -6,7 +6,8 @@
 
 create table public.gardens (
   id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null references auth.users(id) on delete cascade,
+  -- The person creating the garden; the row policy refuses anyone else.
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   name text not null check (length(btrim(name)) between 1 and 100),
   -- Size of the empty garden before anything is recorded.
   width_cm bigint not null check (width_cm between 5 and 9007199254740991 and width_cm % 5 = 0),

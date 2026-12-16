@@ -97,8 +97,8 @@ create table public.product_categories (
   name text not null check (length(btrim(name)) between 1 and 100),
   rate_amount numeric,
   rate_unit text,
-  -- Marks the category bed preparation uses for this kind of amendment. Set by
-  -- the catalogue import, not editable in the app.
+  -- Marks the category bed preparation uses for this kind of amendment. Not
+  -- editable in the app: it comes with the catalogue file.
   preparation_kind text unique check (preparation_kind in ('fertilizer', 'manure', 'compost', 'soil_amendment')),
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
@@ -166,8 +166,9 @@ create table public.mulch_types (
   estimate_mode text,
   default_depth_cm numeric,
   -- The material a built-in workflow uses: cutting a green manure leaves
-  -- 'green_manure_cuttings' on the bed.
-  role text unique check (role in ('green_manure_cuttings')),
+  -- 'green_manure_cuttings' on the bed, and bed preparation counts 'compost'
+  -- as organic cover.
+  role text unique check (role in ('green_manure_cuttings', 'compost')),
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -936,10 +937,11 @@ $$;
 
 create function public.save_seed_mixture(
   p_mixture_id uuid, p_expected_version bigint, p_details jsonb, p_components jsonb
-) returns uuid
+) returns public.seed_mixtures
 language plpgsql security definer set search_path = '' as $$
 declare
   mixture uuid;
+  saved public.seed_mixtures;
   item jsonb;
   place integer := 0;
   loaded_version bigint;
@@ -987,7 +989,8 @@ begin
       (item->>'weight_percent')::numeric, place);
     place := place + 1;
   end loop;
-  return mixture;
+  select * into saved from public.seed_mixtures where id = mixture;
+  return saved;
 end;
 $$;
 

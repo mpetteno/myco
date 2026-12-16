@@ -129,17 +129,14 @@ test('anonymous users are denied and the existing administrator role can be gran
   );
 });
 
-test(
-  'one mulch material can carry the compost role',
-  { todo: 'red: functions return what callers need (Stage 4)' },
-  async () => {
-    await db.as(null);
-    const add = (name) =>
-      db.query("insert into public.mulch_types(name,category_id,role) values ($1,$2,'compost') returning role", [
-        name,
-        organic,
-      ]);
-    assert.equal((await add('Compost')).rows[0].role, 'compost');
-    await rejectsWith(add('More compost'), '23505');
-  },
-);
+test('one mulch material can carry the compost role', async () => {
+  await db.as(null);
+  const marked = await db.query(
+    "update public.mulch_types set role='compost' where lower(btrim(name))='compost' returning role",
+  );
+  assert.deepEqual(marked.rows, [{ role: 'compost' }]);
+  await rejectsWith(
+    db.query("insert into public.mulch_types(name,category_id,role) values ('More compost',$1,'compost')", [organic]),
+    '23505',
+  );
+});

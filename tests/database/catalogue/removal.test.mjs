@@ -497,7 +497,7 @@ test('an entry removed already: removing it again succeeds quietly, and saving i
     const components = JSON.stringify([{ plant_type_id: crop.id, cultivar_id: null, weight_percent: 100 }]);
     const details = '{"name":"Spring","notes":""}';
     await db.as(admin);
-    const mixtureId = (await db.query('select public.save_seed_mixture(null,null,$1,$2) as id', [details, components]))
+    const mixtureId = (await db.query('select * from public.save_seed_mixture(null,null,$1,$2)', [details, components]))
       .rows[0].id;
     const mixture = (await db.query('select * from public.seed_mixtures where id=$1', [mixtureId])).rows[0];
     for (const [name, row] of [

@@ -129,6 +129,14 @@ export const functionRows = {
     actor_id: user,
     request_hash: 'hash',
   },
+  seed_mixtures: {
+    id: '0f6f1c6e-1a39-4c4a-9a0e-6c1c7b1c0060',
+    name: 'Cover mix',
+    notes: '',
+    version: 1,
+    created_at: '2026-04-01T08:00:00+00:00',
+    updated_at: '2026-04-01T08:00:00+00:00',
+  },
   list_garden_draft_creators: { user_id: user, display_label: 'Owner' },
   list_garden_members: { user_id: user, email: 'editor@example.test' },
 };

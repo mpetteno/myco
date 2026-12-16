@@ -47,7 +47,7 @@ const composition = () => [
 ];
 
 const save = (id = null, version = null, components = composition(), name = 'Mix') =>
-  db.query('select public.save_seed_mixture($1,$2,$3,$4) as id', [id, version, { name, notes: '' }, components]);
+  db.query('select * from public.save_seed_mixture($1,$2,$3,$4)', [id, version, { name, notes: '' }, components]);
 
 const serverValid = async (plan) =>
   (await db.query('select private.valid_area_plans($1) as valid', [JSON.stringify([{ ...bed, areaPlan: plan }])]))
@@ -213,26 +213,22 @@ test('area plans are checked when a draft is saved and when it is recorded', asy
   await rejectsWith(db.query('update public.garden_records set scene=$1 where id=$2', [invalid, record.id]), '23514');
 });
 
-test(
-  'a saved mixture comes back as its row, with the version the next save names',
-  { todo: 'red: functions return what callers need (Stage 4)' },
-  async () => {
-    await db.as(admin);
-    const saved = async (id, version, name) =>
-      (
-        await db.query('select * from public.save_seed_mixture($1,$2,$3,$4)', [
-          id,
-          version,
-          { name, notes: '' },
-          composition(),
-        ])
-      ).rows[0];
-    const stored = async (id) => (await db.query('select * from public.seed_mixtures where id=$1', [id])).rows[0];
-    const created = await saved(null, null, 'Returned mix');
-    assert.equal(created.name, 'Returned mix');
-    assert.deepEqual(created, await stored(created.id));
-    const edited = await saved(created.id, created.version, 'Returned mix, edited');
-    assert.equal(edited.id, created.id);
-    assert.deepEqual(edited, await stored(created.id));
-  },
-);
+test('a saved mixture comes back as its row, with the version the next save names', async () => {
+  await db.as(admin);
+  const saved = async (id, version, name) =>
+    (
+      await db.query('select * from public.save_seed_mixture($1,$2,$3,$4)', [
+        id,
+        version,
+        { name, notes: '' },
+        composition(),
+      ])
+    ).rows[0];
+  const stored = async (id) => (await db.query('select * from public.seed_mixtures where id=$1', [id])).rows[0];
+  const created = await saved(null, null, 'Returned mix');
+  assert.equal(created.name, 'Returned mix');
+  assert.deepEqual(created, await stored(created.id));
+  const edited = await saved(created.id, created.version, 'Returned mix, edited');
+  assert.equal(edited.id, created.id);
+  assert.deepEqual(edited, await stored(created.id));
+});
