@@ -1,9 +1,12 @@
 /*
  * Reads a garden's named drafts and calls the database functions that save, close and delete
- * them. Each save names the version the person saw, so a stale draft is refused. See docs/database.md.
+ * them, with the planner's rows each draft keeps. Each save names the version the person saw,
+ * so a stale draft or list is refused. See docs/database.md.
  */
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
+import type { SavedPlanRow } from '@/domain/activities/plannerRows';
+import type { WorkItem } from '@/domain/activities/taskWork';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { validationError } from '@/shared/errors/gardenErrors';
@@ -21,6 +24,9 @@ export type DraftChange = {
   readonly title: string;
   readonly document: GardenDocument;
 };
+
+/** The planner's rows of a draft that are not scheduled yet, and the version of their list: none before a save. */
+export type DraftActivities = { readonly version: number | undefined; readonly rows: readonly SavedPlanRow[] };
 
 const draftColumns = 'id,garden_id,title,version,created_at,updated_at,created_by,closed_at';
 
@@ -109,6 +115,81 @@ export async function setDraftClosed(current: GardenDraftSummary, closed: boolea
   if (error) throw timelineError(error);
   return summary(data as Row);
 }
+
+export async function loadDraftActivities(draftId: string): Promise<DraftActivities> {
+  const { data, error } = await getSupabaseClient()
+    .from('garden_draft_activities')
+    .select('activities,version')
+    .eq('draft_id', draftId)
+    .maybeSingle();
+  if (error) throw timelineError(error);
+  return data ? activityList(data) : { version: undefined, rows: [] };
+}
+
+/**
+ * Saves the whole list for the draft version the planner shows; `currentVersion` is the list's version as it
+ * was loaded. Only the fields of a saved row go out, without empty checklist items.
+ */
+export async function saveDraftActivities(
+  draft: Pick<GardenDraftSummary, 'gardenId' | 'id' | 'version'>,
+  currentVersion: number | undefined,
+  rows: readonly SavedPlanRow[],
+  requestId: string,
+): Promise<DraftActivities> {
+  const { data, error } = await getSupabaseClient()
+    .rpc('save_garden_draft_activities', {
+      p_garden_id: draft.gardenId,
+      p_draft_id: draft.id,
+      p_draft_version: draft.version,
+      p_expected_version: currentVersion ?? null,
+      p_request_id: requestId,
+      p_activities: rows.map(storedRow),
+    })
+    .single();
+  if (error) throw timelineError(error);
+  return activityList(data as Row);
+}
+
+const activityList = (row: Row): DraftActivities => ({
+  version: Number(row.version),
+  rows: row.activities as SavedPlanRow[],
+});
+
+const filledItems = (items: readonly WorkItem[] | undefined) => items?.filter((item) => item.text.trim());
+
+// A row as the list keeps it: each field named, so what only the screen uses stays behind.
+const storedRow = (row: SavedPlanRow): SavedPlanRow => {
+  const manure = row.greenManureDraft;
+  const cut = manure?.cutDetails;
+  return {
+    id: row.id,
+    activityType: row.activityType,
+    activityKey: row.activityKey,
+    bedId: row.bedId,
+    areaId: row.areaId,
+    plannedDate: row.plannedDate,
+    title: row.title,
+    notes: row.notes,
+    workRecap: row.workRecap,
+    workItems: filledItems(row.workItems),
+    greenManureDraft: manure && {
+      profile: manure.profile,
+      cutDate: manure.cutDate,
+      nextCropDate: manure.nextCropDate,
+      cutDetails: cut && {
+        title: cut.title,
+        notes: cut.notes,
+        workRecap: cut.workRecap,
+        workItems: filledItems(cut.workItems),
+      },
+    },
+    greenManureCut: row.greenManureCut,
+    transplantCropKey: row.transplantCropKey,
+    transplantBatch: row.transplantBatch,
+    sowingBatchId: row.sowingBatchId,
+    sowingPlan: row.sowingPlan,
+  };
+};
 
 const summary = (row: Row): GardenDraftSummary => ({
   id: String(row.id),

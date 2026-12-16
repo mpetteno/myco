@@ -27,6 +27,7 @@ const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, x
 const owned = [
   'garden_members',
   'garden_drafts',
+  'garden_draft_activities',
   'garden_records',
   'garden_record_revisions',
   'garden_composter_readings',
@@ -62,6 +63,14 @@ async function fill(id) {
     crypto.randomUUID(),
     'Plan',
     scene,
+  ]);
+  // Recording the whole draft empties its planner list but keeps the list.
+  await db.query('select public.save_garden_draft_activities($1,$2,$3,null,$4,$5)', [
+    id,
+    draft.id,
+    draft.version,
+    crypto.randomUUID(),
+    JSON.stringify([{ id: 'row-1', activityType: 'care', bedId: 'bed-a', plannedDate: '', title: '', notes: '' }]),
   ]);
   const today = (await one("select (now() at time zone 'UTC')::date::text as day")).day;
   const recorded = await one("select * from public.record_garden_draft($1,$2,$3,$4,$5,$6,$7,$8,$9,'UTC')", [

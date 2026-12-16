@@ -91,6 +91,7 @@ like after work was done on a date.
 | Table | Purpose |
 | --- | --- |
 | `garden_drafts` | Named, versioned plans. `document` is the layout JSON. |
+| `garden_draft_activities` | The planner's rows of a draft that are not scheduled yet: one versioned list per draft, which every member sees and edits. |
 | `garden_activities` | Planned, completed and cancelled work. `activity_changes` holds the frozen changes; `planned_snapshot` the draft they came from. |
 | `garden_activity_receipts` | One row per scheduling request, so a retry returns the same activities. |
 | `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. |
@@ -110,8 +111,9 @@ Every foreign key that deletes or clears garden rows has an index whose leading
 columns are the key's, so deleting a garden, a draft or a sowing does not scan
 whole tables; a test in `database-surface.test.mjs` checks this. The foreign
 keys to user accounts have none on purpose: they act only when an account is
-deleted. They are the 11 columns that say who did something:
-`garden_drafts.created_by` and `.last_request_actor`, `garden_records.actor_id`
+deleted. They are the 12 columns that say who did something:
+`garden_drafts.created_by` and `.last_request_actor`,
+`garden_draft_activities.last_request_actor`, `garden_records.actor_id`
 and `.last_request_actor`, `garden_record_revisions.corrected_by`,
 `garden_composter_readings.actor_id`, `garden_activities.last_request_actor`,
 `garden_activity_receipts.actor_id`, `garden_notes.author_id` and
@@ -153,7 +155,7 @@ Every one checks that the caller may act on the garden or the catalogue.
 | --- | --- |
 | Gardens | `delete_garden`, `share_garden`, `unshare_garden`, `list_garden_members` |
 | Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators` |
-| Planning | `review_garden_draft`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
+| Planning | `review_garden_draft`, `save_garden_draft_activities`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
 | Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
@@ -168,6 +170,14 @@ nothing otherwise. It and `record_garden_activity` answer `{ activity, record }`
 the record the work made, or null when nothing in the garden changed.
 `review_garden_draft` says in `recorded` whether its draft version is already
 recorded.
+
+`save_garden_draft_activities` saves the planner's list of a draft whole, for
+the draft's current version, while the draft is open and that version is not
+recorded as a whole (P4514); recording the whole draft empties the list. The
+table checks the rows with the schedule's types and field limits, at most 500
+rows and 5 MB, and answers 23514; a row's date and title may still be empty.
+The app does not read the table yet: the planner keeps its rows in the browser
+until the planner step of Stage 6 (`docs/follow-ups.md`).
 
 ### Safe retries and conflicts
 

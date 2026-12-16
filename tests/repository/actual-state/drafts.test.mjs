@@ -94,8 +94,6 @@ test('closing a draft sends the version that was loaded', async () => {
   });
 });
 
-const red = { todo: 'red: planner rows in the database (Stage 4)' };
-
 const plannerRow = {
   id: 'row-1',
   activityType: 'care',
@@ -133,19 +131,19 @@ const kept = [
   },
 ];
 
-test('a draft with no saved planner rows has an empty list and no version', red, async () => {
+test('a draft with no saved planner rows has an empty list and no version', async () => {
   const { requests } = fakeSupabase([{ data: [] }]);
   assert.deepEqual(await repository.loadDraftActivities('draft-1'), { version: undefined, rows: [] });
   assert.equal(requests[0].url.pathname, '/rest/v1/garden_draft_activities');
   assert.equal(requests[0].url.searchParams.get('draft_id'), 'eq.draft-1');
 });
 
-test('saved planner rows load with the version of their list', red, async () => {
+test('saved planner rows load with the version of their list', async () => {
   fakeSupabase([{ data: [{ activities: kept, version: 4 }] }]);
   assert.deepEqual(await repository.loadDraftActivities('draft-1'), { version: 4, rows: kept });
 });
 
-test('planner rows are saved whole for the draft version shown, without empty checklist items', red, async () => {
+test('planner rows are saved whole for the draft version shown, without empty checklist items', async () => {
   const { requests } = fakeSupabase([
     { data: functionRow('garden_draft_activities', { draft_id: 'draft-1', activities: kept, version: 1 }) },
   ]);
@@ -163,7 +161,7 @@ test('planner rows are saved whole for the draft version shown, without empty ch
   assert.deepEqual(saved, { version: 1, rows: kept });
 });
 
-test('a planner list someone changed since it was loaded is a conflict', red, async () => {
+test('a planner list someone changed since it was loaded is a conflict', async () => {
   const { requests } = fakeSupabase([{ data: { code: '40001', message: 'Planner rows changed' }, status: 409 }]);
   await assert.rejects(repository.saveDraftActivities(summary, 2, kept, 'r'), (error) => error.conflict === true);
   assert.equal(requests[0].body.p_expected_version, 2);

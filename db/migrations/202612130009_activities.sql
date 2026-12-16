@@ -708,10 +708,56 @@ language sql stable set search_path = '' as $$
       and kind = 'layout' and planned_date is null and deleted_at is null)
 $$;
 
+-- Saves the planner's rows of a draft whole, for the draft version the planner
+-- shows: an open draft at its current version that was not recorded as a whole.
+-- `p_expected_version` is the list's version the caller loaded, null when none
+-- was saved; the table checks the rows.
+create function public.save_garden_draft_activities(
+  p_garden_id uuid, p_draft_id uuid, p_draft_version bigint, p_expected_version bigint, p_request_id uuid,
+  p_activities jsonb
+) returns public.garden_draft_activities
+language plpgsql security definer set search_path = '' as $$
+declare
+  garden public.gardens; existing public.garden_draft_activities; result public.garden_draft_activities;
+  request_hash text;
+begin
+  garden := private.lock_garden(p_garden_id);
+  if p_draft_id is null or p_request_id is null or jsonb_typeof(p_activities) is distinct from 'array' then
+    raise exception 'Check the planned activities' using errcode = '22023';
+  end if;
+  request_hash := private.request_hash(jsonb_build_array(p_draft_version, p_activities));
+  select * into existing from public.garden_draft_activities
+    where draft_id = p_draft_id and garden_id = garden.id for update;
+  if found and private.replayed(p_request_id, request_hash, existing.last_request_id, existing.last_request_actor,
+    existing.last_request_hash) then return existing; end if;
+  perform private.draft_scene(garden, p_draft_id, p_draft_version);
+  if private.draft_version_recorded(garden.id, p_draft_id, p_draft_version) then
+    raise exception 'This draft version has been recorded' using errcode = 'P4514';
+  end if;
+  if existing.draft_id is distinct from p_draft_id then
+    if p_expected_version is not null then
+      raise exception 'Planned activities changed; reload them' using errcode = '40001';
+    end if;
+    insert into public.garden_draft_activities(draft_id, garden_id, activities,
+      last_request_id, last_request_actor, last_request_hash)
+    values (p_draft_id, garden.id, p_activities, p_request_id, (select auth.uid()), request_hash)
+    returning * into result;
+  elsif p_expected_version is distinct from existing.version then
+    raise exception 'Planned activities changed; reload them' using errcode = '40001';
+  else
+    update public.garden_draft_activities set activities = p_activities, version = version + 1,
+      last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
+    where draft_id = existing.draft_id returning * into result;
+  end if;
+  return result;
+end;
+$$;
+
 grant execute on function
   public.review_garden_draft(uuid, uuid, bigint, text),
   public.schedule_garden_activities(uuid, uuid, bigint, text, uuid, bigint, uuid, jsonb),
   public.revise_garden_activity(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, boolean),
   public.revise_garden_transplant(uuid, uuid, bigint, uuid, date, jsonb),
-  public.unplan_garden_activity(uuid, uuid, bigint, uuid, bigint)
+  public.unplan_garden_activity(uuid, uuid, bigint, uuid, bigint),
+  public.save_garden_draft_activities(uuid, uuid, bigint, bigint, uuid, jsonb)
 to authenticated;

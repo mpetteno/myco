@@ -221,6 +221,11 @@ begin
     case when p_bed_id is null then 'layout' else 'bed' end, p_bed_id, p_request_id, (select auth.uid()), request_hash,
     p_draft_id, p_draft_version)
   returning * into result;
+  -- Recorded as a whole, the draft is settled: no row of its planner is left to schedule.
+  if p_bed_id is null then
+    update public.garden_draft_activities set activities = '[]', version = version + 1
+    where draft_id = p_draft_id and activities <> '[]';
+  end if;
   return result;
 end;
 $$;

@@ -3,6 +3,7 @@
  * made against an older version, or closing a draft whose activities are not all done, is refused
  * as the database refuses it, through the app's own timeline error. As in the database, what is
  * known of a draft's creator comes only with the list: a draft loaded or saved alone has none of it.
+ * The planner's rows of a draft live in the fixture's `draftActivities`.
  */
 
 import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
@@ -78,4 +79,23 @@ export const setDraftClosed: typeof Real.setDraftClosed = async (current, closed
   return alone(draft);
 };
 
-standsInFor<typeof Real>({ listDrafts, loadDraft, saveDraft, removeDraft, setDraftClosed });
+export const loadDraftActivities: typeof Real.loadDraftActivities = async (draftId) =>
+  clone(fixture().draftActivities?.[draftId] ?? { version: undefined, rows: [] });
+
+export const saveDraftActivities: typeof Real.saveDraftActivities = async (draft, currentVersion, rows) => {
+  const data = fixture();
+  if (data.draftActivities?.[draft.id]?.version !== currentVersion) throw timelineError(refusal(errorCodes.rowChanged));
+  const saved = { version: (currentVersion ?? 0) + 1, rows: clone(rows) };
+  data.draftActivities = { ...data.draftActivities, [draft.id]: saved };
+  return clone(saved);
+};
+
+standsInFor<typeof Real>({
+  listDrafts,
+  loadDraft,
+  saveDraft,
+  removeDraft,
+  setDraftClosed,
+  loadDraftActivities,
+  saveDraftActivities,
+});

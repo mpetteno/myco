@@ -55,6 +55,158 @@ $$;
 create trigger garden_drafts_valid_document before insert or update of document on public.garden_drafts
 for each row execute function private.check_draft_document();
 
+-- ---------------------------------------------------------------------------
+-- Planner rows
+-- ---------------------------------------------------------------------------
+
+-- Whether a value is a calendar day written YYYY-MM-DD, from year 1.
+create function private.valid_day(p_value jsonb) returns boolean
+language plpgsql immutable set search_path = '' as $$
+declare day text := p_value #>> '{}'; year integer; month integer;
+begin
+  if jsonb_typeof(p_value) is distinct from 'string' or day !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return false; end if;
+  year := substr(day, 1, 4)::integer;
+  month := substr(day, 6, 2)::integer;
+  return year >= 1 and month between 1 and 12 and substr(day, 9, 2)::integer
+    between 1 and extract(day from make_date(year, month, 1) + interval '1 month - 1 day');
+end; $$;
+
+-- Whether a value is absent, or text of at most `p_max` characters.
+create function private.optional_text(p_row jsonb, p_key text, p_max integer) returns boolean
+language sql immutable set search_path = '' as $$
+  select not p_row ? p_key or (jsonb_typeof(p_row->p_key) = 'string' and length(p_row->>p_key) <= p_max)
+$$;
+
+-- The planner's rows of a draft before they are scheduled, as the planner
+-- keeps them: at most 500 rows and 5 MB, with the schedule's types and field
+-- limits (`schedule_activities`). Unlike a scheduled row, the date and title
+-- may still be empty, and a transplant may have no positions yet. A row
+-- answering a proposal names it by `activityKey`, the proposal written out,
+-- which only the size of the list bounds.
+create function private.valid_draft_activities(p_activities jsonb) returns boolean
+language plpgsql immutable set search_path = '' as $$
+declare
+  item jsonb; batch jsonb; line jsonb; source jsonb; manure jsonb; cut jsonb; kind text; ids text[] := '{}';
+begin
+  if jsonb_typeof(p_activities) is distinct from 'array' or jsonb_array_length(p_activities) > 500
+    or octet_length(p_activities::text) > 5000000 then return false; end if;
+  for item in select value from jsonb_array_elements(p_activities) loop
+    kind := item->>'activityType';
+    if jsonb_typeof(item) is distinct from 'object'
+      or item - array['id', 'activityType', 'activityKey', 'bedId', 'areaId', 'plannedDate', 'title', 'notes',
+        'workRecap', 'workItems', 'transplantCropKey', 'transplantBatch', 'sowingBatchId', 'sowingPlan',
+        'greenManureDraft', 'greenManureCut'] <> '{}'::jsonb
+      or jsonb_typeof(item->'id') is distinct from 'string' or length(btrim(item->>'id')) not between 1 and 128
+      or item->>'id' = any(ids)
+      or kind is null or kind not in ('layout', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing', 'transplant')
+      or jsonb_typeof(item->'bedId') is distinct from 'string' or length(item->>'bedId') > 128
+      or not private.optional_text(item, 'areaId', 128)
+      or jsonb_typeof(item->'plannedDate') is distinct from 'string'
+      or (item->>'plannedDate' <> '' and not private.valid_day(item->'plannedDate'))
+      or jsonb_typeof(item->'title') is distinct from 'string' or length(btrim(item->>'title')) > 120
+      or jsonb_typeof(item->'notes') is distinct from 'string' or length(item->>'notes') > 2000
+      or not private.optional_text(item, 'workRecap', 4000)
+      or (item ? 'workItems' and not private.valid_work_items(item->'workItems'))
+      or (item ? 'activityKey' and (jsonb_typeof(item->'activityKey') is distinct from 'string' or item->>'activityKey' = ''))
+      or (item ? 'transplantCropKey' and (kind <> 'transplant' or jsonb_typeof(item->'transplantCropKey') is distinct from 'string'
+        or length(item->>'transplantCropKey') not between 1 and 257))
+      or (item ? 'sowingPlan') <> (item ? 'sowingBatchId')
+      or (item ? 'sowingBatchId' and (kind <> 'seedbed_sowing' or jsonb_typeof(item->'sowingBatchId') is distinct from 'string'
+        or length(btrim(item->>'sowingBatchId')) not between 1 and 128
+        or jsonb_typeof(item->'sowingPlan') is distinct from 'array' or jsonb_array_length(item->'sowingPlan') <> 1)) then
+      return false;
+    end if;
+    ids := array_append(ids, item->>'id');
+
+    -- A transplant batch: positions of the crop, distinct, and how many
+    -- seedlings of them come from the seedbed.
+    batch := item->'transplantBatch';
+    if batch is not null and (kind <> 'transplant' or jsonb_typeof(batch) is distinct from 'object'
+      or batch - array['cropKey', 'source', 'positions', 'seedbedCount', 'sowingBatchId'] <> '{}'::jsonb
+      or jsonb_typeof(batch->'cropKey') is distinct from 'string' or length(batch->>'cropKey') not between 1 and 257
+      or coalesce(batch->>'source', '') not in ('seedbed', 'external')
+      or jsonb_typeof(batch->'positions') is distinct from 'array' or jsonb_array_length(batch->'positions') > 20000
+      or exists (select 1 from jsonb_array_elements(batch->'positions') p
+        where jsonb_typeof(p) is distinct from 'string' or p #>> '{}' !~ '^[0-9]{1,5}:[0-7]:[0-9]{1,5}$')
+      or (select count(distinct value) from jsonb_array_elements(batch->'positions')) <> jsonb_array_length(batch->'positions')
+      or jsonb_typeof(batch->'seedbedCount') is distinct from 'number'
+      or (batch->>'seedbedCount')::numeric <> trunc((batch->>'seedbedCount')::numeric)
+      or (batch->>'seedbedCount')::numeric not between 0 and jsonb_array_length(batch->'positions')
+      or (batch ? 'sowingBatchId' and (jsonb_typeof(batch->'sowingBatchId') is distinct from 'string'
+        or length(batch->>'sowingBatchId') not between 1 and 128))) then
+      return false;
+    end if;
+
+    -- The one seedbed line of a sowing batch.
+    line := item#>'{sowingPlan,0}';
+    if line is not null and (not private.valid_crop_identity(line->'crop')
+      or jsonb_typeof(line->'planned') is distinct from 'number' or (line->>'planned')::numeric <> trunc((line->>'planned')::numeric)
+      or (line->>'planned')::numeric not between 1 and 2147483647
+      or jsonb_typeof(line->'buffer') is distinct from 'number' or (line->>'buffer')::numeric <> trunc((line->>'buffer')::numeric)
+      or (line->>'buffer')::numeric not between 0 and 2147483647
+      or jsonb_typeof(line->'sources') is distinct from 'array') then
+      return false;
+    end if;
+    for source in select value from jsonb_array_elements(coalesce(line->'sources', '[]')) loop
+      if jsonb_typeof(source->'bedId') is distinct from 'string' or length(source->>'bedId') > 128
+        or jsonb_typeof(source->'areaId') is distinct from 'string' or length(source->>'areaId') > 128
+        or jsonb_typeof(source->'bedName') is distinct from 'string' or length(source->>'bedName') > 100
+        or jsonb_typeof(source->'areaNumber') is distinct from 'number'
+        or jsonb_typeof(source->'count') is distinct from 'number'
+        or (source->>'count')::numeric <> trunc((source->>'count')::numeric)
+        or (source->>'count')::numeric not between 0 and 2147483647 then
+        return false;
+      end if;
+    end loop;
+
+    -- Green manure: the sowing with its cut still to schedule, or the cut of a sowing.
+    manure := item->'greenManureDraft';
+    if manure is not null and (jsonb_typeof(manure) is distinct from 'object'
+      or manure - array['profile', 'cutDate', 'nextCropDate', 'cutDetails'] <> '{}'::jsonb
+      or coalesce(manure->>'profile', '') not in ('autumn', 'spring')
+      or jsonb_typeof(manure->'cutDate') is distinct from 'string'
+      or (manure->>'cutDate' <> '' and not private.valid_day(manure->'cutDate'))
+      or (manure ? 'nextCropDate' and not private.valid_day(manure->'nextCropDate'))
+      or (manure ? 'cutDetails' and (jsonb_typeof(manure->'cutDetails') is distinct from 'object'
+        or (manure->'cutDetails') - array['title', 'notes', 'workRecap', 'workItems'] <> '{}'::jsonb
+        or jsonb_typeof(manure#>'{cutDetails,title}') is distinct from 'string' or length(btrim(manure#>>'{cutDetails,title}')) > 120
+        or jsonb_typeof(manure#>'{cutDetails,notes}') is distinct from 'string' or length(manure#>>'{cutDetails,notes}') > 2000
+        or not private.optional_text(manure->'cutDetails', 'workRecap', 4000)
+        or ((manure->'cutDetails') ? 'workItems' and not private.valid_work_items(manure#>'{cutDetails,workItems}'))))) then
+      return false;
+    end if;
+    cut := item->'greenManureCut';
+    if cut is not null and (jsonb_typeof(cut) is distinct from 'object'
+      or cut - array['profile', 'sowingId', 'nextCropDate'] <> '{}'::jsonb
+      or coalesce(cut->>'profile', '') not in ('autumn', 'spring')
+      or jsonb_typeof(cut->'sowingId') is distinct from 'string' or length(btrim(cut->>'sowingId')) not between 1 and 128
+      or (cut ? 'nextCropDate' and not private.valid_day(cut->'nextCropDate'))) then
+      return false;
+    end if;
+  end loop;
+  return true;
+end; $$;
+
+-- The planner's rows of a draft that are not scheduled yet: one list per
+-- draft, which every member of the garden sees and edits. Recording the whole
+-- draft empties it.
+create table public.garden_draft_activities (
+  draft_id uuid primary key references public.garden_drafts(id) on delete cascade,
+  garden_id uuid not null references public.gardens(id) on delete cascade,
+  activities jsonb not null constraint garden_draft_activities_valid check (private.valid_draft_activities(activities)),
+  -- Counts saves of the list, so a save made from an older copy is refused.
+  version bigint not null default 1 check (version > 0),
+  last_request_id uuid not null,
+  last_request_actor uuid references auth.users(id) on delete set null,
+  last_request_hash text not null
+);
+create index garden_draft_activities_garden_idx on public.garden_draft_activities(garden_id);
+
+alter table public.garden_draft_activities enable row level security;
+create policy garden_draft_activities_read on public.garden_draft_activities for select to authenticated
+  using (garden_id = any (array(select private.my_garden_ids())));
+grant select on public.garden_draft_activities to authenticated;
+
 -- A plant can stop being offered as living mulch. Layers that already exist
 -- stay; a new layer needs a plant that is still eligible. `known_beds` are the
 -- beds whose layers count as existing.

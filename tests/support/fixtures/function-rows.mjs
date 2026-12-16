@@ -101,6 +101,15 @@ export const functionRows = {
     last_request_actor: user,
     last_request_hash: 'hash',
   },
+  garden_draft_activities: {
+    draft_id: draft,
+    garden_id: garden,
+    activities: [],
+    version: 1,
+    last_request_id: request,
+    last_request_actor: user,
+    last_request_hash: 'hash',
+  },
   garden_notes: {
     id: '0f6f1c6e-1a39-4c4a-9a0e-6c1c7b1c0030',
     garden_id: garden,

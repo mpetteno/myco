@@ -12,7 +12,6 @@ const owner = '11111111-1111-4111-8111-111111111111',
 const bed = { id: 'a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
 const doc = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed] };
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
-const red = { todo: 'red: planner rows in the database (Stage 4)' };
 let db, garden, other;
 const user = (id) => db.as(id);
 const row = async (sql, args) => (await db.query(sql, args)).rows[0];
@@ -40,9 +39,9 @@ const save = (draft, activities, options = {}) =>
   row('select * from public.save_garden_draft_activities($1,$2,$3,$4,$5,$6)', [
     options.garden ?? garden,
     draft.id,
-    options.draftVersion ?? draft.version,
+    'draftVersion' in options ? options.draftVersion : draft.version,
     options.version ?? null,
-    options.request ?? crypto.randomUUID(),
+    'request' in options ? options.request : crypto.randomUUID(),
     JSON.stringify(activities),
   ]);
 
@@ -144,45 +143,41 @@ beforeEach(async () => {
 
 afterEach(() => db.close());
 
-test(
-  'a draft keeps one list of planner rows, saved whole at the version loaded and shared with members',
-  red,
-  async () => {
-    const draft = await saveDraft(crypto.randomUUID());
-    const request = crypto.randomUUID();
-    const first = await save(draft, list, { request });
-    assert.equal(first.version, 1);
-    assert.deepEqual(first.activities, list);
-    // A retry after a lost answer gets the same list back; the same id with other rows is a bug.
-    assert.equal((await save(draft, list, { request })).version, 1);
-    await rejectsWith(save(draft, [care()], { request, version: 1 }), '22023');
+test('a draft keeps one list of planner rows, saved whole at the version loaded and shared with members', async () => {
+  const draft = await saveDraft(crypto.randomUUID());
+  const request = crypto.randomUUID();
+  const first = await save(draft, list, { request });
+  assert.equal(first.version, 1);
+  assert.deepEqual(first.activities, list);
+  // A retry after a lost answer gets the same list back; the same id with other rows is a bug.
+  assert.equal((await save(draft, list, { request })).version, 1);
+  await rejectsWith(save(draft, [care()], { request, version: 1 }), '22023');
 
-    await user(editor);
-    assert.deepEqual((await stored(draft)).activities, list);
-    await rejectsWith(save(draft, list, { request }), '22023');
-    const second = await save(draft, [care()], { version: 1 });
-    assert.equal(second.version, 2);
-    // A list someone else changed, or one created since the caller loaded none, is stale.
-    await rejectsWith(save(draft, list, { version: 1 }), '40001');
-    await rejectsWith(save(draft, list), '40001');
-    // An empty list is kept as one.
-    assert.deepEqual((await save(draft, [], { version: 2 })).activities, []);
+  await user(editor);
+  assert.deepEqual((await stored(draft)).activities, list);
+  await rejectsWith(save(draft, list, { request }), '22023');
+  const second = await save(draft, [care()], { version: 1 });
+  assert.equal(second.version, 2);
+  // A list someone else changed, or one created since the caller loaded none, is stale.
+  await rejectsWith(save(draft, list, { version: 1 }), '40001');
+  await rejectsWith(save(draft, list), '40001');
+  // An empty list is kept as one.
+  assert.deepEqual((await save(draft, [], { version: 2 })).activities, []);
 
-    await user(outsider);
-    assert.equal(await stored(draft), undefined);
-    await rejectsWith(save(draft, list, { version: 3 }), '42501');
-    await user(owner);
-    await rejectsWith(
-      db.query(
-        "insert into public.garden_draft_activities(draft_id,garden_id,activities,last_request_id,last_request_hash) values($1,$2,'[]',$3,'x')",
-        [draft.id, garden, crypto.randomUUID()],
-      ),
-      '42501',
-    );
-  },
-);
+  await user(outsider);
+  assert.equal(await stored(draft), undefined);
+  await rejectsWith(save(draft, list, { version: 3 }), '42501');
+  await user(owner);
+  await rejectsWith(
+    db.query(
+      "insert into public.garden_draft_activities(draft_id,garden_id,activities,last_request_id,last_request_hash) values($1,$2,'[]',$3,'x')",
+      [draft.id, garden, crypto.randomUUID()],
+    ),
+    '42501',
+  );
+});
 
-test("planner rows are checked with the schedule's types and limits", red, async () => {
+test("planner rows are checked with the schedule's types and limits", async () => {
   const draft = await saveDraft(crypto.randomUUID());
   const positions = (count) => Array.from({ length: count }, (_, index) => `${index}:0:0`);
   const refused = [
@@ -232,7 +227,7 @@ test("planner rows are checked with the schedule's types and limits", red, async
   assert.equal((await save(draft, [full], { version: 1 })).version, 2);
 });
 
-test('rows are saved only for the current, open and unrecorded version of a draft', red, async () => {
+test('rows are saved only for the current, open and unrecorded version of a draft', async () => {
   const draft = await saveDraft(crypto.randomUUID());
   await rejectsWith(save({ id: crypto.randomUUID(), version: 1 }, list), 'P0002');
   await user(outsider);
