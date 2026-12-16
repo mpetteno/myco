@@ -27,6 +27,13 @@ const translationTexts: ErrorTexts = {
   [errorCodes.malformedValue]: 'translation.invalid',
 };
 
+/** One language of an entry as a save writes it: its saved row, if it has one, and its values as edited. */
+export type TranslationChange = {
+  readonly locale: ContentLanguage;
+  readonly current?: CatalogueTranslation;
+  readonly fields: TranslatedFields;
+};
+
 /** Every entry and its translations; the administrator flag is read apart (queries.ts). */
 export async function loadTranslations(): Promise<Omit<TranslationData, 'isAdmin'>> {
   const client = getSupabaseClient();
@@ -62,7 +69,7 @@ export async function loadTranslations(): Promise<Omit<TranslationData, 'isAdmin
 
 export async function saveEntryTranslations(
   entry: TranslationEntry,
-  changes: readonly { locale: ContentLanguage; current?: CatalogueTranslation; fields: TranslatedFields }[],
+  changes: readonly TranslationChange[],
 ): Promise<CatalogueTranslation[]> {
   const saved = await call(
     'save_catalogue_translations',

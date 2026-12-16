@@ -314,7 +314,15 @@ lists what breaks them.
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of
-   date; it does not patch copies by hand. The open garden document is the
+   date; it does not patch copies by hand. `useSave`
+   (`shared/hooks/useSave.ts`) is that mutation. It answers a press made
+   while a save runs with "busy", which is not a success; it keeps the
+   request ids a call asks for until the call succeeds, by a key that is the
+   arguments unless the caller names one; it holds the failure as a
+   `DataError`, which the screen words while rendering; and it answers only
+   once the reads it marked were read again, so the next save starts from
+   the new version. A form that keeps its own id, as Create garden does,
+   asks for none. The open garden document is the
    exception: it saves through `features/gardens/utils/GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open
    document, is the editor's own state: copied once from loaded data, reset

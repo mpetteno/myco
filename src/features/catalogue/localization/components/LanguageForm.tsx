@@ -45,7 +45,7 @@ export function LanguageForm({
   const { fields, baseline, original, pending, error, dirty, submit } = draft;
   useImperativeHandle(bridge, () => ({
     close: () => {
-      if (draft.isBusy()) return;
+      if (pending) return;
       if (dirty) setConfirm(true);
       else onClose();
     },

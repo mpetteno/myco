@@ -4,7 +4,7 @@
  * See docs/localization.md, "Editing catalogue translations".
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { contentLanguages } from '@/domain/catalogue/catalogueTranslation';
@@ -15,8 +15,10 @@ import type {
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
 import { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
+import type { TranslationChange } from '@/features/catalogue/localization/api/translationRepository';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { errorText, toDataError } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
@@ -46,29 +48,26 @@ export type LanguageDraft = {
   readonly change: (language: ContentLanguage, field: string, value: string | null) => void;
   /** Saves the changed languages; true when they were saved. */
   readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<boolean>;
-  readonly isBusy: () => boolean;
 };
 
 /** The edited translations of one entry and their save. */
 export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOptions): LanguageDraft {
-  // The React Compiler cannot compile this: a `try` with `finally`.
-  'use no memo';
   const { t } = useI18n();
   const state = useCatalogueTranslations();
   const [original, setOriginal] = useState(() => savedRows(entry, state.data.translations));
   const initial = () => initialValues(entry, original);
   const [baseline, setBaseline] = useState(initial);
   const [fields, setFields] = useState(initial);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [conflict, setConflict] = useState(false);
-  const busy = useRef(false);
+  // A translated name was left blank at the last Save.
+  const [blank, setBlank] = useState(false);
+  const save = useSave({ save: (changes: readonly TranslationChange[]) => saveEntryTranslations(entry, changes) });
+  const { pending, failure } = save;
   const dirty = JSON.stringify(fields) !== JSON.stringify(baseline);
   const disabled = readOnly || !state.data.isAdmin || pending;
   const reset = () => {
     setFields(structuredClone(baseline));
-    setError('');
-    setConflict(false);
+    setBlank(false);
+    save.clear();
   };
   const form = useFormLeave({ dirty: !readOnly && state.data.isAdmin && dirty, pending, submit, discard: reset });
   useEffect(() => {
@@ -80,39 +79,30 @@ export function useLanguageDraft({ entry, readOnly, onPending }: LanguageDraftOp
   async function submit(event: FormEvent<HTMLFormElement>): Promise<boolean> {
     event.preventDefault();
     event.stopPropagation?.();
-    if (busy.current || disabled || !dirty) return false;
-    if (contentLanguages.some((value) => blankName(fields[value]))) {
-      setError(t('translation.invalid'));
+    if (disabled || !dirty) return false;
+    const missing = contentLanguages.some((value) => blankName(fields[value]));
+    setBlank(missing);
+    if (missing) {
+      save.clear();
       return false;
     }
-    busy.current = true;
-    setPending(true);
-    setError('');
-    setConflict(false);
-    try {
-      const changes = contentLanguages.filter(
-        (value) => JSON.stringify(fields[value]) !== JSON.stringify(baseline[value]),
-      );
-      const rows = await saveEntryTranslations(
-        entry,
-        changes.map((locale) => ({ locale, current: original[locale], fields: fields[locale] })),
-      );
-      rows.forEach(state.saved);
-      setOriginal((value) => ({ ...value, ...Object.fromEntries(rows.map((row) => [row.locale, row])) }));
-      setBaseline(structuredClone(fields));
-      return true;
-    } catch (problem) {
-      const failure = toDataError(problem);
-      setError(errorText(failure, t));
-      setConflict(failure.kind === 'conflict');
-      return false;
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
+    const changed = contentLanguages.filter(
+      (value) => JSON.stringify(fields[value]) !== JSON.stringify(baseline[value]),
+    );
+    const outcome = await save.run(
+      changed.map((locale) => ({ locale, current: original[locale], fields: fields[locale] })),
+    );
+    if (outcome.status !== 'saved') return false;
+    const rows = outcome.result;
+    rows.forEach(state.saved);
+    setOriginal((value) => ({ ...value, ...Object.fromEntries(rows.map((row) => [row.locale, row])) }));
+    setBaseline(structuredClone(fields));
+    return true;
   }
-  const isBusy = () => busy.current;
-  return { original, baseline, fields, pending, error, conflict, dirty, disabled, form, change, submit, isBusy };
+  const failed = failure ? errorText(failure, t) : '';
+  const error = blank ? t('translation.invalid') : failed;
+  const conflict = failure?.kind === 'conflict';
+  return { original, baseline, fields, pending, error, conflict, dirty, disabled, form, change, submit };
 }
 
 // The saved row of the entry in each content language.

@@ -1,5 +1,5 @@
 /*
- * useSave, the shared save hook: one save at a time, the request ids of a call kept
+ * useSave (src/shared/hooks/useSave.ts): one save at a time, the request ids of a call kept
  * until it succeeds, the failure held as a value, and the reads a save names read again before
  * it answers. See docs/code-style.md, "State".
  */
@@ -13,9 +13,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import * as page from '../../support/ui/dom.mjs';
 
 const { act, createElement, queries, render } = page;
-
-// The hook is not written yet: each test loads it when it runs.
-const load = () => loadModule('src/shared/hooks/useSave.ts', 'use-save', { external: ['react'] });
+const { useSave } = await loadModule('src/shared/hooks/useSave.ts', 'use-save', { external: ['react'] });
 
 after(cleanupModules);
 
@@ -26,7 +24,6 @@ const lostAnswer = () => ({ message: 'TypeError: Failed to fetch', code: '' });
 
 // Mounts a screen that saves through useSave; returns the hook's value as the last render saw it.
 async function mount(options) {
-  const { useSave } = await load();
   const seen = { renders: 0 };
   function Screen() {
     Object.assign(seen, useSave(options));
@@ -64,29 +61,25 @@ async function run(screen, input) {
   return outcome;
 }
 
-test(
-  'two runs in one tick call the save once, and the second answers busy, not saved',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async () => {
-    const { calls, save } = heldSave();
-    const screen = await mount({ save });
-    const presses = [];
-    await act(async () => {
-      presses.push(screen.run('a'), screen.run('a'));
-    });
-    assert.equal(calls.length, 1);
-    assert.deepEqual(await presses[1], { status: 'busy' });
-    assert.equal(screen.pending, true);
-    assert.deepEqual(await run(screen, 'a'), { status: 'busy' }, 'a later press, while the save still runs');
-    await act(async () => calls[0].resolve('done'));
-    assert.deepEqual(await presses[0], { status: 'saved', result: 'done' });
-    assert.equal(screen.pending, false);
-    await act(async () => void screen.run('a'));
-    assert.equal(calls.length, 2, 'once it has answered, the next press is sent');
-  },
-);
+test('two runs in one tick call the save once, and the second answers busy, not saved', async () => {
+  const { calls, save } = heldSave();
+  const screen = await mount({ save });
+  const presses = [];
+  await act(async () => {
+    presses.push(screen.run('a'), screen.run('a'));
+  });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await presses[1], { status: 'busy' });
+  assert.equal(screen.pending, true);
+  assert.deepEqual(await run(screen, 'a'), { status: 'busy' }, 'a later press, while the save still runs');
+  await act(async () => calls[0].resolve('done'));
+  assert.deepEqual(await presses[0], { status: 'saved', result: 'done' });
+  assert.equal(screen.pending, false);
+  await act(async () => void screen.run('a'));
+  assert.equal(calls.length, 2, 'once it has answered, the next press is sent');
+});
 
-test('a retry after a lost answer sends the same id', { todo: 'red: the shared save hook (Stage 5)' }, async () => {
+test('a retry after a lost answer sends the same id', async () => {
   const { sent, save } = flakySave();
   const screen = await mount({ save, requestIds: 1 });
   assert.equal((await run(screen, { name: 'Bed' })).status, 'failed');
@@ -95,7 +88,7 @@ test('a retry after a lost answer sends the same id', { todo: 'red: the shared s
   assert.deepEqual(sent[1], sent[0]);
 });
 
-test('a changed payload sends a new id', { todo: 'red: the shared save hook (Stage 5)' }, async () => {
+test('a changed payload sends a new id', async () => {
   const { sent, save } = flakySave();
   const screen = await mount({ save, requestIds: 1 });
   await run(screen, { name: 'Bed' });
@@ -104,118 +97,94 @@ test('a changed payload sends a new id', { todo: 'red: the shared save hook (Sta
   assert.notEqual(sent[1][0], sent[0][0]);
 });
 
-test(
-  'a success forgets the id: the same payload saved again is a new request',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async () => {
-    const { sent, save } = flakySave(0);
-    const screen = await mount({ save, requestIds: 1 });
-    await run(screen, { name: 'Bed' });
-    await run(screen, { name: 'Bed' });
-    assert.notEqual(sent[1][0], sent[0][0]);
-  },
-);
+test('a success forgets the id: the same payload saved again is a new request', async () => {
+  const { sent, save } = flakySave(0);
+  const screen = await mount({ save, requestIds: 1 });
+  await run(screen, { name: 'Bed' });
+  await run(screen, { name: 'Bed' });
+  assert.notEqual(sent[1][0], sent[0][0]);
+});
 
-test(
-  'a call that needs two ids gets two, and a retry sends both again',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async () => {
-    const { sent, save } = flakySave();
-    const screen = await mount({ save, requestIds: 2 });
-    await run(screen, 'record');
-    await run(screen, 'record');
-    assert.equal(sent[0].length, 2);
-    assert.notEqual(sent[0][0], sent[0][1]);
-    assert.deepEqual(sent[1], sent[0]);
-  },
-);
+test('a call that needs two ids gets two, and a retry sends both again', async () => {
+  const { sent, save } = flakySave();
+  const screen = await mount({ save, requestIds: 2 });
+  await run(screen, 'record');
+  await run(screen, 'record');
+  assert.equal(sent[0].length, 2);
+  assert.notEqual(sent[0][0], sent[0][1]);
+  assert.deepEqual(sent[1], sent[0]);
+});
 
-test(
-  'the ids are kept by key: a save under another key neither takes nor drops them',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async () => {
-    const { sent, save } = flakySave();
-    const screen = await mount({ save, requestIds: 1, key: (input) => input.row });
-    await run(screen, { row: 'a', title: 'Sow' });
-    await run(screen, { row: 'b', title: 'Water' });
-    // The key says what a request is: the same row is the same request, whatever else was typed.
-    await run(screen, { row: 'a', title: 'Sow carrots' });
-    assert.notEqual(sent[1][0], sent[0][0]);
-    assert.deepEqual(sent[2], sent[0]);
-  },
-);
+test('the ids are kept by key: a save under another key neither takes nor drops them', async () => {
+  const { sent, save } = flakySave();
+  const screen = await mount({ save, requestIds: 1, key: (input) => input.row });
+  await run(screen, { row: 'a', title: 'Sow' });
+  await run(screen, { row: 'b', title: 'Water' });
+  // The key says what a request is: the same row is the same request, whatever else was typed.
+  await run(screen, { row: 'a', title: 'Sow carrots' });
+  assert.notEqual(sent[1][0], sent[0][0]);
+  assert.deepEqual(sent[2], sent[0]);
+});
 
-test(
-  'with no id declared the input passes through as it is, with no id',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async () => {
-    const { calls, save } = heldSave();
-    const screen = await mount({ save });
-    const input = { id: 'the form’s own id', name: 'Roof terrace' };
-    await act(async () => void screen.run(input));
-    assert.equal(calls[0].input, input);
-    assert.deepEqual(calls[0].ids, []);
-  },
-);
+test('with no id declared the input passes through as it is, with no id', async () => {
+  const { calls, save } = heldSave();
+  const screen = await mount({ save });
+  const input = { id: 'the form’s own id', name: 'Roof terrace' };
+  await act(async () => void screen.run(input));
+  assert.equal(calls[0].input, input);
+  assert.deepEqual(calls[0].ids, []);
+});
 
-test(
-  'a failure is held as the app’s error, until the next run starts or it is cleared',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async () => {
-    const { calls, save } = heldSave();
-    const screen = await mount({ save });
-    const presses = [];
-    await act(async () => {
-      presses.push(screen.run('a'));
+test('a failure is held as the app’s error, until the next run starts or it is cleared', async () => {
+  const { calls, save } = heldSave();
+  const screen = await mount({ save });
+  const presses = [];
+  await act(async () => {
+    presses.push(screen.run('a'));
+  });
+  await act(async () => calls[0].reject(lostAnswer()));
+  const outcome = await presses[0];
+  assert.equal(outcome.status, 'failed');
+  assert.equal(outcome.failure.kind, 'offline');
+  assert.equal(screen.failure, outcome.failure, 'the screen words the same value');
+  assert.equal(screen.pending, false);
+  await act(async () => void screen.run('a'));
+  assert.equal(screen.failure, undefined, 'a new run starts clean');
+  await act(async () => calls[1].reject({ code: '40001', message: 'changed' }));
+  assert.equal(screen.failure.kind, 'conflict');
+  await act(async () => screen.clear());
+  assert.equal(screen.failure, undefined);
+});
+
+test('a success marks the reads it names and answers only once they were read again', async () => {
+  const key = ['garden', 'garden-a', 'beds'];
+  const reads = [];
+  const observer = new QueryObserver(queries(), {
+    queryKey: key,
+    queryFn: () => new Promise((resolve) => reads.push(resolve)),
+  });
+  const stop = observer.subscribe(() => {});
+  await act(async () => reads[0](['bed 1']));
+  const { calls, save } = heldSave();
+  const screen = await mount({ save, marks: () => [key] });
+  let answer;
+  await act(async () => {
+    void screen.run('a').then((outcome) => {
+      answer = outcome;
     });
-    await act(async () => calls[0].reject(lostAnswer()));
-    const outcome = await presses[0];
-    assert.equal(outcome.status, 'failed');
-    assert.equal(outcome.failure.kind, 'offline');
-    assert.equal(screen.failure, outcome.failure, 'the screen words the same value');
-    assert.equal(screen.pending, false);
-    await act(async () => void screen.run('a'));
-    assert.equal(screen.failure, undefined, 'a new run starts clean');
-    await act(async () => calls[1].reject({ code: '40001', message: 'changed' }));
-    assert.equal(screen.failure.kind, 'conflict');
-    await act(async () => screen.clear());
-    assert.equal(screen.failure, undefined);
-  },
-);
+  });
+  await act(async () => calls[0].resolve('done'));
+  assert.equal(reads.length, 2, 'the read is made again');
+  assert.equal(answer, undefined, 'the save has not answered yet');
+  assert.equal(screen.pending, true, 'and the form stays busy');
+  await act(async () => reads[1](['bed 1', 'bed 2']));
+  assert.deepEqual(answer, { status: 'saved', result: 'done' });
+  assert.equal(screen.pending, false);
+  assert.deepEqual(observer.getCurrentResult().data, ['bed 1', 'bed 2']);
+  stop();
+});
 
-test(
-  'a success marks the reads it names and answers only once they were read again',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async () => {
-    const key = ['garden', 'garden-a', 'beds'];
-    const reads = [];
-    const observer = new QueryObserver(queries(), {
-      queryKey: key,
-      queryFn: () => new Promise((resolve) => reads.push(resolve)),
-    });
-    const stop = observer.subscribe(() => {});
-    await act(async () => reads[0](['bed 1']));
-    const { calls, save } = heldSave();
-    const screen = await mount({ save, marks: () => [key] });
-    let answer;
-    await act(async () => {
-      void screen.run('a').then((outcome) => {
-        answer = outcome;
-      });
-    });
-    await act(async () => calls[0].resolve('done'));
-    assert.equal(reads.length, 2, 'the read is made again');
-    assert.equal(answer, undefined, 'the save has not answered yet');
-    assert.equal(screen.pending, true, 'and the form stays busy');
-    await act(async () => reads[1](['bed 1', 'bed 2']));
-    assert.deepEqual(answer, { status: 'saved', result: 'done' });
-    assert.equal(screen.pending, false);
-    assert.deepEqual(observer.getCurrentResult().data, ['bed 1', 'bed 2']);
-    stop();
-  },
-);
-
-test('a failed save marks nothing', { todo: 'red: the shared save hook (Stage 5)' }, async () => {
+test('a failed save marks nothing', async () => {
   let asked = 0;
   const marks = () => {
     asked += 1;
@@ -226,22 +195,18 @@ test('a failed save marks nothing', { todo: 'red: the shared save hook (Stage 5)
   assert.equal(asked, 0);
 });
 
-test(
-  'an answer after the screen closed sets no state, and the run still answers',
-  { todo: 'red: the shared save hook (Stage 5)' },
-  async (t) => {
-    const complaints = t.mock.method(console, 'error', () => {});
-    const { calls, save } = heldSave();
-    const screen = await mount({ save });
-    const presses = [];
-    await act(async () => {
-      presses.push(screen.run('a'));
-    });
-    const renders = screen.renders;
-    await act(async () => page.root.unmount());
-    await act(async () => calls[0].resolve('done'));
-    assert.deepEqual(await presses[0], { status: 'saved', result: 'done' });
-    assert.equal(screen.renders, renders);
-    assert.equal(complaints.mock.callCount(), 0);
-  },
-);
+test('an answer after the screen closed sets no state, and the run still answers', async (t) => {
+  const complaints = t.mock.method(console, 'error', () => {});
+  const { calls, save } = heldSave();
+  const screen = await mount({ save });
+  const presses = [];
+  await act(async () => {
+    presses.push(screen.run('a'));
+  });
+  const renders = screen.renders;
+  await act(async () => page.root.unmount());
+  await act(async () => calls[0].resolve('done'));
+  assert.deepEqual(await presses[0], { status: 'saved', result: 'done' });
+  assert.equal(screen.renders, renders);
+  assert.equal(complaints.mock.callCount(), 0);
+});
