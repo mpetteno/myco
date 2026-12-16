@@ -21,8 +21,8 @@ const forbidden = {
 };
 
 // Which feature area imports which, as measured when the areas were formed. The
-// list may only shrink. account, catalogue, gardens, guide and notes import no
-// other area.
+// list may only shrink. account, catalogue, gardens, guide, notes and records
+// import no other area.
 const areaImports = {
   'actual-state': [
     'calendar',
@@ -33,12 +33,13 @@ const areaImports = {
     'layout-editor',
     'notes',
     'planning',
+    'records',
     'seedbed',
   ],
-  advice: ['actual-state', 'catalogue', 'layout-editor', 'planning'],
-  calendar: ['actual-state', 'catalogue', 'gardens', 'planning'],
-  composters: ['actual-state', 'layout-editor'],
-  drafts: ['actual-state', 'catalogue', 'layout-editor', 'seedbed'],
+  advice: ['catalogue', 'layout-editor', 'planning', 'records'],
+  calendar: ['catalogue', 'gardens', 'planning', 'records'],
+  composters: ['layout-editor', 'records'],
+  drafts: ['actual-state', 'catalogue', 'layout-editor', 'records', 'seedbed'],
   'garden-workspace': [
     'actual-state',
     'calendar',
@@ -49,11 +50,12 @@ const areaImports = {
     'layout-editor',
     'notes',
     'planning',
+    'records',
     'seedbed',
   ],
-  'layout-editor': ['actual-state', 'advice', 'catalogue', 'composters', 'drafts', 'garden-workspace', 'gardens'],
-  planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'seedbed'],
-  seedbed: ['actual-state', 'calendar', 'catalogue', 'layout-editor'],
+  'layout-editor': ['advice', 'catalogue', 'composters', 'drafts', 'garden-workspace', 'gardens'],
+  planning: ['actual-state', 'advice', 'calendar', 'catalogue', 'records', 'seedbed'],
+  seedbed: ['catalogue', 'layout-editor', 'records'],
 };
 
 // The areas that still import each other in a circle, because a screen of one
@@ -231,9 +233,7 @@ test('no feature area outside the recorded knot is part of an import cycle', () 
   assert.deepEqual(areasInCycles(areaEdges()), knot, 'When an area leaves the knot, delete it from the list.');
 });
 
-const red = { todo: 'red: the records area (Stage 5)' };
-
-test('the record repositories live in records, which imports no other area', red, () => {
+test('the record repositories live in records, which imports no other area', () => {
   const edges = areaEdges();
   const importers = Object.keys(edges).filter((area) => edges[area].includes('records'));
   assert.ok(importers.length > 0, 'No area imports from src/features/records.');
@@ -242,7 +242,7 @@ test('the record repositories live in records, which imports no other area', red
     assert.ok(!edges[area].includes('actual-state'), `${area} reaches the records through the Actual state screens.`);
 });
 
-test('the pairs of areas that lie on a circle only get fewer', red, () => {
+test('the pairs of areas that lie on a circle only get fewer', () => {
   assert.equal(
     pairsOnCycle(areaEdges()).length,
     pairsInCircles,

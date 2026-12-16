@@ -8,12 +8,12 @@ import { documentOf, latestRecorded, withListedCreator } from '@/domain/activiti
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { dayKey } from '@/domain/records/gardenHistory';
-import { loadDraft, setDraftClosed } from '@/features/actual-state/api/draftRepository';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
+import { loadDraft, setDraftClosed } from '@/features/records/api/draftRepository';
+import { loadRecord } from '@/features/records/api/recordRepository';
 import { storageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -130,7 +130,7 @@ export function useDraftChoice(ws: Workspace, { refresh }: WorkspaceRefresh): Dr
   async function initialDocument(): Promise<GardenDocument> {
     const current = latestRecorded(ws.events);
     return current
-      ? (await loadGardenEvent(metadata.id, current.id)).document
+      ? (await loadRecord(metadata.id, current.id)).document
       : { name: metadata.name, dimensions: metadata.dimensions, beds: [] };
   }
 

@@ -1,19 +1,19 @@
 /*
- * The stand-in for historyEditingRepository in the UI tests: an edit or a deletion is logged in
+ * The stand-in for recordCorrectionRepository in the UI tests: an edit or a deletion is logged in
  * `historyEdits` or `historyDeletes`, applied to `historyEvents`, and refused as a conflict,
  * through the app's own history errors, when the record's version moved on. A deletion first
  * awaits the `historyDelete` gate.
  */
 
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import type * as Real from '@/features/actual-state/api/historyEditingRepository';
-import { historyError } from '@/features/actual-state/api/historyErrors';
+import { historyError } from '@/features/records/api/historyErrors';
+import type * as Real from '@/features/records/api/recordCorrectionRepository';
 
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 
 const stale = () => historyError(refusal('40001'));
 
-export const deleteHistoryEntry: typeof Real.deleteHistoryEntry = async (gardenId, eventId, version, requestId) => {
+export const deleteRecord: typeof Real.deleteRecord = async (gardenId, eventId, version, requestId) => {
   const data = fixture();
   logTo('historyDeletes', { gardenId, eventId, version, requestId });
   await passGate(data.historyDelete, historyError);
@@ -22,7 +22,7 @@ export const deleteHistoryEntry: typeof Real.deleteHistoryEntry = async (gardenI
   data.historyEvents = data.historyEvents?.filter((item) => item.id !== eventId);
 };
 
-export const saveHistoricalEvent: typeof Real.saveHistoricalEvent = async (gardenId, draft, change, requestId) => {
+export const saveRecord: typeof Real.saveRecord = async (gardenId, draft, change, requestId) => {
   const { eventId, document, details } = change;
   const data = fixture();
   logTo('historyEdits', clone({ gardenId, draft, document, details: { ...details }, eventId, requestId }));
@@ -46,4 +46,4 @@ export const saveHistoricalEvent: typeof Real.saveHistoricalEvent = async (garde
   return event;
 };
 
-standsInFor<typeof Real>({ deleteHistoryEntry, saveHistoricalEvent });
+standsInFor<typeof Real>({ deleteRecord, saveRecord });

@@ -116,7 +116,7 @@ const requestGates = {
   saveOutcome: 'outcomeSave',
   loadSeedbed: 'seedbedLoad',
   saveSeedbedAdjustment: 'adjustmentSave',
-  deleteHistoryEntry: 'historyDelete',
+  deleteRecord: 'historyDelete',
   saveComposter: 'composterSave',
   saveFillReading: 'fillSave',
   deleteNote: 'noteDelete',

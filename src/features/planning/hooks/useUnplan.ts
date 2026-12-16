@@ -13,10 +13,10 @@ import { draftRowKey, savedRow, sowingCrop } from '@/domain/activities/plannerRo
 import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { loadPlannedTask, unplanDraftActivity } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan, writeDraftPlan } from '@/features/planning/utils/draftPlanStorage';
+import { loadActivity, unplanDraftActivity } from '@/features/records/api/activityRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -44,7 +44,7 @@ export function useUnplan(plan: Plan): { unplan: (scheduled: RelatedActivity) =>
     plan.setActivityStatus('');
     setSaving(true);
     try {
-      const task = await loadPlannedTask(scheduled.id);
+      const task = await loadActivity(scheduled.id);
       if (task?.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
         throw storageError('timeline.plannedActivityChanged');
       }

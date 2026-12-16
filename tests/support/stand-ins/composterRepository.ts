@@ -4,12 +4,12 @@
  * longer the latest; fill levels live in `fillReadings`.
  */
 
-import { historyError } from '@/features/actual-state/api/historyErrors';
 import type * as Real from '@/features/composters/api/composterRepository';
+import { historyError } from '@/features/records/api/historyErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
-import { addRecord, recordedLayout } from './timelineRepository';
+import { addRecord, recordedLayout } from './recordingRepository';
 
 export const saveActualComposters: typeof Real.saveActualComposters = async (
   { gardenId, layout },

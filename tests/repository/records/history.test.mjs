@@ -51,7 +51,7 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
             ],
     };
   });
-  const result = await repository.loadSuggestionHistory('garden-a');
+  const result = await repository.loadRecords('garden-a');
   assert.equal(result.length, 201);
   assert.equal(result[0].document.name, 'Backdated');
   assert.equal(result[0].kind, 'bed');
@@ -69,27 +69,27 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
 
 test('suggestion history rejects revoked access and partial page failures', async () => {
   let { requests } = fakeSupabase(() => ({ data: [] }));
-  await assert.rejects(repository.loadSuggestionHistory('garden-a'), /access|available/);
+  await assert.rejects(repository.loadRecords('garden-a'), /access|available/);
   assert.equal(requests.length, 1);
   ({ requests } = fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens') ? { data: [{ id: 'garden-a' }] } : { data: { code: '42501' }, status: 403 },
   ));
-  await assert.rejects(repository.loadSuggestionHistory('garden-a'), /access|available/);
+  await assert.rejects(repository.loadRecords('garden-a'), /access|available/);
   assert.equal(requests.length, 2);
 });
 
 test('loads a scoped snapshot by garden and record id', async () => {
   const { requests } = fakeSupabase(() => ({ data: [row] }));
-  const loaded = await repository.loadGardenEvent('garden-a', 'event-a');
+  const loaded = await repository.loadRecord('garden-a', 'event-a');
   assert.deepEqual(loaded.document, document);
   assert.equal(requests[0].url.searchParams.get('id'), 'eq.event-a');
 });
 
 test('reports missing records and unsupported stored layouts', async () => {
   fakeSupabase(() => ({ data: [] }));
-  await assert.rejects(repository.loadGardenEvent('garden-a', 'missing'), /no longer available/);
+  await assert.rejects(repository.loadRecord('garden-a', 'missing'), /no longer available/);
   fakeSupabase(() => ({ data: [{ ...row, scene: {} }] }));
-  await assert.rejects(repository.loadGardenEvent('garden-a', 'event-a'), /unsupported or invalid layout/);
+  await assert.rejects(repository.loadRecord('garden-a', 'event-a'), /unsupported or invalid layout/);
 });
 
 test('a bed record loads its own scene in one read', async () => {
@@ -97,7 +97,7 @@ test('a bed record loads its own scene in one read', async () => {
   const { requests } = fakeSupabase(() => ({
     data: [{ ...row, kind: 'bed', bed_id: 'bed-a', version: 3, scene: displayed }],
   }));
-  const event = await repository.loadGardenEvent('garden-a', 'event-a');
+  const event = await repository.loadRecord('garden-a', 'event-a');
   assert.deepEqual(event.document, displayed);
   assert.equal(event.eventVersion, 3);
   assert.equal(requests.length, 1);
@@ -112,7 +112,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     details: { date: '2026-02-10', title: 'Old', notes: '' },
   };
   const details = { date: '2026-01-10', title: ' Correction ', notes: ' Note ' };
-  await repository.saveHistoricalEvent('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_record');
   assert.deepEqual(requests[0].body, {
@@ -129,7 +129,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     p_bed_id: null,
   });
   await assert.rejects(
-    repository.saveHistoricalEvent(
+    repository.saveRecord(
       'garden-a',
       draft,
       { eventId: 'event-a', document: { ...document, dimensions: { widthCm: 0, lengthCm: 300 } }, details },
@@ -144,11 +144,11 @@ test('history queries exclude deleted entries and deletion sends only the select
   const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('gardens') ? [{ id: 'garden-a' }] : url.pathname.includes('/rpc/') ? null : [row],
   }));
-  await repository.loadGardenEvent('garden-a', 'event-a');
+  await repository.loadRecord('garden-a', 'event-a');
   for (const request of requests.filter((item) => item.url.pathname.endsWith('garden_records'))) {
     assert.equal(request.url.searchParams.get('deleted_at'), 'is.null');
   }
-  await repository.deleteHistoryEntry('garden-a', 'event-a', 3, 'delete-a');
+  await repository.deleteRecord('garden-a', 'event-a', 3, 'delete-a');
   assert.equal(requests.at(-1).url.pathname, '/rest/v1/rpc/delete_garden_record');
   assert.deepEqual(requests.at(-1).body, {
     p_garden_id: 'garden-a',
@@ -157,12 +157,9 @@ test('history queries exclude deleted entries and deletion sends only the select
     p_request_id: 'delete-a',
   });
   fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
-  await assert.rejects(
-    repository.deleteHistoryEntry('garden-a', 'event-a', 3, 'delete-a'),
-    /changed in another session/,
-  );
+  await assert.rejects(repository.deleteRecord('garden-a', 'event-a', 3, 'delete-a'), /changed in another session/);
   fakeSupabase(() => ({ data: [{ ...row, deleted_at: '2026-01-01T00:00:00Z' }] }));
-  await assert.rejects(repository.loadGardenEvent('garden-a', 'event-a'), /no longer available/);
+  await assert.rejects(repository.loadRecord('garden-a', 'event-a'), /no longer available/);
 });
 
 test('drafts are listed in pages with their creator labels and closed state', async () => {
@@ -274,6 +271,6 @@ test("a record correction sends the browser's time zone", async () => {
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
   const draft = { event: { id: 'event-a', eventVersion: 1 }, kind: 'layout', document };
   const details = { date: '2026-01-10', title: 'Correction', notes: '' };
-  await repository.saveHistoricalEvent('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', draft, { eventId: 'event-a', document, details }, 'retry-a');
   assert.equal(requests[0].body.p_time_zone, browserZone);
 });

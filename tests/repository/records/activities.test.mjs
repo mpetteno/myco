@@ -5,7 +5,7 @@ import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 
-const repository = await loadModule('tests/repository/actual-state/activities-modules.ts', 'activities');
+const repository = await loadModule('tests/repository/records/activities-modules.ts', 'activities');
 
 after(cleanupModules);
 
@@ -83,7 +83,7 @@ test('completing seedbed work sends the counts', async () => {
     { data: { activity: row({ activity_type: 'seedbed_sowing', status: 'completed' }), record: null } },
   ]);
   const actual = [{ actual: 6, lost: 0, discarded: 0 }];
-  await repository.completePlan(planned({ activityType: 'seedbed_sowing' }), details, 'request-2', { actual });
+  await repository.completeActivity(planned({ activityType: 'seedbed_sowing' }), details, 'request-2', { actual });
   assert.deepEqual(requests[0].body.p_actual, actual);
   assert.equal(requests[0].body.p_expected_version, 5);
 });
@@ -92,13 +92,15 @@ test('completing other work sends no actual result', async () => {
   const { requests } = fakeSupabase([
     { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
   ]);
-  await repository.completePlan(planned(), details, 'request-2', { actual: [{ actual: 6, lost: 0, discarded: 0 }] });
+  await repository.completeActivity(planned(), details, 'request-2', {
+    actual: [{ actual: 6, lost: 0, discarded: 0 }],
+  });
   assert.equal(requests[0].body.p_actual, null);
 });
 
 test('a stale version is a conflict with the timeline message', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Activity changed; review again' }, status: 409 }]);
-  await assert.rejects(repository.completePlan(planned(), details, 'request-2'), (error) => {
+  await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), (error) => {
     assert.equal(error.conflict, true);
     assert.equal(error.translationKey, 'timeline.conflict');
     return true;
@@ -109,7 +111,7 @@ test('a failed request reads as a lost connection', async () => {
   fakeSupabase(() => {
     throw new TypeError('Failed to fetch');
   });
-  await assert.rejects(repository.completePlan(planned(), details, 'request-2'), (error) => {
+  await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), (error) => {
     assert.equal(error.conflict, false);
     assert.equal(error.translationKey, 'timeline.connection');
     return true;
@@ -122,7 +124,7 @@ test('a planned cut is loaded with the day its green manure was sown', async () 
     { data: row({ activity_type: 'planting', green_manure_cut: cut, activity_changes: [] }) },
     { data: { planned_date: '2026-03-01', completed_date: '2026-03-04' } },
   ]);
-  const task = await repository.loadPlannedTask('activity-1');
+  const task = await repository.loadActivity('activity-1');
   assert.equal(task.greenManureSownOn, '2026-03-04');
   assert.equal(requests[1].url.searchParams.get('id'), 'eq.sowing-1');
 });
@@ -133,7 +135,7 @@ test("completing work sends the browser's time zone", async () => {
   const { requests } = fakeSupabase([
     { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
   ]);
-  await repository.completePlan(planned(), details, 'request-2');
+  await repository.completeActivity(planned(), details, 'request-2');
   assert.equal(requests[0].body.p_time_zone, browserZone);
 });
 
@@ -151,7 +153,7 @@ test('completing or recording work reads the activity from an answer that also c
     { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
     { data: { activity: row({ activity_type: 'layout', status: 'completed' }), record } },
   ]);
-  const completed = await repository.completePlan(planned(), details, 'request-2');
+  const completed = await repository.completeActivity(planned(), details, 'request-2');
   assert.equal(completed.id, 'activity-1');
   assert.equal(completed.status, 'completed');
   const recorded = await repository.recordDraftActivity({ source, review }, { row: {}, details }, 'request-3');

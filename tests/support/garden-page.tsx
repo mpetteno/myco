@@ -7,10 +7,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import type { HistoryDraftBridge } from '@/features/actual-state/types/historyDraft';
 import type { EditorHeaderContext, EditorHeaderRenderer } from '@/features/garden-workspace/types/workspaceHeader';
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenEditorProps } from '@/features/layout-editor/garden/components/GardenEditor';
+import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import type { AppUser } from '@/shared/account/appUser';
 import { storageError } from '@/shared/errors/gardenErrors';

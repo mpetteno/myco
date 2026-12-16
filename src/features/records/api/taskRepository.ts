@@ -23,7 +23,7 @@ const activityColumns =
 const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
 
-export function taskFromRow(row: Row): GardenTask {
+export function activityFromRow(row: Row): GardenTask {
   return {
     id: String(row.id),
     gardenId: String(row.garden_id),
@@ -69,7 +69,7 @@ export async function loadWork(
     readPages(client, gardenIds, { table: 'garden_activities', columns: activityColumns, order: 'activity_order' }),
     readPages(client, gardenIds, { table: 'garden_record_summaries', columns: recordColumns, order: 'record_order' }),
   ]);
-  return { tasks: activities.map(taskFromRow), events: records.map(eventFromRow) };
+  return { tasks: activities.map(activityFromRow), events: records.map(eventFromRow) };
 }
 
 function eventFromRow(row: Row): WorkEvent {

@@ -10,12 +10,12 @@
 
 import type { GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import { storedRow } from '@/domain/activities/plannerRows';
-import type * as Real from '@/features/actual-state/api/draftRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import type * as Real from '@/features/records/api/draftRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
-import { isDraftVersionRecorded } from './timelineRepository';
+import { isDraftVersionRecorded } from './recordingRepository';
 
 export const listDrafts: typeof Real.listDrafts = async () => {
   await passGate(fixture().draftListLoad, timelineError);

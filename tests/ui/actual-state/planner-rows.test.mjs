@@ -15,7 +15,7 @@ import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/actual-state/planner-rows-modules.ts', 'planner-rows', {
-  plugins: [standInPlugin(['draftRepository', 'timelineRepository'])],
+  plugins: [standInPlugin(['draftRepository', 'recordingRepository'])],
 });
 
 after(cleanupModules);

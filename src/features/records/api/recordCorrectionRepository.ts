@@ -9,14 +9,14 @@ import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { validateEventDetails } from '@/domain/records/gardenHistory';
-import type { HistoryDraft } from '@/features/actual-state/types/historyDraft';
+import type { HistoryDraft } from '@/features/records/types/historyDraft';
 import { storageError, validationError } from '@/shared/errors/gardenErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes, errorCodeOf } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 import { historyError } from './historyErrors';
-import { parseHistorySnapshot } from './historyRepository';
+import { recordWithSceneFromRow } from './recordRepository';
 
 /** The record's new content: the garden as it was, and its date, title and notes. */
 export type RecordChange = {
@@ -25,7 +25,7 @@ export type RecordChange = {
   readonly details: GardenEventDetails;
 };
 
-export async function saveHistoricalEvent(
+export async function saveRecord(
   gardenId: string,
   draft: HistoryDraft,
   { eventId, document, details }: RecordChange,
@@ -50,10 +50,10 @@ export async function saveHistoricalEvent(
     .single();
   if (errorCodeOf(error) === errorCodes.bedConflict) throw storageError('history.editBedConflict');
   if (error) throw historyError(error);
-  return parseHistorySnapshot(data);
+  return recordWithSceneFromRow(data);
 }
 
-export async function deleteHistoryEntry(
+export async function deleteRecord(
   gardenId: string,
   eventId: string,
   version: number,

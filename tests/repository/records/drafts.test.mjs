@@ -5,7 +5,7 @@ import { functionRow } from '../../support/fixtures/function-rows.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 
-const repository = await loadModule('tests/repository/actual-state/drafts-modules.ts', 'drafts');
+const repository = await loadModule('tests/repository/records/drafts-modules.ts', 'drafts');
 
 after(cleanupModules);
 

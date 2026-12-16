@@ -18,17 +18,17 @@ export const standIns = [
   'draftRepository',
   'gardenRepository',
   'groundRepository',
-  'historyEditingRepository',
-  'historyRepository',
   'mulchCatalogueRepository',
   'noteRepository',
   'photoRepository',
   'preparePhoto',
+  'recordCorrectionRepository',
+  'recordRepository',
   'recordedSeedbedRepository',
+  'recordingRepository',
   'referenceRepository',
   'seedMixtureRepository',
   'taskRepository',
-  'timelineRepository',
 ];
 
 /** Swaps every repository in `standIns`, or only those in `only`. */

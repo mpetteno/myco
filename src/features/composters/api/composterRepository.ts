@@ -8,8 +8,8 @@
 import type { Composter, FillLevel } from '@/domain/layout/composter';
 import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { parseDay } from '@/domain/records/gardenHistory';
-import { historyError } from '@/features/actual-state/api/historyErrors';
-import { parseHistorySnapshot } from '@/features/actual-state/api/historyRepository';
+import { historyError } from '@/features/records/api/historyErrors';
+import { recordWithSceneFromRow } from '@/features/records/api/recordRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
@@ -55,7 +55,7 @@ export async function saveActualComposters(
     })
     .single();
   if (error) throw historyError(error);
-  return parseHistorySnapshot(data);
+  return recordWithSceneFromRow(data);
 }
 
 /** The first instant after `day` in the browser's time zone, as ISO text. */

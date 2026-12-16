@@ -5,10 +5,10 @@
  */
 
 import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { loadPlannedTask, reviseTransplantBatch } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
+import { loadActivity, reviseTransplantBatch } from '@/features/records/api/activityRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -45,7 +45,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
     setPending(true);
     setError('');
     try {
-      const task = await loadPlannedTask(id);
+      const task = await loadActivity(id);
       if (
         task.status !== 'planned' ||
         task.gardenId !== garden.id ||
@@ -96,7 +96,7 @@ export function useScheduledEdits(plan: Plan, calendar: CalendarRows, rows: RowC
     setPending(true);
     setError('');
     try {
-      const task = await loadPlannedTask(entry.id);
+      const task = await loadActivity(entry.id);
       if (
         task.status !== 'planned' ||
         task.gardenId !== garden.id ||

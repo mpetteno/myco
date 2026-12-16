@@ -12,11 +12,11 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { HistoryDraftBridge } from '@/features/actual-state/types/historyDraft';
 import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
 import type { BedFocus, GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { DraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type { GardenView, GardenWorkspacePage, GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
 import type { AppUser } from '@/shared/account/appUser';
 

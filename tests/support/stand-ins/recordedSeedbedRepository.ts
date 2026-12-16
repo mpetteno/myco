@@ -6,7 +6,7 @@
 
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import type * as Real from '@/features/seedbed/api/recordedSeedbedRepository';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 

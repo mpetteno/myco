@@ -11,8 +11,6 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Note } from '@/domain/notes/noteModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type * as Activities from '@/features/actual-state/api/activityRepository';
-import type { DraftActivities } from '@/features/actual-state/api/draftRepository';
 import type * as CalendarSync from '@/features/calendar/api/calendarSyncRepository';
 import type * as Catalogue from '@/features/catalogue/api/catalogueRepository';
 import type * as Mulch from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
@@ -21,6 +19,8 @@ import type * as Reference from '@/features/catalogue/reference/api/referenceRep
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import type { FillReading } from '@/features/composters/api/composterRepository';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
+import type * as Activities from '@/features/records/api/activityRepository';
+import type { DraftActivities } from '@/features/records/api/draftRepository';
 import type { Mutable } from '@/shared/types/mutable';
 
 /** Awaited before a stand-in answers; a gate that throws makes the request fail. */
@@ -90,8 +90,8 @@ export type StandInFixture = {
   photos?: { id: string; type: string }[];
 
   // Drafts, activities, records and the seedbed (draftRepository, activityRepository,
-  // timelineRepository, recordedSeedbedRepository, composterRepository, taskRepository,
-  // historyRepository, historyEditingRepository).
+  // recordingRepository, recordedSeedbedRepository, composterRepository, taskRepository,
+  // recordRepository, recordCorrectionRepository).
   drafts?: Mutable<GardenDraft>[];
   draftListLoad?: Gate;
   /** The creator labels are missing from the draft list, as when their request fails. */

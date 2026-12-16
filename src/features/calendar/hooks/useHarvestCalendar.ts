@@ -17,8 +17,8 @@ import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { loadRecord } from '@/features/records/api/recordRepository';
 
 // A store of loads, filled as the calendar asks; a new one starts for each user, visibility and
 // list of records, which it keeps as its owner.
@@ -233,7 +233,7 @@ function newCache(owner: HarvestCache['owner']): HarvestCache {
 function cachedSnapshot(cache: HarvestCache, event: WorkEvent): Promise<GardenEventSnapshot> {
   let snapshot = cache.snapshots.get(event.id);
   if (!snapshot) {
-    snapshot = loadGardenEvent(event.gardenId, event.id);
+    snapshot = loadRecord(event.gardenId, event.id);
     cache.snapshots.set(event.id, snapshot);
   }
   return snapshot;

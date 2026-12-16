@@ -10,12 +10,12 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { latestRecorded } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import { dayKey } from '@/domain/records/gardenHistory';
-import { loadTimelineWork } from '@/features/actual-state/api/activityRepository';
-import { listDrafts, loadDraft } from '@/features/actual-state/api/draftRepository';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Workspace } from '@/features/garden-workspace/types/workspaceTypes';
 import { readDate, readTask } from '@/features/garden-workspace/utils/workspaceReads';
+import { loadGardensWork } from '@/features/records/api/activityRepository';
+import { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
+import { loadRecord } from '@/features/records/api/recordRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { loadRecordedSeedbed } from '@/features/seedbed/api/recordedSeedbedRepository';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -87,7 +87,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     ws.setRefreshing(true);
     void refreshDraftList();
     const [work, seedbed] = await Promise.allSettled([
-      loadTimelineWork([metadata.id]),
+      loadGardensWork([metadata.id]),
       loadRecordedSeedbed(metadata.id),
     ]);
     if (!isAlive() || id !== refreshGeneration.current) return;
@@ -110,7 +110,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
       selected.kind === 'recorded' &&
       work.value.events.some((value) => value.id === selected.event.id && !value.deleted)
     ) {
-      void inspect(async () => ({ ...selected, event: await loadGardenEvent(metadata.id, selected.event.id) }));
+      void inspect(async () => ({ ...selected, event: await loadRecord(metadata.id, selected.event.id) }));
     } else if (selected.kind === 'planned' || selected.kind === 'seedbed') void inspect(() => readTask(selected.task));
     else showDate(selected.date, work.value.events);
   }
@@ -127,7 +127,7 @@ export function useWorkspaceRefresh(ws: Workspace, { inspect, showDate }: Inspec
     if (!workLoaded || workError) return;
     let cancelled = false;
     const { eventId, ws: workspace, fail: report } = actualContext();
-    const actual = eventId ? loadGardenEvent(metadata.id, eventId) : Promise.resolve(undefined);
+    const actual = eventId ? loadRecord(metadata.id, eventId) : Promise.resolve(undefined);
     void actual
       .then((event) => {
         if (cancelled) return;

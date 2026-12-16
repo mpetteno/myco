@@ -7,16 +7,17 @@
 
 import type { ActivityChange, Suggestion } from '@/domain/activities/draftActivityPlan';
 import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { TaskDetails } from '@/domain/activities/workModel';
 import { dayKey } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import type * as Real from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import type * as Real from '@/features/records/api/activityRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
 import type { FixtureEvent, FixtureTask } from './fixture';
 import { addSeedbedEvent } from './recordedSeedbedRepository';
-import { addRecord, isDraftVersionRecorded, recordedLayout } from './timelineRepository';
+import { addRecord, isDraftVersionRecorded, recordedLayout } from './recordingRepository';
 
 // The planned activity `current` names, or the refusal of a stale one.
 function plannedTask(current: PlannedTask): FixtureTask {
@@ -32,13 +33,13 @@ function replaceTask(saved: FixtureTask): void {
   data.tasks = (data.tasks ?? []).map((value) => (value.id === saved.id ? saved : value));
 }
 
-export const loadPlannedTask: typeof Real.loadPlannedTask = async (id) => {
+export const loadActivity: typeof Real.loadActivity = async (id) => {
   const task = fixture().tasks?.find((value) => value.id === id);
   if (!task) throw timelineError(refusal(errorCodes.notAllowed));
   return clone(task);
 };
 
-export const loadTimelineWork: typeof Real.loadTimelineWork = async () => {
+export const loadGardensWork: typeof Real.loadGardensWork = async () => {
   const data = fixture();
   await passGate(data.timelineLoad, timelineError);
   return {
@@ -59,7 +60,17 @@ export const unplanDraftActivity: typeof Real.unplanDraftActivity = async (sourc
   await passGate(data.unplanResponse, timelineError);
 };
 
-export const revisePlan: typeof Real.revisePlan = async (current, details, request, cancel) => {
+export const reviseActivity: typeof Real.reviseActivity = (current, details, request) =>
+  reviseOrCancel(current, details, { request, cancel: false });
+
+export const cancelActivity: typeof Real.cancelActivity = (current, details, request) =>
+  reviseOrCancel(current, details, { request, cancel: true });
+
+async function reviseOrCancel(
+  current: PlannedTask,
+  details: TaskDetails,
+  { request, cancel }: { request: string; cancel: boolean },
+): Promise<PlannedTask> {
   plannedTask(current);
   logTo('reviseWrites', clone({ current, details, request, cancel }));
   const saved = {
@@ -70,7 +81,7 @@ export const revisePlan: typeof Real.revisePlan = async (current, details, reque
   } as FixtureTask;
   replaceTask(saved);
   return clone(saved);
-};
+}
 
 export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (current, batch, date, request) => {
   const task = plannedTask(current);
@@ -87,7 +98,7 @@ export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (c
   return clone(saved);
 };
 
-export const completePlan: typeof Real.completePlan = async (current, details, request, result) => {
+export const completeActivity: typeof Real.completeActivity = async (current, details, request, result) => {
   const actual = result?.actual;
   const data = fixture();
   await passGate(data.completionSave, timelineError);
@@ -295,7 +306,7 @@ export const recordDraftActivity: typeof Real.recordDraftActivity = async (
   const planWrites = [...(data.planWrites ?? [])];
   try {
     const [task] = await scheduleDraftActivities(reviewed, [{ ...row, plannedDate: details.date }], request);
-    return await completePlan(task, details, request, { actual });
+    return await completeActivity(task, details, request, { actual });
   } catch (problem) {
     data.tasks = tasks;
     data.planWrites = planWrites;
@@ -304,12 +315,13 @@ export const recordDraftActivity: typeof Real.recordDraftActivity = async (
 };
 
 standsInFor<typeof Real>({
-  loadPlannedTask,
-  loadTimelineWork,
+  loadActivity,
+  loadGardensWork,
   unplanDraftActivity,
-  revisePlan,
+  reviseActivity,
+  cancelActivity,
   reviseTransplantBatch,
-  completePlan,
+  completeActivity,
   reviewDraftActivities,
   scheduleDraftActivities,
   recordDraftActivity,

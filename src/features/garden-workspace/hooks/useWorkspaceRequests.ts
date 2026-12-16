@@ -8,7 +8,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import { useDraftHistory } from '@/features/drafts/hooks/draftHistory';
 import type {
   FullSelection,
@@ -20,6 +19,7 @@ import type {
 } from '@/features/garden-workspace/types/workspaceTypes';
 import { readEntry, readPhoneActivity } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadGarden } from '@/features/gardens/api/gardenRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';

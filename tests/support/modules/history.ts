@@ -1,11 +1,11 @@
 export * from '@/domain/records/gardenHistory';
-export * from '@/features/actual-state/api/historyErrors';
-export * from '@/features/actual-state/api/historyRepository';
+export * from '@/features/records/api/historyErrors';
+export * from '@/features/records/api/recordRepository';
 
-export * from '@/features/actual-state/api/historyEditingRepository';
+export * from '@/features/records/api/recordCorrectionRepository';
 
-export { listDrafts, loadDraft } from '@/features/actual-state/api/draftRepository';
-export { timelineError } from '@/features/actual-state/api/timelineErrors';
+export { listDrafts, loadDraft } from '@/features/records/api/draftRepository';
+export { timelineError } from '@/features/records/api/timelineErrors';
 export { lifecycleStatistics, outcomeLayout, plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
 export { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
 export { combineWork } from '@/domain/activities/workModel';

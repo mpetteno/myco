@@ -8,12 +8,12 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { WorkEvent } from '@/domain/activities/workModel';
 import { parseDay } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { areaActivityBed, readDate, viewForInspection } from '@/features/garden-workspace/utils/workspaceReads';
 import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import { loadRecord } from '@/features/records/api/recordRepository';
 
 export type InspectionMoves = {
   /** Reads an inspection and shows it, with `onSelection` run once it is shown. */
@@ -99,7 +99,7 @@ export function useInspectionMoves(ws: Workspace): InspectionMoves {
 
   function showCalendarRecord(event: WorkEvent) {
     void inspect(
-      async () => ({ kind: 'recorded', date: event.date, event: await loadGardenEvent(metadata.id, event.id) }),
+      async () => ({ kind: 'recorded', date: event.date, event: await loadRecord(metadata.id, event.id) }),
       () => {
         if (activityReturn) setInspectionBed(activityReturn.bed);
         setActivityReturn(undefined);

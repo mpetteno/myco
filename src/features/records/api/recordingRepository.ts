@@ -12,7 +12,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodeOf, errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
-import { parseHistorySnapshot } from './historyRepository';
+import { recordWithSceneFromRow } from './recordRepository';
 import { timelineError } from './timelineErrors';
 
 export type Row = Record<string, unknown>;
@@ -47,7 +47,7 @@ export async function recordPlantOutcome(
     .single();
   if (errorCodeOf(error) === errorCodes.invalidInput) throw storageError('plants.outcomeInvalid');
   if (error) throw timelineError(error);
-  return parseHistorySnapshot(data);
+  return recordWithSceneFromRow(data);
 }
 
 export async function recordDraft(
@@ -70,5 +70,5 @@ export async function recordDraft(
     })
     .single();
   if (error) throw timelineError(error);
-  return parseHistorySnapshot(data);
+  return recordWithSceneFromRow(data);
 }

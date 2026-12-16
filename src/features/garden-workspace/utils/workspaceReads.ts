@@ -9,17 +9,17 @@ import type { PlannedTask } from '@/domain/activities/gardenTimeline';
 import { isWorkOnlyCompletion } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { loadPlannedTask } from '@/features/actual-state/api/activityRepository';
-import { loadGardenEvent } from '@/features/actual-state/api/historyRepository';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
 import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import type { GardenWorkspaceView } from '@/features/gardens/utils/workspaceSession';
+import { loadActivity } from '@/features/records/api/activityRepository';
+import { loadRecord } from '@/features/records/api/recordRepository';
 
 /** What a calendar entry shows: its task as it is now, else the event it records. */
 export async function readEntry(entry: WorkEntry): Promise<GardenInspection> {
   if (entry.task && (!entry.event || entry.task.areaId)) return readTask(entry.task);
   if (entry.event)
-    return { kind: 'recorded', date: entry.date, event: await loadGardenEvent(entry.gardenId, entry.event.id) };
+    return { kind: 'recorded', date: entry.date, event: await loadRecord(entry.gardenId, entry.event.id) };
   return { kind: 'empty', date: entry.date };
 }
 
@@ -30,9 +30,9 @@ export function readPhoneActivity(entry: WorkEntry): Promise<GardenInspection> {
 
 /** A task as it is now: planned, or recorded by the event or the work that completed it. */
 export async function readTask(task: PlannedTask): Promise<GardenInspection> {
-  const latest = await loadPlannedTask(task.id);
+  const latest = await loadActivity(task.id);
   if (latest.status === 'completed' && latest.completionEventId) {
-    const event = await loadGardenEvent(task.gardenId, latest.completionEventId);
+    const event = await loadRecord(task.gardenId, latest.completionEventId);
     return { kind: 'recorded', date: event.date, event, task: latest };
   }
   if (latest.status === 'completed' && isSeedbedOnlyActivity(latest.activityType)) {
@@ -51,9 +51,7 @@ export async function readDate(
   events: readonly WorkEvent[],
 ): Promise<GardenInspection> {
   const latest = latestRecorded(events, date);
-  return latest
-    ? { kind: 'recorded', date, event: await loadGardenEvent(gardenId, latest.id) }
-    : { kind: 'empty', date };
+  return latest ? { kind: 'recorded', date, event: await loadRecord(gardenId, latest.id) } : { kind: 'empty', date };
 }
 
 /** The screen an inspection opens on: the seedbed for seedbed work, else the layout. */

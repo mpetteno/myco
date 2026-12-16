@@ -5,7 +5,7 @@
 
 import { useRef, useState } from 'react';
 
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

@@ -14,8 +14,8 @@ import { suggest } from '@/domain/advice/suggestionEngine';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { dayKey, parseDay } from '@/domain/records/gardenHistory';
-import { loadSuggestionHistory } from '@/features/actual-state/api/historyRepository';
 import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { loadRecords } from '@/features/records/api/recordRepository';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLastGoodLoad } from '@/shared/hooks/useLastGoodLoad';
 import { useLatest } from '@/shared/hooks/useLatest';
@@ -66,7 +66,7 @@ export function useBedSuggestions(
   const historyLoad = useLastGoodLoad(
     live ? `${userId}:${gardenId}` : undefined,
     `${context?.revision}:${attempt}:${focusVersion}`,
-    () => loadSuggestionHistory(gardenId!),
+    () => loadRecords(gardenId!),
   );
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;

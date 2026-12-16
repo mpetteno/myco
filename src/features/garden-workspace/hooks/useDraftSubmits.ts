@@ -10,10 +10,10 @@ import type { TaskDetails } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import { removeDraft, saveDraft } from '@/features/actual-state/api/draftRepository';
-import { recordDraft } from '@/features/actual-state/api/timelineRepository';
 import type { Workspace, WorkspaceAction } from '@/features/garden-workspace/types/workspaceTypes';
 import { clearDraftPlan } from '@/features/planning/utils/draftPlanStorage';
+import { removeDraft, saveDraft } from '@/features/records/api/draftRepository';
+import { recordDraft } from '@/features/records/api/recordingRepository';
 
 import type { InspectionMoves } from './useInspectionMoves';
 

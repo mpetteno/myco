@@ -1,5 +1,5 @@
 /*
- * The stand-in for timelineRepository in the UI tests: recording a draft or a plant outcome adds
+ * The stand-in for recordingRepository in the UI tests: recording a draft or a plant outcome adds
  * a record to the fixture's `historyEvents`, as the database would, and a refusal is the app's
  * own timeline error. Recording a whole draft also empties its planner rows in `draftActivities`.
  * `recordedLayout` is shared with the other timeline stand-ins.
@@ -7,8 +7,8 @@
 
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
-import type * as Real from '@/features/actual-state/api/timelineRepository';
+import type * as Real from '@/features/records/api/recordingRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 
 import { clone, fixture, passGate, standsInFor } from './fixture';
 import type { FixtureEvent } from './fixture';

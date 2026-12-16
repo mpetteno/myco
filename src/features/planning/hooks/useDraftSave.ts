@@ -14,9 +14,9 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed, setEstablishment } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
-import { saveDraft } from '@/features/actual-state/api/draftRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
+import { saveDraft } from '@/features/records/api/draftRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { storageErrorText, validationError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

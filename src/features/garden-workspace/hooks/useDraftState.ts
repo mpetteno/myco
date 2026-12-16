@@ -9,7 +9,6 @@ import { useEffect, useRef, useState } from 'react';
 import { sameDocument } from '@/domain/activities/gardenTimeline';
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { HistoryDraftBridge } from '@/features/actual-state/types/historyDraft';
 import type { GardenCorrection } from '@/features/actual-state/utils/gardenInspection';
 import type {
   WorkspaceAction,
@@ -18,6 +17,7 @@ import type {
   WorkspaceDraft,
   WorkspaceDraftList,
 } from '@/features/garden-workspace/types/workspaceTypes';
+import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import { useLatest } from '@/shared/hooks/useLatest';
 
 /** The drafts of the garden, and the one to open again once they load. */

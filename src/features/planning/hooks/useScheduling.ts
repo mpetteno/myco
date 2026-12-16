@@ -9,9 +9,9 @@ import type { RelatedActivity } from '@/domain/activities/draftActivityPlan';
 import { rowActivity } from '@/domain/activities/plannerRows';
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
-import { loadPlannedTask, scheduleDraftActivities } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan } from '@/features/planning/types/planDraftTypes';
+import { loadActivity, scheduleDraftActivities } from '@/features/records/api/activityRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { storageError, storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -99,7 +99,7 @@ export function useScheduling(plan: Plan, calendar: CalendarRows): Scheduling {
     setPending(true);
     setError('');
     try {
-      const task = await loadPlannedTask(scheduled.id);
+      const task = await loadActivity(scheduled.id);
       if (task.status !== 'planned' || task.gardenId !== garden.id || task.sourceDraftId !== source.draftId) {
         throw storageError('timeline.plannedActivityChanged');
       }

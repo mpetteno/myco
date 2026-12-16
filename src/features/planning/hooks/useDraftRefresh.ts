@@ -20,10 +20,10 @@ import type { PlannerRow, SavedPlanRow } from '@/domain/activities/plannerRows';
 import { withDraftDetails } from '@/domain/activities/planRowFactory';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { reviewDraftActivities } from '@/features/actual-state/api/activityRepository';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
 import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
 import { readDraftPlan } from '@/features/planning/utils/draftPlanStorage';
+import { reviewDraftActivities } from '@/features/records/api/activityRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { storageErrorText } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 

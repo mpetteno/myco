@@ -10,12 +10,12 @@ import { activityKey, matchesActivityScope } from '@/domain/activities/draftActi
 import type { PlannerRow } from '@/domain/activities/plannerRows';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
+import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
 import {
-  completePlan,
+  completeActivity,
   recordDraftActivity,
   reviewDraftActivities,
-} from '@/features/actual-state/api/activityRepository';
-import type { Plan, ReviewContext } from '@/features/planning/types/planDraftTypes';
+} from '@/features/records/api/activityRepository';
 import { storageError } from '@/shared/errors/gardenErrors';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -91,7 +91,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     }
   }
 
-  async function completeActivity(details: GardenEventDetails, actual?: readonly SeedbedActual[]) {
+  async function submitCompletion(details: GardenEventDetails, actual?: readonly SeedbedActual[]) {
     const { recording } = plan;
     if (!recording || isSaving() || plan.needsDraftSave) return;
     const { row, task } = recording;
@@ -118,7 +118,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
       const completedTask = await plan.request(key, (id) =>
         payload
           ? recordDraftActivity({ source, review }, { row: payload, details, actual }, id)
-          : completePlan(task, details, id, { actual }),
+          : completeActivity(task, details, id, { actual }),
       );
       const adopted = calendar.adoptTasks(row ? [row] : [], [completedTask], { close: false });
       plan.setRecording(undefined);
@@ -129,5 +129,5 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
     }
   }
 
-  return { refreshAfterRecording, completeActivity };
+  return { refreshAfterRecording, completeActivity: submitCompletion };
 }

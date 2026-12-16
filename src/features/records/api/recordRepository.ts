@@ -35,11 +35,11 @@ type RecordRow = {
   plant_outcome?: unknown;
 };
 
-const columns =
+const recordColumns =
   'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,activity_planned_date,version,updated_at,layout_only,plant_outcome,scene';
 
 /** A record row carries the whole garden as it stood after the record: its scene. */
-export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
+export function recordWithSceneFromRow(value: unknown): GardenEventSnapshot {
   const row = value as RecordRow;
   if (row?.deleted_at) throw storageError('history.accessRemoved');
   const document = row?.scene;
@@ -53,21 +53,21 @@ export function parseHistorySnapshot(value: unknown): GardenEventSnapshot {
   return { ...eventFromRow(row), document };
 }
 
-export async function loadGardenEvent(gardenId: string, id: string): Promise<GardenEventSnapshot> {
+export async function loadRecord(gardenId: string, id: string): Promise<GardenEventSnapshot> {
   const { data, error } = await getSupabaseClient()
     .from('garden_records')
-    .select(columns)
+    .select(recordColumns)
     .eq('garden_id', gardenId)
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle();
   if (error) throw historyError(error);
   if (!data) throw storageError('history.accessRemoved');
-  return parseHistorySnapshot(data);
+  return recordWithSceneFromRow(data);
 }
 
 /** Every record of a garden in date order, for advice that depends on what grew where. */
-export async function loadSuggestionHistory(gardenId: string): Promise<GardenEventSnapshot[]> {
+export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot[]> {
   const client = getSupabaseClient();
   const access = await client.from('gardens').select('id').eq('id', gardenId).maybeSingle();
   if (access.error) throw historyError(access.error);
@@ -77,7 +77,7 @@ export async function loadSuggestionHistory(gardenId: string): Promise<GardenEve
   while (true) {
     const { data, error } = await client
       .from('garden_records')
-      .select(columns)
+      .select(recordColumns)
       .eq('garden_id', gardenId)
       .is('deleted_at', null)
       .gt('record_order', cursor)
@@ -90,7 +90,7 @@ export async function loadSuggestionHistory(gardenId: string): Promise<GardenEve
     cursor = page.at(-1)!.record_order;
   }
   rows.sort((a, b) => a.record_date.localeCompare(b.record_date) || a.record_order - b.record_order);
-  return rows.map(parseHistorySnapshot);
+  return rows.map(recordWithSceneFromRow);
 }
 
 const eventFromRow = (row: RecordRow): GardenEvent => ({

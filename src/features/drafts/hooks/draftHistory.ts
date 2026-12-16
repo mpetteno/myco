@@ -18,8 +18,8 @@ import type { MulchArea } from '@/domain/layout/mulchPlan';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { loadSuggestionHistory } from '@/features/actual-state/api/historyRepository';
 import type { BedAreas } from '@/features/drafts/types/historyPanel';
+import { loadRecords } from '@/features/records/api/recordRepository';
 
 export type DraftHistoryScope =
   | { kind: 'garden' }
@@ -67,7 +67,7 @@ export function useDraftHistory(gardenId: string, revision: string, enabled: boo
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    void loadSuggestionHistory(gardenId).then(
+    void loadRecords(gardenId).then(
       (snapshots) => {
         if (active) setResult({ key, snapshots });
       },

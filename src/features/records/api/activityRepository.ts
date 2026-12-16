@@ -11,15 +11,15 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEventDetails } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import { taskFromRow, loadWork } from '@/features/calendar/api/taskRepository';
+import { activityFromRow, loadWork } from '@/features/records/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 import type { Mutable } from '@/shared/types/mutable';
 
+import type { Row } from './recordingRepository';
 import { timelineError } from './timelineErrors';
-import type { Row } from './timelineRepository';
 
 /** What a completed activity actually used: seedbed counts, or an amount of product. */
 export type ActualResult = { readonly actual?: readonly SeedbedActual[] };
@@ -41,11 +41,11 @@ export type ActivityRecord = {
 const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,planned_snapshot,activity_changes,source_draft_id,source_draft_version,seedbed_plan,sowing_batch_id,green_manure_sowing,green_manure_cut,completed_transplant_positions,completed_transplant_seedbed_count';
 
-export async function loadPlannedTask(id: string): Promise<PlannedTask> {
+export async function loadActivity(id: string): Promise<PlannedTask> {
   const client = getSupabaseClient();
   const { data, error } = await client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle();
   if (error || !data) throw timelineError(error ?? { code: errorCodes.notAllowed });
-  const selected: Mutable<PlannedTask> = task(data);
+  const selected: Mutable<PlannedTask> = plannedActivityFromRow(data);
   if (selected.greenManureCut && selected.status === 'planned') {
     const sowing = await client
       .from('garden_activities')
@@ -58,29 +58,29 @@ export async function loadPlannedTask(id: string): Promise<PlannedTask> {
   return selected;
 }
 
-export async function loadTimelineWork(
-  ids: readonly string[],
+export async function loadGardensWork(
+  gardenIds: readonly string[],
 ): Promise<{ events: readonly WorkEvent[]; tasks: readonly PlannedTask[] }> {
-  const base = await loadWork(ids);
-  if (!ids.length) return { ...base, tasks: [] as readonly PlannedTask[] };
+  const base = await loadWork(gardenIds);
+  if (!gardenIds.length) return { ...base, tasks: [] as readonly PlannedTask[] };
   const client = getSupabaseClient();
   const { data, error } = await readAll((from, to) =>
     client
       .from('garden_activities')
       .select('id,source_draft_id,source_draft_version,completed_transplant_count')
-      .in('garden_id', ids)
+      .in('garden_id', gardenIds)
       .order('id')
       .range(from, to),
   );
   if (error) throw timelineError(error);
-  const metadata = data as unknown as readonly Row[];
-  const byId = new Map(metadata.map((row) => [String(row.id), row]));
+  const extraColumns = data as unknown as readonly Row[];
+  const byId = new Map(extraColumns.map((row) => [String(row.id), row]));
   return {
     ...base,
-    tasks: base.tasks.map((value) => {
-      const row = byId.get(value.id);
+    tasks: base.tasks.map((activity) => {
+      const row = byId.get(activity.id);
       return {
-        ...value,
+        ...activity,
         sourceDraftId: draftIdOf(row?.source_draft_id),
         plannedSourceVersion: row?.source_draft_version ? Number(row.source_draft_version) : undefined,
         completedTransplantCount:
@@ -90,29 +90,12 @@ export async function loadTimelineWork(
   };
 }
 
-export async function revisePlan(
-  current: PlannedTask,
-  details: TaskDetails,
-  requestId: string,
-  cancel = false,
-): Promise<PlannedTask> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('revise_garden_activity', {
-      p_garden_id: current.gardenId,
-      p_activity_id: current.id,
-      p_expected_version: current.version,
-      p_request_id: requestId,
-      p_planned_date: details.plannedDate,
-      p_title: details.title,
-      p_notes: details.notes,
-      p_work_recap: details.workRecap ?? '',
-      p_work_items: details.workItems ?? [],
-      p_cancel: cancel,
-    })
-    .single();
-  if (error) throw timelineError(error);
-  return task(data as Row);
-}
+export const reviseActivity = (current: PlannedTask, details: TaskDetails, requestId: string): Promise<PlannedTask> =>
+  reviseOrCancel(current, details, { requestId, cancel: false });
+
+/** Cancels a planned activity. The details are saved with it, as the person left them in the dialog. */
+export const cancelActivity = (current: PlannedTask, details: TaskDetails, requestId: string): Promise<PlannedTask> =>
+  reviseOrCancel(current, details, { requestId, cancel: true });
 
 export async function reviseTransplantBatch(
   current: PlannedTask,
@@ -131,10 +114,10 @@ export async function reviseTransplantBatch(
     })
     .single();
   if (error) throw timelineError(error);
-  return task(data as Row);
+  return plannedActivityFromRow(data as Row);
 }
 
-export async function completePlan(
+export async function completeActivity(
   current: PlannedTask,
   details: GardenEventDetails,
   requestId: string,
@@ -154,7 +137,7 @@ export async function completePlan(
     p_actual: seedbed ? (actual ?? []) : null,
   });
   if (error) throw timelineError(error);
-  return task((data as Completion).activity);
+  return plannedActivityFromRow((data as Completion).activity);
 }
 
 /** The draft against the garden as recorded up to today in the browser's time zone. */
@@ -185,7 +168,7 @@ export async function scheduleDraftActivities(
     p_activities: activities,
   });
   if (error) throw timelineError(error);
-  return (data as readonly Row[]).map(task);
+  return (data as readonly Row[]).map(plannedActivityFromRow);
 }
 
 export async function recordDraftActivity(
@@ -208,7 +191,7 @@ export async function recordDraftActivity(
     p_actual: actual ?? null,
   });
   if (error) throw timelineError(error);
-  return task((data as Completion).activity);
+  return plannedActivityFromRow((data as Completion).activity);
 }
 
 export async function unplanDraftActivity(source: DraftSource, current: PlannedTask): Promise<void> {
@@ -222,8 +205,32 @@ export async function unplanDraftActivity(source: DraftSource, current: PlannedT
   if (error) throw timelineError(error);
 }
 
-const task = (row: Row): PlannedTask => ({
-  ...taskFromRow(row),
+// One database function revises and cancels: `p_cancel` says which.
+async function reviseOrCancel(
+  current: PlannedTask,
+  details: TaskDetails,
+  { requestId, cancel }: { requestId: string; cancel: boolean },
+): Promise<PlannedTask> {
+  const { data, error } = await getSupabaseClient()
+    .rpc('revise_garden_activity', {
+      p_garden_id: current.gardenId,
+      p_activity_id: current.id,
+      p_expected_version: current.version,
+      p_request_id: requestId,
+      p_planned_date: details.plannedDate,
+      p_title: details.title,
+      p_notes: details.notes,
+      p_work_recap: details.workRecap ?? '',
+      p_work_items: details.workItems ?? [],
+      p_cancel: cancel,
+    })
+    .single();
+  if (error) throw timelineError(error);
+  return plannedActivityFromRow(data as Row);
+}
+
+const plannedActivityFromRow = (row: Row): PlannedTask => ({
+  ...activityFromRow(row),
   plannedSnapshot: (row.planned_snapshot ?? undefined) as GardenDocument | undefined,
   activityChanges: (row.activity_changes ?? undefined) as PlannedTask['activityChanges'],
   transplantBatch: (row.activity_changes as PlannedTask['activityChanges'])?.find((change) => change.transplantBatch)

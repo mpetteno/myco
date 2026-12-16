@@ -7,8 +7,8 @@
 
 import type { GardenTask } from '@/domain/activities/workModel';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { timelineError } from '@/features/actual-state/api/timelineErrors';
-import { taskFromRow } from '@/features/calendar/api/taskRepository';
+import { activityFromRow } from '@/features/records/api/taskRepository';
+import { timelineError } from '@/features/records/api/timelineErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { READ_PAGE_SIZE } from '@/shared/supabase/paging';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
@@ -74,5 +74,5 @@ export async function recordSeedbedAdjustment(
     })
     .single();
   if (error) throw timelineError(error);
-  return taskFromRow(data as Record<string, unknown>);
+  return activityFromRow(data as Record<string, unknown>);
 }

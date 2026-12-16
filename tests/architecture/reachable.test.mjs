@@ -129,8 +129,8 @@ const testSeams = [
 // which the planner takes up in Stage 6. A value added in one change and used in the next goes
 // here for that time. Stage 6 empties this list.
 const builtAhead = [
-  'src/features/actual-state/api/draftRepository.ts loadDraftActivities',
-  'src/features/actual-state/api/draftRepository.ts saveDraftActivities',
+  'src/features/records/api/draftRepository.ts loadDraftActivities',
+  'src/features/records/api/draftRepository.ts saveDraftActivities',
 ];
 
 test('every file under src is reachable from src/main.tsx', () => {

@@ -1,6 +1,6 @@
 export * from '@/domain/activities/workModel';
-export * from '@/features/calendar/api/taskErrors';
-export * from '@/features/calendar/api/taskRepository';
+export * from '@/features/records/api/taskErrors';
+export * from '@/features/records/api/taskRepository';
 
 export * from '@/domain/activities/taskWork';
 export * from '@/domain/calendar/harvestModel';
